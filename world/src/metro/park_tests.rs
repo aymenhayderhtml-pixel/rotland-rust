@@ -1,0 +1,186 @@
+//! Unit tests for the wild park (R45-02): data checks, the park frame, chunk placement, the
+//! scatter (streets, pond, determinism, tree count) and the loot table names.
+
+use glam::Vec2;
+
+use crate::metro::config::MetroConfig;
+use crate::metro::damage::{damage_sites, default_damage};
+use crate::metro::highway::{Highway, HighwayHeightField};
+use crate::metro::jam::plan_jam;
+use crate::metro::layout::{MetroLayout, Reserved};
+use crate::metro::paint::MetroLook;
+use crate::metro::park::{ParkLayout, default_park, park_contains, park_in_chunk, park_pond_world, park_site};
+use crate::metro::park_scatter::park_scatter;
+use crate::metro::place::MetroSite;
+use crate::metro::places::PlaceChunk;
+use crate::metro::state::{MetroWorld, index_towers_by_block};
+use crate::metro::towers::plan_towers;
+use crate::scatter::PropInstance;
+
+const CHUNK_M: f32 = 64.0; // data: metro.json blockSize
+const GROUND_Y: f32 = 12.0; // new: DECISIONS 2026-11-28 (flat test ground)
+const FAR_M: f32 = 300.0; // new: DECISIONS 2026-11-28 (a point this far off is outside the park)
+const EPS: f32 = 0.01; // new: DECISIONS 2026-11-28 (float slack on world distances)
+
+fn test_metro(yaw: f32) -> MetroWorld {
+    let config = MetroConfig::load_from_file(paths::repo_path("data/metro.json")).expect("metro.json");
+    let look = MetroLook::load_from_file(paths::repo_path("data/metro.json")).expect("look");
+    let site = MetroSite {
+        key: config.key.clone(),
+        name: config.name.clone(),
+        center: Vec2::ZERO,
+        yaw,
+        ground_y: GROUND_Y,
+        half_size: config.size_blocks as f32 * config.block_size * 0.5,
+    };
+    let layout = MetroLayout::generate(site, &config);
+    let towers = plan_towers(&layout, &config);
+    let entrance = layout.site.to_world(Vec2::new(0.0, layout.site.half_size));
+    let out = (entrance - layout.site.center).normalize_or(Vec2::Y);
+    let highway = Highway {
+        from_town: "blackwater".into(),
+        points: vec![entrance + out * 800.0, entrance],
+        width: config.highway.highway_width,
+    };
+    let highway_field = HighwayHeightField::build(&highway, GROUND_Y, &|_, _| GROUND_Y, &config);
+    let jam = plan_jam(&highway, &layout, &config);
+    let towers_by_block = index_towers_by_block(&towers);
+    let damage = damage_sites(&layout, &towers, default_damage());
+    MetroWorld { config, layout, towers, highway, highway_field, jam, look, towers_by_block, damage }
+}
+
+fn flat(_x: f32, _z: f32) -> f32 {
+    GROUND_Y
+}
+
+/// Every chunk that could hold part of the park.
+fn park_chunks(metro: &MetroWorld) -> Vec<(i32, i32)> {
+    let site = park_site(&metro.layout).expect("the reserved park must exist");
+    let r = site.half.length() + CHUNK_M;
+    let (x0, x1) = (((site.centre.x - r) / CHUNK_M).floor() as i32, ((site.centre.x + r) / CHUNK_M).floor() as i32);
+    let (z0, z1) = (((site.centre.y - r) / CHUNK_M).floor() as i32, ((site.centre.y + r) / CHUNK_M).floor() as i32);
+    (x0..=x1).flat_map(|cx| (z0..=z1).map(move |cz| (cx, cz))).collect()
+}
+
+/// Every park placement, chunk by chunk, merged.
+fn whole_park(metro: &MetroWorld) -> Vec<PlaceChunk> {
+    park_chunks(metro).into_iter().map(|c| park_in_chunk(metro, c, &flat)).collect()
+}
+
+fn xz(p: &PropInstance) -> Vec2 {
+    Vec2::new(p.position.x, p.position.z)
+}
+
+#[test]
+fn default_park_loads_and_matches_the_reserved_rect() {
+    let metro = test_metro(0.0);
+    let site = park_site(&metro.layout).expect("park site");
+    let data = default_park();
+    assert_eq!(data.map_label, "Park");
+    assert!((site.half.x - data.half_m).abs() < EPS);
+    assert!((site.half.y - data.half_m).abs() < EPS);
+}
+
+#[test]
+fn park_has_nine_reserved_blocks() {
+    let metro = test_metro(0.0);
+    let n = metro.layout.blocks.iter().filter(|b| b.reserved == Some(Reserved::Park)).count();
+    assert_eq!(n, 9, "the park is a 3x3 area of reserved blocks");
+}
+
+#[test]
+fn from_json_rejects_an_entry_outside_the_park() {
+    let json = r#"{
+        "halfM": 96.0,
+        "pond": { "x": 0.0, "z": 0.0, "radiusM": 5.0, "reedModel": "reeds", "reedCount": 4, "reedRingM": 6.0 },
+        "clearRadiusM": 4.0, "pathSlabSpacingM": 1.4, "pathSlabModel": "park_path_slab",
+        "pathCoverModel": "leaves_litter", "pathCoverShare": 0.5,
+        "props": [ { "model": "bench_wood", "x": 200.0, "z": 0.0, "yaw": 0.0 } ]
+    }"#;
+    assert!(ParkLayout::from_json(json).is_err());
+    assert!(ParkLayout::from_json(&json.replace("200.0", "10.0")).is_ok());
+}
+
+#[test]
+fn park_contains_its_centre_and_not_a_far_point() {
+    let metro = test_metro(0.3);
+    let site = park_site(&metro.layout).expect("park site");
+    assert!(park_contains(&site, site.centre));
+    assert!(!park_contains(&site, site.centre + Vec2::new(FAR_M, 0.0)));
+}
+
+#[test]
+fn props_and_crates_stay_inside_the_park_and_off_every_street() {
+    let metro = test_metro(0.7);
+    let site = park_site(&metro.layout).expect("park site");
+    for pc in whole_park(&metro) {
+        for p in &pc.props {
+            assert!(park_contains(&site, xz(p)), "prop {} outside the park", p.model);
+            assert!(metro.layout.street_at(xz(p)).is_none(), "prop {} on a street", p.model);
+        }
+        for c in &pc.crates {
+            let p = Vec2::new(c.position.x, c.position.z);
+            assert!(park_contains(&site, p), "crate outside the park");
+            assert!(metro.layout.street_at(p).is_none(), "crate on a street");
+        }
+    }
+}
+
+#[test]
+fn scatter_is_deterministic() {
+    let metro = test_metro(0.0);
+    let site = park_site(&metro.layout).expect("park site");
+    let a = park_scatter(&metro, &site, default_park());
+    let b = park_scatter(&metro, &site, default_park());
+    assert!(!a.is_empty());
+    assert_eq!(a, b);
+}
+
+#[test]
+fn tree_count_across_all_chunks_equals_the_data_count() {
+    let metro = test_metro(0.0);
+    let data = default_park();
+    let total: usize = whole_park(&metro)
+        .iter()
+        .flat_map(|pc| pc.props.iter())
+        .filter(|p| data.tree_models.contains(&p.model))
+        .count();
+    assert_eq!(total, data.tree_count);
+}
+
+#[test]
+fn pond_reeds_form_a_ring_and_no_tree_stands_in_the_pond() {
+    let metro = test_metro(0.4);
+    let data = default_park();
+    let pond = park_pond_world(&metro).expect("pond");
+    let props: Vec<PropInstance> = whole_park(&metro).into_iter().flat_map(|pc| pc.props).collect();
+
+    let reeds: Vec<&PropInstance> = props.iter().filter(|p| p.model == data.pond.reed_model).collect();
+    assert_eq!(reeds.len(), data.pond.reed_count);
+    for r in reeds {
+        let d = (xz(r) - pond).length();
+        assert!(d <= data.pond.reed_ring_m + EPS, "reed too far from the pond: {d}");
+        assert!(d >= data.pond.radius_m - EPS, "reed inside the pond: {d}");
+    }
+    for p in props.iter().filter(|p| data.tree_models.contains(&p.model)) {
+        assert!((xz(p) - pond).length() > data.pond.radius_m, "tree in the pond");
+    }
+}
+
+#[test]
+fn crates_use_the_park_loot_table_and_the_tables_exist() {
+    let metro = test_metro(0.0);
+    let crates: Vec<_> = whole_park(&metro).into_iter().flat_map(|pc| pc.crates).collect();
+    assert_eq!(crates.len(), default_park().crates.len());
+    for c in &crates {
+        assert_eq!(c.table.as_deref(), Some("metro_park"));
+    }
+    let json: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(paths::repo_path("data/loot_tables.json")).expect("loot_tables.json"),
+    )
+    .expect("loot_tables.json must parse");
+    for key in ["metro_park", "metro_stadium"] {
+        let entries = json[key]["entries"].as_array().unwrap_or_else(|| panic!("{key} missing"));
+        assert!(!entries.is_empty(), "{key} has no entries");
+    }
+}

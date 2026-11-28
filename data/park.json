@@ -1,0 +1,34 @@
+{
+  "_why": "R45: the wild park on the reserved 3x3 park blocks (32 blocks city, 64 m block; park rect is +-96 m). Park-local metres from the park centre, x along the city +X, z along +Y; yaw relative to the city. Claude defaults 2026-11-28. Streets cross the park at x and z = -32 (12 m) and +32 (20 m avenue): every prop and plant avoids them.",
+  "mapLabel": "Park",
+  "halfM": 96.0,
+  "pond": { "x": 0.0, "z": 10.0, "radiusM": 9.0, "reedModel": "reeds", "reedCount": 28, "reedRingM": 10.0 },
+  "treeModels": ["tree_broadleaf_01", "tree_birch", "tree_oak_big", "tree_pine_01", "tree_autumn"],
+  "treeCount": 260,
+  "bushModels": ["bush_01", "shrub_wild", "fern"],
+  "bushCount": 320,
+  "groundModels": ["grass_tall_patch", "leaves_litter", "mushrooms", "moss_patch", "flowers_white", "flowers_yellow", "log_fallen", "stump", "rock_02"],
+  "groundCount": 180,
+  "clearRadiusM": 4.0,
+  "paths": [
+    { "from": [-80.0, -80.0], "to": [80.0, 80.0] },
+    { "from": [-80.0, 80.0], "to": [80.0, -80.0] }
+  ],
+  "pathSlabSpacingM": 1.4,
+  "pathSlabModel": "park_path_slab",
+  "pathCoverModel": "leaves_litter",
+  "pathCoverShare": 0.5,
+  "props": [
+    { "model": "park_fountain_dry", "x": -14.0, "z": -6.0, "yaw": 0.0 },
+    { "model": "park_bandstand", "x": -70.0, "z": -48.0, "yaw": 0.0 },
+    { "model": "park_playground", "x": 70.0, "z": -50.0, "yaw": 0.0 },
+    { "model": "park_statue", "x": -66.0, "z": 52.0, "yaw": 0.0 },
+    { "model": "park_cafe_kiosk", "x": 66.0, "z": 6.0, "yaw": 0.0 },
+    { "model": "bench_wood", "x": -12.0, "z": -22.0, "yaw": 0.0 },
+    { "model": "street_lamp", "x": -22.0, "z": -4.0, "yaw": 0.0 }
+  ],
+  "crates": [
+    { "x": 47.0, "z": 17.0, "yaw": 0.0, "model": "barrel_rusty", "table": "metro_park" },
+    { "x": -84.0, "z": -74.0, "yaw": 0.0, "model": "army_crate", "table": "metro_park" }
+  ]
+}

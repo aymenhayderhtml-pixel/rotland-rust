@@ -96,3 +96,31 @@ Everything above is written; the gate passes (`tools/gate.sh --task tasks/R45-02
 - Any number that you changed in the starting layout, and why.
 
 ## Worker notes
+- **Files changed:** `world/src/metro/park.rs` (new), `world/src/metro/park_scatter.rs` (new, split out to keep files small), `world/src/metro/park_tests.rs` (new), `data/park.json` (new), `data/loot_tables.json` (only `metro_park` and `metro_stadium`, added before `metro_camp`), this task file.
+- **Lead: add to `world/src/metro/mod.rs`** (I added them for the gate and reverted them):
+  - `pub mod park;`
+  - `pub mod park_scatter;`
+  - `#[cfg(test)]` then `mod park_tests;`
+- **Gate:** `GATE: PASS` (1588 tests, clippy clean). `world/tests/golden.rs` untouched and green.
+- **Change for R45-03 and the lead:** `metro_stadium` had to drop `grenade`. `game/tests/all/new_weapons.rs` says grenades appear only in police, town_station and metro_army. The table is otherwise as written.
+- **Streets through the park (checked by the tests):** every grid line of the city has a street, reserved blocks included. Inside the 3x3 park there are streets at park-local x = -32 (12 m) and x = +32 (20 m avenue), and the same for z. The outer edge streets sit at +-96 (their surfaces reach to about +-90). So the park is 9 cells of about 64 m, cut by these streets. Nothing is placed on a street (tested). The two diagonal paths cross those streets; slabs are skipped on street surfaces and inside the pond. The park does NOT look like one open lawn yet. Owner or Claude decide whether to leave it (no layout change, so golden stays green).
+- **Park-local layout chosen so nothing sits on a street or a path:** fountain (-14,-6), bandstand (-70,-48), playground (70,-50), statue (-66,52), kiosk (66,6), bench (-12,-22), lamp (-22,-4), barrel crate (47,17), army crate (-84,-74), pond (0,10).
+- **Numbers changed from the brief:**
+  - `reedRingM` is 10.0 (brief said 6.5). The reeds stand on the pond edge (radius 9), so 6.5 would have put every reed inside the water. Reeds sit at `radiusM` and must be within `reedRingM`.
+  - Added `halfM` 96 (3 blocks x 64 m / 2). Test checks it equals the park rect from `metro.json`.
+  - Added `pathCoverModel` "leaves_litter" (the cover prop named in the brief).
+  - Path width 3 m, edge clearance 2 m, pond clearance 1 m, path clearance 0.5 m are code constants tagged DECISIONS.
+  - Trees 260 / bushes 320 / ground 180 are as briefed; the tree test confirms all 260 are placed.
+- **Tree LOD rule:** scatter uses base model names only. `rotland/src/props/model.rs:46` looks up `<name>_lod1` / `_lod2` in the pack by itself, so the forest LOD applies with no extra naming.
+- **Prop names for R45-01 and the collider rule:** `park_pond` (pond centre, lifted 0.05 m), `park_path_slab`, `park_fountain_dry`, `park_bandstand`, `park_playground`, `park_statue`, `park_cafe_kiosk` (fixed props), plus existing `reeds`, `leaves_litter`, `bench_wood`, `street_lamp`, `barrel_rusty`, `army_crate`.
+- **Not done here (later tasks):** `park_in_chunk` is not wired into `generator_contents.rs` (R45-05). The map label is data only (`mapLabel` "Park"). The calm rule is R45-04.
+
+## Gate report
+- date: 2026-11-28
+- base: main
+- files changed (7): data/loot_tables.json, data/park.json, tasks/R45-02-park-placement.md, world/src/metro/mod.rs, world/src/metro/park.rs, world/src/metro/park_scatter.rs, world/src/metro/park_tests.rs
+- tests passed: 1588
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
