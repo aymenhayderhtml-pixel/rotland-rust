@@ -10,9 +10,13 @@ import math
 import os
 import sys
 
+import bmesh  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
+
+import bpy  # noqa: E402
 
 import common  # noqa: E402
 from subway_geom import CAT, block, blob, cyl, rod, add_all, scatter  # noqa: E402
@@ -49,6 +53,27 @@ def _shell(m):
     m.add(block((0.6, 2.4, 0.4), loc=(-8.2, 0.0, 0.6), color="car_blue"))  # cab nose
     m.add(block((0.08, 2.6, WALL_H), loc=(-8.46, 0.0, FLOOR_Z + WALL_H / 2), color="car_blue"))
     m.add(block((0.08, 2.6, WALL_H), loc=(8.46, 0.0, FLOOR_Z + WALL_H / 2), color="car_blue"))
+
+
+INNER_Y = HALF_W - WALL_T / 2  # inside face of the side walls (1.36)
+LINING_T = 0.01
+
+
+def _lining(m):
+    """Inside faces of the walls get their own colour (mortar), so an open door does not read as solid blue.
+    The lining sits just inside each wall, is cut at the doorway, and runs under the roof strip."""
+    z_top = ROOF_Z - 0.02
+    h = z_top - FLOOR_Z
+    yc = INNER_Y - LINING_T / 2
+    m.add(block((16.76, LINING_T, h), loc=(0.0, yc, FLOOR_Z + h / 2), color="mortar"))  # +Y wall
+    for x in (-SEG_C, SEG_C):  # -Y wall, two pieces with the doorway between
+        m.add(block((SEG_L, LINING_T, h), loc=(x, -yc, FLOOR_Z + h / 2), color="mortar"))
+    m.add(block((2 * DOOR_HALF, LINING_T, z_top - DOOR_TOP), loc=(0.0, -yc, (DOOR_TOP + z_top) / 2),
+                color="mortar"))  # lintel lining over the doorway
+    for x in (-8.415, 8.415):  # end walls
+        m.add(block((LINING_T, 2 * INNER_Y - 0.02, h), loc=(x, 0.0, FLOOR_Z + h / 2), color="mortar"))
+    for y in (-yc, yc):  # dark strip under the roof edge
+        m.add(block((16.76, 0.1, 0.05), loc=(0.0, y, ROOF_Z - 0.03), color="soot"))
 
 
 def _windows(m):
@@ -111,6 +136,7 @@ def _bogies(m):
 def build_train_car(m):
     """One metro car 17 m long: shell, door gap on the -Y side, windows, bogies, interior, grime."""
     _shell(m)
+    _lining(m)
     _windows(m)
     _door(m)
     _interior(m)
@@ -132,8 +158,23 @@ def build_train_door_open(m):
     m.add(rod((0.25, -0.2, 1.0), (0.25, -0.2, 1.5), 0.03, "chrome"))  # handrail
 
 
+def cutaway_preview(name):
+    """Preview only: the car with its +Y wall, windows and roof side cut away, seen from +Y (the inside).
+    Runs on the exported car object still in the scene, after the .glb is written."""
+    obj = bpy.data.objects.get(name)
+    if obj is None:
+        return
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    cut = [f for f in bm.faces if f.calc_center_median().y > INNER_Y + 0.01 and f.calc_center_median().z < ROOF_Z]
+    bmesh.ops.delete(bm, geom=cut, context="FACES")
+    bm.to_mesh(obj.data)
+    bm.free()
+    common.render_preview(name + "_inside", obj, view=(0.25, 1.0, 0.55))
+
+
 def build_all():
-    """Builds the car and the door leaf; returns (name, ok) pairs."""
+    """Builds the car and the door leaf; returns (name, ok) pairs. Also writes the inside cutaway preview."""
     specs = (
         ("subway_train_car", build_train_car, 25000, None, FRONT_VIEW),
         ("subway_train_door_open", build_train_door_open, 15000, None, FRONT_VIEW),
@@ -141,5 +182,7 @@ def build_all():
     results = []
     for name, build_fn, budget, grip, view in specs:
         ok = common.run_model(name, CAT, budget, build_fn, grip=grip, view=view)
+        if name == "subway_train_car":
+            cutaway_preview(name)
         results.append((name, ok))
     return results
