@@ -3,6 +3,7 @@
 use engine::Gpu;
 
 use crate::app::metro_flags::{self, MetroSpot};
+use crate::app::metro_flags_r45;
 use crate::app::state::{ActorsState, PlaySide, RenderState, SessionState, WorldState};
 
 use super::pose::WORLD_TP_DISTANCE_M;
@@ -32,6 +33,12 @@ pub(super) fn apply_metro_tp(
     } else if spot == MetroSpot::Night && !play.clock_frozen {
         play.hour = 23.0; // new: DECISIONS 2026-11-27
         play.clock.set_time(23.0);
+        play.clock_frozen = true;
+    } else if let Some(hour) = metro_flags_r45::spot_hour(spot)
+        && !play.clock_frozen
+    {
+        play.hour = hour;
+        play.clock.set_time(hour);
         play.clock_frozen = true;
     }
     let Some(world_gen) = world.world_gen.clone() else {

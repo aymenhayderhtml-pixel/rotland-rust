@@ -79,6 +79,11 @@ The remaining `.py` files in these folders are helpers that the scripts above im
 - `--metro=rescue_floor` — first R44 rescue seed on a stop floor, 3 m in from the shaft door, facing the door (hour 10).
 - `--metro=safehouse_street` — on the street below the safe house, looking up the rope ladder face (R44 fix pass).
 - `--metro=safehouse_edge` — safe house roof edge facing the rope coil; add `--hold-e` to pull the ladder up once.
+- `--metro=park` — the wild park, 10 m from the centre on the side away from the pond, looking down at it (hour 12).
+- `--metro=park_pond` — 3 m past the pond edge in the wild park, facing the water (hour 12).
+- `--metro=stadium` — on the avenue 25 m out from the stadium north gate, facing the gate (hour 12, horde inside).
+- `--metro=stadium_in` — on the stadium pitch 15 m from the centre, facing the relief camp (hour 12, horde inside).
+- `--metro=stadium_night` — on the avenue 12 m out from the north gate at night, facing the gate (hour 23, horde outside).
 - `--travel=safehouse|camp` — after a short delay, fast-travels once (needs a claimed safe house; moves the game hour by `travelHours`).
 - `--hold-e` — presses [E] once for world actions (since R44; was every frame).
 - `--nvg` — starts with night vision goggles on and 2 batteries in the bag.

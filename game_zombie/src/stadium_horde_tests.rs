@@ -1,7 +1,8 @@
 use crate::stadium_horde::{
-    HordePhase, StadiumHordeConfig, gate_for_member, may_despawn, phase_at, split_counts,
-    wants_real,
+    HordePhase, StadiumHordeConfig, gate_for_member, may_despawn, phase_at, roam_point,
+    split_counts, wants_real,
 };
+use glam::Vec2;
 
 fn cfg() -> StadiumHordeConfig {
     StadiumHordeConfig::from_repo().expect("data/stadium_horde.json should load")
@@ -122,4 +123,33 @@ fn loader_rejects_bad_numbers() {
 
     let hour_24 = json_with(|v| v["outsideHour"] = 24.0.into());
     assert!(StadiumHordeConfig::from_json(&hour_24).is_err());
+}
+
+#[test]
+fn roam_point_is_roam_radius_out_from_the_gate() {
+    let c = cfg();
+    let centre = Vec2::ZERO;
+    let gate = Vec2::new(0.0, -42.0); // a north gate, outward is -Z
+    for unit in [0.0, 0.25, 0.5, 0.75, 1.0] {
+        let p = roam_point(gate, centre, unit, &c);
+        assert!((p.distance(gate) - c.roam_radius_m).abs() < 1e-3, "unit {unit}");
+        // Away from the stadium: further from the centre than the gate is.
+        assert!(p.distance(centre) > gate.distance(centre), "unit {unit}");
+    }
+}
+
+#[test]
+fn roam_point_spreads_across_the_half_circle() {
+    let c = cfg();
+    let gate = Vec2::new(56.0, 0.0); // an east gate
+    let low = roam_point(gate, Vec2::ZERO, 0.0, &c);
+    let high = roam_point(gate, Vec2::ZERO, 1.0, &c);
+    assert!(low.y < -1.0 && high.y > 1.0, "turns both ways: {low} {high}");
+}
+
+#[test]
+fn roam_point_with_gate_on_centre_points_plus_z() {
+    let c = cfg();
+    let p = roam_point(Vec2::ZERO, Vec2::ZERO, 0.5, &c);
+    assert!((p - Vec2::new(0.0, 1.0) * c.roam_radius_m).length() < 1e-3, "got {p}");
 }

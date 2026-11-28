@@ -27,6 +27,10 @@ pub struct StadiumHordeConfig {
     pub active_radius_m: f32,
     /// Real zombies beyond this many metres may be removed (unless chasing).
     pub despawn_radius_m: f32,
+    /// Outside members walk to a point this many metres from their gate.
+    pub roam_radius_m: f32,
+    /// A walker this close to its roam point picks a new one.
+    pub roam_arrive_m: f32,
 }
 
 impl StadiumHordeConfig {
@@ -145,6 +149,16 @@ pub fn gate_for_member(member: usize, gates: usize) -> usize {
 /// True when a member this far from the player should become a real zombie.
 pub fn wants_real(dist_m: f32, cfg: &StadiumHordeConfig) -> bool {
     dist_m <= cfg.active_radius_m
+}
+
+/// Next roam point for an outside member: `roam_radius_m` out from `gate`, away from the stadium
+/// `centre`, turned by `unit` (0..1) across a half circle of +-90 degrees.
+pub fn roam_point(gate: glam::Vec2, centre: glam::Vec2, unit: f32, cfg: &StadiumHordeConfig) -> glam::Vec2 {
+    let out = (gate - centre).normalize_or_zero();
+    let out = if out == glam::Vec2::ZERO { glam::Vec2::Y } else { out };
+    let base = out.y.atan2(out.x);
+    let angle = base + (unit.clamp(0.0, 1.0) * 2.0 - 1.0) * std::f32::consts::FRAC_PI_2;
+    gate + glam::Vec2::new(angle.cos(), angle.sin()) * cfg.roam_radius_m
 }
 
 /// True when a real horde zombie may be removed: never while it is chasing.
