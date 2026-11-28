@@ -62,4 +62,32 @@ Build the owner binary once: `flock /tmp/rotland-heavy.lock cargo build --profil
 
 ## Worker notes
 
+**Result:** the five walk tests PASS on the first run (no obstacle found, so no test was weakened and no spot is recorded as stuck). Full gate: clippy PASS, test PASS (1738 passed), numbers PASS, unused PASS. Scope FAILs only for files the lead must add to `Files:` on main (see below).
+
+**Tests (all in `game/tests/all/subway_tunnel_walk.rs`, filter `subway_tunnel_walk`):**
+- `walk_centre_to_west_through_the_tunnel`, `walk_centre_to_east_through_the_tunnel`: real `CharacterMover` (default radius 0.35, height 1.8), 2.5 m/s, dt 1/60, from a point 4 m inside the centre platform's open end, through `tunnel_walk_path` (wreck gap on the walkway side), to 4 m inside the far platform's open end. Limit `tunnelWalkLimitS` (120 s, data).
+- `walk_never_leaves_the_tunnel_floor_or_rises_to_the_street`: every sample of both walks stays below `street_y - 1.5` and above the tunnel floor - 0.5.
+- `straight_line_through_the_wreck_is_blocked`: a straight walk along the centreline direction through the wreck centre stops at the near face (progress between -half - 1.0 and -half + 0.1 m) and never gets past it.
+- `walk_into_the_service_room_through_the_door`: from the walkway point before the wreck, across the bore to the door, into the room; ends within 1.0 m of `room_centre` on the room floor.
+
+**Helper move:** `game/tests/all/subway_walk_support.rs` (NEW) now holds `stations()`, `station(id)`, `ground_world(stations, sets)` (cuts the shafts of all given stations, then adds the sets tagged `WALK_TAG`), `fmt`, `WALK_TAG` and `WalkLog` (same four fields as R46a, plus `WalkLog::new()`). `subway_walk.rs` changed: those items were removed and imported from `subway_walk_support`; `walk_to_platform` now calls `ground_world(std::slice::from_ref(st), &station_colliders(st))`. Its tests and asserts are unchanged. The R46a walk tests still pass (`cargo test subway_walk`). For tunnel walks `hall_reached` is set equal to `platform_reached` (the walk reached its end).
+
+**Shared lines (for the lead):** `game/tests/all/main.rs` needs `mod subway_tunnel_walk;` and `mod subway_walk_support;` (I added them for the gate and reverted them; `git status` shows main.rs clean).
+
+**Scope for the lead:** add `game/tests/all/subway_walk.rs` to the `Files:` line of this task on main (the helper switch is allowed by Part 1), and the same two new test files are already on the line. The gate's scope check FAILs only for `main.rs` (shared, reverted) and `subway_walk.rs`.
+
+**Docs:** `docs/WORLD.md` "R46b subway tunnels" section: 10 lines of content (the section is under 30 lines). `tools/README_TOOLS.md`: four lines added after `--metro=subway_dark` (`tunnel`, `tunnel_door`, `tunnel_wreck`, `tunnel_dark`).
+
+**Numbers:** new Rust constants carry `// new: DECISIONS 2026-11-28` tags (walk speed, dt, gravity, reach distances, floor and street tolerances, start distance, straight-walk limit and slack). The mover values come from `CharacterMover::default()`, not copied.
+
+**Not checked here (Part 3, lead):** pictures, stats, zombies, golden, FPS, the total test count against 1691 (this worker's full run, with the 5 walk tests and the lead's two mod lines, says 1738 passed; 05's notes also said 1738, so the lead should recount on main), and the flags' pictures.
+
 ## Gate report
+- date: 2026-11-28
+- base: main
+- files changed (6): docs/WORLD.md, game/tests/all/main.rs, game/tests/all/subway_tunnel_walk.rs, game/tests/all/subway_walk.rs, game/tests/all/subway_walk_support.rs, tools/README_TOOLS.md
+- tests passed: 1738
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

@@ -95,6 +95,10 @@ The remaining `.py` files in these folders are helpers that the scripts above im
 - `--metro=subway_platform` — on the centre platform, the stopped train and the rubble plug at the end (hour 12, flashlight on).
 - `--metro=subway_train` — inside the first car of the centre train, facing the door to the platform (hour 12, flashlight on).
 - `--metro=subway_dark` — the centre ticket hall at 23:00 with the flashlight off: pitch dark, the one-time "Too dark" hint.
+- `--metro=tunnel` — inside the centre-west tunnel, facing the walkway, the bore and the far mouth (hour 12, flashlight on).
+- `--metro=tunnel_door` — the tunnel's service door on the far wall, with the room colliders behind it.
+- `--metro=tunnel_wreck` — the derailed car, the walkway-side gap and the rubble, from the walk side.
+- `--metro=tunnel_dark` — the tunnel at 23:00 with the flashlight off: pitch dark, the "Too dark" hint.
 - `--hold-e` — presses [E] once for world actions (since R44; was every frame).
 - `--nvg` — starts with night vision goggles on and 2 batteries in the bag.
 - `--tower-style=<brick|stone|glass|slab|deco>` (with `--metro=core`) — teleports to the street in front of the nearest tower of that style, facing its facade.
