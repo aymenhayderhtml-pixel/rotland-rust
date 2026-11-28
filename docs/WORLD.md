@@ -106,3 +106,14 @@ New Halden is generated deterministically in `world::metro` from `data/metro.jso
 - **Save:** no new save field. A save from before R46a still loads (`cargo test pre_r46a_save`).
 - **Flags:** `--metro=subway`, `subway_hall`, `subway_platform`, `subway_train`, `subway_dark` (see `tools/README_TOOLS.md`).
 - **The cut:** the terrain under each shaft is left out of both the render mesh and the collider (`world/src/metro/subway_cut.rs`), so the same cells are open in both.
+
+## R46b subway tunnels
+- **Two tunnels:** `centre_west` and `centre_east` (pairs in `data/subway.json` `tunnels`). Each joins a platform end of one station to the other. Centre has both platform ends open; west and east have the end that faces centre. The far ends keep their rubble plugs.
+- **Bore:** 6 m wide, 3.2 m high, floor at the platform floor (8 m under the street). Straight lead-outs at each mouth, then one run between them (bends up to 20 deg, else a smooth S-curve). Code: `world/src/metro/tunnel*.rs`.
+- **Walkway:** 0.8 m wide, 0.3 m high, on one side (world +z). Track bed on the other side.
+- **Wreck:** one derailed car, halfway along. The walkway-side gap is 1.0 m clear (`wreckClearM`); the minimum is 0.9 m (`gapM`).
+- **Service room:** one door on the far wall, a quarter of the way along. Room 6 m x 4 m, 2.8 m high. Loot tables `metro_tunnel_service` (2 crates) and `metro_tunnel_wreck` (2 crates) per tunnel.
+- **Zombies:** 3 sleeping POI groups per tunnel (`metro_tunnel_<tunnel>_<n>` in `data/poi.json`), wake within 3 m of their floor height.
+- **Dark:** a tunnel bore or service room more than 1.5 m under the street counts as underground (same dark values as the stations, `data/subway_dark.json`).
+- **Walk test:** `game/tests/all/subway_tunnel_walk.rs` walks the real mover from each centre platform to the west and east platforms, through the wreck gap. It also checks that a straight line into the wreck stops at it, and that the service door leads into the room.
+- **Save:** no new save field. Stats show `subwayTunnel` (tunnel id or null).

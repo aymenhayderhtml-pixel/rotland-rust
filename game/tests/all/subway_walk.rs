@@ -1,14 +1,12 @@
 //! R46a-06: headless walk from the street, down a kiosk shaft, through the ticket hall and the stair,
 //! to the platform. Floors and walls are the station colliders from `world` (no models pack needed).
 
-use glam::{IVec2, Vec2, Vec3};
-use physics::{CHUNK_SAMPLES, CHUNK_SIZE, CharacterMover, PhysicsWorld};
-use world::metro::config::MetroConfig;
-use world::metro::layout::MetroLayout;
-use world::metro::place::MetroSite;
-use world::metro::subway::{SubwayStation, subway_stations};
-use world::metro::subway_cut::cut_cells;
+use glam::{Vec2, Vec3};
+use physics::CharacterMover;
+use world::metro::subway::SubwayStation;
 use world::metro::subway_walk::station_colliders;
+
+use crate::subway_walk_support::{WalkLog, fmt, ground_world, station, stations};
 
 /// Walk speed on the street, the ramps and the floors (m/s). // new: DECISIONS 2026-11-28 (walk test speed)
 const WALK_SPEED: f32 = 2.5;
@@ -30,35 +28,6 @@ const FALL_TOL_M: f32 = 0.5;
 const RISE_TOL_M: f32 = 0.2;
 /// Street step taken past the kiosk front before going down (m). // new: DECISIONS 2026-11-28
 const STREET_STEP_M: f32 = 2.0;
-/// Tag for walk colliders (any non-zero value). // new: DECISIONS 2026-11-28
-const WALK_TAG: u128 = 0x5A6B_0046;
-
-/// One walk: every simulated step as (waypoint index, position), plus what was reached.
-#[derive(Debug)]
-pub struct WalkLog {
-    pub samples: Vec<(usize, Vec3)>,
-    pub hall_reached: bool,
-    pub platform_reached: bool,
-    pub seconds: f32,
-}
-
-fn stations() -> Vec<SubwayStation> {
-    let cfg = MetroConfig::load_from_file(paths::repo_path("data/metro.json")).expect("data/metro.json");
-    let site = MetroSite {
-        key: cfg.key.clone(),
-        name: cfg.name.clone(),
-        center: Vec2::new(6000.0, 0.0),
-        yaw: 0.3,
-        half_size: cfg.size_blocks as f32 * cfg.block_size * 0.5,
-        ground_y: 12.0,
-    };
-    subway_stations(&MetroLayout::generate(site, &cfg))
-}
-
-fn station(id: &str) -> SubwayStation {
-    stations().into_iter().find(|s| s.id == id).unwrap_or_else(|| panic!("no station {id}"))
-}
-
 /// Waypoints (world XYZ) for one kiosk: street step, kiosk edge, shaft bottom (hall floor),
 /// ramp top (hall floor), platform edge and platform centre (platform floor).
 fn kiosk_route(st: &SubwayStation, kiosk: usize) -> Vec<Vec3> {
@@ -87,31 +56,9 @@ fn kiosk_route(st: &SubwayStation, kiosk: usize) -> Vec<Vec3> {
         .collect()
 }
 
-/// Physics world with the flat street ground (cut by the shafts) and the station colliders.
-fn ground_world(st: &SubwayStation) -> PhysicsWorld {
-    let mut world = PhysicsWorld::new();
-    let heights = vec![st.ground_y; CHUNK_SAMPLES * CHUNK_SAMPLES];
-    let lo = ((st.footprint_min - Vec2::splat(CHUNK_SIZE)) / CHUNK_SIZE).floor();
-    let hi = ((st.footprint_max + Vec2::splat(CHUNK_SIZE)) / CHUNK_SIZE).floor();
-    for cz in lo.y as i32..=hi.y as i32 {
-        for cx in lo.x as i32..=hi.x as i32 {
-            let coord = IVec2::new(cx, cz);
-            match cut_cells(std::slice::from_ref(st), coord) {
-                Some(holes) => world.add_ground_chunk_with_holes_deferred(coord, &heights, &holes),
-                None => world.add_ground_chunk_deferred(coord, &heights),
-            };
-        }
-    }
-    for set in station_colliders(st) {
-        world.add_static_tagged_deferred(&[set], Vec3::ZERO, 0.0, 1.0, WALK_TAG);
-    }
-    world.update_broad_phase();
-    world
-}
-
 /// Walks from the kiosk's street step down to the platform centre. `Err` names the step where it stopped.
 pub fn walk_to_platform(st: &SubwayStation, kiosk: usize) -> Result<WalkLog, String> {
-    let world = ground_world(st);
+    let world = ground_world(std::slice::from_ref(st), &station_colliders(st));
     let route = kiosk_route(st, kiosk);
     let mover = CharacterMover::default();
     let (h, p) = (st.hall_floor_y, st.platform_floor_y);
@@ -166,10 +113,6 @@ pub fn walk_to_platform(st: &SubwayStation, kiosk: usize) -> Result<WalkLog, Str
             t
         ))
     }
-}
-
-fn fmt(p: Vec3) -> String {
-    format!("x {:.2} y {:.2} z {:.2}", p.x, p.y, p.z)
 }
 
 #[test]
