@@ -25,17 +25,31 @@ pub fn tunnel_zombie_groups(t: &SubwayTunnel) -> Vec<SubwayZombieGroup> {
         .map(|(i, &f)| {
             let position = point_at_fraction(t, f);
             let ahead = point_at_fraction(t, (total * f + 1.0).min(total) / total);
+            let yaw = facing_yaw(xz(position), xz(ahead));
+            let dir = (xz(ahead) - xz(position)).normalize_or_zero();
+            // Walkway side: the same rule as the tunnel runs (lateral `+` has world z >= 0).
+            let mut side = Vec2::new(-dir.y, dir.x);
+            if side.y < 0.0 {
+                side = -side;
+            }
             SubwayZombieGroup {
                 id: format!("metro_tunnel_{}_{}", t.id, i + 1),
                 position,
-                yaw: facing_yaw(xz(position), xz(ahead)),
+                yaw,
                 spawn_offsets: SPAWN_POINTS
                     .iter()
-                    .map(|&(along, lat)| Vec3::new(along, 0.0, lat))
+                    .map(|&(along, lat)| marker_for(yaw, dir * along + side * lat))
                     .collect(),
             }
         })
         .collect()
+}
+
+/// The marker a consumer must store so that `Quat::from_rotation_y(yaw) * marker` gives the world
+/// XZ offset `o` (the POI manager rotates markers by the site yaw, as the station groups need).
+fn marker_for(yaw: f32, o: Vec2) -> Vec3 {
+    let (s, c) = yaw.sin_cos();
+    Vec3::new(c * o.x - s * o.y, 0.0, s * o.x + c * o.y)
 }
 
 fn xz(p: Vec3) -> Vec2 {

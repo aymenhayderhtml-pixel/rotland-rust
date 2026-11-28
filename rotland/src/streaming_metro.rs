@@ -3,7 +3,10 @@
 use glam::{IVec2, Vec3};
 use physics::{ColliderHandle, PhysicsWorld};
 use world::WorldGenerator;
-use world::metro::subway_walk::station_colliders;
+use world::metro::subway_walk::station_colliders_open;
+use world::metro::tunnel::subway_tunnels;
+use world::metro::tunnel_path::open_ends_for;
+use world::metro::tunnel_walk::tunnel_colliders;
 
 use crate::metro_render::{
     curb_mesh::curb_chunk_mesh,
@@ -46,14 +49,19 @@ impl Streamer {
             Some(holes) => physics.add_ground_chunk_with_holes_deferred(b.coord, &b.heights, &holes),
             None => physics.add_ground_chunk_deferred(b.coord, &b.heights),
         }];
-        // Subway station walls, floors, ramps and the train: one convex set each, kept by the chunk of its centre.
-        for st in self.world_gen.subway_stations() {
-            for set in station_colliders(&st) {
-                if set_chunk(&set) == b.coord {
-                    let h = physics.add_static_tagged_deferred(&[set], Vec3::ZERO, 0.0, 1.0, SUBWAY_TAG);
-                    if h != ColliderHandle::invalid() {
-                        colliders.push(h);
-                    }
+        // Subway station walls, floors, ramps and the train, then the tunnels (R46b): one convex set
+        // each, kept by the chunk of its centre. Open platform ends (tunnel mouths) have no rubble plug.
+        let stations = self.world_gen.subway_stations();
+        let tunnels = subway_tunnels(&stations);
+        let sets = stations
+            .iter()
+            .flat_map(|st| station_colliders_open(st, open_ends_for(st, &stations)))
+            .chain(tunnels.iter().flat_map(tunnel_colliders));
+        for set in sets {
+            if set_chunk(&set) == b.coord {
+                let h = physics.add_static_tagged_deferred(&[set], Vec3::ZERO, 0.0, 1.0, SUBWAY_TAG);
+                if h != ColliderHandle::invalid() {
+                    colliders.push(h);
                 }
             }
         }
@@ -284,6 +292,18 @@ fn set_chunk(set: &[[f32; 3]]) -> IVec2 {
 fn is_no_collider_prop(id: &str) -> bool {
     [
         // new: R46a subway visuals (colliders come from world subway_walk; the train and kiosk have none)
+        // new: R46b tunnel visuals (colliders come from world tunnel_walk; the wreck and room too)
+        "subway_tunnel_segment",
+        "subway_tunnel_track_segment",
+        "subway_tunnel_walkway_segment",
+        "subway_tunnel_puddle",
+        "subway_signal_light",
+        "subway_tunnel_wall_lamp_dead",
+        "subway_rubble_side_pile",
+        "subway_crawl_gap",
+        "subway_service_room",
+        "subway_service_door",
+        "subway_wreck_car",
         "subway_stair_flight",
         "subway_track_bed",
         "subway_litter_pile",

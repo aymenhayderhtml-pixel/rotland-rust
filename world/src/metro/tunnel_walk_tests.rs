@@ -10,6 +10,8 @@ use crate::metro::tunnel_walk::{
 };
 use crate::metro::tunnel_tests::built;
 
+/// Upper bound on the squeeze width at the wreck, metres. // new: DECISIONS 2026-11-28 (test bound)
+const MAX_CLEAR_M: f32 = 1.2;
 /// Largest slope, in degrees, the walk route may take between two neighbours.
 const WALK_SLOPE_MAX_DEG: f32 = 1.0; // new: DECISIONS 2026-11-28 (walk test slope, a gentle ramp)
 
@@ -69,6 +71,7 @@ fn walkway_side_gap_at_the_wreck_is_wide_enough() {
     for t in &tu {
         let clear = walkway_clear_m(t);
         assert!(clear >= default_tunnels().gap_m, "{}: clear {clear}", t.id);
+        assert!(clear <= MAX_CLEAR_M, "{}: clear {clear}", t.id);
     }
 }
 

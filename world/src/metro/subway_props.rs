@@ -11,6 +11,8 @@ use glam::{IVec2, Vec2, Vec3};
 
 use crate::generator::WorldGenerator;
 use crate::metro::subway::{SubwayStation, platform_track_z, station_at, subway_stations};
+use crate::metro::tunnel::default_tunnels;
+use crate::metro::tunnel_path::open_ends_for;
 use crate::scatter::PropInstance;
 
 const KIOSK: &str = "subway_kiosk_entrance";
@@ -55,7 +57,8 @@ const LITTER_AT: [[f32; 2]; 2] = [[-4.0, 22.0], [5.0, 12.0]]; // new: DECISIONS 
 pub fn subway_props_in_chunk(stations: &[SubwayStation], coord: IVec2) -> Vec<PropInstance> {
     let mut out = Vec::new();
     for st in stations {
-        for (model, pos, yaw) in station_pieces(st) {
+        let open = open_ends_for(st, stations);
+        for (model, pos, yaw) in station_pieces(st, open) {
             if chunk_of(pos) == coord {
                 out.push(PropInstance::new(model, pos, yaw, 1.0));
             }
@@ -88,8 +91,9 @@ fn chunk_of(p: Vec3) -> IVec2 {
     )
 }
 
-/// All pieces of one station as (model, world position, model yaw).
-pub(crate) fn station_pieces(st: &SubwayStation) -> Vec<(&'static str, Vec3, f32)> {
+/// All pieces of one station as (model, world position, model yaw). `open` marks the platform ends
+/// that open into a tunnel (no end wall there).
+pub(crate) fn station_pieces(st: &SubwayStation, open: [bool; 2]) -> Vec<(&'static str, Vec3, f32)> {
     let data = &st.layout;
     let (g, h, p) = (st.ground_y, st.hall_floor_y, st.platform_floor_y);
     let kiosk_yaw = PI - st.yaw;
@@ -145,7 +149,7 @@ pub(crate) fn station_pieces(st: &SubwayStation) -> Vec<(&'static str, Vec3, f32
     for &c in &st.train_car_centres {
         out.push((TRAIN, Vec3::new(c.x, p - TRAIN_FLOOR_M, c.y), room_yaw));
     }
-    shell_pieces(st, &mut out);
+    shell_pieces(st, open, &mut out);
     out
 }
 
@@ -168,7 +172,7 @@ fn grid(centre: Vec2, size: Vec2, step: Vec2, mut f: impl FnMut(Vec2)) {
 
 /// Visual shell of one station (R46a-07): ceiling slabs, wall segments with tile panels, shaft walls
 /// and pillars. The holes match the collision boxes in `subway_walk.rs` (stair gap, shaft openings).
-fn shell_pieces(st: &SubwayStation, out: &mut Vec<(&'static str, Vec3, f32)>) {
+fn shell_pieces(st: &SubwayStation, open: [bool; 2], out: &mut Vec<(&'static str, Vec3, f32)>) {
     let data = &st.layout;
     let (h, p) = (st.hall_floor_y, st.platform_floor_y);
     let hall_top = h + data.depths.hall_height_m;
@@ -212,6 +216,7 @@ fn shell_pieces(st: &SubwayStation, out: &mut Vec<(&'static str, Vec3, f32)>) {
     });
     // Platform ceiling: whole platform incl. the train side, rows rounded up to the 2 m grid.
     let (track_z, plat_z1) = (platform_track_z(data), plat.y + ps.y * 0.5);
+    let track_mid = track_z + data.sizes.car_width_m * 0.5;
     let rows_len = ((plat_z1 - track_z) / CEIL_D_M).ceil() * CEIL_D_M;
     grid(Vec2::new(plat.x, track_z + rows_len * 0.5), Vec2::new(ps.x, rows_len), Vec2::new(CEIL_W_M, CEIL_D_M), |c| {
         out.push((CEILING, at(c, plat_top), room_yaw))
@@ -236,8 +241,13 @@ fn shell_pieces(st: &SubwayStation, out: &mut Vec<(&'static str, Vec3, f32)>) {
     let (px0, px1) = (plat.x - ps.x * 0.5, plat.x + ps.x * 0.5);
     wall_run(out, st, Vec2::new(px0, plat_z1), Vec2::new(px1, plat_z1), p, -Vec2::Y, &stair_gap);
     wall_run(out, st, Vec2::new(px0, track_z), Vec2::new(px1, track_z), p, Vec2::Y, &|_| false);
-    wall_run(out, st, Vec2::new(px0, track_z), Vec2::new(px0, plat_z1), p, Vec2::X, &|_| false);
-    wall_run(out, st, Vec2::new(px1, track_z), Vec2::new(px1, plat_z1), p, -Vec2::X, &|_| false);
+    // An open end (tunnel mouth) keeps only the wall beyond the bore's lateral span.
+    let bore_half = default_tunnels().bore_width_m * 0.5;
+    let end_span = |open_end: bool| if open_end { (track_mid + bore_half, plat_z1) } else { (track_z, plat_z1) };
+    let (z0, z1) = end_span(open[0]);
+    wall_run(out, st, Vec2::new(px0, z0), Vec2::new(px0, z1), p, Vec2::X, &|_| false);
+    let (z0, z1) = end_span(open[1]);
+    wall_run(out, st, Vec2::new(px1, z0), Vec2::new(px1, z1), p, -Vec2::X, &|_| false);
     for x in [-20.0, -8.0, 8.0, 20.0] { // new: DECISIONS 2026-11-28 (R46a-07 platform pillar spots)
         out.push((PILLAR, at(Vec2::new(plat.x + x, plat_z1 - PILLAR_OFFSET_M), p), room_yaw));
     }
@@ -276,3 +286,4 @@ fn wall_run(
         out.push((WALL, w(c + inward * PANEL_OFFSET_M), yaw));
     }
 }
+

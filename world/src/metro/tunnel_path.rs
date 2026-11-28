@@ -7,7 +7,7 @@
 use glam::{Vec2, Vec3};
 
 use crate::metro::subway::{SubwayStation, platform_track_z};
-use crate::metro::tunnel::{LOCATE_MAX_LAT_M, TunnelLayout};
+use crate::metro::tunnel::{LOCATE_MAX_LAT_M, TunnelLayout, default_tunnels};
 
 /// Tolerance when a point sits exactly at a run end. // new: DECISIONS 2026-11-28 (float slack, 1 mm)
 const RUN_EDGE_EPS_M: f32 = 1e-3;
@@ -86,24 +86,47 @@ pub(crate) fn yaw_for_dir(dir: Vec2) -> f32 {
     (-dir.y).atan2(dir.x)
 }
 
-/// One platform end of `st`, nearest to `toward`: its track-centre mouth (world XZ) and its
-/// outward direction (the way the tunnel leaves the station, unit XZ).
-fn mouth(st: &SubwayStation, toward: Vec2) -> (Vec2, Vec2) {
+/// Track-centre point of one platform end of `st`: index 0 is the x0 end, 1 the x1 end.
+fn end_point(st: &SubwayStation, i: usize) -> Vec2 {
     let sizes = st.layout.sizes;
     let half = sizes.platform_m[0] * 0.5;
     let track_z = platform_track_z(&st.layout) + sizes.car_width_m * 0.5;
-    let origin = st.to_world(Vec2::ZERO);
-    let mut best: Option<(f32, Vec2, Vec2)> = None;
-    for sign in [1.0_f32, -1.0] {
-        let m = st.to_world(Vec2::new(sign * half, track_z));
-        let out = (st.to_world(Vec2::new(sign, 0.0)) - origin).normalize();
-        let d = m.distance(toward);
-        if best.is_none_or(|(bd, _, _)| d < bd) {
-            best = Some((d, m, out));
+    let sign = if i == 1 { 1.0 } else { -1.0 };
+    st.to_world(Vec2::new(sign * half, track_z))
+}
+
+/// Index of the platform end of `st` nearest to `toward` (ties go to the x1 end).
+fn nearest_end(st: &SubwayStation, toward: Vec2) -> usize {
+    if end_point(st, 0).distance(toward) < end_point(st, 1).distance(toward) { 0 } else { 1 }
+}
+
+/// Which platform ends of `st` open into a tunnel (index 0 = x0 end, 1 = x1 end): the end nearest
+/// each partner station of `st` in `tunnels.pairs`. Centre gets both ends, west and east one each.
+pub fn open_ends_for(st: &SubwayStation, stations: &[SubwayStation]) -> [bool; 2] {
+    let mut open = [false; 2];
+    for pair in &default_tunnels().pairs {
+        let partner = if pair.from == st.id {
+            &pair.to
+        } else if pair.to == st.id {
+            &pair.from
+        } else {
+            continue;
+        };
+        if let Some(p) = stations.iter().find(|s| &s.id == partner) {
+            open[nearest_end(st, p.centre)] = true;
         }
     }
-    let (_, m, out) = best.expect("a platform has two ends");
-    (m, out)
+    open
+}
+
+/// One platform end of `st`, nearest to `toward`: its track-centre mouth (world XZ) and its
+/// outward direction (the way the tunnel leaves the station, unit XZ).
+fn mouth(st: &SubwayStation, toward: Vec2) -> (Vec2, Vec2) {
+    let i = nearest_end(st, toward);
+    let sign = if i == 1 { 1.0 } else { -1.0 };
+    let origin = st.to_world(Vec2::ZERO);
+    let out = (st.to_world(Vec2::new(sign, 0.0)) - origin).normalize();
+    (end_point(st, i), out)
 }
 
 /// The tunnel centreline between two stations, at the platform floor of `a`.
@@ -142,4 +165,32 @@ fn cubic(p0: Vec2, p1: Vec2, p2: Vec2, p3: Vec2, t: f32) -> Vec2 {
 /// Angle in degrees between two unit directions.
 fn angle_deg(a: Vec2, b: Vec2) -> f32 {
     a.dot(b).clamp(-1.0, 1.0).acos().to_degrees()
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::metro::subway_walk::{station_colliders, station_colliders_open};
+    use crate::metro::tunnel_path::open_ends_for;
+    use crate::metro::tunnel_tests::built;
+
+    #[test]
+    fn centre_opens_both_ends_and_each_partner_one() {
+        let (st, _) = built();
+        let find = |id: &str| st.iter().find(|s| s.id == id).expect("station");
+        assert_eq!(open_ends_for(find("centre"), &st), [true, true]);
+        for id in ["west", "east"] {
+            let open = open_ends_for(find(id), &st);
+            assert_eq!(open.iter().filter(|o| **o).count(), 1, "{id} opens one end");
+        }
+    }
+
+    #[test]
+    fn an_open_end_drops_its_rubble_plug_only() {
+        let (st, _) = built();
+        let west = st.iter().find(|s| s.id == "west").expect("west");
+        let open = open_ends_for(west, &st);
+        let closed = station_colliders(west).len();
+        let with_open = station_colliders_open(west, open).len();
+        assert_eq!(closed - with_open, 1, "one plug left out at the open end");
+    }
 }

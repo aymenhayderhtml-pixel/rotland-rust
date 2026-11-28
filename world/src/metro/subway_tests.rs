@@ -160,7 +160,7 @@ fn every_station_has_two_entrances_with_matching_shafts() {
 fn shell_ceilings_leave_the_shafts_open() {
     let layout = test_layout();
     for st in subway_stations(&layout) {
-        for (model, pos, _) in crate::metro::subway_props::station_pieces(&st) {
+        for (model, pos, _) in crate::metro::subway_props::station_pieces(&st, [false, false]) {
             if model != "subway_ceiling_segment" {
                 continue;
             }

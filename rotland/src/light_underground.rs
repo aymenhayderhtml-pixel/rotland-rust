@@ -60,7 +60,6 @@ pub fn is_underground(stations: &[SubwayStation], p: Vec3) -> bool {
 }
 
 /// True when `p` is underground in a station or in a subway tunnel (R46b). `is_underground` is unchanged.
-#[allow(dead_code)] // new: R46b-05 wiring calls it from play (remove the allow there)
 pub fn underground_in_subway(stations: &[SubwayStation], tunnels: &[SubwayTunnel], p: Vec3) -> bool {
     is_underground(stations, p) || tunnels.iter().any(|t| tunnel_contains_underground(t, p))
 }

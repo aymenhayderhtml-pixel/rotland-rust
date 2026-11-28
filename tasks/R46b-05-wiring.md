@@ -70,4 +70,54 @@ Not owned: the pure logic (03, 04), the models (02), the flags (01), the lead's 
 
 ## Worker notes
 
+**Result:** clippy PASS, tests PASS (1738, R46a was 1691). Full gate ends `GATE: FAIL (checks)` for SCOPE only: the gate reads the `Files:` line on main, and these changed files are not on it: `world/src/metro/subway_tests.rs`, `world/src/metro/tunnel.rs`, `world/src/metro/tunnel_loot.rs`, `world/src/metro/tunnel_path.rs`, `world/src/metro/tunnel_zombies.rs`, `world/src/metro/tunnel_zombies_tests.rs`. Lead: add them to the `Files:` line on main. Numbers PASS, unused PASS.
+
+**Shared lines:** none added or changed by me. `world/src/metro/mod.rs` already has the 03/04 lines (`tunnel_path`, `tunnel_loot`, `tunnel_zombies` and the test mods). No `main.rs`, no `state.rs` line.
+
+**Part 7 done:**
+1. Wreck squeeze: `data/subway.json` `tunnels.wreckClearM` 1.0 (+ `wreckClearWhy`). New `wreck_body_lateral(t)` in `tunnel_walk.rs` puts the body so its walkway-side edge (tilt included) is `wreckClearM` from the bore wall. Used by `wreck_colliders`, the `subway_wreck_car` prop (`tunnel_props.rs`) and the wreck crates (`tunnel_loot.rs`, a one-line change in 04's file). Test `walkway_side_gap_at_the_wreck_is_wide_enough` now checks 0.9 <= clear <= 1.2 (`MAX_CLEAR_M` 1.2, tagged).
+2. Walkway side: checked by picture (`tunnel.png`): the raised ledge is on the LEFT of the view. By the run rule (`lat.y >= 0`) the walkway is on the left when the view runs NW, so it matches. This is a check by eye, not a numeric check of model against collider. The lead should look once more. No props turned.
+3. Mouths: `tunnel_path.rs` `open_ends_for(st, stations)` = the end nearest each partner (centre: both; west/east: one). `subway_walk.rs` `station_colliders_open(st, open)` drops that end's rubble plug (`station_colliders` keeps its signature). `subway_props.rs`: `station_pieces(st, open)` (one caller changed: `subway_tests.rs:163` passes `[false, false]`). At an open end the end wall keeps only the part beyond the bore (`track_mid + boreWidth/2` to the walkway edge). NOTE: the bore is 6 m (boreWidthM), not the 4 m in the text.
+4. Walk route at the wreck: not changed here (06 checks it).
+5. Zombies: `tunnel_zombies.rs` now turns the tunnel-frame offsets into the markers the POI manager needs (`marker_for`, the inverse of `Quat::from_rotation_y(yaw)`), so the world spawn points sit across the bore. Test `spawn_points_are_four_and_inside_the_bore` rotates them the same way and checks the lateral.
+6. Flags: the four `--metro=tunnel*` flags were used for the pictures.
+
+**Per-file changes:**
+- `world/src/generator_contents.rs`: tunnel props (`tunnel_props_in_chunk`) next to the R46a props; tunnel crates (`tunnel_loot`) in the R46a crate loop, same chunk filter.
+- `world/src/metro/tunnel_props.rs`: `tunnel_props_in_chunk` (+ test `each_tunnel_prop_is_placed_in_exactly_one_chunk`).
+- `rotland/src/streaming_metro.rs`: station and tunnel colliders in one loop, each set by its centre chunk (`set_chunk`), tagged `SUBWAY_TAG`; the 11 tunnel prop names added to `is_no_collider_prop`.
+- `rotland/src/metro_subway.rs`: `tunnels` built with the stations; `underground` = `underground_in_subway`; new `tunnel_id` (= `tunnel_at`); accessors `tunnels()`, `stations()`. `hint_due` unchanged.
+- `rotland/src/light_underground.rs`: `#[allow(dead_code)]` removed (now used).
+- `rotland/src/play_metro.rs`: `metro_spawn_ground` uses `underground_in_subway` with the tunnels.
+- `rotland/src/app/frame_sim_zombies.rs`: tunnel groups after the station groups (one chain, same `PoiZombieSite::new`).
+- `rotland/src/app/stats.rs`: `subwayTunnel` (string or null), next to `subwayStation`.
+- Tests: `six_tunnel_groups_for_the_default_city` (6 groups); the open-end test in `tunnel_path.rs` (centre: both ends open, west/east one; west has one collider set fewer when its end is open).
+
+**Not changed, on purpose:**
+- `rotland/src/app/render_frame.rs`: reads `play.subway.underground`, which now includes tunnels.
+- `rotland/src/zombies/spawning.rs`: unchanged. The depth test (`center.y < ground - undergroundBelowM`) already covers tunnels (floor 8 m below the street).
+- `rotland/src/app/frame_actors.rs:74`: only the tree wood drop; no companion or follower here.
+- `rescue_play.rs`, `stadium_horde_play.rs`: surface-only, left alone.
+- `rotland/src/metro_render/curb_mesh.rs`: no change.
+
+**Checks run:**
+- `cargo build` OK; `cargo test tunnel` all PASS.
+- Pictures (debug build, `--save-dir=/tmp/r46b-saves`, muted; models.pack copied in, ignored by git): `sheet1.jpg` (tunnel, tunnel_door, tunnel_wreck, tunnel_dark) in `/tmp/claude-1000/-home-aymen-Documents-rotland-rust/ccd591a9-b90d-4a34-a687-03142cab19b5/scratchpad/r46b/`.
+- Stats (`game` object): `tunnel`: `playerOnFloor` true, `underground` true, `subwayTunnel` `centre_west`, `subwayStation` null. `tunnel_door`: same. `tunnel_wreck`: `playerOnFloor` true, `groundCheck` reads the street (97.85), as expected above a tunnel. `tunnel_dark` (hour 23): hint "Too dark. Press F for the flashlight.", `underground` true.
+- Mouth picture: NOT conclusive. `--metro=subway_platform` at yaw 51, 231, 141 shows the platform (`sheet_mouth.jpg` in the same folder) but no tunnel mouth in view; yaw 51 faces a wall. The lead needs a better yaw or pose for the mouth look.
+
+**Open questions / problems for the lead:**
+- `tunnel_door.png`: the flashlight burns a wall at close range and the door is not clearly in frame. Look at the door pose (01).
+- Mouth view: see above.
+- The walkway-side model check is by eye (Part 7.2).
+- `subway_crawl_gap` and `subway_rubble_side_pile` are placed from the wreck centreline, not from the body's new lateral. Probably fine, but check the picture.
+
 ## Gate report
+- date: 2026-11-28
+- base: main
+- files changed (19): data/subway.json, rotland/src/app/frame_sim_zombies.rs, rotland/src/app/stats.rs, rotland/src/light_underground.rs, rotland/src/metro_subway.rs, rotland/src/play_metro.rs, rotland/src/streaming_metro.rs, world/src/generator_contents.rs, world/src/metro/subway_props.rs, world/src/metro/subway_tests.rs, world/src/metro/subway_walk.rs, world/src/metro/tunnel_loot.rs, world/src/metro/tunnel_path.rs, world/src/metro/tunnel_props.rs, world/src/metro/tunnel.rs, world/src/metro/tunnel_walk.rs, world/src/metro/tunnel_walk_tests.rs, world/src/metro/tunnel_zombies.rs, world/src/metro/tunnel_zombies_tests.rs
+- tests passed: 1738
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
