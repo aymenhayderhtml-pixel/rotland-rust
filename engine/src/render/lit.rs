@@ -35,6 +35,9 @@ pub struct Lighting {
     pub nvg: [f32; 4],
     /// Night-vision tint (linear RGB).
     pub nvg_tint: Vec3,
+    /// How bright the background sky and below-horizon ground paint are (1 = normal, 0 = black,
+    /// e.g. underground where gaps in the walls must not show the daytime sky).
+    pub sky_strength: f32,
 }
 
 /// A cone of light from a point, like Godot's SpotLight3D. Colour is sRGB.
@@ -435,7 +438,7 @@ impl LitRenderer {
             camera_pos: v4(camera.position, 1.0),
             sun_dir: v4(light.sun_toward.normalize_or_zero(), light.sun_energy),
             sun_color: v4(lin(light.sun_color), 1.0),
-            sky_top: v4(lin(light.sky_top), 1.0),
+            sky_top: v4(lin(light.sky_top), light.sky_strength),
             sky_horizon: v4(lin(light.sky_horizon), 1.0),
             ground_horizon: v4(lin(light.ground_horizon), 1.0),
             ground_bottom: v4(lin(light.ground_bottom), 1.0),

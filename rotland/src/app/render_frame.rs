@@ -655,7 +655,9 @@ pub fn render_frame(
         &shadow,
         &render.bones,
     );
-    if let Some(sky) = play.sky.as_ref() {
+    // R46b: no clouds underground. They fill every pixel no wall covers (lit by the sun, not the
+    // dark values), so any gap in the station shell showed as a pale patch.
+    if let Some(sky) = play.sky.as_ref().filter(|_| !play.subway.underground) {
         sky.draw(
             gpu,
             target,

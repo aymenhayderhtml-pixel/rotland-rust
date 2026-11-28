@@ -114,6 +114,7 @@ pub fn at_hour(hour: f32, spot: Option<SpotLight>) -> Lighting {
         spots: [spot, None, None],
         nvg: [0.0; 4],
         nvg_tint: Vec3::new(0.35, 1.0, 0.45), // data: boosts.json nightVision.tint
+        sky_strength: 1.0, // new: DECISIONS 2026-11-28 (full sky above ground; subway_dark.json skyStrength below)
     }
 }
 

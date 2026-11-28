@@ -8,6 +8,8 @@
   "fogBegin": 4.0,
   "fogEnd": 22.0,
   "fogColor": [0.01, 0.01, 0.012],
+  "skyStrength": 0.0,
+  "skyStrengthWhy": "R46b 2026-11-28: the background sky and below-horizon ground paint showed as a pale patch through gaps in the station walls; 0 = black",
   "hintText": "Too dark. Press F for the flashlight.",
   "hintWhy": "Claude default 2026-11-28: the one-time notice when the player is underground with the flashlight off (task 05 shows it)"
 }

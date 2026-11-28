@@ -20,6 +20,8 @@ pub struct SubwayDarkConfig {
     pub fog_begin: f32,
     pub fog_end: f32,
     pub fog_color: [f32; 3],
+    /// Background sky and ground paint strength (0 = black): wall gaps must not show daylight.
+    pub sky_strength: f32,
     /// Shown once per descent when the player is underground with the flashlight off.
     pub hint_text: String,
 }
@@ -48,6 +50,7 @@ pub fn underground_lighting(lighting: &mut Lighting, cfg: &SubwayDarkConfig) {
     lighting.fog_begin = cfg.fog_begin;
     lighting.fog_end = cfg.fog_end;
     lighting.fog_color = Vec3::from(cfg.fog_color);
+    lighting.sky_strength = cfg.sky_strength;
 }
 
 /// True when `p` is inside any station's underground part (see `station_contains_underground`).

@@ -15,7 +15,7 @@ struct Scene {
     camera_pos: vec4<f32>,
     sun_dir: vec4<f32>,        // xyz: toward the sun, w: energy
     sun_color: vec4<f32>,
-    sky_top: vec4<f32>,
+    sky_top: vec4<f32>,        // w: background sky strength (0 underground)
     sky_horizon: vec4<f32>,
     ground_horizon: vec4<f32>,
     ground_bottom: vec4<f32>,
@@ -136,7 +136,7 @@ fn sky_vs(@builtin(vertex_index) i: u32) -> SkyOut {
 fn sky_fs(i: SkyOut) -> @location(0) vec4<f32> {
     let far = scene.inv_view_proj * vec4(i.ndc, 0.0001, 1.0);
     let dir = normalize(far.xyz / far.w - scene.camera_pos.xyz);
-    return vec4(apply_nvg(filmic(sky_color(dir)), i.pos.xy, i.ndc), 1.0);
+    return vec4(apply_nvg(filmic(sky_color(dir) * scene.sky_top.w), i.pos.xy, i.ndc), 1.0);
 }
 
 // ---- lit coloured meshes

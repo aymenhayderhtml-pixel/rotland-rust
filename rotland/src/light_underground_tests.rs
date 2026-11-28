@@ -64,6 +64,16 @@ fn underground_lighting_turns_sun_moon_sky_and_ambient_dark() {
 }
 
 #[test]
+fn underground_background_sky_and_ground_paint_go_black() {
+    // R46b: gaps in the station walls showed the noon ground paint as a pale patch.
+    let cfg = SubwayDarkConfig::from_repo().unwrap();
+    let mut light = noon_with_flashlight();
+    assert_eq!(light.sky_strength, 1.0, "full sky above ground");
+    underground_lighting(&mut light, &cfg);
+    assert_eq!(light.sky_strength, 0.0);
+}
+
+#[test]
 fn underground_lighting_keeps_the_flashlight_spot() {
     let cfg = SubwayDarkConfig::from_repo().unwrap();
     let mut light = noon_with_flashlight();
