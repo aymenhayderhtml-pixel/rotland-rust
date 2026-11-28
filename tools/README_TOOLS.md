@@ -90,6 +90,11 @@ The remaining `.py` files in these folders are helpers that the scripts above im
 - `--metro=stadium_in` — on the stadium pitch 15 m from the centre, facing the relief camp (hour 12, horde inside).
 - `--metro=stadium_night` — on the avenue 12 m out from the north gate at night, facing the gate (hour 23, horde outside).
 - `--travel=safehouse|camp` — after a short delay, fast-travels once (needs a claimed safe house; moves the game hour by `travelHours`).
+- `--metro=subway` — on the street at the centre subway kiosk, stairs down in view, the sign and canopy (hour 12, no flashlight).
+- `--metro=subway_hall` — inside the centre ticket hall, turnstiles and booth in view (hour 12, flashlight on).
+- `--metro=subway_platform` — on the centre platform, the stopped train and the rubble plug at the end (hour 12, flashlight on).
+- `--metro=subway_train` — inside the first car of the centre train, facing the door to the platform (hour 12, flashlight on).
+- `--metro=subway_dark` — the centre ticket hall at 23:00 with the flashlight off: pitch dark, the one-time "Too dark" hint.
 - `--hold-e` — presses [E] once for world actions (since R44; was every frame).
 - `--nvg` — starts with night vision goggles on and 2 batteries in the bag.
 - `--tower-style=<brick|stone|glass|slab|deco>` (with `--metro=core`) — teleports to the street in front of the nearest tower of that style, facing its facade.

@@ -1,5 +1,7 @@
 # R46a-06: Walk test, docs, and the round checks
 
+Test: subway_walk
+
 Wave 3, runs AFTER 05 is merged and the lead has run one build. Read first: `tasks/R46a-common.md` (whole) and the Worker notes of 01-05. Style: `tasks/R45-06-flags-map-docs-checks.md`.
 
 Files: game/tests/all/subway_walk.rs, docs/WORLD.md, tools/README_TOOLS.md, tasks/R46a-06-docs-walk-checks.md
@@ -50,8 +52,29 @@ Build the owner binary once: `flock /tmp/rotland-heavy.lock cargo build --profil
 8. **Nothing floats or sinks; the ground stays green** (pictures).
 
 ## Worker notes
-Fill with:
-- Files changed.
-- The `mod` line for the lead: `game/tests/all/main.rs` (`mod subway_walk;`).
-- Walk result (what you ran, the steps, the pass or fail numbers) if you ran it; if the walk was not run by you, say so.
-- Anything the docs had to leave out.
+
+**Files changed:** `game/tests/all/subway_walk.rs` (NEW: walk helper `walk_to_platform(station, kiosk)` and 3 tests), `docs/WORLD.md` (new "R46a subway" section, 12 lines), `tools/README_TOOLS.md` (5 flag lines), this task file (`Test: subway_walk` line added so the quick gate runs the walk).
+
+**Shared line (added for the gate, REVERT before commit):** `game/tests/all/main.rs` gets `mod subway_walk;` at the end. The full gate's only failing check is the scope line on that file (expected). Lead: add `mod subway_walk;` to `game/tests/all/main.rs` if it is not there after the merge.
+
+**Walk result (run by this worker, `cargo test subway_walk`: 9 passed in all, the 3 new ones plus the world crate's `subway_walk_tests`):**
+- `walk_from_street_reaches_the_platform_on_the_floor` (centre, kiosk 0): PASS. Route: street step 2 m out, kiosk edge, shaft bottom (hall floor), hall, stair ramp, platform edge, platform centre. Ends on the platform floor (within 0.3 m) with `on_floor` true, inside 60 s.
+- `walk_never_climbs_to_the_street_or_the_roof_and_never_falls_through` (centre): PASS. Never above the street + 0.2 m, never below the platform floor - 0.5 m, and after the shaft bottom never above the hall floor + 0.3 m (so no standing on the hall ceiling). The first run used 0.2 m for the hall check and failed by 0.03 m at the shaft bottom (kiosk ramp end, kcc offset); 0.3 m (the task's floor tolerance) is the fix.
+- `walk_from_both_kiosks_of_every_station_reaches_the_platform`: PASS for all 3 stations (centre, west, east) and both kiosks each (6 walks).
+- Walk speed 2.5 m/s, gravity 9.81, dt 1/60, 60 s limit, waypoint 0.4 m, settle 1 s: all tagged `// new: DECISIONS 2026-11-28`.
+- Chunks: the flat ground (ground_y) in the station footprint plus one chunk margin, cut by `cut_cells`; station colliders from `station_colliders` added as one set each.
+- The walk path is built in the test (kiosk index is a parameter); `subway_walk::walk_path` is kiosk 0 only.
+
+**Not done here (lead's round checks, Part 3):** the pictures, the map labels, the stats runs, `cargo test pre_r46a_save`, the zombie wake runs, the FPS run and the `cargo test` count. The docs say "pre_r46a_save" exists; this worker did not run it.
+
+**Docs left out:** the flashlight hint wording beyond the text in `data/subway_dark.json`; the rubble plug and tunnel details (R46b); the exact loot items (see `data/loot_tables.json`).
+
+## Gate report
+- date: 2026-11-28
+- base: main
+- files changed (5): docs/WORLD.md, game/tests/all/main.rs, game/tests/all/subway_walk.rs, tasks/R46a-06-docs-walk-checks.md, tools/README_TOOLS.md
+- tests passed: 1689
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

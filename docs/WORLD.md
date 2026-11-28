@@ -93,3 +93,16 @@ New Halden is generated deterministically in `world::metro` from `data/metro.jso
 - **Stadium:** a big oval on the reserved 2x2 Stadium group (128 m square): stands, floodlights, four gates, a pitch as a failed relief camp (tents, buses, crates). Data: `data/stadium.json`; code: `world/src/metro/stadium.rs`. Loot: table `metro_stadium`.
 - **Stadium horde:** 30 virtual members (`data/stadium_horde.json`). Timetable: inside on the pitch 07:00-20:00, leave through the gates 20:00-22:00, outside 22:00-05:00, walk back 05:00-07:00. Only members within 120 m of the player become real zombies; real ones past 150 m may be removed (never while chasing). Outside members roam from their gate to a point 60 m out, picking a new one on arrival. Real zombies count in the zombie cap.
 - **Flags:** `--metro=park`, `park_pond`, `stadium`, `stadium_in`, `stadium_night` (see `tools/README_TOOLS.md`). The big map labels the park "Park" and the stadium "Stadium" (from the data).
+
+## R46a subway (New Halden)
+- **Three stations:** `centre` (reserved subway block 16,16), `west` (block 12,16, facing 180 deg), `east` (block 20,15). Names and blocks in `data/subway.json`; code in `world/src/metro/subway*.rs`.
+- **Depths:** street = ground Y. Ticket hall floor 4.0 m under the street (hall 3.0 m high). Platform floor 8.0 m under (platform 3.5 m high). Numbers in `data/subway.json` `depths`.
+- **Layout:** 2 stair kiosks per station (4 m x 8 m), each with one shaft cut through the terrain (2 m cells, rounded outward). Ticket hall 24 m x 14 m. Platform 60 m x 8 m. Train: 3 cars of 17 m along the platform, one door per car, doors open onto the platform. Rubble plugs at both platform ends (no tunnel yet: R46b).
+- **Dark:** underground means inside a station footprint and more than 1.5 m under the street (`undergroundBelowM`). Underground lighting (`data/subway_dark.json`): no sun or moon, very dim ambient, black sky, short fog. Only the flashlight (`F`) lights it. The first time you go down with the flashlight off, the hint "Too dark. Press F for the flashlight." shows once.
+- **Colliders:** walls, floors, stair ramps (about 34 deg, limit 35 deg) and the train are plain convex boxes from `world/src/metro/subway_walk.rs`. The models are visual only. The walk test (`game/tests/all/subway_walk.rs`) walks the street-to-platform route on these colliders from both kiosks of every station.
+- **Loot:** tables `metro_subway_hall` (2 crates per station), `metro_subway_platform` (2), `metro_subway_train` (3). Crate ids `subway_<station>_<hall|platform|train>_<n>`. Code in `world/src/metro/subway_loot.rs`.
+- **Zombies:** 3 sleeping POI groups per station (`metro_subway_hall_<station>`, `_platform_`, `_train_` in `data/poi.json`). They wake within 3 m of their floor height and count in the zombie cap.
+- **Map:** the big map labels each station centre "Subway" (`mapLabel` in `data/subway.json`).
+- **Save:** no new save field. A save from before R46a still loads (`cargo test pre_r46a_save`).
+- **Flags:** `--metro=subway`, `subway_hall`, `subway_platform`, `subway_train`, `subway_dark` (see `tools/README_TOOLS.md`).
+- **The cut:** the terrain under each shaft is left out of both the render mesh and the collider (`world/src/metro/subway_cut.rs`), so the same cells are open in both.
