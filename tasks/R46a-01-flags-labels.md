@@ -57,3 +57,37 @@ The flags parse and pose as above; the label draws; `tools/gate.sh --task tasks/
 - Any pose not on the right surface, the label overlap, and any missing 03 field.
 
 ## Worker notes
+
+**Files changed:** `rotland/src/app/metro_flags_r46a.rs` (new: `r46a_pose`, `spot_hour`, `spot_flashlight`, `is_subway_spot`), `rotland/src/app/metro_flags_r46a_tests.rs` (new, 6 tests), `rotland/src/app/test_flags/subway.rs` (new: hour and flashlight at start), `rotland/src/app/metro_flags.rs` (5 variants, parse arms, dispatch arm), `rotland_ui/src/metro_ui/draw_map.rs` (`R46aMapLabels`, `r46a_label_for`, Subway labels, 1 test), this task file.
+
+**Shared lines for the lead (added for the gate, REVERT before commit):**
+- `rotland/src/app/mod.rs`: `mod metro_flags_r46a;` (after `mod metro_flags_r45;`) and `#[cfg(test)] #[path = "metro_flags_r46a_tests.rs"] mod metro_flags_r46a_tests;` (after the R45 test mod).
+- `rotland/src/app/test_flags/mod.rs`: `mod subway;` (after `mod safehouse;`).
+
+**One line outside my list (NOT a mod line, KEEP it, lead please confirm):** `rotland/src/app/test_flags/apply.rs` gets `use super::subway::apply_subway_flags;` and the call `apply_subway_flags(play, render, session);` after `apply_safehouse_flags`. Without the call the new function is dead code and clippy fails. This is why the scope check lists `apply.rs`.
+
+**Gate (full, with the shared lines in place):** clippy PASS, test PASS (1658 passed), numbers PASS, unused PASS. Scope lists only `app/mod.rs`, `test_flags/mod.rs` (reverted, OK) and `test_flags/apply.rs` (the call above).
+
+**Pose and flag notes (all from the 03 API, no geometry re-derived except the offsets in `flagPoses`):**
+- `subway`: street, `kioskFrontM` (6 m) past the kiosk's street edge, facing kiosk 0. Surface (no floor Y).
+- `subway_hall`: `hallTurnstileM` (6 m) in from the hall's stair edge, on the centre line, facing the far hall wall. Floor Y = `hall_floor_y`.
+- `subway_dark`: same spot as the hall, facing back at the stair, hour 23, flashlight off.
+- `subway_platform`: 10 m along the platform (x) from the stair foot (platform edge), facing the middle car. Floor Y = `platform_floor_y`. Pose Y is the FEET height (like the lobby pose), not eye height; the camera adds the eye.
+- `subway_train`: at the first car centre (offset `trainDoorM` = 0), facing the platform-side door (car width / 2 toward the platform). Floor Y = `platform_floor_y`.
+- Hour: 12 for the four day spots, 23 for dark (`spot_hour`). Flashlight: off for `subway` and `subway_dark`, on for the other three.
+
+**Open questions for the lead:**
+- The ticket booth position is not in `data/subway.json`. The hall pose faces the far hall wall (kiosk side) instead. Tell me if you want a booth offset added to the data.
+- Labels: only the `centre` station label is checked against the screen in my tests. The three stations are 4 blocks apart (hundreds of metres), so the labels should not overlap at the default zoom (not seen in a game run).
+- The pose Y and the floors need the 05 collider and station hookup to stand on anything. Until 05 is merged, the underground poses may fall through the floor (no floor collider yet).
+- `draw_map.rs` was already 365 lines before this round; it is now about 405. Splitting the subway label into its own file is an option for later.
+
+## Gate report
+- date: 2026-11-28
+- base: main
+- files changed (8): rotland/src/app/metro_flags_r46a.rs, rotland/src/app/metro_flags_r46a_tests.rs, rotland/src/app/metro_flags.rs, rotland/src/app/mod.rs, rotland/src/app/test_flags/apply.rs, rotland/src/app/test_flags/mod.rs, rotland/src/app/test_flags/subway.rs, rotland_ui/src/metro_ui/draw_map.rs
+- tests passed: 1658
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
