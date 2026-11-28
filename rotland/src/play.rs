@@ -104,6 +104,7 @@ pub struct PlayState {
     pub boosts: game::Boosts,
     pub night_vision: game::NightVision,
     pub metro_herds: crate::play_metro::MetroHerdRuntime,
+    pub stadium_horde: crate::stadium_horde_play::StadiumHordeRuntime, // R45-05
     pub surgery: crate::play_metro::SurgeryUse,
 }
 
@@ -127,6 +128,11 @@ pub enum HandChange {
 }
 
 impl PlayState {
+    /// The metro spawn settings (for the stats' `metroDensity`). R45-05.
+    pub fn metro_spawn_cfg(&self) -> Option<&game::MetroSpawnConfig> {
+        self.spawner.config.metro.as_ref()
+    }
+
     pub fn new(seed: u64) -> Result<Self, String> {
         let items = ItemRegistry::from_repo().map_err(|e| format!("data/items.json: {e:?}"))?;
         let weapons = WeaponRegistry::load(&paths::repo_path("data/weapons.json")).map_err(|e| format!("data/weapons.json: {e:?}"))?;
@@ -192,6 +198,7 @@ impl PlayState {
             boosts: game::Boosts::new(),
             night_vision: game::NightVision::new(),
             metro_herds: crate::play_metro::MetroHerdRuntime::default(),
+            stadium_horde: crate::stadium_horde_play::StadiumHordeRuntime::default(), // R45-05
             surgery: crate::play_metro::SurgeryUse::default(),
         })
     }

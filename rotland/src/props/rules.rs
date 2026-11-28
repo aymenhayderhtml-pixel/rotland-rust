@@ -70,6 +70,7 @@ fn is_no_shadow_metro_prop(id: &str) -> bool {
         "roof_ladder_seg",
         "rope_ladder_", // new: R44 rope ladder (no shadow)
         "green_smoke_", // new: R44 green smoke (no shadow)
+        "stadium_pitch", // new: R45 pitch (no shadow)
     ]
     .iter()
     .any(|p| id.starts_with(p))

@@ -147,6 +147,9 @@ impl WorldGenerator {
             let army_line = crate::metro::army_line_in_chunk(metro, chunk, hfn);
             pois.extend(army_line.pois);
             props.extend(army_line.props);
+            // R45: the wild park and the stadium are props only (no POIs).
+            props.extend(crate::metro::park::park_in_chunk(metro, chunk, hfn).props);
+            props.extend(crate::metro::stadium::stadium_in_chunk(metro, chunk, hfn).props);
             let climb = crate::metro::climb_in_chunk_with(metro, chunk, hfn, &floor_crates_for);
             pois.extend(climb.pois);
             props.extend(climb.props);
@@ -381,6 +384,8 @@ impl WorldGenerator {
             ));
             crates.extend(crate::metro::places_in_chunk(metro, chunk, hfn).crates);
             crates.extend(crate::metro::army_line_in_chunk(metro, chunk, hfn).crates);
+            crates.extend(crate::metro::park::park_in_chunk(metro, chunk, hfn).crates); // R45-05
+            crates.extend(crate::metro::stadium::stadium_in_chunk(metro, chunk, hfn).crates); // R45-05
             crates.extend(crate::metro::climb_in_chunk_with(metro, chunk, hfn, &floor_crates_for).crates);
             crates.extend(crate::metro::rooftops_in_chunk(metro, chunk).crates);
         }

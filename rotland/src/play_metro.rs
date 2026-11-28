@@ -4,11 +4,13 @@ use std::collections::HashMap;
 
 use game::{
     MetroSpawnConfig, MetroSpawnProfile, StreetHerds, StreetHerdsSaveState,
-    metro_profile_near_place,
+    metro_profile_near_park, metro_profile_near_place,
 };
 use glam::{Vec2, Vec3};
 use physics::PhysicsWorld;
 use world::WorldGenerator;
+use world::metro::park::{park_contains, park_site};
+use world::metro::stadium::stadium_site;
 use world::metro::{
     army_line_blocked_points, army_line_site, car_wall_sites, herd_routes_avoiding, place_sites,
 };
@@ -31,10 +33,17 @@ pub fn metro_profile_at(
     let layout = world_gen.metro_layout()?;
     let p = Vec2::new(player.x, player.z);
     let district = layout.district_at(p)?;
+    // R45: the wild park is calm; the park is not a place, so the calm wins over the place boost.
+    let in_park = park_site(layout).is_some_and(|s| park_contains(&s, p));
+    if in_park {
+        return Some(metro_profile_near_park(cfg, district.into(), night, true));
+    }
+    let stadium = stadium_site(layout);
     let near_place = cfg.place_danger.as_ref().is_some_and(|d| {
         let r2 = d.radius * d.radius;
         place_sites(layout).iter().any(|s| s.pos.distance_squared(p) <= r2)
             || army_line_site(layout).is_some_and(|s| s.origin.distance_squared(p) <= r2)
+            || stadium.as_ref().is_some_and(|s| s.centre.distance_squared(p) <= r2) // R45-05
     });
     Some(metro_profile_near_place(cfg, district.into(), night, near_place))
 }

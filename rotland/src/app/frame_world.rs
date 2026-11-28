@@ -682,6 +682,14 @@ pub fn update_world_interactions(
             w,
             session.seed as u64,
         );
+        play_state.stadium_horde.tick(
+            play.hour,
+            actors.player,
+            play_state.spawner_hard_cap(),
+            z,
+            &world.physics,
+            w,
+        ); // R45-05
     }
     if !play.clock_frozen {
         let before = play.clock.day as f32 * 24.0 + play.clock.hour;
