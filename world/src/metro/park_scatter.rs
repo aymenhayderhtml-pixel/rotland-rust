@@ -5,7 +5,7 @@
 //! Local frame: park-local metres (see `metro::park`). Models are plain base names; the forest
 //! LOD code adds the `_lod1` / `_lod2` variants by itself when they exist in the pack.
 
-use std::f32::consts::TAU;
+use std::f32::consts::{FRAC_PI_2, TAU};
 
 use glam::Vec2;
 
@@ -99,10 +99,13 @@ impl<'a> Blockers<'a> {
     }
 }
 
-/// Path slabs along every path, skipping streets and the pond; some get a leaf cover.
+/// Path slabs laid end to end along every path (long side along the line), with a little yaw
+/// turn, some slabs missing and some pushed sideways (broken walkway). Some slabs get a leaf cover.
 fn path_items(rng: &mut DotnetRandom, b: &Blockers, out: &mut Vec<ScatterItem>) {
     let spacing = b.layout.path_slab_spacing_m;
-    let share = f64::from(b.layout.path_cover_share);
+    let cover_share = f64::from(b.layout.path_cover_share);
+    let missing_share = f64::from(b.layout.path_missing_share);
+    let broken_share = f64::from(b.layout.path_broken_share);
     for path in &b.layout.paths {
         let from = Vec2::from(path.from);
         let delta = Vec2::from(path.to) - from;
@@ -111,14 +114,25 @@ fn path_items(rng: &mut DotnetRandom, b: &Blockers, out: &mut Vec<ScatterItem>) 
             continue;
         }
         let dir = delta / len;
-        let yaw = dir_yaw(dir);
+        let side = Vec2::new(-dir.y, dir.x);
+        // The slab's long side is its local X; `dir_yaw` + a quarter turn lays X along `dir`.
+        let base_yaw = dir_yaw(dir) + FRAC_PI_2;
         let steps = (len / spacing).floor() as usize;
         for i in 0..=steps {
-            let local = from + dir * (i as f32 * spacing).min(len);
-            let covered = rng.next_double() < share;
+            let along = from + dir * (i as f32 * spacing).min(len);
+            let missing = rng.next_double() < missing_share;
+            let covered = rng.next_double() < cover_share;
+            let broken = rng.next_double() < broken_share;
+            let push = (rng.next_double() as f32 * 2.0 - 1.0) * b.layout.path_broken_offset_m;
+            let turn = (rng.next_double() as f32 * 2.0 - 1.0) * b.layout.path_yaw_jitter_rad;
+            if missing {
+                continue;
+            }
+            let local = if broken { along + side * push } else { along };
             if b.on_street(local) || b.in_pond(local, 0.0) {
                 continue;
             }
+            let yaw = base_yaw + turn;
             out.push(ScatterItem { model: b.layout.path_slab_model.clone(), local, yaw });
             if covered {
                 out.push(ScatterItem { model: b.layout.path_cover_model.clone(), local, yaw });

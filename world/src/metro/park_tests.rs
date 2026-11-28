@@ -244,3 +244,71 @@ fn inner_strip_walking_lane_stays_clear() {
         }
     }
 }
+
+/// Distance from `p` to the segment `a`..`b` (test helper).
+fn seg_dist(p: Vec2, a: Vec2, b: Vec2) -> f32 {
+    let ab = b - a;
+    let t = ((p - a).dot(ab) / ab.length_squared()).clamp(0.0, 1.0);
+    (a + ab * t - p).length()
+}
+
+#[test]
+fn walkways_start_at_the_park_edge_and_reach_the_features() {
+    let layout = default_park();
+    // Entrances sit within 4 m of the park edge (the boundary street). // new: DECISIONS 2026-11-28
+    let edge_m = 4.0;
+    let entrances = layout
+        .paths
+        .iter()
+        .filter(|p| {
+            let from = Vec2::from(p.from);
+            (from.x.abs() - layout.half_m).abs() < edge_m || (from.y.abs() - layout.half_m).abs() < edge_m
+        })
+        .count();
+    assert!(entrances >= 4, "walkways from the four park entrances ({entrances} found)");
+    let to_fountain = layout.paths.iter().any(|p| Vec2::from(p.to) == Vec2::new(-14.0, -6.0));
+    let to_cafe = layout.paths.iter().any(|p| Vec2::from(p.to) == Vec2::new(66.0, 6.0));
+    assert!(to_fountain && to_cafe);
+}
+
+#[test]
+fn path_slabs_run_along_their_walkway_not_across_it() {
+    let metro = test_metro(0.0);
+    let site = park_site(&metro.layout).expect("park site");
+    let layout = default_park();
+    let items = park_scatter(&metro, &site, layout);
+    let slabs: Vec<_> = items.iter().filter(|i| i.model == layout.path_slab_model).collect();
+    assert!(!slabs.is_empty());
+    let cos_turn = (layout.path_yaw_jitter_rad + EPS).cos();
+    for it in &slabs {
+        // The slab's long side (local X) as a direction in park-local metres.
+        let axis = Vec2::new(it.yaw.cos(), -it.yaw.sin());
+        let aligned = layout.paths.iter().any(|p| {
+            let (a, b) = (Vec2::from(p.from), Vec2::from(p.to));
+            let dir = (b - a).normalize();
+            seg_dist(it.local, a, b) < 0.6 && axis.dot(dir).abs() >= cos_turn - EPS
+        });
+        assert!(aligned, "slab at {:?} (yaw {}) does not run along a walkway", it.local, it.yaw);
+    }
+}
+
+#[test]
+fn some_path_slabs_are_missing_and_most_are_laid() {
+    let metro = test_metro(0.0);
+    let site = park_site(&metro.layout).expect("park site");
+    let layout = default_park();
+    let slabs = park_scatter(&metro, &site, layout)
+        .iter()
+        .filter(|i| i.model == layout.path_slab_model)
+        .count();
+    let possible: usize = layout
+        .paths
+        .iter()
+        .map(|p| {
+            let len = (Vec2::from(p.to) - Vec2::from(p.from)).length();
+            (len / layout.path_slab_spacing_m).floor() as usize + 1
+        })
+        .sum();
+    assert!(slabs < possible, "a few slabs are left out ({slabs} of {possible})");
+    assert!(slabs * 10 >= possible * 6, "most slabs are laid ({slabs} of {possible})");
+}

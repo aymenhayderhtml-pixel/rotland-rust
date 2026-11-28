@@ -59,3 +59,20 @@ These are written in full in `R45-06-flags-map-docs-checks.md` (section "Checks 
 - **FPS (metro only, average):** `tools/perf_scenes.sh --set metro --seconds 20 --bin target/play/rotland`: AVERAGE 67.9 FPS (pass, >= 20). 1% low 32.8 (info only). Before-round number not measured in this worker run.
 - **Tests:** `cargo test` passes, 1626 (> 1579).
 - **Claude must check:** (1) the Park label on the big map, (2) the roam is slow (members walk 3-8 m per 25 s; a faster roam needs a new brain state or longer walks), (3) park pictures show a pine at the right edge, (4) `spot_hour` returns Option (a small deviation), (5) the horde does not save (as briefed).
+
+### Fix pass
+- **1. Stadium trees (fixed):** biome scatter, tufts and bushes keep out of the stadium's outer oval plus a 10 m apron (`data/stadium.json` `apronM`; `stadium::in_stadium_clear`, used by `generator_contents.rs` `keep_scattered_prop` and `ground_detail.rs`). Unit test `clear_zone_covers_the_oval_the_apron_and_the_gate_plazas`. Pictures: `/tmp/r45fix/stadium_in.png` (pitch clear, no trees), `/tmp/r45fix/stadium.png` (pines now stand outside the wall, beside the gate plaza).
+- **2. Park paths (fixed):** the slabs were turned across their walkway (that made the grid). Now each slab's long side runs along its line (`park_scatter.rs` `path_items`, yaw = path yaw + quarter turn), laid end to end (`pathSlabSpacingM` 2.0), with a small yaw turn, ~6% missing and ~8% pushed sideways (new keys in `data/park.json`). Walkways run from four edge entrances to the fountain, pond, cafe and bandstand. Tests: `walkways_start_at_the_park_edge_and_reach_the_features`, `path_slabs_run_along_their_walkway_not_across_it`, `some_path_slabs_are_missing_and_most_are_laid`. Pictures: `/tmp/r45fix/park.png`, `/tmp/r45fix/park_pond.png`.
+- **3. Park label (fixed):** the park centre is off the default map frame (about 200 px above the top edge, at the 100% view). The label now rides on the frame edge in the park's direction (`draw_map.rs` `frame_point`, `LABEL_EDGE_PX` 16, new). Stadium uses the same rule. Picture: `/tmp/r45fix/map.png` shows "Park" at the top edge, next to "Stairs". Test `off_frame_label_rides_the_frame_edge_in_its_direction`.
+- **Open for Claude:** in `park_pond.png` the south walkway into the pond is not in the frame (the camera stands on snow). The walkways are seen in `park.png` (right side).
+- **Gate:** `tools/gate.sh --task tasks/R45-round.md` GATE: PASS (clippy PASS, test 1631 passed). `world/tests/golden.rs` unedited.
+
+## Gate report
+- date: 2026-11-28
+- base: main
+- files changed (11): data/park.json, data/stadium.json, rotland/src/ground_detail.rs, rotland_ui/src/metro_ui/draw_map.rs, tasks/R45-round.md, world/src/generator_contents.rs, world/src/metro/park.rs, world/src/metro/park_scatter.rs, world/src/metro/park_tests.rs, world/src/metro/stadium.rs, world/src/metro/stadium_tests.rs
+- tests passed: 1631
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

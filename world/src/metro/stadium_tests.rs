@@ -11,7 +11,8 @@ use crate::metro::paint::MetroLook;
 use crate::metro::place::MetroSite;
 use crate::metro::state::{MetroWorld, index_towers_by_block};
 use crate::metro::stadium::{
-    StadiumLayout, default_stadium, stadium_contains, stadium_in_chunk, stadium_site,
+    StadiumLayout, default_stadium, in_stadium_clear, stadium_clear_contains, stadium_contains,
+    stadium_in_chunk, stadium_site,
 };
 use crate::metro::towers::plan_towers;
 
@@ -189,3 +190,24 @@ fn chunks_split_every_prop_and_crate_exactly_once() {
 fn every_crate_table_name_is_not_empty() {
     assert!(default_stadium().crates.iter().all(|c| !c.table.trim().is_empty()));
 }
+
+#[test]
+fn clear_zone_covers_the_oval_the_apron_and_the_gate_plazas() {
+    let metro = fixture();
+    let site = site(&metro);
+    let apron = default_stadium().apron_m;
+    assert!(apron > 0.0, "stadium.json apronM must be set");
+    // Oval centre, a point on the apron past the east and north gates, and past the south gate.
+    assert!(in_stadium_clear(&metro.layout, site.centre));
+    assert!(in_stadium_clear(&metro.layout, site.to_world(site.outer_half.x + apron * 0.5, 0.0)));
+    assert!(in_stadium_clear(&metro.layout, site.to_world(0.0, -(site.outer_half.y + apron * 0.5))));
+    assert!(in_stadium_clear(&metro.layout, site.to_world(0.0, site.outer_half.y + apron * 0.5)));
+    // Just past the apron, and far away, the clear zone ends.
+    assert!(!stadium_clear_contains(&site, apron, site.to_world(site.outer_half.x + apron + 2.0, 0.0)));
+    assert!(!in_stadium_clear(&metro.layout, site.centre + Vec2::new(400.0, 0.0)));
+    // The oval itself is inside the clear zone wherever a stand or the pitch is.
+    for e in default_stadium().stands.iter().chain(&default_stadium().relief_camp) {
+        assert!(in_stadium_clear(&metro.layout, site.to_world(e.x, e.z)), "{} at ({}, {})", e.model, e.x, e.z);
+    }
+}
+

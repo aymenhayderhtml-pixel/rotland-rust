@@ -44,6 +44,20 @@ pub struct R45MapLabels {
     pub stadium: String,
 }
 
+/// How far (pixels) an off-frame label is kept inside the map frame.
+const LABEL_EDGE_PX: f32 = 16.0; // new: DECISIONS 2026-11-28 (keeps the edge label readable)
+
+/// `p` when it lies in the map frame, else the nearest point of the frame kept `LABEL_EDGE_PX` in.
+fn frame_point(rect: Rect, p: Pos2) -> Pos2 {
+    if rect.contains(p) {
+        return p;
+    }
+    pos2(
+        p.x.clamp(rect.min.x + LABEL_EDGE_PX, rect.max.x - LABEL_EDGE_PX),
+        p.y.clamp(rect.min.y + LABEL_EDGE_PX, rect.max.y - LABEL_EDGE_PX),
+    )
+}
+
 /// How close (metres) a point must be to a centre to take its label.
 const R45_MARK_NEAR_M: f32 = 1.0; // new: DECISIONS 2026-11-28
 
@@ -248,10 +262,10 @@ pub fn draw_metro_map(
         let Some(label) = r45_label_for(at, park_c, stadium_c, &cfg.r45) else {
             continue;
         };
-        let p = to_screen(at);
-        if rect.contains(p) {
-            draw_small_label(painter, p, label, cfg);
-        }
+        // The park centre can sit beyond the map frame in the default view: its label then
+        // rides on the frame edge in the centre's direction, so it still shows.
+        let p = frame_point(rect, to_screen(at));
+        draw_small_label(painter, p, label, cfg);
     }
     if let Some(m) = metro {
         let safe = safe_house_tower(m);
@@ -318,6 +332,16 @@ mod tests {
         assert_eq!(rooftop_label_for(9, Some(3), Some(9), &labels), Some("Rooftop Camp"));
         assert_eq!(rooftop_label_for(4, Some(3), Some(9), &labels), None);
         assert_eq!(rooftop_label_for(3, None, None, &labels), None);
+    }
+
+    #[test]
+    fn off_frame_label_rides_the_frame_edge_in_its_direction() {
+        let rect = Rect::from_min_max(pos2(0.0, 100.0), pos2(500.0, 400.0));
+        assert_eq!(frame_point(rect, pos2(250.0, 200.0)), pos2(250.0, 200.0));
+        // Above the frame: same x, pinned LABEL_EDGE_PX below the top edge.
+        assert_eq!(frame_point(rect, pos2(300.0, -40.0)), pos2(300.0, 100.0 + LABEL_EDGE_PX));
+        // Far to the right and below: pinned into the bottom-right corner.
+        assert_eq!(frame_point(rect, pos2(900.0, 900.0)), pos2(500.0 - LABEL_EDGE_PX, 400.0 - LABEL_EDGE_PX));
     }
 
     #[test]

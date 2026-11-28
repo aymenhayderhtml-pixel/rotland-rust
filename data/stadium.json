@@ -1,7 +1,8 @@
 {
-  "_why": "R45: the stadium on the reserved 2x2 Stadium group (128 m square). Stadium-local metres from the centre: x along the site, z across it; north = -z (the group's avenue side). The pitch is a failed relief camp. Claude default 2026-11-28. R45-03 deviations from the brief: outerHalf is [56, 42] (not [52, 38]) so the floodlights stand inside it; the north and south middle stands are left out so the north and south gates stand in a gap; gates and floodlights carry a model name.",
+  "_why": "R45: the stadium on the reserved 2x2 Stadium group (128 m square). Stadium-local metres from the centre: x along the site, z across it; north = -z (the group's avenue side). The pitch is a failed relief camp. Claude default 2026-11-28 (apronM: plaza kept clear of biome scatter in front of the gates). R45-03 deviations from the brief: outerHalf is [56, 42] (not [52, 38]) so the floodlights stand inside it; the north and south middle stands are left out so the north and south gates stand in a gap; gates and floodlights carry a model name.",
   "mapLabel": "Stadium",
   "outerHalf": [56.0, 42.0],
+  "apronM": 10.0,
   "pitchHalf": [45.0, 27.0],
   "stands": [
     { "model": "stadium_stand", "x": -40.0, "z": -36.0, "yaw": 0.0 },
