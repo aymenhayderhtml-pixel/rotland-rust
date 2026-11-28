@@ -77,3 +77,13 @@ Palette: `tools/blender/check_palette.py` PALETTE OK. The models use sheet A, B 
 Looked at every preview with the Read tool (first pass and after rework). Fountain got ribs, weeds in the dry basin; bandstand got leaf litter; path slab got a second moss patch; pitch patches made bigger; stand piers and roof moved so faces are not flush. Every model reads as its object at preview size. Weakest: park_pond reads as a dark disc with a mud rim (it is flat by design), park_statue is plain stone (no face, per spec).
 
 Mod lines: none needed for Rust. `tools/README_TOOLS.md` line for `build_r45_models.py` is R45-06's job.
+
+Rework pass (lead review, same branch):
+- Rebuilt with `R45 BUILD OK` (0 Tracebacks). New triangle counts: park_fountain_dry 1024, park_statue 724, park_path_slab 352, stadium_pitch 936, stadium_goal 1024 (all within 1500). Others unchanged.
+- park_fountain_dry: stepped base, hollow rim (sunken dry basin), chipped rim chunks, centre column with two bowls, ivy strands, dead leaves, moss, cracked plaque. Collider `basin` unchanged.
+- park_statue: standing coat figure with raised arm, shoulders, head, coat folds, verdigris streaks, bird droppings, stepped plinth with brass plaque and ivy. Collider `plinth` unchanged.
+- park_path_slab: two slabs with a crack, grass in the gap, moss on edges, fallen leaves, broken corner rubble. Origin centre (unchanged).
+- stadium_goal: white round posts and bars, rust chips, back stanchions, sagging torn net (strips), weeds at the base. Colliders `post_l`, `post_r` unchanged.
+- stadium_pitch: white markings (touchlines, goal lines, halfway, centre circle, both penalty and goal areas), bald mud patches, grass patches, two tyre ruts, litter decals. No collider, no shadow (unchanged rule). Line bottoms are at 6 cm so they do not overlap the patches.
+- find_coplanar now: park_statue 4 pairs (0.00 m2), park_path_slab 16 (0.03), stadium_goal 70 (0.01), stadium_pitch 100 (0.53), park_fountain_dry 200 (0.29). Small residuals remain on the fountain and pitch; they are not visible as flicker in the previews.
+- Previews checked with Read after the rework: goal, fountain (after hollowing), statue, pitch, path slab.

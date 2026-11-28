@@ -106,36 +106,102 @@ def build_gate(m):
         m.add(leaf_part((2.7, 0.12, 0.08), (1.35, 0.0, z), (3.0, 0.0, 0.0), 150.0, "metal"))
 
 
+def cylinder(radius, length, center, axis, color):
+    """Round post or bar of `length`, centred at `center`, along the 'z', 'x' or 'y' axis."""
+    bm = common.make_frustum(radius, radius, -length / 2, length / 2, segments=8, color=color)
+    rot = {"z": (0.0, 0.0, 0.0), "x": (0.0, math.pi / 2, 0.0), "y": (-math.pi / 2, 0.0, 0.0)}[axis]
+    common.transform(bm, rot=rot, loc=center)
+    return bm
+
+
+def sag_y(z):
+    """Back net height: it bulges toward the goal opening (-Y) by 0.25 m at mid height."""
+    return 0.98 - 0.25 * math.sin(math.pi * z / 2.4)
+
+
+def build_goal(m):
+    """Rusted football goal (7.3 x 2.4 x 2.0 m): white round posts and bar with rust chips, back stanchions,
+    a sagging torn net on the back and sides, weeds at the base. Opens toward -Y."""
+    for x in (-3.65, 3.65):
+        m.add(cylinder(0.06, 2.4, (x, -1.0, 1.2), "z", "white"))
+        m.add(cylinder(0.06, 2.4, (x, 1.0, 1.2), "z", "white"))
+        m.add(cylinder(0.06, 2.0, (x, 0.0, 2.4), "y", "white"))
+        m.add(rod((x, 1.0, 2.4), (x * 1.02, 2.2, 0.0), 0.07, "rust"))  # back stanchion
+        m.add_collider("post_l" if x < 0 else "post_r",
+                       common.make_box((0.12, 0.12, 2.4), loc=(x, -1.0, 1.2), color="white"))
+    m.add(cylinder(0.06, 7.3, (0.0, -1.0, 2.4), "x", "white"))  # front bar
+    m.add(cylinder(0.06, 7.3, (0.0, 1.0, 2.4), "x", "white"))   # back bar
+    for x, y, z in ((3.65, -1.0, 0.8), (-3.65, -1.0, 1.9), (0.9, -1.0, 2.4), (-2.2, -1.0, 2.4), (3.65, 1.0, 1.5)):
+        m.add(common.make_box((0.1, 0.1, 0.1), loc=(x, y, z), color="rust"))  # rust chips
+    for x in (-3.65, 3.65):
+        m.add(common.make_box((0.04, 0.04, 0.5), loc=(x, 0.0, 0.5), color="rust_dark"))
+    for i in range(15):  # back net: vertical strips, sagging, with a torn hole
+        x = -3.5 + i * 0.5
+        for z0, z1 in ((0.0, 1.2), (1.2, 2.4)):
+            if -1.2 < x < -0.6 and z0 > 1.0:
+                continue
+            m.add(park_props.plank((x, sag_y(z0), z0), (x, sag_y(z1), z1), park_props.X_DIR, 0.02, 0.015,
+                                   "rock_light"))
+    for z in (0.3, 0.7, 1.1, 1.5, 1.9, 2.3):  # back net: horizontal strips
+        m.add(park_props.plank((-3.5, sag_y(z), z), (3.5, sag_y(z), z), park_props.Y_DIR, 0.02, 0.015,
+                               "rock_light"))
+    for x in (-3.55, 3.55):  # side nets
+        for y in (-0.8, -0.4, 0.0, 0.4, 0.8):
+            m.add(park_props.plank((x, y, 0.0), (x, y, 2.4), park_props.Y_DIR, 0.02, 0.015, "rock_light"))
+        for z in (0.5, 1.2, 1.9):
+            m.add(park_props.plank((x, -1.0, z), (x, 1.0, z), park_props.X_DIR, 0.02, 0.015, "rock_light"))
+    for x, y in ((-4.2, -1.8), (4.4, -2.0), (-4.0, 2.2), (4.1, 2.4), (0.6, -2.6)):  # weeds at the base
+        m.add(common.make_frustum(0.12, 0.12, 0.0, 0.1, segments=5, center=(x, y), color="leaf_dark"))
+
+
+def line_segments():
+    """Pitch markings as axis-aligned segments (x0, y0, x1, y1) in metres, centred on the origin."""
+    segs = [(-50.0, 31.9, 50.0, 31.9), (-50.0, -31.9, 50.0, -31.9),  # touchlines
+            (-49.9, -31.9, -49.9, 31.9), (49.9, -31.9, 49.9, 31.9),  # goal lines
+            (0.0, -32.0, 0.0, 32.0)]                                  # halfway line
+    for sx in (-1.0, 1.0):
+        segs += [(sx * 33.5, -20.16, sx * 33.5, 20.16),              # penalty box
+                 (sx * 33.5, 20.16, sx * 50.0, 20.16),
+                 (sx * 33.5, -20.16, sx * 50.0, -20.16),
+                 (sx * 44.5, -9.16, sx * 44.5, 9.16),                # goal area
+                 (sx * 44.5, 9.16, sx * 50.0, 9.16),
+                 (sx * 44.5, -9.16, sx * 50.0, -9.16)]
+    return segs
+
+
 def build_pitch(m):
-    """Flat dusty pitch with worn grass patches. Origin at the centre; no collider, no shadow."""
+    """Dusty pitch with white lines, bald mud patches, worn grass, tyre ruts and litter. Origin at the centre.
+    No collider, no shadow."""
     m.add(common.make_box((100.0, 64.0, 0.05), loc=(0.0, 0.0, 0.025), color="concrete_stain"))
     rng = random.Random(45)
     cell_w, cell_d = 10.0, 64.0 / 6
     for ix in range(10):
         for iz in range(6):
-            if rng.random() > 0.35:
-                continue
+            roll = rng.random()
             cx = -50.0 + (ix + 0.5) * cell_w
             cz = -32.0 + (iz + 0.5) * cell_d
             w = (cell_w - 1.6) * rng.uniform(0.8, 1.0)
             d = (cell_d - 1.6) * rng.uniform(0.7, 1.0)
-            m.add(common.make_box((w, d, 0.02), loc=(cx, cz, 0.06), color="grass"))
-
-
-def build_goal(m):
-    """Rusty football goal: front posts and bar (opening toward -Y), back posts, torn net on the back and sides."""
-    for x, label in ((-3.65, "post_l"), (3.65, "post_r")):
-        m.add(rod((x, -1.0, 0.0), (x, -1.0, 2.4), 0.12, "rust"))
-        m.add(rod((x, 1.0, 0.0), (x, 1.0, 2.4), 0.12, "rust"))
-        m.add(rod((x, -1.0, 2.4), (x, 1.0, 2.4), 0.12, "rust"))
-        m.add_collider(label, common.make_box((0.12, 0.12, 2.4), loc=(x, -1.0, 1.2), color="rust"))
-    m.add(rod((-3.65, -1.0, 2.4), (3.65, -1.0, 2.4), 0.12, "rust"))
-    m.add(rod((-3.65, 1.0, 2.4), (3.65, 1.0, 2.4), 0.12, "rust"))
-    m.add(common.make_box((3.05, 0.02, 2.4), loc=(-2.1, 0.98, 1.2), color="rock_light"))
-    m.add(common.make_box((3.15, 0.02, 2.4), loc=(2.07, 0.98, 1.2), color="rock_light"))
-    m.add(common.make_box((0.6, 0.02, 0.9), loc=(0.0, 0.98, 0.9), color="rock_light"))  # torn flap
-    for x in (-3.5, 3.5):
-        m.add(common.make_box((0.02, 2.0, 2.4), loc=(x, 0.0, 1.2), color="rock_light"))
+            if roll < 0.35:  # worn grass
+                m.add(common.make_box((w, d, 0.02), loc=(cx, cz, 0.06), color="grass"))
+            elif roll < 0.55:  # bald mud
+                m.add(common.make_box((w, d, 0.015), loc=(cx, cz, 0.0575), color="dirt"))
+    for x0, y0, x1, y1 in line_segments():  # white lines, top at 8 cm
+        size = (max(abs(x1 - x0), 0.12), max(abs(y1 - y0), 0.12), 0.02)
+        m.add(common.make_box(size, loc=((x0 + x1) / 2, (y0 + y1) / 2, 0.07), color="white"))
+    for k in range(16):  # centre circle, radius 9.15 m
+        a = 2 * math.pi * k / 16
+        bm = common.make_box((3.5, 0.12, 0.02), color="white")
+        common.transform(bm, rot=(0.0, 0.0, a + math.pi / 2), loc=(9.15 * math.cos(a), 9.15 * math.sin(a), 0.07))
+        m.add(bm)
+    for off in (0.0, 3.5):  # two tyre ruts across the pitch
+        pts = [(-40.0, -18.0 + off), (-10.0, -14.0 + off), (20.0, -20.0 + off), (40.0, -12.0 + off)]
+        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+            m.add(park_props.plank((ax, ay, 0.0455), (bx, by, 0.0455), (-(by - ay), bx - ax, 0.0),
+                                   0.4, 0.02, "bark_dark"))
+    for x, y, color in ((-20.0, 20.0, "red_paint"), (5.0, -5.0, "white"), (30.0, 10.0, "water_blue"),
+                        (-35.0, -25.0, "brass"), (42.0, 22.0, "white"), (12.0, 26.0, "red_paint")):
+        m.add(common.make_box((0.2, 0.15, 0.02), loc=(x, y, 0.09), color=color))  # litter decals
 
 
 SPECS = (
