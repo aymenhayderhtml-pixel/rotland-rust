@@ -2,7 +2,7 @@
 
 Wave 1, runs at the same time as 03 and 04. Read first: `tasks/R46b-common.md` (whole). Style: `tasks/R46a-02-models.md`. Load the skill `blender-art` before you write any script (Blender runs only via `blender -b --python`).
 
-Files: tools/blender/build_r46b_models.py, tools/blender/subway/tunnel_tube.py, tools/blender/subway/tunnel_props.py, tools/blender/subway/tunnel_room.py, tools/blender/subway/subway_train.py, tools/blender/palette.py (ONLY if one colour name is missing, see below), assets/models/props/subway_*.glb (new names below, and `subway_train_car.glb` re-exported), tasks/R46b-02-models.md
+Files: tools/blender/build_r46b_models.py, tools/blender/subway/tunnel_tube.py, tools/blender/subway/tunnel_props.py, tools/blender/subway/tunnel_room.py, tools/blender/subway/subway_train.py, tools/blender/palette.py, assets/models/props/subway_*.glb, tasks/R46b-02-models.md
 
 Owns:
 - `tools/blender/build_r46b_models.py` (NEW): the one build script. Same shape as `build_r46a_models.py`: calls each module's `build_all()`, exports every name, re-imports each file, prints `R46B BUILD OK` (or `FAILED <name>` and exit 1).
