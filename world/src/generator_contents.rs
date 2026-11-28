@@ -92,9 +92,12 @@ impl WorldGenerator {
             self.append_town_contents(coord, &mut pois, &mut town_props);
         }
 
+        // R46a: no scatter on a subway kiosk, shaft or station footprint.
+        let subway = self.subway_stations();
         let filtered_props: Vec<PropInstance> = placed_props
             .into_iter()
             .filter(|prop| self.keep_scattered_prop(prop))
+            .filter(|prop| !crate::metro::subway_props::on_station(&subway, prop.position))
             .collect();
 
         let cleared_props = PoiGeometry::remove_cleared(&pois, filtered_props, &self.poi_config);
@@ -157,6 +160,7 @@ impl WorldGenerator {
             pois.extend(rooftops.pois);
             props.extend(rooftops.props);
             props.extend(self.metro_safehouse_extras(coord).0); // R44-05
+            props.extend(crate::metro::subway_props::subway_props_in_chunk(&subway, coord)); // R46a
         }
 
         (pois, props)
@@ -389,6 +393,15 @@ impl WorldGenerator {
             crates.extend(crate::metro::stadium::stadium_in_chunk(metro, chunk, hfn).crates); // R45-05
             crates.extend(crate::metro::climb_in_chunk_with(metro, chunk, hfn, &floor_crates_for).crates);
             crates.extend(crate::metro::rooftops_in_chunk(metro, chunk).crates);
+            // R46a: subway crates (hall, platform, train), kept by the chunk they stand in.
+            for st in self.subway_stations() {
+                crates.extend(crate::metro::subway_loot::station_loot(&st).into_iter().filter(|c| {
+                    IVec2::new(
+                        (c.position.x / WorldGenerator::CHUNK_SIZE).floor() as i32,
+                        (c.position.z / WorldGenerator::CHUNK_SIZE).floor() as i32,
+                    ) == coord
+                }));
+            }
         }
         crates
     }

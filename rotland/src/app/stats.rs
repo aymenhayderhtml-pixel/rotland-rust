@@ -216,6 +216,9 @@ pub fn get_stats(
     }
     // R44 safe house: game hour, claim and ladder state, rescues, zombies chasing (travel check)
     s.insert("gameHour".into(), play.hour.into());
+    // R46a subway: underground (below a station's street) and the station id under the player
+    s.insert("underground".into(), play.subway.underground.into());
+    s.insert("subwayStation".into(), play.subway.station_id.clone().into());
     s.insert("safeHouseClaimed".into(), play.safe_house.state.claimed.into());
     s.insert("safeHouseLadderDown".into(), play.safe_house.state.ladder_down.into());
     let rescued = play.rescue.as_ref().map_or(0, |r| r.rescued_ids_sorted().len());

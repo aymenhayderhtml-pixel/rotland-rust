@@ -273,6 +273,16 @@ pub fn render_frame(
         let cam = render.camera.position;
         light::lift_fog_for_height(&mut lighting, cam.y - generator.height(cam.x, cam.z));
     }
+    // R46a: underground the sun and sky go dark; the flashlight is the only light. Shows the
+    // "Too dark" hint once per descent when the flashlight is off.
+    if let Some(text) = play.subway.update(world.world_gen.as_deref(), actors.player, render.flashlight_on) {
+        play.hint_text = Some(text);
+    }
+    if play.subway.underground
+        && let Some(cfg) = play.subway.dark_config()
+    {
+        crate::light_underground::underground_lighting(&mut lighting, cfg);
+    }
     if let Some(metro) = play.metro.as_ref() {
         let fog_scale = crate::metro_play::skyline_fog_scale(metro.haze.skyline_fog_end, lighting.fog_end);
         items.extend(metro.skyline.draw_items(fog_scale));
