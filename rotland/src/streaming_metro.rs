@@ -180,10 +180,12 @@ impl Streamer {
         colliders: &mut Vec<ColliderHandle>,
         ladders: &mut Vec<game::LadderRail>,
     ) -> Option<engine::render::GpuMesh> {
+        // R46a-07: the pavement is open over the stair shafts (same cells as the terrain cut).
+        let shaft_holes = self.world_gen.chunk_subway_holes(coord);
         let metro_data = self.world_gen.metro_world().map(|m| {
             let ground_y = m.layout.site.ground_y;
             let styles = world::metro::default_styles();
-            let curbs = curb_chunk_mesh(device, &m.layout, &m.look, coord);
+            let curbs = curb_chunk_mesh(device, &m.layout, &m.look, coord, shaft_holes.as_deref());
             let tower_placed = place_chunk_towers(device, pack, library, m, coord, styles);
             let bases = tower_bases(&m.towers, coord, ground_y, &m.damage);
             let climb_plans = world::metro::climb_towers(m);
@@ -290,6 +292,9 @@ fn is_no_collider_prop(id: &str) -> bool {
         "subway_poster_board",
         "subway_station_sign",
         "subway_wall_tile_panel",
+        "subway_wall_segment",
+        "subway_ceiling_segment",
+        "subway_pillar",
         "subway_platform_slab",
         "subway_platform_edge_post",
         "subway_grating_fallen",

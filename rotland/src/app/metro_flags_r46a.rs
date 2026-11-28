@@ -88,18 +88,24 @@ fn hall_pose(st: &SubwayStation, dark: bool) -> MetroPose {
 fn platform_pose(st: &SubwayStation) -> MetroPose {
     let data = &st.layout;
     let foot_z = data.plan.platform_centre_m[1] + data.sizes.platform_m[1] * 0.5;
-    let pos = st.to_world(Vec2::new(data.flag_poses.platform_stair_m, foot_z));
+    // R46a-07: 2 m in from the back wall (the wall stands on the platform edge line, so the old spot was inside it).
+    const IN_FROM_WALL_M: f32 = 2.0; // new: DECISIONS 2026-11-28 (R46a-07 platform pose offset)
+    let pos = st.to_world(Vec2::new(data.flag_poses.platform_stair_m, foot_z - IN_FROM_WALL_M));
     let car = st.train_car_centres.get(st.train_car_centres.len() / 2).copied().unwrap_or(st.platform_centre);
     MetroPose { pos, yaw: yaw_facing(car - pos), top: None, y: Some(st.platform_floor_y) }
 }
 
-/// First car: `trainDoorM` from the car centre toward the platform-side door, facing the door.
+/// First car: on the platform `trainDoorM` in front of the car door (the platform-side wall, middle of
+/// the car), facing into the car. R46a-07: the pose used to sit at the car centre, inside the wall.
 fn train_pose(st: &SubwayStation) -> MetroPose {
     let data = &st.layout;
-    let car = st.train_car_centres.first().copied().unwrap_or(st.platform_centre);
-    // The car's door wall faces the platform: the station frame's +z, turned to world XZ.
-    let toward_door = st.to_world(Vec2::Y) - st.centre;
-    let pos = car + toward_door * data.flag_poses.train_door_m;
-    let door = car + toward_door * (data.sizes.car_width_m * 0.5);
-    MetroPose { pos, yaw: yaw_facing(door - pos), top: None, y: Some(st.platform_floor_y) }
+    let (plat, sizes) = (data.plan.platform_centre_m, data.sizes);
+    // Station frame, as in `subway.rs`: the first car's middle and its platform-side wall.
+    let car_x = plat[0] - sizes.car_length_m * sizes.train_cars as f32 * 0.5 + sizes.car_length_m * 0.5;
+    let track_z = plat[1] - sizes.platform_m[1] * 0.5 - sizes.car_width_m;
+    let door_local = Vec2::new(car_x, track_z + sizes.car_width_m);
+    let inside_local = Vec2::new(car_x, track_z + sizes.car_width_m * 0.5);
+    let pos = st.to_world(door_local + Vec2::new(0.0, data.flag_poses.train_door_m));
+    let target = st.to_world(inside_local);
+    MetroPose { pos, yaw: yaw_facing(target - pos), top: None, y: Some(st.platform_floor_y) }
 }

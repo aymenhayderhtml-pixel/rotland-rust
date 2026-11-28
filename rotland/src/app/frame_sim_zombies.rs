@@ -267,6 +267,20 @@ pub(super) fn step_poi_zombies(
                     ));
                 }
             }
+            // New Halden subway rooms (R46a): sleeping groups at their floor Y, woken within 3 m of it.
+            if let Some(world_gen) = world.world_gen.as_ref() {
+                for station in world_gen.subway_stations() {
+                    for group in world::metro::subway_zombies::station_zombie_groups(&station) {
+                        world.poi_zombie_sites.push(game::PoiZombieSite::new(
+                            &group.id,
+                            &group.id,
+                            group.position,
+                            group.yaw,
+                            group.spawn_offsets,
+                        ));
+                    }
+                }
+            }
         }
         let alive_count = z.list.iter().filter(|q| !q.health.is_dead()).count();
         let mut spawns = pz.update(player, &world.poi_zombie_sites, alive_count);

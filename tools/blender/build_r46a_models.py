@@ -18,6 +18,7 @@ import subway_hall  # noqa: E402
 import subway_kiosk  # noqa: E402
 import subway_platform  # noqa: E402
 import subway_props  # noqa: E402
+import subway_shell  # noqa: E402
 import subway_train  # noqa: E402
 
 GROUPS = (
@@ -25,12 +26,14 @@ GROUPS = (
     ("hall", subway_hall.build_all),
     ("props", subway_props.build_all),
     ("platform", subway_platform.build_all),
+    ("shell", subway_shell.build_all),
     ("train", subway_train.build_all),
 )
 NAMES = (
     "subway_kiosk_entrance", "subway_stair_flight", "subway_station_sign",
     "subway_turnstile", "subway_ticket_booth", "subway_bench_row", "subway_poster_board",
     "subway_ceiling_tile_collapsed", "subway_pillar", "subway_wall_tile_panel",
+    "subway_wall_segment", "subway_ceiling_segment",
     "subway_hall_light_dead", "subway_litter_pile", "subway_rubble_plug", "subway_grating_fallen",
     "subway_platform_slab", "subway_platform_edge_post", "subway_track_bed",
     "subway_train_car", "subway_train_door_open",
