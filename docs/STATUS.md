@@ -1,6 +1,6 @@
 # STATUS (read this first; keep it under ~80 lines)
 
-Updated: 2026-11-28 by Claude (R45 merged).
+Updated: 2026-11-28 by Claude (R46a merged).
 
 ## Where we are
 - **v1.0 tagged. Now: v1.1 = New Halden**, a big dying city (2 km, towers to ~150 m, overgrown, about 6 km out). Plan: `docs/PLAN_1.1.md` (R38-R47). R38-R45 MERGED (see below). Next: R46 (see docs/PLAN_1.1.md).
@@ -45,8 +45,10 @@ Camp: avg 114 FPS, worst 1% 68. Ashford core (`--at=-384,1792`, seed 42, 18 zomb
 
 - 2026-11-28: R45 MERGED (all-Haiku round, Claude reviewed): wild park on the reserved 3x3 plot (`data/park.json`, `world/src/metro/park*.rs`: forest scatter, winding slab walkways, pond + reeds, dry fountain, bandstand, playground, statue, cafe kiosk; inner streets overgrown with a clear lane; danger `spawning.json metro.parkCalm`, ~1/3 of street) and a stadium (`data/stadium.json`, `stadium.rs`: stands, floodlights, 4 gates, pitch relief camp, loot `metro_stadium`, no biome trees inside + 10 m apron) with a 30-zombie horde (`data/stadium_horde.json`, `game_zombie/src/stadium_horde.rs`, `rotland/src/stadium_horde_play.rs`): inside by day (Idle), out roaming the avenues at night (`roamRadiusM`), back at dawn. Flags `--metro=park|park_pond|stadium|stadium_in|stadium_night`; map labels Park (rides the frame edge when off-view) / Stadium. 620 models, 1631 tests. FPS metro 64.8 avg.
 
+- 2026-11-28: R46a MERGED (Sonnet lead, Haiku helpers): 3 subway stations under New Halden (`data/subway.json`, `world/src/metro/subway*.rs`): centre (16,16), west (12,16), east (20,15; moved off a tower). Each: 2 street kiosks with stairs (shaft holes cut in terrain + curbs, `physics add_ground_chunk_with_holes_deferred`), ticket hall (turnstiles, booth, benches, posters, fallen tiles), platform with a stopped 3-car train (one door per car), tiled wall/ceiling shell + pillars, rubble-blocked tunnel ends (tunnels = R46b). Pitch dark underground (`data/subway_dark.json`, `rotland/src/light_underground.rs`), hint "Too dark. Press F for the flashlight." once per descent. Loot 7 crates/station (`metro_subway_*`), 3 sleeping POI zombie groups/station (`ignorePoiCap`, wake within 3 m of their floor). Old-save test (`save/tests/fixtures/pre_r46a_save.json`), headless walk test street -> platform for all 6 kiosks (`game/tests/all/subway_walk.rs`). Flags `--metro=subway|subway_hall|subway_platform|subway_train|subway_dark`, `--cam-yaw` now works with metro poses; map labels Subway. 641 models, 1691 tests. Helper FPS ~60 in the stations (debug, rough). LEFTOVERS: a white patch shows from the platform at some camera angles (source unknown after 2 tries -> Opus); train door reads as solid blue (car inside same colour as outside); pillars have no collider.
+
 ## Next
-1. R46a subway stations (docs/PLAN_1.1.md; R46 is split into R46a stations + R46b tunnels), plus an old-save-loads test. Then R46b, R47 polish + owner play test. Leftovers: long files (camp.rs 717, frame_world/frame_ui/render_frame ~650, climb.rs 521) as a cheap Haiku split job. FPS: owner runs `tools/owner_fps.sh`.
+1. R46b subway tunnels (docs/PLAN_1.1.md). FIRST (Opus, high): find + fix the white patch seen from the R46a platform (`--metro=subway_platform --cam-yaw=0|90`); colour the train car inside so open doors read. Then R47 polish + owner play test. Leftovers: long files (camp.rs 717, frame_world/frame_ui/render_frame ~650, climb.rs 521) as a cheap Haiku split job. FPS: owner runs `tools/owner_fps.sh`.
 
 ## How rounds run (since 2026-11-28 weekly review)
 - `round` skill (`.claude/skills/round/SKILL.md`): Sonnet leads rounds (medium thinking), Opus for weekly review / big plans / hard bugs (high), Haiku helpers do the reading and the work. One new session per round; the skill ends with the next model + thinking.
