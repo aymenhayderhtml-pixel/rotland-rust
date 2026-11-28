@@ -30,5 +30,15 @@
   "crates": [
     { "x": 47.0, "z": 17.0, "yaw": 0.0, "model": "barrel_rusty", "table": "metro_park" },
     { "x": -84.0, "z": -74.0, "yaw": 0.0, "model": "army_crate", "table": "metro_park" }
-  ]
+  ],
+  "_whyInner": "R45 follow-up (lead decision 2026-11-28): the inner street strips (x or z = -32 and +32) are taken back by nature. Plants at half the park density; a 2.5 m walking lane stays clear down each strip; 1-2 burnt wrecks per strip. Claude defaults.",
+  "innerStreetDensityShare": 0.5,
+  "innerStreetLaneM": 2.5,
+  "innerStreetCarHalfM": 1.0,
+  "innerStreetCarsPerStrip": [1, 2],
+  "innerStreetCarModels": ["car_jam_sedan_burnt", "car_jam_hatch_burnt", "car_jam_suv_burnt", "car_jam_van_burnt"],
+  "innerStreetTuftModels": ["grass_tall_patch", "fern"],
+  "innerStreetTuftCount": 60,
+  "innerStreetLeafModel": "leaves_litter",
+  "innerStreetLeafCount": 40
 }

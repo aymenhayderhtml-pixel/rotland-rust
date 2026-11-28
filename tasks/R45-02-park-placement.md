@@ -100,8 +100,17 @@ Everything above is written; the gate passes (`tools/gate.sh --task tasks/R45-02
 - **Lead: add to `world/src/metro/mod.rs`** (I added them for the gate and reverted them):
   - `pub mod park;`
   - `pub mod park_scatter;`
+  - `pub mod park_strips;` (new in the inner-strip follow-up)
   - `#[cfg(test)]` then `mod park_tests;`
-- **Gate:** `GATE: PASS` (1588 tests, clippy clean). `world/tests/golden.rs` untouched and green.
+- **Gate:** `GATE: PASS` (1590 tests, clippy clean). `world/tests/golden.rs` untouched and green. The road layout is not changed.
+- **Inner street strips (lead decision, follow-up):** the city's street segments through the park at park-local x or z = -32 and +32 (not the boundary lines at +-96) get nature. They live in `world/src/metro/park_strips.rs` (new), called from `park_scatter`.
+  - Plants (trees and bushes) use `innerStreetDensityShare` (0.5) times the park's own counts, scaled by the strips' area over the park's area.
+  - Tufts (`grass_tall_patch`, `fern`) and fallen leaves (`leaves_litter`) use counts from data.
+  - Wrecks are `car_jam_*_burnt` models: `innerStreetCarsPerStrip` [1, 2] per inner line, set beside the lane, facing down the strip.
+  - The walking lane is `innerStreetLaneM` 2.5 m, centred on each strip. Nothing stands in it, including where two strips cross.
+  - Tests: inner strips get scatter, every strip item lies on an inner strip (none on the boundary lines), no item in any lane, wrecks 1-8 in total.
+  - Two existing tests were adjusted for this: the street check allows props only on inner strips, and the tree-count test adds the strip trees.
+- **Data added to `data/park.json`:** `innerStreetDensityShare`, `innerStreetLaneM`, `innerStreetCarHalfM` (1.0 m, a Claude default for the wreck footprint, so no wreck crosses the lane), `innerStreetCarsPerStrip`, `innerStreetCarModels`, `innerStreetTuftModels`, `innerStreetTuftCount`, `innerStreetLeafModel`, `innerStreetLeafCount`.
 - **Change for R45-03 and the lead:** `metro_stadium` had to drop `grenade`. `game/tests/all/new_weapons.rs` says grenades appear only in police, town_station and metro_army. The table is otherwise as written.
 - **Streets through the park (checked by the tests):** every grid line of the city has a street, reserved blocks included. Inside the 3x3 park there are streets at park-local x = -32 (12 m) and x = +32 (20 m avenue), and the same for z. The outer edge streets sit at +-96 (their surfaces reach to about +-90). So the park is 9 cells of about 64 m, cut by these streets. Nothing is placed on a street (tested). The two diagonal paths cross those streets; slabs are skipped on street surfaces and inside the pond. The park does NOT look like one open lawn yet. Owner or Claude decide whether to leave it (no layout change, so golden stays green).
 - **Park-local layout chosen so nothing sits on a street or a path:** fountain (-14,-6), bandstand (-70,-48), playground (70,-50), statue (-66,52), kiosk (66,6), bench (-12,-22), lamp (-22,-4), barrel crate (47,17), army crate (-84,-74), pond (0,10).
@@ -118,8 +127,8 @@ Everything above is written; the gate passes (`tools/gate.sh --task tasks/R45-02
 ## Gate report
 - date: 2026-11-28
 - base: main
-- files changed (7): data/loot_tables.json, data/park.json, tasks/R45-02-park-placement.md, world/src/metro/mod.rs, world/src/metro/park.rs, world/src/metro/park_scatter.rs, world/src/metro/park_tests.rs
-- tests passed: 1588
+- files changed (8): data/loot_tables.json, data/park.json, tasks/R45-02-park-placement.md, world/src/metro/mod.rs, world/src/metro/park.rs, world/src/metro/park_scatter.rs, world/src/metro/park_strips.rs, world/src/metro/park_tests.rs
+- tests passed: 1590
 - clippy: PASS
 - test: PASS
 - checks: PASS

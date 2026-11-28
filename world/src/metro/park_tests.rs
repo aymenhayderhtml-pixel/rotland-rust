@@ -9,8 +9,11 @@ use crate::metro::highway::{Highway, HighwayHeightField};
 use crate::metro::jam::plan_jam;
 use crate::metro::layout::{MetroLayout, Reserved};
 use crate::metro::paint::MetroLook;
-use crate::metro::park::{ParkLayout, default_park, park_contains, park_in_chunk, park_pond_world, park_site};
+use crate::metro::park::{
+    ParkLayout, default_park, park_contains, park_in_chunk, park_pond_world, park_site, park_world_to_local,
+};
 use crate::metro::park_scatter::park_scatter;
+use crate::metro::park_strips::{Strip, inner_strips, park_strip_items};
 use crate::metro::place::MetroSite;
 use crate::metro::places::PlaceChunk;
 use crate::metro::state::{MetroWorld, index_towers_by_block};
@@ -113,15 +116,18 @@ fn park_contains_its_centre_and_not_a_far_point() {
 fn props_and_crates_stay_inside_the_park_and_off_every_street() {
     let metro = test_metro(0.7);
     let site = park_site(&metro.layout).expect("park site");
+    let strips = inner_strips(&metro, &site);
+    // Only the inner street strips may hold a prop on a street surface (nature takes them back).
+    let on_inner = |p: Vec2| strips.iter().any(|s| on_strip(s, park_world_to_local(&site, p)));
     for pc in whole_park(&metro) {
         for p in &pc.props {
             assert!(park_contains(&site, xz(p)), "prop {} outside the park", p.model);
-            assert!(metro.layout.street_at(xz(p)).is_none(), "prop {} on a street", p.model);
+            assert!(metro.layout.street_at(xz(p)).is_none() || on_inner(xz(p)), "prop {} on a street", p.model);
         }
         for c in &pc.crates {
             let p = Vec2::new(c.position.x, c.position.z);
             assert!(park_contains(&site, p), "crate outside the park");
-            assert!(metro.layout.street_at(p).is_none(), "crate on a street");
+            assert!(metro.layout.street_at(p).is_none() || on_inner(p), "crate on a street");
         }
     }
 }
@@ -145,7 +151,13 @@ fn tree_count_across_all_chunks_equals_the_data_count() {
         .flat_map(|pc| pc.props.iter())
         .filter(|p| data.tree_models.contains(&p.model))
         .count();
-    assert_eq!(total, data.tree_count);
+    // The park's own trees plus the (half density) trees on the inner street strips.
+    let site = park_site(&metro.layout).expect("park site");
+    let strip_trees = park_strip_items(&metro, &site, data)
+        .iter()
+        .filter(|i| data.tree_models.contains(&i.model))
+        .count();
+    assert_eq!(total, data.tree_count + strip_trees);
 }
 
 #[test]
@@ -182,5 +194,53 @@ fn crates_use_the_park_loot_table_and_the_tables_exist() {
     for key in ["metro_park", "metro_stadium"] {
         let entries = json[key]["entries"].as_array().unwrap_or_else(|| panic!("{key} missing"));
         assert!(!entries.is_empty(), "{key} has no entries");
+    }
+}
+
+/// Position of `p` along and across a straight strip (along in metres, across signed).
+fn along_across(s: &Strip, p: Vec2) -> (f32, f32) {
+    let dir = (s.b - s.a).normalize_or(Vec2::X);
+    let d = p - s.a;
+    (d.dot(dir), d.dot(Vec2::new(-dir.y, dir.x)))
+}
+
+fn on_strip(s: &Strip, p: Vec2) -> bool {
+    let (along, across) = along_across(s, p);
+    (0.0..=(s.b - s.a).length()).contains(&along) && across.abs() <= s.width * 0.5
+}
+
+#[test]
+fn inner_strips_get_scatter_and_outer_boundary_streets_get_none() {
+    let metro = test_metro(0.5);
+    let site = park_site(&metro.layout).expect("park site");
+    let strips = inner_strips(&metro, &site);
+    assert!(!strips.is_empty(), "the park has inner street strips");
+    for s in &strips {
+        let coord = if (s.a.x - s.b.x).abs() < 1e-3 { s.a.x } else { s.a.y };
+        assert!(coord.abs() < site.half.x - 1.0, "inner strip on the park edge");
+    }
+    let items = park_strip_items(&metro, &site, default_park());
+    for s in &strips {
+        assert!(items.iter().any(|i| on_strip(s, i.local)), "an inner strip has no scatter");
+    }
+    for i in &items {
+        assert!(strips.iter().any(|s| on_strip(s, i.local)), "strip item off the inner strips");
+    }
+    let cars = items.iter().filter(|i| default_park().inner_street_car_models.contains(&i.model)).count();
+    assert!((1..=8).contains(&cars), "wrecks per strip are 1 to 2, got {cars}");
+}
+
+#[test]
+fn inner_strip_walking_lane_stays_clear() {
+    let metro = test_metro(0.0);
+    let site = park_site(&metro.layout).expect("park site");
+    let lane_half = default_park().inner_street_lane_m * 0.5;
+    let strips = inner_strips(&metro, &site);
+    for i in &park_strip_items(&metro, &site, default_park()) {
+        for s in &strips {
+            let (along, across) = along_across(s, i.local);
+            let in_run = (0.0..=(s.b - s.a).length()).contains(&along);
+            assert!(!(in_run && across.abs() < lane_half), "scatter {} in the walking lane", i.model);
+        }
     }
 }

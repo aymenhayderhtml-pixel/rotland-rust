@@ -100,6 +100,28 @@ pub struct ParkLayout {
     pub props: Vec<ParkProp>,
     #[serde(default)]
     pub crates: Vec<ParkCrate>,
+    /// Plant density on the inner street strips, relative to the park's own density.
+    #[serde(default)]
+    pub inner_street_density_share: f32,
+    /// Width of the clear walking lane down each inner strip.
+    #[serde(default)]
+    pub inner_street_lane_m: f32,
+    /// Half the width of a wreck (its footprint keeps out of the lane).
+    #[serde(default)]
+    pub inner_street_car_half_m: f32,
+    /// Wrecks per inner line, [min, max].
+    #[serde(default)]
+    pub inner_street_cars_per_strip: [usize; 2],
+    #[serde(default)]
+    pub inner_street_car_models: Vec<String>,
+    #[serde(default)]
+    pub inner_street_tuft_models: Vec<String>,
+    #[serde(default)]
+    pub inner_street_tuft_count: usize,
+    #[serde(default)]
+    pub inner_street_leaf_model: String,
+    #[serde(default)]
+    pub inner_street_leaf_count: usize,
 }
 
 impl ParkLayout {
@@ -125,6 +147,17 @@ impl ParkLayout {
         }
         if !(0.0..=1.0).contains(&self.path_cover_share) {
             return Err("park.json: pathCoverShare must be between 0 and 1".into());
+        }
+        let [car_lo, car_hi] = self.inner_street_cars_per_strip;
+        let strips_ok = self.inner_street_density_share >= 0.0
+            && self.inner_street_lane_m >= 0.0
+            && self.inner_street_car_half_m >= 0.0
+            && car_lo <= car_hi;
+        let needs_models = (car_hi > 0 && self.inner_street_car_models.is_empty())
+            || (self.inner_street_tuft_count > 0 && self.inner_street_tuft_models.is_empty())
+            || (self.inner_street_leaf_count > 0 && self.inner_street_leaf_model.is_empty());
+        if !strips_ok || needs_models {
+            return Err("park.json: inner street values need models and non-negative numbers".into());
         }
         let counts = [
             (self.tree_count, &self.tree_models),

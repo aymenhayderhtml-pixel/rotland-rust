@@ -1,6 +1,6 @@
 //! The wild park's scatter (R45-02): path slabs with leaf cover, trees, bushes and ground
-//! clutter. Drawn once per park from a seed built from the city layout, so every chunk that
-//! asks gets the same list. Pure logic, no GPU.
+//! clutter, plus the inner street strips (`park_strips`). Drawn once per park from a seed built
+//! from the city layout, so every chunk that asks gets the same list. Pure logic, no GPU.
 //!
 //! Local frame: park-local metres (see `metro::park`). Models are plain base names; the forest
 //! LOD code adds the `_lod1` / `_lod2` variants by itself when they exist in the pack.
@@ -11,6 +11,7 @@ use glam::Vec2;
 
 use crate::metro::loot_helpers::mix_seed;
 use crate::metro::park::{ParkLayout, ParkSite, park_local_to_world};
+use crate::metro::park_strips::park_strip_items;
 use crate::metro::state::MetroWorld;
 use crate::random::DotnetRandom;
 
@@ -25,7 +26,7 @@ const PATH_HALF_WIDTH_M: f32 = 1.5; // new: DECISIONS 2026-11-28
 /// Trees and bushes keep this far past a path's edge.
 const PATH_CLEAR_M: f32 = 0.5; // new: DECISIONS 2026-11-28
 /// Random draws allowed per wanted item before the group stops (rejection sampling).
-const ATTEMPTS_PER_ITEM: usize = 60; // new: DECISIONS 2026-11-28
+pub(super) const ATTEMPTS_PER_ITEM: usize = 60; // new: DECISIONS 2026-11-28
 
 /// One scattered model: park-local position and yaw relative to the city yaw.
 #[derive(Debug, Clone, PartialEq)]
@@ -35,28 +36,39 @@ pub struct ScatterItem {
     pub yaw: f32,
 }
 
-/// Every scatter item of the whole park, in a fixed order.
+/// Every scatter item of the whole park, in a fixed order (the inner street strips last).
 pub fn park_scatter(metro: &MetroWorld, site: &ParkSite, layout: &ParkLayout) -> Vec<ScatterItem> {
     let mut rng = DotnetRandom::new(mix_seed(&metro.layout.site, 0, 0, PARK_SALT));
-    let blockers = Blockers { metro, site, layout, pond: Vec2::new(layout.pond.x, layout.pond.z) };
+    let blockers = Blockers::new(metro, site, layout);
     let mut out = Vec::new();
     path_items(&mut rng, &blockers, &mut out);
     let plant_clear = Some(PATH_HALF_WIDTH_M + PATH_CLEAR_M);
     scatter_group(&mut rng, &blockers, &layout.tree_models, layout.tree_count, plant_clear, &mut out);
     scatter_group(&mut rng, &blockers, &layout.bush_models, layout.bush_count, plant_clear, &mut out);
     scatter_group(&mut rng, &blockers, &layout.ground_models, layout.ground_count, None, &mut out);
+    out.extend(park_strip_items(metro, site, layout));
     out
 }
 
 /// What a new item may not touch: the park edge, streets, the pond, fixed props and paths.
-struct Blockers<'a> {
+pub(super) struct Blockers<'a> {
     metro: &'a MetroWorld,
     site: &'a ParkSite,
     layout: &'a ParkLayout,
     pond: Vec2,
 }
 
-impl Blockers<'_> {
+impl<'a> Blockers<'a> {
+    pub(super) fn new(metro: &'a MetroWorld, site: &'a ParkSite, layout: &'a ParkLayout) -> Self {
+        Blockers { metro, site, layout, pond: Vec2::new(layout.pond.x, layout.pond.z) }
+    }
+
+    /// True when a spot is inside the park edge, off the pond and clear of the fixed props.
+    pub(super) fn plant_ok(&self, local: Vec2) -> bool {
+        let inside = local.x.abs() <= self.site.half.x - EDGE_M && local.y.abs() <= self.site.half.y - EDGE_M;
+        inside && !self.in_pond(local, POND_CLEAR_M) && !self.near_fixed_prop(local)
+    }
+
     fn on_street(&self, local: Vec2) -> bool {
         self.metro.layout.street_at(park_local_to_world(self.site, local)).is_some()
     }
@@ -81,11 +93,8 @@ impl Blockers<'_> {
 
     /// A free spot for a plant (`path_clear` None for ground clutter, which may lie on paths).
     fn free(&self, local: Vec2, path_clear: Option<f32>) -> bool {
-        let inside = local.x.abs() <= self.site.half.x - EDGE_M && local.y.abs() <= self.site.half.y - EDGE_M;
-        inside
+        self.plant_ok(local)
             && !self.on_street(local)
-            && !self.in_pond(local, POND_CLEAR_M)
-            && !self.near_fixed_prop(local)
             && !path_clear.is_some_and(|c| self.near_path(local, c))
     }
 }
@@ -157,6 +166,6 @@ fn segment_distance(p: Vec2, a: Vec2, b: Vec2) -> f32 {
 }
 
 /// Godot yaw that faces `dir` (forward = `(-sin yaw, -cos yaw)`), as `army_line` uses.
-fn dir_yaw(dir: Vec2) -> f32 {
+pub(super) fn dir_yaw(dir: Vec2) -> f32 {
     (-dir.x).atan2(-dir.y)
 }
