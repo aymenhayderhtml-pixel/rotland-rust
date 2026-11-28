@@ -56,3 +56,24 @@ The script runs and prints `R45 BUILD OK`; all 12 `.glb` files exist; the gate p
 - The `mod` lines the lead needs (none for Rust; say so).
 
 ## Worker notes
+
+Files changed (R45-01, Blender only; no Rust, no data, no pack bake):
+- `tools/blender/build_r45_models.py` (new), `tools/blender/park/park_props.py` (new), `tools/blender/stadium/stadium_props.py` (new).
+- `assets/models/props/`: the 12 `.glb` files below. Previews are in `assets/models/_previews/<name>.png` (gitignored, not committed).
+- Build run: `flock /tmp/rotland-blender.lock blender -b --python tools/blender/build_r45_models.py` ends `R45 BUILD OK`, 0 Tracebacks (last run after all edits).
+
+Triangles (budget): park_fountain_dry 512 (1500), park_bandstand 384 (1500), park_playground 336 (1500), park_statue 144 (1500), park_cafe_kiosk 288 (1500), park_pond 320 (1500), park_path_slab 76 (1500), stadium_stand 1452 (4000), stadium_floodlight 780 (2000), stadium_gate 168 (1500), stadium_pitch 264 (1500), stadium_goal 156 (1500). All OK.
+
+Colliders and shadow rules for the lead (name prefixes, like R44's `rope_ladder_` and `green_smoke_`):
+- No collider: `park_pond` (prefix `park_pond`), `park_path_slab` (prefix `park_path`), `stadium_pitch` (prefix `stadium_pitch`).
+- No shadow: `stadium_pitch` (prefix `stadium_pitch`). It is the only one.
+- Collider objects are named `<model>_<label>-convcolonly`: fountain `basin`; bandstand `post0`..`post7` and `roof`; playground `platform`, `slide`; statue `plinth`; kiosk `back`, `wall_l`, `wall_r`, `counter`; stand `back`, `tier0`..`tier5`; floodlight `mast`; gate `pier_l`, `pier_r`; goal `post_l`, `post_r`.
+- Origins: all base-centre except `park_pond` (centre, 0.05 m up, exported with grip) and `park_path_slab` and `stadium_pitch` (centre). Fronts: kiosk, stand and gate face Godot -Z (Blender +Y). Goal opens to Godot +Z (Blender -Y).
+
+Coplanar check (`python3 -I tools/find_coplanar.py`, run on all 12): 4 files pass (park_path_slab, park_statue, park_pond, stadium_pitch). The rest still have small overlaps, all under 0.6 m2 per file: park_bandstand 28 pairs (0.16 m2), park_cafe_kiosk 22 (0.38 m2, largest near Godot x 0.5 y 1.0 z 1.0), park_fountain_dry 17 (0.09), park_playground 8 (0.02), stadium_floodlight 56 (0.05), stadium_gate 26 (0.04), stadium_goal 37 (0.09), stadium_stand 11 (0.59). I fixed the big ones (stand went from 111 m2 to 0.6 m2; flush faces moved inside neighbours). The rest are probably rod ends and hidden corners, but I did not confirm each one. Lead: decide if they need a look in the game; the `ghost` risk is only where two faces are seen at once.
+
+Palette: `tools/blender/check_palette.py` PALETTE OK. The models use sheet A, B (rust, leaf_orange, leaf_red, water_lake unused) and C (concrete_grey, concrete_stain, soot, grime_green, rust_dark, glass unused). No new palette sheet, no new palette cells.
+
+Looked at every preview with the Read tool (first pass and after rework). Fountain got ribs, weeds in the dry basin; bandstand got leaf litter; path slab got a second moss patch; pitch patches made bigger; stand piers and roof moved so faces are not flush. Every model reads as its object at preview size. Weakest: park_pond reads as a dark disc with a mud rim (it is flat by design), park_statue is plain stone (no face, per spec).
+
+Mod lines: none needed for Rust. `tools/README_TOOLS.md` line for `build_r45_models.py` is R45-06's job.
