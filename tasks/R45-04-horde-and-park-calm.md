@@ -92,3 +92,19 @@ The pure module, the calm function, the two JSON edits and the tests are in plac
 - Any premise here that did not hold in the code.
 
 ## Worker notes
+- Files: `data/stadium_horde.json` (new), `data/spawning.json` (only `metro.parkCalm`), `game_zombie/src/stadium_horde.rs` (new), `game_zombie/src/stadium_horde_tests.rs` (new), `game_zombie/src/metro_spawn.rs` (`ParkCalm`, `park_calm` field, `metro_profile_near_park`), `game_zombie/src/metro_spawn_park_tests.rs` (new).
+- Lead lines for `game_zombie/src/lib.rs` (NOT committed by me; I reverted my temporary lines): add `pub mod stadium_horde;`, `#[cfg(test)] mod stadium_horde_tests;`, `#[cfg(test)] mod metro_spawn_park_tests;`. `metro_spawn` is already `pub use`d, so `ParkCalm` and `metro_profile_near_park` come through automatically.
+- Gate passed with those lines added (1596 tests).
+- Real-zombie state for the horde: `ZombieState::Idle` (exists in `game_zombie/src/zombie/state.rs`). Use it for inside members.
+- `StadiumHordeConfig::from_repo()` returns `Result<Self, String>` and reads the file each call (no `OnceLock` cache, the spec's cache was left out; the caller should load it once).
+- Premises checked: `data/spawning.json` keeps `deny_unknown_fields` working because `park_calm` has `#[serde(default)]`.
+
+## Gate report
+- date: 2026-11-28
+- base: main
+- files changed (7): data/spawning.json, data/stadium_horde.json, game_zombie/src/lib.rs, game_zombie/src/metro_spawn_park_tests.rs, game_zombie/src/metro_spawn.rs, game_zombie/src/stadium_horde.rs, game_zombie/src/stadium_horde_tests.rs
+- tests passed: 1596
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
