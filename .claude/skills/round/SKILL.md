@@ -21,7 +21,7 @@ The owner is not a programmer: talk in short, simple English, no jargon. Read `d
 
 **Plan (only if `tasks/R<N>-*.md` don't exist yet)**
 1. Take the round's row in `docs/PLAN_1.1.md` (or the owner's words) and decide the design defaults in 5-10 lines. Ask the owner ONLY about choices that change how the game feels.
-2. One Haiku **scout** (foreground) reads the code and writes `tasks/R<N>-common.md`, 4-5 parallel task files `R<N>-01..`, one wiring task, one flags+map+docs+checks task, `tasks/R<N>-round.md`, and a `docs/DECISIONS.md` row. Tell it: copy the style of the last round's files, only checked facts, each file under ~120 lines, don't commit. Do NOT read the code yourself to write prompts.
+2. One Haiku **scout** (foreground) reads the code and writes `tasks/R<N>-common.md`, 4-5 parallel task files `R<N>-01..` (one of them in wave 1 = the test flags/poses + map labels, so every helper can take pictures of its own work early), one wiring task, one docs+ALL-checks task, `tasks/R<N>-round.md`, and a `docs/DECISIONS.md` row. Tell it: copy the style of the last round's files, only checked facts, each file under ~120 lines, don't commit. Do NOT read the code yourself to write prompts.
 3. Skim only what the scout flagged as risky; patch the task files if needed. Commit them AND `git push` (helper worktrees start from origin/main).
 
 **Wave 1 (parallel, at most 4)**: one Haiku per independent task, `isolation: "worktree"`, `run_in_background: true`. Brief = short: "check `git log -1` shows <sha> or later; read AGENTS.md, tasks/LEAD.md subagent rules, R<N>-common.md, then do <task file> exactly; shared mod lines: add for the gate only, revert, list in Worker notes; while fixing use `tools/gate.sh --task <file> --quick`, then the full gate until GATE: PASS; commit only your files". Never tell helpers to set CARGO_TARGET_DIR (each checkout has its own target/, seeded by `tools/seed_target.sh`). Blender tasks: `flock /tmp/rotland-blender.lock`, must look at previews. Game runs: copy `assets/models.pack` into the worktree first, always `--save-dir=/tmp/<r>-saves`. Helpers' worktrees each have their own target/ (several GB); `merge_wave.sh clean` deletes them.
@@ -30,7 +30,7 @@ The owner is not a programmer: talk in short, simple English, no jargon. Read `d
 - Models: `tools/pic_sheet.py /tmp/x.jpg <previews dir>` and look at ONE sheet. Plain boxes -> SendMessage the same helper with exact rework notes.
 - Merge: `tools/merge_wave.sh merge R<N> <branches>`, add the shared lines from Worker notes, `tools/merge_wave.sh check`, commit, push, `tools/merge_wave.sh clean <branches>`. If models changed: `flock /tmp/rotland-heavy.lock cargo run --release -p baker` (models.pack is not in git).
 
-**Wave 2**: wiring helper. **Wave 3**: flags + map + docs + ALL round checks helper (pictures, stats numbers, FPS average). Then `tools/pic_sheet.py` on its pictures; anything wrong -> one Haiku fix-pass helper with a numbered list.
+**Wave 2**: wiring helper. **Wave 3**: docs + ALL round checks helper (flags already exist from wave 1) (pictures, stats numbers, FPS average). Then `tools/pic_sheet.py` on its pictures; anything wrong -> one Haiku fix-pass helper with a numbered list.
 
 **Finish**
 1. `tools/merge_wave.sh check` (tests + clippy 0), `cargo build --profile play` (the owner plays `target/play/rotland`).
@@ -52,7 +52,12 @@ Next: R<N+1> <name> -> model <Sonnet|Opus>, thinking <low|medium|high>. Say "sta
 - Helpers read code; you read only Worker notes, diffs stats (`git diff --stat`), and sheets.
 
 ## 4. Weekly review (Opus, owner leads)
-Stop rounds, analyse, change rules/skills, make big decisions. Also start one Haiku helper to: update `docs/CODEMAP.md` to match the code, list files over ~400 lines, and list dead code (unused pub items, unused data keys). It only reports; Claude decides what to remove.
+Stop rounds, analyse, change rules/skills, make big decisions. Checklist:
+- The owner plays ~10 minutes and reports problems with the `report-issue` skill; those go first in the next round.
+- The owner runs `tools/owner_fps.sh`; read `docs/OWNER_FPS.md`.
+- Move `docs/STATUS.md` round rows older than the last 3 rounds to `docs/archive/STATUS_HISTORY.md` (STATUS stays under ~80 lines).
+- One Haiku helper: refresh `docs/CODEMAP.md`, list files over ~400 lines and dead code (unused pub items, unused data keys). It only reports; Claude decides. Long files go into a cheap Haiku split job between rounds.
+- Big rounds: split them so each Haiku task stays small (e.g. R46 -> R46a stations, R46b tunnels).
 
 ## 5. Safety (every helper brief)
 Never `pkill -f`. Never write to real save folders. Heavy commands under `flock /tmp/rotland-heavy.lock`. Never add sounds. Never `git add -A` / `commit -a`. Detail first (no plain boxes, never strip the city for FPS).

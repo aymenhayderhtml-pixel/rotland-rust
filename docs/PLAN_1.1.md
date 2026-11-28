@@ -26,7 +26,8 @@ Agreed with the owner 2026-11-26. Every choice is in `docs/DECISIONS.md` (2026-1
 | **R43 Climbing** | 3-5 climbable towers: stairwell to the roof, a few stop-off floors with loot and zombies. Rooftop planks, ladders and fire escapes. Radio at the top of the tallest tower (a goal). | Climb to the roof works; rooftop view shot |
 | **R44 Rooftop life** | Claim a rooftop safe house (bed, storage, pull-up ladder), fast travel between camp and safe house, a rooftop survivor group with a trader, and people to rescue for the camp. | Claim, travel, trade, rescue all work in a test run |
 | **R45 Wild park + stadium** | A big park grown into a forest between the towers (a calm spot), and a stadium where a horde lives. | Shots; horde spawns and leaves at night |
-| **R46 Subway** | 2-3 stations joined by dark tunnels under the center, a flashlight-only shortcut. The biggest job. | Walk station to station in a test run |
+| **R46a Subway stations** | 2-3 stations under the center: stairs down from the street, platforms, ticket hall, a stopped train, loot, dark (flashlight). Plus a test that an old save still loads. | Shots; walk street -> platform in a test run; old save loads |
+| **R46b Subway tunnels** | Dark tunnels joining the stations (rails, service doors, wrecked train cars, tunnel zombies): a flashlight-only shortcut. | Walk station to station in a test run |
 | **R47 Polish + play test** | Fixes from the owner's play test, then tag v1.1. | Owner says it's good |
 
 ## Rules that stay
