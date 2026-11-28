@@ -49,7 +49,9 @@ fn spot_lights(world: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
         nd = nd * nd;
         nd = nd * nd;
         nd = max(1.0 - nd, 0.0);
-        let dist_att = nd * nd / max(d, 0.0001);
+        // R46b: no brighter than at 1 m, so a wall right in front of the camera (narrow tunnels)
+        // is not a white disc. new: DECISIONS 2026-11-28
+        let dist_att = nd * nd / max(d, 1.0);
         let cos_cut = sp.dir.w;
         let scos = max(dot(-l, normalize(sp.dir.xyz)), cos_cut);
         let rim = max(0.0001, (1.0 - scos) / (1.0 - cos_cut));
