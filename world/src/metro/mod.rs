@@ -33,6 +33,14 @@ mod places_tests;
 pub mod army_line;
 #[cfg(test)]
 mod army_line_tests;
+pub mod stadium;
+#[cfg(test)]
+mod stadium_tests;
+pub mod park;
+pub mod park_scatter;
+pub mod park_strips;
+#[cfg(test)]
+mod park_tests;
 pub mod climb;
 mod climb_hulls;
 #[cfg(test)]

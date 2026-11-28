@@ -13,6 +13,11 @@ pub mod poi_zombies;
 pub mod spawner;
 pub mod spawner_config;
 pub mod street_herds;
+pub mod stadium_horde;
+#[cfg(test)]
+mod stadium_horde_tests;
+#[cfg(test)]
+mod metro_spawn_park_tests;
 pub mod zombie;
 pub mod zombie_voices;
 pub mod chasing;
