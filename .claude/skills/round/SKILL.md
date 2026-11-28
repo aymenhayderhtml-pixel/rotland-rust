@@ -52,7 +52,7 @@ Next: R<N+1> <name> -> model <Sonnet|Opus>, thinking <low|medium|high>. Say "sta
 - Helpers read code; you read only Worker notes, diffs stats (`git diff --stat`), and sheets.
 
 ## 4. Weekly review (Opus, owner leads)
-Stop rounds, analyse, change rules/skills, make big decisions. Checklist:
+Stop rounds, analyse, change rules/skills, make big decisions. Start by reading the newest week in `docs/WEEKLY_REVIEW.md` and its "To check next week" list; end by adding a new week at the top (same categories). Checklist:
 - The owner plays ~10 minutes and reports problems with the `report-issue` skill; those go first in the next round.
 - The owner runs `tools/owner_fps.sh`; read `docs/OWNER_FPS.md`.
 - Move `docs/STATUS.md` round rows older than the last 3 rounds to `docs/archive/STATUS_HISTORY.md` (STATUS stays under ~80 lines).
