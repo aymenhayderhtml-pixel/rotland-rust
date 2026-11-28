@@ -45,6 +45,43 @@
     "platformStairM": 10,
     "trainDoorM": 1.5,
     "trainDoorWhy": "Claude default 2026-11-28 (R46a-07): the pose stands 1.5 m out on the platform in front of the first car door, facing in",
-    "eyeHeightM": 1.6
+    "eyeHeightM": 1.6,
+    "tunnelDoorViewM": 4.0,
+    "tunnelWreckViewM": 8.0,
+    "tunnelPoseFraction": 0.35,
+    "tunnelPoseWhy": "Claude default 2026-11-28 (R46b-01 flag poses in the tunnels): the door view stands 4.0 m before the service door, the wreck view 8.0 m before the wreck, both at tunnelPoseFraction 0.35 across the bore."
+  },
+  "tunnels": {
+    "_why": "Claude default 2026-11-28 (R46b New Halden subway tunnels; metres unless named). Bore floor = platform floor, walkway on world +z, one wreck at fraction 0.5, one service door at 0.25. Decisions 1-12 of tasks/R46b-common.md.",
+    "pairs": [
+      { "id": "centre_west", "from": "centre", "to": "west" },
+      { "id": "centre_east", "from": "centre", "to": "east" }
+    ],
+    "boreWidthM": 6.0,
+    "boreHeightM": 3.2,
+    "pieceLengthM": 16,
+    "mouthLeadM": 6.0,
+    "walkwayWidthM": 0.8,
+    "walkwayRaiseM": 0.3,
+    "railGaugeM": 1.435,
+    "wreckLengthM": 10,
+    "wreckWidthM": 2.8,
+    "wreckTiltDeg": 12,
+    "gapM": 0.9,
+    "wreckFraction": 0.5,
+    "doorFraction": 0.25,
+    "doorWidthM": 1.0,
+    "doorHeightM": 2.2,
+    "roomLengthM": 6,
+    "roomDepthM": 4,
+    "roomHeightM": 2.8,
+    "zombieFractions": [0.35, 0.65, 0.85],
+    "signalEveryM": 48,
+    "puddleCount": 3,
+    "crateCounts": { "service": 2, "wreck": 2 },
+    "tunnelWalkLimitS": 120,
+    "maxBendDeg": 20,
+    "curveSamples": 24,
+    "curveWhy": "Claude default 2026-11-28: the station grid is turned by the site yaw, so the line between two stations can sit up to about 26 deg off a platform axis (site yaw 0.3 rad). Where the straight diagonal would bend more than maxBendDeg at a mouth, the run between the lead-outs is a smooth S-curve cut into curveSamples straight pieces (each bend small)."
   }
 }
