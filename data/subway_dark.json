@@ -1,0 +1,13 @@
+{
+  "_why": "R46a underground darkness. Claude defaults 2026-11-28 (owner may change). Only the flashlight lights a station. undergroundBelowM is NOT copied here: it lives in data/subway.json (one source).",
+  "sunEnergy": 0.0,
+  "moonEnergy": 0.0,
+  "ambientEnergy": 0.03,
+  "skyTop": [0.0, 0.0, 0.0],
+  "skyHorizon": [0.0, 0.0, 0.0],
+  "fogBegin": 4.0,
+  "fogEnd": 22.0,
+  "fogColor": [0.01, 0.01, 0.012],
+  "hintText": "Too dark. Press F for the flashlight.",
+  "hintWhy": "Claude default 2026-11-28: the one-time notice when the player is underground with the flashlight off (task 05 shows it)"
+}

@@ -789,3 +789,47 @@ fn old_save_loads_without_base_parts() {
     assert!(save.systems.base.is_none() || save.systems.base.unwrap().parts.is_empty());
 }
 
+const PRE_R46A_SAVE: &str = include_str!("fixtures/pre_r46a_save.json");
+
+#[test]
+fn pre_r46a_save_loads() {
+    assert_eq!(FORMAT_VERSION, 1, "R46a adds no save key, so the format stays at 1");
+    let save = SaveFile::from_json_str(PRE_R46A_SAVE).expect("pre-R46a save must load");
+    assert_eq!(save.version, 1);
+    let ws = save.systems.worldstate.as_ref().expect("worldstate present");
+    assert!(ws.looted.iter().any(|c| c == "crate_0_0_1"));
+    assert_eq!(
+        save.systems.extra.get("metro_radio"),
+        Some(&serde_json::json!({ "used": true }))
+    );
+    assert!(save.systems.extra.contains_key("metro_safehouse"));
+}
+
+#[test]
+fn pre_r46a_save_round_trips() {
+    let first = SaveFile::from_json_str(PRE_R46A_SAVE).expect("load");
+    let text = first.to_json_pretty().expect("write");
+    let second = SaveFile::from_json_str(&text).expect("reload");
+    assert_eq!(
+        first.systems.worldstate.as_ref().map(|w| &w.looted),
+        second.systems.worldstate.as_ref().map(|w| &w.looted)
+    );
+    assert_eq!(first.systems.extra, second.systems.extra);
+    assert!(!second.systems.extra.keys().any(|k| k.contains("subway")));
+}
+
+#[test]
+fn subway_looted_crates_survive_a_save() {
+    let mut save = SaveFile::from_json_str(PRE_R46A_SAVE).expect("load");
+    save.systems
+        .worldstate
+        .as_mut()
+        .expect("worldstate present")
+        .looted
+        .push("subway_centre_hall_1".to_string());
+    let text = save.to_json_pretty().expect("write");
+    let back = SaveFile::from_json_str(&text).expect("reload");
+    let looted = &back.systems.worldstate.expect("worldstate present").looted;
+    assert!(looted.iter().any(|c| c == "subway_centre_hall_1"));
+}
+

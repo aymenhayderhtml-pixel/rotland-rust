@@ -54,3 +54,41 @@ Rust numbers: `// data: subway_dark.json <key>`, `// data: subway.json <key>`, o
 - Open questions (write, do not guess).
 
 ## Worker notes
+
+**Files changed:** `data/subway_dark.json` (new, includes `hintText`), `data/loot_tables.json` (3 keys `metro_subway_hall`, `metro_subway_platform`, `metro_subway_train` before `metro_radio`), `data/poi.json` (9 entries in `buildings`: `metro_subway_<hall|platform|train>_<centre|west|east>`), `world/src/metro/subway_loot.rs` + `subway_loot_tests.rs` (new), `world/src/metro/subway_zombies.rs` + `subway_zombies_tests.rs` (new), `rotland/src/light_underground.rs` + `light_underground_tests.rs` (new), `save/tests/saves.rs` (3 tests appended), `save/tests/fixtures/pre_r46a_save.json` (new), this task file.
+
+**Shared mod lines (added for the gate, REVERTED before commit; lead must add them):**
+- `world/src/metro/mod.rs`: after `pub mod subway_walk;` add `pub mod subway_loot;` and `pub mod subway_zombies;`. After `mod subway_cut_tests;` add `#[cfg(test)] mod subway_loot_tests;` and `#[cfg(test)] mod subway_zombies_tests;`.
+- `rotland/src/main.rs`: after `mod light;` add `mod light_underground;` and `#[cfg(test)] mod light_underground_tests;`.
+- `rotland/src/light_underground.rs` has `#![allow(dead_code)]` at the top, because nothing calls it before task 05. **Task 05 must remove that line** once `underground_lighting` and `is_underground` are called from the render loop.
+
+**Gate:** quick run with `--test subway` PASS (28). Full gate: clippy PASS, test PASS (1669 passed, the 19 new tests included). Checks FAIL only on scope, for `rotland/src/main.rs` and `world/src/metro/mod.rs` (the shared lines above, reverted). That is the expected fail.
+
+**Loot (Decision 8, 7 crates per station, ids `subway_<station>_<room>_<n>`):**
+- `metro_subway_hall` (2 crates, rolls 2-3): canned_beans 24, water_bottle 18, bandage 14, battery 14, pistol_ammo 12 (6-12).
+- `metro_subway_platform` (2 crates, rolls 2-3): crowbar 18, scrap_metal 20 (1-3), flashlight 16, bandage 18, medkit 8.
+- `metro_subway_train` (3 crates, one per car, rolls 3-4): army_ration 20 (1-2), water_bottle 16, pistol_ammo 16 (6-12), revolver 4, medkit 6.
+- Crates face the room centre. Train crates face the platform centre.
+- Item ids were chosen from `data/items.json` (no backpack, paper, torch, bag or first_aid_kit exist, so I used the closest ids).
+
+**POI (`data/poi.json`):** counts hall [2,3], platform [2,4], train [1,2]; `wakeHeightM` 3.0; `zombieModels` zombie_01/02/03; `lot` = room size from `subway.json` (hall 24x14, platform 60x8, train 51x3); `biome` `{}`, `chancePerChunk` 0 (placed by code, not at random).
+
+**Deviations from the brief (on purpose):**
+- `lootTable` is `""`, not `null`. `PoiBuildingDef.loot_table` is a plain String, so `null` would fail to parse. An empty string means no table (`with_loot_table` does the same).
+- The save key is `metro_safehouse`, not `safe_house`. That is the real key in `rotland/src/safe_house_play.rs` (`SAVE_KEY`). The fixture uses the real keys: `metro_radio` `{used}` and `metro_safehouse` `{claimed, ladderDown}`.
+- `subway_dark.json` has no `undergroundBelowM`. The code uses `station_contains_underground` from task 03, which reads `data/subway.json` (value 1.5). One source only.
+- `subway_dark.json` has one top-level `_why` line plus `hintWhy`, not one `_why` per key. Every value is a Claude default 2026-11-28.
+
+**Open questions (not guessed):**
+1. `ground_horizon` and `ground_bottom` in `Lighting` are NOT darkened (the brief lists only sun, moon, sky, ambient and fog). If the owner sees bright ground colour in the underground view, add them to `subway_dark.json` and `underground_lighting`.
+2. `fog_density` is left at its current value.
+
+## Gate report
+- date: 2026-11-28
+- base: main
+- files changed (13): data/loot_tables.json, data/poi.json, data/subway_dark.json, rotland/src/light_underground.rs, rotland/src/light_underground_tests.rs, rotland/src/main.rs, save/tests/fixtures/pre_r46a_save.json, save/tests/saves.rs, world/src/metro/mod.rs, world/src/metro/subway_loot.rs, world/src/metro/subway_loot_tests.rs, world/src/metro/subway_zombies.rs, world/src/metro/subway_zombies_tests.rs
+- tests passed: 1669
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

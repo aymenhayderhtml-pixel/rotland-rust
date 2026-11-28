@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "savedAtUtc": "2026-11-27T18:00:00Z",
+  "systems": {
+    "player": {
+      "position": { "x": 120.5, "y": 1.8, "z": -45.0 },
+      "bodyYaw": 1.57,
+      "cameraYaw": 2.5,
+      "cameraPitch": -0.25,
+      "health": 85.0,
+      "spawn": { "x": 0.0, "y": 1.0, "z": 0.0 }
+    },
+    "stats": {
+      "kills": { "walker": 12, "runner": 3 },
+      "headshots": 7,
+      "deaths": 1,
+      "highestDay": 4,
+      "playTime": 3600.5,
+      "distance": 2450.0
+    },
+    "inventory": {
+      "stacks": [
+        { "slot": 0, "id": "crowbar", "count": 1 },
+        { "slot": 2, "id": "canned_beans", "count": 3 },
+        { "slot": 5, "id": "flashlight", "count": 1 }
+      ]
+    },
+    "time": { "hour": 14.5, "day": 4 },
+    "world": { "seed": 123456789 },
+    "worldstate": {
+      "looted": [ "crate_0_0_1", "metro_radio_crate" ],
+      "dropped": {},
+      "fallen_trees": [ "0_0_3" ],
+      "campfires": {},
+      "visited_pois": [ "tw_interior_office_24_0_0" ]
+    },
+    "difficulty": { "zombies": 1.0, "loot": 1.0, "damage": 1.0, "death": "lose_all" },
+    "wallet": { "dollars": 150 },
+    "metro_radio": { "used": true },
+    "metro_safehouse": { "claimed": true, "ladderDown": true }
+  }
+}
