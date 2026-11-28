@@ -11,6 +11,7 @@ use world::metro::{ClimbKind, MetroLayout, MetroWorld, Reserved, army_line_site,
 
 use crate::map_ui::MapUiState;
 
+use super::draw_map_tunnels::{R46bMapLines, draw_tunnel_lines};
 use super::outline::{discovered, site_corners, streets_on_map};
 
 /// Outline line width in screen pixels.
@@ -295,6 +296,7 @@ pub fn draw_metro_map(
             draw_small_label(painter, p, label, cfg);
         }
     }
+    draw_tunnel_lines(painter, &R46bMapLines::from_layout(layout), &to_screen, rect, cfg);
     if let Some(m) = metro {
         let safe = safe_house_tower(m);
         let camp = rooftop_camp_tower(m);

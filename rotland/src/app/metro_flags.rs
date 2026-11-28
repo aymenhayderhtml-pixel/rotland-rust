@@ -14,6 +14,7 @@ use super::metro_flags_r43::r43_pose;
 use super::metro_flags_r44::r44_pose;
 use super::metro_flags_r45::r45_pose;
 use super::metro_flags_r46a::r46a_pose;
+use super::metro_flags_r46b::r46b_pose;
 
 /// Edge spot: metres inside the first avenue entrance. // new: DECISIONS 2026-11-26
 const EDGE_INSET_M: f32 = 10.0;
@@ -147,6 +148,14 @@ pub enum MetroSpot {
     SubwayTrain,
     /// Inside the centre subway ticket hall at hour 23, flashlight off (pitch dark).
     SubwayDark,
+    /// Inside the centre_west tunnel at path fraction 0.35, on the track side, facing west (flashlight on).
+    Tunnel,
+    /// In the centre_west tunnel 4 m before the service door, on the walkway, facing the door (flashlight on).
+    TunnelDoor,
+    /// In the centre_west tunnel 8 m before the wreck, on the walkway, facing the wreck (flashlight on).
+    TunnelWreck,
+    /// As `Tunnel`, at hour 23 with the flashlight off (pitch dark in the tunnel).
+    TunnelDark,
 }
 
 impl MetroSpot {
@@ -203,6 +212,10 @@ impl MetroSpot {
             "subway_platform" => Some(Self::SubwayPlatform),
             "subway_train" => Some(Self::SubwayTrain),
             "subway_dark" => Some(Self::SubwayDark),
+            "tunnel" => Some(Self::Tunnel),
+            "tunnel_door" => Some(Self::TunnelDoor),
+            "tunnel_wreck" => Some(Self::TunnelWreck),
+            "tunnel_dark" => Some(Self::TunnelDark),
             _ => None,
         }
     }
@@ -546,6 +559,9 @@ pub fn metro_pose(
         | MetroSpot::SubwayPlatform
         | MetroSpot::SubwayTrain
         | MetroSpot::SubwayDark => r46a_pose(spot, metro),
+        MetroSpot::Tunnel | MetroSpot::TunnelDoor | MetroSpot::TunnelWreck | MetroSpot::TunnelDark => {
+            r46b_pose(spot, metro)
+        }
     }
 }
 
