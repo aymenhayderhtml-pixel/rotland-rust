@@ -7,6 +7,7 @@ use engine::render::Lighting;
 use glam::Vec3;
 use serde::Deserialize;
 use world::metro::subway::{SubwayStation, station_contains_underground};
+use world::metro::tunnel::{SubwayTunnel, tunnel_contains_underground};
 
 /// Dark values for underground (`data/subway_dark.json`).
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -56,4 +57,10 @@ pub fn underground_lighting(lighting: &mut Lighting, cfg: &SubwayDarkConfig) {
 /// True when `p` is inside any station's underground part (see `station_contains_underground`).
 pub fn is_underground(stations: &[SubwayStation], p: Vec3) -> bool {
     stations.iter().any(|st| station_contains_underground(st, p))
+}
+
+/// True when `p` is underground in a station or in a subway tunnel (R46b). `is_underground` is unchanged.
+#[allow(dead_code)] // new: R46b-05 wiring calls it from play (remove the allow there)
+pub fn underground_in_subway(stations: &[SubwayStation], tunnels: &[SubwayTunnel], p: Vec3) -> bool {
+    is_underground(stations, p) || tunnels.iter().any(|t| tunnel_contains_underground(t, p))
 }

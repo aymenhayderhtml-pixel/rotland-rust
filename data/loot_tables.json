@@ -716,6 +716,34 @@
       { "id": "medkit", "weight": 6, "count": [1, 1] }
     ]
   },
+  "metro_tunnel_service": {
+    "rolls": [2, 3],
+    "cash": { "chance": 0.3, "min": 5, "max": 20 },
+    "_why": "Claude default 2026-11-28 (R46b-04): tunnel service room. No rope or torch item exists: scrap_metal and flashlight stand in.",
+    "entries": [
+      { "id": "battery", "weight": 16, "count": [1, 2] },
+      { "id": "bandage", "weight": 12, "count": [1, 2] },
+      { "id": "canned_beans", "weight": 14, "count": [1, 2] },
+      { "id": "water_bottle", "weight": 14, "count": [1, 2] },
+      { "id": "pistol_ammo", "weight": 10, "count": [6, 12] },
+      { "id": "scrap_metal", "weight": 10, "count": [1, 3] },
+      { "id": "flashlight", "weight": 6, "count": [1, 1] }
+    ]
+  },
+  "metro_tunnel_wreck": {
+    "rolls": [2, 3],
+    "cash": { "chance": 0.4, "min": 10, "max": 30 },
+    "_why": "Claude default 2026-11-28 (R46b-04): crushed train car. No bag item exists in items.json: no bag entry. medkit stands in for first_aid_kit.",
+    "entries": [
+      { "id": "pistol_ammo", "weight": 12, "count": [6, 12] },
+      { "id": "army_ration", "weight": 14, "count": [1, 2] },
+      { "id": "water_bottle", "weight": 12, "count": [1, 2] },
+      { "id": "knife", "weight": 8, "count": [1, 1] },
+      { "id": "crowbar", "weight": 8, "count": [1, 1] },
+      { "id": "medkit", "weight": 4, "count": [1, 1] },
+      { "id": "scrap_metal", "weight": 10, "count": [1, 3] }
+    ]
+  },
   "metro_radio": {
     "rolls": [4, 6],
     "cash": { "chance": 0.5, "min": 20, "max": 60 },
