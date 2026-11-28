@@ -2,7 +2,7 @@
 
 Wave 2, runs AFTER 01-04 are merged and the lead has run one build. Read first: `tasks/R46b-common.md` (whole), the Worker notes of 01-04, and `tasks/R46a-05-wiring.md` (the pattern). Style: `tasks/R46a-05-wiring.md`.
 
-Files: world/src/metro/tunnel_walk.rs, world/src/metro/tunnel_walk_tests.rs, world/src/metro/tunnel_props.rs, data/subway.json, world/src/generator_contents.rs, world/src/metro/subway_props.rs, world/src/metro/subway_walk.rs, world/src/metro/tunnel_chunks.rs, rotland/src/streaming_metro.rs, rotland/src/metro_subway.rs, rotland/src/app/render_frame.rs, rotland/src/app/stats.rs, rotland/src/app/frame_sim_zombies.rs, rotland/src/zombies/spawning.rs, rotland/src/play_metro.rs, rotland/src/app/frame_actors.rs, tasks/R46b-05-wiring.md
+Files: rotland/src/light_underground.rs, rotland/src/light_underground_tests.rs, world/src/metro/tunnel_walk.rs, world/src/metro/tunnel_walk_tests.rs, world/src/metro/tunnel_props.rs, data/subway.json, world/src/generator_contents.rs, world/src/metro/subway_props.rs, world/src/metro/subway_walk.rs, world/src/metro/tunnel_chunks.rs, rotland/src/streaming_metro.rs, rotland/src/metro_subway.rs, rotland/src/app/render_frame.rs, rotland/src/app/stats.rs, rotland/src/app/frame_sim_zombies.rs, rotland/src/zombies/spawning.rs, rotland/src/play_metro.rs, rotland/src/app/frame_actors.rs, tasks/R46b-05-wiring.md
 
 Owns:
 - `world/src/generator_contents.rs`: ONLY new calls next to the R46a subway lines (`:95-100`, `:163`, `:396-400`): tunnel props per chunk (`tunnel_pieces`, placed in the chunk of their position) and tunnel crates (`tunnel_loot`, kept by the chunk of their position, same filter as the R46a crates).
@@ -49,6 +49,9 @@ Not owned: the pure logic (03, 04), the models (02), the flags (01), the lead's 
 2. **Walkway side.** 03 places props with model +Z = walkway side; 02 built the walkway on Blender +Y, which exports as glTF -Z. In your picture of `--metro=tunnel`, the raised walkway model must sit on top of the walkway collider. If it is on the wrong side, turn the walkway/tube props 180 degrees in `tunnel_props.rs` (not in Blender), and say so.
 3. **Mouths.** Remove the rubble plug collider AND the rubble prop at each station end that has a tunnel (`subway_walk.rs` `station_colliders`, `RUBBLE_DEPTH_M`; the rubble props in `subway_props.rs`), keep both at the ends without a tunnel. Open the shell end wall there (`subway_props.rs` `shell_pieces`) so no wall blocks the mouth. Check the walk from platform into the tunnel in a picture from the platform looking down the track.
 4. **Walk route at the wreck** goes over the raised walkway (floor + 0.3, step limit 0.35). Fine if the 06 walk test passes; if not, add a small ramp collider at each walkway end.
+
+5. **From 04:** tunnel zombie spawn offsets are in the tunnel frame (x along the path, z across), so rotate them into world space the same way the station groups are rotated. Call `underground_in_subway` (light_underground.rs) for the dark rule and remove its `#[allow(dead_code)]`.
+6. **From 01:** the four `--metro=tunnel*` flags already exist (`rotland/src/app/metro_flags_r46b.rs`); use them for your pictures (`tunnel`, `tunnel_door`, `tunnel_wreck`, `tunnel_dark`) plus `--metro=subway_platform --yaw=<angle down the track>` for the mouth. Before your work the player falls (no tunnel floor yet): after it, `playerOnFloor` must be true in all four.
 
 ## Numbers and tags
 - Every Rust number: `// data: subway.json tunnels.<key>` or `// new: DECISIONS 2026-11-28`. The stat key needs no number.
