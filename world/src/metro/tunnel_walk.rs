@@ -165,8 +165,18 @@ pub fn room_colliders(t: &SubwayTunnel) -> Vec<Vec<[f32; 3]>> {
     out
 }
 
-/// The derailed car, as three tilted boxes (cab end, body, crushed end). The body spans lateral
-/// `-bore/2 .. -bore/2 + wreckWidthM` (the far side); each box leans toward the far wall by the tilt.
+/// Lateral position of the wreck body's centre. The body sits on the walkway side so that its
+/// walkway-side edge (tilt included) is `wreckClearM` from the bore wall: a real squeeze.
+pub fn wreck_body_lateral(t: &SubwayTunnel) -> f32 {
+    let b = bore(t);
+    let (sin, cos) = t.wreck.tilt_deg.to_radians().sin_cos();
+    let hw = t.data.wreck_width_m * 0.5;
+    let h = t.subway.sizes.car_height_m;
+    (b.half - t.data.wreck_clear_m) - hw * cos.abs() - h * 0.5 * sin.abs()
+}
+
+/// The derailed car, as three tilted boxes (cab end, body, crushed end). The body sits at
+/// `wreck_body_lateral`; each box leans by the tilt.
 pub fn wreck_colliders(t: &SubwayTunnel) -> Vec<Vec<[f32; 3]>> {
     let rs = runs(&t.centreline);
     let b = bore(t);
@@ -174,7 +184,7 @@ pub fn wreck_colliders(t: &SubwayTunnel) -> Vec<Vec<[f32; 3]>> {
     let centre_s = total * t.data.wreck_fraction;
     let len = t.wreck.length_m;
     let hw = t.data.wreck_width_m * 0.5;
-    let lat_c = -b.half + hw;
+    let lat_c = wreck_body_lateral(t);
     let (sin, cos) = t.wreck.tilt_deg.to_radians().sin_cos();
     let h = t.subway.sizes.car_height_m;
     WRECK_PARTS

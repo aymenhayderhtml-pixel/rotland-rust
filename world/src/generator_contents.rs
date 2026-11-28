@@ -161,6 +161,8 @@ impl WorldGenerator {
             props.extend(rooftops.props);
             props.extend(self.metro_safehouse_extras(coord).0); // R44-05
             props.extend(crate::metro::subway_props::subway_props_in_chunk(&subway, coord)); // R46a
+            let tunnels = crate::metro::tunnel::subway_tunnels(&subway); // R46b
+            props.extend(crate::metro::tunnel_props::tunnel_props_in_chunk(&tunnels, coord)); // R46b
         }
 
         (pois, props)
@@ -394,14 +396,17 @@ impl WorldGenerator {
             crates.extend(crate::metro::climb_in_chunk_with(metro, chunk, hfn, &floor_crates_for).crates);
             crates.extend(crate::metro::rooftops_in_chunk(metro, chunk).crates);
             // R46a: subway crates (hall, platform, train), kept by the chunk they stand in.
-            for st in self.subway_stations() {
-                crates.extend(crate::metro::subway_loot::station_loot(&st).into_iter().filter(|c| {
-                    IVec2::new(
-                        (c.position.x / WorldGenerator::CHUNK_SIZE).floor() as i32,
-                        (c.position.z / WorldGenerator::CHUNK_SIZE).floor() as i32,
-                    ) == coord
-                }));
-            }
+            let stations = self.subway_stations();
+            let tunnels = crate::metro::tunnel::subway_tunnels(&stations); // R46b
+            let spots = stations.iter().flat_map(crate::metro::subway_loot::station_loot);
+            // R46b: tunnel crates (service rooms and wrecks), same chunk rule.
+            let spots = spots.chain(tunnels.iter().flat_map(crate::metro::tunnel_loot::tunnel_loot));
+            crates.extend(spots.filter(|c| {
+                IVec2::new(
+                    (c.position.x / WorldGenerator::CHUNK_SIZE).floor() as i32,
+                    (c.position.z / WorldGenerator::CHUNK_SIZE).floor() as i32,
+                ) == coord
+            }));
         }
         crates
     }

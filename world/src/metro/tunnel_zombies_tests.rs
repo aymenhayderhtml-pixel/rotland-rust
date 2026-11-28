@@ -49,10 +49,15 @@ fn groups_stand_on_the_tunnel_floor() {
 fn spawn_points_are_four_and_inside_the_bore() {
     let (_, tunnels) = built();
     for t in &tunnels {
+        let rs = runs(&t.centreline);
         for g in tunnel_zombie_groups(t) {
             assert_eq!(g.spawn_offsets.len(), 4, "{} has 4 spawn points", g.id);
+            // The POI manager turns each marker by the group yaw (`Quat::from_rotation_y`).
+            let (s, c) = g.yaw.sin_cos();
             for o in &g.spawn_offsets {
-                assert!(o.z.abs() <= 2.5, "{} lateral {} inside the bore", g.id, o.z);
+                let world = Vec2::new(g.position.x, g.position.z) + Vec2::new(c * o.x + s * o.z, -s * o.x + c * o.z);
+                let (_, lat) = locate(&rs, world).expect("spawn point lies on the tunnel");
+                assert!(lat.abs() <= 2.5, "{} lateral {lat} inside the bore", g.id);
             }
         }
     }
@@ -71,4 +76,11 @@ fn no_group_sits_on_the_wreck_or_in_the_room() {
             assert!(!in_room(t, along, lat), "{} is not in the service room", g.id);
         }
     }
+}
+
+#[test]
+fn six_tunnel_groups_for_the_default_city() {
+    let (_, tunnels) = built();
+    let groups: usize = tunnels.iter().map(|t| tunnel_zombie_groups(t).len()).sum();
+    assert_eq!(groups, 6, "2 tunnels x 3 groups");
 }

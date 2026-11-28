@@ -52,8 +52,11 @@ pub fn metro_profile_at(
 /// tower roof, so zombies used to spawn on roofs and never reached the player), only near the
 /// street level. Outside the city it is the normal physics check.
 pub fn metro_spawn_ground(world_gen: &WorldGenerator, physics: &PhysicsWorld, point: Vec3) -> Option<Vec3> {
-    // R46a: a point underground in a station keeps its own floor Y (the physics ray would hit the roof)
-    if crate::light_underground::is_underground(&world_gen.subway_stations(), point) {
+    // R46a/R46b: a point underground in a station or a tunnel keeps its own floor Y (the physics ray
+    // would hit the street)
+    let stations = world_gen.subway_stations();
+    let tunnels = world::metro::tunnel::subway_tunnels(&stations);
+    if crate::light_underground::underground_in_subway(&stations, &tunnels, point) {
         return Some(point);
     }
     let feet = game::spawner::try_ground_physics(physics, point)?;

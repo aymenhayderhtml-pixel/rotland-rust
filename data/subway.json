@@ -68,6 +68,8 @@
     "wreckWidthM": 2.8,
     "wreckTiltDeg": 12,
     "gapM": 0.9,
+ "wreckClearM": 1.0,
+ "wreckClearWhy": "Claude default 2026-11-28: the wreck body is moved toward the walkway so the walkway-side clear width is 1.0 m (a real squeeze; gapM 0.9 is the minimum that still fits the capsule).",
     "wreckFraction": 0.5,
     "doorFraction": 0.25,
     "doorWidthM": 1.0,

@@ -11,6 +11,7 @@ use crate::loot::LootSpot;
 use crate::metro::subway_loot::{ROOM_SPOT_FRACTION, facing_yaw};
 use crate::metro::tunnel::{SubwayTunnel, tunnel_length_m};
 use crate::metro::tunnel_path::{runs, world};
+use crate::metro::tunnel_walk::wreck_body_lateral;
 
 /// Loot table of the service room crates (`data/loot_tables.json`).
 pub const SERVICE_TABLE: &str = "metro_tunnel_service";
@@ -39,7 +40,7 @@ pub fn tunnel_loot(t: &SubwayTunnel) -> Vec<LootSpot> {
 
     // Wreck: on the walkway-side top of the car body, facing the wreck centre.
     let wreck_s = total * d.wreck_fraction;
-    let wreck_lat = -half + d.wreck_width_m * 0.5;
+    let wreck_lat = wreck_body_lateral(t);
     let top = floor + t.subway.sizes.car_height_m;
     let wreck_at = t.wreck.centre;
     for (i, s) in spread(wreck_s, t.wreck.length_m, d.crate_counts.wreck).into_iter().enumerate() {

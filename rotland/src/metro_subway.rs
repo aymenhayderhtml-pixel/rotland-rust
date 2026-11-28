@@ -5,20 +5,25 @@
 use glam::{Vec2, Vec3};
 use world::WorldGenerator;
 use world::metro::subway::{SubwayStation, station_at};
+use world::metro::tunnel::{SubwayTunnel, subway_tunnels, tunnel_at};
 
-use crate::light_underground::{SubwayDarkConfig, is_underground};
+use crate::light_underground::{SubwayDarkConfig, underground_in_subway};
 
 /// Per-player subway state, refreshed once per frame.
 #[derive(Default)]
 pub struct SubwayState {
     /// Built once from the metro layout (None until the world has a city).
     stations: Option<Vec<SubwayStation>>,
+    /// The tunnels between the stations (R46b), built with the stations.
+    tunnels: Vec<SubwayTunnel>,
     /// Loaded once from `data/subway_dark.json` (None when the file is missing or broken).
     dark: Option<SubwayDarkConfig>,
     /// True while the player is underground in a station (the stat `underground`).
     pub underground: bool,
     /// Station id under the player (the stat `subwayStation`), None on the street.
     pub station_id: Option<String>,
+    /// Tunnel id under the player (the stat `subwayTunnel`, R46b), None outside a tunnel bore.
+    pub tunnel_id: Option<String>,
     /// The hint was shown during this descent (reset when back on the street).
     hint_shown: bool,
 }
@@ -29,16 +34,29 @@ impl SubwayState {
         if self.stations.is_none()
             && let Some(world_gen) = generator
         {
-            self.stations = Some(world_gen.subway_stations());
+            let stations = world_gen.subway_stations();
+            self.tunnels = subway_tunnels(&stations);
+            self.stations = Some(stations);
         }
         let stations = self.stations.as_deref().unwrap_or(&[]);
-        self.underground = is_underground(stations, player);
+        self.underground = underground_in_subway(stations, &self.tunnels, player);
         self.station_id = station_at(stations, Vec2::new(player.x, player.z)).map(|s| s.id.clone());
+        self.tunnel_id = tunnel_at(&self.tunnels, player).map(|t| t.id.clone());
         if self.dark.is_none() {
             self.dark = SubwayDarkConfig::from_repo().ok();
         }
         let due = hint_due(&mut self.hint_shown, self.underground, flashlight_on);
         self.dark.as_ref().filter(|_| due).map(|c| c.hint_text.clone())
+    }
+
+    /// The tunnels of this city (empty until the world is known).
+    pub fn tunnels(&self) -> &[SubwayTunnel] {
+        &self.tunnels
+    }
+
+    /// The stations of this city (empty until the world is known).
+    pub fn stations(&self) -> &[SubwayStation] {
+        self.stations.as_deref().unwrap_or(&[])
     }
 
     /// The dark values, once loaded (None when `data/subway_dark.json` could not be read).

@@ -268,17 +268,22 @@ pub(super) fn step_poi_zombies(
                 }
             }
             // New Halden subway rooms (R46a): sleeping groups at their floor Y, woken within 3 m of it.
+            // R46b: the tunnel groups (3 per tunnel) come after the station groups.
             if let Some(world_gen) = world.world_gen.as_ref() {
-                for station in world_gen.subway_stations() {
-                    for group in world::metro::subway_zombies::station_zombie_groups(&station) {
-                        world.poi_zombie_sites.push(game::PoiZombieSite::new(
-                            &group.id,
-                            &group.id,
-                            group.position,
-                            group.yaw,
-                            group.spawn_offsets,
-                        ));
-                    }
+                let stations = world_gen.subway_stations();
+                let station_groups = stations
+                    .iter()
+                    .flat_map(world::metro::subway_zombies::station_zombie_groups);
+                let tunnels = world::metro::tunnel::subway_tunnels(&stations);
+                let tunnel_groups = tunnels.iter().flat_map(world::metro::tunnel_zombies::tunnel_zombie_groups);
+                for group in station_groups.chain(tunnel_groups) {
+                    world.poi_zombie_sites.push(game::PoiZombieSite::new(
+                        &group.id,
+                        &group.id,
+                        group.position,
+                        group.yaw,
+                        group.spawn_offsets,
+                    ));
                 }
             }
         }

@@ -39,8 +39,14 @@ impl Rect {
     }
 }
 
-/// Every collider of one station, as convex world-space point sets.
+/// Every collider of one station, as convex world-space point sets (both platform ends closed).
 pub fn station_colliders(st: &SubwayStation) -> Vec<Vec<[f32; 3]>> {
+    station_colliders_open(st, [false, false])
+}
+
+/// Every collider of one station. `open_ends` (index 0 = x0 end, 1 = x1 end) marks the platform
+/// ends that open into a tunnel: those get no rubble plug.
+pub fn station_colliders_open(st: &SubwayStation, open_ends: [bool; 2]) -> Vec<Vec<[f32; 3]>> {
     let data = &st.layout;
     let (sizes, plan, t) = (data.sizes, data.plan, data.wall_thickness_m);
     let (g, h, p) = (st.ground_y, st.hall_floor_y, st.platform_floor_y);
@@ -90,10 +96,14 @@ pub fn station_colliders(st: &SubwayStation) -> Vec<Vec<[f32; 3]>> {
         out.push(b.boxed(k.x1, k.x1 + t, k.z0, k.z1, h, g + RAILING_HEIGHT_M));
     }
 
-    // Rubble plugs at both platform ends (no walking through).
+    // Rubble plugs at each closed platform end (no walking through); an open end is a tunnel mouth.
     let rubble_top = p + data.tunnel_rubble_height_m;
-    out.push(b.boxed(plat.x0, plat.x0 + RUBBLE_DEPTH_M, plat.z0, plat.z1, p, rubble_top));
-    out.push(b.boxed(plat.x1 - RUBBLE_DEPTH_M, plat.x1, plat.z0, plat.z1, p, rubble_top));
+    if !open_ends[0] {
+        out.push(b.boxed(plat.x0, plat.x0 + RUBBLE_DEPTH_M, plat.z0, plat.z1, p, rubble_top));
+    }
+    if !open_ends[1] {
+        out.push(b.boxed(plat.x1 - RUBBLE_DEPTH_M, plat.x1, plat.z0, plat.z1, p, rubble_top));
+    }
 
     // Train: floor, roof, and each car's walls with a door gap on the platform side.
     let (cars, car_len, car_w, car_h) = (sizes.train_cars, sizes.car_length_m, sizes.car_width_m, sizes.car_height_m);
