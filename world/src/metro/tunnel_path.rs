@@ -14,7 +14,7 @@ const RUN_EDGE_EPS_M: f32 = 1e-3;
 
 /// One straight run of the centreline: its arc-length start, length and frame in world XZ.
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct Run {
+pub struct Run {
     pub s0: f32,
     pub len: f32,
     pub p0: Vec2,
@@ -32,7 +32,7 @@ impl Run {
 }
 
 /// The straight runs of a centreline (consecutive points), with arc-length starts.
-pub(crate) fn runs(centreline: &[Vec3]) -> Vec<Run> {
+pub fn runs(centreline: &[Vec3]) -> Vec<Run> {
     let mut out = Vec::with_capacity(centreline.len().saturating_sub(1));
     let mut s0 = 0.0;
     for w in centreline.windows(2) {
@@ -52,7 +52,7 @@ pub(crate) fn runs(centreline: &[Vec3]) -> Vec<Run> {
 }
 
 /// Total arc length of the runs in metres.
-pub(crate) fn total_len(runs: &[Run]) -> f32 {
+pub fn total_len(runs: &[Run]) -> f32 {
     runs.last().map_or(0.0, |r| r.s0 + r.len)
 }
 
@@ -75,7 +75,7 @@ pub(crate) fn locate(runs: &[Run], p: Vec2) -> Option<(f32, f32)> {
 }
 
 /// World point at arc length `s`, lateral `lat` and height `y` (absolute).
-pub(crate) fn world(runs: &[Run], s: f32, lat: f32, y: f32) -> Vec3 {
+pub fn world(runs: &[Run], s: f32, lat: f32, y: f32) -> Vec3 {
     let r = run_for(runs, s);
     let p = r.at(s) + r.lat * lat;
     Vec3::new(p.x, y, p.y)

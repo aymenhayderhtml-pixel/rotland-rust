@@ -46,10 +46,12 @@
     "trainDoorM": 1.5,
     "trainDoorWhy": "Claude default 2026-11-28 (R46a-07): the pose stands 1.5 m out on the platform in front of the first car door, facing in",
     "eyeHeightM": 1.6,
-    "tunnelDoorViewM": 4.0,
-    "tunnelWreckViewM": 8.0,
+    "tunnelDoorViewM": 5.0,
+    "tunnelWreckViewM": 10.0,
+  "tunnelMouthViewM": 12.0,
+  "tunnelMouthInM": 0.5,
     "tunnelPoseFraction": 0.35,
-    "tunnelPoseWhy": "Claude default 2026-11-28 (R46b-01 flag poses in the tunnels): the door view stands 4.0 m before the service door, the wreck view 8.0 m before the wreck, both at tunnelPoseFraction 0.35 across the bore."
+    "tunnelPoseWhy": "Claude default 2026-11-28 (R46b-07 pose fix-pass): every tunnel spot stands on the track bed (lateral 0, floor height). The door view stands 5.0 m before the service door, the wreck view 10.0 m before the wreck, the track-side spot stands at tunnelPoseFraction 0.35. The mouth view stands tunnelMouthViewM 12.0 m in from the open platform end of the centre station, tunnelMouthInM 0.5 m in from the track-side platform edge, facing the mouth."
   },
   "tunnels": {
     "_why": "Claude default 2026-11-28 (R46b New Halden subway tunnels; metres unless named). Bore floor = platform floor, walkway on world +z, one wreck at fraction 0.5, one service door at 0.25. Decisions 1-12 of tasks/R46b-common.md.",
