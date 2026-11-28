@@ -67,6 +67,8 @@ pub mod tunnel;
 pub mod tunnel_path;
 pub mod tunnel_walk;
 pub mod tunnel_props;
+pub mod tunnel_loot;
+pub mod tunnel_zombies;
 pub mod traces;
 pub mod highway;
 pub mod jam;
@@ -143,3 +145,7 @@ mod subway_zombies_tests;
 mod tunnel_tests;
 #[cfg(test)]
 mod tunnel_walk_tests;
+#[cfg(test)]
+mod tunnel_loot_tests;
+#[cfg(test)]
+mod tunnel_zombies_tests;
