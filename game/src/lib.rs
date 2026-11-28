@@ -12,7 +12,7 @@ pub use game_core::{
     profile_stats, skills, weapons,
 };
 pub use game_zombie::{
-    director, flowfield, horde, metro_spawn, poi_zombies, spawner, spawner_config, street_herds,
+    director, flowfield, horde, metro_spawn, poi_zombies, spawner, spawner_config, stadium_horde, street_herds,
     zombie, zombie_voices,
 };
 pub use game_zombie::chasing; // new: R44 safe house travel check
