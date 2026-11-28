@@ -278,3 +278,30 @@ fn test_bounty_receives_clear_event() {
     assert_eq!(bounty_mgr.active()[0].progress, 1);
     assert!(bounty_mgr.active()[0].is_done());
 }
+
+#[test]
+fn test_subway_rooms_wake_even_when_the_cap_is_full() {
+    // data/poi.json: the subway rooms carry ignorePoiCap (R46a-07); a plain building does not.
+    let config = world::PoiConfig::load_from_file(paths::repo_path("data/poi.json")).expect("poi.json loads");
+    let mut manager = PoiZombies::with_config(12345, config);
+    manager.max_active_zombies = 16;
+    let room = PoiZombieSite::new(
+        "metro_subway_hall_centre",
+        "metro_subway_hall_centre",
+        Vec3::new(10.0, 0.0, 10.0),
+        0.0,
+        vec![Vec3::new(1.0, 0.0, 0.0), Vec3::new(2.0, 0.0, 0.0)],
+    );
+    let plain = PoiZombieSite::new(
+        "plain_site",
+        "watchtower",
+        Vec3::new(12.0, 0.0, 10.0),
+        0.0,
+        vec![Vec3::new(1.0, 0.0, 0.0)],
+    );
+    let player = Vec3::new(11.0, 0.0, 10.0);
+    // 16 zombies alive: the cap is full, so the plain site waits but the subway room still wakes.
+    let spawns = manager.update(player, &[room, plain], 16);
+    assert!(spawns.iter().any(|s| s.poi_id == "metro_subway_hall_centre"), "subway room must wake at the cap");
+    assert!(!spawns.iter().any(|s| s.poi_id == "plain_site"), "a plain building must still wait at the cap");
+}

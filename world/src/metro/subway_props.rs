@@ -32,8 +32,7 @@ const SLAB_Z: f32 = 2.0;
 // new: DECISIONS 2026-11-28 (R46a-07 shell: ceiling slab 4 x 2 m, wall segment 2 m, model sizes)
 const CEIL_W_M: f32 = 4.0;
 const CEIL_D_M: f32 = 2.0;
-const SEG_M: f32 = 2.0;
-// new: DECISIONS 2026-11-28 (R46a-07 shell: tile panel 0.2 m in front of its wall segment)
+const SEG_M: f32 = 2.0;// new: DECISIONS 2026-11-28 (R46a-07 shell: tile panel 0.2 m in front of its wall segment)
 const PANEL_OFFSET_M: f32 = 0.2;
 // new: DECISIONS 2026-11-28 (R46a-07 shell: a 0.9 m pillar set against its wall, half its width)
 const PILLAR_OFFSET_M: f32 = 0.45;
@@ -136,6 +135,13 @@ pub(crate) fn station_pieces(st: &SubwayStation) -> Vec<(&'static str, Vec3, f32
     grid(Vec2::new(0.0, track_z), Vec2::new(ps.x, 0.0), Vec2::new(SLAB_X, 0.0), |c| {
         out.push((TRACK, at(c, p - TRACK_DROP_M), room_yaw))
     });
+    // R46a-07 pass 2: the track-side floor beyond the train ends had no visual floor (the view fell
+    // through to a pale surface below). Slabs fill it: one per end, centred between train and end wall.
+    let train_half = data.sizes.car_length_m * data.sizes.train_cars as f32 * 0.5;
+    let end_x = (train_half + ps.x * 0.5) * 0.5;
+    for x in [-end_x, end_x] {
+        out.push((SLAB, at(Vec2::new(x, track_z + data.sizes.car_width_m * 0.5), p), room_yaw));
+    }
     for &c in &st.train_car_centres {
         out.push((TRAIN, Vec3::new(c.x, p - TRAIN_FLOOR_M, c.y), room_yaw));
     }

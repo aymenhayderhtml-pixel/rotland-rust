@@ -59,6 +59,7 @@ mod tests {
             zombies: [1, 3],
             zombie_models: Vec::new(),
             wake_height_m: 0.0,
+            ignore_poi_cap: false,
         };
         PoiConfigData {
             buildings: vec![cabin],

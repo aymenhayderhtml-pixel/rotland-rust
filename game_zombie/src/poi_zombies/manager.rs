@@ -182,7 +182,9 @@ impl PoiZombies {
                 0
             };
 
-            if count > 0 && current_active + count > self.max_active_zombies {
+            // Subway rooms (`ignorePoiCap`) wake even when the cap is full (R46a-07).
+            let ignores_cap = def.is_some_and(|d| d.ignore_poi_cap);
+            if count > 0 && !ignores_cap && current_active + count > self.max_active_zombies {
                 continue;
             }
 
