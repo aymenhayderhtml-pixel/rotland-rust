@@ -64,6 +64,18 @@ pub struct PlaceDanger {
     pub brute_at_army_line: bool,
 }
 
+/// Calm inside the R45 wild park, from `data/spawning.json` `metro.parkCalm`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ParkCalm {
+    #[serde(rename = "_why", default)]
+    pub why: Option<String>,
+    /// Multiplies both `density` and `max_active` while the player stands in the park.
+    pub density_mult: f32,
+    /// Added to the zone's `specialBonus` while the player stands in the park.
+    pub special_bonus: f32,
+}
+
 /// Top-level `metro` block in `data/spawning.json`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -74,6 +86,8 @@ pub struct MetroSpawnConfig {
     pub night_max_active_multiplier: f32,
     #[serde(default)]
     pub place_danger: Option<PlaceDanger>,
+    #[serde(default)]
+    pub park_calm: Option<ParkCalm>,
 }
 
 impl MetroSpawnConfig {
@@ -150,4 +164,28 @@ pub fn metro_profile_near_place(
     boosted.max_active = (boosted.max_active as f32 * danger.density_mult).round() as u32;
     boosted.special_chance_bonus += danger.special_bonus;
     boosted
+}
+
+/// Like [`metro_profile`], but while the player stands inside the R45 wild park the zone gets
+/// calmer: fewer zombies, a lower active cap and fewer specials. Outside the park, or with no
+/// `metro.parkCalm` block, this is exactly [`metro_profile`]. `max_active` is still capped by
+/// the spawner's `hardCap`.
+pub fn metro_profile_near_park(
+    cfg: &MetroSpawnConfig,
+    zone: MetroZone,
+    is_night: bool,
+    in_park: bool,
+) -> MetroSpawnProfile {
+    let profile = metro_profile(cfg, zone, is_night);
+    if !in_park {
+        return profile;
+    }
+    let Some(calm) = cfg.park_calm.as_ref() else {
+        return profile;
+    };
+    let mut calmed = profile;
+    calmed.density *= calm.density_mult;
+    calmed.max_active = (calmed.max_active as f32 * calm.density_mult).round() as u32;
+    calmed.special_chance_bonus = (calmed.special_chance_bonus + calm.special_bonus).max(0.0); // data: spawning.json metro.parkCalm specialBonus
+    calmed
 }

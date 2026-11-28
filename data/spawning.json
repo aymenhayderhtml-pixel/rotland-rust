@@ -56,6 +56,11 @@
       "densityMult": 1.6,
       "specialBonus": 0.08,
       "bruteAtArmyLine": true
+    },
+    "parkCalm": {
+      "_why": "R45: the wild park is calm: fewer and fewer-special zombies inside it. Claude default 2026-11-28.",
+      "densityMult": 0.4,
+      "specialBonus": -0.05
     }
   }
 }
