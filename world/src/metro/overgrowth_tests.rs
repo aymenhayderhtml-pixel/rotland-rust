@@ -61,6 +61,7 @@ fn build_metro(center: Vec2, yaw: f32) -> MetroWorld {
         look,
         towers_by_block,
         damage,
+        car_walls: Default::default(), wire_lines: Default::default(),
     }
 }
 

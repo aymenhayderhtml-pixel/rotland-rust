@@ -1,6 +1,10 @@
 //! Unit tests for `life.rs` and `life_wires.rs`.
+//!
+//! Building a city and sweeping every chunk is slow in debug builds, so each city is built once
+//! per test binary (see `City`) and shared by all tests that check it.
 
 use std::collections::HashMap;
+use std::sync::OnceLock;
 
 use glam::Vec2;
 
@@ -14,6 +18,7 @@ use crate::metro::paint::MetroLook;
 use crate::metro::place::MetroSite;
 use crate::metro::state::index_towers_by_block;
 use crate::metro::towers::plan_towers;
+use crate::scatter::PropInstance;
 
 const CHUNK_SIZE_M: f32 = 64.0; // new: DECISIONS 2026-11-27 (64 m chunk)
 
@@ -55,7 +60,59 @@ fn build_metro(key: &str, center: Vec2, yaw: f32) -> MetroWorld {
         look,
         towers_by_block,
         damage,
+        car_walls: Default::default(), wire_lines: Default::default(),
     }
+}
+
+/// A built city plus its whole-city sweeps, computed at most once each.
+struct City {
+    metro: MetroWorld,
+    props: OnceLock<Vec<PropInstance>>,
+    perches: OnceLock<Vec<CrowPerch>>,
+}
+
+impl City {
+    fn new(key: &str, yaw: f32) -> Self {
+        City { metro: build_metro(key, Vec2::new(3000.0, 3000.0), yaw), props: OnceLock::new(), perches: OnceLock::new() }
+    }
+
+    /// Every static life prop over all chunks of the city.
+    fn props(&self) -> &[PropInstance] {
+        self.props.get_or_init(|| {
+            all_chunks(&self.metro).into_iter().flat_map(|c| life_props_in_chunk(&self.metro, c, &flat_height)).collect()
+        })
+    }
+
+    /// Every crow perch over all chunks of the city.
+    fn perches(&self) -> &[CrowPerch] {
+        self.perches.get_or_init(|| {
+            all_chunks(&self.metro).into_iter().flat_map(|c| crow_perches_in_chunk(&self.metro, c, &flat_height)).collect()
+        })
+    }
+}
+
+/// New Halden at yaw 0.0 (the default city most tests check).
+fn halden() -> &'static City {
+    static CITY: OnceLock<City> = OnceLock::new();
+    CITY.get_or_init(|| City::new("new_halden", 0.0))
+}
+
+/// New Halden at yaw 0.25 (used by the wire-span test).
+fn halden_skewed() -> &'static City {
+    static CITY: OnceLock<City> = OnceLock::new();
+    CITY.get_or_init(|| City::new("new_halden", 0.25))
+}
+
+/// Seed `seed_a` at yaw 0.15 (determinism test).
+fn seed_a() -> &'static City {
+    static CITY: OnceLock<City> = OnceLock::new();
+    CITY.get_or_init(|| City::new("seed_a", 0.15))
+}
+
+/// Seed `seed_b` at yaw 0.15 (determinism test).
+fn seed_b() -> &'static City {
+    static CITY: OnceLock<City> = OnceLock::new();
+    CITY.get_or_init(|| City::new("seed_b", 0.15))
 }
 
 fn flat_height(_x: f32, _z: f32) -> f32 {
@@ -79,28 +136,22 @@ fn all_chunks(metro: &MetroWorld) -> Vec<(i32, i32)> {
 
 #[test]
 fn deterministic_per_seed_and_varies_across_seeds() {
-    let m1 = build_metro("seed_a", Vec2::new(3000.0, 3000.0), 0.15);
+    let m1 = &seed_a().metro;
+    // A fresh second build proves the same seed gives the same result every time.
     let m2 = build_metro("seed_a", Vec2::new(3000.0, 3000.0), 0.15);
-    let m3 = build_metro("seed_b", Vec2::new(3000.0, 3000.0), 0.15);
 
     let c = (47, 47);
-    assert_eq!(life_props_in_chunk(&m1, c, &flat_height), life_props_in_chunk(&m2, c, &flat_height));
-    assert_eq!(flappers_in_chunk(&m1, c, &flat_height), flappers_in_chunk(&m2, c, &flat_height));
-    assert_eq!(crow_perches_in_chunk(&m1, c, &flat_height), crow_perches_in_chunk(&m2, c, &flat_height));
+    assert_eq!(life_props_in_chunk(m1, c, &flat_height), life_props_in_chunk(&m2, c, &flat_height));
+    assert_eq!(flappers_in_chunk(m1, c, &flat_height), flappers_in_chunk(&m2, c, &flat_height));
+    assert_eq!(crow_perches_in_chunk(m1, c, &flat_height), crow_perches_in_chunk(&m2, c, &flat_height));
 
-    let all1: Vec<_> = all_chunks(&m1).into_iter().flat_map(|ch| life_props_in_chunk(&m1, ch, &flat_height)).collect();
-    let all3: Vec<_> = all_chunks(&m3).into_iter().flat_map(|ch| life_props_in_chunk(&m3, ch, &flat_height)).collect();
-    assert_ne!(all1, all3);
+    assert_ne!(seed_a().props(), seed_b().props());
 }
 
 #[test]
 fn poles_stand_on_sidewalks_never_on_road_centre_or_tower() {
-    let metro = build_metro("new_halden", Vec2::new(3000.0, 3000.0), 0.0);
-    let props: Vec<_> = all_chunks(&metro)
-        .into_iter()
-        .flat_map(|c| life_props_in_chunk(&metro, c, &flat_height))
-        .collect();
-    let poles: Vec<_> = props.iter().filter(|p| p.model.starts_with("power_pole")).collect();
+    let metro = &halden().metro;
+    let poles: Vec<_> = halden().props().iter().filter(|p| p.model.starts_with("power_pole")).collect();
     assert!(!poles.is_empty(), "expected power poles along avenues");
 
     for p in poles {
@@ -121,11 +172,7 @@ fn poles_stand_on_sidewalks_never_on_road_centre_or_tower() {
 
 #[test]
 fn wire_spans_connect_standing_poles_and_match_x_scale() {
-    let metro = build_metro("new_halden", Vec2::new(3000.0, 3000.0), 0.25);
-    let props: Vec<_> = all_chunks(&metro)
-        .into_iter()
-        .flat_map(|c| life_props_in_chunk(&metro, c, &flat_height))
-        .collect();
+    let props = halden_skewed().props();
     let standing: Vec<Vec2> = props
         .iter()
         .filter(|p| p.model == "power_pole" || p.model == "power_pole_leaning")
@@ -148,11 +195,7 @@ fn wire_spans_connect_standing_poles_and_match_x_scale() {
 
 #[test]
 fn every_billboard_has_one_matching_face() {
-    let metro = build_metro("new_halden", Vec2::new(3000.0, 3000.0), 0.0);
-    let props: Vec<_> = all_chunks(&metro)
-        .into_iter()
-        .flat_map(|c| life_props_in_chunk(&metro, c, &flat_height))
-        .collect();
+    let props = halden().props();
     let frames: Vec<_> = props
         .iter()
         .filter(|p| p.model.starts_with("billboard_roof_") || p.model == "billboard_street")
@@ -172,12 +215,7 @@ fn every_billboard_has_one_matching_face() {
 
 #[test]
 fn flags_sit_at_lobby_fronts_at_four_to_six_metres() {
-    let metro = build_metro("new_halden", Vec2::new(3000.0, 3000.0), 0.0);
-    let props: Vec<_> = all_chunks(&metro)
-        .into_iter()
-        .flat_map(|c| life_props_in_chunk(&metro, c, &flat_height))
-        .collect();
-    let flags: Vec<_> = props.iter().filter(|p| p.model == "flag_pole_wall").collect();
+    let flags: Vec<_> = halden().props().iter().filter(|p| p.model == "flag_pole_wall").collect();
     assert!(!flags.is_empty(), "expected wall flags");
     for f in flags {
         let y_above = f.position.y - 20.0;
@@ -187,16 +225,13 @@ fn flags_sit_at_lobby_fronts_at_four_to_six_metres() {
 
 #[test]
 fn perch_counts_in_range_and_core_fewer_per_block_than_edge() {
-    let metro = build_metro("new_halden", Vec2::new(3000.0, 3000.0), 0.0);
+    let metro = &halden().metro;
     let cfg = default_life();
-    let perches: Vec<_> = all_chunks(&metro)
-        .into_iter()
-        .flat_map(|c| crow_perches_in_chunk(&metro, c, &flat_height))
-        .collect();
+    let perches = halden().perches();
     assert!(!perches.is_empty(), "expected crow perches");
 
     let mut by_district: HashMap<MetroDistrict, usize> = HashMap::new();
-    for p in &perches {
+    for p in perches {
         assert!(
             (cfg.crows_per_perch[0]..=cfg.crows_per_perch[1]).contains(&p.count),
             "perch count {} out of range",
@@ -215,9 +250,9 @@ fn perch_counts_in_range_and_core_fewer_per_block_than_edge() {
 
 #[test]
 fn empty_outside_new_halden() {
-    let metro = build_metro("new_halden", Vec2::new(3000.0, 3000.0), 0.0);
+    let metro = &halden().metro;
     let far_chunk = (-500, -500);
-    assert!(life_props_in_chunk(&metro, far_chunk, &flat_height).is_empty());
-    assert!(flappers_in_chunk(&metro, far_chunk, &flat_height).is_empty());
-    assert!(crow_perches_in_chunk(&metro, far_chunk, &flat_height).is_empty());
+    assert!(life_props_in_chunk(metro, far_chunk, &flat_height).is_empty());
+    assert!(flappers_in_chunk(metro, far_chunk, &flat_height).is_empty());
+    assert!(crow_perches_in_chunk(metro, far_chunk, &flat_height).is_empty());
 }

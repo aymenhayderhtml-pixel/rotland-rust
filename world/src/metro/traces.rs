@@ -47,7 +47,7 @@ pub fn traces_props_in_chunk(
     let entrance_aves = entrance_avenue_indices(metro);
     let mut out = Vec::new();
 
-    for (model, wx, wz, yaw) in walls::plan_car_walls(metro, cfg, &entrance_aves) {
+    for &(model, wx, wz, yaw) in walls::cached_car_walls(metro) {
         if in_chunk(wx, wz, chunk) {
             out.push(PropInstance::new(model, Vec3::new(wx, height(wx, wz), wz), yaw, PROP_SCALE));
         }

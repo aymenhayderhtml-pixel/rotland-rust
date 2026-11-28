@@ -18,13 +18,20 @@ pub(super) const CAR_WALL_MODEL: &str = "car_wall_stack";
 /// Minimum clear length beyond `carWalls.inM` so the car wall never touches a cross street.
 const WALL_END_CLEARANCE_M: f32 = 10.0; // new: DECISIONS 2026-11-26 (clears cross-street width)
 
+/// The car-wall plan for `metro`, planned on first use and cached on the city. Same result as
+/// `plan_car_walls` (pure), but chunk sweeps no longer re-plan the whole city for every chunk.
+pub(super) fn cached_car_walls(metro: &MetroWorld) -> &[(&'static str, f32, f32, f32)] {
+    metro.car_walls.get_or_init(|| {
+        let entrance_aves = entrance_avenue_indices(metro);
+        plan_car_walls(metro, default_traces(), &entrance_aves)
+    })
+}
+
 /// Lists `(world_xz, yaw)` of every planned street-end car barricade in New Halden.
 pub fn car_wall_sites(metro: &MetroWorld) -> Vec<(Vec2, f32)> {
-    let cfg = default_traces();
-    let entrance_aves = entrance_avenue_indices(metro);
-    plan_car_walls(metro, cfg, &entrance_aves)
-        .into_iter()
-        .map(|(_, wx, wz, yaw)| (Vec2::new(wx, wz), yaw))
+    cached_car_walls(metro)
+        .iter()
+        .map(|&(_, wx, wz, yaw)| (Vec2::new(wx, wz), yaw))
         .collect()
 }
 

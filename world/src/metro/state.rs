@@ -1,6 +1,7 @@
 //! The New Halden data the world keeps once it is built: layout, towers, highway, jam, look.
 
 use std::collections::HashMap;
+use std::sync::OnceLock;
 
 use glam::Vec2;
 
@@ -24,6 +25,10 @@ pub struct MetroWorld {
     pub towers_by_block: HashMap<(i32, i32), Vec<usize>>,
     /// Major damage set pieces (fallen tower, leaning tower, burnt block) and replaced towers.
     pub damage: DamageSites,
+    /// Car-wall barricade plan `(model, x, z, yaw)`, planned once per city (see `traces_walls`).
+    pub car_walls: OnceLock<Vec<(&'static str, f32, f32, f32)>>,
+    /// Power-pole plan per picked avenue line, planned once per city (see `life_wires`).
+    pub wire_lines: OnceLock<Vec<crate::metro::life_wires::WireLinePlan>>,
 }
 
 /// Groups tower indices by their block, for `MetroWorld::towers_by_block`.

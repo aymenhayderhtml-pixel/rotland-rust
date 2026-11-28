@@ -53,6 +53,7 @@ impl WorldGenerator {
             jam,
             look,
             damage,
+            car_walls: Default::default(), wire_lines: Default::default(),
         });
     }
 
