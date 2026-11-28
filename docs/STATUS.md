@@ -1,9 +1,9 @@
 # STATUS (read this first; keep it under ~80 lines)
 
-Updated: 2026-11-28 by Claude (R44 merged).
+Updated: 2026-11-28 by Claude (R45 merged).
 
 ## Where we are
-- **v1.0 tagged. Now: v1.1 = New Halden**, a big dying city (2 km, towers to ~150 m, overgrown, about 6 km out). Plan: `docs/PLAN_1.1.md` (R38-R47). R38-R44 MERGED (see below). Next: R45 (see docs/PLAN_1.1.md).
+- **v1.0 tagged. Now: v1.1 = New Halden**, a big dying city (2 km, towers to ~150 m, overgrown, about 6 km out). Plan: `docs/PLAN_1.1.md` (R38-R47). R38-R45 MERGED (see below). Next: R46 (see docs/PLAN_1.1.md).
 - **New speed rule (2026-11-26): detail first, minimum 20 FPS** (slowest moments, whole game), not 30. No speed passes unless the owner asks.
 - Version 0.1 = Godot parity in Rust, done (R0-R10). History: `docs/archive/RUST_QUEUE.md`.
 - Working on **0.2**. This week: `docs/PLAN_0.2_PUSH.md` (6-day push). Earlier plan: `docs/PLAN_0.2.md`. Locked choices: `docs/DECISIONS.md`.
@@ -62,8 +62,10 @@ Camp: avg 114 FPS, worst 1% 68. Ashford core (`--at=-384,1792`, seed 42, 18 zomb
 
 - 2026-11-28: R44 MERGED (first all-Haiku round: Haiku wrote the task files, 4+2+1 Haiku workers, Claude reviewed): rooftop safe house on the brick fire-escape tower nearest the centre (tarp shack, bed = save + skip to 07:00, chest = the bank storage, rope ladder pulled up/down = coil or segments + rail), fast travel camp <-> safe house (3 game hours, no item cost, blocked while chased; `data/safe_house.json`, `game_world/src/safe_house.rs`, `rotland/src/safe_house_*.rs`), rooftop survivor camp with green smoke + animated survivors + a trader (`data/rooftop_trader.json`), 3 floor rescues (`game_camp/src/rescue_floor.rs`), map labels Safe House / Rooftop Camp. Flags `--metro=safehouse|safehouse_claimed|safehouse_bed|safehouse_street|safehouse_edge|rooftop_camp|rooftop_trader|rescue_floor`, `--travel=`, `--hold-e` now one press. Evac tent banner fixed. 608 models, 1579 tests. FPS metro 47 avg (1% low 21): dropped from 69, cause not looked at yet.
 
+- 2026-11-28: R45 MERGED (all-Haiku round, Claude reviewed): wild park on the reserved 3x3 plot (`data/park.json`, `world/src/metro/park*.rs`: forest scatter, winding slab walkways, pond + reeds, dry fountain, bandstand, playground, statue, cafe kiosk; inner streets overgrown with a clear lane; danger `spawning.json metro.parkCalm`, ~1/3 of street) and a stadium (`data/stadium.json`, `stadium.rs`: stands, floodlights, 4 gates, pitch relief camp, loot `metro_stadium`, no biome trees inside + 10 m apron) with a 30-zombie horde (`data/stadium_horde.json`, `game_zombie/src/stadium_horde.rs`, `rotland/src/stadium_horde_play.rs`): inside by day (Idle), out roaming the avenues at night (`roamRadiusM`), back at dawn. Flags `--metro=park|park_pond|stadium|stadium_in|stadium_night`; map labels Park (rides the frame edge when off-view) / Stadium. 620 models, 1631 tests. FPS metro 64.8 avg.
+
 ## Next
-1. R45 wild park + stadium (docs/PLAN_1.1.md). Workers = Haiku subagents (Haiku also reads code and writes task files). Check first (owner's call): metro FPS fell 69 -> 47 in R44. Leftovers: long files (climb.rs 521, camp.rs 717, frame_world/frame_ui/render_frame ~650). FPS check = metro only, average >= 20.
+1. R46 subway (docs/PLAN_1.1.md): 2-3 stations joined by dark tunnels under the centre, flashlight-only shortcut. The biggest job. Workers = Haiku (Haiku scouts and writes the task files too). Leftovers: long files (climb.rs 521, camp.rs 717, frame_world/frame_ui/render_frame ~650). FPS check = metro only, AVERAGE >= 20 (owner: ignore the 1% low; T3 harness running lowers it to ~50-60).
 
 ## Workers (who does what: PLAN_0.2.md "AI roles")
 - DeepSeek: `opencode` / `opencode/deepseek-v4.1-flash-free`: free usage ran out on 2026-11-20.
