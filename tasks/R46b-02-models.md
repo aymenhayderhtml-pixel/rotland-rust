@@ -66,4 +66,37 @@ Problem (R46a leftover, seen in the lead's pictures): open doors read as solid b
 
 ## Worker notes
 
+Branch: worktree-agent-a722319d839214927 (commit on this branch only). Preview folder: `/tmp/r46b-preview/` (one PNG per model, `_sheet.png` contact sheet, `_seam_test.png`, `subway_train_car_inside.png` = cutaway from +Y).
+
+**Files:** `tools/blender/build_r46b_models.py` (new), `tools/blender/subway/tunnel_geom.py`, `tunnel_tube.py`, `tunnel_props.py`, `tunnel_room.py`, `tunnel_wreck.py` (all new), `tools/blender/subway/subway_train.py` (interior colours and cutaway preview only), `assets/models/props/` (11 new `.glb` + `subway_train_car.glb` re-exported; `subway_train_door_open.glb` rebuilt, same bytes). No Rust, no data, no palette change, no shared lines.
+
+**Models and triangles (budget):** tube segment 2428 (15k), track segment 2280 (15k), walkway segment 856 (15k), puddle 380, service room 1760 (15k), service door 396, wreck car 1140 (25k), crawl gap 556, signal light 280, rubble side pile 712, dead wall lamp 168, train car 1904 (25k), train door 84. All exported with no emission.
+
+**Frames as built (for 03 and 05):**
+- Tube, track, walkway: origin at the floor centre of the piece START, X 0..16, Y -3..3 (+Y = walkway side), Z 0 = floor. The track bed (`subway_tunnel_track_segment`) covers the FULL bore width at Z -0.1..0, so its top is the floor. The walkway sits ON that bed, Y 2.2..3.0, top Z 0.3. Rib stations every 2 m, so both piece ends line up (checked: two pieces side by side join cleanly, `_seam_test.png`).
+- **Axis mapping (verified in the .glb positions, not in Godot):** Blender +Y becomes glTF -Z, Blender Z becomes glTF Y (height). The walkway (Blender Y 2.14..3.0) exports at glTF Z -3.0..-2.14. So the task text "Blender Y = world Z" is right only as "Blender +Y = Godot -Z". 03 must use Godot -Z for the walkway side.
+- Service room: origin = floor centre of the FRONT wall. Front wall at Y 0..0.3 (tunnel side, +Y), room runs to Y -4.0, X -3..3, floor top at Z 0.03 (a 3 cm sill so it never z-fights with the bore floor), ceiling top Z 3.0. The opening X -0.5..0.5, Z 0..2.2. Exterior rubble, a roof vent, a conduit and a dead lamp stick out past the footprint (up to X -3.75..3.43, Y -4.8..+0.5), so keep clearance in the layout.
+- Service door: origin = floor centre of the opening (same point as the room origin), leaf closed at Y -0.03.
+- Wreck car: origin = centre bottom BEFORE the tilt. Tilt is +12 deg about X (top leans to -Y, the far wall). Because of it the lowest corner is at Z -0.29 (below the origin), so the car sinks slightly into the floor on the far side. Nothing was shifted after the tilt. The rubble is not tilted.
+- Crawl gap: origin bottom centre, opening X -0.6..0.6, Z 0..1.0 (through the model, not filled), wall 3.0 wide, 2.0 high, 1.0 thick.
+- Signal light and dead wall lamp: origin = the post foot / wall contact, the head or lamp sticks out +Y.
+
+**Train car fix (done):** inside faces of the walls, the end walls and the doorway lintel are a lining in `mortar` (1 cm, just inside the blue walls, cut at the doorway). A soot strip runs under the roof edge. The outside stays `car_blue`. Checked in the cutaway preview: the inside reads cream-grey and seats show, the outside is blue. No new palette colour was needed (I did not use `car_interior`; `mortar` is the existing light grey).
+
+**Checks:** the build prints `R46B BUILD OK` (ran twice; second run after the room and lamp detail). `tools/blender/check_normals.py` on all 13: no inverted normals. Tube (48 open edges, 72 non-manifold) and room (15), crawl gap (2), door (2), train car (7) have edges where separate panels or ribs meet. These are visual shells, not closed solids; fine for render, noted only.
+
+**Gate:** `tools/gate.sh --task tasks/R46b-02-models.md --quick` = QUICK PASS. Full gate: clippy PASS, tests PASS (1692), **checks FAIL: scope**. Cause: the `Files:` line in this task file lists `assets/models/props/subway_*.glb (new names below, and `subway_train_car.glb` re-exported)`. The gate splits on commas and does not expand globs with extra text, so the 14 `.glb` files show as outside scope. The gate reads `Files:` from the merge-base copy, so this branch cannot fix it. **Lead:** on main, change the line to plain comma-separated patterns with no extra text, e.g. `assets/models/props/subway_tunnel_*.glb, assets/models/props/subway_service_*.glb, assets/models/props/subway_wreck_car.glb, assets/models/props/subway_crawl_gap.glb, assets/models/props/subway_signal_light.glb, assets/models/props/subway_rubble_side_pile.glb, assets/models/props/subway_train_car.glb, assets/models/props/subway_train_door_open.glb` (`fnmatch` handles `*` in the path). Then re-run the gate on the branch.
+
+**Differences from the brief:** the brief says "13 new names"; the list has 11 new names (plus the train car and door, both re-exported). The brief's list is what was built. `tunnel_wreck.py` is an extra file (split for size). The build writes previews to `/tmp/r46b-preview` (not `assets/models/_previews`).
+
+**Open questions for the lead / owner:** none for the game feel. Layout (03) must put the walkway on Godot -Z for `walkway_side_z`, and keep clearance around the room exterior (see above). Models have no colliders (03 owns them).
+
 ## Gate report
+- date: 2026-11-28
+- base: main
+- files changed (19): assets/models/props/subway_crawl_gap.glb, assets/models/props/subway_rubble_side_pile.glb, assets/models/props/subway_service_door.glb, assets/models/props/subway_service_room.glb, assets/models/props/subway_signal_light.glb, assets/models/props/subway_train_car.glb, assets/models/props/subway_tunnel_puddle.glb, assets/models/props/subway_tunnel_segment.glb, assets/models/props/subway_tunnel_track_segment.glb, assets/models/props/subway_tunnel_walkway_segment.glb, assets/models/props/subway_tunnel_wall_lamp_dead.glb, assets/models/props/subway_wreck_car.glb, tools/blender/build_r46b_models.py, tools/blender/subway/subway_train.py, tools/blender/subway/tunnel_geom.py, tools/blender/subway/tunnel_props.py, tools/blender/subway/tunnel_room.py, tools/blender/subway/tunnel_tube.py, tools/blender/subway/tunnel_wreck.py
+- tests passed: 1692
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
