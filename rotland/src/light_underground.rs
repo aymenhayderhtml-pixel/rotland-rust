@@ -3,9 +3,6 @@
 //! Under a station the sun, moon, sky, ambient light and fog go dark. The flashlight spot is left
 //! alone, so it is the only light down there. Values come from `data/subway_dark.json`.
 
-// Until R46a-05 calls these from the render loop, only the tests use them. Task 05 removes this line.
-#![allow(dead_code)]
-
 use engine::render::Lighting;
 use glam::Vec3;
 use serde::Deserialize;

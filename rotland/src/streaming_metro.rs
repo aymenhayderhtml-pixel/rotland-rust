@@ -3,6 +3,7 @@
 use glam::{IVec2, Vec3};
 use physics::{ColliderHandle, PhysicsWorld};
 use world::WorldGenerator;
+use world::metro::subway_walk::station_colliders;
 
 use crate::metro_render::{
     curb_mesh::curb_chunk_mesh,
@@ -40,7 +41,22 @@ impl Streamer {
         b: Built,
     ) -> LoadedChunk {
         let mut placed = Vec::with_capacity(b.props.len() + b.pois.len() + 1);
-        let mut colliders = vec![physics.add_ground_chunk_deferred(b.coord, &b.heights)];
+        // Subway shafts leave holes in the ground collider (same cells as the render cut).
+        let mut colliders = vec![match self.world_gen.chunk_subway_holes(b.coord) {
+            Some(holes) => physics.add_ground_chunk_with_holes_deferred(b.coord, &b.heights, &holes),
+            None => physics.add_ground_chunk_deferred(b.coord, &b.heights),
+        }];
+        // Subway station walls, floors, ramps and the train: one convex set each, kept by the chunk of its centre.
+        for st in self.world_gen.subway_stations() {
+            for set in station_colliders(&st) {
+                if set_chunk(&set) == b.coord {
+                    let h = physics.add_static_tagged_deferred(&[set], Vec3::ZERO, 0.0, 1.0, SUBWAY_TAG);
+                    if h != ColliderHandle::invalid() {
+                        colliders.push(h);
+                    }
+                }
+            }
+        }
         // (model, position, yaw, scale, is a building)
         let mut models: Vec<(&str, Vec3, f32, f32, bool)> = b
             .props
@@ -249,8 +265,36 @@ impl Streamer {
     }
 }
 
+/// Tag on every subway collider (non-zero, so `raycast_except` can skip a parked car's own box).
+const SUBWAY_TAG: u128 = 0x5A6B_0046; // new: DECISIONS 2026-11-28 (R46a tag value, any non-zero)
+
+/// The chunk that holds the centre of a convex point set.
+fn set_chunk(set: &[[f32; 3]]) -> IVec2 {
+    let n = set.len().max(1) as f32;
+    let (sx, sz) = set.iter().fold((0.0f32, 0.0f32), |(x, z), p| (x + p[0], z + p[2]));
+    let (cx, cz) = (sx / n, sz / n);
+    IVec2::new(
+        (cx / WorldGenerator::CHUNK_SIZE).floor() as i32,
+        (cz / WorldGenerator::CHUNK_SIZE).floor() as i32,
+    )
+}
+
 fn is_no_collider_prop(id: &str) -> bool {
     [
+        // new: R46a subway visuals (colliders come from world subway_walk; the train and kiosk have none)
+        "subway_stair_flight",
+        "subway_track_bed",
+        "subway_litter_pile",
+        "subway_hall_light_dead",
+        "subway_ceiling_tile_collapsed",
+        "subway_poster_board",
+        "subway_station_sign",
+        "subway_wall_tile_panel",
+        "subway_platform_slab",
+        "subway_platform_edge_post",
+        "subway_grating_fallen",
+        "subway_kiosk_entrance",
+        "subway_train_car",
         "weeds_",
         "moss_",
         "leaves_",

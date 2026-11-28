@@ -39,6 +39,8 @@ pub struct ChunkGround {
     pub coord: IVec2,
     pub heights: Vec<f32>,
     pub triangles: Vec<GroundTriangle>,
+    /// Subway shaft cells (32x32, true = cut, no ground there). None when no shaft touches the chunk.
+    pub holes: Option<Vec<bool>>,
 }
 
 /// Makes the terrain from a seed, biome registry, world layout, and settlement config.
@@ -346,8 +348,18 @@ impl WorldGenerator {
             towns: &self.towns,
             metro: self.metro.as_ref(),
         };
-        let triangles = self.paint.build_triangles(&ctx, &|wx, wz| self.biome_sample(wx, wz));
-        ChunkGround { coord, heights, triangles }
+        let mut triangles = self.paint.build_triangles(&ctx, &|wx, wz| self.biome_sample(wx, wz));
+        // Two triangles per cell, cells row by row: triangle t belongs to cell t / 2.
+        let holes = self.chunk_subway_holes(coord);
+        if let Some(mask) = &holes {
+            triangles = triangles
+                .into_iter()
+                .enumerate()
+                .filter(|(t, _)| !mask[t / 2])
+                .map(|(_, tri)| tri)
+                .collect();
+        }
+        ChunkGround { coord, heights, triangles, holes }
     }
 
     /// Densest forest chunk within 300m of spawn, matching BenchmarkPlacement.

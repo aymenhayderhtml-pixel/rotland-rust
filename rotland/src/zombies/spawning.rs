@@ -11,6 +11,21 @@ use physics::PhysicsWorld;
 
 use super::Zombies;
 use super::types::Zombie;
+use world::metro::subway::default_subway;
+
+/// Subway depth test (`data/subway.json` `undergroundBelowM`): R46a underground spawns keep their Y.
+fn underground_below_m() -> f32 {
+    default_subway().underground_below_m
+}
+
+/// Height for a ring spawn at (x, z). On the street it is the physics ground. Underground it keeps
+/// `fallback_y`, so zombies do not snap up to the roof of the station (R46a).
+pub(super) fn spawn_y(physics: &PhysicsWorld, x: f32, z: f32, fallback_y: f32, underground: bool) -> f32 {
+    if underground {
+        return fallback_y;
+    }
+    physics.ground_height(x, z).unwrap_or(fallback_y)
+}
 
 /// Distance in front of the player for `--spawn-zombie=<kind>` showcase spawns. // new: DECISIONS 2026-11-25
 const SHOWCASE_DISTANCE_M: f32 = 5.0;
@@ -118,11 +133,13 @@ impl Zombies {
         let Some(def) = self.defs.get(kind).cloned() else {
             return;
         };
+        // Underground (a subway floor far below the surface above it), keep the centre's own Y
+        let underground = center.y < physics.ground_height(center.x, center.z).unwrap_or(center.y) - underground_below_m();
         for i in 0..count {
             let angle = std::f32::consts::TAU * i as f32 / count as f32 + (self.rand() - 0.5) * 0.4;
             let dist = min + (max - min) * self.rand();
             let (x, z) = (center.x + angle.cos() * dist, center.z + angle.sin() * dist);
-            let y = physics.ground_height(x, z).unwrap_or(center.y);
+            let y = spawn_y(physics, x, z, center.y, underground);
             self.spawn(kind, &def, Vec3::new(x, y, z), None, None);
         }
     }
