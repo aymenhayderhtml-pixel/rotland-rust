@@ -60,6 +60,8 @@ pub mod towers;
 pub mod subway;
 pub mod subway_cut;
 pub mod subway_walk;
+pub mod subway_loot;
+pub mod subway_zombies;
 pub mod traces;
 pub mod highway;
 pub mod jam;
@@ -128,3 +130,7 @@ mod subway_tests;
 mod subway_walk_tests;
 #[cfg(test)]
 mod subway_cut_tests;
+#[cfg(test)]
+mod subway_loot_tests;
+#[cfg(test)]
+mod subway_zombies_tests;

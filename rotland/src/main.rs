@@ -30,6 +30,9 @@ mod ground_detail;
 mod gun_feel_view;
 mod gunsmith_play;
 mod light;
+mod light_underground;
+#[cfg(test)]
+mod light_underground_tests;
 mod metro_haze;
 mod metro_life;
 mod metro_play;
