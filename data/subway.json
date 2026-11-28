@@ -43,8 +43,8 @@
     "kioskFrontM": 6,
     "hallTurnstileM": 6,
     "platformStairM": 10,
-    "trainDoorM": 3.0,
-    "trainDoorWhy": "Claude default 2026-11-28 (R46a-07): the pose stands 3 m out on the platform in front of the first car door, facing in",
+    "trainDoorM": 1.5,
+    "trainDoorWhy": "Claude default 2026-11-28 (R46a-07): the pose stands 1.5 m out on the platform in front of the first car door, facing in",
     "eyeHeightM": 1.6
   }
 }

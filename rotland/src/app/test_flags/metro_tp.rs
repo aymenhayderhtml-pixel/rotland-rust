@@ -95,6 +95,12 @@ pub(super) fn apply_metro_tp(
             render.camera = rig.camera(&actors.player, &world.physics);
         }
     }
+    // `--yaw=<deg>` (checks and screenshots) turns the view after the pose, so a room can be seen from
+    // another side. R46a-07 pass 2: it was overridden by the pose before.
+    if let (Some(yaw), Some(p), Some(rig)) = (session.start_yaw, actors.player_ctrl.as_mut(), actors.camera_rig.as_mut()) {
+        p.yaw = yaw;
+        rig.yaw = yaw;
+    }
     if let (Some(top), Some(rig)) = (pose.top, actors.camera_rig.as_mut()) {
         rig.pitch = top.pitch;
         rig.stored_zoom = top.spring;

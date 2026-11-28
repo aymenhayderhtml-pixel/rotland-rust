@@ -61,6 +61,10 @@ pub struct PoiBuildingDef {
     /// // data: poi.json buildings[].wakeHeightM
     #[serde(default)]
     pub wake_height_m: f32,
+    /// True: this building's zombies may wake even when the POI cap is full (R46a-07 subway rooms).
+    /// They still count toward the alive total. // data: poi.json buildings[].ignorePoiCap
+    #[serde(default)]
+    pub ignore_poi_cap: bool,
 }
 
 impl PoiBuildingDef {
@@ -329,5 +333,13 @@ mod tests {
             .expect("wakeHeightM must parse");
         let def = cfg.get("metro_police").expect("building entry");
         assert_eq!(def.wake_height_m, 3.0);
+    }
+
+    #[test]
+    fn building_def_parses_ignore_poi_cap() {
+        let cfg = PoiConfig::from_json(&json(r#", "ignorePoiCap": true"#)).expect("ignorePoiCap must parse");
+        assert!(cfg.get("metro_police").expect("building entry").ignore_poi_cap);
+        let plain = PoiConfig::from_json(&json("")).expect("plain entry");
+        assert!(!plain.get("metro_police").expect("building entry").ignore_poi_cap, "missing ignorePoiCap is false");
     }
 }
