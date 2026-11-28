@@ -1,6 +1,7 @@
 //! New Halden UI: grey-green haze math, big-map outline and streets, and minimap streets.
 
 pub mod draw_map;
+pub mod draw_map_tunnels;
 pub mod haze;
 pub mod minimap;
 pub mod outline;

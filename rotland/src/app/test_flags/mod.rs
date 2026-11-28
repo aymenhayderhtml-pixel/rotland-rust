@@ -10,6 +10,7 @@ mod pose;
 mod recruits;
 mod safehouse;
 mod subway;
+mod tunnel;
 mod tick;
 mod tp;
 #[cfg(test)]
