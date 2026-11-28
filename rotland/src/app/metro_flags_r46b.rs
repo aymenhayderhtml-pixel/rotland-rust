@@ -1,21 +1,21 @@
 //! R46b tunnel spot poses for `--metro=tunnel*`: the `centre_west` tunnel, from the 03 layout
-//! (`world::metro::tunnel`). The numbers that place the spots are in `data/subway.json`
-//! (`flagPoses` tunnel keys). Pure maths; the test flag state is in `test_flags/tunnel.rs`.
+//! (`world::metro::tunnel`), and the centre platform view of its mouth. The numbers that place the
+//! spots are in `data/subway.json` (`flagPoses` tunnel keys). Pure maths; the test flag state is in
+//! `test_flags/tunnel.rs`.
 
 use std::sync::OnceLock;
 
 use glam::{Vec2, Vec3};
 use serde::Deserialize;
 use world::metro::MetroWorld;
-use world::metro::subway::subway_stations;
+use world::metro::subway::{SubwayStation, subway_stations};
 use world::metro::tunnel::{SubwayTunnel, point_at_fraction, subway_tunnels, tunnel_length_m};
+use world::metro::tunnel_path;
 
 use super::metro_flags::{MetroPose, MetroSpot, yaw_facing};
 
 /// The tunnel the flags stand in.
 const FLAG_TUNNEL_ID: &str = "centre_west";
-/// Step used to read the tunnel direction at a path fraction (fraction units).
-const TANGENT_STEP: f32 = 0.001; // new: DECISIONS 2026-11-28 (R46b-01 direction sample step)
 /// How far ahead along the path the `tunnel` spot looks (fraction units).
 const AHEAD_STEP: f32 = 0.05; // new: DECISIONS 2026-11-28 (R46b-01 look-ahead step)
 
@@ -26,6 +26,8 @@ pub struct TunnelPoseNumbers {
     pub tunnel_door_view_m: f32,
     pub tunnel_wreck_view_m: f32,
     pub tunnel_pose_fraction: f32,
+    pub tunnel_mouth_view_m: f32,
+    pub tunnel_mouth_in_m: f32,
 }
 
 #[derive(Deserialize)]
@@ -47,11 +49,15 @@ pub fn tunnel_pose_numbers() -> &'static TunnelPoseNumbers {
     })
 }
 
-/// True for the four tunnel flag spots.
+/// True for the five tunnel flag spots.
 pub fn is_tunnel_spot(spot: MetroSpot) -> bool {
     matches!(
         spot,
-        MetroSpot::Tunnel | MetroSpot::TunnelDoor | MetroSpot::TunnelWreck | MetroSpot::TunnelDark
+        MetroSpot::Tunnel
+            | MetroSpot::TunnelDoor
+            | MetroSpot::TunnelWreck
+            | MetroSpot::TunnelDark
+            | MetroSpot::TunnelMouth
     )
 }
 
@@ -69,7 +75,8 @@ pub fn tunnel_spot_flashlight(spot: MetroSpot) -> bool {
 }
 
 /// The path fraction a tunnel spot stands at. `tunnel` and `tunnel_dark` use `tunnelPoseFraction`;
-/// the door and wreck views stand a fixed distance before their target along the path.
+/// the door and wreck views stand a fixed distance before their target along the path. The mouth
+/// view is on the platform, so it has no path fraction.
 pub fn tunnel_stand_fraction(spot: MetroSpot, t: &SubwayTunnel) -> Option<f32> {
     let n = tunnel_pose_numbers();
     let total = tunnel_length_m(t);
@@ -81,31 +88,15 @@ pub fn tunnel_stand_fraction(spot: MetroSpot, t: &SubwayTunnel) -> Option<f32> {
     }
 }
 
-/// The unit lateral direction of the walkway side at path fraction `f`. It is perpendicular to the
-/// tunnel direction, with a positive world z part (the same rule as `tunnel_path::runs`).
-fn walkway_side(t: &SubwayTunnel, f: f32) -> Vec2 {
-    let a = point_at_fraction(t, (f - TANGENT_STEP).max(0.0));
-    let b = point_at_fraction(t, (f + TANGENT_STEP).min(1.0));
-    let dir = Vec2::new(b.x - a.x, b.z - a.z).normalize_or_zero();
-    let lat = Vec2::new(-dir.y, dir.x);
-    if lat.y < 0.0 || (lat.y == 0.0 && lat.x < 0.0) { -lat } else { lat }
+/// The track-bed point at path fraction `f` (lateral 0, floor height): the feet of every tunnel
+/// spot. Uses the tunnel's own frame, so the walkway side is the one the walk and props use.
+fn stand_point(t: &SubwayTunnel, f: f32) -> Vec3 {
+    let rs = tunnel_path::runs(&t.centreline);
+    tunnel_path::world(&rs, tunnel_path::total_len(&rs) * f, 0.0, t.centreline[0].y)
 }
 
-/// The floor point at path fraction `f`, or on the walkway (`bore/2 - walkway/2` to the walkway
-/// side) with the feet on the walkway top (`walkwayRaiseM` above the floor).
-fn stand_point(t: &SubwayTunnel, f: f32, on_walkway: bool) -> Vec3 {
-    let base = point_at_fraction(t, f);
-    if !on_walkway {
-        return base;
-    }
-    // data: subway.json tunnels.boreWidthM / walkwayWidthM (via SubwayTunnel data)
-    let offset = t.bore_width_m * 0.5 - t.data.walkway_width_m * 0.5;
-    let lat = walkway_side(t, f) * offset;
-    Vec3::new(base.x + lat.x, base.y + t.data.walkway_raise_m, base.z + lat.y)
-}
-
-/// The R46b pose for `spot` in the `centre_west` tunnel, or None for other spots or when the
-/// tunnel is missing.
+/// The R46b pose for `spot` (the tunnel spots and the mouth view), or None for other spots or when
+/// the tunnel is missing.
 pub fn r46b_pose(spot: MetroSpot, metro: &MetroWorld) -> Option<MetroPose> {
     if !is_tunnel_spot(spot) {
         return None;
@@ -113,9 +104,11 @@ pub fn r46b_pose(spot: MetroSpot, metro: &MetroWorld) -> Option<MetroPose> {
     let stations = subway_stations(&metro.layout);
     let tunnels = subway_tunnels(&stations);
     let t = tunnels.iter().find(|t| t.id == FLAG_TUNNEL_ID)?;
+    if spot == MetroSpot::TunnelMouth {
+        return mouth_pose(t, &stations);
+    }
     let f = tunnel_stand_fraction(spot, t)?;
-    let on_walkway = !matches!(spot, MetroSpot::Tunnel | MetroSpot::TunnelDark);
-    let stand = stand_point(t, f, on_walkway);
+    let stand = stand_point(t, f);
     let aim = match spot {
         MetroSpot::TunnelDoor => t.doors.first()?.at,
         MetroSpot::TunnelWreck => t.wreck.centre,
@@ -127,4 +120,23 @@ pub fn r46b_pose(spot: MetroSpot, metro: &MetroWorld) -> Option<MetroPose> {
         top: None,
         y: Some(stand.y),
     })
+}
+
+/// The mouth view: on the platform of the tunnel's first station, `tunnelMouthViewM` in from the
+/// platform end that opens into the tunnel, `tunnelMouthInM` in from the track-side platform edge.
+/// The feet are at platform height and the view faces the mouth.
+fn mouth_pose(t: &SubwayTunnel, stations: &[SubwayStation]) -> Option<MetroPose> {
+    let n = tunnel_pose_numbers();
+    let st = stations.iter().find(|s| s.id == t.from)?;
+    let data = &st.layout;
+    let half = data.sizes.platform_m[0] * 0.5;
+    // The track-side platform edge is the platform's -z edge (`subway.rs` platform_track_z + car width).
+    let edge_z = data.plan.platform_centre_m[1] - data.sizes.platform_m[1] * 0.5;
+    let mouth = t.centreline[0];
+    let mouth_xz = Vec2::new(mouth.x, mouth.z);
+    // The platform end nearest the mouth: +half or -half along the station frame x.
+    let near = |sign: f32| st.to_world(Vec2::new(sign * half, edge_z)).distance(mouth_xz);
+    let sign = if near(1.0) <= near(-1.0) { 1.0 } else { -1.0 };
+    let stand = st.to_world(Vec2::new(sign * (half - n.tunnel_mouth_view_m), edge_z + n.tunnel_mouth_in_m));
+    Some(MetroPose { pos: stand, yaw: yaw_facing(mouth_xz - stand), top: None, y: Some(st.platform_floor_y) })
 }

@@ -150,12 +150,14 @@ pub enum MetroSpot {
     SubwayDark,
     /// Inside the centre_west tunnel at path fraction 0.35, on the track side, facing west (flashlight on).
     Tunnel,
-    /// In the centre_west tunnel 4 m before the service door, on the walkway, facing the door (flashlight on).
+    /// In the centre_west tunnel 5 m before the service door, on the track bed, facing the door (flashlight on).
     TunnelDoor,
-    /// In the centre_west tunnel 8 m before the wreck, on the walkway, facing the wreck (flashlight on).
+    /// In the centre_west tunnel 10 m before the wreck, on the track bed, facing the wreck (flashlight on).
     TunnelWreck,
     /// As `Tunnel`, at hour 23 with the flashlight off (pitch dark in the tunnel).
     TunnelDark,
+    /// On the centre platform 12 m in from the platform end that opens into centre_west, facing the mouth.
+    TunnelMouth,
 }
 
 impl MetroSpot {
@@ -216,6 +218,7 @@ impl MetroSpot {
             "tunnel_door" => Some(Self::TunnelDoor),
             "tunnel_wreck" => Some(Self::TunnelWreck),
             "tunnel_dark" => Some(Self::TunnelDark),
+            "tunnel_mouth" => Some(Self::TunnelMouth),
             _ => None,
         }
     }
@@ -559,7 +562,11 @@ pub fn metro_pose(
         | MetroSpot::SubwayPlatform
         | MetroSpot::SubwayTrain
         | MetroSpot::SubwayDark => r46a_pose(spot, metro),
-        MetroSpot::Tunnel | MetroSpot::TunnelDoor | MetroSpot::TunnelWreck | MetroSpot::TunnelDark => {
+        MetroSpot::Tunnel
+        | MetroSpot::TunnelDoor
+        | MetroSpot::TunnelWreck
+        | MetroSpot::TunnelDark
+        | MetroSpot::TunnelMouth => {
             r46b_pose(spot, metro)
         }
     }
