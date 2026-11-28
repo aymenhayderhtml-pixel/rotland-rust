@@ -57,6 +57,9 @@ pub mod tower_parts;
 #[cfg(test)]
 mod tower_parts_tests;
 pub mod towers;
+pub mod subway;
+pub mod subway_cut;
+pub mod subway_walk;
 pub mod traces;
 pub mod highway;
 pub mod jam;
@@ -119,3 +122,9 @@ pub use rooftops::{RoofLink, roof_links, rooftops_in_chunk};
 
 #[cfg(test)]
 mod towers_tests;
+#[cfg(test)]
+mod subway_tests;
+#[cfg(test)]
+mod subway_walk_tests;
+#[cfg(test)]
+mod subway_cut_tests;
