@@ -77,5 +77,25 @@ Build the owner binary once: `cargo build --profile play`. Before the round, the
 5. **Tests.** `cargo test` passes (the gate ran it). Count more than R44's 1579.
 6. **Nothing floats or sinks; the ground stays green** (look at the pictures).
 
+## Worker notes
+- **Files changed:** `rotland/src/app/metro_flags_r45.rs` (new: five poses, `spot_hour`), `rotland/src/app/metro_flags_r45_tests.rs` (new, 6 tests), `rotland/src/app/metro_flags.rs` (5 variants, parse arms, dispatch), `rotland/src/app/mod.rs` (mod lines), `rotland/src/app/test_flags/metro_tp.rs` (sets the hour for the R45 spots; no `park.rs` needed), `rotland_ui/src/metro_ui/draw_map.rs` (`R45MapLabels`, `r45_label_for`, two labels, 1 test), `docs/WORLD.md` (R45 section, 13 lines), `tools/README_TOOLS.md` (5 lines).
+- **Shared lines (already in the tree and kept):** `rotland/src/app/mod.rs`: `mod metro_flags_r45;` and `#[cfg(test)] #[path = "metro_flags_r45_tests.rs"] mod metro_flags_r45_tests;`.
+- **Deviation:** `spot_hour` returns `Option<f32>` (12 / 23 for the five R45 spots, None for the rest) so the teleport only sets the hour for R45 spots. The park pose uses `TopView` (pitch 28 deg, spring 24 m; 35 deg / 14 m looked into a pine).
+- **Park pond pose:** `MetroPose` has no low-camera field, so the pond view uses the normal eye view (no pitch change).
+- **Known gap:** at the default 100% map zoom the Park label sits just above the map view when the map is centred on New Halden (park centre about 480 px above the centre, the view stops about 300 px up), so it is not in the default `--map --metro=core` picture. The Stadium label is visible. The label code is the same for both.
+- **Extra job (lead decision): outside horde members roam.** `game_zombie/src/zombie/brain_extras.rs` `pub fn walk_to_spot(&mut self, spot: Vec3)` (state Wander, goal = spot). `game_zombie/src/stadium_horde.rs` `pub fn roam_point(gate, centre, unit, cfg)` (point `roamRadiusM` (60) out from the gate, away from the stadium, turned within +-90 deg). `data/stadium_horde.json` gets `roamRadiusM` 60.0 and `roamArriveM` 3.0. `rotland/src/stadium_horde_play.rs` step 1b: an outside real member that is Idle (or Wander and within roamArriveM of its goal) walks to a new roam point (`ROAM_SCATTER` 0.031, Claude default). Tests: 3 `roam_point` tests in `stadium_horde_tests.rs`.
+- **Roam proof (temporary debug line, removed):** `--metro=stadium_night --frames=1500`: outside member 0 moved from (5780.6, -3676.0) to (5772.3, -3676.8) and member 1 from (5761.9, -3600.5) to (5763.7, -3597.4) (Wander then Investigate). They do move, but slowly (the zombie walk speed; Wander ends after 15 s). The player stands only 12 m from the gate, so some members turn to Investigate the player. A stronger roam (longer walks, snap to avenue centrelines) is open.
+- **Gate:** `GATE: PASS` (clippy PASS, 1626 tests).
+
 ## Lead notes
 (The lead fills this after the checks: each check done or not, the numbers, the picture paths.)
+
+## Gate report
+- date: 2026-11-28
+- base: main
+- files changed (14): data/stadium_horde.json, docs/WORLD.md, game_zombie/src/stadium_horde.rs, game_zombie/src/stadium_horde_tests.rs, game_zombie/src/zombie/brain_extras.rs, rotland/src/app/metro_flags_r45.rs, rotland/src/app/metro_flags_r45_tests.rs, rotland/src/app/metro_flags.rs, rotland/src/app/mod.rs, rotland/src/app/test_flags/metro_tp.rs, rotland/src/stadium_horde_play.rs, rotland_ui/src/metro_ui/draw_map.rs, tasks/R45-06-flags-map-docs-checks.md, tools/README_TOOLS.md
+- tests passed: 1626
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

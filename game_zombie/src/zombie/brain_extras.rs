@@ -102,6 +102,15 @@ impl ZombieBrain {
         self.look_point = None;
     }
 
+    /// Sends the zombie walking to `spot` (state Wander). Used by the stadium horde at night.
+    pub fn walk_to_spot(&mut self, spot: Vec3) {
+        if self.state == ZombieState::Dead {
+            return;
+        }
+        self.enter(ZombieState::Wander);
+        self.goal = spot;
+    }
+
     pub(super) fn enter_idle(&mut self) {
         self.enter(ZombieState::Idle);
         self.timer = self.rng.range(IDLE_MIN, IDLE_MAX);

@@ -41,4 +41,21 @@ These are written in full in `R45-06-flags-map-docs-checks.md` (section "Checks 
 - The park is calm (0.4 x the zombie density, specials -0.05).
 
 ## Lead notes
-(The lead fills this after the checks: each task done or not, the last 5 lines of the final gate, before/after FPS (average only), picture paths, the stats results, and anything Claude must check.)
+- **R45-06 gate:** GATE: PASS (clippy PASS, test 1626 passed; R44 was 1579). Build: `cargo build --profile play` OK.
+- **Pictures (`/tmp/r45/`), all looked at:**
+  - `park.png` / `park2.png` (final, camera 28 deg / 24 m): dense trees, half-covered paths, the pond with reeds, a fallen log and bushes. A pine stands at the right edge. The fountain, bandstand and playground are not in this view (they sit away from the pond view). Ground green.
+  - `park_pond.png`: pond with reeds, flat dark water, no floating props. Pass.
+  - `stadium.png` (day, 25 m out from the north gate): gate, stands with flags, floodlights and avenue. Pass.
+  - `stadium_in.png` (hour 12, on the pitch): pitch lines, relief camp (tents, bus, crates), idle zombies on the pitch. Pass.
+  - `stadium_night.png` (hour 23, 12 m out from the north gate): zombies at the gate and on the avenue. Dark night. Pass.
+  - `map.png` (`--map --metro=core`): "Stadium" label at top right, "Stairs", "Rooftop Camp", "Safe House" labels present. "Park" label is NOT visible at this zoom (it sits just above the map view; see Worker notes). OPEN: zoom out or pan to see it.
+- **Horde stats (`--frames=120`):**
+  - hour 12 (`stadium_in`): inside 30, outside 0, real 30, zombies 30.
+  - hour 23 (`stadium_night`): inside 0, outside 30, real 30, zombies 30.
+  - hour 6 (`--metro=core --hour=6`): inside 15, outside 15, real 0 (dawn: between).
+  - Zombies never above 60 (max seen 30).
+- **Park danger (stats):** `--metro=park --hour=12`: inPark true, metroDensity 1.04. `--metro=stadium --hour=12` (street beside the stadium): inPark false, metroDensity 3.20. Park is lower. Pass.
+- **Outside zombies move:** two positions in one long run (see R45-06 Worker notes): moved 8 m and 3.5 m in about 25 s. Pass, but slow.
+- **FPS (metro only, average):** `tools/perf_scenes.sh --set metro --seconds 20 --bin target/play/rotland`: AVERAGE 67.9 FPS (pass, >= 20). 1% low 32.8 (info only). Before-round number not measured in this worker run.
+- **Tests:** `cargo test` passes, 1626 (> 1579).
+- **Claude must check:** (1) the Park label on the big map, (2) the roam is slow (members walk 3-8 m per 25 s; a faster roam needs a new brain state or longer walks), (3) park pictures show a pine at the right edge, (4) `spot_hour` returns Option (a small deviation), (5) the horde does not save (as briefed).

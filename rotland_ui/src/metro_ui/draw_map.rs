@@ -3,7 +3,9 @@
 
 use engine::egui::{self, Align2, Color32, FontId, Pos2, Rect, Stroke, pos2, vec2};
 use glam::Vec2;
+use world::metro::park::{default_park, park_site};
 use world::metro::safehouse::{rooftop_camp_tower, safe_house_tower};
+use world::metro::stadium::{default_stadium, stadium_site};
 use world::metro::{ClimbKind, MetroLayout, MetroWorld, Reserved, army_line_site, climb_towers, place_sites};
 
 use crate::map_ui::MapUiState;
@@ -31,6 +33,37 @@ pub struct MetroMapConfig {
     pub label_color: Color32,
     /// Map labels for the R44 safe house tower and rooftop camp tower (empty = no label).
     pub rooftop: RooftopMapLabels,
+    /// Map labels for the R45 wild park and stadium (empty = no label).
+    pub r45: R45MapLabels,
+}
+
+/// Labels for the R45 park and stadium centres, from `park.json` / `stadium.json` (`mapLabel`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct R45MapLabels {
+    pub park: String,
+    pub stadium: String,
+}
+
+/// How close (metres) a point must be to a centre to take its label.
+const R45_MARK_NEAR_M: f32 = 1.0; // new: DECISIONS 2026-11-28
+
+/// The R45 label for the mark at `at`: the park label at the park centre, the stadium label at
+/// the stadium centre, None anywhere else or when that label is empty.
+pub fn r45_label_for(
+    at: Vec2,
+    park: Option<Vec2>,
+    stadium: Option<Vec2>,
+    labels: &R45MapLabels,
+) -> Option<&str> {
+    let near = |c: Option<Vec2>| c.is_some_and(|c| c.distance(at) <= R45_MARK_NEAR_M);
+    let text = if near(park) {
+        labels.park.as_str()
+    } else if near(stadium) {
+        labels.stadium.as_str()
+    } else {
+        ""
+    };
+    (!text.is_empty()).then_some(text)
 }
 
 /// Labels for the two R44 rooftop towers, from `data/safe_house.json` (`mapLabel`).
@@ -48,7 +81,16 @@ impl Default for MetroMapConfig {
             label_size: 16.0,                                // data: map.json metro_label_size
             label_color: Color32::from_rgb(245, 240, 225),   // data: map.json metro_label_color
             rooftop: RooftopMapLabels::default(),
+            r45: R45MapLabels::default(),
         }
+    }
+}
+
+/// The R45 park and stadium labels from their data files.
+fn r45_labels_from_repo() -> R45MapLabels {
+    R45MapLabels {
+        park: default_park().map_label.clone(),
+        stadium: default_stadium().map_label.clone(),
     }
 }
 
@@ -113,6 +155,7 @@ impl MetroMapConfig {
             Err(_) => Self::default(),
         };
         cfg.rooftop = rooftop_labels_from_repo();
+        cfg.r45 = r45_labels_from_repo();
         cfg
     }
 }
@@ -199,6 +242,17 @@ pub fn draw_metro_map(
             draw_small_label(painter, p, "Army Line", cfg);
         }
     }
+    let park_c = park_site(layout).map(|s| s.centre);
+    let stadium_c = stadium_site(layout).map(|s| s.centre);
+    for at in [park_c, stadium_c].into_iter().flatten() {
+        let Some(label) = r45_label_for(at, park_c, stadium_c, &cfg.r45) else {
+            continue;
+        };
+        let p = to_screen(at);
+        if rect.contains(p) {
+            draw_small_label(painter, p, label, cfg);
+        }
+    }
     if let Some(m) = metro {
         let safe = safe_house_tower(m);
         let camp = rooftop_camp_tower(m);
@@ -264,6 +318,18 @@ mod tests {
         assert_eq!(rooftop_label_for(9, Some(3), Some(9), &labels), Some("Rooftop Camp"));
         assert_eq!(rooftop_label_for(4, Some(3), Some(9), &labels), None);
         assert_eq!(rooftop_label_for(3, None, None, &labels), None);
+    }
+
+    #[test]
+    fn r45_label_is_only_at_the_park_and_stadium_centres() {
+        let labels = R45MapLabels { park: "Park".into(), stadium: "Stadium".into() };
+        let park = Some(Vec2::new(100.0, 0.0));
+        let stadium = Some(Vec2::new(-200.0, 50.0));
+        assert_eq!(r45_label_for(Vec2::new(100.0, 0.0), park, stadium, &labels), Some("Park"));
+        assert_eq!(r45_label_for(Vec2::new(-200.0, 50.0), park, stadium, &labels), Some("Stadium"));
+        assert_eq!(r45_label_for(Vec2::new(0.0, 0.0), park, stadium, &labels), None);
+        let blank = R45MapLabels { park: String::new(), stadium: "Stadium".into() };
+        assert_eq!(r45_label_for(Vec2::new(100.0, 0.0), park, stadium, &blank), None);
     }
 
     #[test]

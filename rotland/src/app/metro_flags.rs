@@ -12,6 +12,7 @@ use super::metro_flags_r41::{army_pose, crows_pose, herd_pose};
 use super::metro_flags_r42::r42_pose;
 use super::metro_flags_r43::r43_pose;
 use super::metro_flags_r44::r44_pose;
+use super::metro_flags_r45::r45_pose;
 
 /// Edge spot: metres inside the first avenue entrance. // new: DECISIONS 2026-11-26
 const EDGE_INSET_M: f32 = 10.0;
@@ -119,6 +120,16 @@ pub enum MetroSpot {
     SafeHouseStreet,
     /// On the safe house roof beside the rope deck, camera looking down at the coil (R44 fix).
     SafeHouseEdge,
+    /// On the park, 10 m from the centre on the far side from the pond, looking down at the pond.
+    Park,
+    /// 3 m past the pond edge in the wild park, facing the water.
+    ParkPond,
+    /// On the avenue 25 m out from the stadium north gate, facing the gate (daytime).
+    Stadium,
+    /// On the stadium pitch, 15 m from the centre, facing the relief camp.
+    StadiumIn,
+    /// On the avenue 12 m out from the stadium north gate at night, facing the gate.
+    StadiumNight,
     /// On the rooftop camp roof, 6 m from the trader stall, facing the tents.
     RooftopCamp,
     /// Beside the rooftop trader (the rooftop Shop is opened by the test flag).
@@ -171,6 +182,11 @@ impl MetroSpot {
             "rooftop_camp" => Some(Self::RooftopCamp),
             "rooftop_trader" => Some(Self::RooftopTrader),
             "rescue_floor" => Some(Self::RescueFloor),
+            "park" => Some(Self::Park),
+            "park_pond" => Some(Self::ParkPond),
+            "stadium" => Some(Self::Stadium),
+            "stadium_in" => Some(Self::StadiumIn),
+            "stadium_night" => Some(Self::StadiumNight),
             _ => None,
         }
     }
@@ -504,6 +520,11 @@ pub fn metro_pose(
         | MetroSpot::RooftopCamp
         | MetroSpot::RooftopTrader
         | MetroSpot::RescueFloor => r44_pose(spot, metro),
+        MetroSpot::Park
+        | MetroSpot::ParkPond
+        | MetroSpot::Stadium
+        | MetroSpot::StadiumIn
+        | MetroSpot::StadiumNight => r45_pose(spot, metro),
     }
 }
 

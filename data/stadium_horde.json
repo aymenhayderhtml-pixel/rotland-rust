@@ -1,10 +1,12 @@
 {
-  "_why": "R45: the stadium horde lives on the pitch by day, leaves through the gates at night and walks back at dawn. Hours are the game clock (0-24). Claude default 2026-11-28.",
+  "_why": "R45: the stadium horde lives on the pitch by day, leaves through the gates at night and walks back at dawn. Hours are the game clock (0-24). Claude default 2026-11-28. Outside members walk from their gate to a point roamRadiusM out and pick a new one within roamArriveM (Claude default 2026-11-28).",
   "total": 30,
   "insideHour": 7.0,
   "leaveStartHour": 20.0,
   "outsideHour": 22.0,
   "returnStartHour": 5.0,
   "activeRadiusM": 120.0,
-  "despawnRadiusM": 150.0
+  "despawnRadiusM": 150.0,
+  "roamRadiusM": 60.0,
+  "roamArriveM": 3.0
 }

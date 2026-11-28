@@ -2,7 +2,8 @@
 //! `game_zombie::stadium_horde`; this file only spawns, moves on and removes the real ones.
 
 use game::stadium_horde::{
-    HordeSplit, StadiumHordeConfig, gate_for_member, may_despawn, split_counts, wants_real,
+    HordeSplit, StadiumHordeConfig, gate_for_member, may_despawn, roam_point, split_counts,
+    wants_real,
 };
 use game::zombie::ZombieState;
 use glam::{Vec2, Vec3};
@@ -21,6 +22,8 @@ const SPREAD_MIN_M: f32 = 6.0; // new: DECISIONS 2026-11-28
 const SPREAD_RANGE_M: f32 = 4.0; // new: DECISIONS 2026-11-28
 /// Golden angle in radians: spreads members round their gate without clumping.
 const GOLDEN_ANGLE: f32 = 2.399_963; // new: DECISIONS 2026-11-28
+/// Scatter per metre of a zombie's position, so roam picks change as it walks.
+const ROAM_SCATTER: f32 = 0.031; // new: DECISIONS 2026-11-28
 /// Golden-ratio fraction: a stable scatter for member spots.
 const FRAC_A: f32 = 0.618_034; // new: DECISIONS 2026-11-28
 /// Second scatter fraction (1 - FRAC_A), so the pitch spots do not line up.
@@ -128,6 +131,30 @@ impl StadiumHordeRuntime {
             zombies.despawn(&remove);
         }
         self.members = keep;
+
+        // 1b. Outside members that are idle walk out along the streets to a new roam point.
+        if let Some(site) = self.site.as_ref() {
+            for &(member, id, inside) in &self.members {
+                if inside {
+                    continue;
+                }
+                let Some(z) = zombies.list.iter_mut().find(|z| z.id == id) else {
+                    continue;
+                };
+                let arrived = z.brain.goal().distance(z.position) <= cfg.roam_arrive_m;
+                let idle = z.brain.state() == ZombieState::Idle;
+                if !(idle || (z.brain.state() == ZombieState::Wander && arrived)) {
+                    continue;
+                }
+                let gate = site.gates[gate_for_member(member, GATE_COUNT)];
+                let unit = frac(member as f32 * FRAC_A + (z.position.x + z.position.z) * ROAM_SCATTER);
+                let spot = roam_point(gate, site.centre, unit, cfg);
+                let ground = physics
+                    .ground_height(spot.x, spot.y)
+                    .unwrap_or_else(|| world_gen.height(spot.x, spot.y));
+                z.brain.walk_to_spot(Vec3::new(spot.x, ground, spot.y));
+            }
+        }
 
         // 2. Make real the members in range, while the cap has room.
         for member in 0..cfg.total {
