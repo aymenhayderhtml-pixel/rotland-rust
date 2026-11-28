@@ -74,4 +74,63 @@ Pure tests pass; `tools/gate.sh --task tasks/R46b-03-tunnel-layout.md` ends `GAT
 
 ## Worker notes
 
+**Result:** clippy PASS, all 1710 workspace tests PASS (including the 14 new tunnel tests), numbers PASS, unused PASS. The gate's last line is `GATE: FAIL (checks)` for ONE reason only: scope. See "Scope" below; it is expected and needs the lead.
+
+**Files (new or changed):** `data/subway.json` (new `tunnels` block; three `flagPoses` keys `tunnelDoorViewM` 4.0, `tunnelWreckViewM` 8.0, `tunnelPoseFraction` 0.35 + `tunnelPoseWhy`), `world/src/metro/tunnel.rs` (structs, data loader, `subway_tunnels`, queries), `world/src/metro/tunnel_path.rs` (NEW split file: runs, frames, mouths, centreline), `world/src/metro/tunnel_walk.rs` (colliders, walk path, wreck, room), `world/src/metro/tunnel_props.rs` (prop list), `world/src/metro/tunnel_tests.rs`, `world/src/metro/tunnel_walk_tests.rs`.
+
+**Shared lines for the lead (`world/src/metro/mod.rs`).** Add these (I added them for the gate and reverted them; `git status` shows mod.rs clean):
+```
+pub mod tunnel;
+pub mod tunnel_path;
+pub mod tunnel_walk;
+pub mod tunnel_props;
+#[cfg(test)]
+mod tunnel_tests;
+#[cfg(test)]
+mod tunnel_walk_tests;
+```
+Put the four `pub mod` lines after `pub mod subway_props;`. `tunnel_tests` exposes `pub(crate) fn built()`, which the walk tests use.
+
+**Scope.** The gate reads the `Files:` line as committed on `main`, so it cannot see the new `tunnel_path.rs` (the split was allowed by the task). The lead must add `world/src/metro/tunnel_path.rs` to the `Files:` line of `tasks/R46b-03-tunnel-layout.md` on main, and add the mod lines above. Folding it back in would make `tunnel.rs` or `tunnel_walk.rs` about 400 lines, so I did not.
+
+**Exact names as merged (04 and 05 use these).**
+- `SubwayTunnel { id, from, to, centreline: Vec<Vec3>, bore_width_m, bore_height_m, walkway_side_z (always 1.0), doors: Vec<TunnelDoor>, wreck: TunnelWreck, room_centre: Vec3 (floor point), street_y, data: TunnelLayout, subway: SubwayLayout }`. Extra fields beyond the common: `data` and `subway` (the numbers the tunnel was built with).
+- `TunnelDoor { at: Vec3 (floor point at the opening centre), yaw }`.
+- `TunnelWreck { centre: Vec3 (on the centreline at fraction 0.5), yaw, length_m, tilt_deg, gap_m }`. `gap_m` is the required minimum (`gapM` 0.9), not the measured width (use `walkway_clear_m`).
+- `subway_tunnels(&stations) -> Vec<SubwayTunnel>`, `tunnel_contains_underground(&t, p)`, `tunnel_at(&tunnels, p)`, `point_at_fraction(&t, f)`.
+- Extra pub helpers: `default_tunnels()`, `TunnelLayout`, `tunnel_length_m`, `piece_count`, `piece_span(&t, k)`.
+- `tunnel_walk::tunnel_colliders(&t)` (all sets), `tunnel_walk::tunnel_walk_path(&t)`. Also `piece_colliders`, `bore_colliders`, `room_colliders`, `wreck_colliders`, `walkway_clear_m`.
+- `tunnel_props::tunnel_pieces(&t) -> Vec<(&'static str, Vec3, f32)>`.
+- Underground rule: `p.y < street_y - undergroundBelowM` AND (inside the bore OR inside the room). `tunnel_at` checks the bore only.
+
+**Mouths found.** The mouth is the platform end at the track centre, on the side nearest the partner. Each mouth is proven within 0.1 m by `each_mouth_is_the_platform_end_nearest_the_partner`. Centre uses both its ends (`centre_uses_both_ends_for_its_two_tunnels`). West and east each use the end facing centre. I did not print exact coordinates.
+
+**Path shape (deviation from the common's "one straight diagonal").** The station grid is turned by the site yaw (`layout.site.yaw`, which varies per seed), but the platform axes snap to quarter turns. At site yaw 0.3 rad (the test fixture) the straight diagonal bends 26.2 degrees at the centre-west mouth. At 0.6 rad it bends 21 degrees. So: if the straight diagonal bends at most `maxBendDeg` (20), the path is `[mouth A, A+lead, B+lead, mouth B]`. Otherwise the run between the lead-outs is a cubic S-curve cut into `curveSamples` (24) straight pieces. Both cases are proven: `path_is_long_gentle_and_flat`, `bends_hold_for_other_site_yaws` (yaw 0.0 and 0.6, plus the fixture). Walk path, pieces, wreck and room all work on the polyline, so they are unchanged. Props use one chord yaw per 16 m piece, so a piece that spans a bend is slightly off (visual only).
+
+**Wreck and gap.** As the common says, the wreck body spans lateral -3.0..-0.2. The walkway-side clear width is therefore about 2.9 m, not 0.9 m (`walkway_clear_m`, test `walkway_side_gap_at_the_wreck_is_wide_enough`). The 0.9 m minimum is met, but the spot is not a squeeze. Owner or lead to decide whether to widen the wreck body to +2.1 for a real squeeze.
+
+**Walk route.** Points beside the wreck are on the walkway centre (lateral 2.6), 1.5 m past each wreck end, at FLOOR height as the spec says. The walkway top is floor + 0.3, so the walker is inside the raised walkway box at those two points. The mover's 0.35 m step should lift it; the walk test (06) must confirm this.
+
+**Models and yaw (for 02 and 05).** Props use the Godot yaw convention (`yaw_for_dir`, `atan2(-tz, tx)`), so model +X runs along the tunnel and model +Z should be the walkway side. The 02 frame says Blender +Y is the walkway side. Blender Y becomes glTF -Z on export, so the walkway would land on the wrong side. Check this in the 05 preview.
+
+**Open questions and risks for 05 (not done here).**
+- `subway_walk.rs` `station_colliders` puts a rubble plug at BOTH platform ends (`RUBBLE_DEPTH_M`). The open end of each station must lose its plug, or the tunnels are blocked. This is outside 03.
+- Shell end walls in `subway_props.rs` (`shell_pieces`) were not checked for gaps at the open ends.
+- No `subway_tunnel_wall_lamp_dead` is placed: the tube model has its own lamps. Confirm.
+- `subway_crawl_gap` is visual only (no collider), placed at 9 m past the wreck centre, lateral -1.8.
+- `subway_rubble_side_pile` spots are fixed offsets from the wreck (`RUBBLE_AT`).
+- Colliders are split at bends with a 1 m overlap. Each piece's sets stay inside its span (test `every_set_is_small_and_inside_its_piece`).
+- A room that crosses a bend is built per run (test passes).
+- DECISIONS rows needed (lead owns the file): the S-curve fallback (bend limit 20, 24 samples), the wreck clear-width result, and `tunnels` `maxBendDeg` / `curveSamples`.
+
+**Numbers.** Every new number in Rust carries a `// data:` or `// new: DECISIONS 2026-11-28` tag (the gate's numbers check PASSES with 15 checked). JSON `tunnels` has one `_why` plus `curveWhy`.
+
 ## Gate report
+- date: 2026-11-28
+- base: main
+- files changed (9): data/subway.json, tasks/R46b-03-tunnel-layout.md, world/src/metro/mod.rs, world/src/metro/tunnel_path.rs, world/src/metro/tunnel_props.rs, world/src/metro/tunnel.rs, world/src/metro/tunnel_tests.rs, world/src/metro/tunnel_walk.rs, world/src/metro/tunnel_walk_tests.rs
+- tests passed: 1710
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
