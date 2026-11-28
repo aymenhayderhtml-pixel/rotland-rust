@@ -268,6 +268,8 @@ pub struct PlaySide {
     pub metro_radio: crate::metro_radio::MetroRadioRuntime,
     /// Rooftop safe house: claim, bed, rope ladder, fast travel, rooftop trader (R44-05).
     pub safe_house: crate::safe_house_play::SafeHousePlay,
+    /// Subway stations: dark hint, underground checks (R46a-05).
+    pub subway: crate::metro_subway::SubwayState,
 }
 
 impl Default for PlaySide {
@@ -297,6 +299,7 @@ impl Default for PlaySide {
             weather: None,
             temperature: None,
             sky: None,
+            subway: Default::default(),
             metro: None,
             metro_radio: crate::metro_radio::MetroRadioRuntime::default(),
             safe_house: crate::safe_house_play::SafeHousePlay::default(),

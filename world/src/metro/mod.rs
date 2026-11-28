@@ -62,6 +62,7 @@ pub mod subway_cut;
 pub mod subway_walk;
 pub mod subway_loot;
 pub mod subway_zombies;
+pub mod subway_props;
 pub mod traces;
 pub mod highway;
 pub mod jam;
