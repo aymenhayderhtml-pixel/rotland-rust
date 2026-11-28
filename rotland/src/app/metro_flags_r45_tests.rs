@@ -38,7 +38,7 @@ fn test_metro_world() -> MetroWorld {
     let towers_by_block = world::metro::state::index_towers_by_block(&towers);
     let damage = world::metro::damage_sites(&layout, &towers, world::metro::default_damage());
     let look = world::metro::MetroLook::load_from_file(paths::repo_path("data/metro.json")).expect("look");
-    MetroWorld { config: cfg, layout, towers, highway, highway_field, jam, look, towers_by_block, damage }
+    MetroWorld { config: cfg, layout, towers, highway, highway_field, jam, look, towers_by_block, damage, car_walls: Default::default(), wire_lines: Default::default() }
 }
 
 #[test]

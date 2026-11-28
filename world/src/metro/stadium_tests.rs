@@ -43,7 +43,7 @@ fn test_metro(center: Vec2, yaw: f32) -> MetroWorld {
     let jam = plan_jam(&highway, &layout, &config);
     let towers_by_block = index_towers_by_block(&towers);
     let damage = damage_sites(&layout, &towers, default_damage());
-    MetroWorld { config, layout, towers, highway, highway_field, jam, look, towers_by_block, damage }
+    MetroWorld { config, layout, towers, highway, highway_field, jam, look, towers_by_block, damage, car_walls: Default::default(), wire_lines: Default::default() }
 }
 
 fn flat_height(_x: f32, _z: f32) -> f32 {

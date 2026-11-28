@@ -54,7 +54,7 @@ fn test_world(seed_x: f32) -> MetroWorld {
         burnt_block: (1, 0),
         replaced_towers: Vec::new(),
     };
-    MetroWorld { config, layout, towers, highway, highway_field, jam, look, towers_by_block, damage }
+    MetroWorld { config, layout, towers, highway, highway_field, jam, look, towers_by_block, damage, car_walls: Default::default(), wire_lines: Default::default() }
 }
 
 #[test]

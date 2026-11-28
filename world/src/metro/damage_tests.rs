@@ -62,6 +62,7 @@ fn setup_world() -> (MetroConfig, DamageConfig, MetroWorld) {
         look,
         towers_by_block,
         damage,
+        car_walls: Default::default(), wire_lines: Default::default(),
     };
     (mcfg, dcfg, world)
 }

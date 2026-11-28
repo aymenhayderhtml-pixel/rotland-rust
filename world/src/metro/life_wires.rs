@@ -43,18 +43,21 @@ pub(super) struct WireSpan {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum PoleState {
+pub enum PoleState {
     Standing,
     Leaning,
     Fallen,
 }
 
 #[derive(Debug, Clone, Copy)]
-struct PlannedPole {
+pub struct PlannedPole {
     pos: Vec2,
     yaw: f32,
     state: PoleState,
 }
+
+/// One picked avenue line `((horizontal, index), poles per segment)`, planned for the whole city.
+pub type WireLinePlan = ((bool, i32), Vec<Vec<Option<PlannedPole>>>);
 
 /// Yaw in radians so local `+X` points along `dir_w` in world XZ.
 fn yaw_for_x(dir_w: Vec2) -> f32 {
@@ -70,18 +73,27 @@ pub(super) fn collect_wires_in_chunk(
     height: &dyn Fn(f32, f32) -> f32,
     out_props: &mut Vec<PropInstance>,
 ) -> Vec<WireSpan> {
-    let active_lines = picked_avenue_lines(metro, cfg);
-    if active_lines.is_empty() || cfg.pole_spacing_m <= 0.0 {
+    if cfg.pole_spacing_m <= 0.0 {
         return Vec::new();
     }
-    let car_walls = car_wall_sites(metro);
     let mut spans = Vec::new();
-
-    for &(horiz, line_idx) in &active_lines {
-        let poles = plan_line_poles(metro, cfg, horiz, line_idx, &car_walls);
-        emit_line_props(metro, cfg, &poles, chunk, height, out_props, &mut spans);
+    for (_, poles) in wire_lines_plan(metro, cfg) {
+        emit_line_props(metro, cfg, poles, chunk, height, out_props, &mut spans);
     }
     spans
+}
+
+/// Every picked avenue line's planned poles for the whole city. Planning is pure but slow to
+/// repeat for every chunk, so it is planned once per city and cached on `MetroWorld::wire_lines`
+/// (the `cfg` of the first call is used; New Halden always passes `default_life()`).
+pub(super) fn wire_lines_plan<'a>(metro: &'a MetroWorld, cfg: &LifeConfig) -> &'a [WireLinePlan] {
+    metro.wire_lines.get_or_init(|| {
+        let car_walls = car_wall_sites(metro);
+        picked_avenue_lines(metro, cfg)
+            .into_iter()
+            .map(|(horiz, line_idx)| ((horiz, line_idx), plan_line_poles(metro, cfg, horiz, line_idx, &car_walls)))
+            .collect()
+    })
 }
 
 /// Picks `poleAvenueShare` of the city's avenue grid lines deterministically.

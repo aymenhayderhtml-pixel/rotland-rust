@@ -51,7 +51,7 @@ fn test_world(seed_x: f32, damage: DamageSites) -> MetroWorld {
     let highway_field = HighwayHeightField::build(&highway, layout.site.ground_y, &|_, _| 10.0, &config);
     let jam = crate::metro::plan_jam(&highway, &layout, &config);
     let towers_by_block = index_towers_by_block(&towers);
-    MetroWorld { config, layout, towers, highway, highway_field, jam, look, towers_by_block, damage }
+    MetroWorld { config, layout, towers, highway, highway_field, jam, look, towers_by_block, damage, car_walls: Default::default(), wire_lines: Default::default() }
 }
 
 fn all_chunks(metro: &MetroWorld) -> Vec<(i32, i32)> {
