@@ -4,7 +4,7 @@ Test: subway_tunnel_walk
 
 Wave 3, runs AFTER 05 is merged and the lead has run one build. Read first: `tasks/R46b-common.md` (whole) and the Worker notes of 01-05. Style: `tasks/R46a-06-docs-walk-checks.md`.
 
-Files: game/tests/all/subway_tunnel_walk.rs, game/tests/all/subway_walk_support.rs, docs/WORLD.md, tools/README_TOOLS.md, tasks/R46b-06-docs-walk-checks.md
+Files: game/tests/all/subway_walk.rs, game/tests/all/subway_tunnel_walk.rs, game/tests/all/subway_walk_support.rs, docs/WORLD.md, tools/README_TOOLS.md, tasks/R46b-06-docs-walk-checks.md
 
 Owns:
 - `game/tests/all/subway_tunnel_walk.rs` (NEW): the headless tunnel walk tests (Part 1).
