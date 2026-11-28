@@ -146,8 +146,10 @@ pub(crate) fn station_pieces(st: &SubwayStation, open: [bool; 2]) -> Vec<(&'stat
     for x in [-end_x, end_x] {
         out.push((SLAB, at(Vec2::new(x, track_z + data.sizes.car_width_m * 0.5), p), room_yaw));
     }
+    // R46b: the car model has its door on model +Z, the collider gap is on the platform side; turned
+    // half a turn so the door faces the platform (it faced the track).
     for &c in &st.train_car_centres {
-        out.push((TRAIN, Vec3::new(c.x, p - TRAIN_FLOOR_M, c.y), room_yaw));
+        out.push((TRAIN, Vec3::new(c.x, p - TRAIN_FLOOR_M, c.y), room_yaw + std::f32::consts::PI));
     }
     shell_pieces(st, open, &mut out);
     out
