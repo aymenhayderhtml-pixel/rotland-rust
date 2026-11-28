@@ -2,7 +2,7 @@
 
 Wave 1b, starts when 03 is merged (its gate needs the 03 API; write the code at once). Read first: `tasks/R46b-common.md` (whole). Style: `tasks/R46a-01-flags-labels.md`.
 
-Files: rotland/src/app/metro_flags_r46b.rs, rotland/src/app/metro_flags_r46b_tests.rs, rotland/src/app/metro_flags.rs, rotland/src/app/test_flags/tunnel.rs, rotland_ui/src/metro_ui/draw_map.rs, tasks/R46b-01-flags-labels.md
+Files: rotland/src/app/metro_flags_r46b.rs, rotland/src/app/metro_flags_r46b_tests.rs, rotland/src/app/metro_flags.rs, rotland/src/app/test_flags/tunnel.rs, rotland_ui/src/metro_ui/draw_map_tunnels.rs, rotland_ui/src/metro_ui/draw_map.rs, tasks/R46b-01-flags-labels.md
 
 Owns:
 - `rotland/src/app/metro_flags_r46b.rs` (NEW): `r46b_pose(spot) -> MetroPose`, `tunnel_spot_hour(spot) -> f32`, `tunnel_spot_flashlight(spot) -> bool`.
