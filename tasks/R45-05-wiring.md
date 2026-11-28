@@ -57,3 +57,25 @@ Everything above is wired; the gate passes (`tools/gate.sh --task tasks/R45-05-w
 - Any premise from R45-common that did not hold.
 
 ## Worker notes
+- **Files changed:** `world/src/generator_contents.rs` (park and stadium props next to the army line; their crates next to the army line crates), `rotland/src/play_metro.rs` (`metro_profile_at`: park calm, stadium in the place boost), `rotland/src/stadium_horde_play.rs` (NEW, `StadiumHordeRuntime`), `rotland/src/play.rs` (field, `Default`, and a one-line accessor `metro_spawn_cfg()` for the stats: the spawner is private), `rotland/src/app/frame_world.rs` (one `stadium_horde.tick(play.hour, ...)` after `metro_herds.tick`), `rotland/src/props/rules.rs` (`stadium_pitch` no shadow), `rotland/src/streaming_metro.rs` (`park_pond`, `park_path`, `stadium_pitch` no collider), `rotland/src/app/stats.rs` (the 5 keys), this file.
+- **Lead: add these shared lines (I reverted them; the build needs them):**
+  - `rotland/src/main.rs`: `mod stadium_horde_play;` (after `mod play_metro;`).
+  - `game/src/lib.rs`: add `stadium_horde` to the `pub use game_zombie::{ director, flowfield, horde, metro_spawn, poi_zombies, spawner, spawner_config, street_herds, zombie, zombie_voices, }` list. Without it `game::stadium_horde` does not resolve (the stats and the runtime use it).
+- **Gate:** `GATE: PASS` with those two lines added (clippy clean). Smoke run `--metro=core --frames=60 --save-dir=/tmp/r45-saves --stats=/tmp/r45-saves-w05/s.json`: exit 0, all five keys present (`stadiumHordeInside` 30, `stadiumHordeOutside` 0, `stadiumHordeReal` 0, `metroDensity` 3.2, `inPark` false at the spawn point). No picture taken.
+- **Stadium members by day:** inside members are `ZombieState::Idle` on pitch points (golden-ratio scatter inside `pitch_half`). Real members are spawned as `walker` with `herd_route = STADIUM_ROUTE_ID` (u32::MAX), so the director and avenue herd code skip them.
+- **Night / dawn:** outside members spawn 6-10 m from their gate (`gate_for_member`, 4 gates, golden-angle spread). Their state is also Idle, NOT Wander: the game has no public call to set Wander or a home, and `enter_wander` is private to `game_zombie`. They wander only by the brain's own idle timeout. If the owner wants real wandering, `game_zombie/src/zombie/brain_extras.rs` needs a `pub fn` (not done here; not my file).
+- **Removal:** a real member is removed when `may_despawn` says so (far beyond `despawnRadius`, not chasing), or when its group changed (inside/outside flipped at a phase time) and it is not chasing. A dead member is dropped from the list and stays dead until the hour wraps past midnight (`killed` list, cleared when `hour` goes down).
+- **Throttle:** none. The loop is 30 members with a list scan each, so it runs every frame. Add a throttle only if a perf check shows it.
+- **Premises that did not hold / deviations:** `members` is `Vec<(member, zombie id, inside)>` (3-tuple, the group is needed for the flip check). `StadiumHordeRuntime::split(hour)` added for the stats (the config is loaded once on the first tick, so stats show 0/0 until then). `metro_spawn_cfg()` added to `play.rs`. Stadium site and park site are read from `world_gen.metro_layout()` (the stadium site is cached once found).
+- **Not done:** the stadium horde does not save (as briefed). `metro_profile_at` runs park and stadium checks each call (cheap, no cache).
+
+
+## Gate report
+- date: 2026-11-28
+- base: main
+- files changed (11): game/src/lib.rs, rotland/src/app/frame_world.rs, rotland/src/app/stats.rs, rotland/src/main.rs, rotland/src/play_metro.rs, rotland/src/play.rs, rotland/src/props/rules.rs, rotland/src/stadium_horde_play.rs, rotland/src/streaming_metro.rs, tasks/R45-05-wiring.md, world/src/generator_contents.rs
+- tests passed: 1616
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

@@ -231,5 +231,22 @@ pub fn get_stats(
         )
     });
     s.insert("chasingZombies".into(), chasing.into());
+    // R45 park and stadium: the horde's pure counts (inside + outside = total), its real zombies,
+    // the spawn density at the player, and whether the player is in the park.
+    let split = play.play.as_ref().and_then(|p| p.stadium_horde.split(play.hour));
+    s.insert("stadiumHordeInside".into(), split.map_or(0, |v| v.inside).into());
+    s.insert("stadiumHordeOutside".into(), split.map_or(0, |v| v.outside).into());
+    let real = play.play.as_ref().map_or(0, |p| p.stadium_horde.real_count());
+    s.insert("stadiumHordeReal".into(), real.into());
+    let night = !(6.0..20.0).contains(&play.hour);
+    let density = match (world.world_gen.as_ref(), play.play.as_ref().and_then(|p| p.metro_spawn_cfg()), actors.player_ctrl.as_ref()) {
+        (Some(w), Some(cfg), Some(_)) => crate::play_metro::metro_profile_at(w, actors.player, night, cfg)
+            .map_or(0.0, |p| p.density),
+        _ => 0.0,
+    };
+    s.insert("metroDensity".into(), density.into());
+    let in_park = world.world_gen.as_ref().and_then(|w| w.metro_layout()).and_then(world::metro::park::park_site)
+        .is_some_and(|site| world::metro::park::park_contains(&site, glam::Vec2::new(actors.player.x, actors.player.z)));
+    s.insert("inPark".into(), in_park.into());
     s
 }
