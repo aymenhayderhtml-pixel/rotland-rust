@@ -36,7 +36,7 @@ The owner's laptop: Intel i5-10310U, **integrated Intel UHD graphics**, 14 GB RA
 5. **Clean clippy.** Code must be clean with no warnings under `cargo clippy --all-targets`.
 6. **Path discovery.** Always find files using `paths::repo_path("data/...")`, never `env!("CARGO_MANIFEST_DIR")` (which bakes the build-time directory into the binary).
 7. **Godot coordinate conventions.** Maintain parity with Godot conventions: yaw forward = `(-sin(yaw), -cos(yaw))` (in 3D: `(-sin yaw, 0, -cos yaw)`). Facing east (+X) is yaw `-PI/2`.
-8. **Port, don't invent.** Port behavior and exact numbers from the Godot C# file named in the task. Never invent formulas, values, or numbers.
+8. **Every number has a source.** Port numbers from the Godot C# file when a task names one; new numbers go in `data/*.json` or carry `// new: DECISIONS <date> (why)` with a row in `docs/DECISIONS.md`.
 
 ## Safety rules
 - **Save directory protection:** NEVER write to the owner's Godot saves (`~/.local/share/godot/app_userdata/Rotland/saves`) or real Rust saves (`~/.local/share/rotland-rust`) in tests or automated runs. Always pass `--save-dir=<scratch folder>`.
@@ -55,12 +55,11 @@ The owner's laptop: Intel i5-10310U, **integrated Intel UHD graphics**, 14 GB RA
 - If something is ambiguous or unclear, write the question under `## Worker notes` instead of guessing.
 
 ## Fast builds (keep it this way)
-The owner's PC is slow, so build time is the main bottleneck. Measured 2026-11-19 after a small edit: build ~5 s, full `cargo test` ~6 s, clippy ~4 s. A build from nothing takes ~6.5 min.
-- **Don't turn full debug info back on.** `Cargo.toml` `[profile.dev]` keeps only line numbers (`debug = "line-tables-only"`, dependencies `debug = false`). Full debug info made each test program ~550 MB and test builds ~4 min.
-- **One test program per crate.** `game` integration tests live in `game/tests/all/` (one program). Put new test files there and add `mod <name>;` to `game/tests/all/main.rs`. Never add new files directly under `game/tests/`; each one becomes a separate program that has to be linked.
-- **Helper / single-AI loops (e.g. AI Studio + helper):** if `git status` in the main checkout is clean and no other AI is working there, work on a branch in the main checkout (`git switch -c <name>`). Don't make a new worktree, because a new worktree builds everything from scratch (~6-9 min). If a separate worktree is really needed (another AI has uncommitted work in main), build it with `CARGO_TARGET_DIR=/home/aymen/Documents/rotland-rust/target` so the third-party crates are reused.
-- **Testing what you changed:** run the plain `cargo test` (whole workspace, ~6 s). To run only some tests, filter by name: `cargo test minimap`. Avoid `cargo test -p <crate>`, because it builds the dependencies a second time with different features (~1.5 min the first time) and doubles the build folder.
-- **Disk:** if `du -sh target` grows past ~30 GB, run `cargo clean` once (next build ~6.5 min). It was 79 GB before the 2026-11-19 cleanup.
+The owner's PC is slow; build time is the bottleneck.
+- Keep `[profile.dev]` `debug = "line-tables-only"` (full debug info made test builds ~4 min).
+- One test program per crate: `game` integration tests live in `game/tests/all/` (add `mod <name>;` to `game/tests/all/main.rs`); never add files directly under `game/tests/`.
+- Worktrees build with `CARGO_TARGET_DIR=/home/aymen/Documents/rotland-rust/target` so crates are reused. Run plain `cargo test` (filter by name), never `cargo test -p <crate>`.
+- If `du -sh target` passes ~30 GB, run `cargo clean` once.
 
 ## Useful commands
 Run heavy commands under the shared lock (`flock /tmp/rotland-heavy.lock`):

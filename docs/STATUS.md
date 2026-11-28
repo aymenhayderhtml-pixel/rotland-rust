@@ -67,12 +67,10 @@ Camp: avg 114 FPS, worst 1% 68. Ashford core (`--at=-384,1792`, seed 42, 18 zomb
 ## Next
 1. R46 subway (docs/PLAN_1.1.md): 2-3 stations joined by dark tunnels under the centre, flashlight-only shortcut. The biggest job. Workers = Haiku (Haiku scouts and writes the task files too). Leftovers: long files (climb.rs 521, camp.rs 717, frame_world/frame_ui/render_frame ~650). FPS check = metro only, AVERAGE >= 20 (owner: ignore the 1% low; T3 harness running lowers it to ~50-60).
 
-## Workers (who does what: PLAN_0.2.md "AI roles")
-- DeepSeek: `opencode` / `opencode/deepseek-v4.1-flash-free`: free usage ran out on 2026-11-20.
-- Gemini 3.8 Flash: `antigravity` / `gemini-3.8-flash`: SHORT jobs only; it can't wait on long builds or runs (stops with "I'll wait").
-- Haiku (Agent tool): long build/run jobs; build+run inside ONE flock (shared release binary gets overwritten).
-- Neon: chat only. A subagent builds `neon/out/<task>.prompt.md` with `tools/neon_pack.py`, the owner pastes it into AI Studio and saves the answer as `neon/in/<task>.md`, then a worker runs `tools/neon_apply.py` + the gate.
-- Workers run `tools/gate.sh --task <file>` and loop until `GATE: PASS` (usage: `tools/README_TOOLS.md`).
+## How rounds run (since 2026-11-28 weekly review)
+- `round` skill (`.claude/skills/round/SKILL.md`): Sonnet leads rounds (medium thinking), Opus for weekly review / big plans / hard bugs (high), Haiku helpers do the reading and the work. One new session per round; the skill ends with the next model + thinking.
+- Tools: `tools/pic_sheet.py` (many pictures -> one sheet), `tools/merge_wave.sh merge|check|clean`, `tools/gate.sh`, `tools/perf_scenes.sh --set metro` (average FPS >= 20).
+- Hydrogen, DeepSeek and Neon are no longer used.
 
 ## Open questions for the owner
 - Final game name.
