@@ -6,6 +6,7 @@ use crate::app::state::{ActorsState, PlaySide, RenderState, SessionState, UiStat
 
 use super::gear::{apply_gunsmith_town, apply_team, apply_wear_and_mods};
 use super::metro_tp::apply_metro_tp;
+use super::subway::apply_subway_flags;
 use super::tp::{
     apply_biome_tp, apply_bridge_tp, apply_river_tp, apply_tp_rescue, apply_town_tp,
     apply_trailhead_tp,
@@ -31,6 +32,7 @@ pub fn apply_startup(
         apply_metro_tp(gpu, render, world, actors, play, session, key);
     }
     super::safehouse::apply_safehouse_flags(play, ui, session);
+    apply_subway_flags(play, render, session);
     if let Some(index) = session.test_flags.trailhead {
         apply_trailhead_tp(gpu, render, world, actors, session, index);
     }

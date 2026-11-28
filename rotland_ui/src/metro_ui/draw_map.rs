@@ -6,6 +6,7 @@ use glam::Vec2;
 use world::metro::park::{default_park, park_site};
 use world::metro::safehouse::{rooftop_camp_tower, safe_house_tower};
 use world::metro::stadium::{default_stadium, stadium_site};
+use world::metro::subway::{default_subway, subway_stations};
 use world::metro::{ClimbKind, MetroLayout, MetroWorld, Reserved, army_line_site, climb_towers, place_sites};
 
 use crate::map_ui::MapUiState;
@@ -35,6 +36,8 @@ pub struct MetroMapConfig {
     pub rooftop: RooftopMapLabels,
     /// Map labels for the R45 wild park and stadium (empty = no label).
     pub r45: R45MapLabels,
+    /// Map label for the R46a subway stations (empty = no label).
+    pub r46a: R46aMapLabels,
 }
 
 /// Labels for the R45 park and stadium centres, from `park.json` / `stadium.json` (`mapLabel`).
@@ -80,6 +83,19 @@ pub fn r45_label_for(
     (!text.is_empty()).then_some(text)
 }
 
+/// The subway label, from `data/subway.json` (`mapLabel`). Empty = no label.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct R46aMapLabels {
+    pub subway: String,
+}
+
+/// The R46a subway label for the mark at `at`: the label when `at` is a station centre (one of
+/// `centres`), None anywhere else or when the label text is empty.
+pub fn r46a_label_for<'a>(at: Vec2, centres: &[Vec2], labels: &'a R46aMapLabels) -> Option<&'a str> {
+    let at_centre = centres.iter().any(|c| c.distance(at) <= R45_MARK_NEAR_M);
+    (at_centre && !labels.subway.is_empty()).then_some(labels.subway.as_str())
+}
+
 /// Labels for the two R44 rooftop towers, from `data/safe_house.json` (`mapLabel`).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct RooftopMapLabels {
@@ -96,6 +112,7 @@ impl Default for MetroMapConfig {
             label_color: Color32::from_rgb(245, 240, 225),   // data: map.json metro_label_color
             rooftop: RooftopMapLabels::default(),
             r45: R45MapLabels::default(),
+            r46a: R46aMapLabels::default(),
         }
     }
 }
@@ -170,6 +187,7 @@ impl MetroMapConfig {
         };
         cfg.rooftop = rooftop_labels_from_repo();
         cfg.r45 = r45_labels_from_repo();
+        cfg.r46a = R46aMapLabels { subway: default_subway().map_label.clone() };
         cfg
     }
 }
@@ -267,6 +285,16 @@ pub fn draw_metro_map(
         let p = frame_point(rect, to_screen(at));
         draw_small_label(painter, p, label, cfg);
     }
+    let subway_centres: Vec<Vec2> = subway_stations(layout).iter().map(|s| s.centre).collect();
+    for &at in &subway_centres {
+        let Some(label) = r46a_label_for(at, &subway_centres, &cfg.r46a) else {
+            continue;
+        };
+        let p = to_screen(at);
+        if rect.contains(p) {
+            draw_small_label(painter, p, label, cfg);
+        }
+    }
     if let Some(m) = metro {
         let safe = safe_house_tower(m);
         let camp = rooftop_camp_tower(m);
@@ -354,6 +382,18 @@ mod tests {
         assert_eq!(r45_label_for(Vec2::new(0.0, 0.0), park, stadium, &labels), None);
         let blank = R45MapLabels { park: String::new(), stadium: "Stadium".into() };
         assert_eq!(r45_label_for(Vec2::new(100.0, 0.0), park, stadium, &blank), None);
+    }
+
+    #[test]
+    fn r46a_subway_label_is_only_at_the_station_centres() {
+        let labels = R46aMapLabels { subway: "Subway".into() };
+        let centres = [Vec2::new(100.0, 0.0), Vec2::new(-200.0, 50.0)];
+        assert_eq!(r46a_label_for(centres[0], &centres, &labels), Some("Subway"));
+        assert_eq!(r46a_label_for(centres[1], &centres, &labels), Some("Subway"));
+        assert_eq!(r46a_label_for(Vec2::new(0.0, 0.0), &centres, &labels), None);
+        assert_eq!(r46a_label_for(Vec2::new(-200.0, 60.0), &centres, &labels), None);
+        let blank = R46aMapLabels::default();
+        assert_eq!(r46a_label_for(centres[0], &centres, &blank), None);
     }
 
     #[test]

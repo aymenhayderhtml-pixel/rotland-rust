@@ -13,6 +13,7 @@ use super::metro_flags_r42::r42_pose;
 use super::metro_flags_r43::r43_pose;
 use super::metro_flags_r44::r44_pose;
 use super::metro_flags_r45::r45_pose;
+use super::metro_flags_r46a::r46a_pose;
 
 /// Edge spot: metres inside the first avenue entrance. // new: DECISIONS 2026-11-26
 const EDGE_INSET_M: f32 = 10.0;
@@ -136,6 +137,16 @@ pub enum MetroSpot {
     RooftopTrader,
     /// On the stop floor of the first R44 rescue seed, facing the shaft door.
     RescueFloor,
+    /// On the street 6 m in front of the centre subway kiosk, facing it (daytime, flashlight off).
+    Subway,
+    /// Inside the centre subway ticket hall, 6 m from the stair, facing the far wall (flashlight on).
+    SubwayHall,
+    /// On the centre subway platform, 10 m along from the stair foot, facing the train (flashlight on).
+    SubwayPlatform,
+    /// Inside the first car of the centre subway train, facing the car door (flashlight on).
+    SubwayTrain,
+    /// Inside the centre subway ticket hall at hour 23, flashlight off (pitch dark).
+    SubwayDark,
 }
 
 impl MetroSpot {
@@ -187,6 +198,11 @@ impl MetroSpot {
             "stadium" => Some(Self::Stadium),
             "stadium_in" => Some(Self::StadiumIn),
             "stadium_night" => Some(Self::StadiumNight),
+            "subway" => Some(Self::Subway),
+            "subway_hall" => Some(Self::SubwayHall),
+            "subway_platform" => Some(Self::SubwayPlatform),
+            "subway_train" => Some(Self::SubwayTrain),
+            "subway_dark" => Some(Self::SubwayDark),
             _ => None,
         }
     }
@@ -525,6 +541,11 @@ pub fn metro_pose(
         | MetroSpot::Stadium
         | MetroSpot::StadiumIn
         | MetroSpot::StadiumNight => r45_pose(spot, metro),
+        MetroSpot::Subway
+        | MetroSpot::SubwayHall
+        | MetroSpot::SubwayPlatform
+        | MetroSpot::SubwayTrain
+        | MetroSpot::SubwayDark => r46a_pose(spot, metro),
     }
 }
 
