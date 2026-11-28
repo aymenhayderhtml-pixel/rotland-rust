@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
 # Rotland gate: the only build command workers run.
 # clippy (-D warnings) -> cargo test -> task scope / number / unused checks.
-# Heavy work runs under flock with the shared CARGO_TARGET_DIR.
+# Heavy work runs under flock. Each checkout builds into its OWN target/; a new worktree's target/
+# is seeded with main's third-party crates as hard links (tools/seed_target.sh), so nothing is wiped.
 #
-# usage: tools/gate.sh [--task tasks/X.md] [--base main] [--test <filter>]
+# usage: tools/gate.sh [--task tasks/X.md] [--base main] [--test <filter>] [--quick]
+#   --quick  while fixing: clippy + only the task's tests (the `Test:` line or --test); no full suite.
+#            The FINAL run before committing must be without --quick.
 set -euo pipefail
 
 TASK=""
 BASE="main"
 FILTER=""
+QUICK=0
 ORIG_ARGS=("$@")
 
 while [ $# -gt 0 ]; do
@@ -16,8 +20,9 @@ while [ $# -gt 0 ]; do
     --task)   TASK="${2:-}"; shift 2 ;;
     --base)   BASE="${2:-}"; shift 2 ;;
     --test)   FILTER="${2:-}"; shift 2 ;;
+    --quick)  QUICK=1; shift ;;
     -h|--help)
-      echo "usage: tools/gate.sh [--task tasks/X.md] [--base main] [--test <filter>]"
+      echo "usage: tools/gate.sh [--task tasks/X.md] [--base main] [--test <filter>] [--quick]"
       exit 0 ;;
     *) echo "gate: unknown argument: $1" >&2; exit 2 ;;
   esac
@@ -61,12 +66,13 @@ if [ "${ROTLAND_GATE_LOCKED:-}" != "1" ]; then
 fi
 
 cd "$ROOT"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-/home/aymen/Documents/rotland-rust/target}"
-# Our own crates build to the same file names in every worktree: rebuild them when the checkout changed
-"$ROOT/tools/claim_target.sh"
+# Own target dir per checkout (a shared one made worktrees reuse each other's stale builds).
+export CARGO_TARGET_DIR="$ROOT/target"
+"$ROOT/tools/seed_target.sh" 2>/dev/null || true
 
-# Test filter: --test wins, then a `Test:` line in the task file, else whole suite.
-if [ -z "$FILTER" ] && [ -n "$TASK" ] && [ -f "$TASK" ]; then
+# Test filter: --test wins; in --quick mode a `Test:` line in the task file is used too.
+# A normal (final) run without --test always runs the whole suite.
+if [ "$QUICK" = 1 ] && [ -z "$FILTER" ] && [ -n "$TASK" ] && [ -f "$TASK" ]; then
   FILTER="$(sed -n -E 's/^[[:space:]]*[Tt]est:[[:space:]]*(.*)$/\1/p' "$TASK" \
     | head -1 | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
 fi
@@ -99,7 +105,9 @@ else
 fi
 
 # ---------------------------------------------------------------- tests
-if [ "$CLIPPY_ST" = PASS ]; then
+if [ "$CLIPPY_ST" = PASS ] && [ "$QUICK" = 1 ] && [ -z "$FILTER" ]; then
+  echo "test: SKIP (--quick without a Test: line or --test filter)"
+elif [ "$CLIPPY_ST" = PASS ]; then
   if [ -n "$FILTER" ]; then
     cargo test "$FILTER" >"$LOGDIR/test.log" 2>&1 && TEST_OK=1 || TEST_OK=0
   else
@@ -156,7 +164,11 @@ CHANGES="$(
   } | sort -u
 )"
 
-if [ -z "$FAILED" ]; then
+if [ -z "$FAILED" ] && [ "$QUICK" = 1 ]; then
+  FINAL="QUICK: PASS (now run the full gate without --quick before committing)"
+  GATE_ST=PASS
+  RC=0
+elif [ -z "$FAILED" ]; then
   FINAL="GATE: PASS"
   GATE_ST=PASS
   RC=0
@@ -166,7 +178,7 @@ else
   RC=1
 fi
 
-if [ -n "$TASK" ] && [ -f "$TASK" ]; then
+if [ "$QUICK" = 0 ] && [ -n "$TASK" ] && [ -f "$TASK" ]; then
   python3 -I - "$TASK" "$GATE_ST" "$DATE" "$BASE" "$TESTS" \
     "$CLIPPY_ST" "$TEST_ST" "$CHECKS_ST" "$CHANGES" <<'PY'
 import sys

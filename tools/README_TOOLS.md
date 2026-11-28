@@ -11,7 +11,10 @@ Scripts and shell tools:
 - `tools/gate_checks.py` — the scope, number-source and unused-code checks that `gate.sh` runs.
 - `tools/pic_sheet.py OUT.jpg <pics or folders> [--cols N --width W]` — packs many screenshots into one small sheet (look at one image instead of many).
 - `tools/merge_wave.sh merge <round> <branches> | check | clean <branches>` — merges helper branches, runs tests + clippy (retries a stale build once), removes their worktrees.
-- `tools/claim_target.sh` — clears the shared build folder for this checkout before a build (used by `gate.sh` and `build_speed.sh`).
+- `tools/claim_target.sh` — old shared-build-folder wiper, now used only by `build_speed.sh` (the gate no longer needs it: every checkout has its own target/).
+- `tools/seed_target.sh` — run in a new worktree: fills its own target/ with main's built third-party crates as hard links (seconds, no extra disk). The gate runs it automatically.
+- `tools/owner_fps.sh` — the owner's end-of-round FPS check (close everything, run it): 3 city runs, average, logged in `docs/OWNER_FPS.md`.
+- `tools/gate.sh --quick` — fast check while fixing (clippy + the task's `Test:` tests), ends `QUICK: PASS`; the final run must be the full gate.
 - `tools/build_speed.sh` — times a small change's incremental build, tests and clippy.
 - `tools/perf_scenes.sh` — measures FPS and draw calls in the game scenes.
 - `tools/find_coplanar.py` — finds faces that flicker (z-fight) in a `.glb` model.

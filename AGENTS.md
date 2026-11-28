@@ -58,7 +58,8 @@ The owner's laptop: Intel i5-10310U, **integrated Intel UHD graphics**, 14 GB RA
 The owner's PC is slow; build time is the bottleneck.
 - Keep `[profile.dev]` `debug = "line-tables-only"` (full debug info made test builds ~4 min).
 - One test program per crate: `game` integration tests live in `game/tests/all/` (add `mod <name>;` to `game/tests/all/main.rs`); never add files directly under `game/tests/`.
-- Worktrees build with `CARGO_TARGET_DIR=/home/aymen/Documents/rotland-rust/target` so crates are reused. Run plain `cargo test` (filter by name), never `cargo test -p <crate>`.
+- Every checkout (main and each worktree) builds into its OWN `target/`. A new worktree runs `tools/seed_target.sh` first (main's third-party crates as hard links; first build ~2 min, then ~7 s per edit). Never set `CARGO_TARGET_DIR` to another checkout's folder. Run plain `cargo test` (filter by name), never `cargo test -p <crate>`.
+- Workers: `tools/gate.sh --task <file> --quick` while fixing, the full gate once before committing.
 - If `du -sh target` passes ~30 GB, run `cargo clean` once.
 
 ## Useful commands

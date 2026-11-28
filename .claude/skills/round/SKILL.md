@@ -24,7 +24,7 @@ The owner is not a programmer: talk in short, simple English, no jargon. Read `d
 2. One Haiku **scout** (foreground) reads the code and writes `tasks/R<N>-common.md`, 4-5 parallel task files `R<N>-01..`, one wiring task, one flags+map+docs+checks task, `tasks/R<N>-round.md`, and a `docs/DECISIONS.md` row. Tell it: copy the style of the last round's files, only checked facts, each file under ~120 lines, don't commit. Do NOT read the code yourself to write prompts.
 3. Skim only what the scout flagged as risky; patch the task files if needed. Commit them AND `git push` (helper worktrees start from origin/main).
 
-**Wave 1 (parallel, at most 4)**: one Haiku per independent task, `isolation: "worktree"`, `run_in_background: true`. Brief = short: "check `git log -1` shows <sha> or later; read AGENTS.md, tasks/LEAD.md subagent rules, R<N>-common.md, then do <task file> exactly; shared mod lines: add for the gate only, revert, list in Worker notes; gate until GATE: PASS; stale build -> `touch` the file; commit only your files". Blender tasks: `flock /tmp/rotland-blender.lock`, must look at previews. Game runs: copy `assets/models.pack` into the worktree first, always `--save-dir=/tmp/<r>-saves`.
+**Wave 1 (parallel, at most 4)**: one Haiku per independent task, `isolation: "worktree"`, `run_in_background: true`. Brief = short: "check `git log -1` shows <sha> or later; read AGENTS.md, tasks/LEAD.md subagent rules, R<N>-common.md, then do <task file> exactly; shared mod lines: add for the gate only, revert, list in Worker notes; while fixing use `tools/gate.sh --task <file> --quick`, then the full gate until GATE: PASS; commit only your files". Never tell helpers to set CARGO_TARGET_DIR (each checkout has its own target/, seeded by `tools/seed_target.sh`). Blender tasks: `flock /tmp/rotland-blender.lock`, must look at previews. Game runs: copy `assets/models.pack` into the worktree first, always `--save-dir=/tmp/<r>-saves`. Helpers' worktrees each have their own target/ (several GB); `merge_wave.sh clean` deletes them.
 
 **Between waves**
 - Models: `tools/pic_sheet.py /tmp/x.jpg <previews dir>` and look at ONE sheet. Plain boxes -> SendMessage the same helper with exact rework notes.
@@ -34,11 +34,13 @@ The owner is not a programmer: talk in short, simple English, no jargon. Read `d
 
 **Finish**
 1. `tools/merge_wave.sh check` (tests + clippy 0), `cargo build --profile play` (the owner plays `target/play/rotland`).
-2. FPS: `flock /tmp/rotland-heavy.lock tools/perf_scenes.sh --set metro --seconds 20 --bin target/play/rotland`. Pass = **average >= 20**. Report the average only (T3 running lowers it to ~50-60; normal play ~80).
+2. FPS: the helpers' numbers (taken while T3 runs) are a rough guide only: average >= 20 = fine. The REAL check is the owner's: read the last row of `docs/OWNER_FPS.md` if it is new (commit it), and give the owner the command for this round (step 4).
 3. Add the round row to `docs/STATUS.md` (keep it under ~80 lines) and set "Next". Commit, push. Only `main` remains (no worktrees/branches).
 4. Tell the owner, short: what they get, the checks, anything left. END with exactly this block:
 
 ```
+FPS check: close everything else, then paste in a terminal:
+  cd ~/Documents/rotland-rust && tools/owner_fps.sh
 R<N> done. Start a NEW session now.
 Next: R<N+1> <name> -> model <Sonnet|Opus>, thinking <low|medium|high>. Say "start R<N+1>".
 ```
