@@ -45,4 +45,44 @@ Not owned: the wiring (05), the flags (01), the models (02), the layout (03), th
 
 ## Worker notes
 
+Files changed (new): `world/src/metro/tunnel_loot.rs`, `world/src/metro/tunnel_loot_tests.rs`, `world/src/metro/tunnel_zombies.rs`, `world/src/metro/tunnel_zombies_tests.rs`. Changed: `rotland/src/light_underground.rs` (new `underground_in_subway` + one `use`, `#[allow(dead_code)]` until 05 calls it), `rotland/src/light_underground_tests.rs` (2 tests appended), `data/loot_tables.json` (`metro_tunnel_service`, `metro_tunnel_wreck` after `metro_subway_train`), `data/poi.json` (6 entries after `metro_subway_train_east`).
+
+Names as merged 03 (used): `SubwayTunnel`, `TunnelDoor`, `TunnelWreck`, `tunnel_contains_underground`, `point_at_fraction`, `subway_tunnels`, `in_room` (pub(crate)), `locate`/`runs`/`world` (tunnel_path, pub(crate)), `tunnel_length_m`, `tests::built()` (test only). `room_centre` / `street_y` as merged.
+
+mod lines for the lead (`world/src/metro/mod.rs`; I added them for the gate and REVERTED them, so mod.rs is unchanged in this commit):
+```
+pub mod tunnel_loot;
+pub mod tunnel_zombies;
+#[cfg(test)]
+mod tunnel_loot_tests;
+#[cfg(test)]
+mod tunnel_zombies_tests;
+```
+Put the two `pub mod` lines after `pub mod tunnel_props;`, the test mods after `mod tunnel_walk_tests;`.
+
+Loot item ids (checked against `data/items.json`; `rope`, `torch`, `backpack`, `first_aid_kit` do NOT exist, so stand-ins are used):
+- `metro_tunnel_service` (rolls 2-3, cash 0.3 / 5-20): battery 16 [1,2], bandage 12 [1,2], canned_beans 14 [1,2], water_bottle 14 [1,2], pistol_ammo 10 [6,12], scrap_metal 10 [1,3] (stands in for rope), flashlight 6 [1,1] (stands in for torch).
+- `metro_tunnel_wreck` (rolls 2-3, cash 0.4 / 10-30): pistol_ammo 12 [6,12], army_ration 14 [1,2], water_bottle 12 [1,2], knife 8 [1,1], crowbar 8 [1,1], medkit 4 [1,1] (stands in for first_aid_kit), scrap_metal 10 [1,3]. No bag entry: no bag item id exists in items.json (`backpack_small` is only in backpack.json).
+- Crates per tunnel: 2 service, 2 wreck (from `tunnels.crateCounts`). Ids `tunnel_<tunnel>_service_<n>`, `tunnel_<tunnel>_wreck_<n>`.
+
+POI ids added: `metro_tunnel_centre_west_1..3`, `metro_tunnel_centre_east_1..3` (`zombies` [1,3], `zombieModels` zombie_01/02/03, `wakeHeightM` 3.0, `ignorePoiCap` true, `lootTable` "", `_why` line "Claude default 2026-11-28 (R46b-04)"). The `_why` key sits inside the POI entry; the loot tables also carry a `_why` key inside each table object (no `_why` convention existed in loot_tables.json before; check the loader ignores it, the tests parse it).
+
+Zombie groups: 3 per tunnel at `zombieFractions`; group yaw = `facing_yaw(position, 1 m ahead)` (Godot forward convention, same as station yaw). Spawn offsets are in the TUNNEL frame: x = along the path, z = lateral (+ walkway side), points `(-1,-2), (1,-0.7), (-1,0.7), (1,2)` (the common said "lateral -2.0, -0.7, +0.7, +2.0 with along -1 m, +1 m"; I alternated along per point; say if you want another layout).
+
+Open questions / for 05:
+- The offsets are tunnel-frame (x forward). The consumer must rotate them by the group yaw the same way it does for the station groups; check it in the 05 wiring. If the station rotation is the other convention (`yaw_for_dir`, model +X onto dir), the along/lateral axes swap.
+- Crawler looks not used (owner question still open).
+- Wreck crates sit at `floor + car_height_m` on the walkway-side half of the car body (lateral `-bore/2 + wreckWidth/2`), not tilted.
+- `underground_in_subway` is `#[allow(dead_code)]` until 05 calls it.
+- Gate scope: the only scope complaint is `world/src/metro/mod.rs`, because the gate needed the mod lines above. The lead adds them on main.
+- Gate run: clippy PASS, test PASS (1721), numbers PASS, unused PASS; the scope line is the mod.rs item above. Tunnel tests (30 named `tunnel*`) all pass.
+
 ## Gate report
+- date: 2026-11-28
+- base: main
+- files changed (10): data/loot_tables.json, data/poi.json, rotland/src/light_underground.rs, rotland/src/light_underground_tests.rs, tasks/R46b-04-zombies-loot.md, world/src/metro/mod.rs, world/src/metro/tunnel_loot.rs, world/src/metro/tunnel_loot_tests.rs, world/src/metro/tunnel_zombies.rs, world/src/metro/tunnel_zombies_tests.rs
+- tests passed: 1721
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

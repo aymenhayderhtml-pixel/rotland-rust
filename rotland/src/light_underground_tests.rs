@@ -111,3 +111,33 @@ fn is_underground_is_true_in_the_hall_and_false_on_the_street() {
     let far = Vec3::new(st.centre.x + 5000.0, st.hall_floor_y, st.centre.y);
     assert!(!is_underground(&stations, far));
 }
+
+// R46b: tunnels count as underground (the same dark rule as the stations).
+#[test]
+fn tunnel_bore_below_the_street_is_underground() {
+    use crate::light_underground::underground_in_subway;
+    use world::metro::tunnel::{point_at_fraction, subway_tunnels};
+    let st = stations();
+    let tu = subway_tunnels(&st);
+    assert_eq!(tu.len(), 2, "both tunnels are built");
+    let t = &tu[0];
+    let p = point_at_fraction(t, 0.5);
+    assert!(underground_in_subway(&st, &tu, p), "bore floor is underground");
+    let at_street = Vec3::new(p.x, t.street_y, p.z);
+    assert!(!underground_in_subway(&st, &tu, at_street), "same XZ at street height is not");
+}
+
+#[test]
+fn tunnel_walls_and_outside_are_not_tunnel_underground() {
+    use world::metro::tunnel::{point_at_fraction, subway_tunnels, tunnel_contains_underground};
+    let st = stations();
+    let tu = subway_tunnels(&st);
+    let t = &tu[0];
+    let mid = point_at_fraction(t, 0.5);
+    let dir = (t.centreline[1] - t.centreline[0]).normalize();
+    // Unit lateral in XZ (walkway side is +z in the tunnel frame, see tunnel_path.rs `lat`).
+    let side = Vec3::new(-dir.z, 0.0, dir.x).normalize();
+    // 4 m off the centreline: outside the 6 m bore (half width 3 m).
+    assert!(!tunnel_contains_underground(t, mid + side * 4.0), "4 m off the centre is outside the bore");
+    assert!(!tunnel_contains_underground(t, mid - side * 4.0), "4 m off the centre on the far side too");
+}
