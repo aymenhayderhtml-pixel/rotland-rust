@@ -1,6 +1,6 @@
 use glam::{IVec2, Vec3};
 use physics::{
-    CharacterMover, MoveResult, PhysicsWorld, CHUNK_SAMPLES, CHUNK_SIZE,
+    CharacterMover, MoveResult, PhysicsWorld, CHUNK_CELLS, CHUNK_SAMPLES, CHUNK_SIZE,
 };
 use world::generator::WorldGenerator;
 
@@ -217,4 +217,43 @@ fn test_adding_and_removing_200_chunks_leaves_world_empty() {
 
     assert_eq!(world.collider_count(), 0);
     assert!(world.is_empty(), "World should be empty after removing all chunks");
+}
+
+#[test]
+fn test_ground_with_holes_has_no_ground_in_cut_cell_but_keeps_others() {
+    // R46a: a subway shaft cell is cut out of the terrain; the cells around it keep their ground.
+    let mut world = PhysicsWorld::new();
+    let heights = vec![5.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
+    let mut holes = vec![false; CHUNK_CELLS * CHUNK_CELLS];
+    let (ci, cj) = (3usize, 4usize);
+    holes[cj * CHUNK_CELLS + ci] = true;
+    world.add_ground_chunk_with_holes_deferred(IVec2::new(0, 0), &heights, &holes);
+    world.update_broad_phase();
+
+    let cut_x = ci as f32 * 2.0 + 1.0;
+    let cut_z = cj as f32 * 2.0 + 1.0;
+    let down = Vec3::new(0.0, -1.0, 0.0);
+    assert!(
+        world.raycast(Vec3::new(cut_x, 100.0, cut_z), down, 200.0).is_none(),
+        "a ray through a cut cell must hit no terrain"
+    );
+
+    let hit = world
+        .raycast(Vec3::new(cut_x + 2.0, 100.0, cut_z), down, 200.0)
+        .expect("a ray through an uncut cell must hit the terrain");
+    assert!((hit.point.y - 5.0).abs() < 1e-3, "uncut cell hit at {}", hit.point.y);
+}
+
+#[test]
+fn test_ground_with_no_holes_matches_plain_ground_chunk() {
+    // With an all-false mask the new function gives the same ground as the plain one.
+    let mut world = PhysicsWorld::new();
+    let heights = vec![3.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
+    let holes = vec![false; CHUNK_CELLS * CHUNK_CELLS];
+    world.add_ground_chunk_with_holes_deferred(IVec2::new(2, -1), &heights, &holes);
+    world.update_broad_phase();
+    let hit = world
+        .ground_height(2.0 * CHUNK_SIZE + 10.0, -CHUNK_SIZE + 10.0)
+        .expect("ground must be hit");
+    assert!((hit - 3.0).abs() < 1e-3);
 }
