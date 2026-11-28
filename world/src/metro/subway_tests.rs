@@ -155,3 +155,22 @@ fn every_station_has_two_entrances_with_matching_shafts() {
         assert!(st.footprint_min.x < st.footprint_max.x && st.footprint_min.y < st.footprint_max.y);
     }
 }
+
+#[test]
+fn shell_ceilings_leave_the_shafts_open() {
+    let layout = test_layout();
+    for st in subway_stations(&layout) {
+        for (model, pos, _) in crate::metro::subway_props::station_pieces(&st) {
+            if model != "subway_ceiling_segment" {
+                continue;
+            }
+            for shaft in &st.shafts {
+                let inside = pos.x >= shaft.cut_min.x
+                    && pos.x <= shaft.cut_max.x
+                    && pos.z >= shaft.cut_min.y
+                    && pos.z <= shaft.cut_max.y;
+                assert!(!inside, "{} ceiling at {pos:?} covers the shaft of {}", st.id, shaft.kiosk);
+            }
+        }
+    }
+}

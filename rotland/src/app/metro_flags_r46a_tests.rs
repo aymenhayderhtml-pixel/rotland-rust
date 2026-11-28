@@ -119,12 +119,15 @@ fn street_pose_is_on_the_surface_near_the_first_kiosk() {
 }
 
 #[test]
-fn train_pose_is_inside_the_first_car() {
+fn train_pose_stands_in_front_of_the_first_car_door() {
     let metro = test_metro_world();
     let st = centre_station(&metro);
     let pose = metro_pose(MetroSpot::SubwayTrain, &metro, None, 0.0, 1.6).expect("train pose");
     let car = st.train_car_centres[0];
-    assert!(pose.pos.distance(car) < default_subway().sizes.car_width_m, "train pose {} off car {}", pose.pos, car);
+    // Outside the car: half a car width (the platform-side wall) plus trainDoorM from the car centre.
+    let data = default_subway();
+    let expected = data.sizes.car_width_m * 0.5 + data.flag_poses.train_door_m;
+    assert!((pose.pos.distance(car) - expected).abs() < 0.05, "train pose {} is not in front of the door of {}", pose.pos, car);
     let y = pose.y.expect("train pose sets the floor");
     assert!((y - st.platform_floor_y).abs() < HEIGHT_TOLERANCE_M);
 }
