@@ -84,3 +84,4 @@ mod street_herds;
 mod safe_house;
 mod rescue_floor;
 mod rooftop_trade;
+mod subway_walk;
