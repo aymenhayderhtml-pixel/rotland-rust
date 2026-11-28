@@ -1,0 +1,49 @@
+{
+  "_why": "R46a New Halden subway stations. Claude defaults 2026-11-28 (owner may change). Metres unless named.",
+  "mapLabel": "Subway",
+  "mapLabelWhy": "Claude default 2026-11-28 (map name for each station centre)",
+  "stations": [
+    { "id": "centre", "name": "Central Subway", "block": [16, 16], "yawDeg": 0, "_why": "Claude default 2026-11-28: the reserved subway block" },
+    { "id": "west", "name": "West Subway", "block": [12, 16], "yawDeg": 180, "_why": "Claude default 2026-11-28: 4 blocks west of centre" },
+    { "id": "east", "name": "East Subway", "block": [20, 15], "yawDeg": 0, "_why": "Claude default 2026-11-28: block (20,16) had a tower over the kiosks; (20,15) is the nearest east block where both kiosks are clear of every tower" }
+  ],
+  "depths": {
+    "_why": "Claude default 2026-11-28 (below the flat street ground)",
+    "hallFloorM": 4.0,
+    "platformFloorM": 8.0,
+    "hallHeightM": 3.0,
+    "platformHeightM": 3.5
+  },
+  "sizes": {
+    "_why": "Claude default 2026-11-28 (footprints and train)",
+    "hallM": [24, 14],
+    "platformM": [60, 8],
+    "stairOpeningM": [3, 4.5],
+    "stairOpeningWhy": "Claude default 2026-11-28, set by the models task (02): the stair flight model is 3.0 x 4.5 m. The walkable ramp still spans the full 6 m gap between hall edge and platform edge (about 34 deg), see plan.",
+    "kioskM": [4, 8],
+    "trainCars": 3,
+    "carLengthM": 17,
+    "carWidthM": 2.8,
+    "carHeightM": 2.8,
+    "doorGapM": 1.2,
+    "doorHeightM": 2.3,
+    "doorWhy": "Claude default 2026-11-28, set by the models task (02): one door per car, 1.2 m wide, 2.3 m tall above the car floor, at the car's length centre on the platform side"
+  },
+  "plan": {
+    "_why": "Claude default 2026-11-28: station frame, x along the platform, z toward the kiosk side. Even numbers so shafts sit on the 2 m terrain grid. Stair run (6 m) is the gap between hall edge and platform edge: 4 m drop over 6 m, about 34 deg, under the 35 deg limit.",
+    "kioskCentresM": [[-8, 20], [8, 20]],
+    "hallCentreM": [0, 17],
+    "platformCentreM": [0, 0]
+  },
+  "undergroundBelowM": 1.5,
+  "tunnelRubbleHeightM": 3.0,
+  "wallThicknessM": 0.3,
+  "flagPoses": {
+    "_why": "Claude default 2026-11-28 (flag offsets for R46a-01; metres). kioskFrontM: from the kiosk street edge out onto the street. hallTurnstileM: from the hall stair edge along the hall. platformStairM: from the platform stair foot along the platform. trainDoorM: from the train door centre. eyeHeightM: player eye height above floor.",
+    "kioskFrontM": 6,
+    "hallTurnstileM": 6,
+    "platformStairM": 10,
+    "trainDoorM": 0,
+    "eyeHeightM": 1.6
+  }
+}

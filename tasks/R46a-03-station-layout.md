@@ -71,3 +71,35 @@ Pure tests pass; `physics` test passes; `tools/gate.sh --task tasks/R46a-03-stat
 - Open questions (write, do not guess).
 
 ## Worker notes
+
+**Files changed:** `world/src/metro/subway.rs`, `subway_walk.rs`, `subway_cut.rs`, `subway_tests.rs`, `subway_walk_tests.rs`, `subway_cut_tests.rs`, `data/subway.json`, `physics/src/world.rs` (new `add_ground_chunk_with_holes_deferred` only), `physics/tests/physics_tests.rs` (2 new tests appended), this task file.
+
+**Shared lines for the lead (added for the gate, REVERTED before commit):** `world/src/metro/mod.rs` needs `pub mod subway; pub mod subway_cut; pub mod subway_walk;` and `#[cfg(test)] mod subway_tests; mod subway_walk_tests; mod subway_cut_tests;` (after `pub mod towers;`). Without them the new modules are not compiled. The gate's only failing check is this scope line.
+
+**Gate (last full run with the shared lines):** clippy PASS, test PASS (1650), numbers PASS (7 checked), unused PASS. Scope FAIL only on `world/src/metro/mod.rs`.
+
+**Station placement (final):**
+- `centre` on block (16,16), yaw 0. Reserved, so no towers.
+- `west` on block (12,16), yaw 180 (yaw 0 had a tower over a kiosk).
+- `east` moved from (20,16) to **(20,15)**, yaw 0. Block (20,16) had a tower over the kiosks at every quarter turn. A scan showed (20,15) at yaw 0 is the nearest clear block east of centre (lead decision 1).
+- The kiosk check (`kiosks_do_not_touch_any_tower_footprint`) uses an exact rotated-rectangle test with the tower footprint turned by -yaw, matching `tower_parts.rs`.
+- Station centres snap to the even 2 m grid, and stations sit on world axes (the station axis is the nearest quarter turn, so it can be up to 45 deg off the block grid).
+
+**Data deviations:**
+- `stairOpeningM` is [3, 4.5] (models task 02). The walkable ramp still spans the full 6 m gap from hall edge to platform edge: 4 m drop over 6 m, about 34 deg (lead decision 2).
+- One door per car, 1.2 m wide at the car's length centre, with a lintel so the opening is 2.3 m tall (`doorHeightM`, models task 02).
+- Hall ceiling is split around the kiosk shafts. No separate platform-edge kerb: the platform floor continues under the train's track bed.
+
+**API for tasks 01/04/05:** `SubwayStation` fields: `id, name, centre (Vec2 world XZ), yaw, ground_y, hall_floor_y, platform_floor_y, entrances: [Vec2;2], shafts: Vec<SubwayShaft>, footprint_min, footprint_max, hall_centre, platform_centre, train_car_centres: Vec<Vec2>, layout: SubwayLayout`. `SubwayShaft { kiosk, yaw, cut_min, cut_max }`. Functions: `subway_stations(&MetroLayout)`, `default_subway()`, `station_contains_underground(st, Vec3)`, `station_at(&[..], Vec2)`, `station_colliders(st)`, `walk_path(st)`, `cut_cells(&[..], IVec2)`. Physics: `add_ground_chunk_with_holes_deferred(coord, heights, holes)`.
+
+**Open questions:** (1) Is (20,15) Core or Midtown? Not checked. (2) The 4.5 m stair opening vs the 6 m ramp is intended (lead decision 2); confirm it is fine for the models.
+
+## Gate report
+- date: 2026-11-28
+- base: main
+- files changed (11): data/subway.json, physics/src/world.rs, physics/tests/physics_tests.rs, tasks/R46a-03-station-layout.md, world/src/metro/mod.rs, world/src/metro/subway_cut.rs, world/src/metro/subway_cut_tests.rs, world/src/metro/subway.rs, world/src/metro/subway_tests.rs, world/src/metro/subway_walk.rs, world/src/metro/subway_walk_tests.rs
+- tests passed: 1650
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
