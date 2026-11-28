@@ -61,3 +61,38 @@ Scale: metres, Blender units = metres, the same as the other props.
 - Shared lines needed: none expected (no Rust).
 
 ## Worker notes
+
+What changed (Blender only, no Rust, no data, no pack bake):
+- New: `tools/blender/build_r46a_models.py` (the one build script, ends `R46A BUILD OK`, 0 Tracebacks), `tools/blender/subway/subway_geom.py` (shared helpers), `subway_kiosk.py` (kiosk, stair flight, station sign), `subway_hall.py` (turnstile, ticket booth, bench row, poster board), `subway_props.py` (ceiling tile, pillar, wall panel, dead light, litter, rubble plug, grating), `subway_platform.py` (platform slab, edge post, track bed), `subway_train.py` (train car, door leaf).
+- 19 `.glb` in `assets/models/props/subway_*.glb` (all 19 names from the task). No `_palette.png` (existing palette sheets A, B, C only).
+- Triangles (budget 15000; train car 25000): kiosk 1492, stair flight 592, station sign 184, turnstile 204, ticket booth 700, bench row 444, poster board 172, ceiling tile 116, pillar 456, wall panel 252, dead light 296, litter 436, rubble plug 576, grating 396, platform slab 400, edge post 284, track bed 936, train car 1808, door leaf 84.
+- Previews (copies, 384 px, 3/4 view): `/tmp/r46a-preview/subway_*.png` (19 files). Looked at each one. Fixed after the first look: kiosk walls got cap trims, rust corner strips and grime streaks; booth got corner posts, grille bars, rivets and a roof lip; pillar got moulding, rebar and a rust stain; rubble arch blocks made smaller (14 instead of 9). Still plain: the kiosk walls and the poster board are mostly flat panels. They read as the object at preview size.
+- Gate: `tools/gate.sh --task tasks/R46a-02-models.md` ends `GATE: PASS`.
+
+Frames and numbers for task 03 (the layout must match these):
+- Kiosk: origin bottom centre, 4.0 m (X) x 8.0 m (Y), front (entrance side) = +Y. Stair opening is 3.0 m (X, -1.5..1.5) x 4.5 m (Y, -2.25..2.25), centred. The data file says `stairOpeningM` [3, 4]: 4.5 m is NOT in the data yet. Open question: change the data to [3, 4.5] or make the flight shorter.
+- Stair flight: origin (grip 0,0,0) at the TOP step. It descends toward -Y: 10 treads, run 0.45 m, rise 0.40 m, so 4.5 m long and 4.0 m down. Width 2.4 m (X -1.2..1.2), handrails at X +-1.25. Place the flight with its origin at (0, 2.25, 0) inside the kiosk (top tread at the street slab level).
+- Train car: length along X (-8.5..8.5), width along Y (-1.4..1.4), origin bottom centre (z 0 = wheel bottoms). Floor top at z 0.4, roof top at 3.2.
+- DOOR: on the -Y side, at car-local X 0 (centre), 1.2 m wide (`doorGapM` 1.2, X -0.6..0.6), from floor (z 0.4) up to z 2.7 (2.3 m high). The door leaf is folded flat OUTSIDE the wall at X -1.2..-0.6. The task text said "the doorway axis is local +X"; I read it as the door on the side wall, and the gap in the -Y wall at the car centre. Tell me if 03 needs it at another X.
+- Wheels: radius 0.2 m, bottoms at z 0. The car body sits on them.
+
+Collider parts added (the only ones; 03 may use them or ignore them):
+- `subway_turnstile_body-convcolonly` (pedestal, 0.5 x 0.4 x 1.0 at the origin).
+- `subway_ticket_booth_counter-convcolonly` (counter base, 1.8 x 0.4 x 0.95 at (0, 0.3, 0)).
+- All other models are visual only (no `-convcolonly`).
+
+Other notes:
+- Ceiling tile: its dangling cable reaches below the tile, so the origin is at the cable tip (bbox bottom). Place it with that in mind.
+- Kiosk front and station sign front face +Y (Godot -Z).
+- Shared lines needed: none (no Rust).
+- Known issues: none in the build. The Blender preview images come from `assets/models/_previews/` (gitignored); the copies are in `/tmp/r46a-preview/`.
+
+## Gate report
+- date: 2026-11-28
+- base: main
+- files changed (26): assets/models/props/subway_bench_row.glb, assets/models/props/subway_ceiling_tile_collapsed.glb, assets/models/props/subway_grating_fallen.glb, assets/models/props/subway_hall_light_dead.glb, assets/models/props/subway_kiosk_entrance.glb, assets/models/props/subway_litter_pile.glb, assets/models/props/subway_pillar.glb, assets/models/props/subway_platform_edge_post.glb, assets/models/props/subway_platform_slab.glb, assets/models/props/subway_poster_board.glb, assets/models/props/subway_rubble_plug.glb, assets/models/props/subway_stair_flight.glb, assets/models/props/subway_station_sign.glb, assets/models/props/subway_ticket_booth.glb, assets/models/props/subway_track_bed.glb, assets/models/props/subway_train_car.glb, assets/models/props/subway_train_door_open.glb, assets/models/props/subway_turnstile.glb, assets/models/props/subway_wall_tile_panel.glb, tools/blender/build_r46a_models.py, tools/blender/subway/subway_geom.py, tools/blender/subway/subway_hall.py, tools/blender/subway/subway_kiosk.py, tools/blender/subway/subway_platform.py, tools/blender/subway/subway_props.py, tools/blender/subway/subway_train.py
+- tests passed: 1631
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
