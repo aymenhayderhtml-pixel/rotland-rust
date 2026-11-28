@@ -58,6 +58,9 @@ pub struct StadiumLayout {
     pub outer_half: [f32; 2],
     /// Half sizes of the pitch rectangle (x, z).
     pub pitch_half: [f32; 2],
+    /// Clear apron (metres) round the outer oval, in front of the gates: no biome scatter there.
+    #[serde(default)]
+    pub apron_m: f32,
     #[serde(default)]
     pub stands: Vec<StadiumEntry>,
     #[serde(default)]
@@ -175,6 +178,40 @@ fn stadium_block(layout: &MetroLayout, ix: i32, iz: i32) -> Option<&MetroBlock> 
 pub fn stadium_contains(site: &StadiumSite, p: Vec2) -> bool {
     let l = site.to_local(p);
     (l.x / site.outer_half.x).powi(2) + (l.y / site.outer_half.y).powi(2) <= 1.0
+}
+
+/// True when `p` lies inside the outer oval grown by `apron_m` (the stadium and its plaza). Biome
+/// scatter (trees, bushes, tufts) keeps out of this area.
+pub fn stadium_clear_contains(site: &StadiumSite, apron_m: f32, p: Vec2) -> bool {
+    let l = site.to_local(p);
+    let h = site.outer_half + Vec2::splat(apron_m);
+    (l.x / h.x).powi(2) + (l.y / h.y).powi(2) <= 1.0
+}
+
+/// The stadium frame cached per city layout (the group scan is too slow to repeat per prop).
+fn stadium_site_cached(layout: &MetroLayout) -> Option<StadiumSite> {
+    type Memo = Option<((Vec2, f32), Option<StadiumSite>)>;
+    thread_local! {
+        static MEMO: std::cell::RefCell<Memo> = const { std::cell::RefCell::new(None) };
+    }
+    let key = (layout.site.center, layout.site.yaw);
+    MEMO.with(|memo| {
+        let mut memo = memo.borrow_mut();
+        if let Some((k, site)) = memo.as_ref()
+            && *k == key
+        {
+            return site.clone();
+        }
+        let site = stadium_site(layout);
+        *memo = Some((key, site.clone()));
+        site
+    })
+}
+
+/// True when world point `p` is in the stadium's clear area (outer oval plus apron). False when
+/// the city has no stadium group.
+pub fn in_stadium_clear(layout: &MetroLayout, p: Vec2) -> bool {
+    stadium_site_cached(layout).is_some_and(|site| stadium_clear_contains(&site, default_stadium().apron_m, p))
 }
 
 /// Every stadium prop and crate whose centre falls in `chunk`, at `height(x, z)`.

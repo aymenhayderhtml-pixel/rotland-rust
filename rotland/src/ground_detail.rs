@@ -197,6 +197,12 @@ fn is_blocked(world_gen: &WorldGenerator, p: Vec2) -> bool {
     {
         return true;
     }
+    // ...and none in the stadium (its oval and the apron in front of the gates)
+    if let Some(metro) = world_gen.metro_layout()
+        && world::metro::stadium::in_stadium_clear(metro, p)
+    {
+        return true;
+    }
     if let Some(highway) = world_gen.metro_highway_field()
         && highway.height_at(p).is_some()
     {

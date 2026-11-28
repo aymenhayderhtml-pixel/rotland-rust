@@ -207,12 +207,13 @@ impl WorldGenerator {
     fn keep_scattered_prop(&self, prop: &PropInstance) -> bool {
         let p = Vec2::new(prop.position.x, prop.position.z);
         if let Some(metro) = self.metro_world() {
-            // New Halden: no scatter on its streets, in its tower footprints, or on the highway.
+            // New Halden: no scatter on its streets, in its tower footprints, on the highway, or in the stadium.
             // Lots and parks inside the square keep their scatter.
             if metro.layout.site.contains_square(p)
                 && (metro.layout.street_at(p).is_some()
                     || metro.in_tower_footprint(p)
-                    || crate::metro::places_floor::in_place_building(&metro.layout, p))
+                    || crate::metro::places_floor::in_place_building(&metro.layout, p)
+                    || crate::metro::stadium::in_stadium_clear(&metro.layout, p))
             {
                 return false;
             }

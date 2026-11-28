@@ -92,6 +92,18 @@ pub struct ParkLayout {
     #[serde(default)]
     pub paths: Vec<ParkPath>,
     pub path_slab_spacing_m: f32,
+    /// Largest yaw turn (radians) a path slab takes off its path line.
+    #[serde(default)]
+    pub path_yaw_jitter_rad: f32,
+    /// Share of path slabs left out (missing paving).
+    #[serde(default)]
+    pub path_missing_share: f32,
+    /// Share of path slabs pushed sideways (broken walkway).
+    #[serde(default)]
+    pub path_broken_share: f32,
+    /// Largest sideways push (metres) of a broken slab.
+    #[serde(default)]
+    pub path_broken_offset_m: f32,
     pub path_slab_model: String,
     /// Model laid on top of some path slabs (old paths half covered in leaves).
     pub path_cover_model: String,
@@ -144,6 +156,10 @@ impl ParkLayout {
         }
         if self.path_slab_spacing_m <= 0.0 || self.clear_radius_m < 0.0 {
             return Err("park.json: pathSlabSpacingM > 0 and clearRadiusM >= 0 required".into());
+        }
+        let shares = [self.path_cover_share, self.path_missing_share, self.path_broken_share];
+        if shares.iter().any(|v| !(0.0..=1.0).contains(v)) || self.path_broken_offset_m < 0.0 {
+            return Err("park.json: path shares must be between 0 and 1".into());
         }
         if !(0.0..=1.0).contains(&self.path_cover_share) {
             return Err("park.json: pathCoverShare must be between 0 and 1".into());
