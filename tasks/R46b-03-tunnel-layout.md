@@ -2,7 +2,7 @@
 
 Wave 1, runs at the same time as 02 and 04. Read first: `tasks/R46b-common.md` (whole, esp. "What is true today" and Decisions 1-10). Style: `tasks/R46a-03-station-layout.md`.
 
-Files: world/src/metro/tunnel.rs, world/src/metro/tunnel_walk.rs, world/src/metro/tunnel_props.rs, world/src/metro/tunnel_tests.rs, world/src/metro/tunnel_walk_tests.rs, data/subway.json, tasks/R46b-03-tunnel-layout.md
+Files: world/src/metro/tunnel.rs, world/src/metro/tunnel_path.rs, world/src/metro/tunnel_walk.rs, world/src/metro/tunnel_props.rs, world/src/metro/tunnel_tests.rs, world/src/metro/tunnel_walk_tests.rs, data/subway.json, tasks/R46b-03-tunnel-layout.md
 
 Owns:
 - `world/src/metro/tunnel.rs` (NEW, pure): the structs and functions in "Shared names" (common). Split into `tunnel_path.rs` if it passes ~250 lines.
