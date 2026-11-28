@@ -1,0 +1,55 @@
+{
+  "_why": "R45: the stadium on the reserved 2x2 Stadium group (128 m square). Stadium-local metres from the centre: x along the site, z across it; north = -z (the group's avenue side). The pitch is a failed relief camp. Claude default 2026-11-28. R45-03 deviations from the brief: outerHalf is [56, 42] (not [52, 38]) so the floodlights stand inside it; the north and south middle stands are left out so the north and south gates stand in a gap; gates and floodlights carry a model name.",
+  "mapLabel": "Stadium",
+  "outerHalf": [56.0, 42.0],
+  "pitchHalf": [45.0, 27.0],
+  "stands": [
+    { "model": "stadium_stand", "x": -40.0, "z": -36.0, "yaw": 0.0 },
+    { "model": "stadium_stand", "x": -20.0, "z": -36.0, "yaw": 0.0 },
+    { "model": "stadium_stand", "x": 20.0, "z": -36.0, "yaw": 0.0 },
+    { "model": "stadium_stand", "x": 40.0, "z": -36.0, "yaw": 0.0 },
+    { "model": "stadium_stand", "x": -40.0, "z": 36.0, "yaw": 3.1416 },
+    { "model": "stadium_stand", "x": -20.0, "z": 36.0, "yaw": 3.1416 },
+    { "model": "stadium_stand", "x": 20.0, "z": 36.0, "yaw": 3.1416 },
+    { "model": "stadium_stand", "x": 40.0, "z": 36.0, "yaw": 3.1416 },
+    { "model": "stadium_stand", "x": -52.0, "z": -12.0, "yaw": 1.5708 },
+    { "model": "stadium_stand", "x": -52.0, "z": 12.0, "yaw": 1.5708 },
+    { "model": "stadium_stand", "x": 52.0, "z": -12.0, "yaw": -1.5708 },
+    { "model": "stadium_stand", "x": 52.0, "z": 12.0, "yaw": -1.5708 }
+  ],
+  "floodlights": [
+    { "model": "stadium_floodlight", "x": -54.0, "z": -40.0, "yaw": 0.0 },
+    { "model": "stadium_floodlight", "x": 54.0, "z": -40.0, "yaw": 0.0 },
+    { "model": "stadium_floodlight", "x": -54.0, "z": 40.0, "yaw": 0.0 },
+    { "model": "stadium_floodlight", "x": 54.0, "z": 40.0, "yaw": 0.0 }
+  ],
+  "gates": [
+    { "model": "stadium_gate", "x": 0.0, "z": -42.0, "yaw": 0.0 },
+    { "model": "stadium_gate", "x": 56.0, "z": 0.0, "yaw": -1.5708 },
+    { "model": "stadium_gate", "x": 0.0, "z": 42.0, "yaw": 3.1416 },
+    { "model": "stadium_gate", "x": -56.0, "z": 0.0, "yaw": 1.5708 }
+  ],
+  "pitch": { "model": "stadium_pitch", "x": 0.0, "z": 0.0, "yaw": 0.0 },
+  "goals": [
+    { "model": "stadium_goal", "x": -44.0, "z": 0.0, "yaw": 1.5708 },
+    { "model": "stadium_goal", "x": 44.0, "z": 0.0, "yaw": -1.5708 }
+  ],
+  "reliefCamp": [
+    { "model": "evac_tent", "x": -28.0, "z": -14.0, "yaw": 0.3 },
+    { "model": "evac_tent", "x": -28.0, "z": 14.0, "yaw": -0.2 },
+    { "model": "triage_tent", "x": 10.0, "z": -16.0, "yaw": 0.0 },
+    { "model": "bus_city", "x": 24.0, "z": 8.0, "yaw": 0.2 },
+    { "model": "bus_city_side", "x": 14.0, "z": 20.0, "yaw": -0.3 },
+    { "model": "field_kitchen", "x": 30.0, "z": -15.0, "yaw": 0.4 },
+    { "model": "sandbag_wall", "x": 0.0, "z": -22.0, "yaw": 0.0, "len": 6.0 },
+    { "model": "army_truck_burnt", "x": -12.0, "z": 18.0, "yaw": 0.5 },
+    { "model": "fire_barrel", "x": -6.0, "z": -8.0, "yaw": 0.0 },
+    { "model": "body_bag", "x": 8.0, "z": -6.0, "yaw": 0.3 }
+  ],
+  "crates": [
+    { "x": -22.0, "z": -16.0, "yaw": 0.0, "model": "army_crate", "table": "metro_stadium" },
+    { "x": -20.5, "z": -15.0, "yaw": 0.3, "model": "army_crate", "table": "metro_stadium" },
+    { "x": 12.0, "z": -16.0, "yaw": 0.0, "model": "med_cabinet", "table": "metro_medical" },
+    { "x": 30.0, "z": 11.0, "yaw": 0.0, "model": "army_crate", "table": "metro_stadium" }
+  ]
+}

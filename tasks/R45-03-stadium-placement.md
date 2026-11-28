@@ -114,3 +114,26 @@ Everything above is written; the gate passes (`tools/gate.sh --task tasks/R45-03
 - Whether the stadium group touches an avenue (the front the gates should face) and what you did if it does not.
 
 ## Worker notes
+- Files changed: `world/src/metro/stadium.rs` (new), `world/src/metro/stadium_tests.rs` (new), `data/stadium.json` (new). No other file kept.
+- Lead adds to `world/src/metro/mod.rs` (after `mod army_line_tests;`): `pub mod stadium;` and `#[cfg(test)] mod stadium_tests;`. I added these only for the gate and reverted them.
+- Public API: `StadiumLayout` (`from_json`, `default_stadium`), `StadiumSite { centre, yaw, gates, pitch_half, outer_half }` with `to_world(x, z)` and `to_local(p)` (stadium-local to world), `stadium_site`, `stadium_contains`, `stadium_in_chunk`, `GATE_COUNT` (4). Gates are in north, east, south, west order.
+- Data deviations from the brief, all in `data/stadium.json` `_why`:
+  - `outerHalf` is [56, 42], not [52, 38]: the floodlights at (+-54, +-40) must sit inside the oval box.
+  - The middle north and south stands (x 0) are left out so the gates at (0, -42) and (0, 42) stand in a gap.
+  - Floodlights and gates carry a `model` name (`stadium_floodlight`, `stadium_gate`), so they are emitted as props.
+- Gates in stadium-local metres: north (0, -42), east (56, 0), south (0, 42), west (-56, 0). The world XZ depends on the seed. I did not print it (no test output on a pass). R45-04 and R45-06 can read `stadium_site(&metro.layout).gates`.
+- Stadium frame: the 2x2 group is cells ix 13-14, iz 4-5. Grid lines at ix 12 and 16, iz 4 and 8 are avenues (every 4 blocks), so the group's north edge (iz 4) touches an avenue. The north gate faces it. This is from the grid rule, not from a test.
+- Group rect is 128 m square (a full block is 64 m). `outerHalf` (56, 42) and every gate stay inside the rect minus 6 m (test).
+- `StadiumLayout.gate_half` from the brief is not in the code: the JSON has no gate half size.
+- Tests: 8 in `stadium_tests.rs`, all pass in the gate (1588 passed in total, golden unchanged).
+- Lead wiring: `generator_contents.rs` calls `stadium_in_chunk(metro, chunk, height)` next to `army_line_in_chunk`. Crate loot needs `metro_stadium` in `data/loot_tables.json` (R45-02).
+
+## Gate report
+- date: 2026-11-28
+- base: main
+- files changed (4): data/stadium.json, world/src/metro/mod.rs, world/src/metro/stadium.rs, world/src/metro/stadium_tests.rs
+- tests passed: 1588
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
