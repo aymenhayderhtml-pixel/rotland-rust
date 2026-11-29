@@ -19,6 +19,7 @@ pub(super) fn hub_panel(
     let mut hand = None;
     let mut close_hub = false;
     let empty_camps = [];
+    let boat_marks = actors.boats.as_ref().map(|b| b.map_marks()).unwrap_or_default();
     let camps: &[glam::Vec2] = if ui.hub.is_some() {
         if world.camps.is_empty()
             && let Some(g) = world.world_gen.as_ref()
@@ -94,6 +95,7 @@ pub(super) fn hub_panel(
                     map_state: &play_state.map,
                     generator: world.world_gen.as_deref(),
                     camps,
+                    boats: &boat_marks,
                     bounties: play_state.camp.bounties.active(),
                 }),
                 health: actors

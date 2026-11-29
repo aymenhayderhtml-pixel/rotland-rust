@@ -133,10 +133,12 @@ impl Zombies {
     ) -> ZombieFrame {
         let unreachable = self.player_unreachable;
         let safe = self.player_in_safe_zone;
-        self.update_full(dt, player, noises, physics, unreachable, safe)
+        self.update_full(dt, player, noises, physics, unreachable, safe, None)
     }
 
-    /// Full update taking explicit unreachable and safe-zone flags.
+    /// Full update taking explicit unreachable and safe-zone flags, and the lake water depth
+    /// sampler (None = no water limit) that zombies wade by.
+    #[allow(clippy::too_many_arguments)] // one value per frame input, as the callers pass them
     pub fn update_full(
         &mut self,
         dt: f32,
@@ -145,6 +147,7 @@ impl Zombies {
         physics: &PhysicsWorld,
         player_unreachable: bool,
         player_in_safe_zone: bool,
+        water_depth: Option<&dyn Fn(Vec3) -> f32>,
     ) -> ZombieFrame {
         let mut frame = ZombieFrame::default();
         self.game_time += dt as f64;
@@ -240,6 +243,7 @@ impl Zombies {
                     target_unreachable: player_unreachable,
                     leg_hit: is_leg_hit,
                     player_in_safe_zone,
+                    water_depth,
                 };
                 let mut o = z.brain.update(&input, elapsed);
                 if z.herd_route.is_some()

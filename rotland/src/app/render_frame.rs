@@ -9,6 +9,7 @@ use super::state::{ActorsState, AudioState, PlaySide, RenderState, SessionState,
 use crate::{car_lights, fp_weapon, light};
 
 mod beds;
+mod boats;
 mod campfire;
 mod cars;
 mod emissive;
@@ -36,6 +37,7 @@ pub fn render_frame(
     beds.clear();
     beds::farm_beds(gpu, render, play, &mut beds);
     let car_draw_states = cars::car_parts(gpu, render, actors, &mut beds);
+    boats::boat_parts(gpu, render, actors, world, &mut beds);
     beds::toxic_puffs(gpu, render, &mut beds);
     beds::base_parts(gpu, render, play, actors, world, &mut beds);
     let (Some(renderer), Some(streamer)) = (render.renderer.as_mut(), world.streamer.as_ref()) else {

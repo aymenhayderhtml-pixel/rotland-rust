@@ -257,10 +257,12 @@ pub(super) fn draw_player(p: &egui::Painter, at: Pos2, yaw: f32, size: f32, scal
     ));
 }
 
+#[allow(clippy::too_many_arguments)] // one value per mini-map input, as the caller passes them
 pub(super) fn draw_lake_features(
     painter: &egui::Painter,
     centre: Pos2,
     lake: Option<&world::LakeLayout>,
+    boats: &[(Vec2, f32)],
     player_xz: Vec2,
     radius_metres: f32,
     radius_px: f32,
@@ -290,6 +292,27 @@ pub(super) fn draw_lake_features(
             let pa = Pos2::new(centre.x + ca.x, centre.y + ca.y);
             let pb = Pos2::new(centre.x + cb.x, centre.y + cb.y);
             painter.line_segment([pa, pb], Stroke::new(dock_w, cfg.dock_color));
+        }
+    }
+
+    // 1b. Rowing boats: a short line along each hull, in the dock colour
+    // new: DECISIONS 2026-11-29 (R49-06a: boat marker width)
+    let boat_w = (2.0 * radius_px / radius_metres).max(1.5);
+    let boat_colour = Color32::from_rgba_unmultiplied(
+        game::LAKE_DOCK_COLOR[0],
+        game::LAKE_DOCK_COLOR[1],
+        game::LAKE_DOCK_COLOR[2],
+        game::LAKE_DOCK_COLOR[3],
+    );
+    for &(pos, yaw) in boats {
+        // Forward of a boat is (-sin yaw, -cos yaw) (AGENTS rule 7)
+        let fwd = Vec2::new(-yaw.sin(), -yaw.cos());
+        let a = game::world_to_minimap_offset(pos - fwd * 2.0, player_xz, radius_metres, radius_px); // data: boats.json hullHalfLengthM
+        let b = game::world_to_minimap_offset(pos + fwd * 2.0, player_xz, radius_metres, radius_px);
+        if let Some((ca, cb)) = game::clip_segment_to_circle(a, b, disk_r) {
+            let pa = Pos2::new(centre.x + ca.x, centre.y + ca.y);
+            let pb = Pos2::new(centre.x + cb.x, centre.y + cb.y);
+            painter.line_segment([pa, pb], Stroke::new(boat_w, boat_colour));
         }
     }
 

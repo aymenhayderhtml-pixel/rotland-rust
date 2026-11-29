@@ -71,10 +71,12 @@ pub fn draw_minimap_hud(
         }
     }
 
+    let boat_marks = actors.boats.as_ref().map(|b| b.map_marks()).unwrap_or_default();
     let shapes = MinimapShapes {
         city: world.world_gen.as_ref().and_then(|g| g.city()),
         lake: world.world_gen.as_ref().and_then(|g| g.lake()),
         metro: world.world_gen.as_ref().and_then(|g| g.metro_layout()),
+        boats: &boat_marks,
     };
 
     draw_minimap_overlay(
@@ -94,6 +96,8 @@ struct MinimapShapes<'a> {
     city: Option<&'a world::CityLayout>,
     lake: Option<&'a world::LakeLayout>,
     metro: Option<&'a world::metro::MetroLayout>,
+    /// Rowing boats: (x, z) position and yaw (R49-06a).
+    boats: &'a [(Vec2, f32)],
 }
 
 fn draw_minimap_overlay(
@@ -105,7 +109,7 @@ fn draw_minimap_overlay(
     player_xz: Vec2,
     yaw: f32,
 ) {
-    let MinimapShapes { city, lake, metro } = shapes;
+    let MinimapShapes { city, lake, metro, boats } = shapes;
     egui::Area::new(egui::Id::unique("rotland_minimap_hud"))
         .fixed_pos(pos2(0.0, 0.0))
         .interactable(false)
@@ -204,6 +208,7 @@ fn draw_minimap_overlay(
                 painter,
                 centre,
                 lake,
+                boats,
                 player_xz,
                 cfg.radius_metres,
                 radius,

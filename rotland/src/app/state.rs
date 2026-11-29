@@ -164,6 +164,8 @@ pub struct ActorsState {
     pub cars: Option<game::Cars>,
     /// What the player rides (R49-02). Mirrors `cars.driven_car_id` for cars.
     pub riding: game::Riding,
+    /// The rowing boats on the lake (R49-06a). None when the world has no lake.
+    pub boats: Option<crate::boat_world::BoatWorld>,
     pub car_input: game::CarInput,
     pub car_camera: game::CarCamera,
     pub car_solids: car_solid::ParkedCarSolids,

@@ -9,6 +9,8 @@ pub struct MapView<'a> {
     pub map_state: &'a game::MapState,
     pub generator: Option<&'a world::WorldGenerator>,
     pub camps: &'a [Vec2],
+    /// Rowing boats: (x, z) position and yaw for each boat on the lake (R49-06a).
+    pub boats: &'a [(Vec2, f32)],
     pub bounties: &'a [game::BountyDef],
 }
 

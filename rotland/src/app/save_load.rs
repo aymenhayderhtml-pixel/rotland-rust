@@ -49,6 +49,11 @@ pub fn save_now(
     if let Some(c) = &actors.cars {
         file.systems.extra.insert("cars".into(), c.to_save());
     }
+    if let Some(b) = &actors.boats {
+        file.systems
+            .extra
+            .insert(crate::boat_save::KEY.into(), crate::boat_save::to_extra(b));
+    }
     if let Some(v) = play_state.metro_herds.to_save() {
         file.systems.extra.insert("street_herds".into(), v);
     }
