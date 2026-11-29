@@ -19,6 +19,7 @@ Bone entries can be:
 from poses_actions import CLIPS as _ACTIONS
 from poses_air import CLIPS as _AIR
 from poses_car import CLIPS as _CAR
+from poses_boat import CLIPS as _BOAT  # R49-08: rowing boat clip
 from poses_climb import CLIPS as _CLIMB
 from poses_aim import CLIPS as _AIM
 from poses_camp import CLIPS as _CAMP
@@ -47,5 +48,5 @@ from poses_weapons2 import CLIPS as _WEAPONS2  # R36-04: grenade_throw, crossbow
 CLIPS = {**_LOCOMOTION, **_ACTIONS, **_COMBAT, **_STANCE, **_AIM, **_MOVE, **_ZOMBIE, **_ZOMBIE_V2, **_CAMP, **_REVIVE}
 # Clips only the player gets (V12-04 gun clips + A06 air/landing + A07 posture + F1-F5 clip library for A09-A16 + A13 melee + A16 deaths). Stances/aim/move are shared with NPCs (R27-03). Looked up through ALL_CLIPS, never CLIPS alone.
 PLAYER_ONLY_CLIPS = {**_PLAYER_ONLY, **_AIR, **_POSTURE, **_SWIM, **_LADDER,
-    **_CLIMB, **_CAR, **_USE, **_USE_V2, **_HURT, **_DEATH, **_WOUND, **_MELEE_V2, **_GUARD, **_POLISH, **_WEAPONS2}
+    **_CLIMB, **_CAR, **_BOAT, **_USE, **_USE_V2, **_HURT, **_DEATH, **_WOUND, **_MELEE_V2, **_GUARD, **_POLISH, **_WEAPONS2}
 ALL_CLIPS = {**CLIPS, **PLAYER_ONLY_CLIPS}
