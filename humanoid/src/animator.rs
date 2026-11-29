@@ -488,6 +488,12 @@ impl HumanoidAnimator {
         self.dirty = true;
     }
 
+    /// Chooses the seated clip used while `set_car` is seated (R49-06b: `boat_row` in a boat).
+    pub fn set_car_sit_clip(&mut self, clip: &'static str) {
+        self.car.set_sit_clip(clip);
+        self.dirty = true;
+    }
+
     /// Feeds car driving state: seated flag, steer angle (rad) and flipped flag.
     pub fn set_car(&mut self, seated: bool, steer: f32, flipped: bool) {
         self.car.set_input(seated, steer, flipped);

@@ -130,4 +130,29 @@ fn apply_boat_tp(
     );
     let xz = glam::Vec2::new(pose.pos.x, pose.pos.z);
     teleport_player_and_stream(gpu, render, world, actors, session, xz, pose.yaw);
+    match flag {
+        // Seated in the first boat, so the rowing pose and camera show
+        BoatFlag::Rowing => seat_in_first_boat(lake, actors),
+        // The trip: frame_rider gets the rower in at the dock and steers to the far shore
+        BoatFlag::Trip => {
+            if let Some(bw) = actors.boats.as_mut() {
+                bw.trip = true;
+            }
+        }
+        BoatFlag::Dock | BoatFlag::GetOut | BoatFlag::Shore | BoatFlag::Wade => {}
+    }
+}
+
+/// Puts the player in the first boat's seat, riding it (test flag `--boat=rowing`).
+fn seat_in_first_boat(lake: &world::LakeLayout, actors: &mut ActorsState) {
+    let Some(boat) = actors.boats.as_ref().and_then(|bw| bw.boats.first().cloned()) else {
+        return;
+    };
+    let cfg = actors.boats.as_ref().map(|bw| *bw.cfg()).unwrap_or_default();
+    if let Some(p) = actors.player_ctrl.as_mut() {
+        p.position = crate::boat_ride::seat_position(&boat, &cfg, game::boats::float_y(lake));
+        p.yaw = crate::boat_ride::rower_yaw(&boat);
+        p.velocity = glam::Vec3::ZERO;
+    }
+    actors.riding = game::Riding::Boat(boat.id);
 }

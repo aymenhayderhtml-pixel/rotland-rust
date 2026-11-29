@@ -130,6 +130,22 @@ pub fn update_actors(
                 p.velocity = Vec3::ZERO;
             }
         }
+        if actors.riding.boat_id().is_some() {
+            // The trip test ends with the rower's death, so nobody is seated again the next frame
+            if let Some(bw) = actors.boats.as_mut() {
+                bw.trip = false;
+            }
+            let lake = world.world_gen.as_ref().and_then(|g| g.lake());
+            let ground = |x: f32, z: f32| {
+                world
+                    .physics
+                    .ground_height(x, z)
+                    .unwrap_or_else(|| world.height(x, z))
+            };
+            if let Some(p) = actors.player_ctrl.as_mut() {
+                crate::boat_ride::eject(lake, &ground, actors.boats.as_ref(), &mut actors.riding, p);
+            }
+        }
         actors.car_camera.deactivate();
         actors.car_input = game::CarInput::default();
         if let Some(a) = audio.as_mut() {
@@ -150,7 +166,42 @@ pub fn update_actors(
         p.first_person = rig.is_first_person;
 
         drive_or_exit_car(input, dt, actions, world, actors, play, ui, session, audio);
+        let two_handed = actors
+            .combat
+            .as_ref()
+            .and_then(|c| c.weapon_def())
+            .is_some_and(|w| w.two_handed);
+        let rider_in = crate::boat_ride::RiderInput {
+            dt,
+            move_x: actions.move_vec.x,
+            move_y: actions.move_vec.y,
+            busy: attack || actions.aim || actors.guard.is_blocking(),
+            two_handed,
+            interact: input.pressed(ui.keys.interact) && !ui.screen_open() && !downed,
+        };
+        let lake = world.world_gen.as_ref().and_then(|g| g.lake());
+        let ground = |x: f32, z: f32| {
+            world
+                .physics
+                .ground_height(x, z)
+                .unwrap_or_else(|| world.height(x, z))
+        };
+        let rider_ev = match actors.player_ctrl.as_mut() {
+            Some(pl) => crate::boat_ride::frame_rider(
+                &rider_in,
+                lake,
+                &ground,
+                actors.boats.as_mut(),
+                &mut actors.riding,
+                pl,
+            ),
+            None => crate::boat_ride::RiderEvent::NotRiding,
+        };
+        if rider_ev == crate::boat_ride::RiderEvent::GotOut {
+            ui.e_used = true;
+        }
         let in_car = actors.riding.car_id().is_some();
+        let in_boat = actors.riding.boat_id().is_some();
         // Ladders first: while climbing, the ladder moves the player instead of walking
         let mut grab = input.pressed(ui.keys.interact)
             && !ui.screen_open()
@@ -158,16 +209,18 @@ pub fn update_actors(
             && !downed;
         apply_test_teleports(world, actors, session, &mut grab);
         let climbing = step_locomotion(
-            dt, actions, grab, dead, downed, in_car, world, actors, play, ui,
+            dt, actions, grab, dead, downed, in_car || in_boat, world, actors, play, ui,
         );
         let is_grenade = actors
             .combat
             .as_ref()
             .and_then(|c| c.weapon_def())
             .is_some_and(|w| w.id == "grenade");
+        // A two-handed weapon needs both hands: no swing from the boat (R49-06b)
+        let swing_blocked = crate::boat_ride::weapon_blocks_in_boat(&actors.riding, two_handed);
         let swung = step_melee_and_respawn(
             dt,
-            attack && !is_grenade,
+            attack && !is_grenade && !swing_blocked,
             downed,
             world,
             actors,

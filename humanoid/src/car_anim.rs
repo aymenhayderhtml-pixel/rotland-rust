@@ -139,6 +139,8 @@ pub struct CarAnimState {
     last_flipped: bool,
     owns_layers: bool,
     saved_steer_layer: Option<SavedLayer>,
+    /// Looping seated clip on `Air`: the car driver pose, or the rower's pose in a boat (R49-06b).
+    sit_clip: &'static str,
 }
 
 impl Default for CarAnimState {
@@ -166,7 +168,13 @@ impl CarAnimState {
             last_flipped: false,
             owns_layers: false,
             saved_steer_layer: None,
+            sit_clip: CAR_SIT_DRIVE_CLIP,
         }
+    }
+
+    /// Picks the seated clip (`car_sit_drive` by default; `boat_row` in a rowing boat).
+    pub fn set_sit_clip(&mut self, clip: &'static str) {
+        self.sit_clip = clip;
     }
 
     /// seated = the player is driving; steer = car steer angle (rad, positive = left);
@@ -291,8 +299,8 @@ impl CarAnimState {
             self.owns_layers = true;
         }
 
-        let sit_changed = layers.get(LayerId::Air).clip.as_deref() != Some(CAR_SIT_DRIVE_CLIP);
-        layers.set_clip(LayerId::Air, Some(CAR_SIT_DRIVE_CLIP));
+        let sit_changed = layers.get(LayerId::Air).clip.as_deref() != Some(self.sit_clip);
+        layers.set_clip(LayerId::Air, Some(self.sit_clip));
         let air = layers.get_mut(LayerId::Air);
         air.mask = MaskId::Full;
         air.blend = LayerBlend::Override;

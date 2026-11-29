@@ -83,6 +83,8 @@ pub struct WeaponDef {
     pub stagger: f32,
     pub max_targets: u32,
     pub noise_radius: f32,
+    /// Both hands on the weapon (`twoHanded` in weapons.json). Blocks use in a rowing boat.
+    pub two_handed: bool,
 
     // Gun fields
     pub headshot_multiplier: f32,
@@ -159,6 +161,7 @@ impl Default for WeaponDef {
             stagger: 0.0,
             max_targets: 1,
             noise_radius: 0.0,
+            two_handed: false,
             headshot_multiplier: 1.0,
             fire_interval: 0.0,
             magazine_size: 0,
