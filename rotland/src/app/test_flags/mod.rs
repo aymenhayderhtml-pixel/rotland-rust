@@ -109,7 +109,7 @@ impl TestFlags {
         let boat = args.value("--boat").and_then(|raw| {
             let parsed = BoatFlag::parse(raw);
             if parsed.is_none() {
-                log::warn!("--boat: unknown spot '{raw}' (expected dock|rowing|shore|getout|wade)");
+                log::warn!("--boat: unknown spot '{raw}' (expected dock|rowing|shore|getout|wade|trip)");
             }
             parsed
         });

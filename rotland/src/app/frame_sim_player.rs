@@ -125,14 +125,21 @@ pub(super) fn step_water(
             let r_zone = game::swimming::river_zone_at(p.position.y, ground_y, river_y, &swim_cfg);
             (r_zone, river_y.unwrap_or(0.0), false)
         };
-        let water_res = game::swimming::evaluate_water(
-            p.position,
+        // Seated in a boat: the player is dry (no swim, no drown, no stamina loss) (R49-06b)
+        let seated = actors.riding.boat_id().is_some();
+        let zone = game::riding_water::swim_zone_for_seated(zone, seated);
+        let water_res = game::riding_water::seated_water_result(
             zone,
-            water_level,
-            p.stamina.current,
-            on_platform,
-            &swim_cfg,
-            dt,
+            seated,
+            game::swimming::evaluate_water(
+                p.position,
+                zone,
+                water_level,
+                p.stamina.current,
+                on_platform,
+                &swim_cfg,
+                dt,
+            ),
         );
         p.apply_water_movement(&water_res);
         p.water_depth = match water_res.zone {

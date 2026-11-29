@@ -105,7 +105,8 @@ pub fn update_world_interactions(
     if alive_now && session.scene == "play" && play.play.is_some() && actors.player_ctrl.is_some() {
         gun::gun_block(input, dt, session, render, ui, play, actors, world, audio);
         let mut focus = focus::read_focus(input, ui, session, play, actors, world);
-        car_interact::car_block(input, render, play, actors, ui, audio, &mut focus);
+        let lake = world.world_gen.as_ref().and_then(|g| g.lake());
+        car_interact::car_block(input, render, play, actors, ui, audio, &mut focus, lake);
         corpse_fire::corpse_block(dt, play, actors, &mut focus);
         corpse_fire::fire_block(play, ui, &mut focus);
         world_prompts::world_block(dt, session, audio, play, actors, world, ui, &mut focus);

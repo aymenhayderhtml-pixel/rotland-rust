@@ -9,6 +9,8 @@ use world::LakeLayout;
 pub struct BoatWorld {
     pub boats: Vec<Boat>,
     cfg: BoatConfig,
+    /// `--boat=trip` test route is running: the rower is steered to the far shore (R49-06b).
+    pub trip: bool,
 }
 
 /// One boat as the renderer draws it: floor position on the water and yaw.
@@ -22,7 +24,12 @@ impl BoatWorld {
     /// Boats from a save value (`systems.extra["boats"]`), or the dock spots when it is missing.
     pub fn new(lake: &LakeLayout, save_value: Option<&serde_json::Value>, cfg: BoatConfig) -> Self {
         let boats = game::boats::restore(save_value, lake, &cfg);
-        Self { boats, cfg }
+        Self { boats, cfg, trip: false }
+    }
+
+    /// The tuning every boat uses.
+    pub fn cfg(&self) -> &BoatConfig {
+        &self.cfg
     }
 
     /// Advances every boat by `dt`. `controls` pairs a boat index with its rowing input;

@@ -21,14 +21,22 @@ pub(super) fn gun_block(
     if let (Some(play_state), Some(p)) = (play.play.as_mut(), actors.player_ctrl.as_mut()) {
         let captured = ui.cursor_captured;
         let in_car = actors.riding.car_id().is_some();
+        // A two-handed gun needs both hands: no shot from the boat (R49-06b)
+        let two_handed = actors
+            .combat
+            .as_ref()
+            .and_then(|c| c.weapon_def())
+            .is_some_and(|w| w.two_handed);
+        let blocked = crate::boat_ride::weapon_blocks_in_boat(&actors.riding, two_handed);
         let shoot = shooting::ShootInput {
             // --autoattack clicks every other frame, so semi-automatic guns see a fresh press each time
-            fire_pressed: (session.autoattack && ((session.time * 10.0) as u32).is_multiple_of(2))
-                || (captured && input.mouse_pressed(MouseButton::Left)),
-            fire_held: captured && input.mouse_held(MouseButton::Left),
+            fire_pressed: !blocked
+                && ((session.autoattack && ((session.time * 10.0) as u32).is_multiple_of(2))
+                    || (captured && input.mouse_pressed(MouseButton::Left))),
+            fire_held: !blocked && captured && input.mouse_held(MouseButton::Left),
             // R reloads on foot, flip recovery in a car
             reload_pressed: !in_car && input.pressed(ui.keys.reload),
-            aiming: captured && input.mouse_held(MouseButton::Right),
+            aiming: !blocked && captured && input.mouse_held(MouseButton::Right),
         };
         render.gun_feel.update(dt);
         let animal_bonus = play_state.camp.skills.get_bonus("animalDamage");

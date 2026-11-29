@@ -285,6 +285,14 @@ pub(super) fn update_camera_and_aim(
         render.camera.look_at(out.target);
         render.camera.fov_y_deg = out.fov_y_deg;
     }
+    // Rowing: a lower chase camera behind the boat (R49-06b)
+    let lake = world.world_gen.as_ref().and_then(|g| g.lake());
+    if let Some((eye, target)) =
+        crate::boat_ride::chase_camera_for(&actors.riding, actors.boats.as_ref(), lake)
+    {
+        render.camera.position = eye;
+        render.camera.look_at(target);
+    }
     // The player's field of view (Settings) applies on foot; the car camera owns its own FOV
     let driving = actors.riding.car_id().is_some();
     if let Some(m) = &ui.menus

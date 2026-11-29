@@ -9,6 +9,7 @@ use super::state::{ActorsState, AudioState, PlaySide, RenderState, SessionState,
 use crate::{car_lights, fp_weapon, light};
 
 mod beds;
+mod boat_pose;
 mod boats;
 mod campfire;
 mod cars;
@@ -38,6 +39,7 @@ pub fn render_frame(
     beds::farm_beds(gpu, render, play, &mut beds);
     let car_draw_states = cars::car_parts(gpu, render, actors, &mut beds);
     boats::boat_parts(gpu, render, actors, world, &mut beds);
+    boat_pose::oar_parts(gpu, render, actors, world, session.play_time, &mut beds);
     beds::toxic_puffs(gpu, render, &mut beds);
     beds::base_parts(gpu, render, play, actors, world, &mut beds);
     let (Some(renderer), Some(streamer)) = (render.renderer.as_mut(), world.streamer.as_ref()) else {
@@ -207,6 +209,25 @@ pub fn render_frame(
             };
             let (body, _weapon) =
                 pv.pose_world(session.last_dt, seat, loco, &mut render.bones, false);
+            main.push(engine::render::SkinnedBatch {
+                mesh: body.mesh,
+                instances: body.instances.clone(),
+            });
+            shadow.push(body);
+        }
+    } else if let Some(seat) = boat_pose::rower_seat(actors, world) {
+        // Rowing: seated in the boat facing the stern, playing the rowing clip (R49-06b)
+        if let (Some(pv), Some(pose)) = (actors.player_visual.as_mut(), player_pose)
+            && !pose.first_person
+        {
+            boat_pose::drive_row_clip(&mut pv.animator);
+            let loco = humanoid::Locomotion {
+                speed: 0.0,
+                on_floor: true,
+                crouching: false,
+            };
+            let (body, _weapon) =
+                pv.pose_world(session.last_dt, seat.world, loco, &mut render.bones, false);
             main.push(engine::render::SkinnedBatch {
                 mesh: body.mesh,
                 instances: body.instances.clone(),

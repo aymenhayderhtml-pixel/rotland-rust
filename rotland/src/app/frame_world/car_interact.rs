@@ -5,7 +5,7 @@ use winit::keyboard::KeyCode;
 
 use super::super::state::{ActorsState, PlaySide, RenderState, UiState};
 use super::focus::Focus;
-use crate::{hub_ui, trunk_play};
+use crate::{boat_ride, hub_ui, trunk_play};
 
 /// The car prompt (and the distance to it) for this frame; leaves the NPC unset when a car prompt shows.
 pub(super) fn car_block(
@@ -16,6 +16,7 @@ pub(super) fn car_block(
     ui: &mut UiState,
     audio: &mut Option<audio::Audio>,
     focus: &mut Focus,
+    lake: Option<&world::LakeLayout>,
 ) {
     let ppos = focus.ppos;
     let facing = focus.facing;
@@ -102,6 +103,31 @@ pub(super) fn car_block(
                 );
                 car_prompt = None;
                 car_dist = f32::INFINITY;
+            }
+        }
+        // Rowing boats (R49-06b): no car prompt, no NPC; E gets in; riding shows the get-out prompt
+        if car_prompt.is_none() && npc.is_none() && actors.riding.car_id().is_none() {
+            if actors.riding.boat_id().is_some() {
+                car_prompt = Some("[E] Get out of boat".to_string());
+            } else if let (Some(lake), Some(bw)) = (lake, actors.boats.as_ref()) {
+                let cfg = *bw.cfg();
+                let xz = glam::Vec2::new(ppos.x, ppos.z);
+                if let Some(i) = boat_ride::nearest_in_reach(&bw.boats, lake, xz, &cfg) {
+                    car_prompt = Some("[E] Get in boat".to_string());
+                    car_dist = bw.boats[i].pos.distance(xz);
+                    if pressed && let Some(p) = actors.player_ctrl.as_mut() {
+                        let boat = bw.boats[i].clone();
+                        if let Some(riding) = boat_ride::riding_after_enter(&actors.riding, &boat.id) {
+                            p.position = boat_ride::seat_position(&boat, &cfg, game::boats::float_y(lake));
+                            p.yaw = boat_ride::rower_yaw(&boat);
+                            p.velocity = glam::Vec3::ZERO;
+                            actors.riding = riding;
+                            play_state.show_toast("W/S row, A/D turn, E get out".into());
+                            car_prompt = None;
+                            car_dist = f32::INFINITY;
+                        }
+                    }
+                }
             }
         }
         let npc = if car_prompt.is_some() { None } else { npc };

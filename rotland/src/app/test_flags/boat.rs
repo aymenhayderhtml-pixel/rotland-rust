@@ -14,6 +14,8 @@ pub enum BoatFlag {
     Shore,
     GetOut,
     Wade,
+    /// Gets in at the first dock and rows across the lake to the far shore (R49-06b).
+    Trip,
 }
 
 impl BoatFlag {
@@ -25,6 +27,7 @@ impl BoatFlag {
             "shore" => Some(Self::Shore),
             "getout" => Some(Self::GetOut),
             "wade" => Some(Self::Wade),
+            "trip" => Some(Self::Trip),
             _ => None,
         }
     }
@@ -37,6 +40,7 @@ impl BoatFlag {
             Self::Shore => "shore",
             Self::GetOut => "getout",
             Self::Wade => "wade",
+            Self::Trip => "trip",
         }
     }
 }
@@ -70,7 +74,7 @@ pub fn boat_flag_pose(
     let dock_mid = dock.start + dir * (dock.length() * 0.5);
     let boat_xz = dock.end + perp * BOAT_SPOT_SIDE_M;
     let pose = match flag {
-        BoatFlag::Dock => BoatFlagPose {
+        BoatFlag::Dock | BoatFlag::Trip => BoatFlagPose {
             pos: Vec3::new(dock_mid.x, dock.deck_y, dock_mid.y),
             yaw: yaw_facing(dir),
         },
