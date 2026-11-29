@@ -4,7 +4,7 @@ use glam::Vec2;
 use world::{LakeLayout, LakeZone};
 
 use super::config::BoatConfig;
-use super::motion::Boat;
+use super::motion::{Boat, dock_spot_side_m};
 use crate::swimming::is_on_dock;
 
 /// Where the player stands after getting out of the boat.
@@ -73,8 +73,9 @@ pub fn get_out_spot(boat: &Boat, lake: &LakeLayout, cfg: &BoatConfig) -> GetOutS
     GetOutSpot::Water(deepest)
 }
 
-/// One boat per dock, tied `dockSpotSideM` out from the dock end, bow toward land.
+/// One boat per dock, tied just outside the dock block zone beside the dock end, bow toward land.
 pub fn dock_spots(lake: &LakeLayout, cfg: &BoatConfig) -> Vec<Boat> {
+    let side = dock_spot_side_m(lake, cfg);
     lake.docks
         .iter()
         .enumerate()
@@ -85,7 +86,7 @@ pub fn dock_spots(lake: &LakeLayout, cfg: &BoatConfig) -> Vec<Boat> {
             let yaw = dir.x.atan2(dir.y);
             Boat {
                 id: format!("dock_{i}"),
-                pos: dock.end + perp * cfg.dock_spot_side_m,
+                pos: dock.end + perp * side,
                 yaw,
                 speed: 0.0,
             }

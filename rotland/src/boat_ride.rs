@@ -32,9 +32,10 @@ pub enum RiderEvent {
 }
 
 /// Rowing controls from the player's movement keys. W rows forward, A/D turn (the same signs as the
-/// car: throttle is `-move.y`, steer is `move.x`). Busy hands (aim, swing) or a two-handed weapon stop it.
+/// car: throttle is `-move.y`, steer is `move.x`). Busy hands (aim, swing) stop rowing. A two-handed
+/// weapon does not stop rowing: it simply cannot be used (owner rule, R49-10).
 pub fn rower_controls(move_x: f32, move_y: f32, busy: bool, two_handed: bool) -> BoatControls {
-    if busy || two_handed {
+    if busy && !two_handed {
         return BoatControls::default();
     }
     BoatControls {
@@ -130,6 +131,8 @@ pub fn step_rider(
     if want_exit {
         let boat = &boats.boats[idx];
         if boat.speed.abs() > EXIT_MAX_SPEED_MPS {
+            // Still moving: brake (no rowing) so the boat can stop, else the exit never comes (R49-10)
+            boats.step(dt, lake, &[(idx, BoatControls::default())]);
             return RiderEvent::ExitRefused;
         }
         let spot = get_out_spot(boat, lake, &cfg);
@@ -260,7 +263,9 @@ mod tests {
         assert_eq!(c.row, 1.0, "W (move.y -1) rows forward");
         assert_eq!(c.turn, 0.5);
         assert_eq!(rower_controls(0.0, -1.0, true, false), BoatControls::default());
-        assert_eq!(rower_controls(0.0, -1.0, false, true), BoatControls::default());
+        // A two-handed weapon never stops the rowing (it just cannot be used)
+        assert_eq!(rower_controls(0.0, -1.0, false, true).row, 1.0);
+        assert_eq!(rower_controls(0.0, -1.0, true, true).row, 1.0);
     }
 
     #[test]
@@ -295,6 +300,29 @@ mod tests {
         let ev = step_rider(1.0 / 30.0, cmd, &lake, &|_, _| 0.0, &mut boats, &mut riding, &mut player);
         assert_eq!(ev, RiderEvent::ExitRefused);
         assert!(riding.boat_id().is_some());
+    }
+
+    #[test]
+    fn boat_rider_exit_brakes_until_the_boat_can_be_left() {
+        // R49-10: the trip asks to get out while the boat still moves; it must slow down
+        // and then let the rower out (before, the speed never fell and the exit was refused forever).
+        let lake = test_lake();
+        let mut boats = BoatWorld::new(&lake, None, BoatConfig::default());
+        boats.boats[0].speed = 2.5;
+        let id = boats.boats[0].id.clone();
+        let mut riding = Riding::Boat(id);
+        let mut player = Player::new(Vec3::ZERO);
+        let cmd = RowCommand { controls: BoatControls::default(), want_exit: true };
+        let mut got_out = false;
+        for _ in 0..(30 * 10) {
+            if step_rider(1.0 / 30.0, cmd, &lake, &|_, _| 0.0, &mut boats, &mut riding, &mut player)
+                == RiderEvent::GotOut
+            {
+                got_out = true;
+                break;
+            }
+        }
+        assert!(got_out, "rower never got out, speed {}", boats.boats[0].speed);
     }
 
     #[test]

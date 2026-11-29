@@ -51,15 +51,26 @@ fn move_toward(value: f32, target: f32, step: f32) -> f32 {
     }
 }
 
+/// Half width of the dock block zone for a hull: the dock half width, the same edge pad as
+/// `swimming::is_on_dock` and the hull half width.
+fn dock_block_half_width(lake: &LakeLayout, cfg: &BoatConfig) -> f32 {
+    // new: DECISIONS 2026-11-23 (same edge pad as swimming::is_on_dock)
+    let edge_pad = 0.5;
+    lake.config.docks.width * 0.5 + edge_pad + cfg.hull_half_width_m
+}
+
+/// Distance from the dock centre line to a boat spot beside the dock: just outside the block zone.
+pub fn dock_spot_side_m(lake: &LakeLayout, cfg: &BoatConfig) -> f32 {
+    dock_block_half_width(lake, cfg) + cfg.dock_spot_clearance_m
+}
+
 /// True when the hull centred on `p` overlaps a dock footprint.
 /// Same footprint as `swimming::is_on_dock`, grown by the hull half width (sides)
 /// and the hull half length (ends).
 pub fn hull_hits_dock(lake: &LakeLayout, p: Vec2, cfg: &BoatConfig) -> bool {
-    // new: DECISIONS 2026-11-23 (same edge and end pads as swimming::is_on_dock)
-    let edge_pad = 0.5;
-    // new: DECISIONS 2026-11-23 (same edge and end pads as swimming::is_on_dock)
+    // new: DECISIONS 2026-11-23 (same end pad as swimming::is_on_dock)
     let end_pad = 1.0;
-    let half_w = lake.config.docks.width * 0.5 + edge_pad + cfg.hull_half_width_m;
+    let half_w = dock_block_half_width(lake, cfg);
     let end_grow = end_pad + cfg.hull_half_length_m;
     for dock in &lake.docks {
         let dir = dock.forward();

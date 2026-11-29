@@ -83,7 +83,9 @@ pub fn boat_flag_pose(
             yaw: yaw_facing((dock_mid - boat_xz).normalize_or_zero()),
         },
         BoatFlag::GetOut => {
-            let xz = dock.end - dir * GET_OUT_IN_FROM_END_M;
+            // On the dock edge on the boat's side: the boat is then in get-in reach (R49-10)
+            let side = if (boat_xz - dock.end).dot(perp) >= 0.0 { 1.0 } else { -1.0 };
+            let xz = dock.end - dir * GET_OUT_IN_FROM_END_M + perp * side * (lake.config.docks.width * 0.5);
             BoatFlagPose {
                 pos: Vec3::new(xz.x, dock.deck_y, xz.y),
                 yaw: yaw_facing((boat_xz - xz).normalize_or_zero()),
