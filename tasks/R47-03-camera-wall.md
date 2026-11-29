@@ -60,3 +60,26 @@ Keep the camera outside the wall: the pull-in stays (no clipping through walls).
 Gate prints `GATE: PASS`. `## Worker notes` lists: files changed; the shared lines the lead must add (`game/tests/all/main.rs`: `mod camera_wall_tests;`; `rotland/src/app/mod.rs`: `mod metro_flags_r47;` and `mod metro_flags_r47_tests;`); the DECISIONS row text (already in `docs/DECISIONS.md`); both picture paths; the file you put the body skip in.
 
 ## Worker notes
+
+## Gate report
+- date: 2026-11-29
+- base: main
+- files changed (9): data/subway.json, game/src/camera_rig.rs, game/tests/all/camera_wall_tests.rs, game/tests/all/main.rs, rotland/src/app/metro_flags_r47.rs, rotland/src/app/metro_flags_r47_tests.rs, rotland/src/app/metro_flags.rs, rotland/src/app/mod.rs, rotland/src/app/render_frame.rs
+- tests passed: 1761
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
+
+- Files changed: `game/src/camera_rig.rs` (new `CAMERA_BODY_HIDE_M`, `pulled_spring_length`, `body_hidden` (a free fn, also exported from the crate root), `spring_length_at` method; `camera()` now uses the same pull code, same result), `game/tests/all/camera_wall_tests.rs` (new, 6 tests), `rotland/src/app/metro_flags.rs` (variant `WallBack`, parse `"wallback"`, dispatch to `r47_pose`), `rotland/src/app/metro_flags_r47.rs` (new: `wallback_pose`, reads `wallBackFromWallM`), `rotland/src/app/metro_flags_r47_tests.rs` (new, 3 tests), `data/subway.json` (`flagPoses.wallBackFromWallM` 0.6 + `wallBackWhy`), `rotland/src/app/render_frame.rs` (on-foot body `main.push` skipped when `body_hidden(spring_length_at(...))`; shadow kept; car branch untouched). The body skip is in `render_frame.rs` (the root file, not the `render_frame/` folder).
+- Shared lines the lead must add (I added them only for the gate and have reverted them before commit):
+  - `game/tests/all/main.rs`: `mod camera_wall_tests;`
+  - `rotland/src/app/mod.rs`: `mod metro_flags_r47;` (after `mod metro_flags_r46b;`) and `#[cfg(test)] #[path = "metro_flags_r47_tests.rs"] mod metro_flags_r47_tests;` (after the r46b tests mod). Without the first line `metro_flags.rs` does not compile.
+- Gate: `--quick` PASS (clippy, 38 tests with filter `wall`). Full run: clippy PASS, 1761 tests PASS, numbers PASS, unused PASS. The ONLY failure is `scope: FAIL (2 outside task Files:)`: `game/tests/all/main.rs` and `rotland/src/app/mod.rs`, which are exactly the two shared lines above. So the gate cannot print `GATE: PASS` while those lines are in the tree; the lead should add them after merge and expect the same result from the scope check.
+- Numbers: `CAMERA_BODY_HIDE_M` is `// new: DECISIONS 2026-11-29 (camera behind a wall: body hidden under this pull, see R47-03)`. `wallBackFromWallM` is in `data/subway.json` with its `wallBackWhy` line. DECISIONS row text (lead adds to `docs/DECISIONS.md` if not already there): `2026-11-29 | R47-03 | CAMERA_BODY_HIDE_M = 1.0 m: when a wall pulls the third-person spring under this, the on-foot body is not drawn (shadow stays). wallBackFromWallM = 0.6 m: the --metro=wallback picture stands this far in front of the far hall wall.`
+- Pictures (models.pack copied into worktree `assets/`, not committed):
+  - `/tmp/r47-pics/03-wallback.png`: the hall is almost black. The flashlight is OFF for this spot because `is_subway_spot` (`metro_flags_r46a.rs`) and `test_flags/subway.rs` do not know `WallBack`, and those files are not in this task's Files. Stats: `underground` true, `playerOnFloor` true, `subwayStation` centre. The body-hidden result cannot be judged from this image. OPEN QUESTION for the lead: add `WallBack` to `is_subway_spot` and to the lit list in `spot_flashlight` (r46a file), then re-take the shot.
+  - `/tmp/r47-pics/03-core.png`: street view at `--metro=core`, body drawn as before (no change). Sheet: `/tmp/r47-pics/sheet.jpg`.
+  - Perf of the wallback shot: avg 41.6 FPS (2.9 s run, 120 frames, UHD).
+- Hour: the wallback spot does not set an hour (the default is used).
+- Open question: the body is hidden only for the body mesh; the held weapon and backpack still draw (task said body only). The owner may want those hidden too.

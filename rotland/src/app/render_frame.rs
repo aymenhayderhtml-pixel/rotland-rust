@@ -258,12 +258,20 @@ pub fn render_frame(
         let anim_dt = if pose_frozen { 0.0 } else { session.last_dt };
         let (base, weapon_world) = pv.update_pose(anim_dt, pose.position, pose.yaw, loco, &mut render.bones);
         let (body, weapon) = pv.build_pose(pose.position, pose.yaw, base, weapon_world);
+        // A wall close behind the third-person camera would put the camera inside the body: the
+        // body is not drawn then (its shadow stays). R47-03.
+        let hide_body = !pose.first_person
+            && actors.camera_rig.as_ref().is_some_and(|rig| {
+                game::camera_rig::body_hidden(rig.spring_length_at(&actors.player, &world.physics))
+            });
         // First person: the body only casts its shadow (like Godot's shadows-only body)
         if !pose.first_person {
-            main.push(engine::render::SkinnedBatch {
-                mesh: body.mesh,
-                instances: body.instances.clone(),
-            });
+            if !hide_body {
+                main.push(engine::render::SkinnedBatch {
+                    mesh: body.mesh,
+                    instances: body.instances.clone(),
+                });
+            }
             if let Some(w) = &weapon {
                 main.push(engine::render::SkinnedBatch {
                     mesh: w.mesh,
