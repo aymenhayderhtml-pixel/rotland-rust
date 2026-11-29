@@ -259,7 +259,7 @@ pub fn render_frame(
         let (base, weapon_world) = pv.update_pose(anim_dt, pose.position, pose.yaw, loco, &mut render.bones);
         let (body, weapon) = pv.build_pose(pose.position, pose.yaw, base, weapon_world);
         // A wall close behind the third-person camera would put the camera inside the body: the
-        // body is not drawn then (its shadow stays). R47-03.
+        // body, its weapon and backpack are not drawn then (their shadows stay). R47-03.
         let hide_body = !pose.first_person
             && actors.camera_rig.as_ref().is_some_and(|rig| {
                 game::camera_rig::body_hidden(rig.spring_length_at(&actors.player, &world.physics))
@@ -272,7 +272,7 @@ pub fn render_frame(
                     instances: body.instances.clone(),
                 });
             }
-            if let Some(w) = &weapon {
+            if let Some(w) = weapon.as_ref().filter(|_| !hide_body) {
                 main.push(engine::render::SkinnedBatch {
                     mesh: w.mesh,
                     instances: w.instances.clone(),
@@ -307,10 +307,12 @@ pub fn render_frame(
                 if let Some(pack_batch) =
                     bv.draw_batch(pv, kind, pose.first_person, char_world, &render.bones, bone_base)
                 {
-                    main.push(engine::render::SkinnedBatch {
-                        mesh: pack_batch.mesh,
-                        instances: pack_batch.instances.clone(),
-                    });
+                    if !hide_body {
+                        main.push(engine::render::SkinnedBatch {
+                            mesh: pack_batch.mesh,
+                            instances: pack_batch.instances.clone(),
+                        });
+                    }
                     shadow.push(pack_batch);
                 }
             }

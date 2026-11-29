@@ -87,3 +87,4 @@ mod rooftop_trade;
 mod subway_walk;
 mod subway_walk_support;
 mod subway_tunnel_walk;
+mod camera_wall_tests;

@@ -35,6 +35,7 @@ mod metro_flags_r44;
 mod metro_flags_r45;
 mod metro_flags_r46a;
 mod metro_flags_r46b;
+mod metro_flags_r47;
 #[cfg(test)]
 #[path = "metro_flags_r44_tests.rs"]
 mod metro_flags_r44_tests;
@@ -48,6 +49,9 @@ mod metro_flags_r46a_tests;
 #[cfg(test)]
 #[path = "metro_flags_r46b_tests.rs"]
 mod metro_flags_r46b_tests;
+#[cfg(test)]
+#[path = "metro_flags_r47_tests.rs"]
+mod metro_flags_r47_tests;
 pub mod frame_world;
 pub mod render_frame;
 pub mod save_load;

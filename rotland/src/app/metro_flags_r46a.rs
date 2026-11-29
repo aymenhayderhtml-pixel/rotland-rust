@@ -20,6 +20,7 @@ pub fn is_subway_spot(spot: MetroSpot) -> bool {
             | MetroSpot::SubwayPlatform
             | MetroSpot::SubwayTrain
             | MetroSpot::SubwayDark
+            | MetroSpot::WallBack
     )
 }
 
