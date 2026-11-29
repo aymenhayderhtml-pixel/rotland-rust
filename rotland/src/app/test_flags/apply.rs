@@ -4,13 +4,14 @@ use engine::Gpu;
 
 use crate::app::state::{ActorsState, PlaySide, RenderState, SessionState, UiState, WorldState};
 
+use super::boat::{boat_flag_pose, BoatFlag};
 use super::gear::{apply_gunsmith_town, apply_team, apply_wear_and_mods};
 use super::metro_tp::apply_metro_tp;
 use super::subway::apply_subway_flags;
 use super::tunnel::apply_tunnel_flags;
 use super::tp::{
     apply_biome_tp, apply_bridge_tp, apply_river_tp, apply_tp_rescue, apply_town_tp,
-    apply_trailhead_tp,
+    apply_trailhead_tp, teleport_player_and_stream,
 };
 
 /// Applies startup dev flags (`--biome`, `--weather`, `--tp-rescue`, `--team`, `--gunsmith*`, `--wear`, `--mods`) after the world is initialized.
@@ -31,6 +32,9 @@ pub fn apply_startup(
     }
     if let Some(key) = session.test_flags.metro.as_deref() {
         apply_metro_tp(gpu, render, world, actors, play, session, key);
+    }
+    if let Some(flag) = session.test_flags.boat {
+        apply_boat_tp(gpu, render, world, actors, session, flag);
     }
     super::safehouse::apply_safehouse_flags(play, ui, session);
     apply_subway_flags(play, render, session);
@@ -88,4 +92,42 @@ pub fn apply_startup(
         ));
         ui.cursor_captured = false;
     }
+}
+
+/// `--boat=<spot>`: teleports to a lake picture spot (R49-01). Spawns no boat.
+fn apply_boat_tp(
+    gpu: &Gpu,
+    render: &mut RenderState,
+    world: &mut WorldState,
+    actors: &mut ActorsState,
+    session: &SessionState,
+    flag: BoatFlag,
+) {
+    let Some(world_gen) = world.world_gen.clone() else {
+        return;
+    };
+    let Some(lake) = world_gen.lake() else {
+        log::warn!("--boat={}: this world has no lake", flag.key());
+        return;
+    };
+    let ground = |x: f32, z: f32| {
+        world
+            .physics
+            .ground_height(x, z)
+            .unwrap_or_else(|| world.height(x, z))
+    };
+    let Some(pose) = boat_flag_pose(lake, flag, &ground) else {
+        log::warn!("--boat={}: the lake has no dock", flag.key());
+        return;
+    };
+    log::info!(
+        "--boat={}: player at ({:.1}, {:.1}, {:.1}), yaw {:.2}",
+        flag.key(),
+        pose.pos.x,
+        pose.pos.y,
+        pose.pos.z,
+        pose.yaw
+    );
+    let xz = glam::Vec2::new(pose.pos.x, pose.pos.z);
+    teleport_player_and_stream(gpu, render, world, actors, session, xz, pose.yaw);
 }

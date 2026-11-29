@@ -3,6 +3,9 @@
 //! All flags default to off so normal gameplay is untouched.
 mod apply;
 mod biome_pose;
+mod boat;
+#[cfg(test)]
+mod boat_tests;
 mod gear;
 mod metro_tp;
 mod parse;
@@ -18,6 +21,7 @@ mod tests;
 
 pub use apply::apply_startup;
 pub use tick::tick_timers;
+pub(crate) use boat::{boat_flag_pose, BoatFlag};
 
 use engine::EngineArgs;
 use rotland_ui::gunsmith_ui::GunsmithTab;
@@ -43,6 +47,8 @@ pub struct TestFlags {
     pub town: Option<String>,
     /// `--metro=<spot>`: teleport into New Halden (`edge|core|highway|town_view|top|lobby|landmark|fallen|leaning|burnt|carwall|camp`).
     pub metro: Option<String>,
+    /// `--boat=<spot>`: teleport to a lake picture spot (`dock|rowing|shore|getout|wade`, R49-01).
+    pub boat: Option<BoatFlag>,
     /// `--tower-style=<key>`: with `--metro=core`, view the nearest tower of that style (R39-08).
     pub tower_style: Option<TowerStyle>,
     /// `--map`: open the big map hub screen on startup (R39-08).
@@ -100,6 +106,13 @@ impl TestFlags {
             }
             parsed
         });
+        let boat = args.value("--boat").and_then(|raw| {
+            let parsed = BoatFlag::parse(raw);
+            if parsed.is_none() {
+                log::warn!("--boat: unknown spot '{raw}' (expected dock|rowing|shore|getout|wade)");
+            }
+            parsed
+        });
         Self {
             down_at: args.value("--down-at").and_then(parse_non_negative_f32),
             team: args
@@ -126,6 +139,7 @@ impl TestFlags {
                 .value("--metro")
                 .map(|s| s.trim().to_ascii_lowercase())
                 .filter(|s| !s.is_empty()),
+            boat,
             tower_style,
             map: args.flag("--map"),
             trailhead: args
