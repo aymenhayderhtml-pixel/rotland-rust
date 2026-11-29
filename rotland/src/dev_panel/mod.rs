@@ -2,6 +2,7 @@
 
 pub mod actions;
 pub mod draw;
+pub mod metro_spots;
 
 pub use actions::{apply_dev_actions, maintain_god_mode};
 pub use draw::draw_dev_panel;
@@ -50,6 +51,10 @@ pub struct DevPanelState {
     cached_poi: Option<(String, Vec3)>,
     /// After a teleport: hold the player here until the ground collider below has loaded.
     pub(crate) landing: Option<Vec3>,
+    /// True when the landing keeps the given Y (roof or underground pose) instead of snapping to ground.
+    pub(crate) landing_keep_y: bool,
+    /// New Halden buttons, built once from the loaded world (None until the world exists).
+    pub(crate) metro_spots: Option<Vec<metro_spots::NewHaldenSpot>>,
 }
 
 impl Default for DevPanelState {
@@ -78,6 +83,8 @@ impl DevPanelState {
             cached_poi_chunk: None,
             cached_poi: None,
             landing: None,
+            landing_keep_y: false,
+            metro_spots: None,
         }
     }
 }
@@ -100,6 +107,8 @@ pub struct DevPanelView<'a> {
     pub camp_spawn: Option<Vec3>,
     /// Ashford teleport spots: (label, x/z with y 0; the teleport finds the ground).
     pub city_spots: Vec<(&'static str, Vec3)>,
+    /// New Halden teleport buttons (copied from the cache each frame; a short list).
+    pub metro_spots: Vec<metro_spots::NewHaldenSpot>,
 }
 
 /// Ticks frame-time history, renders the dev window when open, applies actions,
@@ -152,6 +161,11 @@ pub fn update_dev_panel(
         let nearest_poi = resolve_nearest_poi(state, world, player_pos);
         let camp_spawn = camp_spawn_pos(world);
         let city_spots = city_spots(world);
+        let eye_height = actors.camera_rig.as_ref().map_or(0.0, |r| r.eye_height);
+        if state.metro_spots.is_none() {
+            state.metro_spots = metro_spots::new_halden_spots(world, eye_height);
+        }
+        let metro_spots = state.metro_spots.clone().unwrap_or_default();
         let view = DevPanelView {
             player_pos,
             player_yaw,
@@ -168,6 +182,7 @@ pub fn update_dev_panel(
             nearest_poi,
             camp_spawn,
             city_spots,
+            metro_spots,
         };
         let actions = draw_dev_panel(ctx, state, &view);
         if !actions.is_empty() {

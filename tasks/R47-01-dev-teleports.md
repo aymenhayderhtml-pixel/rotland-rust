@@ -35,3 +35,32 @@ Files: rotland/src/dev_panel/metro_spots.rs, rotland/src/dev_panel/mod.rs, rotla
   `--save-dir=/tmp/r47-saves`. Never `pkill -f`. Never `git add -A`.
 
 ## Worker notes
+- Added 16 buttons under a "New Halden" title (wrapped row, under the Ashford city row): NH edge (edge), NH centre (core),
+  Highway, Hospital, Police, Fire stn (fire), Army line (armyline), Climb tower (climb), Radio mast (radio),
+  Safe house (safehouse), Roof camp (rooftop_camp), Park, Stadium, Subway (subway), Platform (subway_platform), Tunnel (tunnel).
+  All 16 spot names exist in `MetroSpot::parse`; none skipped.
+- Poses come from `metro_flags::metro_pose` (same as `--metro=`), built once when the world loads and cached in
+  `DevPanelState.metro_spots`. Town centre lookup copied from `metro_tp.rs`.
+- New `DevAction::TeleportPose { pos, yaw, y }`. With `y` (roof, platform, tunnel floor) the player is placed at that
+  height and held there (new `landing_keep_y` flag), so the ground snap does not move them. Without `y` it uses the
+  normal teleport. Both set the player's yaw and the camera rig yaw.
+- NOT copied from `--metro=`: the camera `top` override (not used by these spots), the clock/hour and flashlight
+  settings (`metro_flags_r45::spot_hour`). Subway and tunnel buttons keep the current hour and flashlight, so the
+  tunnel and platform may look dark. Say if the owner wants those set too.
+- SHARED LINE FOR LEAD (not committed by me, reverted): `rotland/src/app/mod.rs` line 30 must change
+  `mod metro_flags;` to `pub(crate) mod metro_flags;`. Without it the dev panel cannot see `app::metro_flags` and clippy fails.
+  The gate's scope check flags app/mod.rs for this reason only.
+- `draw.rs` is 342 lines (one call line added). Over the ~340 guide by 2; not split.
+- Unsure: none else. Test: pure label table test (every label parses to a spot) and a unique-label test in metro_spots.rs.
+- Full gate with the shared line in place: clippy PASS, tests PASS (1747), scope FAIL on app/mod.rs only.
+
+
+## Gate report
+- date: 2026-11-29
+- base: main
+- files changed (5): rotland/src/app/mod.rs, rotland/src/dev_panel/actions.rs, rotland/src/dev_panel/draw.rs, rotland/src/dev_panel/metro_spots.rs, rotland/src/dev_panel/mod.rs
+- tests passed: 1747
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
