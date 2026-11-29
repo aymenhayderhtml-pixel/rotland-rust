@@ -63,7 +63,7 @@ impl Default for BoatConfig {
             // data: boats.json hullHalfLengthM
             hull_half_length_m: 2.0,
             // data: boats.json minWaterDepthM
-            min_water_depth_m: 0.6,
+            min_water_depth_m: 0.1,
             // data: boats.json getInRangeM
             get_in_range_m: 2.5,
             // data: boats.json getOutRangeM

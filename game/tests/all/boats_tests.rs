@@ -24,7 +24,10 @@ fn test_lake() -> LakeLayout {
 
 /// Shore point on the ray from the lake centre along +X, and the inward direction (toward centre).
 fn shore_and_inward(lake: &LakeLayout) -> (Vec2, Vec2) {
-    let u = Vec2::X;
+    shore_and_inward_dir(lake, Vec2::X)
+}
+
+fn shore_and_inward_dir(lake: &LakeLayout, u: Vec2) -> (Vec2, Vec2) {
     let mut lo = 0.0_f32;
     let mut hi = 1.0_f32;
     while lake.shore_distance(lake.center + u * hi) < 0.0 {
@@ -39,6 +42,26 @@ fn shore_and_inward(lake: &LakeLayout) -> (Vec2, Vec2) {
         }
     }
     (lake.center + u * hi, -u)
+}
+
+/// A shore point whose approach path is far from every dock (the boat
+/// must meet the shallows, not a dock).
+fn shore_away_from_docks(lake: &LakeLayout) -> (Vec2, Vec2) {
+    let min_gap = 30.0; // test-only clearance from any dock segment
+    for i in 0..16 {
+        let a = i as f32 * std::f32::consts::TAU / 16.0;
+        let (shore, inward) = shore_and_inward_dir(lake, Vec2::new(a.cos(), a.sin()));
+        let clear = lake.docks.iter().all(|d| {
+            (0..=10).all(|k| {
+                let q = d.start + (d.end - d.start) * (k as f32 / 10.0);
+                (0..=80).all(|m| (shore + inward * m as f32).distance(q) > min_gap)
+            })
+        });
+        if clear {
+            return (shore, inward);
+        }
+    }
+    panic!("no dock-free shore direction");
 }
 
 /// Distance from the shore (along inward) where depth first reaches `threshold`.
@@ -119,7 +142,7 @@ fn boats_motion_turn_and_forward_axis() {
 fn boats_shore_stop_never_enters_shallows() {
     let lake = test_lake();
     let cfg = BoatConfig::default();
-    let (shore, inward) = shore_and_inward(&lake);
+    let (shore, inward) = shore_away_from_docks(&lake);
     let start = shore + inward * 60.0;
     assert!(lake.depth_at(start) >= cfg.min_water_depth_m, "start must be open water");
     // Face toward the shore (forward = -inward).
@@ -139,7 +162,13 @@ fn boats_shore_stop_never_enters_shallows() {
             assert_eq!(boat.speed, 0.0);
         }
     }
-    assert!(saw_shore_block, "rowing into the shore must hit the shore stop");
+    assert!(
+        saw_shore_block,
+        "rowing into the shore must hit the shore stop (end {:?}, offshore {}, depth {})",
+        boat.pos,
+        (boat.pos - shore).dot(inward),
+        lake.depth_at(boat.pos)
+    );
 }
 
 #[test]
@@ -305,5 +334,7 @@ fn boats_depth_distances_are_measured() {
     assert!(d70 > 1.0, "depth at 70 m offshore {d70}");
     let stop = offshore_where_depth(&lake, shore, inward, cfg.min_water_depth_m);
     let wade = offshore_where_depth(&lake, shore, inward, cfg.zombie_wade.max_depth_m);
-    assert!(wade < stop, "wade edge {wade} must be nearer shore than boat stop {stop}");
+    // The boat beaches in shallower water than zombies wade, so near the
+    // shore zombies can reach a boat (owner choice 2026-11-29).
+    assert!(stop < wade, "boat stop {stop} must be nearer shore than wade edge {wade}");
 }
