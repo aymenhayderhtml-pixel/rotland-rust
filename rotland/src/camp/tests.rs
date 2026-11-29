@@ -1,0 +1,99 @@
+use super::*;
+
+fn flat(spot: Vec3) -> Option<(Vec3, Vec3)> {
+    Some((Vec3::new(spot.x, 0.0, spot.z), Vec3::Y))
+}
+
+#[test]
+fn hoe_tills_then_e_plants_waters_and_spacing_holds() {
+    let items = Arc::new(ItemRegistry::from_repo().unwrap());
+    let mut camp = Camp::new(7, items.clone()).unwrap();
+    let mut bag = Inventory::with_registry(items);
+    let me = Vec3::ZERO;
+    let ahead = Vec3::NEG_Z;
+    // No hoe: farming offers nothing on bare ground
+    assert!(camp.farm_interact(me, ahead, &mut bag, true, flat).is_none());
+    bag.add("hoe", 1);
+    let (prompt, toast) = camp.farm_interact(me, ahead, &mut bag, false, flat).unwrap();
+    assert_eq!(prompt, "[E] Till soil");
+    assert!(toast.is_none());
+    let (_, toast) = camp.farm_interact(me, ahead, &mut bag, true, flat).unwrap();
+    assert_eq!(toast.as_deref(), Some("Soil tilled"));
+    assert_eq!(camp.farm.plots().len(), 1);
+    // The new bed is now in front: with seeds, E plants
+    bag.add("seeds_wheat", 2);
+    let (prompt, toast) = camp.farm_interact(me, ahead, &mut bag, true, flat).unwrap();
+    assert_eq!(prompt, "[E] Plant Wheat seeds");
+    assert_eq!(toast.as_deref(), Some("Planted Wheat seeds"));
+    assert_eq!(camp.farm.plots()[0].crop.as_deref(), Some("wheat"));
+    // Walking up to the bed from beyond reach, the spot ahead is too close for a second one
+    let (prompt, toast) = camp.farm_interact(Vec3::new(0.0, 0.0, -4.5), Vec3::Z, &mut bag, true, flat).unwrap();
+    assert!(prompt.is_empty());
+    assert_eq!(toast.as_deref(), Some("Too close to another bed"));
+    // Steep ground is refused
+    let steep = |s: Vec3| Some((s, Vec3::new(0.7, 0.7, 0.0).normalize()));
+    let (_, toast) = camp.farm_interact(Vec3::new(20.0, 0.0, 0.0), ahead, &mut bag, true, steep).unwrap();
+    assert_eq!(toast.as_deref(), Some("The ground there is too steep"));
+    // The farm survives a save
+    let mut sys = save::Systems::default();
+    camp.save_into(&mut sys);
+    let mut again = Camp::new(7, Arc::new(ItemRegistry::from_repo().unwrap())).unwrap();
+    again.load_from(&sys);
+    assert_eq!(again.farm.plots().len(), 1);
+    assert_eq!(again.farm.plots()[0].crop.as_deref(), Some("wheat"));
+}
+
+#[test]
+fn upgrades_start_tick_save_roundtrip() {
+    let items = Arc::new(ItemRegistry::from_repo().unwrap());
+    let mut camp = Camp::new(42, items.clone()).unwrap();
+    let mut bag = Inventory::with_registry(items.clone());
+
+    // Fund wallet and bag with required items for walls level 1
+    camp.wallet.add(200);
+    bag.add("wood", 20);
+
+    let view = camp.upgrades_view(&bag, &items).expect("upgrades view");
+    assert_eq!(view.player_cash, 220);
+    assert_eq!(view.wall_hp, 0.0);
+
+    // Start walls upgrade
+    let res = camp.apply(CampAction::StartUpgrade(UpgradeLine::Walls), &mut bag, &items, false);
+    assert_eq!(res.as_deref(), Some("Started upgrade: walls"));
+    assert!(camp.upgrades.in_progress.is_some());
+
+    // Save roundtrip
+    let mut sys = save::Systems::default();
+    camp.save_into(&mut sys);
+
+    let mut loaded_camp = Camp::new(42, items.clone()).unwrap();
+    loaded_camp.load_from(&sys);
+    assert!(loaded_camp.upgrades.in_progress.is_some());
+
+    // Tick to completion
+    let finished = loaded_camp.tick_upgrades(10.0);
+    assert_eq!(finished, Some((UpgradeLine::Walls, 1)));
+    assert_eq!(loaded_camp.upgrades.walls_level, 1);
+    assert!(loaded_camp.upgrades.wall_hp > 0.0);
+}
+
+#[test]
+fn camp_levels_matches_upgrades() {
+    let items = Arc::new(ItemRegistry::from_repo().unwrap());
+    let mut camp = Camp::new(42, items).unwrap();
+    assert_eq!(camp.levels(), world::CampLevels::default());
+    camp.upgrades.walls_level = 2;
+    camp.upgrades.guards_level = 1;
+    camp.upgrades.workshop_level = 3;
+    camp.upgrades.traders_level = 2;
+    assert_eq!(
+        camp.levels(),
+        world::CampLevels {
+            walls: 2,
+            guards: 1,
+            workshop: 3,
+            traders: 2,
+            gunsmith: 0,
+        }
+    );
+}

@@ -50,3 +50,23 @@ Each child file starts with its own `use` lines (copy only what that file needs;
 Not needed: pure move with the same tests. (The lead's final round check runs the game once.)
 
 ## Worker notes
+- Done: pure move of `rotland/src/camp.rs` (717 -> 144 lines) into children declared from `camp.rs`:
+  - `camp/actions.rs` (206): apply, craft_tick, bed_in_front, farm_interact, apply_guild.
+  - `camp/persist.rs` (103): save_into, load_from. Named `persist`, NOT `save`: a module called `save` shadowed the `save` crate and broke the build.
+  - `camp/upgrades.rs` (185): effects, tick_upgrades, levels, upgrade_name, upgrades_to_save, load_upgrades_from_save, upgrades_view.
+  - `camp/tests.rs` (99): the 3 camp tests (body dedented, same names).
+  - `camp.rs` root keeps imports, `#[path]` modules, re-exports, struct Camp, new/tick/on_zombie_killed/on_death, done_line, label, and the `mod` lines.
+- Each child file uses `use super::*;` and one `impl Camp { ... }` block. No signature, visibility or body changed. No `pub(super)` was needed.
+- Shared lines: none added (camp.rs stays the module root, so `rotland/src/main.rs` and `play.rs` are untouched).
+- Gate: the first full run failed 8 `subway_*` tests with a panic from a stale world build (panic line 182 does not exist in current source or main). `touch world/src/lib.rs world/src/metro/subway.rs` forced a rebuild; the full gate then passed (1747 tests). No source changed by that touch. Lead: if the stale build comes back on merge, the same touch fixes it.
+- Open questions: none.
+
+## Gate report
+- date: 2026-11-29
+- base: main
+- files changed (6): rotland/src/camp/actions.rs, rotland/src/camp/persist.rs, rotland/src/camp.rs, rotland/src/camp/tests.rs, rotland/src/camp/upgrades.rs, tasks/R47-04-split-camp.md
+- tests passed: 1747
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

@@ -1,0 +1,103 @@
+//! Camp save and load: writes each camp system under its save id and reads it back.
+
+use super::*;
+
+impl Camp {
+    /// Writes every camp system under its Godot save id.
+    pub fn save_into(&self, sys: &mut save::Systems) {
+        sys.wallet = Some(save::WalletSaveData { dollars: self.wallet.dollars() });
+        if let Ok(d) = serde_json::from_value(self.difficulty.to_save()) {
+            sys.difficulty = Some(d);
+        }
+        sys.extra.insert("bank".into(), self.bank.to_save());
+        sys.extra.insert("farm".into(), self.farm.to_save());
+        // NOTE(R10-09): ws.campfires is now captured in session::capture (SAVE-001 / ARCH-002)
+        sys.extra.insert("trader".into(), self.trader.to_save());
+        sys.extra.insert(game::GUNSMITH_SAVE_ID.into(), self.gunsmith.to_save());
+        if self.upgrades.gunsmith_level > 0 {
+            sys.extra.insert("gunsmith_level".into(), serde_json::json!(self.upgrades.gunsmith_level));
+        }
+        sys.extra.insert("skills".into(), self.skills.to_save());
+        sys.extra.insert("bounties".into(), self.bounties.to_save());
+        if let Ok(v) = serde_json::to_value(self.guild.to_state()) {
+            sys.extra.insert("guild".into(), v);
+        }
+        let mut visited: Vec<String> = self.settlements.visited().iter().cloned().collect();
+        visited.sort();
+        sys.settlements = Some(save::SettlementsSaveData {
+            visited,
+            respawn: self.settlements.respawn_id().map(|s| s.to_string()),
+            camp_upgrades: self.upgrades_to_save(),
+        });
+    }
+
+    /// Reads back whatever a save has (Godot saves have all of them).
+    /// Returns warning messages for any damaged data that was reset (SAVE-004).
+    pub fn load_from(&mut self, sys: &save::Systems) -> Vec<String> {
+        let mut warnings = Vec::new();
+        if let Some(w) = &sys.wallet {
+            self.wallet.set(w.dollars);
+        }
+        if let Some(d) = &sys.difficulty
+            && let Ok(v) = serde_json::to_value(d)
+        {
+            self.difficulty = DifficultySettings::from_save(&v, &self.difficulty_config);
+        }
+        if let Some(ws) = &sys.worldstate
+            && let Ok(v) = serde_json::to_value(&ws.campfires)
+            && let Err(e) = self.campfires.from_save(&v)
+        {
+            log::warn!("campfires not loaded: {e}");
+            warnings.push("Campfire data was damaged and was reset".to_string());
+        }
+        if let Some(v) = sys.extra.get("farm")
+            && let Err(e) = self.farm.from_save(v)
+        {
+            log::warn!("farm not loaded: {e}");
+            warnings.push("Farm data was damaged and was reset".to_string());
+        }
+        if let Some(v) = sys.extra.get("bank") {
+            self.bank.from_save(v);
+        }
+        if let Some(v) = sys.extra.get("trader") {
+            self.trader.from_save(v);
+        }
+        if let Some(v) = sys.extra.get(game::GUNSMITH_SAVE_ID) {
+            self.gunsmith.from_save(v);
+        }
+        if let Some(lvl) = sys.extra.get("gunsmith_level").and_then(|v| v.as_u64()) {
+            self.upgrades.gunsmith_level = lvl.min(u8::MAX as u64) as u8;
+        }
+        if let Some(v) = sys.extra.get("skills") {
+            self.skills.from_save(v);
+        }
+        if let Some(v) = sys.extra.get("bounties")
+            && let Err(e) = self.bounties.from_save(v)
+        {
+            log::warn!("bounties not loaded: {e:?}");
+            warnings.push("Bounty data was damaged and was reset".to_string());
+        }
+        if let Some(v) = sys.extra.get("guild") {
+            match serde_json::from_value(v.clone()) {
+                Ok(st) => self.guild.apply_state(st),
+                Err(e) => log::warn!("guild not loaded: {e}"),
+            }
+        }
+        if let Some(st) = &sys.settlements {
+            self.load_upgrades_from_save(&st.camp_upgrades);
+            if let Ok(v) = serde_json::to_value(st) {
+                self.settlements.from_save(&v);
+            }
+        } else if let Some(v) = sys.extra.get("settlements") {
+            self.settlements.from_save(v);
+        }
+        if let Some(levels) = camp_upgrade_view::override_levels() {
+            self.upgrades.walls_level = levels.walls;
+            self.upgrades.guards_level = levels.guards;
+            self.upgrades.workshop_level = levels.workshop;
+            self.upgrades.traders_level = levels.traders;
+            self.upgrades.gunsmith_level = levels.gunsmith;
+        }
+        warnings
+    }
+}
