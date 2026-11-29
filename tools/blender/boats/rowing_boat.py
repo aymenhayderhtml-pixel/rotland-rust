@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 import bpy  # noqa: E402
 import common  # noqa: E402
-from boat_parts import STATIONS, beam_scale, gunwale_point, hull_bm, ring  # noqa: E402
+from boat_parts import STATIONS, beam_scale, gunwale_point, hull_bm, keel_bm, rail_bm, ring  # noqa: E402
 
 NAME, CATEGORY, BUDGET = "rowing_boat", "props", 2500
 # new: DECISIONS 2026-11-29 (R49-03: detail first, few boats in the game)
@@ -27,27 +27,19 @@ def _hull(model):
 
 def _floor(model):
     """Four loose floor boards lying along the bottom, a little apart."""
-    for x in (-0.24, -0.08, 0.08, 0.24):
-        model.add(common.make_box((0.14, 2.0, 0.03), loc=(x, 0.0, -0.19), color="wood_crate"))
+    for x in (-0.18, -0.06, 0.06, 0.18):
+        model.add(common.make_box((0.11, 1.6, 0.025), loc=(x, 0.0, -0.15), color="wood_crate"))
 
 
 def _keel(model):
-    """Keel as one box per station gap, so it follows the rising ends."""
-    for ya, yb in zip(STATIONS[:-1], STATIONS[1:]):
-        zk = (ring(ya)[0][1] + ring(yb)[0][1]) / 2.0
-        size = (0.06, yb - ya + 0.02, 0.05)
-        model.add(common.make_box(size, loc=(0.0, (ya + yb) / 2.0, zk - 0.03), color="bark_dark"))
+    """Keel: one continuous strip under the hull (see boat_parts.keel_bm)."""
+    model.add(keel_bm())
 
 
 def _rails(model):
-    """Gunwale rails on both sides, one box per station gap. A few gaps are darker (worn)."""
-    for side in (1, -1):
-        for i, (ya, yb) in enumerate(zip(STATIONS[:-1], STATIONS[1:])):
-            xa, za = gunwale_point(ya, side)
-            xb, zb = gunwale_point(yb, side)
-            loc = ((xa + xb) / 2.0, (ya + yb) / 2.0, (za + zb) / 2.0 + 0.035)
-            color = "bark_dark" if i % 4 == 3 else "bark_light"
-            model.add(common.make_box((0.075, yb - ya + 0.02, 0.07), loc=loc, color=color))
+    """Gunwale rails: one continuous swept strip per side (see boat_parts.rail_bm)."""
+    model.add(rail_bm(1))
+    model.add(rail_bm(-1))
 
 
 def _thwarts(model):
@@ -56,21 +48,21 @@ def _thwarts(model):
         half = 0.70 * beam_scale(y) * 0.78
         model.add(common.make_box((2 * half, 0.26, 0.04), loc=(0.0, y, 0.28), color="wood_crate"))
         for sign in (-1, 1):
-            knee = common.make_box((0.04, 0.04, 0.24), loc=(sign * (half - 0.04), y, 0.19),
-                                   color="bark_dark")
-            common.transform(knee, rot=(0.0, sign * 0.6, 0.0))
+            knee = common.make_box((0.04, 0.04, 0.24), color="bark_dark")
+            # rotate about the knee's own centre first, then move it to the thwart end
+            common.transform(knee, rot=(0.0, sign * 0.6, 0.0), loc=(sign * (half - 0.04), y, 0.19))
             model.add(knee)
     model.add(common.make_box((0.10, 0.10, 0.012), loc=(0.25, 0.0, 0.305), color="bark_dark"))
 
 
 def _stern_sheet(model):
-    """Back bench across the stern, with a coil of old rope on it."""
+    """Back bench across the stern, with a big pale coil of old rope on it (visible from above)."""
     half = 0.70 * beam_scale(STERN_SHEET_Y) * 0.78
     model.add(common.make_box((2 * half, 0.24, 0.035), loc=(0.0, STERN_SHEET_Y, 0.30), color="wood_crate"))
-    for k in range(3):
-        coil = common.make_frustum(0.12, 0.12, 0.32 + k * 0.03, 0.35 + k * 0.03, segments=8,
-                                   center=(0.2, STERN_SHEET_Y), color="dirt")
-        model.add(coil)
+    centre = (0.18, STERN_SHEET_Y)
+    model.add(common.make_frustum(0.17, 0.14, 0.32, 0.40, segments=10, center=centre, color="canvas_khaki"))
+    model.add(common.make_frustum(0.14, 0.11, 0.40, 0.46, segments=10, center=centre, color="canvas_khaki"))
+    model.add(common.make_frustum(0.08, 0.08, 0.46, 0.49, segments=8, center=centre, color="dirt"))
 
 
 def _oarlocks(model):
@@ -89,10 +81,10 @@ def _fittings(model):
     model.add(common.make_frustum(0.11, 0.13, 0.30, 0.50, segments=8, center=(-0.22, fore), color="metal"))
     model.add(common.make_frustum(0.105, 0.112, 0.30, 0.33, segments=8, center=(-0.22, fore), color="rust"))
     model.add(common.make_box((0.22, 0.012, 0.012), loc=(-0.22, fore, 0.52), color="bark_dark"))
-    model.add(common.make_frustum(0.016, 0.016, 0.04, 0.50, segments=5, center=(0.0, 1.86), color="dirt"))
-    model.add(common.make_frustum(0.035, 0.035, -0.175, -0.085, segments=8, center=(0.2, -0.45),
+    model.add(common.make_frustum(0.02, 0.02, 0.0, 0.52, segments=6, center=(0.0, 1.87), color="canvas_khaki"))
+    model.add(common.make_frustum(0.035, 0.035, -0.13, -0.04, segments=8, center=(0.12, -0.45),
                                   color="rock_mid"))
-    model.add(common.make_box((0.13, 0.10, 0.015), loc=(-0.15, -0.5, -0.165), color="cloth_olive"))
+    model.add(common.make_box((0.13, 0.10, 0.015), loc=(-0.12, -0.5, -0.12), color="cloth_olive"))
     for y in (-1.2, -0.3, 0.3, 1.1):
         for side in (1, -1):
             x, z = ring(y)[2] if side > 0 else ring(y)[7]
@@ -107,11 +99,14 @@ def _fittings(model):
             x2, z2 = pts[2] if side > 0 else pts[7]
             x2 = side * (abs(x2) + 0.012)
             model.add(common.make_box((0.016, 0.016, 0.016), loc=(x2, y, z2 + 0.02), color="metal"))
-    model.add(common.make_box((0.10, 0.04, 0.10), loc=(0.2, -1.84, -0.05), color="bark_dark"))
 
 
 def _stem_and_stern(model):
-    model.add(common.make_box((0.07, 0.12, 0.80), loc=(0.0, 1.80, 0.12), color="bark_dark"))
+    """Stem: a post at each of the last four stations, keel to gunwale, so it follows the bow curve."""
+    for y in STATIONS[-4:]:
+        zk = ring(y)[0][1]
+        zg = gunwale_point(y, 1)[1]
+        model.add(common.make_box((0.07, 0.10, zg - zk), loc=(0.0, y, (zk + zg) / 2.0), color="bark_dark"))
     model.add(common.make_box((0.80, 0.07, 0.07), loc=(0.0, -1.80, 0.55), color="bark_dark"))
 
 

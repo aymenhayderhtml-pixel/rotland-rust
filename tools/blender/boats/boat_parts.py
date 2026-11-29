@@ -140,3 +140,49 @@ def hull_bm():
     _rim(bm, outer, inner)
     _ends(bm, outer, inner)
     return bm
+
+
+RAIL_HALF = 0.035  # the rail is a 7 cm square section, its bottom sitting on the gunwale
+RAIL_WORN = {3, 4, 5}  # station gaps painted darker (old wear), the rest bark_light
+KEEL_HALF_W, KEEL_HALF_H = 0.03, 0.02  # keel strip: 6 cm wide, 4 cm deep, centred 2 cm under the keel line
+
+
+def _sweep(bm, rows, color_of):
+    """Closed square-section tube through `rows` (4 verts per station), with end caps.
+    color_of(s) gives the colour of the station gap s."""
+    for s in range(len(rows) - 1):
+        centre = (sum((v.co for v in rows[s] + rows[s + 1]), Vector()) / 8.0)
+        for k in range(4):
+            j = (k + 1) % 4
+            corners = [rows[s][k], rows[s][j], rows[s + 1][j], rows[s + 1][k]]
+            mid = sum((v.co for v in corners), Vector()) / 4.0
+            _quad(bm, corners, mid - centre, color_of(s))
+    _quad(bm, list(rows[0]), Vector((0.0, -1.0, 0.0)), color_of(0))
+    _quad(bm, list(rows[-1]), Vector((0.0, 1.0, 0.0)), color_of(len(rows) - 2))
+
+
+def rail_bm(side):
+    """One continuous gunwale rail on one side (side +1 starboard, -1 port): a square section swept
+    along the rail line from stern to bow, with end caps. Smooth, no gaps."""
+    bm = common.new_bm()
+    offsets = ((1, 1), (-1, 1), (-1, -1), (1, -1))  # (outward, up) corners of the section
+    rows = []
+    for y in STATIONS:
+        x, z = gunwale_point(y, side)
+        rows.append([bm.verts.new((x + side * ox * RAIL_HALF, y, z + RAIL_HALF + oz * RAIL_HALF))
+                     for ox, oz in offsets])
+    _sweep(bm, rows, lambda s: "bark_dark" if s in RAIL_WORN else "bark_light")
+    return bm
+
+
+def keel_bm():
+    """The keel as one continuous strip under the hull, from stern to bow, following the rising ends.
+    Its lowest point sits 4 cm under the hull's keel line."""
+    bm = common.new_bm()
+    offsets = ((1, 1), (-1, 1), (-1, -1), (1, -1))
+    rows = []
+    for y in STATIONS:
+        zk = ring(y)[0][1] - KEEL_HALF_H
+        rows.append([bm.verts.new((ox * KEEL_HALF_W, y, zk + oz * KEEL_HALF_H)) for ox, oz in offsets])
+    _sweep(bm, rows, lambda s: "bark_dark")
+    return bm
