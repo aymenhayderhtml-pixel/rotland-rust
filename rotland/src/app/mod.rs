@@ -9,6 +9,7 @@ mod minimap_metro;
 pub mod anim_shot;
 pub mod bench;
 pub mod frame_actors;
+mod frame_boats;
 mod frame_actors_combat;
 mod frame_actors_move;
 pub mod frame_audio;

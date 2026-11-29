@@ -98,6 +98,7 @@ pub use game_player::melee_combo::{ComboMove, MeleeComboState, MeleeMovesConfig}
 pub use game_player::night_vision::{NightVision, BATTERY_ITEM};
 pub use game_player::player::*;
 pub use game_player::Riding;
+pub use game_player::boats;
 pub use game_player::survival::*;
 pub use game_player::swim_hands::{SwimHands, SwimHandsChange};
 pub use game_player::swimming::{

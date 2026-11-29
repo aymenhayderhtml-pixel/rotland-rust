@@ -204,10 +204,10 @@ fn boats_dock_stop_outside_footprint() {
 }
 
 #[test]
-fn boats_float_height_is_level_minus_draft() {
+fn boats_float_height_is_water_level() {
+    // The model origin is the waterline (R49-03), so the origin sits on the surface.
     let lake = test_lake();
-    let expected = lake.water_level - lake.config.boat_draft;
-    assert!((float_y(&lake) - expected).abs() < 1e-6);
+    assert!((float_y(&lake) - lake.water_level).abs() < 1e-6);
 }
 
 #[test]

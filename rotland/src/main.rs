@@ -36,6 +36,8 @@ mod metro_subway;
 mod metro_subway_tests;
 #[cfg(test)]
 mod light_underground_tests;
+mod boat_save;
+mod boat_world;
 mod map_reveal;
 mod metro_haze;
 mod metro_life;
