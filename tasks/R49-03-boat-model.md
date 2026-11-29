@@ -41,3 +41,25 @@ A detailed, dirty, wooden rowing boat that looks like it has been on the lake fo
 ## Worker notes
 - Lib lines or shared lines: none expected. Say if you needed any.
 - Open question for the lead: the budget (2500 tris) is a Claude default; tell the lead the real count.
+
+### Done (R49-03 worker, branch worktree-agent-a0a93e6d75f1987a2)
+- Files: `tools/blender/boats/boat_parts.py` (hull shell: 13 stations, 9-point ring, 4 clinker strakes per side, hollow inside, open top, closed ends), `tools/blender/boats/rowing_boat.py` (keel, rails, 3 thwarts with knees, stern sheet with rope coil, 2 pairs of rowlocks, bucket, bow line, can, rag, paint flakes, nails, rust, stem and transom cap, 4 loose floor boards), `tools/blender/boats/rowing_oar.py` (loom along +X, handle inboard at x -0.9, blade tip outboard at x +1.67, pivot = origin), `tools/blender/build_r49_models.py`. The two baked models `assets/models/props/rowing_boat.glb` and `rowing_oar.glb` are tracked in git like the other props, so they are in the commit.
+- Build: `R49 BUILD OK`. Budget: `rowing_boat` 1784 tris (budget 2500), `rowing_oar` 160 tris (budget 300).
+- Baker (release, under the heavy lock) lists: `rowing_boat  1784 tris,  0 markers,  0 colliders` and `rowing_oar  160 tris,  0 markers,  0 colliders`.
+- Origin: `rowing_boat` = hull centre on the waterline (grip 0,0,0), bow +Y, Z up, length 3.6 m, beam 1.4 m, keel about -0.33 m, gunwale about 0.42 m (sheer 0.52 at the ends).
+- Oar pivots (for R49-06a/b, where the rowlocks sit): x = gunwale x + 0.02 on each side (port side negative), y = -0.45 or +0.45, z = gunwale z + 0.14. The oar origin is that pivot; the loom runs along +X, so the game must turn it to point out sideways.
+- Preview pictures in `/tmp/r49-preview/` (scratch): `rowing_boat.png` (3/4, from the stern side): open clinker boat, green-faded hull with darker bottom strake, rails, three thwarts, bucket at the bow, dark inside. `rowing_boat_top.png` (top): open inside with thwarts and floor boards, bucket at the bow, the stern transom in dark. `rowing_boat_side.png`: long, low hull, shallow curve, keel below, rowlock posts on the rails, stem and stern cap visible. `rowing_boat_bow.png`: pointed bow with stem post and the bow line hanging down. `rowing_oar.png`: long thin loom with a dark rope grip, a stepped blade at the outboard end.
+- Looked at every picture. The first build had a lid across the top (the gunwale segment joined both sides); fixed by leaving the top open and adding rim strips, then rebuilt.
+- Scope (for the lead): the gate's scope check reads the `Files:` line from main, so it flags exactly two files: `assets/models/props/rowing_boat.glb` and `assets/models/props/rowing_oar.glb`. They are the baked output of `build_r49_models.py`, tracked in git like the other props, and they are committed here so main's baker can see the boat. Please add those two paths to this task's `Files:` line at merge (the worker may not widen its own scope). Every other gate check passes: clippy PASS, test PASS (1768), numbers PASS, unused PASS.
+- Shared lines: none. No `*/src/lib.rs`, `Cargo.toml` or game code touched.
+- Open questions for the lead: none for the feel. The 2500-tri budget is a Claude default (real count 1784). The palette check script (`tools/blender/check_palette.py`) was not run; all colours are existing palette names.
+
+## Gate report
+- date: 2026-11-29
+- base: main
+- files changed (7): assets/models/props/rowing_boat.glb, assets/models/props/rowing_oar.glb, tasks/R49-03-boat-model.md, tools/blender/boats/boat_parts.py, tools/blender/boats/rowing_boat.py, tools/blender/boats/rowing_oar.py, tools/blender/build_r49_models.py
+- tests passed: 1768
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
