@@ -120,7 +120,9 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
     let ambient = base_rgb * (u.fog.w * 0.2);
     var color = base_rgb + ambient + diffuse + sun_highlight + vec3(ripple_highlight);
 
-    // Thin white shore foam from reverse-Z scene depth difference
+    // Thin white shore foam from reverse-Z scene depth difference.
+    // new: DECISIONS 2026-11-29 (R49-09 thin shore foam): only a band right at the waterline,
+    // not the whole shallow shelf (the shelf is 0-0.5 m deep for 40 m out).
     let dims = vec2<i32>(textureDimensions(depth_tex));
     let pixel = clamp(vec2<i32>(i.clip_pos.xy), vec2<i32>(0), max(dims - vec2<i32>(1), vec2<i32>(0)));
     let scene_z = textureLoad(depth_tex, pixel, 0);
@@ -129,9 +131,10 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
         let scene_dist = near / scene_z;
         let water_dist = near / i.clip_pos.z;
         let depth_diff = max(scene_dist - water_dist, 0.0);
-        let foam_band = 1.0 - smoothstep(0.0, 0.45, depth_diff);
+        // new: DECISIONS 2026-11-29 (R49-09 thin shore foam): band 0.09 m, was 0.55 m
+        let foam_band = 1.0 - smoothstep(0.0, 0.06, depth_diff);
         let foam_break = sin(i.world_pos.x * 2.5 + i.world_pos.z * 2.5 + t * 2.0) * 0.15;
-        let foam = clamp(foam_band + foam_break * foam_band, 0.0, 1.0) * step(depth_diff, 0.55);
+        let foam = clamp(foam_band + foam_break * foam_band, 0.0, 1.0) * step(depth_diff, 0.09);
         let foam_color = vec3(0.92, 0.96, 1.0);
         color = mix(color, foam_color, foam * 0.85);
         alpha = max(alpha, foam * 0.9);
