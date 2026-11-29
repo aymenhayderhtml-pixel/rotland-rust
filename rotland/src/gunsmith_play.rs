@@ -183,7 +183,7 @@ fn build_upgrade_slots(
                 id: att.id.clone(),
                 name: att.name.clone(),
                 slot: ui_slot,
-                price_scrap: game::fit_cost(&att.id, cfg, atts),
+                price_scrap: game::gunsmith::fit_cost_for(&att.id, owned_in_bag, cfg, atts),
                 owned_in_bag,
                 locked_reason,
                 after_stats,

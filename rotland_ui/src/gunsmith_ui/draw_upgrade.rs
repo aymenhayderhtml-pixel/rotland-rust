@@ -337,10 +337,11 @@ fn draw_mod_option_row(
     is_fitted: bool,
     player_scrap: u32,
     row_w: f32,
-    icons: Option<&mut IconCache>,
+    mut icons: Option<&mut IconCache>,
 ) -> (Option<GunsmithAction>, bool) {
     let mut action = None;
-    let cost = if opt.owned_in_bag { 0 } else { opt.price_scrap };
+    // price_scrap is the real charge: labour only when owned, buy-and-fit otherwise.
+    let cost = opt.price_scrap;
     let can_afford = player_scrap >= cost;
     let can_fit = !is_fitted && opt.locked_reason.is_none() && can_afford;
 
@@ -348,7 +349,7 @@ fn draw_mod_option_row(
         ui.set_width(row_w);
         ui.set_max_width(row_w);
         ui.horizontal(|ui| {
-            draw_item_icon(ui, icons, &opt.id, &opt.name, "#8b95a2", vec2(26.0, 26.0));
+            draw_item_icon(ui, icons.as_deref_mut(), &opt.id, &opt.name, "#8b95a2", vec2(26.0, 26.0));
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 1.0;
                 let color = if opt.locked_reason.is_some() {
@@ -380,18 +381,17 @@ fn draw_mod_option_row(
                     }
                     if opt.owned_in_bag {
                         ui.label(
-                            RichText::new("In bag (Free)")
+                            RichText::new("In bag")
                                 .size(12.0)
                                 .color(theme::SAFE_HOVER),
                         );
-                    } else {
-                        let c = if can_afford {
-                            shop_ui::SCRAP_GOLD
-                        } else {
-                            theme::DANGER_HOVER
-                        };
-                        draw_scrap_badge(ui, None, cost, 13.0, c);
                     }
+                    let c = if can_afford {
+                        shop_ui::SCRAP_GOLD
+                    } else {
+                        theme::DANGER_HOVER
+                    };
+                    draw_scrap_badge(ui, icons, cost, 13.0, c);
                 }
             });
         });

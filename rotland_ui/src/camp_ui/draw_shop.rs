@@ -1,19 +1,14 @@
 //! egui 0.37 rendering for the Trader Shop screen.
-
 use engine::egui::{self, Color32, RichText, ScrollArea};
 use game::{BuyBlocker, buy_blocker, buy_price, sell_price};
-
 use crate::hub_ui::item_text::format_shop_row;
 use crate::shop_ui;
-
 use super::action::CampAction;
 use super::state::CampUiState;
 use super::view::CampView;
-
 /// Draws the Trader Shop screen: Buy on the left, Sell on the right.
 pub fn draw_shop(ui: &mut egui::Ui, state: &mut CampUiState, view: &CampView) -> Option<CampAction> {
     let mut action = None;
-
     ui.columns(2, |columns| {
         if let Some(act) = draw_buy_column(&mut columns[0], state, view) {
             action = Some(act);
@@ -22,10 +17,8 @@ pub fn draw_shop(ui: &mut egui::Ui, state: &mut CampUiState, view: &CampView) ->
             action = Some(act);
         }
     });
-
     action
 }
-
 fn draw_buy_column(
     ui: &mut egui::Ui,
     state: &mut CampUiState,
@@ -33,7 +26,6 @@ fn draw_buy_column(
 ) -> Option<CampAction> {
     let mut action = None;
     shop_ui::draw_column_header(ui, "For sale (buy)");
-
     ScrollArea::vertical()
         .id_salt("shop_buy_scroll")
         .max_height(380.0)
@@ -42,7 +34,6 @@ fn draw_buy_column(
                 ui.label("No trader stock available.");
                 return;
             };
-
             for id in stock.order() {
                 let qty = stock.qty(id);
                 let def = registry.get(id);
@@ -50,7 +41,6 @@ fn draw_buy_column(
                 let price = def.map(|d| buy_price(d, view.buy_rate())).unwrap_or(1);
                 let icon_color =
                     super::draw::parse_hex_color(def.map(|d| d.color.as_str()).unwrap_or("#777777"));
-
                 let blocker = if let (Some(wallet), Some(bag)) = (view.wallet, view.inventory) {
                     buy_blocker(wallet, bag, stock, id, view.buy_rate(), registry)
                 } else if qty == 0 {
@@ -60,9 +50,7 @@ fn draw_buy_column(
                 } else {
                     None
                 };
-
                 let is_selected = state.selected_row() == Some(id.as_str());
-
                 shop_ui::camp_row_frame(is_selected, shop_ui::CAMP_ROW_BG).show(ui, |ui| {
                     ui.horizontal(|ui| {
                         shop_ui::draw_color_swatch(ui, 24.0, icon_color);
@@ -73,7 +61,6 @@ fn draw_buy_column(
                         } else {
                             Color32::WHITE
                         });
-
                         let mut row = ui.button(label);
                         if let Some(b) = blocker {
                             row = row.on_hover_text(b.to_string());
@@ -81,16 +68,20 @@ fn draw_buy_column(
                         if row.clicked() {
                             state.select_row(id);
                         }
-
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             let can_buy = blocker.is_none() && qty > 0;
+                            // new: DECISIONS 2026-11-29 (Buy 5 must afford all five, not just one)
+                            let five_price = price.saturating_mul(5);
                             if ui
-                                .add_enabled(can_buy && qty >= 5, egui::Button::new("Buy 5"))
+                                .add_enabled(
+                                    can_buy && qty >= 5 && view.player_dollars() >= five_price,
+                                    egui::Button::new("Buy 5"),
+                                )
                                 .clicked()
                             {
                                 action = Some(CampAction::Buy {
                                     item: id.clone(),
-                                    count: 5.min(qty),
+                                    count: 5,
                                 });
                             }
                             if ui.add_enabled(can_buy, egui::Button::new("Buy 1")).clicked() {
@@ -101,24 +92,25 @@ fn draw_buy_column(
                             }
                         });
                     });
-
-                    if is_selected
-                        && blocker.is_none()
-                        && shop_ui::draw_camp_stepper(ui, state, qty, "Buy")
-                    {
-                        action = Some(CampAction::Buy {
-                            item: id.clone(),
-                            count: state.count(),
-                        });
+                    if is_selected && blocker.is_none() {
+                        let space = view
+                            .inventory
+                            .map(|b| b.max_add_with(id, registry))
+                            .unwrap_or(qty);
+                        state.clamp_buy(qty, view.player_dollars(), price, space);
+                        if shop_ui::draw_camp_stepper(ui, state, qty, "Buy") {
+                            action = Some(CampAction::Buy {
+                                item: id.clone(),
+                                count: state.count(),
+                            });
+                        }
                     }
                 });
                 ui.add_space(4.0);
             }
         });
-
     action
 }
-
 fn draw_sell_column(
     ui: &mut egui::Ui,
     state: &mut CampUiState,
@@ -126,7 +118,6 @@ fn draw_sell_column(
 ) -> Option<CampAction> {
     let mut action = None;
     shop_ui::draw_column_header(ui, "Your bag (sell)");
-
     ScrollArea::vertical()
         .id_salt("shop_sell_scroll")
         .max_height(380.0)
@@ -135,7 +126,6 @@ fn draw_sell_column(
                 ui.label("Backpack unavailable.");
                 return;
             };
-
             let mut empty = true;
             for (slot_idx, stack_opt) in bag.slots().iter().enumerate() {
                 let Some(stack) = stack_opt else { continue };
@@ -146,10 +136,8 @@ fn draw_sell_column(
                 let price = def.map(|d| sell_price(d, view.sell_rate())).unwrap_or(1);
                 let icon_color =
                     super::draw::parse_hex_color(def.map(|d| d.color.as_str()).unwrap_or("#777777"));
-
                 let is_selected =
                     shop_ui::matches_slot_key(state.selected_row(), "sell_", slot_idx, item_id);
-
                 shop_ui::camp_row_frame(is_selected, shop_ui::CAMP_ROW_BG).show(ui, |ui| {
                     ui.horizontal(|ui| {
                         shop_ui::draw_color_swatch(ui, 24.0, icon_color);
@@ -157,7 +145,6 @@ fn draw_sell_column(
                         if ui.button(RichText::new(info_text).size(14.0)).clicked() {
                             state.select_row(format!("sell_{slot_idx}_{item_id}"));
                         }
-
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if ui
                                 .add_enabled(stack.count >= 5, egui::Button::new("Sell 5"))
@@ -176,21 +163,21 @@ fn draw_sell_column(
                             }
                         });
                     });
-
-                    if is_selected && shop_ui::draw_camp_stepper(ui, state, stack.count, "Sell") {
-                        action = Some(CampAction::Sell {
-                            item: item_id.clone(),
-                            count: state.count().min(stack.count),
-                        });
+                    if is_selected {
+                        state.clamp_sell(stack.count);
+                        if shop_ui::draw_camp_stepper(ui, state, stack.count, "Sell") {
+                            action = Some(CampAction::Sell {
+                                item: item_id.clone(),
+                                count: state.count().min(stack.count),
+                            });
+                        }
                     }
                 });
                 ui.add_space(4.0);
             }
-
             if empty {
                 ui.label(RichText::new("Backpack is empty.").color(Color32::GRAY));
             }
         });
-
     action
 }

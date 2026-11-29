@@ -118,7 +118,7 @@ fn draw_repair_row(
     item: &GunsmithRepairItem,
     player_scrap: u32,
     scale: f32,
-    icons: Option<&mut IconCache>,
+    mut icons: Option<&mut IconCache>,
 ) -> Option<GunsmithAction> {
     let mut action = None;
     let cond = item.condition.clamp(0.0, 1.0);
@@ -143,7 +143,7 @@ fn draw_repair_row(
         ui.horizontal(|ui| {
             draw_item_icon(
                 ui,
-                icons,
+                icons.as_deref_mut(),
                 &item.item_id,
                 &item.name,
                 &item.color_hex,
@@ -205,7 +205,7 @@ fn draw_repair_row(
                     }
                     draw_scrap_badge(
                         ui,
-                        None,
+                        icons,
                         item.repair_cost_scrap,
                         13.5,
                         if can_afford {

@@ -112,7 +112,11 @@ pub(crate) fn draw_camp_stepper(
         if ui.button("+").clicked() {
             state.step_up(max);
         }
-        if ui.button(format!("{verb} {}", state.count())).clicked() {
+        // new: DECISIONS 2026-11-29 (confirm only when an amount is possible)
+        if ui
+            .add_enabled(state.count() > 0, egui::Button::new(format!("{verb} {}", state.count())))
+            .clicked()
+        {
             confirmed = true;
         }
     });

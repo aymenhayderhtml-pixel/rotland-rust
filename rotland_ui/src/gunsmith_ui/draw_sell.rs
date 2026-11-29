@@ -55,7 +55,7 @@ fn draw_sell_row(
     ui: &mut egui::Ui,
     state: &mut GunsmithUiState,
     item: &GunsmithSellItem,
-    icons: Option<&mut IconCache>,
+    mut icons: Option<&mut IconCache>,
 ) -> Option<GunsmithAction> {
     let mut action = None;
     let is_selected = state.selected_sell_slot == Some(item.slot);
@@ -74,7 +74,7 @@ fn draw_sell_row(
         ui.horizontal(|ui| {
             draw_item_icon(
                 ui,
-                icons,
+                icons.as_deref_mut(),
                 &item.item_id,
                 &item.name,
                 &item.color_hex,
@@ -114,7 +114,7 @@ fn draw_sell_row(
                 });
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("Pays:").size(12.0).color(theme::TEXT_MUTED));
-                    draw_scrap_badge(ui, None, item.scrap_each, 12.5, shop_ui::SCRAP_GOLD);
+                    draw_scrap_badge(ui, icons, item.scrap_each, 12.5, shop_ui::SCRAP_GOLD);
                     if item.count > 1 {
                         ui.label(RichText::new("each").size(12.0).color(theme::TEXT_DISABLED));
                     }

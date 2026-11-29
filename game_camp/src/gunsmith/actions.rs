@@ -321,6 +321,20 @@ pub fn fit_cost(
         .or_else(|| attachments.get(attachment_id).map(|a| a.price_scrap))
         .map_or(0, |price| price + cfg.fit_labour)
 }
+/// Scrap actually charged to fit `attachment_id`: labour only when it is already carried
+/// in the bag, otherwise the full buy-and-fit price. The shop screen shows this same number.
+pub fn fit_cost_for(
+    attachment_id: &str,
+    from_bag: bool,
+    cfg: &GunsmithConfig,
+    attachments: &AttachmentRegistry,
+) -> u32 {
+    if from_bag {
+        cfg.fit_labour
+    } else {
+        fit_cost(attachment_id, cfg, attachments)
+    }
+}
 
 fn fit_inner(
     shop: Option<(&ShopKind, &mut GunsmithStock)>,
@@ -358,7 +372,7 @@ fn fit_inner(
     {
         check_shop_offer(kind, stock, attachment_id, cfg)?;
     }
-    let cost = if from_bag { cfg.fit_labour } else { fit_cost(attachment_id, cfg, attachments) };
+    let cost = fit_cost_for(attachment_id, from_bag, cfg, attachments);
     require_scrap(bag, cfg, cost)?;
 
     if from_bag {

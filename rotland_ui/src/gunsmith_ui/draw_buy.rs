@@ -86,7 +86,7 @@ fn draw_buy_card(
     state: &mut GunsmithUiState,
     player_scrap: u32,
     card_width: f32,
-    icons: Option<&mut IconCache>,
+    mut icons: Option<&mut IconCache>,
 ) -> Option<GunsmithAction> {
     let mut action = None;
     let is_locked = item.locked_camp_tier.is_some();
@@ -122,7 +122,7 @@ fn draw_buy_card(
         ui.horizontal(|ui| {
             draw_item_icon(
                 ui,
-                icons,
+                icons.as_deref_mut(),
                 &item.item_id,
                 &item.name,
                 &item.color_hex,
@@ -197,7 +197,7 @@ fn draw_buy_card(
             } else {
                 shop_ui::SCRAP_GOLD
             };
-            draw_scrap_badge(ui, None, item.price_scrap, 13.5, price_color);
+            draw_scrap_badge(ui, icons, item.price_scrap, 13.5, price_color);
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if let Some(tier) = item.locked_camp_tier {
@@ -247,7 +247,7 @@ fn draw_selected_bar(
     item: &GunsmithBuyItem,
     player_scrap: u32,
     inner_width: f32,
-    icons: Option<&mut IconCache>,
+    mut icons: Option<&mut IconCache>,
 ) -> Option<GunsmithAction> {
     let mut action = None;
     let max_afford = player_scrap.checked_div(item.price_scrap).unwrap_or(item.stock);
@@ -261,7 +261,7 @@ fn draw_selected_bar(
         ui.horizontal(|ui| {
             draw_item_icon(
                 ui,
-                icons,
+                icons.as_deref_mut(),
                 &item.item_id,
                 &item.name,
                 &item.color_hex,
@@ -296,7 +296,7 @@ fn draw_selected_bar(
                         count,
                     });
                 }
-                draw_scrap_badge(ui, None, total_cost, 13.5, shop_ui::SCRAP_GOLD);
+                draw_scrap_badge(ui, icons, total_cost, 13.5, shop_ui::SCRAP_GOLD);
                 if ui.button("+").clicked() {
                     state.step_up_buy(max_qty);
                 }
