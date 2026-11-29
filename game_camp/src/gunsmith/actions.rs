@@ -1,4 +1,4 @@
-use game_core::items::{Inventory, ItemRegistry, ItemStack, WEIGHT_EPSILON};
+use game_core::items::{Inventory, ItemDef, ItemRegistry, ItemStack, WEIGHT_EPSILON};
 use game_core::weapons::AttachmentRegistry;
 
 use crate::gunsmith::config::GunsmithConfig;
@@ -30,19 +30,19 @@ pub enum GunsmithError {
 impl std::fmt::Display for GunsmithError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::NotInShop => write!(f, "Not stocked here"),
+            Self::NotInShop => f.write_str("Not stocked here"),
             Self::TierLocked { required } => write!(f, "Requires camp tier {required}"),
-            Self::SoldOut => write!(f, "Sold out"),
+            Self::SoldOut => f.write_str("Sold out"),
             Self::NotEnoughScrap { needed, have } => write!(f, "Need {needed} scrap (have {have})"),
-            Self::BagFull => write!(f, "Bag is full"),
-            Self::TooHeavy => write!(f, "Too heavy"),
-            Self::CannotSell => write!(f, "Cannot sell that"),
-            Self::NotAWeapon => write!(f, "Not a weapon"),
-            Self::AlreadyRepaired => write!(f, "Already at full condition"),
-            Self::IncompatibleAttachment => write!(f, "Doesn't fit this weapon"),
-            Self::AlreadyFitted => write!(f, "Already fitted"),
-            Self::SlotOccupied { .. } => write!(f, "Slot already has an attachment"),
-            Self::ModNotFitted => write!(f, "Attachment is not fitted"),
+            Self::BagFull => f.write_str("Bag is full"),
+            Self::TooHeavy => f.write_str("Too heavy"),
+            Self::CannotSell => f.write_str("Cannot sell that"),
+            Self::NotAWeapon => f.write_str("Not a weapon"),
+            Self::AlreadyRepaired => f.write_str("Already at full condition"),
+            Self::IncompatibleAttachment => f.write_str("Doesn't fit this weapon"),
+            Self::AlreadyFitted => f.write_str("Already fitted"),
+            Self::SlotOccupied { .. } => f.write_str("Slot already has an attachment"),
+            Self::ModNotFitted => f.write_str("Attachment is not fitted"),
         }
     }
 }
@@ -76,7 +76,21 @@ fn capacity_error(bag: &Inventory, id: &str, count: u32, items: &ItemRegistry) -
     }
 }
 
-fn check_shop_offer(
+fn require_scrap(bag: &Inventory, cfg: &GunsmithConfig, needed: u32) -> Result<(), GunsmithError> {
+    let have = bag.count(&cfg.scrap_item);
+    if have < needed {
+        return Err(GunsmithError::NotEnoughScrap { needed, have });
+    }
+    Ok(())
+}
+
+fn repairable_weapon<'a>(stack: &ItemStack, items: &'a ItemRegistry) -> Option<&'a ItemDef> {
+    let def = items.get(&stack.item_id)?;
+    (def.is_weapon() && def.max_stack == 1).then_some(def)
+}
+
+/// Checks whether `item_id` is offered, unlocked at the current tier, and in stock at `kind`.
+pub fn check_shop_offer(
     kind: &ShopKind,
     stock: &GunsmithStock,
     item_id: &str,
@@ -110,15 +124,16 @@ pub fn buy_check(
         return Err(GunsmithError::NotInShop);
     }
     let entry = cfg.price_entry(item_id).ok_or(GunsmithError::NotInShop)?;
-    let have = bag.count(&cfg.scrap_item);
-    if have < entry.price {
-        return Err(GunsmithError::NotEnoughScrap { needed: entry.price, have });
-    }
-    let mut test_bag = bag.clone();
-    test_bag.remove(&cfg.scrap_item, entry.price);
+    require_scrap(bag, cfg, entry.price)?;
+
     let pack = entry.pack_size.max(1);
-    if !test_bag.can_add_with(item_id, pack, items) {
-        return Err(capacity_error(&test_bag, item_id, pack, items));
+    // Avoid cloning the bag on the common path when the item already fits before scrap removal.
+    if !bag.can_add_with(item_id, pack, items) {
+        let mut test_bag = bag.clone();
+        test_bag.remove(&cfg.scrap_item, entry.price);
+        if !test_bag.can_add_with(item_id, pack, items) {
+            return Err(capacity_error(&test_bag, item_id, pack, items));
+        }
     }
     Ok((entry.price, pack))
 }
@@ -136,7 +151,11 @@ pub fn buy(
     bag.remove(&cfg.scrap_item, price);
     bag.add_with_registry(item_id, pack, items);
     stock.take(kind, item_id, 1);
-    Ok(BuyResult { item_id: item_id.to_string(), count_added: pack, scrap_spent: price })
+    Ok(BuyResult {
+        item_id: item_id.to_string(),
+        count_added: pack,
+        scrap_spent: price,
+    })
 }
 
 /// Scrap gained for selling `count` units of `stack` (`None` if not sellable or 0 scrap).
@@ -230,12 +249,9 @@ pub fn sell_slot(
 
 /// Scrap cost to repair `stack` to 1.0 condition (`0` if undamaged or not repairable).
 pub fn repair_cost(stack: &ItemStack, cfg: &GunsmithConfig, items: &ItemRegistry) -> u32 {
-    let Some(def) = items.get(&stack.item_id) else {
+    let Some(def) = repairable_weapon(stack, items) else {
         return 0;
     };
-    if !def.is_weapon() || def.max_stack > 1 {
-        return 0;
-    }
     let cond = stack.condition().clamp(0.0, 1.0);
     if cond >= 1.0 - FULL_CONDITION_EPS {
         return 0;
@@ -254,20 +270,14 @@ pub fn repair(
     cfg: &GunsmithConfig,
     items: &ItemRegistry,
 ) -> Result<u32, GunsmithError> {
-    let Some(def) = items.get(&stack.item_id) else {
-        return Err(GunsmithError::NotAWeapon);
-    };
-    if !def.is_weapon() || def.max_stack > 1 {
+    if repairable_weapon(stack, items).is_none() {
         return Err(GunsmithError::NotAWeapon);
     }
     let cost = repair_cost(stack, cfg, items);
     if cost == 0 {
         return Err(GunsmithError::AlreadyRepaired);
     }
-    let have = bag.count(&cfg.scrap_item);
-    if have < cost {
-        return Err(GunsmithError::NotEnoughScrap { needed: cost, have });
-    }
+    require_scrap(bag, cfg, cost)?;
     bag.remove(&cfg.scrap_item, cost);
     stack.wear = None;
     Ok(cost)
@@ -287,10 +297,7 @@ pub fn repair_all(
     if total == 0 {
         return Err(GunsmithError::AlreadyRepaired);
     }
-    let have = bag.count(&cfg.scrap_item);
-    if have < total {
-        return Err(GunsmithError::NotEnoughScrap { needed: total, have });
-    }
+    require_scrap(bag, cfg, total)?;
     bag.remove(&cfg.scrap_item, total);
     let mut count = 0;
     for slot in bag.slots_mut().iter_mut().flatten() {
@@ -340,9 +347,7 @@ fn fit_inner(
         return Err(GunsmithError::AlreadyFitted);
     }
     for existing in &stack.mods {
-        if let Some(existing_def) = attachments.get(existing)
-            && existing_def.slot == att_def.slot
-        {
+        if attachments.get(existing).is_some_and(|d| d.slot == att_def.slot) {
             return Err(GunsmithError::SlotOccupied { slot_mod: existing.clone() });
         }
     }
@@ -354,10 +359,8 @@ fn fit_inner(
         check_shop_offer(kind, stock, attachment_id, cfg)?;
     }
     let cost = if from_bag { cfg.fit_labour } else { fit_cost(attachment_id, cfg, attachments) };
-    let have = bag.count(&cfg.scrap_item);
-    if have < cost {
-        return Err(GunsmithError::NotEnoughScrap { needed: cost, have });
-    }
+    require_scrap(bag, cfg, cost)?;
+
     if from_bag {
         bag.remove(attachment_id, 1);
     } else if let Some((kind, stock)) = shop {

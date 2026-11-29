@@ -56,53 +56,13 @@ impl Bank {
     /// Moves items from a bag slot into the bank. Count 0 moves the whole stack. Returns how many moved.
     /// // Godot: Bank.cs MoveToBank
     pub fn move_to_bank(&mut self, bag: &mut Inventory, bag_slot: usize, count: u32) -> u32 {
-        let Some(stack) = bag.slot(bag_slot).cloned() else {
-            return 0;
-        };
-
-        let mut n = if count == 0 {
-            stack.count
-        } else {
-            count.min(stack.count)
-        };
-
-        while n > 0 && !self.items.can_add(&stack.item_id, n) {
-            n -= 1;
-        }
-
-        if n == 0 {
-            return 0;
-        }
-
-        bag.remove_from_slot(bag_slot, n);
-        self.items.add(&stack.item_id, n);
-        n
+        transfer_slot(bag, &mut self.items, bag_slot, count)
     }
 
     /// Moves items from a bank slot back into the bag. Count 0 moves the whole stack. Returns how many moved.
     /// // Godot: Bank.cs MoveToBag
     pub fn move_to_bag(&mut self, bag: &mut Inventory, bank_slot: usize, count: u32) -> u32 {
-        let Some(stack) = self.items.slot(bank_slot).cloned() else {
-            return 0;
-        };
-
-        let mut n = if count == 0 {
-            stack.count
-        } else {
-            count.min(stack.count)
-        };
-
-        while n > 0 && !bag.can_add(&stack.item_id, n) {
-            n -= 1;
-        }
-
-        if n == 0 {
-            return 0;
-        }
-
-        self.items.remove_from_slot(bank_slot, n);
-        bag.add(&stack.item_id, n);
-        n
+        transfer_slot(&mut self.items, bag, bank_slot, count)
     }
 
     /// Moves dollars from the wallet into the bank. Returns how much was deposited.
@@ -162,4 +122,27 @@ impl Bank {
         bank.from_save(data);
         bank
     }
+}
+
+fn transfer_slot(src: &mut Inventory, dst: &mut Inventory, slot: usize, count: u32) -> u32 {
+    let Some(stack) = src.slot(slot) else {
+        return 0;
+    };
+    let item_id = stack.item_id.clone();
+    let mut n = if count == 0 {
+        stack.count
+    } else {
+        count.min(stack.count)
+    };
+
+    while n > 0 && !dst.can_add(&item_id, n) {
+        n -= 1;
+    }
+    if n == 0 {
+        return 0;
+    }
+
+    src.remove_from_slot(slot, n);
+    dst.add(&item_id, n);
+    n
 }

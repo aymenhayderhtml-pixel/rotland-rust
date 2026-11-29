@@ -28,20 +28,16 @@ pub fn draw_guild(
     state: &mut CampUiState,
     view: &CampView,
 ) -> Option<CampAction> {
-    let guild_opt = view.guild();
-    let guild = match guild_opt {
-        Some(g) => g,
-        None => {
-            ui.vertical_centered(|ui| {
-                ui.add_space(60.0);
-                ui.label(
-                    RichText::new("Guild Board records are not available.")
-                        .size(16.0)
-                        .color(Color32::from_rgb(180, 180, 180)),
-                );
-            });
-            return None;
-        }
+    let Some(guild) = view.guild() else {
+        ui.vertical_centered(|ui| {
+            ui.add_space(60.0);
+            ui.label(
+                RichText::new("Guild Board records are not available.")
+                    .size(16.0)
+                    .color(Color32::from_rgb(180, 180, 180)),
+            );
+        });
+        return None;
     };
 
     let rank = guild.current_rank();
@@ -49,7 +45,6 @@ pub fn draw_guild(
     let (curr_threshold, next_threshold) = guild.rank_progress();
     let player_dollars = view.player_dollars();
 
-    // --- Top Rank and Reputation Banner ---
     Frame::NONE
         .fill(Color32::from_rgb(18, 20, 24))
         .inner_margin(Margin::same(10))
@@ -63,25 +58,22 @@ pub fn draw_guild(
                         .color(Color32::from_rgb(255, 204, 102))
                         .strong(),
                 );
-
                 ui.add_space(8.0);
                 ui.label(
-                    RichText::new(format!("({} Rep)", rep))
+                    RichText::new(format!("({rep} Rep)"))
                         .size(14.0)
                         .color(Color32::from_rgb(220, 220, 220)),
                 );
-
                 ui.add_space(16.0);
 
                 if let Some(next_rep) = next_threshold {
                     let range = (next_rep - curr_threshold).max(1) as f32;
                     let progress = (rep - curr_threshold).max(0) as f32;
                     let ratio = (progress / range).clamp(0.0, 1.0);
-                    let bar_text = format!("{}/{} Rep to next rank", rep, next_rep);
                     ui.add(
                         ProgressBar::new(ratio)
                             .desired_width(220.0)
-                            .text(bar_text)
+                            .text(format!("{rep}/{next_rep} Rep to next rank"))
                             .animate(false),
                     );
                 } else {
@@ -95,9 +87,13 @@ pub fn draw_guild(
 
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.label(
-                        RichText::new(format!("Shop Tier: {} | Recruit Slots: {}", guild.shop_tier(), guild.max_recruits()))
-                            .size(13.0)
-                            .color(Color32::from_rgb(180, 185, 190)),
+                        RichText::new(format!(
+                            "Shop Tier: {} | Recruit Slots: {}",
+                            guild.shop_tier(),
+                            guild.max_recruits()
+                        ))
+                        .size(13.0)
+                        .color(Color32::from_rgb(180, 185, 190)),
                     );
                 });
             });
@@ -105,41 +101,45 @@ pub fn draw_guild(
 
     ui.add_space(8.0);
 
-    // --- Three Columns: Task Board | Recruits | Guild Shop ---
     let avail = ui.available_size();
     let layout = calc_guild_layout(avail);
     let column_height = layout.body_height.min(avail.y - 10.0).max(220.0);
 
     let mut action = None;
     ui.columns(3, |columns| {
-        // 1. Task Board
-        if let Some(act) = draw_tasks_column(&mut columns[0], guild, view.inventory, state, column_height) {
+        if let Some(act) =
+            draw_tasks_column(&mut columns[0], guild, view.inventory, state, column_height)
+        {
             action = Some(act);
         }
-
-        // 2. Recruits
-        if let Some(act) = draw_recruits_column(&mut columns[1], guild, player_dollars, state, column_height) {
+        if let Some(act) =
+            draw_recruits_column(&mut columns[1], guild, player_dollars, state, column_height)
+        {
             action = Some(act);
         }
-
-        // 3. Guild Shop
         if let Some(act) = draw_shop_column(&mut columns[2], guild, state, view, column_height) {
             action = Some(act);
         }
     });
 
     if let Some(ref act) = action {
-        match act {
-            GuildCampAction::AcceptTask { task_id } => state.set_status(format!("Accepted task: {task_id}")),
-            GuildCampAction::AbandonTask { task_id } => state.set_status(format!("Abandoned task: {task_id}")),
-            GuildCampAction::ClaimTask { task_id } => state.set_status(format!("Claimed task: {task_id}")),
-            GuildCampAction::HandIn { task_id } => state.set_status(format!("Handing in items for: {task_id}")),
-            GuildCampAction::HireRecruit { recruit_id } => state.set_status(format!("Hired recruit: {recruit_id}")),
-            GuildCampAction::DismissRecruit { recruit_id } => state.set_status(format!("Dismissed recruit: {recruit_id}")),
-            GuildCampAction::SetRecruitOrder { recruit_id, order } => state.set_status(format!("Order for {recruit_id}: {order:?}")),
-            GuildCampAction::BuyItem { item_id, count } => state.set_status(format!("Bought {count} {item_id}")),
-        }
+        state.set_status(guild_action_status(act));
     }
 
     action.map(CampAction::Guild)
+}
+
+fn guild_action_status(act: &GuildCampAction) -> String {
+    match act {
+        GuildCampAction::AcceptTask { task_id } => format!("Accepted task: {task_id}"),
+        GuildCampAction::AbandonTask { task_id } => format!("Abandoned task: {task_id}"),
+        GuildCampAction::ClaimTask { task_id } => format!("Claimed task: {task_id}"),
+        GuildCampAction::HandIn { task_id } => format!("Handing in items for: {task_id}"),
+        GuildCampAction::HireRecruit { recruit_id } => format!("Hired recruit: {recruit_id}"),
+        GuildCampAction::DismissRecruit { recruit_id } => format!("Dismissed recruit: {recruit_id}"),
+        GuildCampAction::SetRecruitOrder { recruit_id, order } => {
+            format!("Order for {recruit_id}: {order:?}")
+        }
+        GuildCampAction::BuyItem { item_id, count } => format!("Bought {count} {item_id}"),
+    }
 }

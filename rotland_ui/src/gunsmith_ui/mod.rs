@@ -14,12 +14,13 @@ pub use action::{GunsmithAction, GunsmithSlot};
 pub use screen::{GunsmithLayout, GunsmithScreen, GunsmithTab, GunsmithUiState};
 
 use engine::egui::{
-    self, Color32, CornerRadius, Frame, Id, Key, Margin, Order, Rect, RichText, Sense,
-    Stroke, StrokeKind, Vec2, pos2, vec2,
+    self, Color32, CornerRadius, Frame, Id, Key, Margin, Order, Rect, RichText, Sense, Stroke,
+    StrokeKind, Vec2, pos2, vec2,
 };
 
 use crate::hud::IconCache;
 use crate::menus::theme::{self, ButtonTone};
+use crate::shop_ui;
 
 /// Plain view-model snapshot passed into the Gunsmith UI each frame.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -195,13 +196,9 @@ pub fn draw(
                             GunsmithTab::Repair => {
                                 draw_repair::draw_repair(ui, view, &layout, icons.as_deref_mut())
                             }
-                            GunsmithTab::Upgrade => draw_upgrade::draw_upgrade(
-                                ui,
-                                state,
-                                view,
-                                &layout,
-                                icons,
-                            ),
+                            GunsmithTab::Upgrade => {
+                                draw_upgrade::draw_upgrade(ui, state, view, &layout, icons)
+                            }
                         };
                     });
 
@@ -263,7 +260,7 @@ fn draw_header(
                     icons,
                     view.scrap_count,
                     (17.0 * scale).clamp(14.0, 24.0),
-                    Color32::from_rgb(235, 200, 108),
+                    shop_ui::SCRAP_GOLD,
                 );
                 ui.label(
                     RichText::new("SCRAP")
@@ -288,7 +285,9 @@ fn draw_footer(
     ui.allocate_ui(vec2(layout.inner_width, layout.footer_height), |ui| {
         ui.set_min_height(layout.footer_height);
         ui.horizontal(|ui| {
-            if theme::menu_button(ui, "Close (Esc)", btn_size, scale, ButtonTone::Default, true).clicked() {
+            if theme::menu_button(ui, "Close (Esc)", btn_size, scale, ButtonTone::Default, true)
+                .clicked()
+            {
                 action = Some(GunsmithAction::Close);
             }
             ui.add_space(10.0);
@@ -302,19 +301,6 @@ fn draw_footer(
     });
 
     action
-}
-
-fn parse_hex_color(hex: &str) -> Color32 {
-    let s = hex.trim_start_matches('#');
-    if s.len() == 6
-        && let Ok(r) = u8::from_str_radix(&s[0..2], 16)
-        && let Ok(g) = u8::from_str_radix(&s[2..4], 16)
-        && let Ok(b) = u8::from_str_radix(&s[4..6], 16)
-    {
-        Color32::from_rgb(r, g, b)
-    } else {
-        Color32::from_rgb(100, 108, 118)
-    }
 }
 
 /// Draws a PNG icon from `IconCache` when available, or a rounded color swatch fallback.
@@ -331,10 +317,21 @@ pub(super) fn draw_item_icon(
         return;
     }
     if let Some(tid) = icons.and_then(|c| c.icon_or_label(ui.ctx(), Some(item_id), name)) {
-        ui.painter().image(tid, rect, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+        ui.painter().image(
+            tid,
+            rect,
+            Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
+            Color32::WHITE,
+        );
     } else {
-        let swatch = if color_hex.is_empty() { Color32::from_rgb(100, 108, 118) } else { parse_hex_color(color_hex) };
-        ui.painter().rect(rect, CornerRadius::same(4), swatch, Stroke::new(1.0, theme::BORDER), StrokeKind::Inside);
+        let swatch = shop_ui::parse_hex_color(color_hex, shop_ui::DEFAULT_SWATCH);
+        ui.painter().rect(
+            rect,
+            CornerRadius::same(4),
+            swatch,
+            Stroke::new(1.0, theme::BORDER),
+            StrokeKind::Inside,
+        );
     }
 }
 
