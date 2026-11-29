@@ -20,6 +20,10 @@ Scripts and shell tools:
 - `tools/find_coplanar.py` — finds faces that flicker (z-fight) in a `.glb` model.
 - `tools/neon_pack.py` — packs one task into a paste-ready prompt for Gemini Neon.
 - `tools/neon_apply.py` — writes Neon's answer into the repo files.
+- `python3 -I tools/overhaul/pack.py <area>` — code overhaul: writes one paste-ready file for Neon (`neon/out/<area>.md`). Areas are listed in `tools/overhaul/areas.json`, the prompt is `tools/overhaul/prompt.md`.
+- `python3 -I tools/overhaul/apply.py <area> [--write]` — checks Neon's answer (`neon/in/<area>.md`, all parts one below the other), prints the size before/after, and writes it only if every safety check passes. Then run `tools/gate.sh --base overhaul`.
+- `python3 -I tools/overhaul/selftest.py` — proves the overhaul tools refuse broken answers. Run it after changing them, while the area's files are unchanged.
+- `tools/overhaul/pics_shops.sh before|after` — pictures of all 9 shop screens, one sheet in `neon/pics/`.
 - `tools/audio/synth.py` — makes the old computer-generated sound effects again (sounds were removed from the game; see `assets/audio/PREVIEW.md`).
 - `tools/audio/play_all.sh` — plays all those generated sounds one after another, to listen.
 

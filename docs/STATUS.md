@@ -30,7 +30,8 @@ Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_ca
 ## How rounds run (since 2026-11-28 weekly review)
 - `round` skill (`.claude/skills/round/SKILL.md`): Sonnet leads rounds (medium thinking), Opus for weekly review / big plans / hard bugs (high), Haiku helpers do the reading and the work. One new session per round; the skill ends with the next model + thinking.
 - Tools: `tools/pic_sheet.py` (many pictures -> one sheet), `tools/merge_wave.sh merge|check|clean`, `tools/gate.sh [--quick]`, `tools/seed_target.sh` (each worktree has its own target/, seeded by hard links: first build ~2 min, then ~7 s), `tools/owner_fps.sh` (the owner's real FPS check, logged in `docs/OWNER_FPS.md`; helper FPS is a rough guide). World tests 43 s -> 10 s (shared city fixtures).
-- Hydrogen, DeepSeek and Neon are no longer used.
+- Hydrogen and DeepSeek are no longer used.
+- **Code overhaul (started 2026-11-29, before R50; no new features until it is merged):** branch `overhaul`, worktree `/home/aymen/Documents/rotland-overhaul`. Neon (owner pastes) redesigns one whole feature at a time to be smaller and better, same gameplay; tools in `tools/overhaul/`. Claude does not read the code. Bugs/ideas Neon lists are fixed afterwards. Trial area: `shops`. Start: 1828 tests pass.
 
 ## Open questions for the owner
 - Before R50: car engine noise is made but zombies never hear it. Should they hear cars too, like the motor boat?

@@ -1,0 +1,38 @@
+{
+  "shops": {
+    "title": "all camp and town shops (bank, trader, guild shop, gunsmith) and their screens",
+    "files": [
+      "game_camp/src/lib.rs",
+      "game_camp/src/economy/",
+      "game_camp/src/gunsmith/",
+      "game_camp/src/guild/mod.rs",
+      "game_camp/src/guild/shop.rs",
+      "rotland_ui/src/lib.rs",
+      "rotland_ui/src/camp_ui/mod.rs",
+      "rotland_ui/src/camp_ui/draw_bank.rs",
+      "rotland_ui/src/camp_ui/draw_shop.rs",
+      "rotland_ui/src/camp_ui/guild/mod.rs",
+      "rotland_ui/src/camp_ui/guild/shop_ui.rs",
+      "rotland_ui/src/gunsmith_ui/",
+      "rotland/src/gunsmith_play.rs"
+    ],
+    "new_under": [
+      "game_camp/src/economy/",
+      "game_camp/src/gunsmith/",
+      "game_camp/src/guild/",
+      "rotland_ui/src/camp_ui/",
+      "rotland_ui/src/gunsmith_ui/",
+      "rotland_ui/src/shop_ui/",
+      "rotland/src/gunsmith_play/"
+    ],
+    "data": ["data/economy.json", "data/gunsmith.json", "data/rooftop_trader.json"],
+    "tests": [
+      "game/tests/all/economy_tests.rs",
+      "game/tests/all/gunsmith_tests.rs",
+      "game/tests/all/rooftop_trade.rs",
+      "rotland_ui/src/gunsmith_ui/tests.rs",
+      "rotland_ui/src/camp_ui/tests.rs",
+      "rotland_ui/src/camp_ui/guild/tests.rs"
+    ]
+  }
+}
