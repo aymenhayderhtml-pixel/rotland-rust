@@ -38,9 +38,12 @@ mod swim_tests;
 pub mod posture;
 pub mod ladder_anim;
 pub mod action_anim;
+pub mod boat_anim;
 pub mod car_anim;
 #[cfg(test)]
 mod action_anim_tests;
+#[cfg(test)]
+mod boat_anim_tests;
 #[cfg(test)]
 mod car_anim_tests;
 pub use action_anim::ActionCue;
