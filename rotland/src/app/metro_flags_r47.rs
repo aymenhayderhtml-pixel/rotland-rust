@@ -56,15 +56,22 @@ pub(super) fn r47_pose(spot: MetroSpot, metro: &MetroWorld) -> Option<MetroPose>
     }
 }
 
-/// Ticket hall: `wallBackFromWallM` in front of the far hall wall, on the centre line. The player
-/// faces the stair edge, so the far wall is behind the camera.
+/// Ticket hall: `wallBackFromWallM` in front of the solid +x end wall, facing along the hall.
+/// It stands in the open strip between the stair edge and the kiosk shafts: beside a shaft, its
+/// side wall is only about a metre in front of the end wall and fills the view (R48).
 pub fn wallback_pose(st: &SubwayStation, numbers: &WallBackNumbers) -> MetroPose {
     let data = &st.layout;
-    // The hall's +x end wall is solid (the z ends have the stair gap and the kiosk shaft gaps,
-    // where the camera would slide into the stairs). R47 lead fix.
     let side_wall_x = data.plan.hall_centre_m[0] + data.sizes.hall_m[0] * 0.5;
-    let z = data.plan.hall_centre_m[1];
+    let z = open_strip_z(st);
     let pos = st.to_world(Vec2::new(side_wall_x - numbers.wall_back_from_wall_m, z));
-    let hall_middle = st.to_world(Vec2::from(data.plan.hall_centre_m));
-    MetroPose { pos, yaw: yaw_facing(hall_middle - pos), top: None, y: Some(st.hall_floor_y) }
+    let ahead = st.to_world(Vec2::new(data.plan.hall_centre_m[0], z));
+    MetroPose { pos, yaw: yaw_facing(ahead - pos), top: None, y: Some(st.hall_floor_y) }
+}
+
+/// Station z of the middle of the hall strip that has no kiosk shafts in it.
+pub fn open_strip_z(st: &SubwayStation) -> f32 {
+    let data = &st.layout;
+    let stair_edge = data.plan.hall_centre_m[1] - data.sizes.hall_m[1] * 0.5;
+    let shafts = data.plan.kiosk_centres_m.iter().map(|c| c[1] - data.sizes.kiosk_m[1] * 0.5);
+    (stair_edge + shafts.fold(f32::MAX, f32::min)) * 0.5
 }

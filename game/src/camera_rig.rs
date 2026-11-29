@@ -172,7 +172,9 @@ impl CameraRig {
     }
 
     /// The spring pivot (eye height plus shoulder offset) and the direction the spring points in.
-    fn pivot_and_back(&self, player_position: &Vec3) -> (Vec3, Vec3) {
+    /// A wall beside the player (or a low ceiling) shortens the offset: the body is thinner than
+    /// the shoulder offset, so an unchecked pivot could start inside or behind that wall.
+    fn pivot_and_back(&self, player_position: &Vec3, physics: &PhysicsWorld) -> (Vec3, Vec3) {
         let (sy, cy) = self.yaw.sin_cos();
         let (sp, cp) = self.pitch.sin_cos();
         let forward = Vec3::new(-sy * cp, sp, -cy * cp);
@@ -180,7 +182,8 @@ impl CameraRig {
         let pitch_up = right.cross(forward).normalize_or_zero();
 
         let eye_pos = *player_position + Vec3::new(0.0, self.eye_height, 0.0);
-        let pivot = eye_pos + right * self.shoulder_offset.x + pitch_up * self.shoulder_offset.y;
+        let beside = offset_until_wall(eye_pos, right * self.shoulder_offset.x, physics);
+        let pivot = offset_until_wall(beside, pitch_up * self.shoulder_offset.y, physics);
         (pivot, -forward)
     }
 
@@ -190,7 +193,7 @@ impl CameraRig {
         if self.is_first_person || self.current_spring_length <= 0.001 {
             return self.current_spring_length;
         }
-        let (pivot, back_dir) = self.pivot_and_back(player_position);
+        let (pivot, back_dir) = self.pivot_and_back(player_position, physics);
         let wall = physics
             .raycast(pivot, back_dir, self.current_spring_length)
             .map(|hit| hit.distance);
@@ -199,7 +202,7 @@ impl CameraRig {
 
     /// Computes the camera transformation and handles spring-arm raycast pull-in against the physics world.
     pub fn camera(&self, player_position: &Vec3, physics: &PhysicsWorld) -> Camera {
-        let (pivot, back_dir) = self.pivot_and_back(player_position);
+        let (pivot, back_dir) = self.pivot_and_back(player_position, physics);
         let cam_pos = if self.is_first_person || self.current_spring_length <= 0.001 {
             pivot
         } else {
@@ -232,6 +235,17 @@ impl CameraRig {
         self.apply_kick(&mut cam);
         cam
     }
+}
+
+/// `from + offset`, or less: the move stops `SPRING_MARGIN` before anything solid in the way.
+fn offset_until_wall(from: Vec3, offset: Vec3, physics: &PhysicsWorld) -> Vec3 {
+    let full = offset.length();
+    let dir = offset.normalize_or_zero();
+    if dir == Vec3::ZERO {
+        return from;
+    }
+    let wall = physics.raycast(from, dir, full + SPRING_MARGIN).map(|hit| hit.distance);
+    from + dir * pulled_spring_length(full, wall)
 }
 
 #[cfg(test)]

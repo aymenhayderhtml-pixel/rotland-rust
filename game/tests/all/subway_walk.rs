@@ -4,7 +4,8 @@
 use glam::{Vec2, Vec3};
 use physics::CharacterMover;
 use world::metro::subway::SubwayStation;
-use world::metro::subway_walk::station_colliders;
+use world::metro::subway_walk::{pillar_colliders, station_colliders};
+use world::metro::subway_wall_solids::wall_colliders;
 
 use crate::subway_walk_support::{WalkLog, fmt, ground_world, station, stations};
 
@@ -58,7 +59,10 @@ fn kiosk_route(st: &SubwayStation, kiosk: usize) -> Vec<Vec3> {
 
 /// Walks from the kiosk's street step down to the platform centre. `Err` names the step where it stopped.
 pub fn walk_to_platform(st: &SubwayStation, kiosk: usize) -> Result<WalkLog, String> {
-    let world = ground_world(std::slice::from_ref(st), &station_colliders(st));
+    let mut sets = station_colliders(st);
+    sets.extend(wall_colliders(st, [false, false]));
+    sets.extend(pillar_colliders(st));
+    let world = ground_world(std::slice::from_ref(st), &sets);
     let route = kiosk_route(st, kiosk);
     let mover = CharacterMover::default();
     let (h, p) = (st.hall_floor_y, st.platform_floor_y);

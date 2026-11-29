@@ -58,22 +58,6 @@ impl Zombies {
         true
     }
 
-    /// Applies a hit with explicit hit point height. Hits below 0.6 m above feet set leg_hit.
-    pub fn hit_with_height(
-        &mut self,
-        id: u64,
-        mut damage: DamageInfo,
-        knockback: Vec3,
-        hit_point_y: f32,
-    ) -> bool {
-        let feet_y = self.list.iter().find(|z| z.id == id).map_or(0.0, |z| z.position.y);
-        damage.hit_point.y = hit_point_y;
-        if (hit_point_y - feet_y) < self.defs.behaviour.leg_hit_height {
-            damage.leg_hit = true;
-        }
-        self.hit(id, damage, knockback)
-    }
-
     /// A hit that is not the player's (camp guards): a kill does not count for the player.
     pub fn hit_unclaimed(&mut self, id: u64, damage: DamageInfo, knockback: Vec3) -> bool {
         let killed = self.hit(id, damage, knockback);

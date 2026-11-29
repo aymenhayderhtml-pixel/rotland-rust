@@ -15,7 +15,9 @@ pub const HALL_CRATES: usize = 2; // new: DECISIONS 2026-11-28 (R46a Decision 8)
 pub const PLATFORM_CRATES: usize = 2; // new: DECISIONS 2026-11-28 (R46a Decision 8)
 pub const TRAIN_CRATES: usize = 3; // new: DECISIONS 2026-11-28 (R46a Decision 8, one per car)
 
-/// Two crates in a room sit at a quarter of its length either side of the centre.
+/// The two hall crates stand this far either side of the centre line, between the shaft walls.
+pub const HALL_CRATE_X_M: f32 = 4.5; // new: DECISIONS 2026-11-29 (R48: a quarter of the hall was inside the shaft walls)
+/// The two platform crates sit at a quarter of its length either side of the centre.
 pub const ROOM_SPOT_FRACTION: f32 = 0.25; // new: DECISIONS 2026-11-28 (even spacing)
 
 /// Every loot crate of one station, hall then platform then train.
@@ -24,7 +26,7 @@ pub fn station_loot(st: &SubwayStation) -> Vec<LootSpot> {
     let sizes = &st.layout.sizes;
     let mut out = Vec::with_capacity(HALL_CRATES + PLATFORM_CRATES + TRAIN_CRATES);
 
-    let hall_span = sizes.hall_m[0] * ROOM_SPOT_FRACTION;
+    let hall_span = HALL_CRATE_X_M;
     let hall_local = Vec2::from(plan.hall_centre_m);
     let hall_spots = [
         st.to_world(hall_local + Vec2::new(-hall_span, 0.0)),

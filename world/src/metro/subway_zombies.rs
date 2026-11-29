@@ -43,7 +43,7 @@ fn group_spawn_offsets(room: &str) -> Vec<Vec3> {
 }
 
 // new: DECISIONS 2026-11-28 (R46a-07: four spots per room, inside the room's footprint)
-const HALL_SPOTS: [(f32, f32); 4] = [(-6.0, -3.0), (6.0, -3.0), (-6.0, 3.0), (6.0, 3.0)]; // new: DECISIONS 2026-11-28 (R46a-07 hall spots)
+const HALL_SPOTS: [(f32, f32); 4] = [(-5.0, -3.0), (5.0, -3.0), (-2.0, 3.0), (2.0, 3.0)]; // new: DECISIONS 2026-11-29 (R48: clear of the shaft walls and the booth)
 const PLATFORM_SPOTS: [(f32, f32); 4] = [(-20.0, -1.5), (-8.0, 1.5), (8.0, -1.5), (20.0, 1.5)]; // new: DECISIONS 2026-11-28 (R46a-07 platform spots)
 const TRAIN_SPOTS: [(f32, f32); 4] = [(-16.0, 0.0), (-6.0, 0.0), (6.0, 0.0), (16.0, 0.0)]; // new: DECISIONS 2026-11-28 (R46a-07 train spots)
 

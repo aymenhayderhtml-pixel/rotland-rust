@@ -1,6 +1,7 @@
 //! Subway station props for one 64 m chunk (R46a). Pure: no GPU, no physics.
 //!
-//! Models are visual only (colliders come from `subway_walk.rs`). Positions come from the station
+//! Models are visual only (colliders come from `subway_walk.rs`, and the wall panels' from
+//! `subway_wall_solids.rs`). Positions come from the station
 //! frame in `subway.rs`: x along the platform, y toward the kiosk side, yaw 0 or a half turn.
 //! Model yaw: the kiosk and stair front (+Y in Blender, -Z in the game) faces the street, so the
 //! kiosk model yaw is `PI - station yaw`; the train and room pieces use the station yaw.
@@ -21,8 +22,8 @@ const STAIR: &str = "subway_stair_flight";
 const TRAIN: &str = "subway_train_car";
 const SLAB: &str = "subway_platform_slab";
 const TRACK: &str = "subway_track_bed";
-const WALL: &str = "subway_wall_tile_panel";
-const SEGMENT: &str = "subway_wall_segment";
+pub(crate) const WALL: &str = "subway_wall_tile_panel";
+pub(crate) const SEGMENT: &str = "subway_wall_segment";
 const CEILING: &str = "subway_ceiling_segment";
 const PILLAR: &str = "subway_pillar";
 const TURNSTILE: &str = "subway_turnstile";
@@ -35,7 +36,8 @@ const SLAB_Z: f32 = 2.0;
 // new: DECISIONS 2026-11-28 (R46a-07 shell: ceiling slab 4 x 2 m, wall segment 2 m, model sizes)
 const CEIL_W_M: f32 = 4.0;
 const CEIL_D_M: f32 = 2.0;
-const SEG_M: f32 = 2.0;// new: DECISIONS 2026-11-28 (R46a-07 shell: tile panel 0.2 m in front of its wall segment)
+pub(crate) const SEG_M: f32 = 2.0;
+// new: DECISIONS 2026-11-28 (R46a-07 shell: tile panel 0.2 m in front of its wall segment)
 const PANEL_OFFSET_M: f32 = 0.2;
 // new: DECISIONS 2026-11-28 (no hall wall within 2.5 m of the platform stair, half of its 3 m width plus a gap)
 const STAIR_GAP_HALF_M: f32 = 2.5;
@@ -49,7 +51,7 @@ const TRACK_DROP_M: f32 = 0.7;
 const TURNSTILE_Y_M: f32 = 13.0; // new: DECISIONS 2026-11-28 (turnstile row, hall frame y)
 const TURNSTILE_XS: [f32; 3] = [-3.0, 0.0, 3.0]; // new: DECISIONS 2026-11-28 (three turnstiles)
 const BOOTH_AT: [f32; 2] = [-7.0, 14.5]; // new: DECISIONS 2026-11-28 (ticket booth)
-const BENCH_AT: [[f32; 2]; 2] = [[-6.0, 21.0], [6.0, 21.0]]; // new: DECISIONS 2026-11-28 (two bench rows)
+const BENCH_AT: [[f32; 2]; 2] = [[-4.0, 22.5], [4.0, 22.5]]; // new: DECISIONS 2026-11-29 (R48: between the shaft walls, not in them)
 const LITTER_AT: [[f32; 2]; 2] = [[-4.0, 22.0], [5.0, 12.0]]; // new: DECISIONS 2026-11-28 (two litter piles)
 
 /// Every prop of every station that touches chunk `coord` (by its origin point).

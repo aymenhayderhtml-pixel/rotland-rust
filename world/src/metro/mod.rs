@@ -60,6 +60,7 @@ pub mod towers;
 pub mod subway;
 pub mod subway_cut;
 pub mod subway_walk;
+pub mod subway_wall_solids;
 pub mod subway_loot;
 pub mod subway_zombies;
 pub mod subway_props;

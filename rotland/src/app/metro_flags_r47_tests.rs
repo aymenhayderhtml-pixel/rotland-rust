@@ -5,7 +5,7 @@ use world::metro::subway::{SubwayStation, default_subway, station_contains_under
 use world::metro::{MetroWorld, TowerSpot};
 
 use super::metro_flags::{MetroSpot, metro_pose};
-use super::metro_flags_r47::wall_back_numbers;
+use super::metro_flags_r47::{open_strip_z, wall_back_numbers};
 
 /// The wall distance may be this far off the design number (metres). // new: DECISIONS 2026-11-29 (test tolerance)
 const DISTANCE_TOLERANCE_M: f32 = 0.01;
@@ -55,15 +55,15 @@ fn wallback_name_parses_to_the_wall_spot() {
 }
 
 #[test]
-fn wallback_pose_is_0_6_m_in_front_of_the_side_hall_wall_inside_the_hall() {
+fn wallback_pose_is_its_set_distance_from_the_side_hall_wall_inside_the_hall() {
     let metro = test_metro_world();
     let st = centre_station(&metro);
     let data = default_subway();
     let pose = metro_pose(MetroSpot::WallBack, &metro, None, 0.0, 1.6).expect("wallback pose");
 
-    // The solid +x end wall of the hall, on the same centre line as the pose.
+    // The solid +x end wall of the hall, on the same line as the pose.
     let side_wall_x = data.plan.hall_centre_m[0] + data.sizes.hall_m[0] * 0.5;
-    let far_wall = st.to_world(Vec2::new(side_wall_x, data.plan.hall_centre_m[1]));
+    let far_wall = st.to_world(Vec2::new(side_wall_x, open_strip_z(&st)));
     let from_wall = pose.pos.distance(far_wall);
     assert!((from_wall - wall_back_numbers().wall_back_from_wall_m).abs() <= DISTANCE_TOLERANCE_M, "{from_wall} m from the wall");
 
@@ -74,16 +74,36 @@ fn wallback_pose_is_0_6_m_in_front_of_the_side_hall_wall_inside_the_hall() {
 }
 
 #[test]
-fn wallback_pose_faces_the_hall_middle_within_5_degrees() {
+fn wallback_pose_faces_along_the_hall_within_5_degrees() {
     let metro = test_metro_world();
     let st = centre_station(&metro);
     let data = default_subway();
     let pose = metro_pose(MetroSpot::WallBack, &metro, None, 0.0, 1.6).expect("wallback pose");
 
-    let stair = st.to_world(Vec2::from(data.plan.hall_centre_m));
-    let to_stair = (stair - pose.pos).normalize();
+    let ahead = st.to_world(Vec2::new(data.plan.hall_centre_m[0], open_strip_z(&st)));
+    let to_ahead = (ahead - pose.pos).normalize();
     // Godot convention: forward = (-sin yaw, -cos yaw).
     let forward = Vec2::new(-pose.yaw.sin(), -pose.yaw.cos());
-    let cos_angle = forward.dot(to_stair);
-    assert!(cos_angle > 5.0f32.to_radians().cos(), "yaw {} is not facing the hall middle (cos {cos_angle})", pose.yaw);
+    let cos_angle = forward.dot(to_ahead);
+    assert!(cos_angle > 5.0f32.to_radians().cos(), "yaw {} is not facing along the hall (cos {cos_angle})", pose.yaw);
+}
+
+#[test]
+fn wallback_view_along_the_hall_has_no_station_wall_close_ahead() {
+    let metro = test_metro_world();
+    let st = centre_station(&metro);
+    let data = default_subway();
+    let pose = metro_pose(MetroSpot::WallBack, &metro, None, 0.0, 1.6).expect("wallback pose");
+    let mut physics = physics::PhysicsWorld::new();
+    let walls = world::metro::subway_wall_solids::wall_colliders(&st, [false, false]);
+    for hull in world::metro::subway_walk::station_colliders(&st).into_iter().chain(walls) {
+        physics.add_static_deferred(&[hull], Vec3::ZERO, 0.0, 1.0);
+    }
+    physics.update_broad_phase();
+    let eye = Vec3::new(pose.pos.x, st.hall_floor_y + 1.6, pose.pos.y);
+    let forward = Vec3::new(-pose.yaw.sin(), 0.0, -pose.yaw.cos());
+    // Nothing between the player and at least the middle of the hall.
+    let half_hall = data.sizes.hall_m[0] * 0.5 - wall_back_numbers().wall_back_from_wall_m;
+    let hit = physics.raycast(eye, forward, half_hall);
+    assert!(hit.is_none(), "a wall is only {:?} m ahead", hit.map(|h| h.distance));
 }

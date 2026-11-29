@@ -6,6 +6,48 @@ then add a new week at the top. Same categories every week, so changes are easy 
 
 ---
 
+## Week 2 — 2026-11-29 (R48, after v1.1)
+
+Held one day after Week 1, because v1.1 was finished.
+
+### Models and tokens
+- **Owner:** all good, no changes to who does what.
+- **Not measured:** how much of the weekly limit a round uses. The owner did not report a problem with it.
+
+### Workflow
+- **Found:** fix passes were still needed in R46a, R46b and R47, even with test flags in wave 1. Most were about wrong test spots.
+- **Found (git times, task files to the end):** R46a about 1 h 25 min, R46b about 1 h 15 min, R47 about 1 h 20 min.
+- **Changed:** new bug rule in the `round` skill: failing test or measured number first, then the fix, then a new picture. No cause is reported before that. (Wrong causes were given in both R47 and R48, see `docs/JESTER.md`.)
+- **Changed:** solid parts are built from the same list as the visible parts, and tests check every piece.
+
+### Builds and tests
+- **Measured:** a dev build after a small edit took about 10 s in the main checkout; play builds took 14-44 s. Helper worktree builds were not measured (no helper changed code this round).
+- **Tests:** 1761 -> 1768.
+
+### FPS
+- **Measured:** owner check after R46b 63.7 (Week 1: 63.2), after R47 57.3. All far above 20; the cause of the drop was not looked into.
+
+### Game quality
+- **Owner's play:** no problems, "All good".
+- **Fixed:** camera in walls on your right (whole game), subway walls, crates, benches and zombies stuck in walls (see STATUS R48).
+- **Decided (owner):** v1.2 = boats + horse, 6 rounds: `docs/PLAN_1.2.md`.
+
+### Code health
+- **Changed:** CODEMAP refreshed; 11 finished rows removed from `docs/PARITY_OPEN.md`; unused `hit_with_height` removed; STATUS trimmed, old rows moved to the archive.
+- **Checked:** the old-save test exists (R46a, `save/tests/fixtures/pre_r46a_save.json`) and passes in the full run. R47 split the four long files listed in Week 1; `climb.rs` (524) is still long.
+- **Open:** 36 game-code files over 400 lines. Worst: `animator.rs` 1038, `engine/src/app.rs` 633, `water.rs` 629, `metro_flags.rs` 583. Split each one when a round needs to work in it (R49: `water.rs`, R52-R53: `animator.rs`), the rest in R54.
+- **Open:** `data/graphics_presets.json` is never read, so the graphics setting does nothing (R54). 24 more functions are used only by tests (kept for now). GitHub issues were only read, none closed.
+
+### To check next week
+- [ ] Did the new bug rule stop wrong causes and cut fix passes?
+- [ ] Owner FPS after the next rounds vs 57.3.
+- [ ] How much of the weekly limit did one Sonnet-led round use? (owner: check the usage page)
+- [ ] Helper build time per edit in a worktree (time one).
+- [ ] Are the subway tunnel walls solid where you see them? (same test as the stations)
+- [ ] Owner's 10-minute play: boats, and the subway near walls.
+
+---
+
 ## Week 1 — 2026-11-28 (after R45)
 
 ### Models and tokens

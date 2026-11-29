@@ -88,3 +88,4 @@ mod subway_walk;
 mod subway_walk_support;
 mod subway_tunnel_walk;
 mod camera_wall_tests;
+mod subway_wall_tests;

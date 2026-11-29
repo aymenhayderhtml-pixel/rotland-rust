@@ -5,7 +5,8 @@
 use glam::{Vec2, Vec3};
 use physics::{CharacterMover, PhysicsWorld};
 use world::metro::subway::SubwayStation;
-use world::metro::subway_walk::station_colliders_open;
+use world::metro::subway_walk::{pillar_colliders, station_colliders_open};
+use world::metro::subway_wall_solids::wall_colliders;
 use world::metro::tunnel::{SubwayTunnel, default_tunnels, point_at_fraction, subway_tunnels};
 use world::metro::tunnel_path::open_ends_for;
 use world::metro::tunnel_walk::{tunnel_colliders, tunnel_walk_path};
@@ -45,6 +46,8 @@ fn setup() -> (Vec<SubwayStation>, Vec<SubwayTunnel>, PhysicsWorld) {
     let mut sets = Vec::new();
     for st in &stations {
         sets.extend(station_colliders_open(st, open_ends_for(st, &stations)));
+        sets.extend(wall_colliders(st, open_ends_for(st, &stations)));
+        sets.extend(pillar_colliders(st));
     }
     for t in &tunnels {
         sets.extend(tunnel_colliders(t));
