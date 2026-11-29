@@ -18,6 +18,8 @@ const HOURS_PER_DAY: f32 = 24.0; // new: DECISIONS 2026-11-20
 #[derive(Clone, Debug)]
 pub enum DevAction {
     Teleport(Vec3),
+    /// New Halden spot: XZ, facing yaw, and the roof or floor height when the pose has one.
+    TeleportPose { pos: Vec3, yaw: f32, y: Option<f32> },
     SetTime(f32),
     SetFreezeTime(bool),
     SetGodMode(bool),
@@ -38,6 +40,9 @@ pub fn apply_dev_actions(
     for action in actions {
         match action {
             DevAction::Teleport(pos) => teleport_player(*pos, state, world, actors),
+            DevAction::TeleportPose { pos, yaw, y } => {
+                teleport_pose(*pos, *yaw, *y, state, world, actors)
+            }
             DevAction::SetTime(hour) => set_time(*hour, state, play),
             DevAction::SetFreezeTime(frozen) => set_freeze_time(*frozen, state, play),
             DevAction::SetGodMode(enabled) => set_god_mode(*enabled, state, session),
@@ -86,8 +91,11 @@ pub fn maintain_landing(state: &mut DevPanelState, world: &WorldState, actors: &
     let Some(dest) = state.landing else { return };
     match world.physics.ground_height(dest.x, dest.z) {
         Some(y) => {
-            place_player(Vec3::new(dest.x, y + DEV_TELEPORT_GROUND_OFFSET, dest.z), actors);
+            // A roof or underground pose keeps its own height; gravity then lands it on the floor.
+            let height = if state.landing_keep_y { dest.y } else { y + DEV_TELEPORT_GROUND_OFFSET };
+            place_player(Vec3::new(dest.x, height, dest.z), actors);
             state.landing = None;
+            state.landing_keep_y = false;
         }
         None => place_player(dest, actors),
     }
@@ -108,10 +116,39 @@ fn teleport_player(
     place_player(dest, actors);
     // A far jump lands before that chunk's ground collider is streamed in: hold until it exists
     state.landing = Some(dest);
+    state.landing_keep_y = false;
     state.status_msg = Some(format!(
         "Teleported to ({:.1}, {:.1}, {:.1})",
         dest.x, dest.y, dest.z
     ));
+}
+
+/// Teleports to a New Halden pose: same landing hold as `teleport_player`, but a pose with a
+/// height (roof, platform, tunnel floor) is placed at that height, and the player faces `yaw`.
+fn teleport_pose(
+    pos: Vec3,
+    yaw: f32,
+    y: Option<f32>,
+    state: &mut DevPanelState,
+    world: &WorldState,
+    actors: &mut ActorsState,
+) {
+    match y {
+        Some(height) => {
+            let dest = Vec3::new(pos.x, height, pos.z);
+            place_player(dest, actors);
+            state.landing = Some(dest);
+            state.landing_keep_y = true;
+            state.status_msg = Some("Teleported to New Halden".to_string());
+        }
+        None => teleport_player(pos, state, world, actors),
+    }
+    if let Some(p) = actors.player_ctrl.as_mut() {
+        p.yaw = yaw;
+    }
+    if let Some(rig) = actors.camera_rig.as_mut() {
+        rig.yaw = yaw;
+    }
 }
 
 fn set_time(hour: f32, state: &mut DevPanelState, play: &mut PlaySide) {
