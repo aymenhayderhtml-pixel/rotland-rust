@@ -5,10 +5,16 @@ use engine::FrameTarget;
 use engine::Gpu;
 use glam::{Mat4, Vec3};
 
-use super::start_world::start_world;
 use super::state::{ActorsState, AudioState, PlaySide, RenderState, SessionState, UiState, WorldState};
-use super::frame_input::build_mode;
 use crate::{car_lights, fp_weapon, light};
+
+mod beds;
+mod campfire;
+mod cars;
+mod emissive;
+mod post;
+mod prep;
+mod stream;
 
 /// Renders the 3D scene: updates streamed chunks, prepares skeletal instances, sets lighting, and draws passes.
 pub fn render_frame(
@@ -23,167 +29,15 @@ pub fn render_frame(
     session: &mut SessionState,
     audio: &mut AudioState,
 ) {
-    // New game / Continue: build the picked world here, where the GPU is
-    if let Some((seed, file)) = session.pending_world.take() {
-        session.seed = seed;
-        start_world(gpu, file, render, world, actors, play, ui, session, audio);
-    }
-    if let Some(bench) = session.bench.as_mut() {
-        if bench.fixed_camera.is_none() {
-            bench.init_fixed(render.camera, actors.player);
-        }
-        if let Some(cam) = bench.fixed_camera {
-            render.camera = cam;
-        }
-        if let Some(pos) = bench.fixed_player_pos {
-            actors.player = pos;
-            if let Some(p) = actors.player_ctrl.as_mut() {
-                p.position = pos;
-                p.velocity = Vec3::ZERO;
-            }
-        }
-        bench.update_instances(gpu, &mut render.library, render.pack.as_ref(), world);
-    }
-    let player_pose = actors.player_pose();
-    if let (Some(model), Some(pv), Some(pack)) = (
-        render.pending_weapon_model.take(),
-        actors.player_visual.as_mut(),
-        render.pack.as_ref(),
-    ) {
-        pv.set_weapon(&gpu.device, pack, model.as_deref());
-    }
-    if let (Some(pv), Some(pack)) = (actors.player_visual.as_mut(), render.pack.as_ref()) {
-        super::anim_shot::apply_pending_pose(&mut session.anim_shot, pv, pack);
-    }
-    // Chunk uploads need the GPU, so streaming runs here rather than in update
-    if let Some(streamer) = world.streamer.as_mut() {
-        play.safe_house.sync_rope(streamer); // R44-05: rope rail and roof chunks follow the ladder
-    }
-    if let (Some(streamer), Some(pack)) = (world.streamer.as_mut(), render.pack.as_ref()) {
-        streamer.update(
-            &gpu.device,
-            pack,
-            &mut render.library,
-            &mut world.physics,
-            actors.player,
-        );
-        // R44-05 fast travel: stream to the target, then stand the player on the ground there
-        if let Some(target) = play.safe_house.pending_travel.take() {
-            let pos = crate::safe_house_travel::stream_to(
-                &gpu.device,
-                pack,
-                &mut render.library,
-                streamer,
-                &mut world.physics,
-                target,
-            );
-            actors.player = pos;
-            if let Some(p) = actors.player_ctrl.as_mut() {
-                p.position = pos;
-                p.velocity = Vec3::ZERO;
-            }
-        }
-    }
-    // Camp upgrades: walls, gates, towers, workshop, doctor, mechanic
-    let camp_site = world
-        .world_gen
-        .as_ref()
-        .and_then(|g| g.settlements().first().cloned());
-    if let (Some(play_state), Some(pack), Some(site)) = (
-        play.play.as_mut(),
-        render.pack.as_ref(),
-        camp_site.as_ref(),
-    ) {
-        let levels = play_state.camp.levels();
-        play_state.camp.upgrade_view.update(
-            &gpu.device,
-            pack,
-            &mut render.library,
-            &mut world.physics,
-            site,
-            levels,
-        );
-    }
-    // Farm beds: the soil, and the crop's model for its stage (Godot PlotNode)
+    let player_pose = prep::bench_and_pose(gpu, render, world, actors, play, ui, session, audio);
+    stream::stream_world(gpu, render, world, play, actors);
+    // Farm beds, cars, toxic puffs and base building go into the placed list, in this order
     let mut beds = std::mem::take(&mut render.scratch_beds);
     beds.clear();
-    if let (Some(play_state), Some(pack)) = (play.play.as_ref(), render.pack.as_ref()) {
-        for v in play_state.camp.farm.plot_views() {
-            if let Some(slot) = render.library.get(&gpu.device, pack, "soil_plot", false) {
-                beds.push(render.library.place(slot, v.position, 0.0, 1.0));
-            }
-            if let Some(model) = &v.stage_model
-                && let Some(slot) = render.library.get(&gpu.device, pack, model, false)
-            {
-                beds.push(render.library.place(slot, v.position, 0.0, 1.0));
-            }
-        }
-    }
-    // Cars: the 4x4 body plus its four wheels, driver door and tailgate as separate parts.
-    // Also collects this frame's draw states for the emissive lamps and smoke VFX below.
-    let car_draw_states: Vec<game::CarDrawState> = if let (Some(cars), Some(pack)) = (actors.cars.as_ref(), render.pack.as_ref()) {
-        use std::fmt::Write as _;
-        let door_hinge = render.car_markers.door_hinge_l;
-        let gate_hinge = render.car_markers.tailgate_hinge;
-        let states = cars.draw_states();
-        let mut name_buf = String::new();
-        let mut push_part = |name: &str, matrix: Mat4, centre: Vec3| {
-            if let Some(slot) = render.library.get(&gpu.device, pack, name, false) {
-                let mut placed = render.library.place(slot, Vec3::ZERO, 0.0, 1.0);
-                placed.centre = matrix.transform_point3(centre);
-                placed.matrix = matrix;
-                beds.push(placed);
-            }
-        };
-        for d in &states {
-            push_part(&d.model_name, d.world_matrix, Vec3::new(0.0, 0.85, 0.0));
-            for wheel in d.wheel_matrices {
-                push_part("car_wheel", wheel, Vec3::ZERO);
-            }
-            let door = d.world_matrix
-                * Mat4::from_translation(door_hinge)
-                * Mat4::from_rotation_y(-d.door_open * 1.10);
-            name_buf.clear();
-            let _ = write!(name_buf, "car_door_{}", d.colour);
-            push_part(&name_buf, door, Vec3::new(0.0, 0.25, 0.45));
-            let gate = d.world_matrix
-                * Mat4::from_translation(gate_hinge)
-                * Mat4::from_rotation_y(d.trunk_open * 1.35);
-            name_buf.clear();
-            let _ = write!(name_buf, "car_tailgate_{}", d.colour);
-            push_part(&name_buf, gate, Vec3::new(-0.74, 0.15, 0.0));
-        }
-        states
-    } else {
-        Vec::new()
-    };
-    // Toxic cloud puffs from bloater bursts (R32-07)
-    if let Some(pack) = render.pack.as_ref() {
-        render.toxic_cloud_view.fill_instances(&mut render.toxic_puff_scratch);
-        if let Some(slot) = render.library.get(&gpu.device, pack, crate::toxic_cloud_view::PROP_NAME, false) {
-            for puff in &render.toxic_puff_scratch {
-                beds.push(crate::props::Placed {
-                    model: slot,
-                    matrix: puff.matrix(),
-                    centre: puff.position,
-                });
-            }
-        }
-    }
-    // Base building: placed parts and ghost preview model
-    if let Some(pack) = render.pack.as_ref() {
-        actors
-            .grenades
-            .fill_render_instances(&gpu.device, pack, &mut render.library, &mut beds);
-        build_mode::render_placed_and_ghost(
-            &mut play.build_mode,
-            &gpu.device,
-            pack,
-            &mut render.library,
-            &mut beds,
-            &mut world.physics,
-        );
-    }
+    beds::farm_beds(gpu, render, play, &mut beds);
+    let car_draw_states = cars::car_parts(gpu, render, actors, &mut beds);
+    beds::toxic_puffs(gpu, render, &mut beds);
+    beds::base_parts(gpu, render, play, actors, world, &mut beds);
     let (Some(renderer), Some(streamer)) = (render.renderer.as_mut(), world.streamer.as_ref()) else {
         render.scratch_beds = beds;
         return;
@@ -546,88 +400,12 @@ pub fn render_frame(
         instances: b.instances.clone(),
     }));
     main.extend(animals);
-    // Campfires: placed ones get stones and logs (the camp's are in its model); lit ones a flame
-    if let (Some(meshes), Some(play_state)) = (render.campfire_meshes.as_ref(), play.play.as_ref()) {
-        let fires = play_state.camp.campfires.campfires();
-        // The fire's position is lifted 0.4 m above the ground (Godot ROOT_LIFT)
-        let ground = |f: &game::Campfire| f.position - Vec3::Y * game::ROOT_LIFT;
-        let bases: Vec<_> = fires
-            .iter()
-            .filter(|f| !f.permanent)
-            .map(|f| engine::render::SkinInstance::new(Mat4::from_translation(ground(f)), 0))
-            .collect();
-        let flames: Vec<_> = fires
-            .iter()
-            .filter(|f| f.is_lit())
-            .map(|f| {
-                engine::render::SkinInstance::new(
-                    Mat4::from_translation(ground(f))
-                        * Mat4::from_scale(f.visuals.flame_scale.max(Vec3::splat(0.2))),
-                    0,
-                )
-            })
-            .collect();
-        if !bases.is_empty() {
-            shadow.push(engine::render::SkinnedBatch {
-                mesh: &meshes.base,
-                instances: bases.clone(),
-            });
-            main.push(engine::render::SkinnedBatch {
-                mesh: &meshes.base,
-                instances: bases,
-            });
-        }
-        if !flames.is_empty() {
-            main.push(engine::render::SkinnedBatch {
-                mesh: &meshes.flame,
-                instances: flames,
-            });
-        }
-    }
+    campfire::push_campfires(render.campfire_meshes.as_ref(), play, &mut main, &mut shadow);
     // Car emissives (self-lit lenses) and smoke VFX: non-shadow-casting batches in the main pass
     if !car_draw_states.is_empty() || render.car_smoke.is_active() {
         let markers = render.car_markers;
         let emissives = render.car_emissives.get_or_insert_with(|| crate::car_visuals::CarEmissiveMeshes::new(&gpu.device, &markers));
-        let instance = |matrix: Mat4| engine::render::SkinInstance::new(matrix, 0);
-        let mut headlights = Vec::new();
-        let mut taillights = Vec::new();
-        let mut brakelights = Vec::new();
-        let mut reverselights = Vec::new();
-        for d in &car_draw_states {
-            if d.lights_on {
-                headlights.push(instance(d.world_matrix));
-                if !d.braking {
-                    taillights.push(instance(d.world_matrix));
-                }
-            }
-            if d.braking {
-                brakelights.push(instance(d.world_matrix));
-            }
-            if d.reversing {
-                reverselights.push(instance(d.world_matrix));
-            }
-        }
-        for (instances, mesh) in [
-            (headlights, &emissives.headlights),
-            (taillights, &emissives.taillights),
-            (brakelights, &emissives.brakelights),
-            (reverselights, &emissives.reverselights),
-        ] {
-            if !instances.is_empty() {
-                main.push(engine::render::SkinnedBatch { mesh, instances });
-            }
-        }
-        // Smoke and embers from the pooled system (grow, spin, fade over the puff's life)
-        let (light_puffs, dark_puffs, embers) = render.car_smoke.instances();
-        for (instances, mesh) in [
-            (light_puffs, &emissives.smoke_light),
-            (dark_puffs, &emissives.smoke_dark),
-            (embers, &emissives.ember),
-        ] {
-            if !instances.is_empty() {
-                main.push(engine::render::SkinnedBatch { mesh, instances });
-            }
-        }
+        emissive::push_car_emissives(emissives, &car_draw_states, &mut render.car_smoke, &mut main);
     }
     render.gun_feel.init(&gpu.device);
     render.gun_feel.draw_flash(&mut main);
@@ -635,15 +413,7 @@ pub fn render_frame(
     if let Some(pack) = render.pack.as_ref() {
         render.metro_life.pose(&gpu.device, pack, actors.player, session.time, &mut main);
     }
-    if let Some(play_state) = play.play.as_ref() {
-        let nvg_strength = play_state.night_vision.strength();
-        if nvg_strength > 0.0 {
-            let cfg = &play_state.boosts_cfg.night_vision;
-            lighting.nvg = [nvg_strength, cfg.gain, cfg.noise, session.time];
-            lighting.nvg_tint = Vec3::from(cfg.tint);
-            lighting.ambient_energy = lighting.ambient_energy.max(0.08); // new: DECISIONS 2026-11-27
-        }
-    }
+    post::apply_nvg(play, session, &mut lighting);
     renderer.draw(
         gpu,
         target,
@@ -655,31 +425,7 @@ pub fn render_frame(
         &shadow,
         &render.bones,
     );
-    // R46b: no clouds underground. They fill every pixel no wall covers (lit by the sun, not the
-    // dark values), so any gap in the station shell showed as a pale patch.
-    if let Some(sky) = play.sky.as_ref().filter(|_| !play.subway.underground) {
-        sky.draw(
-            gpu,
-            target,
-            encoder,
-            &render.camera,
-            &lighting,
-            play.weather.as_ref().map(|w| &w.state),
-        );
-    }
-    crate::water_view::draw(
-        gpu,
-        target,
-        encoder,
-        &render.camera,
-        &lighting,
-        session.time,
-        world,
-        actors.player,
-    );
-    if let Some(weather) = play.weather.as_mut() {
-        weather.draw(gpu, target, encoder, &render.camera, session.time);
-    }
+    post::draw_sky_water_weather(gpu, target, encoder, &render.camera, &lighting, play.sky.as_ref(), play.subway.underground, &mut play.weather, world, actors.player, session.time);
     drop(items);
     crate::props::recycle_batches(main, shadow);
     if let (Some(bench), Some(r)) = (session.bench.as_mut(), render.renderer.as_ref()) {

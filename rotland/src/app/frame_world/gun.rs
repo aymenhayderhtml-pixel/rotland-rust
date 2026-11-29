@@ -1,0 +1,117 @@
+//! Gun shooting for one frame: fire, reload, bash, the gun's kick, the muzzle flash and the shot sounds.
+
+use engine::Input;
+use winit::event::MouseButton;
+
+use super::super::state::{ActorsState, PlaySide, RenderState, SessionState, UiState, WorldState};
+use crate::{shooting, wildlife};
+
+/// Guns shooting, reload and bash for the living player on foot or in a car.
+pub(super) fn gun_block(
+    input: &Input,
+    dt: f32,
+    session: &SessionState,
+    render: &mut RenderState,
+    ui: &UiState,
+    play: &mut PlaySide,
+    actors: &mut ActorsState,
+    world: &WorldState,
+    audio: &mut Option<audio::Audio>,
+) {
+    if let (Some(play_state), Some(p)) = (play.play.as_mut(), actors.player_ctrl.as_mut()) {
+        let captured = ui.cursor_captured;
+        let in_car = actors.cars.as_ref().is_some_and(|c| c.driven_car_id.is_some());
+        let shoot = shooting::ShootInput {
+            // --autoattack clicks every other frame, so semi-automatic guns see a fresh press each time
+            fire_pressed: (session.autoattack && ((session.time * 10.0) as u32).is_multiple_of(2))
+                || (captured && input.mouse_pressed(MouseButton::Left)),
+            fire_held: captured && input.mouse_held(MouseButton::Left),
+            // R reloads on foot, flip recovery in a car
+            reload_pressed: !in_car && input.pressed(ui.keys.reload),
+            aiming: captured && input.mouse_held(MouseButton::Right),
+        };
+        render.gun_feel.update(dt);
+        let animal_bonus = play_state.camp.skills.get_bonus("animalDamage");
+        if let Some(z) = actors.zombies.as_mut()
+            && let Some(ev) = play_state.shoot_tick(
+                dt,
+                shoot,
+                render.camera.position,
+                render.camera.forward(),
+                &mut wildlife::Prey {
+                    zombies: z,
+                    animals: actors.wildlife.as_mut().map(|w| &mut w.sim),
+                    animal_bonus,
+                },
+                &world.physics,
+            )
+            && let Some(c) = actors.combat.as_mut()
+        {
+            c.kills += ev.kills;
+            c.shots += ev.shots_fired;
+            if let Some(pv) = actors.player_visual.as_mut() {
+                for _ in 0..ev.shots_fired { pv.animator.on_gun_fired(); }
+                if ev.reload_started
+                    && let Some(gun) = play_state.gun.as_ref()
+                {
+                    pv.animator.on_reload_started(gun.reload_time);
+                }
+            }
+            if ev.shots_fired > 0 {
+                actors.fp_sway.trigger_shot();
+            }
+            let active_id = play_state.gun.as_ref().map(|g| g.id.as_str());
+            let kick_mult = active_id.map_or(1.0, |id| {
+                game::kick_mult(play_state.equipped_mods(), id, &play_state.attachments)
+            });
+            render.gun_feel.set_kick_mult(kick_mult);
+            render.gun_feel.set_context(active_id, shoot.aiming);
+            if let Some(weapon_id) = ev.fired_weapon.as_deref() {
+                let fp = actors.camera_rig.as_ref().is_some_and(|r| r.is_first_person);
+                let dir = render.camera.forward();
+                let muzzle_pos = if fp {
+                    let right = dir.cross(glam::Vec3::Y).normalize_or_zero();
+                    let up = right.cross(dir).normalize_or_zero();
+                    render.camera.position + right * 0.25 - up * 0.14 + dir * 0.72
+                } else {
+                    p.position + glam::Vec3::Y * 1.35 + dir * 0.7
+                };
+                render.gun_feel.set_muzzle(muzzle_pos, dir);
+                for _ in 0..ev.shots_fired {
+                    render.gun_feel.on_shot(weapon_id);
+                }
+            }
+            // No bullets in the gun or the bag: the click swings it as a club (Godot GunBash)
+            if ev.bash
+                && let Some(gun) = play_state.gun.as_ref()
+            {
+                c.bash(gun, &mut p.stamina);
+            }
+            if let Some(a) = audio.as_mut() {
+                let at = render.camera.position;
+                if ev.shots_fired > 0
+                    && let Some(sound) = play_state
+                        .gun
+                        .as_ref()
+                        .and_then(|g| a.data.weapon_sound(&g.id, "shot"))
+                        .map(str::to_string)
+                {
+                    a.play_at(&sound, at);
+                }
+                if ev.reload_started {
+                    a.event("reload", Some(at));
+                }
+                if ev.empty_click || ev.jammed || (ev.broken && shoot.fire_pressed) {
+                    a.event("dryFire", Some(at));
+                }
+            }
+            c.noises.extend(ev.noise);
+        }
+        actors.fp_sway.fp_kick = render.gun_feel.fp_kick();
+        if let Some(rig) = actors.camera_rig.as_mut() {
+            let (pitch_deg, yaw_deg) = render.gun_feel.view_kick_deg();
+            rig.kick_pitch_deg = pitch_deg;
+            rig.kick_yaw_deg = yaw_deg;
+        }
+    }
+}
