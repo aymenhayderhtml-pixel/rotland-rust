@@ -46,7 +46,7 @@ pub fn update_audio(
         }
         // Continuous RPM-pitched engine loop while the 4x4 is driven (silent when dead / paused)
         let paused = ui.menus.as_ref().is_some_and(|m| m.is_open());
-        let (engine_on, rpm) = match (alive, paused, actors.cars.as_ref().and_then(|c| c.driven_car())) {
+        let (engine_on, rpm) = match (alive, paused, actors.riding.car_id().and(actors.cars.as_ref()).and_then(|c| c.driven_car())) {
             (true, false, Some(car)) => (
                 car.is_engine_on(),
                 car.engine_rpm.clamp(0.0, 1.0),

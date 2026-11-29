@@ -30,7 +30,7 @@ pub(super) fn car_block(
         if npc.is_none()
             && shopkeeper.is_none()
             && let Some(cars) = actors.cars.as_ref()
-            && cars.driven_car_id.is_none()
+            && actors.riding.car_id().is_none()
             && let Some(id) = trunk_play::trunk_in_front(cars, ppos, facing, render.car_markers.trunk)
         {
             car_prompt = Some(trunk_play::OPEN_TRUNK_PROMPT.to_string());
@@ -44,7 +44,7 @@ pub(super) fn car_block(
             }
         }
         if let (None, None, Some(cars)) = (&npc, &car_prompt, actors.cars.as_mut())
-            && cars.driven_car_id.is_none()
+            && actors.riding.car_id().is_none()
             // Parked-car interaction matches drivable and wrecked cars (repairs can revive a wreck)
             && let Some(car) = cars
                 .live_cars()
@@ -91,7 +91,8 @@ pub(super) fn car_block(
                 play_state.show_toast("Repaired 4x4 (+50 HP)".into());
                 play_state.hotbar.on_inventory_changed(&play_state.inventory);
             }
-            if pressed && can_drive && cars.try_enter(ppos, facing).is_some() {
+            if pressed && can_drive && let Some(entered) = cars.try_enter(ppos, facing) {
+                actors.riding = game::Riding::Car(entered);
                 actors.car_camera.activate();
                 if let Some(a) = audio.as_mut() {
                     a.play_at("car_door", ppos);

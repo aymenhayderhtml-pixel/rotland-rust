@@ -187,7 +187,7 @@ pub fn render_frame(
         renderer.shadows.distance,
         sun_frustum.as_ref(),
     );
-    let driven_car = actors.cars.as_ref().and_then(|c| c.driven_car()).map(|car| {
+    let driven_car = actors.riding.car_id().and(actors.cars.as_ref()).and_then(|c| c.driven_car()).map(|car| {
         let world = Mat4::from_rotation_translation(car.body.rotation, car.body.position);
         (world, car.body.steer_angle, car.body.is_flipped())
     });

@@ -128,7 +128,7 @@ pub(super) fn hud_panel(
             nvg_charge_frac: (play_state.night_vision.charge / max_charge).clamp(0.0, 1.0),
         });
         // Driving dashboard: shown bottom-right while a car is driven
-        if let Some(car) = actors.cars.as_ref().and_then(|c| c.driven_car()) {
+        if let Some(car) = actors.riding.car_id().and(actors.cars.as_ref()).and_then(|c| c.driven_car()) {
             let is_empty = car.tank.is_empty();
             if is_empty && !ui.hud.car_out_of_fuel_notified {
                 ui.hud.notify("Car out of fuel", hud::NotificationKind::Warning);

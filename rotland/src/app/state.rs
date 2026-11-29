@@ -162,6 +162,8 @@ pub struct ActorsState {
     /// Teammates' person models on screen (R23-N5).
     pub team_models: Option<crate::companion_model::CompanionModels>,
     pub cars: Option<game::Cars>,
+    /// What the player rides (R49-02). Mirrors `cars.driven_car_id` for cars.
+    pub riding: game::Riding,
     pub car_input: game::CarInput,
     pub car_camera: game::CarCamera,
     pub car_solids: car_solid::ParkedCarSolids,
