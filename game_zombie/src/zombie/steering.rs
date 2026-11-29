@@ -7,6 +7,7 @@ use glam::Vec3;
 use physics::PhysicsWorld;
 
 use super::rng::Rng;
+use super::water_rule::{ZombieWade, water_step_allowed};
 
 pub const FEELER_LENGTH: f32 = 2.5;
 pub const FEELER_ANGLE_DEG: f32 = 35.0;
@@ -129,6 +130,7 @@ impl ZombieSteering {
         speed: f32,
         dt: f32,
         world: &PhysicsWorld,
+        water: Option<&dyn Fn(Vec3) -> f32>,
     ) -> (Vec3, bool) {
         let to_target = Vec3::new(self.target.x - pos.x, 0.0, self.target.z - pos.z);
         let dist = to_target.length();
@@ -137,17 +139,17 @@ impl ZombieSteering {
         }
 
         let desired = to_target / dist;
-        self.update_stuck(dt, pos, desired, world);
+        self.update_stuck(dt, pos, desired, world, water);
 
         // Close to target (< 4m) or during escape: update every frame; otherwise 20 Hz
         if dist <= 4.0 || self.escape_timer > 0.0 {
-            self.last_dir = self.choose_direction(pos, desired, dt, world);
+            self.last_dir = self.choose_direction(pos, desired, dt, world, water);
             self.steer_timer = 0.0;
         } else {
             self.steer_timer -= dt;
             if self.steer_timer <= 0.0 || self.last_dir == Vec3::ZERO {
                 self.steer_timer = STEER_INTERVAL;
-                self.last_dir = self.choose_direction(pos, desired, dt, world);
+                self.last_dir = self.choose_direction(pos, desired, dt, world, water);
             }
         }
 
@@ -160,6 +162,7 @@ impl ZombieSteering {
         desired: Vec3,
         dt: f32,
         world: &PhysicsWorld,
+        water: Option<&dyn Fn(Vec3) -> f32>,
     ) -> Vec3 {
         self.memory_timer = (self.memory_timer - dt).max(0.0);
         self.escape_timer = (self.escape_timer - dt).max(0.0);
@@ -170,19 +173,19 @@ impl ZombieSteering {
         let feeler_rad = FEELER_ANGLE_DEG.to_radians();
         if self.memory_timer > 0.0 {
             let remembered = rotate_y(desired, self.memory_sign * feeler_rad);
-            if self.clearance(pos, remembered, FEELER_LENGTH, KNEE_HEIGHT, world) >= FEELER_LENGTH {
+            if self.clearance(pos, remembered, FEELER_LENGTH, KNEE_HEIGHT, world, water) >= FEELER_LENGTH {
                 return remembered;
             }
         }
 
-        if self.clearance(pos, desired, FEELER_LENGTH, KNEE_HEIGHT, world) >= FEELER_LENGTH {
+        if self.clearance(pos, desired, FEELER_LENGTH, KNEE_HEIGHT, world, water) >= FEELER_LENGTH {
             return desired;
         }
 
-        let left = self.clearance(pos, rotate_y(desired, feeler_rad), FEELER_LENGTH, KNEE_HEIGHT, world);
-        let right = self.clearance(pos, rotate_y(desired, -feeler_rad), FEELER_LENGTH, KNEE_HEIGHT, world);
+        let left = self.clearance(pos, rotate_y(desired, feeler_rad), FEELER_LENGTH, KNEE_HEIGHT, world, water);
+        let right = self.clearance(pos, rotate_y(desired, -feeler_rad), FEELER_LENGTH, KNEE_HEIGHT, world, water);
         if left < BOXED_CLEARANCE && right < BOXED_CLEARANCE {
-            self.start_escape(pos, desired, world);
+            self.start_escape(pos, desired, world, water);
             return self.escape_dir;
         }
 
@@ -205,6 +208,7 @@ impl ZombieSteering {
         length: f32,
         height: f32,
         world: &PhysicsWorld,
+        water: Option<&dyn Fn(Vec3) -> f32>,
     ) -> f32 {
         let wall_normal_y = (45.0_f32).to_radians().cos();
         let origin = pos + Vec3::Y * height;
@@ -216,7 +220,8 @@ impl ZombieSteering {
         if self.step_ahead(pos, dir, world) {
             return 0.0;
         }
-        if self.is_walkable_ground(pos + dir * length, pos.y, world) {
+        let end = pos + dir * length;
+        if self.is_walkable_ground(end, pos.y, world) && !wade_refused(water, end) {
             length
         } else {
             0.0
@@ -250,6 +255,7 @@ impl ZombieSteering {
         pos: Vec3,
         desired: Vec3,
         world: &PhysicsWorld,
+        water: Option<&dyn Fn(Vec3) -> f32>,
     ) {
         self.stuck_timer += dt;
         if self.stuck_timer < self.stuck_seconds {
@@ -272,11 +278,11 @@ impl ZombieSteering {
         self.escape_tries += 1;
         if self.escape_tries > self.escape_tries_before_teleport {
             self.escape_tries = 0;
-            self.start_escape(pos, desired, world);
+            self.start_escape(pos, desired, world, water);
             self.teleport_aside(pos, world);
             return;
         }
-        self.start_escape(pos, desired, world);
+        self.start_escape(pos, desired, world, water);
     }
 
     fn teleport_aside(&mut self, pos: Vec3, world: &PhysicsWorld) {
@@ -286,7 +292,13 @@ impl ZombieSteering {
         }
     }
 
-    fn start_escape(&mut self, pos: Vec3, desired: Vec3, world: &PhysicsWorld) {
+    fn start_escape(
+        &mut self,
+        pos: Vec3,
+        desired: Vec3,
+        world: &PhysicsWorld,
+        water: Option<&dyn Fn(Vec3) -> f32>,
+    ) {
         self.escape_timer = self.escape_seconds;
         self.remember_blocked(pos);
 
@@ -297,8 +309,8 @@ impl ZombieSteering {
 
         for k in 0..ESCAPE_DIRECTIONS {
             let dir = rotate_y(desired, k as f32 * step);
-            let c_knee = self.clearance(pos, dir, ESCAPE_PROBE, KNEE_HEIGHT, world);
-            let c_ankle = self.clearance(pos, dir, ESCAPE_PROBE, ANKLE_HEIGHT, world);
+            let c_knee = self.clearance(pos, dir, ESCAPE_PROBE, KNEE_HEIGHT, world, water);
+            let c_ankle = self.clearance(pos, dir, ESCAPE_PROBE, ANKLE_HEIGHT, world, water);
             let clear = c_knee.min(c_ankle) / ESCAPE_PROBE;
             let mut score = clear * 2.0 + dir.dot(desired).max(0.0);
 
@@ -332,6 +344,15 @@ impl ZombieSteering {
             }
         }
         false
+    }
+}
+
+/// True when `water` says the cell at `p` is deeper than a zombie may wade (no sampler = no limit).
+fn wade_refused(water: Option<&dyn Fn(Vec3) -> f32>, p: Vec3) -> bool {
+    match water {
+        // data: boats.json zombieWade.maxDepthM (through ZombieWade::default, see water_rule.rs)
+        Some(depth) => !water_step_allowed(depth(p), &ZombieWade::default()),
+        None => false,
     }
 }
 

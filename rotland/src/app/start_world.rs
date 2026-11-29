@@ -192,6 +192,15 @@ pub fn start_world(
     }
     play.metro_radio = crate::metro_radio::MetroRadioRuntime::default();
     play.safe_house = crate::safe_house_play::SafeHousePlay::load(&world_gen, save_file.as_ref());
+    // Rowing boats: where they were left (systems.extra "boats"), or the dock spots (new game, old save)
+    let boat_cfg = game::boats::BoatConfig::from_repo().unwrap_or_else(|e| {
+        log::warn!("boats.json not loaded, using defaults: {e}");
+        game::boats::BoatConfig::default()
+    });
+    let saved_boats = save_file.as_ref().and_then(|f| f.systems.extra.get(crate::boat_save::KEY));
+    actors.boats = world_gen
+        .lake()
+        .map(|lake| crate::boat_world::BoatWorld::new(lake, saved_boats, boat_cfg));
     // A saved game: the player where they were, the clock, the backpack and the emptied crates
     if let Some(file) = &save_file {
         if let (Some(r), Some(p), Some(rig)) = (

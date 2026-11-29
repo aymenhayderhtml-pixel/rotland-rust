@@ -171,7 +171,10 @@ fn parse_color(v: &serde_json::Value) -> Option<Color32> {
     }
 }
 
-/// Draws the lake polygon, shore outline, docks, village lots, fishing spots, and label on the big map.
+/// Half the drawn length of a rowing boat marker, in metres (the hull half length).
+const BOAT_HALF_LENGTH_M: f32 = 2.0;
+
+/// Draws the lake polygon, shore outline, docks, boats, village lots, fishing spots, and label on the big map.
 pub fn draw_lake(
     painter: &egui::Painter,
     state: &MapUiState,
@@ -251,6 +254,25 @@ pub fn draw_lake(
         let pa = to_screen_pos(dock.start);
         let pb = to_screen_pos(dock.end);
         painter.line_segment([pa, pb], dock_stroke);
+    }
+
+    // 3b. Rowing boats: a short line along each hull, in the dock colour
+    // new: DECISIONS 2026-11-29 (R49-06a: boat marker width)
+    let boat_w = (2.0 * scale).max(2.0);
+    let boat_stroke = Stroke::new(
+        boat_w,
+        Color32::from_rgba_unmultiplied(
+            game::LAKE_DOCK_COLOR[0],
+            game::LAKE_DOCK_COLOR[1],
+            game::LAKE_DOCK_COLOR[2],
+            game::LAKE_DOCK_COLOR[3],
+        ),
+    );
+    for &(pos, yaw) in view.boats {
+        // Forward of a boat is (-sin yaw, -cos yaw) (AGENTS rule 7)
+        let fwd = Vec2::new(-yaw.sin(), -yaw.cos());
+        let half = fwd * BOAT_HALF_LENGTH_M; // data: boats.json hullHalfLengthM
+        painter.line_segment([to_screen_pos(pos - half), to_screen_pos(pos + half)], boat_stroke);
     }
 
     // 4. Village lots as small gray squares

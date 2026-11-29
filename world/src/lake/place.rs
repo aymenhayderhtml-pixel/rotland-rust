@@ -57,8 +57,7 @@ pub fn place_lake_props(
             ));
         }
 
-        // 2. Buoy and rowboat on the water near docks
-        let perp = Vec2::new(-dir.y, dir.x);
+        // 2. Buoy on the water near docks
         // Buoy 8m off dock end
         // new: DECISIONS 2026-11-21
         let buoy_pos = dock.end + dir * 8.0;
@@ -70,18 +69,7 @@ pub fn place_lake_props(
                 1.0,
             ));
         }
-        // Rowboat moored 6m to the side near dock end
-        // new: DECISIONS 2026-11-21
-        let boat_pos = dock.end + perp * 6.0;
-        if in_chunk(boat_pos, coord) {
-            props.push(PropInstance::new(
-                "rowboat",
-                Vec3::new(boat_pos.x, lake.water_level - lake.config.boat_draft, boat_pos.y),
-                // new: DECISIONS 2026-11-21
-                dock.yaw + 0.2,
-                1.0,
-            ));
-        }
+        // The rowing boats are dynamic objects now (rotland boat_world), not props.
     }
 
     // 3. Beach props: rowboat_flipped, beach_umbrella, beach_chair, fishing_rack

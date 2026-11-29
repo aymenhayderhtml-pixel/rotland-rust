@@ -52,6 +52,9 @@ pub struct BrainInput<'a> {
     pub leg_hit: bool,
     /// Whether the player is inside the safe zone (Godot ZombiePlayerLink.cs / SealsOff).
     pub player_in_safe_zone: bool,
+    /// Water depth in metres at a world point (0 on land), or None. Zombies refuse steps into water
+    /// deeper than `ZombieWade.max_depth_m`. None keeps the old behaviour (no water limit).
+    pub water_depth: Option<&'a dyn Fn(Vec3) -> f32>,
 }
 
 impl<'a> BrainInput<'a> {
@@ -71,6 +74,7 @@ impl<'a> BrainInput<'a> {
             target_unreachable: false,
             leg_hit: false,
             player_in_safe_zone: false,
+            water_depth: None,
         }
     }
 }

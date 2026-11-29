@@ -1,5 +1,6 @@
 //! Simulation updates: zombie AI, camp guards, wildlife, companion dogs, and bite damage.
 
+use super::frame_boats::step_boats;
 use super::frame_sim_actors::{step_camp_guards, step_cars, step_dogs, step_wildlife};
 use super::frame_sim_player::{apply_player_bites, step_water};
 use super::frame_sim_zombies::{step_poi_zombies, step_zombie_voices, step_zombies_and_events};
@@ -265,5 +266,6 @@ pub fn update_sim(
     }
     render.explosion_view.update(dt, actors.player);
 
+    step_boats(dt, world, actors);
     step_water(dt, alive, world, actors, play, session, audio);
 }

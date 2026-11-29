@@ -45,6 +45,10 @@ pub(super) fn step_zombies_and_events(
         heard.extend(c.noises.iter().cloned());
     }
     heard.append(scream_noises);
+    // Lake water depth for wading. No lake in this world: no water limit (None).
+    let lake = world_gen.and_then(|g| g.lake());
+    let lake_depth = |p: Vec3| lake.map_or(0.0, |l| l.depth_at(glam::Vec2::new(p.x, p.z)));
+    let water: Option<&dyn Fn(Vec3) -> f32> = lake.is_some().then_some(&lake_depth);
     let frame = z.update_full(
         dt,
         alive.then_some(player),
@@ -52,6 +56,7 @@ pub(super) fn step_zombies_and_events(
         physics,
         player_unreachable,
         player_in_safe_zone,
+        water,
     );
     *heard_scratch = heard;
     scream_noises.extend(frame.noises.iter().cloned());

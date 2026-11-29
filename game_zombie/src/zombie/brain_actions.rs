@@ -47,7 +47,7 @@ impl ZombieBrain {
         } else {
             self.numbers.wander_speed
         };
-        let (wish, arrived) = self.walk_to(ctx.position, self.goal, speed, ctx.world, dt);
+        let (wish, arrived) = self.walk_to(ctx.position, self.goal, speed, ctx.world, dt, ctx.water_depth);
         if arrived || self.time_in_state > MAX_WANDER_TIME {
             if let Some(horde_arc) = &self.horde
                 && let Ok(mut horde) = horde_arc.lock()
@@ -70,7 +70,7 @@ impl ZombieBrain {
             } else {
                 self.numbers.chase_speed * INVESTIGATE_SPEED_FACTOR
             };
-            let (wish, mut arrived) = self.walk_to(ctx.position, self.goal, speed, ctx.world, dt);
+            let (wish, mut arrived) = self.walk_to(ctx.position, self.goal, speed, ctx.world, dt, ctx.water_depth);
             if self.bang_on_arrive && horizontal_distance(ctx.position, self.goal) <= 1.5 {
                 arrived = true;
             }
@@ -133,10 +133,10 @@ impl ZombieBrain {
         } else {
             match (tracking, ctx.flow_dir) {
                 (true, Some(dir)) => Vec3::new(dir.x, 0.0, dir.z).normalize_or_zero() * speed,
-                (true, None) => self.walk_to(ctx.position, target, speed, ctx.world, dt).0,
+                (true, None) => self.walk_to(ctx.position, target, speed, ctx.world, dt, ctx.water_depth).0,
                 (false, _) => {
                     let spot = self.senses.last_seen();
-                    self.walk_to(ctx.position, spot, speed, ctx.world, dt).0
+                    self.walk_to(ctx.position, spot, speed, ctx.world, dt, ctx.water_depth).0
                 }
             }
         };
@@ -299,9 +299,10 @@ impl ZombieBrain {
         speed: f32,
         world: &PhysicsWorld,
         dt: f32,
+        water: Option<&dyn Fn(Vec3) -> f32>,
     ) -> (Vec3, bool) {
         self.steering.set_target(goal);
-        self.steering.follow(from, speed, dt, world)
+        self.steering.follow(from, speed, dt, world, water)
     }
 }
 

@@ -633,30 +633,25 @@ fn lake_water_mesh_triangle_count() {
 }
 
 #[test]
-fn lake_props_boat_and_buoy_draft() {
+fn lake_props_buoy_and_no_boat_prop_boat_world() {
     let data_dir = repo_path("data");
     let wgen = crate::generator::WorldGenerator::from_data_dir(42, &data_dir).unwrap();
     let lake = wgen.lake().unwrap();
 
-    let mut found_boat = false;
     let mut found_buoy = false;
-
-    // Water wave amplitude from engine render water default settings (max 0.08 m)
-    let wave_amplitude = 0.05_f32;
 
     for dock in &lake.docks {
         let dir = dock.forward();
-        let perp = glam::Vec2::new(-dir.y, dir.x);
         let buoy_pos = dock.end + dir * 8.0;
-        let boat_pos = dock.end + perp * 6.0;
+        let dock_pos = dock.end;
 
         let buoy_coord = glam::IVec2::new(
             (buoy_pos.x / 64.0).floor() as i32,
             (buoy_pos.y / 64.0).floor() as i32,
         );
-        let boat_coord = glam::IVec2::new(
-            (boat_pos.x / 64.0).floor() as i32,
-            (boat_pos.y / 64.0).floor() as i32,
+        let dock_coord = glam::IVec2::new(
+            (dock_pos.x / 64.0).floor() as i32,
+            (dock_pos.y / 64.0).floor() as i32,
         );
 
         let buoy_props = crate::lake::place::place_lake_props(&wgen, lake, buoy_coord);
@@ -674,38 +669,12 @@ fn lake_props_boat_and_buoy_draft() {
             }
         }
 
-        let boat_props = crate::lake::place::place_lake_props(&wgen, lake, boat_coord);
-        for p in boat_props {
-            if p.model == "rowboat" {
-                found_boat = true;
-                assert!(
-                    (p.position.y - (lake.water_level - lake.config.boat_draft)).abs() < 1e-4,
-                    "rowboat y ({}) must be below water level ({}) by boatDraft ({})",
-                    p.position.y,
-                    lake.water_level,
-                    lake.config.boat_draft
-                );
-                assert!(p.position.y < lake.water_level);
-
-                // Rowboat keel is at z = 0.0, gunwale is at z = 0.50 m
-                // Water surface with waves oscillates between water_level - amp and water_level + amp
-                let water_min = lake.water_level - wave_amplitude;
-                let water_max = lake.water_level + wave_amplitude;
-                let keel_y = p.position.y;
-                let gunwale_y = p.position.y + 0.50;
-
-                assert!(
-                    water_min > keel_y,
-                    "water trough {water_min} must stay above keel {keel_y}"
-                );
-                assert!(
-                    water_max < gunwale_y,
-                    "water crest {water_max} must stay below gunwale {gunwale_y}"
-                );
-            }
+        // The rowing boats are dynamic (rotland boat_world): no `rowboat` prop at a dock.
+        let dock_props = crate::lake::place::place_lake_props(&wgen, lake, dock_coord);
+        for p in dock_props {
+            assert_ne!(p.model, "rowboat", "no moored rowboat prop may be placed at a dock");
         }
     }
 
-    assert!(found_boat, "must find placed rowboat props");
     assert!(found_buoy, "must find placed buoy props");
 }
