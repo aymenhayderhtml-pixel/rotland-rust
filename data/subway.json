@@ -37,6 +37,11 @@
   },
   "undergroundBelowM": 1.5,
   "tunnelRubbleHeightM": 3.0,
+  "pillar": {
+    "_why": "Claude default 2026-11-29 (R47-02): collider of subway_pillar, the widest part of build_pillar in tools/blender/subway/subway_props.py: plinth and cap 1.0 m square, top at 3.32 m above the floor",
+    "widthM": 1.0,
+    "heightM": 3.32
+  },
   "wallThicknessM": 0.3,
   "flagPoses": {
     "_why": "Claude default 2026-11-28 (flag offsets for R46a-01; metres). kioskFrontM: from the kiosk street edge out onto the street. hallTurnstileM: from the hall stair edge along the hall. platformStairM: from the platform stair foot along the platform. trainDoorM: from the train door centre. eyeHeightM: player eye height above floor.",
