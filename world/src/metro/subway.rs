@@ -67,6 +67,16 @@ pub struct SubwayFlagPoses {
     pub eye_height_m: f32,
 }
 
+/// Solid box of each subway pillar (`data/subway.json` `pillar`).
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SubwayPillar {
+    /// Side of the square collider box (plinth and cap of the pillar model).
+    pub width_m: f32,
+    /// Box height above the floor (the top of the pillar cap).
+    pub height_m: f32,
+}
+
 /// The whole of `data/subway.json`.
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -78,6 +88,8 @@ pub struct SubwayLayout {
     pub plan: SubwayPlan,
     pub underground_below_m: f32,
     pub tunnel_rubble_height_m: f32,
+    /// Pillar collider size (R47-02).
+    pub pillar: SubwayPillar,
     pub wall_thickness_m: f32,
     pub flag_poses: SubwayFlagPoses,
 }
@@ -116,6 +128,8 @@ impl SubwayLayout {
             s.door_gap_m,
             s.door_height_m,
             self.wall_thickness_m,
+            self.pillar.width_m,
+            self.pillar.height_m,
         ];
         if positive.iter().any(|v| v.is_nan() || *v <= 0.0) || s.train_cars == 0 {
             return Err("subway.json: depths and sizes must be above zero".into());

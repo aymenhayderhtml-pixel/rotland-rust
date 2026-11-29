@@ -3,7 +3,7 @@
 use glam::{IVec2, Vec3};
 use physics::{ColliderHandle, PhysicsWorld};
 use world::WorldGenerator;
-use world::metro::subway_walk::station_colliders_open;
+use world::metro::subway_walk::{pillar_colliders, station_colliders_open};
 use world::metro::tunnel::subway_tunnels;
 use world::metro::tunnel_path::open_ends_for;
 use world::metro::tunnel_walk::tunnel_colliders;
@@ -56,6 +56,7 @@ impl Streamer {
         let sets = stations
             .iter()
             .flat_map(|st| station_colliders_open(st, open_ends_for(st, &stations)))
+            .chain(stations.iter().flat_map(pillar_colliders))
             .chain(tunnels.iter().flat_map(tunnel_colliders));
         for set in sets {
             if set_chunk(&set) == b.coord {

@@ -11,6 +11,7 @@ use glam::{IVec2, Vec2, Vec3};
 
 use crate::generator::WorldGenerator;
 use crate::metro::subway::{SubwayStation, platform_track_z, station_at, subway_stations};
+use crate::metro::subway_walk::pillar_centres;
 use crate::metro::tunnel::default_tunnels;
 use crate::metro::tunnel_path::open_ends_for;
 use crate::scatter::PropInstance;
@@ -36,8 +37,6 @@ const CEIL_W_M: f32 = 4.0;
 const CEIL_D_M: f32 = 2.0;
 const SEG_M: f32 = 2.0;// new: DECISIONS 2026-11-28 (R46a-07 shell: tile panel 0.2 m in front of its wall segment)
 const PANEL_OFFSET_M: f32 = 0.2;
-// new: DECISIONS 2026-11-28 (R46a-07 shell: a 0.9 m pillar set against its wall, half its width)
-const PILLAR_OFFSET_M: f32 = 0.45;
 // new: DECISIONS 2026-11-28 (no hall wall within 2.5 m of the platform stair, half of its 3 m width plus a gap)
 const STAIR_GAP_HALF_M: f32 = 2.5;
 // new: DECISIONS 2026-11-28 (stair flight top step sits this far from the kiosk centre, see models task 02)
@@ -235,9 +234,6 @@ fn shell_pieces(st: &SubwayStation, open: [bool; 2], out: &mut Vec<(&'static str
         wall_run(out, st, Vec2::new(a, shaft_z0), Vec2::new(a, hz1), h, Vec2::X, &|_| false);
         wall_run(out, st, Vec2::new(b, shaft_z0), Vec2::new(b, hz1), h, -Vec2::X, &|_| false);
     }
-    for x in [-7.0, 7.0] { // new: DECISIONS 2026-11-28 (R46a-07 hall pillar spots)
-        out.push((PILLAR, at(Vec2::new(hall.x + x, hz0 + PILLAR_OFFSET_M), h), room_yaw));
-    }
 
     // Platform walls: back side (stair gap), track side (behind the train), both ends.
     let (px0, px1) = (plat.x - ps.x * 0.5, plat.x + ps.x * 0.5);
@@ -250,8 +246,9 @@ fn shell_pieces(st: &SubwayStation, open: [bool; 2], out: &mut Vec<(&'static str
     wall_run(out, st, Vec2::new(px0, z0), Vec2::new(px0, z1), p, Vec2::X, &|_| false);
     let (z0, z1) = end_span(open[1]);
     wall_run(out, st, Vec2::new(px1, z0), Vec2::new(px1, z1), p, -Vec2::X, &|_| false);
-    for x in [-20.0, -8.0, 8.0, 20.0] { // new: DECISIONS 2026-11-28 (R46a-07 platform pillar spots)
-        out.push((PILLAR, at(Vec2::new(plat.x + x, plat_z1 - PILLAR_OFFSET_M), p), room_yaw));
+    // Pillars (R47-02): the same six spots as their colliders, listed in `subway_pillars.rs`.
+    for c in pillar_centres(st) {
+        out.push((PILLAR, c, room_yaw));
     }
 }
 
