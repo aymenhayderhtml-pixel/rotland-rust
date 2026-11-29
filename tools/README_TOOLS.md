@@ -18,8 +18,11 @@ Scripts and shell tools:
 - `tools/build_speed.sh` — times a small change's incremental build, tests and clippy.
 - `tools/perf_scenes.sh` — measures FPS and draw calls in the game scenes.
 - `tools/find_coplanar.py` — finds faces that flicker (z-fight) in a `.glb` model.
-- `tools/neon_pack.py` — packs one task into a paste-ready prompt for Gemini Neon.
-- `tools/neon_apply.py` — writes Neon's answer into the repo files.
+- `python3 -I tools/neon_round/pack.py <job>` — writes one paste-ready prompt for Neon (`neon/out/<job>.md`) from `tasks/<job>.md`. Runs only in a round's worktree. How it all works: `docs/NEON_ROUND.md`.
+- `python3 -I tools/neon_round/apply.py <job> [--write] [--allow-save-change] | --undo | --fix-from <log>` — checks Neon's answer (`neon/in/<job>.md`) and writes it only if every safety check passes; can undo it, or make a fix message for Neon.
+- `python3 -I tools/neon_round/selftest.py` — proves the Neon tools accept good answers and refuse bad ones. Run it after changing them.
+- `tools/neon_round/pics_shops.sh before|after` — pictures of 9 shop screens, one sheet in `neon/pics/`.
+- `tools/play_test.sh` — the owner's play test on a copy of the saves (build first: `cargo build --profile play`).
 - `tools/audio/synth.py` — makes the old computer-generated sound effects again (sounds were removed from the game; see `assets/audio/PREVIEW.md`).
 - `tools/audio/play_all.sh` — plays all those generated sounds one after another, to listen.
 
@@ -144,35 +147,6 @@ Needs a source tag on the same line (or the line above) for each new number in
 * `// data: <file>.json <key>` — the key is really in `data/<file>.json`.
 * `// new: DECISIONS <date>` — `docs/DECISIONS.md` has a row with that date.
 * `// moved: <path>` — the number was moved from that file and exists in `<base>:<path>`.
-
-## `tools/neon_pack.py` — make one file to paste into Gemini Neon
-
-```bash
-python3 -I tools/neon_pack.py tasks/archive/R11-01-....md
-
-
-```
-
-Writes `neon/out/<task>.prompt.md` (about 2000 tokens per 8 KB). It reads the
-task's `Read:`, `API:`, `Data:`, `Godot:` and `Files:` lines: full files, just
-the public signatures, data JSON, and the old Godot C# source. Paste the whole
-output into AI Studio.
-
-## `tools/neon_apply.py` — write Neon's answer into the repo
-
-```bash
-# save Neon's answer as neon/in/<task>.md first
-python3 -I tools/neon_apply.py neon/in/R11-01-....md --task tasks/archive/R11-01-....md --dry-run
-python3 -I tools/neon_apply.py neon/in/R11-01-....md --task tasks/archive/R11-01-....md
-
-
-```
-
-It only writes `=== FILE: path === ... === END ===` blocks whose path is in the
-task's `Files:` list; anything absolute, with `..`, or outside that list is
-refused and nothing is written. The `=== NOTES ===` text goes under
-`## Neon notes`. `neon/` is git-ignored; after applying run
-`tools/gate.sh --task <task file>` and fix until it passes.
 
 ## Animation screenshot flags (used with `--shot=<png>`)
 
