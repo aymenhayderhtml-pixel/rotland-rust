@@ -36,9 +36,10 @@ pub enum StepEvent {
     BlockedDock,
 }
 
-/// Height of the boat floor on the water: the lake surface minus the draft.
+/// Height of the boat model origin: the hull centre sits on the waterline (R49-03), so this is the
+/// lake surface. The keel then hangs under the surface and the gunwale stands above it.
 pub fn float_y(lake: &LakeLayout) -> f32 {
-    lake.water_level - lake.config.boat_draft
+    lake.water_level
 }
 
 /// Moves `value` toward `target` by at most `step`.
