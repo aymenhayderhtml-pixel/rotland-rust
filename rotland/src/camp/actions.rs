@@ -1,0 +1,206 @@
+//! Camp button presses and the per-frame craft and farm work they start.
+
+use super::*;
+
+impl Camp {
+    /// Applies a button press from a camp screen. Returns a line for the screen's status bar.
+    pub fn apply(&mut self, action: CampAction, bag: &mut Inventory, items: &ItemRegistry, dead: bool) -> Option<String> {
+        match action {
+            CampAction::Buy { item, count } => {
+                let got = game::buy(&mut self.wallet, bag, &mut self.trader, &item, count, self.economy.buy_rate, items);
+                Some(if got > 0 { format!("Bought {got} {}", label(items, &item)) } else { "Can't buy that".into() })
+            }
+            CampAction::Sell { item, count } => {
+                let sold = game::sell(&mut self.wallet, bag, &item, count, self.economy.sell_rate, items);
+                Some(if sold > 0 { format!("Sold {sold} {}", label(items, &item)) } else { "Can't sell that".into() })
+            }
+            CampAction::Deposit { item, count } => {
+                let slot = bag.slots().iter().position(|s| s.as_ref().is_some_and(|s| s.item_id == item))?;
+                let moved = self.bank.move_to_bank(bag, slot, count);
+                Some(format!("Stored {moved} {}", label(items, &item)))
+            }
+            CampAction::Withdraw { item, count } => {
+                let slot = self.bank.items().slots().iter().position(|s| s.as_ref().is_some_and(|s| s.item_id == item))?;
+                let moved = self.bank.move_to_bag(bag, slot, count);
+                Some(if moved > 0 { format!("Took {moved} {}", label(items, &item)) } else { "No room in the bag".into() })
+            }
+            CampAction::DepositDollars { amount } => Some(format!("Deposited ${}", self.bank.deposit(&mut self.wallet, amount))),
+            CampAction::WithdrawDollars { amount } => Some(format!("Withdrew ${}", self.bank.withdraw(&mut self.wallet, amount))),
+            CampAction::Craft { recipe } => {
+                let station = self.recipes.get(&recipe).map(|r| r.station.clone()).unwrap_or_default();
+                let near = self.campfires.near_campfire(self.player_at);
+                let ok = self.crafting.start_craft(&recipe, &station, bag, near, dead, &self.recipes);
+                Some(if ok { "Crafting...".into() } else { "Missing materials".into() })
+            }
+            CampAction::CancelCraft => self.crafting.cancel_craft(bag, CancelReason::Manual).map(|_| "Crafting cancelled".into()),
+            CampAction::Accept { bounty } => Some(match self.bounties.accept(&bounty) {
+                Ok(_) => "Bounty accepted".into(),
+                Err(e) => format!("Can't accept: {e:?}"),
+            }),
+            CampAction::TurnIn { bounty } => Some(match self.bounties.claim(&bounty) {
+                Ok(r) => {
+                    self.wallet.add(r.dollars);
+                    if r.xp > 0 && !r.skill.is_empty() {
+                        self.skills.add_xp(&r.skill, r.xp as f32);
+                    }
+                    format!("Reward: ${}", r.dollars)
+                }
+                Err(e) => format!("Not done yet: {e:?}"),
+            }),
+            CampAction::Abandon { bounty } => self.bounties.abandon(&bounty).then(|| "Bounty dropped".into()),
+            CampAction::StartUpgrade(line) => {
+                match game::camp_upgrades::can_start(&self.upgrades, &self.upgrades_config, line, self.wallet.dollars(), |id, count| bag.has(id, count)) {
+                    Ok(cost) => {
+                        self.wallet.try_spend(cost.cash);
+                        for mat in &cost.materials {
+                            bag.remove(&mat.item_id, mat.count);
+                        }
+                        game::camp_upgrades::start(&mut self.upgrades, &self.upgrades_config, line);
+                        Some(format!("Started upgrade: {}", line.as_str()))
+                    }
+                    Err(e) => Some(format!("Cannot start: {e}")),
+                }
+            }
+            CampAction::CancelUpgrade => {
+                if let Some(refund) = game::camp_upgrades::cancel(&mut self.upgrades, &self.upgrades_config) {
+                    self.wallet.add(refund.cash);
+                    for mat in &refund.materials {
+                        bag.add(&mat.item_id, mat.count);
+                    }
+                    Some(format!("Upgrade cancelled (refunded ${})", refund.cash))
+                } else {
+                    Some("No upgrade in progress".into())
+                }
+            }
+            CampAction::DoctorHeal => None,
+            CampAction::MechanicRepair => None,
+            CampAction::Close => None,
+            CampAction::Guild(g) => Some(self.apply_guild(g, bag, items)),
+        }
+    }
+
+    /// A running craft moves on; finished crafts give their items and skill XP. Returns a toast.
+    pub fn craft_tick(&mut self, dt: f32, bag: &mut Inventory, dead: bool) -> Option<String> {
+        let near = self.campfires.near_campfire(self.player_at);
+        match self.crafting.update(dt, bag, near, dead) {
+            CraftUpdate::Finished(r) => {
+                if let Some(xp) = &r.xp {
+                    self.skills.add_xp(&xp.skill, xp.amount);
+                }
+                Some(format!("Crafted {}", r.recipe_id.replace('_', " ")))
+            }
+            CraftUpdate::Cancelled(_) => Some("Crafting stopped".into()),
+            _ => None,
+        }
+    }
+
+    /// The bed in front of the player within reach, if any (Godot aims a ray at the bed's collider).
+    pub fn bed_in_front(&self, player: Vec3, facing: Vec3) -> Option<String> {
+        let flat = Vec3::new(facing.x, 0.0, facing.z).normalize_or_zero();
+        self.farm
+            .plots()
+            .iter()
+            .filter(|p| {
+                let to = p.position - player;
+                let d = Vec3::new(to.x, 0.0, to.z);
+                d.length() < BED_REACH && d.normalize_or_zero().dot(flat) > 0.5
+            })
+            .min_by(|a, b| a.position.distance_squared(player).total_cmp(&b.position.distance_squared(player)))
+            .map(|p| p.id.clone())
+    }
+
+    /// What E does for farming this frame: use the bed in front, or till the ground in front with a hoe
+    /// (Godot FarmManager.Actions). `ground` gives the surface (point, normal) under a spot. Returns the
+    /// prompt and, when pressed, a toast; None when farming has nothing to offer here.
+    pub fn farm_interact(
+        &mut self,
+        player: Vec3,
+        facing: Vec3,
+        bag: &mut Inventory,
+        pressed: bool,
+        ground: impl Fn(Vec3) -> Option<(Vec3, Vec3)>,
+    ) -> Option<(String, Option<String>)> {
+        if let Some(id) = self.bed_in_front(player, facing) {
+            let plot = self.farm.find(&id)?;
+            let prompt = self.farm.prompt_for(plot, bag);
+            if prompt.is_empty() {
+                return None;
+            }
+            let toast = pressed.then(|| match self.farm.act(&id, bag, Some(&mut self.skills)) {
+                Ok(()) => done_line(&prompt),
+                Err(e) => e,
+            });
+            return Some((format!("[E] {prompt}"), toast));
+        }
+        if !bag.has("hoe", 1) {
+            return None;
+        }
+        let flat = Vec3::new(facing.x, 0.0, facing.z).normalize_or_zero();
+        if flat == Vec3::ZERO {
+            return None;
+        }
+        let spot = player + flat * self.farm.config().till_range;
+        let (point, normal) = ground(spot)?;
+        let free = FarmRules::spot_is_free(point, self.farm.plots().iter().map(|p| &p.position), self.farm.config().till_spacing);
+        if !FarmRules::is_flat(normal) || !free {
+            // Godot only offers tilling where it would work; pressing E still says why not
+            let why = if free { "The ground there is too steep" } else { "Too close to another bed" };
+            return pressed.then(|| (String::new(), Some(why.to_string())));
+        }
+        let toast = pressed.then(|| match self.farm.till_with_surface(point, normal, Some(bag), Some(&mut self.skills)) {
+            Ok(_) => "Soil tilled".to_string(),
+            Err(e) => e.to_string(),
+        });
+        Some(("[E] Till soil".into(), toast))
+    }
+
+    /// Applies a Guild tab button; returns the status line.
+    fn apply_guild(&mut self, action: crate::camp_ui::GuildCampAction, bag: &mut Inventory, items: &ItemRegistry) -> String {
+        use crate::camp_ui::GuildCampAction as G;
+        let mut dollars = self.wallet.dollars();
+        let msg = match action {
+            G::AcceptTask { task_id } => match self.guild.accept_task(&task_id) {
+                Ok(t) => format!("Accepted: {}", t.title),
+                Err(e) => e,
+            },
+            G::AbandonTask { task_id } => {
+                if self.guild.abandon_task(&task_id) { "Task abandoned".into() } else { "Can't abandon that".into() }
+            }
+            G::ClaimTask { task_id } => match self.guild.claim_task(&task_id) {
+                Ok(r) => {
+                    dollars += r.dollars;
+                    let mut text = format!("Reward: ${} and {} reputation", r.dollars, r.reputation);
+                    if let Some((id, n)) = r.item {
+                        let got = bag.add(&id, n);
+                        text.push_str(&format!(", {got} {}", label(items, &id)));
+                    }
+                    text
+                }
+                Err(e) => e,
+            },
+            // The frame hands items in (it owns the guild hooks and the hotbar); this is only a fallback line.
+            G::HandIn { .. } => "Stand at the guild to hand in items".into(),
+            G::HireRecruit { recruit_id } => match self.guild.hire_recruit(&recruit_id, &mut dollars) {
+                Ok(()) => "Recruit hired".into(),
+                Err(e) => e,
+            },
+            G::DismissRecruit { recruit_id } => match self.guild.dismiss_recruit(&recruit_id) {
+                Ok(()) => "Recruit dismissed".into(),
+                Err(e) => e,
+            },
+            G::SetRecruitOrder { recruit_id, order } => match self.guild.set_recruit_order(&recruit_id, order) {
+                Ok(()) => format!("Order: {order:?}"),
+                Err(e) => e,
+            },
+            G::BuyItem { item_id, count } => match self.guild.buy_shop_item(&item_id, count, &mut dollars) {
+                Ok(n) => {
+                    let got = bag.add(&item_id, n);
+                    format!("Bought {got} {}", label(items, &item_id))
+                }
+                Err(e) => format!("Can't buy: {e:?}"),
+            },
+        };
+        self.wallet.set(dollars);
+        msg
+    }
+}
