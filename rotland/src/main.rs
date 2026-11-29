@@ -36,6 +36,7 @@ mod metro_subway;
 mod metro_subway_tests;
 #[cfg(test)]
 mod light_underground_tests;
+mod map_reveal;
 mod metro_haze;
 mod metro_life;
 mod metro_play;

@@ -262,6 +262,12 @@ pub fn process_input(
             ui.dev_panel.wants_keyboard_input = false;
         }
     }
+    // Ctrl+Shift+M reveals the whole map for play tests (owner ask 2026-11-29)
+    let ctrl = input.held(KeyCode::ControlLeft) || input.held(KeyCode::ControlRight);
+    let shift = input.held(KeyCode::ShiftLeft) || input.held(KeyCode::ShiftRight);
+    if ctrl && shift && input.pressed(KeyCode::KeyM) {
+        crate::map_reveal::reveal_whole_map(world, actors, play);
+    }
     let mut build_escaped = false;
     if input.pressed(KeyCode::Escape) && play.build_mode.active && !ui.screen_open() {
         play.build_mode.set_active(false);

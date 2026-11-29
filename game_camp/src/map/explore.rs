@@ -96,6 +96,26 @@ impl MapExplore {
         added
     }
 
+    /// Reveals every cell of every chunk touching the world XZ rectangle (test key Ctrl+Shift+M).
+    /// Returns how many chunks changed.
+    pub fn reveal_rect(&mut self, min: Vec2, max: Vec2) -> usize {
+        let lo = Self::chunk_of_cell(Self::cell_of(min.min(max)));
+        let hi = Self::chunk_of_cell(Self::cell_of(min.max(max)));
+        let mut changed = 0;
+        for cz in lo.y..=hi.y {
+            for cx in lo.x..=hi.x {
+                let chunk = IVec2::new(cx, cz);
+                let mask = self.masks.entry(chunk).or_insert(0);
+                if *mask != u64::MAX {
+                    *mask = u64::MAX;
+                    self.dirty.insert(chunk);
+                    changed += 1;
+                }
+            }
+        }
+        changed
+    }
+
     /// Saves each chunk's mask as 16 hex digits, keyed "x_z".
     // Godot: MapExplore.cs ToDictionary
     pub fn to_save(&self) -> serde_json::Value {

@@ -248,3 +248,15 @@ fn map_tests_explored_tiles_reveal_and_save() {
     restored.clear_dirty(chunk0);
     assert!(!restored.is_dirty(chunk0));
 }
+
+#[test]
+fn reveal_rect_fills_whole_chunks_once() {
+    let mut explore = game::MapExplore::new();
+    // 0..100 m on X and Z touches chunks 0 and 1 on each axis (64 m chunks)
+    let changed = explore.reveal_rect(glam::Vec2::ZERO, glam::Vec2::new(100.0, 100.0));
+    assert_eq!(changed, 4);
+    assert!(explore.is_revealed(game::MapExplore::cell_of(glam::Vec2::new(127.0, 127.0))));
+    assert!(!explore.is_revealed(game::MapExplore::cell_of(glam::Vec2::new(130.0, 5.0))));
+    // Second call changes nothing
+    assert_eq!(explore.reveal_rect(glam::Vec2::new(100.0, 100.0), glam::Vec2::ZERO), 0);
+}
