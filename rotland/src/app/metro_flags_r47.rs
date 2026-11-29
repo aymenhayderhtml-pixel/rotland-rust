@@ -60,10 +60,11 @@ pub(super) fn r47_pose(spot: MetroSpot, metro: &MetroWorld) -> Option<MetroPose>
 /// faces the stair edge, so the far wall is behind the camera.
 pub fn wallback_pose(st: &SubwayStation, numbers: &WallBackNumbers) -> MetroPose {
     let data = &st.layout;
-    let stair_edge_z = data.plan.hall_centre_m[1] - data.sizes.hall_m[1] * 0.5;
-    let far_wall_z = data.plan.hall_centre_m[1] + data.sizes.hall_m[1] * 0.5;
-    let x = data.plan.hall_centre_m[0];
-    let pos = st.to_world(Vec2::new(x, far_wall_z - numbers.wall_back_from_wall_m));
-    let stair_point = st.to_world(Vec2::new(x, stair_edge_z));
-    MetroPose { pos, yaw: yaw_facing(stair_point - pos), top: None, y: Some(st.hall_floor_y) }
+    // The hall's +x end wall is solid (the z ends have the stair gap and the kiosk shaft gaps,
+    // where the camera would slide into the stairs). R47 lead fix.
+    let side_wall_x = data.plan.hall_centre_m[0] + data.sizes.hall_m[0] * 0.5;
+    let z = data.plan.hall_centre_m[1];
+    let pos = st.to_world(Vec2::new(side_wall_x - numbers.wall_back_from_wall_m, z));
+    let hall_middle = st.to_world(Vec2::from(data.plan.hall_centre_m));
+    MetroPose { pos, yaw: yaw_facing(hall_middle - pos), top: None, y: Some(st.hall_floor_y) }
 }

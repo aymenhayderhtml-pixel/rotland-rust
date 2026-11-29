@@ -55,15 +55,15 @@ fn wallback_name_parses_to_the_wall_spot() {
 }
 
 #[test]
-fn wallback_pose_is_0_6_m_in_front_of_the_far_hall_wall_inside_the_hall() {
+fn wallback_pose_is_0_6_m_in_front_of_the_side_hall_wall_inside_the_hall() {
     let metro = test_metro_world();
     let st = centre_station(&metro);
     let data = default_subway();
     let pose = metro_pose(MetroSpot::WallBack, &metro, None, 0.0, 1.6).expect("wallback pose");
 
-    // The far hall wall, on the same centre line as the pose.
-    let far_wall_z = data.plan.hall_centre_m[1] + data.sizes.hall_m[1] * 0.5;
-    let far_wall = st.to_world(Vec2::new(data.plan.hall_centre_m[0], far_wall_z));
+    // The solid +x end wall of the hall, on the same centre line as the pose.
+    let side_wall_x = data.plan.hall_centre_m[0] + data.sizes.hall_m[0] * 0.5;
+    let far_wall = st.to_world(Vec2::new(side_wall_x, data.plan.hall_centre_m[1]));
     let from_wall = pose.pos.distance(far_wall);
     assert!((from_wall - wall_back_numbers().wall_back_from_wall_m).abs() <= DISTANCE_TOLERANCE_M, "{from_wall} m from the wall");
 
@@ -74,17 +74,16 @@ fn wallback_pose_is_0_6_m_in_front_of_the_far_hall_wall_inside_the_hall() {
 }
 
 #[test]
-fn wallback_pose_faces_the_stair_edge_within_5_degrees() {
+fn wallback_pose_faces_the_hall_middle_within_5_degrees() {
     let metro = test_metro_world();
     let st = centre_station(&metro);
     let data = default_subway();
     let pose = metro_pose(MetroSpot::WallBack, &metro, None, 0.0, 1.6).expect("wallback pose");
 
-    let stair_edge_z = data.plan.hall_centre_m[1] - data.sizes.hall_m[1] * 0.5;
-    let stair = st.to_world(Vec2::new(data.plan.hall_centre_m[0], stair_edge_z));
+    let stair = st.to_world(Vec2::from(data.plan.hall_centre_m));
     let to_stair = (stair - pose.pos).normalize();
     // Godot convention: forward = (-sin yaw, -cos yaw).
     let forward = Vec2::new(-pose.yaw.sin(), -pose.yaw.cos());
     let cos_angle = forward.dot(to_stair);
-    assert!(cos_angle > 5.0f32.to_radians().cos(), "yaw {} is not facing the stair (cos {cos_angle})", pose.yaw);
+    assert!(cos_angle > 5.0f32.to_radians().cos(), "yaw {} is not facing the hall middle (cos {cos_angle})", pose.yaw);
 }

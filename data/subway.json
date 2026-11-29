@@ -51,7 +51,7 @@
     "trainDoorM": 1.5,
     "trainDoorWhy": "Claude default 2026-11-28 (R46a-07): the pose stands 1.5 m out on the platform in front of the first car door, facing in",
     "wallBackFromWallM": 0.6,
-    "wallBackWhy": "Claude default 2026-11-29 (R47-03): the wallback picture stands this far in front of the far hall wall, camera pulled by that wall",
+    "wallBackWhy": "Claude default 2026-11-29 (R47-03): the wallback picture stands this far in front of the solid +x end wall of the hall, facing the hall middle, camera pulled by that wall",
     "eyeHeightM": 1.6,
     "tunnelDoorViewM": 5.0,
     "tunnelWreckViewM": 10.0,
