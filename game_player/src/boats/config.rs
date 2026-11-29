@@ -42,7 +42,7 @@ pub struct BoatConfig {
     pub chase_cam_height_m: f32,
     pub noise_radius_m: f32,
     pub zombie_wade: ZombieWade,
-    pub dock_spot_side_m: f32,
+    pub dock_spot_clearance_m: f32,
 }
 
 impl Default for BoatConfig {
@@ -69,16 +69,16 @@ impl Default for BoatConfig {
             // data: boats.json getOutRangeM
             get_out_range_m: 3.0,
             // data: boats.json seatOffsetM
-            seat_offset_m: [0.0, 0.5, 0.0],
+            seat_offset_m: [0.0, -0.15, 0.0],
             // data: boats.json chaseCamDistanceM
-            chase_cam_distance_m: 4.0,
+            chase_cam_distance_m: 4.5,
             // data: boats.json chaseCamHeightM
-            chase_cam_height_m: 1.6,
+            chase_cam_height_m: 2.2,
             // data: boats.json noiseRadiusM
             noise_radius_m: 0.0,
             zombie_wade: ZombieWade::default(),
-            // data: boats.json dockSpotSideM
-            dock_spot_side_m: 6.0,
+            // data: boats.json dockSpotClearanceM
+            dock_spot_clearance_m: 0.2,
         }
     }
 }

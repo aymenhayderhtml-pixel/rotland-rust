@@ -3,8 +3,8 @@
 use std::f32::consts::FRAC_PI_2;
 
 use game_player::boats::{
-    Boat, BoatConfig, BoatControls, GetOutSpot, StepEvent, can_get_in, dock_spots, float_y,
-    get_out_spot, hull_hits_dock, restore, step, to_json,
+    Boat, BoatConfig, BoatControls, GetOutSpot, StepEvent, can_get_in, dock_spot_side_m,
+    dock_spots, float_y, get_out_spot, hull_hits_dock, restore, step, to_json,
 };
 use game_player::swimming::is_on_dock;
 use glam::Vec2;
@@ -288,6 +288,30 @@ fn boats_dock_spots_on_water_off_docks() {
         let dir = dock.forward();
         assert!(fwd.dot(dir) < -0.999, "bow not toward land: {fwd:?} vs {dir:?}");
         assert_eq!(spot.speed, 0.0);
+    }
+}
+
+#[test]
+fn boats_dock_spot_outside_block_zone_and_in_get_in_reach() {
+    let lake = test_lake();
+    let cfg = BoatConfig::default();
+    let spots = dock_spots(&lake, &cfg);
+    // Side = dock half width + edge pad + hull half width + clearance (R49-10).
+    let side = dock_spot_side_m(&lake, &cfg);
+    assert!((side - (2.0 + 0.5 + cfg.hull_half_width_m + cfg.dock_spot_clearance_m)).abs() < 1e-5);
+    for (spot, dock) in spots.iter().zip(&lake.docks) {
+        assert!(!hull_hits_dock(&lake, spot.pos, &cfg), "dock spot {} inside the block zone", spot.id);
+        // The player stands on the dock edge beside the boat's end: the boat is in get-in reach.
+        let dir = dock.forward();
+        let perp = Vec2::new(-dir.y, dir.x);
+        let side_of = if (spot.pos - dock.end).dot(perp) > 0.0 { 1.0 } else { -1.0 };
+        let edge_pt = dock.end - dir * 1.0 + perp * side_of * (lake.config.docks.width * 0.5);
+        assert!(is_on_dock(&lake, edge_pt));
+        assert!(
+            can_get_in(spot, edge_pt, LakeZone::Deep, true, &cfg),
+            "dock spot {} out of reach from the dock edge",
+            spot.id
+        );
     }
 }
 

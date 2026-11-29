@@ -9,15 +9,18 @@
   "minWaterDepthM": 0.1,
   "getInRangeM": 2.5,
   "getOutRangeM": 3.0,
-  "seatOffsetM": [0.0, 0.5, 0.0],
-  "chaseCamDistanceM": 4.0,
-  "chaseCamHeightM": 1.6,
+  "seatOffsetM": [
+    0.0,
+    -0.15,
+    0.0
+  ],
+  "chaseCamDistanceM": 4.5,
+  "chaseCamHeightM": 2.2,
   "noiseRadiusM": 0.0,
   "zombieWade": {
     "maxDepthM": 0.5,
     "grabReachM": 1.5
   },
-  "dockSpotSideM": 6.0,
   "_why": {
     "cruiseSpeedMps": "owner: about 2.5 m/s, slow",
     "turnRateDegPerSec": "new: DECISIONS 2026-11-29 (Claude default, slow turn for a rowing boat)",
@@ -29,12 +32,13 @@
     "minWaterDepthM": "new: DECISIONS 2026-11-29 (rowboat draft ~0.1 m: it beaches at the shore; lake bed slopes gently, 0.6 m is 42 m out)",
     "getInRangeM": "new: DECISIONS 2026-11-29 (Claude default, get-in reach)",
     "getOutRangeM": "owner: about 3 m from the boat when getting out",
-    "seatOffsetM": "new: DECISIONS 2026-11-29 (seat position local to the boat)",
-    "chaseCamDistanceM": "new: DECISIONS 2026-11-29 (chase camera, lower than the car)",
-    "chaseCamHeightM": "new: DECISIONS 2026-11-29 (chase camera, lower than the car)",
+    "seatOffsetM": "new: DECISIONS 2026-11-29 (R49-10: rower's hips = 0.45 m above the seat point (rig hips 0.90 m, seated -0.45, humanoid/foot_ik_tests HIPS_Y and poses_boat.py); seat point -0.15 puts the hips on the middle thwart top (rowing_boat.py THWART 0.30 m above waterline) and the feet on the floor boards (-0.15))",
+    "chaseCamDistanceM": "new: DECISIONS 2026-11-29 (R49-10: 4.5 m behind, owner asked for the whole boat and oars in frame)",
+    "chaseCamHeightM": "new: DECISIONS 2026-11-29 (R49-10: 2.2 m above the water, owner: eye level was at the water)",
     "noiseRadiusM": "owner: quiet, no noise events",
     "zombieWade.maxDepthM": "data: steering.rs KNEE_HEIGHT 0.5 (zombies wade knee-deep water)",
     "zombieWade.grabReachM": "new: DECISIONS 2026-11-29 (zombie can reach a player at the water edge)",
-    "dockSpotSideM": "data: place.rs old moored boat 6 m sideways"
-  }
+    "dockSpotClearanceM": "new: DECISIONS 2026-11-29 (R49-10: spot = dock half width 2.0 + edge pad 0.5 + hull half width 0.7 + 0.2 m clearance, see motion.rs dock_spot_side_m)"
+  },
+  "dockSpotClearanceM": 0.2
 }

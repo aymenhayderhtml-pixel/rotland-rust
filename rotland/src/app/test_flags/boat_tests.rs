@@ -57,7 +57,12 @@ fn boat_flags_getout_is_on_dock_near_the_water_end() {
     let (xz, y) = pose_xz(&lake, BoatFlag::GetOut);
     assert_eq!(y, lake.docks[0].deck_y);
     assert!(game::swimming::is_on_dock(&lake, xz), "getout pose {xz:?} is off the dock");
-    assert!(xz.distance(lake.docks[0].end) < 2.0, "getout should be near the water end");
+    assert!(xz.distance(lake.docks[0].end) < 2.5, "getout should be near the water end");
+    // R49-10: from this dock edge spot the boat beside the dock is in get-in reach (E prompt)
+    let cfg = game::boats::BoatConfig::default();
+    let boat = game::boats::dock_spots(&lake, &cfg).remove(0);
+    let reach = game::boats::distance_to_hull(&boat, xz, &cfg);
+    assert!(reach <= cfg.get_in_range_m, "getout pose {reach:.2} m from the boat hull");
 }
 
 #[test]

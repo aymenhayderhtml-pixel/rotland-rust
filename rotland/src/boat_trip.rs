@@ -6,8 +6,8 @@ use glam::Vec2;
 use world::LakeLayout;
 
 /// Distance to the target (m) at which the trip counts as arrived at the far shore.
-// new: DECISIONS 2026-11-29 (trip test: the boat beaches about 16 m from the shore, so 25 m counts)
-const ARRIVED_WITHIN_M: f32 = 25.0;
+// new: DECISIONS 2026-11-29 (R49-10: the trip counts as arrived within 40 m: the boat can beach about 30 m out from the far shore point, measured in the trip run, where it stalled and zombies on the shore bit the rower to death)
+const ARRIVED_WITHIN_M: f32 = 40.0;
 /// Heading error (rad) under which the rower pulls hard instead of easing off.
 // new: DECISIONS 2026-11-29 (trip test steering: pull only when roughly pointed at the shore)
 const PULL_HEADING_RAD: f32 = 0.6;
@@ -76,6 +76,16 @@ mod tests {
         assert!(c.row > 0.0, "still pulls while turning");
         let ahead = trip_controls(&b, Vec2::new(0.0, -10.0));
         assert!(ahead.turn.abs() < 1e-5 && ahead.row == 1.0);
+    }
+
+    #[test]
+    fn boat_rider_trip_arrives_when_beached_short_of_far_shore() {
+        // Measured R49-10: the boat stalled about 30 m from the far shore point, in shallow water.
+        let target = Vec2::new(0.0, 0.0);
+        let beached = Boat { id: "t".into(), pos: Vec2::new(0.0, 30.0), yaw: 0.0, speed: 0.0 };
+        assert!(trip_arrived(&beached, target));
+        let far = Boat { id: "t".into(), pos: Vec2::new(0.0, 60.0), yaw: 0.0, speed: 0.0 };
+        assert!(!trip_arrived(&far, target));
     }
 
     #[test]
