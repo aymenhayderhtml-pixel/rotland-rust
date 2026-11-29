@@ -1,6 +1,6 @@
 # STATUS (read this first; keep it under ~80 lines)
 
-Updated: 2026-11-28 by Claude (R46b merged).
+Updated: 2026-11-29 by Claude (R47 merged, v1.1 tagged).
 
 ## Where we are
 - **v1.0 tagged. Now: v1.1 = New Halden**, a big dying city (2 km, towers to ~150 m, overgrown, about 6 km out). Plan: `docs/PLAN_1.1.md` (R38-R47). R38-R45 MERGED (see below). Next: R46 (see docs/PLAN_1.1.md).
@@ -49,8 +49,10 @@ Camp: avg 114 FPS, worst 1% 68. Ashford core (`--at=-384,1792`, seed 42, 18 zomb
 
 - 2026-11-28: R46b MERGED (Opus lead, Haiku helpers): 2 dark subway tunnels, centre<->west and centre<->east (`data/subway.json tunnels`, `world/src/metro/tunnel*.rs`): ribbed concrete bore, twin rails on sleepers, raised side walkway, cable trays, puddles, signal lights; 1 service door + room with loot per tunnel; 1 derailed wrecked car per tunnel with a 1.0 m squeeze on the walkway side (`wreckClearM`); rubble removed only at the tunnel ends; 2-3 sleeping zombie groups per tunnel (POI, `ignorePoiCap`); loot `metro_tunnel_service|wreck`. Dark underground covers tunnels (stat `subwayTunnel`). Headless walk test centre->west and centre->east through the wreck squeeze (`game/tests/all/subway_tunnel_walk.rs`). Flags `--metro=tunnel|tunnel_door|tunnel_wreck|tunnel_mouth|tunnel_dark`; dashed tunnel lines on the big map. FIXED: the R46a platform white patch (the below-horizon sky paint was not darkened underground; `Lighting.sky_strength`, `subway_dark.json skyStrength`), white disc when the flashlight is next to a wall (spot lights capped at 1 m), train car now faces its door to the platform + cream inside. 652 models, 1744 tests. FPS metro 61.9 avg (helper run). Leftovers: pillars have no collider; third-person camera goes inside the player's head with the back to a wall (general); `tunnel_mouth` view has the train on its left third; stand-in loot items (no rope/torch/backpack items exist).
 
+- 2026-11-29: R47 MERGED, **v1.1 tagged** (Sonnet lead, Haiku helpers). Owner play test: no issues reported, "it's good". Added: Ctrl+Shift+M reveals the whole map (`rotland/src/map_reveal.rs`, kept in the save), F1 dev panel "New Halden" teleport row (16 spots reusing the `--metro=` poses, `rotland/src/dev_panel/metro_spots.rs`). Fixed: subway pillars solid (`subway_walk.rs pillar_colliders`, `subway.json pillar`); camera with the back to a wall: body, weapon and backpack hidden under a 1.0 m spring (`camera_rig.rs CAMERA_BODY_HIDE_M`, shadows stay). Splits: camp.rs 717 -> 144 + camp/ folder; frame_world 741 -> 192, frame_ui 662 -> 169, render_frame 689 -> 435 (+ helper files). Flag `--metro=wallback`. 1761 tests. FPS metro 50.9 avg (helper run). LEFTOVER (Opus): the `--metro=wallback` picture shows a flashlight disc: underground the third-person camera seems to end up outside the hall walls (spring raycast vs subway colliders?).
+
 ## Next
-1. R47 polish + owner play test (docs/PLAN_1.1.md): owner plays ~10 min (subway + tunnels first) and reports with `report-issue`; fix those, then tag v1.1. Leftovers: long files (camp.rs 717, frame_world/frame_ui/render_frame ~690, climb.rs 521) as a cheap Haiku split job. FPS: owner runs `tools/owner_fps.sh`.
+1. Weekly review (Opus, owner leads): v1.1 is done; decide what v1.2 is. Then the Opus leftover: camera passes through subway hall walls (`--metro=wallback`, `--cam-yaw=0/90`). Owner runs `tools/owner_fps.sh`.
 
 ## How rounds run (since 2026-11-28 weekly review)
 - `round` skill (`.claude/skills/round/SKILL.md`): Sonnet leads rounds (medium thinking), Opus for weekly review / big plans / hard bugs (high), Haiku helpers do the reading and the work. One new session per round; the skill ends with the next model + thinking.
