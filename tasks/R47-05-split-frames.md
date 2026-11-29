@@ -47,3 +47,22 @@ Files: rotland/src/app/frame_world.rs, rotland/src/app/frame_world/, rotland/src
 - Do not change the `camp` module (R47-04 owns it).
 
 ## Worker notes
+- Done: pure move, same order of operations. No shared file touched (no `app/mod.rs` change, no shared mod lines, nothing to revert).
+- frame_world.rs (192 lines) + frame_world/: `focus.rs` (the `Focus` struct carrying prompt state between steps, plus crates/NPC/facing setup), `gun.rs`, `car_interact.rs`, `corpse_fire.rs`, `world_prompts.rs`, `npc_prompts.rs`. `update_needs` and `metro_radio_console_pos` stay in the root. The zombie/clock tail is unchanged.
+- frame_ui.rs (169 lines) + frame_ui/: `hud.rs` (speech bubbles and HUD panel, 197), `camp.rs` (155), `hub.rs` (209, returns the hand change, which the root applies). `fill_keys`, `dog_command`, `move_stack`, build mode, overlays, gunsmith, menus and dev panel stay in the root.
+- render_frame.rs (435 lines, OVER the ~350 target) + render_frame/: `prep.rs` (first-frame world build, bench camera, returns player pose), `stream.rs` (chunk upload, fast travel, camp upgrades), `beds.rs` (farm beds, toxic puffs, base building), `cars.rs` (car parts, returns draw states), `campfire.rs`, `emissive.rs` (lamps and smoke), `post.rs` (night vision, sky/water/weather draw).
+- ON-FOOT PLAYER BODY: it is NOT in its own file. It is inline in `rotland/src/app/render_frame.rs`, the `if let Some(...)` car-seat branch and the on-foot `else if let (Some(pv), Some(pose))` branch (roughly lines 336-488). Task 03 should edit that root file. Also the actor poses (roughly 489-548) stay inline there.
+- Why the root is still 435 lines: the on-foot body and actor poses need `&mut actors` while the batch lists still borrow `actors` (gunsmith bench). Moving either out needs about 12 arguments split by field, so I kept them inline. Other pieces moved to helpers, each taking only the fields it uses.
+- Tiny non-logic changes: `Focus` carries the player position (`ppos`), copied once after the crate/NPC setup (nothing moves the player in between). Each step re-checks its `play.play` Some-ness (always true under the outer check). One unused local (`facing` in the fire step) was removed.
+- Gate: full gate PASS, 1747 tests, clippy clean, scope and unused checks PASS.
+- DECISIONS: none.
+
+## Gate report
+- date: 2026-11-29
+- base: main
+- files changed (19): rotland/src/app/frame_ui/camp.rs, rotland/src/app/frame_ui/hub.rs, rotland/src/app/frame_ui/hud.rs, rotland/src/app/frame_ui.rs, rotland/src/app/frame_world/car_interact.rs, rotland/src/app/frame_world/corpse_fire.rs, rotland/src/app/frame_world/focus.rs, rotland/src/app/frame_world/gun.rs, rotland/src/app/frame_world/npc_prompts.rs, rotland/src/app/frame_world.rs, rotland/src/app/frame_world/world_prompts.rs, rotland/src/app/render_frame/beds.rs, rotland/src/app/render_frame/campfire.rs, rotland/src/app/render_frame/cars.rs, rotland/src/app/render_frame/emissive.rs, rotland/src/app/render_frame/post.rs, rotland/src/app/render_frame/prep.rs, rotland/src/app/render_frame.rs, rotland/src/app/render_frame/stream.rs
+- tests passed: 1747
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

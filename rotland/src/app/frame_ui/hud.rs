@@ -1,0 +1,197 @@
+//! HUD for one frame: speech bubbles over camp people, and the play HUD (vitals, compass, vehicle,
+//! downed state, water, fishing, siege, team tags, task tracker and the minimap).
+
+use engine::egui;
+use glam::Vec3;
+
+use super::super::state::{ActorsState, PlaySide, RenderState, SessionState, UiState, WorldState};
+use crate::{bubbles, hud};
+
+/// Speech bubbles over camp people chatting near the player (Godot CampChatBubble).
+pub(super) fn speech_bubbles(ctx: &egui::Context, render: &RenderState, actors: &ActorsState, on_main: bool) {
+    if let (Some(npcs), false) = (actors.camp_npcs.as_ref(), on_main) {
+        let range = npcs.director.data.bubble_range;
+        let list: Vec<(Vec3, &str, f32)> = npcs
+            .director
+            .residents()
+            .iter()
+            .filter(|r| r.visible && r.bubble.is_saying() && r.position.distance(actors.player) < range)
+            .map(|r| (r.position + Vec3::Y * 2.0, r.bubble.text.as_str(), r.bubble.alpha()))
+            .collect();
+        let r = ctx.content_rect();
+        bubbles::draw_bubbles(
+            ctx,
+            render.camera.view_proj(r.width() / r.height().max(1.0)),
+            (r.width(), r.height()),
+            &list,
+        );
+    }
+}
+
+/// The play HUD: vitals, compass, vehicle, downed state and the world panels over the 3D view.
+pub(super) fn hud_panel(
+    ctx: &egui::Context,
+    render: &RenderState,
+    world: &WorldState,
+    actors: &ActorsState,
+    play: &mut PlaySide,
+    ui: &mut UiState,
+    session: &SessionState,
+    on_main: bool,
+) {
+    let hour = play.hour;
+    if let (Some(play_state), Some(p), Some(c), false) = (
+        play.play.as_mut(),
+        actors.player_ctrl.as_ref(),
+        actors.combat.as_ref(),
+        on_main,
+    ) {
+        let show_fps = ui.menus.as_ref().is_none_or(|m| m.settings.show_fps);
+        let fps = if show_fps { render.fps } else { 0.0 };
+        let state = play_state.hud(
+            c.health.current(),
+            c.health.max(),
+            p.stamina.current,
+            p.stamina.max,
+            hour,
+            p.yaw,
+            fps,
+            c.is_dead(),
+        );
+        let mut state = state;
+        if let Some(wg) = world.world_gen.as_ref() {
+            play.region_banner.update(
+                session.last_dt,
+                || wg.biome_sample(p.position.x, p.position.z),
+                |id| wg.biome_registry().get(id).name.clone(),
+                || wg.town_at(p.position.x, p.position.z).map(|t| t.name.clone()),
+                || wg.metro_name_at(p.position.x, p.position.z).map(str::to_string),
+            );
+        }
+        state.region_banner = play.region_banner.active();
+        let now = ctx.input(|i| i.time);
+        let dt = session.last_dt;
+        ui.hud.update(dt, now, p.position, p.yaw);
+        ui.hud.update_vitals(
+            c.health.current(),
+            p.stamina.current,
+            state.food.map(|(f, _)| f),
+            state.water.map(|(w, _)| w),
+            dt,
+        );
+        for (item_id, count) in play_state.pending_pickups.drain(..) {
+            ui.hud.on_pickup(&item_id, count);
+        }
+        if let Some(overlays) = ui.overlays.as_mut() {
+            for notif in overlays.pending_level_ups.drain(..) {
+                ui.hud.notify(notif, hud::NotificationKind::Info);
+            }
+        }
+        // R10-04 inputs: what is in the hand, the scope, the camp / waypoint on the compass, the dog
+        state.held = if play_state.gun.is_some() {
+            hud::HeldKind::Gun
+        } else if c.weapon_id().is_some() {
+            hud::HeldKind::Melee
+        } else {
+            hud::HeldKind::None
+        };
+        state.scoped = ui.cursor_captured
+            && ui.right_held
+            && play_state.gun.as_ref().is_some_and(|g| g.scope.is_some());
+        let at = p.position;
+        if let Some(g) = world.world_gen.as_ref() {
+            let safe_bonus = play_state.camp.effects().safe_zone_half_bonus;
+            state.in_safe_zone = g.settlements().iter().any(|s| s.contains(at, safe_bonus, g.config()));
+            if let Some(s) = g.settlements().first() {
+                let dist = glam::Vec2::new(s.center.x - at.x, s.center.z - at.z).length();
+                state.camp = Some(hud::CampHudInfo::new(
+                    game::hud_math::relative_angle_deg(at.x, at.z, s.center.x, s.center.z, p.yaw),
+                    dist,
+                ));
+            }
+        }
+        if let Some(wp) = play_state.map.waypoint {
+            let dist = glam::Vec2::new(wp.x - at.x, wp.y - at.z).length();
+            state.waypoint = Some(hud::WaypointHudInfo::new(
+                game::hud_math::relative_angle_deg(at.x, at.z, wp.x, wp.y, p.yaw),
+                dist,
+            ));
+        }
+        if let Some(d) = actors.dogs.as_ref().and_then(|d| d.sim.dog()).filter(|d| !d.is_dead()) {
+            state.dog = Some(hud::DogHudInfo::new(d.name().to_string(), d.health().current(), d.health().max()));
+        }
+        let max_charge = play_state.boosts_cfg.night_vision.max_charge.max(1.0);
+        state.boosts = Some(hud::BoostsHudInfo {
+            heal_seconds: play_state.boosts.heal_seconds_remaining(),
+            adrenaline_seconds: play_state.boosts.free_sprint_seconds_remaining(),
+            nvg_on: play_state.night_vision.on,
+            nvg_charge_frac: (play_state.night_vision.charge / max_charge).clamp(0.0, 1.0),
+        });
+        // Driving dashboard: shown bottom-right while a car is driven
+        if let Some(car) = actors.cars.as_ref().and_then(|c| c.driven_car()) {
+            let is_empty = car.tank.is_empty();
+            if is_empty && !ui.hud.car_out_of_fuel_notified {
+                ui.hud.notify("Car out of fuel", hud::NotificationKind::Warning);
+                ui.hud.car_out_of_fuel_notified = true;
+            } else if !is_empty {
+                ui.hud.car_out_of_fuel_notified = false;
+            }
+            state.vehicle = Some(hud::VehicleHudInfo {
+                speed_kmh: car.speed_kmh(),
+                forward_speed: car.forward_speed(),
+                rpm: car.engine_rpm,
+                fuel_litres: car.tank.litres(),
+                fuel_fraction: car.tank.fraction(),
+                health: car.condition.current(),
+                max_health: car.condition.max(),
+                lights_on: car.lights_on,
+                handbrake: car.controls.handbrake,
+                is_wrecked: car.condition.is_wrecked(),
+                is_empty,
+                is_flipped: car.body.is_flipped(),
+                camera_label: actors.car_camera.mode().label(),
+            });
+            state.key_labels.key_help = Some(
+                "[W/S] Drive [A/D] Steer [Space] Brake [L] Lights [H] Horn [V] Cam [E] Exit".to_string(),
+            );
+        }
+        ui.hud.populate_state(&mut state);
+        state.downed = crate::downed_play::hud_info(&actors.downed, play_state);
+        state.warmth = play.temperature.as_ref().map(|t| t.hud_info(t.hud_tier));
+        hud::draw_hud(ctx, &state, &mut ui.icons);
+        if !c.is_dead() {
+            crate::swim_view::draw_water_warning(ctx, play.water.warning, play.water.stamina_fraction);
+            if play.water.fishing.machine().phase == game::FishingPhase::Idle && play.water.has_rod && play.water.can_fish {
+                crate::fishing_view::draw_fishing_hint(ctx);
+            }
+            crate::fishing_view::draw_fishing_bar(ctx, play.water.fishing.machine());
+            if let Some(siege) = play.siege.as_ref() {
+                crate::siege_view::draw_base_alert(ctx, siege.alert_fraction());
+            }
+            if !super::super::frame_siege::menu_open(ui) && !on_main
+                && let Some((name, fraction)) = super::super::frame_siege::aimed_damaged_part(&play.build_mode.base, &play.build_mode.config, &render.camera)
+            {
+                crate::siege_view::draw_part_health(ctx, &name, fraction);
+            }
+            // Hired teammates: party panel and name tags (R23-N5)
+            let aspect = {
+                let r = ctx.content_rect();
+                r.width() / r.height().max(1.0)
+            };
+            super::super::frame_team::draw_hud(ctx, &play.team.figures, render.camera.view_proj(aspect), actors.player);
+            // Guild task tracker under the clock (R24-N6); hidden behind menus, camp screens and the hub
+            if !super::super::frame_siege::menu_open(ui)
+                && !on_main
+                && ui.camp_ui.is_none()
+                && ui.hub.is_none()
+                && ui.gunsmith.is_none()
+            {
+                crate::guild_task_view::draw_task_tracker(ctx, &play.guild_panel.rows);
+            }
+        }
+        super::super::minimap::draw_minimap_hud(ctx, world, actors, play_state, ui);
+        if let (Some(t), false) = (&play.hint_text, c.is_dead()) {
+            hud::hint::draw_hint(ctx, t);
+        }
+    }
+}
