@@ -3,6 +3,7 @@
 Owner play test (2026-11-29): stand with your back close to a wall and the third-person camera is pulled in until it sits inside the player's head. Fix it so the camera never sits inside the body or a wall, and add a picture pose to check it.
 
 Read first: `tasks/R47-common.md`. WAVE 2: start only after `tasks/R47-05-split-frames.md` is merged, because the body draw code is in `rotland/src/app/render_frame.rs`, which 05 splits. Use the file that holds the on-foot body draw after 05 (the path may now be inside `rotland/src/app/render_frame/`).
+Lead (after 05 merged): the on-foot body draw stays in `rotland/src/app/render_frame.rs` (roughly lines 336-488); edit that root file.
 
 Test: wall
 
@@ -30,7 +31,7 @@ Keep the camera outside the wall: the pull-in stays (no clipping through walls).
    - Add `pub fn body_hidden(spring_length: f32) -> bool { spring_length < CAMERA_BODY_HIDE_M }`.
    - Add a method `pub fn spring_length_at(&self, player_position: &Vec3, physics: &PhysicsWorld) -> f32` that does the same raycast as `camera()` and returns the pulled length (`camera()` may call it; keep `camera()` behaviour identical).
    - Keep the file under about 300 lines (it is 227 now).
-2. `render_frame.rs` (or the file that holds the on-foot body draw after 05): when `!pose.first_person` and the body is not in the car branch, skip the `main.push` and `shadow.push` of the on-foot body if `camera_rig.body_hidden(camera_rig.spring_length_at(&actors.player, &world.physics))` is true. Only the draw is skipped: the animation still runs. Do not touch the car branch.
+2. `render_frame.rs` (or the file that holds the on-foot body draw after 05): when `!pose.first_person` and the body is not in the car branch, skip ONLY the `main.push` of the on-foot body (keep `shadow.push`: the shadow stays on the ground) if `camera_rig.body_hidden(camera_rig.spring_length_at(&actors.player, &world.physics))` is true. Only the draw is skipped: the animation still runs. Do not touch the car branch.
 3. The wall pose `--metro=wallback` (new variant `WallBack` in `MetroSpot`, parse arm `"wallback"`, dispatch arm in `metro_pose`):
    - NEW `rotland/src/app/metro_flags_r47.rs`: `pub(super) fn wallback_pose(st: &SubwayStation) -> MetroPose`. Stand in the centre station's hall at `x = hall_centre_m[0]`, z = `far_wall_z - wallBackFromWallM` (station frame), with `y = Some(hall_floor_y)`. Face the stair edge (decrease z): `yaw = yaw_facing(st.to_world(stair_point) - pos)` where `stair_point` = `(hall_centre_m[0], stair_edge_z)` (same as `hall_pose`). The wall is then 0.6 m behind the player. Use `top: None`.
    - Copy the `r46a_pose` dispatch pattern (`metro_flags_r46a.rs` line 47) or add the arm to `metro_pose` directly; pick the simpler one.
