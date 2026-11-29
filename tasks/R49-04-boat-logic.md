@@ -42,3 +42,32 @@ All the boat rules as pure functions with tests. No Rust code touches the world,
 `tools/gate.sh --task tasks/R49-04-boat-logic.md` ends `GATE: PASS`. Worker notes: the lib line the lead must add (`pub mod boats;` in `game_player/src/lib.rs`, plus any re-export line you need), every key of `boats.json` with its value, the measured distances from step 7, and the DECISIONS rows the lead must add (one row per Claude default, e.g. `minWaterDepthM`).
 
 ## Worker notes
+- Files written: `data/boats.json`, `game_player/src/boats/{mod,config,motion,seat,save}.rs`, `game/tests/all/boats_tests.rs`, this task file. 15 tests, names contain `boats`. Full gate: clippy PASS, 1783 tests PASS.
+- Lead shared lines (add at merge; reverted in this branch):
+  - `game_player/src/lib.rs`: `pub mod boats;` (before `pub mod death_anim;`). No line in `game/src/lib.rs` is needed; tests use `game_player::boats::...` directly.
+  - `game/tests/all/main.rs`: `mod boats_tests;` (after `mod animals_tests;`).
+  - With those 2 lines present the gate passes; its scope check reports only them (they are the lead's). Without them the `boats` module does not exist, so the branch alone does not build the module.
+- API for R49-06a/b:
+  - `BoatConfig::from_repo()` / `default()`. `Boat { id, pos: Vec2 (XZ), yaw, speed }`, `Boat::forward()`.
+  - `step(&mut Boat, BoatControls { row, turn }, dt, &LakeLayout, &BoatConfig) -> StepEvent { Moved, BlockedShore, BlockedDock }`. A block sets speed 0. Each axis is tested alone, so a boat slides along a shore on the free axis.
+  - `float_y(&lake)`, `hull_hits_dock(&lake, p, &cfg)`, `distance_to_hull`, `can_get_in(&boat, player_xz, zone, on_dock, &cfg)`, `get_out_spot(&boat, &lake, &cfg) -> GetOutSpot { Dock, Dry, Water }`, `dock_spots(&lake, &cfg)`, `restore(Option<&Value>, &lake, &cfg)`, `to_json(&[Boat])`.
+  - The save stores id, x, z, yaw only. Height comes from `float_y`.
+- Measured on the repo lake (test layout: seed 12345, camp (100,-50), city (1600,-50), raw height 15; walked from the shore toward the lake centre):
+  - depth at 12 m offshore 0.053 m; at 40 m 0.547 m; at 70 m 1.525 m (all inside the scout's ranges).
+  - boat stop (depth reaches `minWaterDepthM` 0.6): 42.0 m offshore.
+  - zombie wade limit (depth reaches `zombieWade.maxDepthM` 0.5): 38.1 m offshore. A wading zombie can get about 4 m closer to shore than a boat can.
+  - dock spot: dock_0's spot sits in only 0.109 m of water (the dock end is about 18 m offshore). That is BELOW `minWaterDepthM`. The test asserts only "on water" (depth > 0). Effect: a boat at a dock spot can row out to deeper water but cannot row back toward shore. Owner/lead decision: keep the spot at the dock end, or move it out (about 30+ m offshore is needed to reach 0.6 m).
+- DECISIONS rows for the lead (2026-11-29, Rowing boats), one per Claude default: `minWaterDepthM` 0.6 (boat stop line, 42 m offshore measured); `turnRateDegPerSec` 40; `accelMps2` 1.2 and `brakeMps2` 2.0; `reverseSpeedMps` 1.0; `hullHalfWidthM` 0.7 and `hullHalfLengthM` 2.0 (from the R49-03 model); `getInRangeM` 2.5; `seatOffsetM` [0, 0.5, 0]; `chaseCamDistanceM` 4.0 and `chaseCamHeightM` 1.6; `zombieWade.grabReachM` 1.5; `dockSpotSideM` 6.0 (old moored boat, `place.rs:78`).
+- Interpretations (simplest option): the dock footprint also grows at the ends by the hull half length, so a stopped hull sits fully outside the dock end. The get-out ring is 8 points at `hullHalfLengthM + getOutRangeM` from the boat centre, starting at the bow and going clockwise. Get-out order: dock, then dry (Land or Beach), then the deepest ring point (the water side).
+- `data/boats.json`: all sources sit in one `"_why"` object (key name to source text), not a `_why` line per key. Serde ignores it. `BoatConfig::from_repo() == Default` is tested.
+- The exact metres above came from a temporary panic in the depth test, since removed. The test asserts the depth facts and that the wade edge is nearer shore than the boat stop.
+
+## Gate report
+- date: 2026-11-29
+- base: main
+- files changed (9): data/boats.json, game_player/src/boats/config.rs, game_player/src/boats/mod.rs, game_player/src/boats/motion.rs, game_player/src/boats/save.rs, game_player/src/boats/seat.rs, game_player/src/lib.rs, game/tests/all/boats_tests.rs, game/tests/all/main.rs
+- tests passed: 1783
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

@@ -1,0 +1,40 @@
+{
+  "cruiseSpeedMps": 2.5,
+  "turnRateDegPerSec": 40.0,
+  "accelMps2": 1.2,
+  "brakeMps2": 2.0,
+  "reverseSpeedMps": 1.0,
+  "hullHalfWidthM": 0.7,
+  "hullHalfLengthM": 2.0,
+  "minWaterDepthM": 0.6,
+  "getInRangeM": 2.5,
+  "getOutRangeM": 3.0,
+  "seatOffsetM": [0.0, 0.5, 0.0],
+  "chaseCamDistanceM": 4.0,
+  "chaseCamHeightM": 1.6,
+  "noiseRadiusM": 0.0,
+  "zombieWade": {
+    "maxDepthM": 0.5,
+    "grabReachM": 1.5
+  },
+  "dockSpotSideM": 6.0,
+  "_why": {
+    "cruiseSpeedMps": "owner: about 2.5 m/s, slow",
+    "turnRateDegPerSec": "new: DECISIONS 2026-11-29 (Claude default, slow turn for a rowing boat)",
+    "accelMps2": "new: DECISIONS 2026-11-29 (Claude default)",
+    "brakeMps2": "new: DECISIONS 2026-11-29 (Claude default)",
+    "reverseSpeedMps": "new: DECISIONS 2026-11-29 (Claude default, rowing back is slower)",
+    "hullHalfWidthM": "new: DECISIONS 2026-11-29 (from the boat model, R49-03)",
+    "hullHalfLengthM": "new: DECISIONS 2026-11-29 (from the boat model, R49-03)",
+    "minWaterDepthM": "new: DECISIONS 2026-11-29 (boat stops where the lake is shallower than this)",
+    "getInRangeM": "new: DECISIONS 2026-11-29 (Claude default, get-in reach)",
+    "getOutRangeM": "owner: about 3 m from the boat when getting out",
+    "seatOffsetM": "new: DECISIONS 2026-11-29 (seat position local to the boat)",
+    "chaseCamDistanceM": "new: DECISIONS 2026-11-29 (chase camera, lower than the car)",
+    "chaseCamHeightM": "new: DECISIONS 2026-11-29 (chase camera, lower than the car)",
+    "noiseRadiusM": "owner: quiet, no noise events",
+    "zombieWade.maxDepthM": "data: steering.rs KNEE_HEIGHT 0.5 (zombies wade knee-deep water)",
+    "zombieWade.grabReachM": "new: DECISIONS 2026-11-29 (zombie can reach a player at the water edge)",
+    "dockSpotSideM": "data: place.rs old moored boat 6 m sideways"
+  }
+}
