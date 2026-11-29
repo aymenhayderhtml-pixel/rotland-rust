@@ -27,7 +27,7 @@ mod frame_team_revive;
 mod frame_team_view;
 pub mod frame_ui;
 pub mod frame_warmth;
-mod metro_flags;
+pub(crate) mod metro_flags;
 mod metro_flags_r41;
 mod metro_flags_r42;
 mod metro_flags_r43;
