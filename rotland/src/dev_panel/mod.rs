@@ -1,6 +1,7 @@
 //! In-game F1 developer overlay state, read-only frame view, and per-frame coordinator.
 
 pub mod actions;
+pub mod boat_spots;
 pub mod draw;
 pub mod metro_spots;
 
@@ -109,6 +110,8 @@ pub struct DevPanelView<'a> {
     pub city_spots: Vec<(&'static str, Vec3)>,
     /// New Halden teleport buttons (copied from the cache each frame; a short list).
     pub metro_spots: Vec<metro_spots::NewHaldenSpot>,
+    /// Lake boat buttons (`--boat=` spots), rebuilt each frame.
+    pub boat_spots: Vec<boat_spots::BoatSpot>,
 }
 
 /// Ticks frame-time history, renders the dev window when open, applies actions,
@@ -183,6 +186,7 @@ pub fn update_dev_panel(
             camp_spawn,
             city_spots,
             metro_spots,
+            boat_spots: boat_spots::boat_spots(world),
         };
         let actions = draw_dev_panel(ctx, state, &view);
         if !actions.is_empty() {

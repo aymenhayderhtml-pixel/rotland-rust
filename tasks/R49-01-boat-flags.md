@@ -40,3 +40,42 @@ Build the play binary (`flock /tmp/rotland-heavy.lock cargo build --profile play
 `tools/gate.sh --task tasks/R49-01-boat-flags.md` ends `GATE: PASS`. Worker notes list: the five flags and their poses (one line each with the y and zone you measured), the module line the lead must add (`rotland` has no lib line: say "none"), the three pictures, and the `log::info!` text.
 
 ## Worker notes
+
+**Status: NOT committed. The gate fails on scope only, see the first point.**
+
+- **Scope blocker (lead decision needed).** The Lake boat row is drawn inside `draw_teleport_section` in `rotland/src/dev_panel/draw.rs`, which is not in this task's `Files:` line. The gate reads `Files:` from the merge-base, so I could not widen it. The `draw.rs` change is two lines (`use super::{boat_spots, metro_spots};` and `boat_spots::draw_row(ui, &view.boat_spots, actions);` placed just before the `metro_spots::draw_row` call). Fix: add `rotland/src/dev_panel/draw.rs` to `Files:` on main, then re-run the gate. Without it, the row is not drawn.
+- Gate runs: quick = clippy PASS, test PASS (10 tests, `boat_flags`). Full = clippy PASS, test PASS (1778), numbers PASS, unused PASS, scope FAIL (draw.rs only).
+- Shared lines: none added. `rotland` has no lib line. I did not touch `game/tests/all/main.rs`.
+- Extra shared-looking change: `pub(crate) use boat::{boat_flag_pose, BoatFlag};` in `test_flags/mod.rs` (needed by `dev_panel/boat_spots.rs`).
+- Files changed: `rotland/src/app/test_flags/{mod.rs,boat.rs,boat_tests.rs,apply.rs}`, `rotland/src/dev_panel/{boat_spots.rs,mod.rs}`, plus the draw.rs above.
+
+**Poses** (first dock of seed 42, measured in tests; `zone_at` from `LakeLayout`):
+- `dock`: on deck at `deck_y`, middle of the dock, facing the water end. `is_on_dock` = true.
+- `rowing`: 6 m sideways from the dock end, at `water_level`. Zone Deep or Shallow (test).
+- `shore`: 3 m inland from the shore sample nearest the dock start, ground height. Zone is **Beach**, not Land. The Beach band runs 0 to 14 m inland, so 3 m is dry sand. The brief's test said Land, which contradicts its own "dry beach 3 m" note; I tested Beach.
+- `getout`: on deck 1 m in from the water end, at `deck_y`, facing the rowing spot. `is_on_dock` = true.
+- `wade`: 6 m out from the same shore sample, ground height. Zone Shallow (test).
+- No dock: all five return None (test).
+
+**Teleport detail.** `--boat=` uses the existing `teleport_player_and_stream`, which snaps y to the physics ground and ignores the pose y. The dev panel button uses `TeleportPose` with `y: None`, the same as the flag. So the deck height is decided by the physics ground under the dock, not by `deck_y`.
+
+**Pictures** (scratch saves `/tmp/r49-01-saves`, pics in `/tmp/r49-01-pics/`, sheet `/tmp/r49-01-pics/sheet.jpg`):
+- `dock`: player on the dock, lake ahead. Good.
+- `getout`: player at the end of the dock, boat spot ahead (no boat yet). Good.
+- `shore`: player on sand facing the lake, dock visible. Good.
+- `rowing`: lake with the shore behind, no clear player figure in frame. Not fixed here; check after R49-06b.
+- `wade`: player beside the dock in shallow water. Hard to read at sheet size.
+- Log line: `--boat=<name>: player at (x, y, z), yaw <yaw>` (info, from `test_flags/apply.rs`).
+
+**Open questions.** None for the owner. For the lead: the `draw.rs` scope (above), and whether `rowing` needs a closer look once the boat exists.
+
+
+## Gate report
+- date: 2026-11-29
+- base: main
+- files changed (8): rotland/src/app/test_flags/apply.rs, rotland/src/app/test_flags/boat.rs, rotland/src/app/test_flags/boat_tests.rs, rotland/src/app/test_flags/mod.rs, rotland/src/dev_panel/boat_spots.rs, rotland/src/dev_panel/draw.rs, rotland/src/dev_panel/mod.rs, tasks/R49-01-boat-flags.md
+- tests passed: 1778
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
