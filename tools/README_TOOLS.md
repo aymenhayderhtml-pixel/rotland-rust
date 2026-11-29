@@ -95,6 +95,7 @@ The remaining `.py` files in these folders are helpers that the scripts above im
 - `--metro=subway_platform` — on the centre platform, the stopped train and the rubble plug at the end (hour 12, flashlight on).
 - `--metro=subway_train` — inside the first car of the centre train, facing the door to the platform (hour 12, flashlight on).
 - `--metro=subway_dark` — the centre ticket hall at 23:00 with the flashlight off: pitch dark, the one-time "Too dark" hint.
+- `--metro=wallback` — the centre ticket hall with the player's back to the far hall wall, camera pulled close (hour 12, flashlight on; with the body hidden the held weapon and backpack are hidden too).
 - `--metro=tunnel` — inside the centre-west tunnel, facing the walkway, the bore and the far mouth (hour 12, flashlight on).
 - `--metro=tunnel_door` — the tunnel's service door on the far wall, with the room colliders behind it.
 - `--metro=tunnel_wreck` — the derailed car, the walkway-side gap and the rubble, from the walk side.
