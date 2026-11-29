@@ -29,6 +29,22 @@ pub const SHOULDER_OFFSET: f32 = 0.55;
 pub const SHOULDER_RAISE: f32 = 0.2;
 pub const SHOULDER_LERP_RATE: f32 = 12.0;
 pub const SPRING_MARGIN: f32 = 0.1;
+/// Below this spring length (a wall close behind the camera) the on-foot body is not drawn.
+pub const CAMERA_BODY_HIDE_M: f32 = 1.0; // new: DECISIONS 2026-11-29 (camera behind a wall: body hidden under this pull, see R47-03)
+
+/// Spring length after the wall pull-in. `wall_distance` is the raycast hit distance from the
+/// pivot (None when nothing is hit). The camera stops `SPRING_MARGIN` short of the wall.
+pub fn pulled_spring_length(full: f32, wall_distance: Option<f32>) -> f32 {
+    match wall_distance {
+        None => full,
+        Some(d) => (d - SPRING_MARGIN).max(0.0).min(full),
+    }
+}
+
+/// True when the spring is pulled in so far that the camera would sit inside the player's body.
+pub fn body_hidden(spring_length: f32) -> bool {
+    spring_length < CAMERA_BODY_HIDE_M
+}
 
 /// Orbiting third-person / first-person camera rig, ported from Godot's CameraRig.cs.
 /// Handles yaw/pitch look, zooming, aim FOV blending, and spring-arm occlusion raycasts.
@@ -155,8 +171,8 @@ impl CameraRig {
         self.fov = DEFAULT_FOV + (aim_fov - DEFAULT_FOV) * self.aim_blend;
     }
 
-    /// Computes the camera transformation and handles spring-arm raycast pull-in against the physics world.
-    pub fn camera(&self, player_position: &Vec3, physics: &PhysicsWorld) -> Camera {
+    /// The spring pivot (eye height plus shoulder offset) and the direction the spring points in.
+    fn pivot_and_back(&self, player_position: &Vec3) -> (Vec3, Vec3) {
         let (sy, cy) = self.yaw.sin_cos();
         let (sp, cp) = self.pitch.sin_cos();
         let forward = Vec3::new(-sy * cp, sp, -cy * cp);
@@ -165,17 +181,32 @@ impl CameraRig {
 
         let eye_pos = *player_position + Vec3::new(0.0, self.eye_height, 0.0);
         let pivot = eye_pos + right * self.shoulder_offset.x + pitch_up * self.shoulder_offset.y;
+        (pivot, -forward)
+    }
 
+    /// The spring length the camera really uses: the full length, or less when a wall is behind it.
+    /// Same raycast as `camera()`.
+    pub fn spring_length_at(&self, player_position: &Vec3, physics: &PhysicsWorld) -> f32 {
+        if self.is_first_person || self.current_spring_length <= 0.001 {
+            return self.current_spring_length;
+        }
+        let (pivot, back_dir) = self.pivot_and_back(player_position);
+        let wall = physics
+            .raycast(pivot, back_dir, self.current_spring_length)
+            .map(|hit| hit.distance);
+        pulled_spring_length(self.current_spring_length, wall)
+    }
+
+    /// Computes the camera transformation and handles spring-arm raycast pull-in against the physics world.
+    pub fn camera(&self, player_position: &Vec3, physics: &PhysicsWorld) -> Camera {
+        let (pivot, back_dir) = self.pivot_and_back(player_position);
         let cam_pos = if self.is_first_person || self.current_spring_length <= 0.001 {
             pivot
         } else {
-            let back_dir = -forward;
-            let mut actual_len = self.current_spring_length;
-            if let Some(hit) = physics.raycast(pivot, back_dir, self.current_spring_length) {
-                let pulled = (hit.distance - SPRING_MARGIN).max(0.0);
-                actual_len = actual_len.min(pulled);
-            }
-            pivot + back_dir * actual_len
+            let wall = physics
+                .raycast(pivot, back_dir, self.current_spring_length)
+                .map(|hit| hit.distance);
+            pivot + back_dir * pulled_spring_length(self.current_spring_length, wall)
         };
 
         Camera {
