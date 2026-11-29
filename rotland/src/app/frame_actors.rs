@@ -121,9 +121,10 @@ pub fn update_actors(
     // Death or knockdown while driving must park the car and restore the on-foot camera.
     if dead || downed {
         if let Some(cars) = actors.cars.as_mut()
-            && let Some(id) = cars.driven_car_id.clone()
+            && let Some(id) = actors.riding.car_id().map(str::to_string)
         {
             let spot = cars.exit(&id, &world.physics);
+            actors.riding = game::Riding::None;
             if let Some(p) = actors.player_ctrl.as_mut() {
                 p.position = spot + Vec3::Y * 0.1;
                 p.velocity = Vec3::ZERO;
@@ -149,7 +150,7 @@ pub fn update_actors(
         p.first_person = rig.is_first_person;
 
         drive_or_exit_car(input, dt, actions, world, actors, play, ui, session, audio);
-        let in_car = actors.cars.as_ref().is_some_and(|c| c.driven_car_id.is_some());
+        let in_car = actors.riding.car_id().is_some();
         // Ladders first: while climbing, the ladder moves the player instead of walking
         let mut grab = input.pressed(ui.keys.interact)
             && !ui.screen_open()

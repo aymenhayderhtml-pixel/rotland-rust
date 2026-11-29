@@ -196,7 +196,7 @@ pub fn process_input(
     let keys = ui.keys.clone();
     // In a car, the L (headlights), R (flip recovery) and V (camera) keys belong to the vehicle,
     // not to the on-foot hotkeys
-    let in_car = actors.cars.as_ref().is_some_and(|c| c.driven_car_id.is_some());
+    let in_car = actors.riding.car_id().is_some();
     if let Some(m) = ui.menus.as_mut() {
         m.pressed_key = if m.is_open() {
             input.pressed_keys().into_iter().next()

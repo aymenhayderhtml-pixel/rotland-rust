@@ -26,7 +26,7 @@ pub(super) fn drive_or_exit_car(
     // In a car: the keys drive it, E gets out, the player rides in the driver's seat
     actors.car_input = game::CarInput::default();
     ui.e_used = false;
-    let driven = actors.cars.as_ref().and_then(|c| c.driven_car_id.clone());
+    let driven = actors.riding.car_id().map(str::to_string);
     if let (Some(id), Some(cars)) = (driven, actors.cars.as_mut()) {
         use winit::keyboard::KeyCode as K;
         let mut exited = false;
@@ -37,6 +37,7 @@ pub(super) fn drive_or_exit_car(
             });
             if can_exit {
                 let spot = cars.exit(&id, &world.physics);
+                actors.riding = game::Riding::None;
                 p.position = spot + Vec3::Y * 0.1;
                 p.velocity = Vec3::ZERO;
                 ui.e_used = true;
@@ -270,7 +271,7 @@ pub(super) fn update_camera_and_aim(
         rig.camera(&actors.player, &world.physics)
     };
     // Driving: the multi-mode car camera (Chase / Close / Hood) with speed pullback and shake
-    if actors.cars.as_ref().is_some_and(|c| c.driven_car_id.is_some())
+    if actors.riding.car_id().is_some()
         && let Some((car_pos, car_rot, car_speed, car_tag)) = actors
             .cars
             .as_ref()
@@ -285,7 +286,7 @@ pub(super) fn update_camera_and_aim(
         render.camera.fov_y_deg = out.fov_y_deg;
     }
     // The player's field of view (Settings) applies on foot; the car camera owns its own FOV
-    let driving = actors.cars.as_ref().is_some_and(|c| c.driven_car_id.is_some());
+    let driving = actors.riding.car_id().is_some();
     if let Some(m) = &ui.menus
         && !driving
     {

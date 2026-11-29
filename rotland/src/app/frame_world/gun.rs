@@ -20,7 +20,7 @@ pub(super) fn gun_block(
 ) {
     if let (Some(play_state), Some(p)) = (play.play.as_mut(), actors.player_ctrl.as_mut()) {
         let captured = ui.cursor_captured;
-        let in_car = actors.cars.as_ref().is_some_and(|c| c.driven_car_id.is_some());
+        let in_car = actors.riding.car_id().is_some();
         let shoot = shooting::ShootInput {
             // --autoattack clicks every other frame, so semi-automatic guns see a fresh press each time
             fire_pressed: (session.autoattack && ((session.time * 10.0) as u32).is_multiple_of(2))

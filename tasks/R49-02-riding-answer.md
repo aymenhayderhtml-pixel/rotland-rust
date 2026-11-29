@@ -42,3 +42,24 @@ The scout read that the melee swing (`rotland/src/app/frame_actors_combat.rs:14-
 `tools/gate.sh --task tasks/R49-02-riding-answer.md` ends `GATE: PASS`. Behaviour unchanged: the existing vehicles tests (in the gate) pass. Worker notes: the full before/after list (step 5), the lib line and the `game/tests/all/main.rs` line the lead must add, the trap 2 result, and the `state.rs` line you added.
 
 ## Worker notes
+- What changed: new `game_player/src/riding.rs` (`Riding` enum, default `None`, `car_id`, `boat_id`, `is_none`); `ActorsState.riding: game::Riding` in `state.rs`; every reader outside `vehicles/manager.rs` now reads `actors.riding`. Manager keeps its own `driven_car_id`. Tests: `game/tests/all/riding_tests.rs` (5 tests).
+- Set points for `actors.riding`: enter = `car_interact.rs` (`Riding::Car(entered)` from `try_enter`); exit = `frame_actors_move.rs` (E key) and `frame_actors.rs` (death/knockdown park); camp start = `start_world.rs` (`Riding::Car(CAMP_CAR_ID)`); load = `start_world.rs` after `cars.from_save` (`Riding::None`).
+- Reader list (file:line, before -> after): frame_input.rs:199 `in_car` driven_car_id -> riding.car_id; frame_actors.rs:124 death park id -> riding.car_id; frame_actors.rs:127 new `riding = None` after exit; frame_actors.rs:153 `in_car` -> riding; frame_water.rs:116 `driving` -> riding; frame_actors_move.rs:29 `driven` -> riding; frame_actors_move.rs:40 new `riding = None` after exit; frame_actors_move.rs:274 and :289 -> riding; frame_world/gun.rs:23 `in_car` -> riding; frame_world/car_interact.rs:33 and :47 `is_none` -> riding; frame_audio.rs:49 `driven_car()` -> gated by riding.car_id().and(cars); frame_ui/hud.rs:131 same; render_frame.rs:190 same.
+- Behaviour: unchanged on purpose. Only the source of the answer moved.
+- Trap 2 result: NOT PROVEN by a run in this wave. The camp-car start is `--animals=drive` (startup.rs:167 -> start_world.rs:335). A run needs the shared lines back in place and a stats read for ammo and melee. Left for R49-07 to prove. By reading, gun fire and melee are not gated by the car (see R49-common facts).
+- Shared lines for the lead (added only to run the gate, then REVERTED; please add at merge):
+  - `game_player/src/lib.rs`: after `pub mod player;` add `pub mod riding;`; after `pub use player::*;` add `pub use riding::Riding;`
+  - `game/src/lib.rs`: before the `pub use game_player::{` block (line ~23) add `pub use game_player::Riding;` (rotland has no direct game_player dependency, so `game::Riding` is the path used)
+  - `game/tests/all/main.rs`: add `mod riding_tests;` (after `mod places_loot;`)
+- Gate: `--quick` PASS (5 riding tests). Full run: clippy PASS, test PASS (1773). Scope check reports only the 3 shared files above (expected until the lead adds the lines). A stale test binary in my own target/ (hard-linked from main, `deps/all-*`) caused a bogus `boats_tests` failure; I removed those two files from my target only.
+- Open question: none for the lead. Note for R49-06: `Riding::Boat` is ready, nothing sets it yet.
+
+## Gate report
+- date: 2026-11-29
+- base: main
+- files changed (17): game_player/src/lib.rs, game_player/src/riding.rs, game/src/lib.rs, game/tests/all/main.rs, game/tests/all/riding_tests.rs, rotland/src/app/frame_actors_move.rs, rotland/src/app/frame_actors.rs, rotland/src/app/frame_audio.rs, rotland/src/app/frame_input.rs, rotland/src/app/frame_ui/hud.rs, rotland/src/app/frame_water.rs, rotland/src/app/frame_world/car_interact.rs, rotland/src/app/frame_world/gun.rs, rotland/src/app/render_frame.rs, rotland/src/app/start_world.rs, rotland/src/app/state.rs, tasks/R49-02-riding-answer.md
+- tests passed: 1773
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

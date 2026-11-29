@@ -218,6 +218,7 @@ pub fn start_world(
         if let (Some(c), Some(v)) = (actors.cars.as_mut(), file.systems.extra.get("cars")) {
             c.from_save(v);
         }
+        actors.riding = game::Riding::None;
         if let Some(ws) = &file.systems.worldstate {
             world
                 .trees
@@ -337,6 +338,7 @@ pub fn start_world(
     {
         car.set_driven(true);
         cars.driven_car_id = Some(game::CAMP_CAR_ID.to_string());
+        actors.riding = game::Riding::Car(game::CAMP_CAR_ID.to_string());
     }
     session.near_animals.retain(|a| a != "drive");
     if let (Some(w), Some(p)) = (actors.wildlife.as_mut(), actors.player_ctrl.as_ref()) {

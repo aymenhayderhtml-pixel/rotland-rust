@@ -113,7 +113,7 @@ pub fn update_water_play(
     // Fishing: needs the rod in hand, shore water in front, and not driving
     let held_now = play.play.as_ref().and_then(|ps| ps.hotbar.equipped_item_id());
     let has_rod = held_now == Some("fishing_rod");
-    let driving = actors.cars.as_ref().is_some_and(|c| c.driven_car_id.is_some());
+    let driving = actors.riding.car_id().is_some();
     let lake = world.world_gen.as_ref().and_then(|w| w.lake());
     let can_fish = has_rod
         && !in_deep
