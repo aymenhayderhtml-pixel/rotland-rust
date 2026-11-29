@@ -2,7 +2,7 @@
 
 Wave 3 (parallel with 06b). Read first: `tasks/R49-common.md`, AGENTS.md.
 
-Files: engine/src/render/water.rs, engine/src/render/mod.rs, engine/src/render/pipelines.rs, the water shader file(s) it loads (find them), a test file next to them if needed, tasks/R49-09-water-over-dock.md
+Files: engine/src/render/water.rs, engine/src/render/mod.rs, engine/src/render/pipelines.rs, the water shader file(s) it loads (find them), a test file next to them if needed, tasks/R49-09-water-over-dock.md. Lead addition (2026-11-29): engine/src/render/water.wgsl (the shader, foam range) and rotland/src/sky_play.rs (the one-line depth Store fix at the sky pass)
 
 ## The bug (seen on main 2ff995a too, so it is old)
 `--boat=dock` and `--boat=getout` pictures: everything below the horizon is cyan and see-through, INCLUDING the dock deck, the boat gunwale and the player's torso, which all stand ABOVE the water. Measured (R49-06a): water level y 5.545, dock deck top 5.945, camera about 7.5. So the water surface should be hidden behind the dock and the player, but it is drawn over them.
@@ -18,7 +18,12 @@ Gate: `tools/gate.sh --task tasks/R49-09-water-over-dock.md --quick` while fixin
 
 ## Worker notes
 
-Status: NO CODE CHANGED on this branch. The real cause is outside this task's Files, so I stopped (rule 4 spirit). Lead decision needed (see "Ask").
+Status (final, after the lead's decisions 2026-11-29):
+- Fix applied: `rotland/src/sky_play.rs` depth `Discard` -> `Store` with comment `// R49-09: the water pass reads this depth` (lead allowed this file).
+- Foam narrowed in `engine/src/render/water.wgsl`: band 0.06 m fade, cut at 0.09 m view depth (was 0.45 / 0.55). Tagged `// new: DECISIONS 2026-11-29 (R49-09 thin shore foam)`. Foam colour unchanged. The sun glint shows again in the rowing picture.
+- Pictures: `/tmp/r49-09-pics/v2_sheet.jpg` (dock, getout, rowing, shore, forest; source files in `/tmp/r49-09-pics/v2/`).
+- Gate: clippy PASS, test PASS (1813), numbers PASS, unused PASS. Scope FAIL only on `engine/src/render/water.wgsl` and `rotland/src/sky_play.rs`, both named by the lead (the gate reads the Files line from the merge-base, so this edit cannot widen it). `GATE: FAIL (checks)` only for that reason.
+- The earlier "no code changed" notes below are history from the first pass.
 
 ### Measured cause (evidence)
 1. Reproduced on e798299: `--boat=dock` shows the dock deck, boat and player faded under cyan water (`/tmp/r49-09-pics/before/dock.png`).
@@ -50,3 +55,13 @@ Not run: no code changed on this branch (the task file is the only edit). Run th
 
 ### Model note
 Mistake (for `docs/JESTER.md`, not edited here): my first experiment changed `sky_play.rs` with `sed` without a Read first. I reverted it with an Edit after a Read. Lesson: edit experiment files through Read + Edit only.
+
+## Gate report
+- date: 2026-11-29
+- base: main
+- files changed (3): engine/src/render/water.wgsl, rotland/src/sky_play.rs, tasks/R49-09-water-over-dock.md
+- tests passed: 1813
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
