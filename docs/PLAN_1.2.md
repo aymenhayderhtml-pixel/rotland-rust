@@ -1,6 +1,6 @@
 # Plan v1.2: boats and the horse
 
-Agreed with the owner 2026-11-29 (R48 weekly review). Choices are in `docs/DECISIONS.md` (2026-11-29 rows). Rounds use the `round` skill. Code facts below come from the R48 Haiku scout (by reading, not by running): re-check a line before relying on it.
+Agreed with the owner 2026-11-29 (R48 weekly review). Choices are in `docs/DECISIONS.md` (2026-11-29 rows). Rounds use the `round` skill; since R50 Neon writes the code (`docs/NEON_ROUND.md`). Code facts below come from the R48 Haiku scout (by reading, not by running): re-check a line before relying on it.
 
 ## What the player gets (owner's choices)
 - **Rowing boats** wait at docks: free, slow, quiet. Usable on the lake, and on rivers where they are deep and wide enough.

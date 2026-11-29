@@ -1,6 +1,6 @@
 ---
 name: round
-description: Run one Rotland round end to end (plan -> Haiku helpers in waves -> merge -> checks -> STATUS -> push) and tell the owner which model + thinking level to use. Use when the owner says "start R<N>", "go R<N>", "write R<N>", "R<N> done", "next round", "weekly review", or asks which model to use.
+description: Run one Rotland round end to end (plan -> paste-ready prompt with the code for Gemini Neon -> check and apply its answer -> checks -> play test -> merge -> STATUS -> push) and tell the owner which model + thinking level to use. Use when the owner says "start R<N>", "go R<N>", "write R<N>", "R<N> done", "N<k> done" or "done" (Neon's answer is pasted), "next round", "weekly review", or asks which model to use.
 ---
 
 # Round skill (Rotland)
@@ -17,7 +17,10 @@ The owner is not a programmer: talk in short, simple English, no jargon. Read `d
 | Helpers: reading code, writing task files, models, data, splits, pictures, checks | Haiku (Agent tool, `model: haiku`) | default |
 | Quick question / tiny fix | Sonnet | low |
 
-## 2. Round flow
+## 2. Normal rounds: Neon writes the code (owner's choice, since R50)
+**Follow `docs/NEON_ROUND.md` step by step.** On "start R<N>", give the owner a paste-ready prompt with the code as soon as a job is ready, like the shop trial. On "N<k> done" (or "done" while a Neon answer is waiting), do its step 4. Never read the prompt, the answer or the game code. Neon also fixes small issues in the files it edits. Merge and push only after the owner's play test (step 6). End with the block at the end of section 2b.
+
+## 2b. Rounds without Neon (only if the owner asks for one, or Neon is not available)
 
 **Plan (only if `tasks/R<N>-*.md` don't exist yet)**
 1. Take the round's row in `docs/PLAN_1.2.md` (or the owner's words) and decide the design defaults in 5-10 lines. Ask the owner ONLY about choices that change how the game feels.
