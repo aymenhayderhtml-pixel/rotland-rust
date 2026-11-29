@@ -36,3 +36,27 @@ Not run by a worker. The owner runs `tools/owner_fps.sh` after the merge (logged
 Worker notes has: the gate result line, both `merge_wave.sh check` numbers, the four picture lines, the FPS average and 1% low, the README decision, the list of DECISIONS rows still missing (if any), and any open problem. Commit only `tools/README_TOOLS.md` (if changed) and this task file (`git add <files>`, never `-A`).
 
 ## Worker notes
+- Base: b8c43da (matches the brief). assets/models.pack copied into this worktree (git-ignored).
+- Gate (full, foreground): `GATE: PASS` (clippy PASS, 1761 tests PASS, scope PASS 1 path, numbers PASS, unused PASS).
+- `tools/merge_wave.sh check` (run in this worktree, not the main checkout, so main's target/ and files are untouched): tests passed 1761, clippy warnings+errors 0.
+- Pictures (sheet: /tmp/r47-pics/r06/sheet.jpg, pictures in /tmp/r47-pics/r06/):
+  - platform.png (`--metro=subway_platform`): PASS. Platform, train and rubble view; no pillar visible out of place (the pillar check was not fully verified from this angle; the lead may want a closer look at the pillar spot).
+  - subway.png (`--metro=subway`): PASS. Street kiosk with stairs, sign and canopy; ground green; no black or missing parts.
+  - wallback.png (`--metro=wallback`): PASS on the body and head check (no body, no head, no held weapon in view; the hotbar still shows the bat). WEAK: the flashlight makes a bright disc on a black background, so the far hall wall is not recognisable as a wall. Open question for the lead: does the owner want a wall texture visible here?
+  - core.png (`--metro=core`): PASS. Player body drawn (blue jacket, bat in hand), shadow visible.
+- FPS (`tools/perf_scenes.sh --set metro --seconds 20 --bin target/play/rotland`, output /tmp/r47/perf_after.txt): metro average 50.9 FPS, 1% low 22.7 (info only). Average passes the 20 FPS floor. No /tmp/r47/perf_before.txt exists, so no before/after comparison.
+- README: added ONE line for `--metro=wallback` under the spot list (after `subway_dark`). No other flag changed.
+- DECISIONS rows still missing: none from this task.
+- Owner FPS check: not run by a worker. The owner runs `tools/owner_fps.sh` after the merge (logged in `docs/OWNER_FPS.md`).
+- Note for the lead: the R47-03 gate report in `tasks/R47-03-camera-wall.md` still says `gate: FAIL (checks)` (its own run). The 03 code passes the full gate on this merged base (see above), so that old report looks out of date.
+- Commit: tools/README_TOOLS.md and tasks/R47-06-docs-checks.md only.
+
+## Gate report
+- date: 2026-11-29
+- base: main
+- files changed (1): tools/README_TOOLS.md
+- tests passed: 1761
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
