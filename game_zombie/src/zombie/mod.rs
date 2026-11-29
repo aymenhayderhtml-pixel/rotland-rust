@@ -19,6 +19,7 @@ mod specials_crawler;
 mod specials_screamer;
 pub mod state;
 pub mod steering;
+pub mod water_rule;
 
 pub use attack::{AttackHit, ZombieAttack};
 pub use brain::{AnimClip, BrainInput, BrainOutput, ZombieBrain};
