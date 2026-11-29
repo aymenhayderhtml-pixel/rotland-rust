@@ -1,5 +1,5 @@
-"""Shared helpers for the code overhaul tools: areas, a small Rust lexer, item lists."""
-import json, os, re, subprocess
+"""Shared helpers for the Neon round tools: job files, a small Rust lexer, item lists."""
+import hashlib, json, os, re, subprocess
 from collections import Counter, namedtuple
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -177,16 +177,6 @@ def items(src, file, pub_only=True):
     return out
 
 
-def serde_shapes(src):
-    """{type name: its tokens} for every saved/loaded (serde) struct and enum."""
-    out = Counter()
-    for it in items(src, "", pub_only=False):
-        if it.kind in ("struct", "enum") and re.search(r"\b(Serialize|Deserialize)\b", it.text):
-            toks = [x.text for x in lex(it.text) if x.text not in ("pub", ",")]
-            out[(it.name, " ".join(toks))] += 1
-    return out
-
-
 def read(path):
     with open(os.path.join(ROOT, path), encoding="utf-8") as f:
         return f.read()
@@ -198,16 +188,63 @@ def git_files(*patterns):
     return [p for p in r.stdout.splitlines() if os.path.isfile(os.path.join(ROOT, p))]
 
 
+def branch():
+    return subprocess.run(["git", "branch", "--show-current"], cwd=ROOT, capture_output=True,
+                          text=True, check=True).stdout.strip()
+
+
+def fingerprints(paths):
+    """{path: hash of its text now, or None when it does not exist}"""
+    out = {}
+    for p in paths:
+        full = os.path.join(ROOT, p)
+        out[p] = None
+        if os.path.isfile(full):
+            with open(full, "rb") as f:
+                out[p] = hashlib.sha256(f.read()).hexdigest()
+    return out
+
+
+def state_file(name, what):
+    return os.path.join(ROOT, "neon", "out", f"{name}.{what}.json")
+
+
 def is_test_path(p):
     parts = p.split("/")
     return "tests" in parts[:-1] or parts[-1] == "tests.rs" or parts[-1].endswith("_tests.rs")
 
 
-def load_area(name):
-    with open(os.path.join(HERE, "areas.json"), encoding="utf-8") as f:
-        area = json.load(f)[name]
-    area["files"] = [p for p in git_files(*area["files"]) if p.endswith(".rs") and not is_test_path(p)]
-    return area
+EDITABLE = (".rs", ".json", ".wgsl")
+LISTS = ("Files", "New", "Context")
+
+
+def load_job(name):
+    """tasks/<name>.md: the lists `## Files`, `## New`, `## Context`; all other text is the brief."""
+    job, brief, cur = {k: [] for k in LISTS}, [], None
+    for line in read(f"tasks/{name}.md").splitlines():
+        if line.startswith("## "):
+            cur = line[3:].strip() if line[3:].strip() in LISTS else None
+            if cur:
+                continue
+        if cur is None:
+            brief.append(line)
+        elif line.startswith("- "):
+            job[cur].append(line[2:].split(" (")[0].strip().strip("`"))
+        elif line.strip():
+            raise SystemExit(f"tasks/{name}.md: '## {cur}' may only hold '- path' lines, not: {line}")
+    for p in job["Files"] + job["Context"]:
+        if not git_files(p):
+            raise SystemExit(f"tasks/{name}.md: no such file in git: {p}")
+    for p in job["New"]:
+        if not p.endswith("/"):
+            raise SystemExit(f"tasks/{name}.md: '## New' takes folders ending in '/': {p}")
+    job["Files"] = [f for p in job["Files"] for f in git_files(p)]
+    job["Context"] = [f for p in job["Context"] for f in git_files(p) if f not in job["Files"]]
+    wrong = [p for p in job["Files"] if not p.endswith(EDITABLE)]
+    if wrong or not job["Files"]:
+        raise SystemExit(f"tasks/{name}.md: Files must be {EDITABLE} files, not: {wrong or 'nothing'}")
+    job["brief"] = "\n".join(brief).strip()
+    return job
 
 
 def size(src):

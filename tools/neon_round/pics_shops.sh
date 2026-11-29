@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pictures of every shop screen:  tools/overhaul/pics_shops.sh before|after
+# Pictures of every shop screen:  tools/neon_round/pics_shops.sh before|after
 # Writes neon/pics/<name>/*.png and one sheet neon/pics/<name>.jpg. Build first (cargo build).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
