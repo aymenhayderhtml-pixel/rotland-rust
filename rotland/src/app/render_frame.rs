@@ -79,6 +79,7 @@ pub fn render_frame(
             pack,
             &mut render.library,
             world_gen,
+            streamer,
             actors.player,
         );
     }

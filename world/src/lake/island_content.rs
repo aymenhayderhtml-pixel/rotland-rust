@@ -31,6 +31,8 @@ pub struct WreckEntry {
 pub struct IslandContent {
     pub cabin_poi: String,
     pub cabin_crates: Vec<[f32; 2]>,
+    /// Height of the cabin floor top above the ground under the cabin centre.
+    pub cabin_floor_m: f32,
     pub cabin_yard: Vec<YardProp>,
     pub tree_count: usize,
     pub bush_count: usize,
@@ -63,7 +65,8 @@ impl Default for IslandContent {
     fn default() -> Self {
         Self {
             cabin_poi: "cabin".into(), // data: island_content.json cabinPoi
-            cabin_crates: vec![[-1.9, 1.2], [1.9, 1.2], [1.9, -0.6]], // data: island_content.json cabinCrates
+            cabin_crates: vec![[1.5, -1.0], [-1.9, -0.9], [-0.3, 1.2]], // data: island_content.json cabinCrates
+            cabin_floor_m: 0.1, // data: island_content.json cabinFloorM (tools/blender/buildings/kit.py FLOOR_TOP)
             cabin_yard: vec![
                 // data: island_content.json cabinYard
                 yard("fishing_rack", [-4.6, 0.6], 0.0), // data: island_content.json cabinYard

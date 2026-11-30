@@ -13,14 +13,13 @@ const CRATE_MODEL: &str = "crate_loot"; // data: loot crates use crate_loot (rot
 /// Loot table of the cabin's containers (data/poi.json cabin lootTable).
 const CABIN_TABLE: &str = "cabin"; // data: poi.json cabin lootTable
 
-fn crate_spot(generator: &WorldGenerator, id: String, x: f32, z: f32, yaw: f32, table: &str) -> LootSpot {
-    let position = Vec3::new(x, generator.height(x, z), z);
+fn crate_spot(generator: &WorldGenerator, id: String, at: Vec3, yaw: f32, table: &str) -> LootSpot {
     let mut spot = LootSpot::with_tier(
         id,
-        position,
+        at,
         yaw,
-        generator.biome(x, z),
-        generator.tier(x, z),
+        generator.biome(at.x, at.z),
+        generator.tier(at.x, at.z),
     );
     spot.table = Some(table.to_string());
     spot.model = Some(CRATE_MODEL.to_string());
@@ -28,18 +27,22 @@ fn crate_spot(generator: &WorldGenerator, id: String, x: f32, z: f32, yaw: f32, 
 }
 
 /// The cabin's containers (inside the cabin walls, one per entry of `cabinCrates`).
+/// They stand on the cabin floor top (ground under the cabin centre + `cabinFloorM`), like the
+/// POI's own floor, not on the ground under them.
 pub fn island_cabin_loot(generator: &WorldGenerator, lake: &LakeLayout, content: &IslandContent) -> Vec<LootSpot> {
     let Some(island) = lake.island.as_ref() else {
         return Vec::new();
     };
     let (cabin, yaw) = cabin_placement(lake, island);
+    let floor_y = generator.height(cabin.x, cabin.y) + content.cabin_floor_m;
     content
         .cabin_crates
         .iter()
         .enumerate()
         .map(|(i, local)| {
             let p = local_to_world(cabin, yaw, Vec2::from(*local));
-            crate_spot(generator, format!("island_cabin_{i}"), p.x, p.y, yaw, CABIN_TABLE)
+            let at = Vec3::new(p.x, floor_y, p.y);
+            crate_spot(generator, format!("island_cabin_{i}"), at, yaw, CABIN_TABLE)
         })
         .collect()
 }
@@ -53,14 +56,8 @@ pub fn island_wreck_loot(generator: &WorldGenerator, lake: &LakeLayout, content:
         .iter()
         .enumerate()
         .map(|(i, w)| {
-            crate_spot(
-                generator,
-                format!("island_wreck_{i}"),
-                w.crate_at.x,
-                w.crate_at.y,
-                w.yaw,
-                &w.loot,
-            )
+            let at = Vec3::new(w.crate_at.x, generator.height(w.crate_at.x, w.crate_at.y), w.crate_at.y);
+            crate_spot(generator, format!("island_wreck_{i}"), at, w.yaw, &w.loot)
         })
         .collect()
 }
