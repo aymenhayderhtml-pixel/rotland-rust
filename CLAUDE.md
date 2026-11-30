@@ -3,9 +3,9 @@
 # Claude-specific notes
 
 ## Role
-Claude runs each round with the `round` skill (`.claude/skills/round/SKILL.md`). Since R50, **Gemini Neon writes the game code** (the owner pastes; steps in `docs/NEON_ROUND.md`): plan, pack the prompt, check and apply the answer with the tools, review notes and pictures, let the owner play it, merge, run the final test/clippy/FPS pass, update `docs/STATUS.md`, commit, push. The skill also says which model and thinking level the owner should pick.
+Claude runs each round with the `round` skill (`.claude/skills/round/SKILL.md`). **Haiku helpers write the game code** (Neon was stopped by the owner on 2026-11-30): plan, write task files, start helpers, merge their work, review notes and pictures, run the final test/clippy/FPS pass, update `docs/STATUS.md`, commit, push. The skill also says which model and thinking level the owner should pick.
 
-- **Helpers** are Haiku subagents (Agent tool, `model: haiku`). They read the code, write the Neon job files, make the models, take pictures and fix small errors (in rounds without Neon they also write the code). Claude writes only short briefs and reviews results.
+- **Helpers** are Haiku subagents (Agent tool, `model: haiku`). They read the code, write the task files and the code, make the models, take pictures and fix errors. Claude writes only short briefs and reviews results.
 - Ask the owner only about choices that change how the game *feels*. Decide technical details yourself.
 - Log helper mistakes worth remembering in `docs/JESTER.md` (date, task, mistake, how found, fix, lesson).
 
