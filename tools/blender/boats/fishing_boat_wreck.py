@@ -1,10 +1,10 @@
-"""fishing_boat_wreck: a half-sunk wooden fishing cutter (about 6 m long, 2.2 m wide) lying over on the lake bed.
+"""fishing_boat_wreck: a sunk wooden fishing cutter (about 6 m long, 2.4 m wide), lying over on the lake bed.
 
-Built from the rowing hull (boat_parts.py) stretched to cutter size, then rolled so the port side sinks
-into the water. Origin: bottom centre of the export (lowest point = 0). Bow is +Y.
-The water surface is at 0.80 m above the lowest point (see Worker notes for the measured waterline).
-Broken parts: wheelhouse with a smashed window, snapped mast, torn starboard rail, loose planks, net and floats.
-Colliders: three boxes (lower hull, wheelhouse, deck box), not one big box.
+Built from the rowing hull (boat_parts.py), stretched to cutter size (SC), with two large holes in the starboard
+side, broken rails, a wheelhouse cabin, a deck hatch, a winch, a snapped mast, a net with floats, algae and mud
+below the waterline, and rust streaks. It stands tilted: about 15 degrees of list (starboard up) and a small trim
+(the stern lower). Origin: bottom centre of the export (lowest point = 0). Bow is +Y.
+Colliders: the lower hull (one box) and the wheelhouse (one box). Scratch checks: gap_check.py (touching parts).
 """
 import os
 import sys
@@ -14,126 +14,130 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 import bpy  # noqa: E402
 import common  # noqa: E402
-from boat_parts import hull_bm, keel_bm, rail_bm  # noqa: E402
+import boat_parts as bp  # noqa: E402
+import boat_preview  # noqa: E402
+import fishing_cabin as cab  # noqa: E402
+import wreck_parts as wp  # noqa: E402
 
 NAME, CATEGORY, BUDGET = "fishing_boat_wreck", "props", 3500
-SCALE = (1.57, 1.67, 1.30)  # rowing hull (3.6 m, 1.4 m) stretched to a 6 m, 2.2 m cutter
-ROLL = -0.25  # radians: starboard rises, port side sinks into the water
-DECK_Z = 0.56  # gunwale height of the stretched hull, before the roll
+SC = (1.57, 1.67, 1.30)  # rowing hull (3.6 m, 1.4 m) stretched to a 6.0 m, 2.4 m cutter
+ROLL = -0.27  # radians (about 15.5 degrees): starboard up, port side sinks
+PITCH = 0.07  # radians (about 4 degrees): the stern is lower
+# holes in the starboard strakes (strakes 1-3): segments 2-5 (stations -1.2 to 0.0) and 8-10 (0.6 to 1.5)
+HOLE_A = {(i, s) for i in (1, 2, 3) for s in range(2, 6)}
+HOLE_B = {(i, s) for i in (1, 2) for s in range(8, 11)}
+HOLES = HOLE_A | HOLE_B
+RIB_STATIONS = (-1.5, -0.6, 0.3, 1.05)  # unscaled stations of the ribs inside the hull
+PORT_GAPS = ((-0.4, 0.2),)  # the port rail is broken here
+STBD_RAIL_KEPT = ((-1.8, -1.2), (0.3, 0.6), (1.5, 1.8))  # starboard rail survives only in these stretches
 
 
-def _hull_parts():
-    """Stretched hull, keel and the starboard rail only (the port rail is torn off)."""
-    parts = [hull_bm(), keel_bm(), rail_bm(1)]
-    for bm in parts:
-        common.transform(bm, scale=SCALE)
+def _hull():
+    """Holed shell, keel and broken rails, all stretched to the cutter size."""
+    hull = wp.hull_with_holes(HOLES, faded=True)
+    keel = bp.keel_bm()
+    for bm in (hull, keel):
+        common.transform(bm, scale=SC)
+    parts = [hull, keel]
+    for y0, y1 in STBD_RAIL_KEPT:
+        parts += wp.rail_pieces(1, y0, y1, sc=SC)
+    parts += wp.rail_pieces(-1, -1.8, PORT_GAPS[0][0], sc=SC) + wp.rail_pieces(-1, PORT_GAPS[0][1], 1.8, sc=SC)
     return parts
 
 
-def _wheelhouse(model_parts, colliders):
-    """Wheelhouse box on the deck, aft of midships, with a broken window and window frames."""
-    y0 = -0.9
-    body = common.make_box((1.60, 1.70, 1.05), loc=(0.0, y0, DECK_Z + 0.53), color="wood_crate")
-    model_parts.append(body)
-    colliders.append(common.make_box((1.66, 1.76, 1.10), loc=(0.0, y0, DECK_Z + 0.55), color="white"))
-    model_parts.append(common.make_box((1.84, 1.92, 0.08), loc=(0.0, y0, DECK_Z + 1.09), color="rust"))
-    # window frames on the bow side (+Y face of the wheelhouse)
-    front = y0 + 0.86
-    model_parts.append(common.make_box((0.52, 0.04, 0.46), loc=(-0.42, front, DECK_Z + 0.78), color="glass_dark"))
-    model_parts.append(common.make_box((0.04, 0.05, 0.50), loc=(-0.64, front + 0.01, DECK_Z + 0.78), color="bark_dark"))
-    model_parts.append(common.make_box((0.04, 0.05, 0.50), loc=(-0.20, front + 0.01, DECK_Z + 0.78), color="bark_dark"))
-    model_parts.append(common.make_box((0.60, 0.05, 0.04), loc=(-0.42, front + 0.01, DECK_Z + 1.03), color="bark_dark"))
-    model_parts.append(common.make_box((0.56, 0.05, 0.04), loc=(-0.42, front + 0.01, DECK_Z + 0.55), color="bark_dark"))
-    # the starboard window is smashed: only frame slivers and a shard of glass on the deck
-    model_parts.append(common.make_box((0.04, 0.05, 0.50), loc=(0.42, front + 0.01, DECK_Z + 0.78), color="bark_dark"))
-    model_parts.append(common.make_box((0.10, 0.03, 0.06), loc=(0.55, front - 0.20, DECK_Z + 0.06),
-                                       color="glass_dark"))
-    # door, dark and slightly open
-    model_parts.append(common.make_box((0.40, 0.04, 0.80), loc=(0.45, y0 - 0.86, DECK_Z + 0.50), color="pine_dark"))
+def _hole_edges():
+    """Bent plank ends hanging at the four hole edges (each one is fixed in the strake next to it)."""
+    parts = []
+    for yu, idx, tilt in ((-1.2, 2, 0.4), (0.0, 2, -0.4), (0.6, 1, 0.4), (1.5, 2, -0.4)):
+        x, z = bp.ring(yu)[idx]
+        plank = common.make_box((0.04, 0.34 * SC[1], 0.12 * SC[2]), color="bark_light")
+        common.transform(plank, rot=(tilt, 0.0, 0.0), loc=(x * SC[0] - 0.03, yu * SC[1], z * SC[2]))
+        parts.append(plank)
+    return parts
 
 
-def _mast_and_rigging(model_parts):
-    """A wooden mast snapped at 2.1 m, its top hanging off a rope; a rope stay to the bow."""
-    model_parts.append(common.make_frustum(0.07, 0.05, DECK_Z, DECK_Z + 2.10, segments=8,
-                                           center=(0.0, 0.55), color="bark_light"))
-    snapped = common.make_box((0.05, 0.05, 0.85), color="bark_light")
-    common.transform(snapped, rot=(0.0, 0.5, 0.0), loc=(0.20, 0.55, DECK_Z + 2.36))
-    model_parts.append(snapped)
-    model_parts.append(common.make_box((0.04, 1.40, 0.04), loc=(0.0, 1.25, DECK_Z + 1.20), color="wheat_gold"))
-    model_parts.append(common.make_box((0.02, 0.90, 0.02), loc=(-0.20, -0.30, DECK_Z + 0.95), color="wheat_gold"))
+def _deck():
+    """Deck boards across the hull at the gunwale height, each as wide as the hull is there."""
+    parts = []
+    y = -2.9
+    while y < 2.4 - 1e-6:
+        ym = y + 0.15
+        hw = min(0.95, 0.95 * bp.beam_scale(ym / SC[1]))
+        parts.append(common.make_box((2 * hw, 0.30, 0.05), loc=(0.0, ym, cab.DECK_Z - 0.025), color="wood_crate"))
+        y += 0.30
+    return parts
 
 
-def _net_and_floats(model_parts):
-    """A heap of net on the aft deck, with red floats along its edge and a loose coil of rope."""
-    for i in range(6):
-        model_parts.append(common.make_box((0.60, 0.03, 0.04), loc=(-0.30, -1.90 + 0.22 * i, DECK_Z + 0.10 + 0.04 * (i % 2)),
-                                           color="tarp_blue"))
-    for i in range(5):
-        model_parts.append(common.make_frustum(0.10, 0.10, DECK_Z + 0.10, DECK_Z + 0.22, segments=6,
-                                               center=(-0.62, -2.00 + 0.30 * i), color="red_paint"))
-    model_parts.append(common.make_frustum(0.14, 0.14, DECK_Z + 0.02, DECK_Z + 0.16, segments=8,
-                                           center=(0.55, 1.20), color="wheat_gold"))
+def _net():
+    """A net draped over the starboard gunwale aft: strands fixed to the rail, ties, and red floats."""
+    yu_mid = -2.45 / SC[1]
+    x_g, z_g = bp.gunwale_point(yu_mid, 1)
+    x_g, z_g = x_g * SC[0], z_g * SC[2]
+    parts = []
+    for k in range(4):
+        parts.append(common.make_box((0.30, 0.90, 0.03), loc=(x_g + 0.12, -2.45, z_g - 0.06 - 0.10 * k),
+                                     color="tarp_blue"))
+    z_low = z_g - 0.06 - 0.30
+    for y in (-2.80, -2.55, -2.30, -2.05):
+        parts.append(common.make_box((0.03, 0.03, 0.42), loc=(x_g + 0.27, y, z_g - 0.21), color="tarp_blue"))
+        parts.append(common.make_frustum(0.09, 0.09, z_low - 0.05, z_low + 0.05, segments=6,
+                                         center=(x_g + 0.27, y), color="red_paint"))
+    return parts
 
 
-def _winch_and_deck(model_parts):
-    """Winch with a drum and a crank handle, two loose deck planks and a bucket."""
-    model_parts.append(common.make_box((0.36, 0.30, 0.22), loc=(0.40, 0.60, DECK_Z + 0.11), color="metal"))
-    model_parts.append(common.make_frustum(0.09, 0.09, DECK_Z + 0.22, DECK_Z + 0.30, segments=8,
-                                           center=(0.40, 0.60), color="rust"))
-    model_parts.append(common.make_box((0.04, 0.22, 0.04), loc=(0.62, 0.60, DECK_Z + 0.40), color="metal"))
-    model_parts.append(common.make_box((0.10, 0.60, 0.02), loc=(0.85, 0.10, DECK_Z + 0.20), color="bark_light"))
-    model_parts.append(common.make_frustum(0.12, 0.10, DECK_Z + 0.00, DECK_Z + 0.22, segments=6,
-                                           center=(-0.70, 0.90), color="rust_dark"))
+def _over_hole(yu):
+    """True if station yu (unscaled) is inside one of the two starboard holes."""
+    return -1.2 <= yu <= 0.0 or 0.6 <= yu <= 1.5
 
 
-def _broken_rail(model_parts):
-    """Stub of the torn port rail, and a broken plank hanging off the starboard side (fixed to the hull)."""
-    model_parts.append(common.make_box((0.08, 0.50, 0.08), loc=(-SCALE[0] * 0.70, -0.8, DECK_Z), color="bark_dark"))
-    plank = common.make_box((0.05, 0.60, 0.22), color="bark_light")
-    common.transform(plank, rot=(0.0, 0.0, 0.25), loc=(SCALE[0] * 0.66, 0.8, 0.08))
-    model_parts.append(plank)
+def _waterline_band():
+    """A continuous algae band (starboard, at the waterline) and mud band (port, under water) along the hull.
+    Pieces are 30 cm long and sit on the outer strake, so each one touches the hull."""
+    parts = []
+    for side, color in ((1, "grime_green"), (-1, "swamp_mud")):
+        y = -3.0
+        while y < 3.0 - 1e-6:
+            yu = (y + 0.15) / SC[1]
+            if not (side > 0 and _over_hole(yu)):
+                x, z = bp.ring(yu)[2 if side > 0 else 7]
+                parts.append(common.make_box((0.05, 0.32, 0.14),
+                                             loc=((x * SC[0]) + side * 0.01, y + 0.15, z * SC[2]), color=color))
+            y += 0.30
+    return parts
 
 
-def _mud_and_rust(model_parts):
-    """Dark mud stuck on the sunk (port) side and along the keel, and rust streaks down the wheelhouse."""
-    for y in (-2.1, -0.4, 1.3):
-        model_parts.append(common.make_box((0.14, 1.10, 0.30), loc=(-SCALE[0] * 0.62, y, -0.10), color="dirt"))
-    model_parts.append(common.make_box((0.80, 2.60, 0.14), loc=(0.0, -0.10, -0.30), color="soot"))
-    for x in (-0.55, 0.20, 0.70):
-        model_parts.append(common.make_box((0.05, 0.02, 0.36), loc=(x, -0.90 - 0.85, DECK_Z + 0.70),
-                                           color="rust"))
+def _rust_streaks():
+    """Rust streaks running down from the gunwale on the high (starboard) side."""
+    return [wp.outer_patch(1, yu, 0.35, "rust", sc=SC) for yu in (-0.9, 0.9)]
 
 
-def _roll_all(parts, colliders):
-    for bm in parts + colliders:
-        common.transform(bm, rot=(0.0, ROLL, 0.0))
+def _colliders():
+    """Lower hull and wheelhouse boxes (they follow the hull and cabin sizes)."""
+    lower = common.make_box((1.6, 5.6, 0.8), loc=(0.0, 0.0, 0.0), color="white")
+    cabin = common.make_box((1.6, 1.8, 1.1), loc=(0.0, -0.9, cab.DECK_Z + 0.55), color="white")
+    return lower, cabin
 
 
 def build(model):
-    parts = _hull_parts()
-    colliders = []
-    colliders.append(common.make_box((2.6, 5.8, 0.80), loc=(0.0, 0.0, 0.15), color="white"))
-    _wheelhouse(parts, colliders)
-    _mast_and_rigging(parts)
-    _net_and_floats(parts)
-    _winch_and_deck(parts)
-    _broken_rail(parts)
-    _mud_and_rust(parts)
-    _roll_all(parts, colliders)
+    parts = _hull() + _hole_edges() + _deck() + _net() + _waterline_band() + _rust_streaks()
+    parts += wp.ribs(RIB_STATIONS, sc=SC)  # ribs show through the two holes
+    parts += cab.walls() + cab.door() + cab.roof() + cab.mast_and_boom() + cab.winch_and_gear()
+    lower, cabin = _colliders()
+    for bm in parts + [lower, cabin]:
+        common.transform(bm, rot=(PITCH, ROLL, 0.0))
     for bm in parts:
         model.add(bm)
-    model.add_collider("hull", colliders[0])
-    model.add_collider("wheelhouse", colliders[1])
+    model.add_collider("hull", lower)
+    model.add_collider("wheelhouse", cabin)
 
 
 def make():
     """Builds, exports and renders the fishing cutter wreck."""
-    ok = common.run_model(NAME, CATEGORY, BUDGET, build, top_preview=True)
+    ok = common.run_model(NAME, CATEGORY, BUDGET, build)
     obj = bpy.data.objects.get(NAME)
     if obj is not None:
         obj.hide_render = False
-        common.render_preview(NAME + "_side", obj, view=(1.0, 0.0, 0.12))
-        common.render_preview(NAME + "_bow", obj, view=(0.0, 1.0, 0.25))
+        boat_preview.render_views(NAME, obj)
     return ok
 
 
