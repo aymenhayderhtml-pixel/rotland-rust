@@ -82,6 +82,17 @@ def _bow_and_deck():
              _box((0.12, 0.06, 0.04), (0.0, 1.62, 0.52), "metal")] + coil + oarlocks)
 
 
+def _stripes():
+    """Waterline stripe as smooth strips, with worn-away stretches (the gaps are where the paint is gone)."""
+    gaps = {1: ((-0.7, -0.4), (0.8, 1.1)), -1: ((-1.0, -0.7), (0.2, 0.5))}
+    parts = []
+    for side, cuts in gaps.items():
+        ends = [-1.6] + [b for cut in cuts for b in cut] + [1.6]
+        for y0, y1 in zip(ends[0::2], ends[1::2]):
+            parts.append(wp.sweep_strip(side, y0, y1, wp.ring_at(2 if side > 0 else 7), wp.STRIPE_CROSS, "red_paint"))
+    return parts
+
+
 def _interior():
     return (wp.floor_boards(BOARD_SPANS) + wp.ribs(RIB_STATIONS))
 
@@ -89,8 +100,9 @@ def _interior():
 def build(model):
     """The working motor boat: a whole hull, full rails, fenders, a stripe and the outboard."""
     parts = [bp.hull_bm(), bp.keel_bm(), bp.rail_bm(1), bp.rail_bm(-1)]
-    parts += wp.fender_pieces(1, -1.5, 1.5) + wp.fender_pieces(-1, -1.5, 1.5)
-    parts += wp.stripe_pieces(1, -1.6, 1.6, skip={3, 8}) + wp.stripe_pieces(-1, -1.6, 1.6, skip={2, 6})
+    for side in (1, -1):
+        parts.append(wp.sweep_strip(side, -1.5, 1.5, wp.gunwale_at(side), wp.FENDER_CROSS, "gun_black"))
+    parts += _stripes()
     parts += [wp.outer_patch(1, -0.4, 0.25, "bark_light"), wp.outer_patch(-1, 0.9, 0.20, "bark_light")]
     parts += _interior() + _seat() + _fuel() + _transom_and_cleats() + _bow_and_deck()
     parts += eng.clamp_parts() + eng.engine_parts(open_cowling=False)
@@ -118,9 +130,9 @@ def _torn_seat():
 
 def _wreck_hull():
     """Hull with the holed starboard side, sun-faded strakes, the keel and broken rails."""
-    parts = [wp.hull_with_holes(WRECK_HOLES, faded=True), bp.keel_bm()]
-    parts += wp.rail_pieces(1, -1.8, -0.9, color="bark_dark") + wp.rail_pieces(1, 0.9, 1.8)
-    parts += wp.rail_pieces(-1, -1.8, -0.2) + wp.rail_pieces(-1, 0.4, 1.8)
+    parts = [wp.hull_with_holes(WRECK_HOLES, faded=True, rim=False), bp.keel_bm()]
+    parts += wp.rail_strips(1, [(-1.8, -0.9), (0.9, 1.8)], color="bark_dark")
+    parts += wp.rail_strips(-1, [(-1.8, -0.2), (0.4, 1.8)])
     for y, side, idx in ((-0.9, 1, 2), (0.9, 1, 3), (-0.3, 1, 1)):  # bent plank ends at the hole edge
         x, z = bp.ring(y)[idx]
         plank = _box((0.03, 0.40, 0.12), (0.0, 0.0, 0.0), "bark_light")
@@ -178,6 +190,7 @@ def _run(name, build_fn):
     if obj is not None:
         obj.hide_render = False
         boat_preview.render_views(name, obj)
+        boat_preview.render_edge(name, obj, 0.9)
     return ok
 
 

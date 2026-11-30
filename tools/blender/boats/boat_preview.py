@@ -77,3 +77,30 @@ def render_views(name, obj):
             raise RuntimeError(f"preview {path} was not written")
         print(f"boat preview {name} {view} -> {path}")
     _clear_camera_and_sun()
+
+
+def render_edge(name, obj, half):
+    """A close top view of the starboard edge at mid length (the rails, fenders and bands), as <name>_edge.png."""
+    os.makedirs(common.PREVIEW_DIR, exist_ok=True)
+    corners = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
+    lo = Vector((min(c.x for c in corners), min(c.y for c in corners), min(c.z for c in corners)))
+    hi = Vector((max(c.x for c in corners), max(c.y for c in corners), max(c.z for c in corners)))
+    target = Vector((hi.x - 0.25, (lo.y + hi.y) / 2, hi.z))
+    scene = bpy.context.scene
+    common._setup_workbench(scene)
+    scene.display.shading.light = "STUDIO"
+    scene.render.resolution_x = SIZE
+    scene.render.resolution_y = SIZE
+    scene.render.image_settings.file_format = "PNG"
+    scene.view_settings.view_transform = "Standard"
+    path = os.path.join(common.PREVIEW_DIR, f"{name}_edge.png")
+    if os.path.exists(path):
+        os.remove(path)
+    _clear_camera_and_sun()
+    _place_camera(scene, target, half, Vector((0.0, -0.02, 1.0)))
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    _clear_camera_and_sun()
+    if not os.path.exists(path):
+        raise RuntimeError(f"edge preview {path} was not written")
+    print(f"boat preview {name} edge -> {path}")

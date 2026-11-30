@@ -38,14 +38,16 @@ def _shell(bm, grid, sign, holes, faded):
             bp._quad(bm, corners, bp._radial(mid, sign), color)
 
 
-def hull_with_holes(holes, faded=False):
-    """The rowing hull shell (boat_parts.hull_bm) with the quads in `holes` left open. Unscaled."""
+def hull_with_holes(holes, faded=False, rim=True):
+    """The rowing hull shell (boat_parts.hull_bm) with the quads in `holes` left open. Unscaled.
+    rim=False leaves the top edge open (a broken gunwale: no thin sliver along the top)."""
     bm = common.new_bm()
     outer = bp._grid(bm, inset=False)
     inner = bp._grid(bm, inset=True)
     _shell(bm, outer, +1, holes, faded)
     _shell(bm, inner, -1, holes, faded)
-    bp._rim(bm, outer, inner)
+    if rim:
+        bp._rim(bm, outer, inner)
     bp._ends(bm, outer, inner)
     return bm
 
@@ -54,53 +56,41 @@ def _sc(sc):
     return sc if sc is not None else (1.0, 1.0, 1.0)
 
 
-def rail_pieces(side, y0, y1, sc=None, step=0.30, color="bark_light"):
-    """Gunwale rail from y0 to y1 in short bars (a missing stretch is a broken rail). Each bar sits on the gunwale."""
+# Cross-sections (outward, up) in metres, swept along the hull curve. Outward is multiplied by the side sign.
+RAIL_CROSS = ((0.035, 0.07), (-0.035, 0.07), (-0.035, 0.0), (0.035, 0.0))  # the 7 cm square rail on the gunwale
+FENDER_CROSS = ((0.08, 0.03), (-0.01, 0.03), (-0.01, -0.07), (0.08, -0.07))  # black rub rail outside the rail
+STRIPE_CROSS = ((0.008, 0.025), (-0.022, 0.025), (-0.022, -0.025), (0.008, -0.025))  # thin painted stripe
+BAND_CROSS = ((0.012, 0.07), (-0.02, 0.07), (-0.02, -0.07), (0.012, -0.07))  # 14 cm algae or mud band
+
+
+def gunwale_at(side):
+    """Station -> (x, z) of the gunwale on one side."""
+    return lambda y: bp.gunwale_point(y, side)
+
+
+def ring_at(index):
+    """Station -> (x, z) of one hull-profile point (see boat_parts.ring)."""
+    return lambda y: bp.ring(y)[index]
+
+
+def sweep_strip(side, y0, y1, pts_at, cross, color, sc=None):
+    """One smooth strip swept along the hull from y0 to y1 (every station in between, so it follows the curve).
+    Its ends are flat (a cut or a break). `pts_at(y)` gives the (x, z) of the strip's line, unscaled."""
     sc = _sc(sc)
-    out = []
-    y = y0
-    while y < y1 - 1e-6:
-        y2 = min(y + step, y1)
-        ym = (y + y2) / 2
-        x, z = bp.gunwale_point(ym, side)
-        out.append(common.make_box((RAIL_PIECE * sc[0], (y2 - y + 0.01) * sc[1], RAIL_PIECE * sc[2]),
-                                   loc=(x * sc[0], ym * sc[1], (z + RAIL_PIECE / 2) * sc[2]), color=color))
-        y = y2
-    return out
+    ys = sorted({y0, y1} | {s for s in bp.STATIONS if y0 < s < y1})
+    bm = common.new_bm()
+    rows = []
+    for y in ys:
+        x, z = pts_at(y)
+        cx, cz, cy = x * sc[0], z * sc[2], y * sc[1]
+        rows.append([bm.verts.new((cx + side * ox, cy, cz + oz)) for ox, oz in cross])
+    bp._sweep(bm, rows, lambda s: color)
+    return bm
 
 
-def fender_pieces(side, y0, y1, sc=None, step=0.30):
-    """Black rubber rub rail on the outside of the gunwale, in pieces (touches the rail and the hull)."""
-    sc = _sc(sc)
-    out = []
-    y = y0
-    while y < y1 - 1e-6:
-        y2 = min(y + step, y1)
-        ym = (y + y2) / 2
-        x, z = bp.gunwale_point(ym, side)
-        out.append(common.make_box((0.09 * sc[0], (y2 - y + 0.01) * sc[1], 0.10 * sc[2]),
-                                   loc=((x + side * 0.035) * sc[0], ym * sc[1], (z - 0.02) * sc[2]),
-                                   color="gun_black"))
-        y = y2
-    return out
-
-
-def stripe_pieces(side, y0, y1, sc=None, step=0.30, skip=(), color="red_paint"):
-    """Painted waterline stripe on the outside, in pieces; indices in `skip` are worn away."""
-    sc = _sc(sc)
-    out = []
-    k = 0
-    y = y0
-    while y < y1 - 1e-6:
-        y2 = min(y + step, y1)
-        ym = (y + y2) / 2
-        if k not in skip:
-            x, z = bp.ring(ym)[2 if side > 0 else 7]
-            out.append(common.make_box((0.03 * sc[0], (y2 - y + 0.01) * sc[1], 0.05 * sc[2]),
-                                       loc=((x + side * 0.005) * sc[0], ym * sc[1], z * sc[2]), color=color))
-        y = y2
-        k += 1
-    return out
+def rail_strips(side, spans, sc=None, color="bark_light"):
+    """The gunwale rail as one strip per kept span (gaps are the broken stretches)."""
+    return [sweep_strip(side, y0, y1, gunwale_at(side), RAIL_CROSS, color, sc) for y0, y1 in spans]
 
 
 def outer_patch(side, y, length, color, sc=None):

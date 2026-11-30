@@ -107,3 +107,13 @@ Gate
 - test: PASS
 - checks: FAIL
 - gate: FAIL (checks)
+
+Rework 3 (small fix pass, 2026-11-30)
+- Edges: the rail, fender, waterline stripe and band are now one swept strip each along the hull curve (wreck_parts.sweep_strip, built on boat_parts._sweep). Gaps are only where the boat is broken or worn; broken ends stay flat. The hull's own outline still steps at its 0.3 m stations (0.5 m on the stretched cutter); that is the shared rowing hull, not changed.
+- Motor wreck: the hair-thin line was the hull's top rim strip showing across the broken rail. The wreck's gunwale top is now open (hull_with_holes(rim=False)), so no sliver runs along the top.
+- Cutter net: the box crate is replaced by one draped sheet of bent panels: from the deck (inside the gunwale), over the starboard gunwale, down the outside of the hull 3.5 cm off the planks, lower edge at the strake level, four red floats along the lower edge. Nothing sticks out past the stern (net y -2.9 to -1.95 m).
+- Motor boat: the bow rope was already removed in rework 2.
+- Triangles: motor_boat 2188 -> 2116; motor_boat_wrecked 1604 -> 1504; fishing_boat_wreck 2936 -> 2686 (budgets 2500 / 2500 / 3500).
+- Numbers that changed: motor_boat_wrecked export shift (Blender) (0.066, 0.305, 0.335) -> (0.066, 0.308, 0.335); wreck size 1.52 x 4.22 x 1.43 m -> 1.516 x 4.216 x 1.427 m. Unchanged: working boat seat top (Godot 0.62, 0.23), tiller grip (1.20, 0.81), fuel can top (0.86, 1.03), prop hub (0.28, 2.01), floors (0.096, 0.23 and 0.17, 1.03); cutter waterline (0.80 above origin; port gunwale 0.70, starboard midships 1.29, deck 0.94, roof 1.94, mast top 3.07); colliders.
+- Floating parts (gap_check.py, both directions): motor_boat 74 parts, 0 over 1 cm (max 0.010 m); motor_boat_wrecked 63 parts, 0 over 1 cm (max 0.008 m); fishing_boat_wreck 154 parts, 0 over 1 cm (max 0.000 m).
+- Pictures: /tmp/r50-pics/models/sheet.jpg (12 views) and /tmp/r50-pics/models/rails.jpg (starboard edge close-up, top view, each boat).
