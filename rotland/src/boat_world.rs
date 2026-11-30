@@ -3,11 +3,16 @@
 //! The motor boat is a normal `Boat` in `boats` (id `MOTOR_BOAT_ID`) with its own `MotorState`.
 
 pub mod motor_repair_ui;
+pub mod motor_ride;
+pub mod motor_rider;
 pub mod motor_spots;
+pub mod noise_push;
+#[cfg(test)]
+mod motor_ride_tests;
 
 use game::boats::{
     Boat, BoatConfig, BoatControls, BoatKind, MOTOR_BOAT_ID, MotorConfig, MotorState, float_y,
-    motor_step, restore_motor, step,
+    restore_motor, step,
 };
 use glam::{Vec2, Vec3};
 use serde_json::Value;
@@ -24,6 +29,8 @@ pub struct BoatWorld {
     /// The motor boat's own state. A wreck (not repaired) when there is no motor record.
     pub motor: MotorState,
     motor_cfg: MotorConfig,
+    /// Engine noise timer for the seated driver (R50-06b1).
+    pub motor_noise_timer: motor_ride::NoiseTimer,
 }
 
 /// One boat as the renderer draws it: floor position on the water and yaw, and the model to draw.
@@ -62,6 +69,7 @@ impl BoatWorld {
             trip: false,
             motor,
             motor_cfg,
+            motor_noise_timer: motor_ride::NoiseTimer::default(),
         }
     }
 
@@ -86,9 +94,8 @@ impl BoatWorld {
     /// a boat with no entry gets zero controls (it floats and drifts to a stop).
     pub fn step(&mut self, dt: f32, lake: &LakeLayout, controls: &[(usize, BoatControls)]) {
         for (i, boat) in self.boats.iter_mut().enumerate() {
+            // The motor boat moves only while the player is seated (motor_rider): nobody aboard = no change
             if BoatKind::of(&boat.id) == BoatKind::Motor {
-                // Driving the motor boat is R50-06b: until then it only coasts or stays put
-                motor_step(boat, &mut self.motor, BoatControls::default(), dt, lake, &self.motor_cfg);
                 continue;
             }
             let input = controls
@@ -136,7 +143,8 @@ impl BoatWorld {
                     BoatKind::Motor if self.motor.is_wrecked() => {
                         (ground_y(lake, b.pos), "motor_boat_wrecked")
                     }
-                    BoatKind::Motor => (water, "motor_boat"),
+                    // The repaired hull's model origin is its bottom: draw it lower (LEAD FIXES, R50-06b1)
+                    BoatKind::Motor => (water - self.motor_cfg.model_origin_below_waterline_m, "motor_boat"),
                 };
                 BoatDraw {
                     pos: Vec3::new(b.pos.x, y, b.pos.y),
@@ -312,12 +320,14 @@ mod tests {
     }
 
     #[test]
-    fn motor_world_get_in_is_off_for_the_motor_boat() {
+    fn motor_world_get_in_needs_a_repaired_motor_boat() {
         let wgen = gen_world();
         let lake = wgen.lake().unwrap();
         let bw = BoatWorld::new(lake, None, BoatConfig::default());
         let motor = bw.motor_boat().unwrap();
-        assert!(!crate::boat_ride::get_in_allowed(motor), "rowing rules must never drive the motor boat");
-        assert!(crate::boat_ride::get_in_allowed(&bw.boats[0]));
+        assert!(!crate::boat_ride::get_in_allowed(motor, &bw.motor), "a wreck cannot be entered");
+        let repaired = MotorState { repaired: true, ..MotorState::default() };
+        assert!(crate::boat_ride::get_in_allowed(motor, &repaired), "a repaired boat can be entered");
+        assert!(crate::boat_ride::get_in_allowed(&bw.boats[0], &bw.motor));
     }
 }
