@@ -116,6 +116,17 @@ fn apply_boat_tp(
             .ground_height(x, z)
             .unwrap_or_else(|| world.height(x, z))
     };
+    if flag.is_island_spot()
+        && super::motor_flags::island_missing(
+            super::motor_flags::island_centre(lake.center),
+            &|p: glam::Vec2| lake.shore_distance(p),
+        )
+    {
+        log::warn!(
+            "--boat={}: the lake island is not built yet, using the dock pose",
+            flag.key()
+        );
+    }
     let Some(pose) = boat_flag_pose(lake, flag, &ground) else {
         log::warn!("--boat={}: the lake has no dock", flag.key());
         return;
@@ -139,7 +150,16 @@ fn apply_boat_tp(
                 bw.trip = true;
             }
         }
-        BoatFlag::Dock | BoatFlag::GetOut | BoatFlag::Shore | BoatFlag::Wade => {}
+        BoatFlag::Dock
+        | BoatFlag::GetOut
+        | BoatFlag::Shore
+        | BoatFlag::Wade
+        | BoatFlag::MotorWreck
+        | BoatFlag::Motor
+        | BoatFlag::MotorOut
+        | BoatFlag::Island
+        | BoatFlag::Wreck
+        | BoatFlag::MotorTrip => {}
     }
 }
 

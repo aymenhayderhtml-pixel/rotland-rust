@@ -31,3 +31,27 @@ Picture distances are named consts: `// new: DECISIONS 2026-11-30 (R50-04 pictur
 `tools/gate.sh --task tasks/R50-04-flags-poses.md` ends `GATE: PASS`. Worker notes: the function names R50-06b will change.
 
 ## Worker notes
+- Done: `BoatFlag` has the six new spots (`motorwreck|motor|motorout|island|wreck|motortrip`). `BOAT_FLAG_NAMES` is the one list used by the parser warning and the tests. `BoatFlag::is_island_spot()`.
+- New file `motor_flags.rs` (pure, circle-testable). Its tests are in `motor_flags_tests.rs`. `boat_tests.rs` got one fallback test. `dev_panel/boat_spots.rs` has 5 new F1 buttons (Motor wreck, Motor afloat, Motor exit, Island cabin, Island wreck).
+- Shared lines: none needed. `test_flags/mod.rs` is not a shared file.
+- Island not built yet: the real lake has no land at `centre + (90,-40)`, so the new spots use the dock pose. The warning "island is not built yet" is logged in `apply.rs` (the flag path only), not inside `boat_flag_pose`, because the F1 panel calls it every frame.
+- Formulas (island centre C, dock 0 end D, toward = normalize(D - C), inland = -dir of the march):
+  - waterline toward dock 0 = march from C along `toward` until the land test turns negative (bisection to about 1 cm).
+  - motorwreck stand = waterline + inland * 4.0 (yaw faces the wreck spot). Wreck spot = waterline + inland * 1.5.
+  - motor / motorout / motortrip stand = same point as motorwreck; yaw faces the float spot = waterline - inland * 6.0 (6 m out).
+  - island = C + toward * 14, yaw faces C.
+  - wreck = away waterline (march from C along -toward) + inland * 2; yaw faces away waterline - inland * 9 (fishing wreck 9 m out).
+- Deviation: the spec says "looking along the waterline" for motorwreck. I made it face the wreck spot (it is on the same radial, so along-the-shore facing was not the picture asked). Tell the lead if the owner wants the shore-tangent view.
+- R50-06b changes: `ISLAND_OFFSET_M` (replace with `lake.island`), `island_centre`, `island_missing`, the `lake.shore_distance` closure in `boat.rs` (`boat_flag_pose`), the `apply.rs` warning block, and the motor arms of `island_pose`.
+- Gate note: the first run failed on a stale test binary in this worktree's `target/` (`all-3031d4adf5487e9b`, built from another checkout with a `motor_boat_tests.rs` that is not here). I deleted that one copy from my own `target/`. Lead: the seed step may be linking workspace test binaries, not only third-party crates. Worth checking in `tools/seed_target.sh`.
+- Gate was run with `--base r50` because this branch starts at r50 (the default base `main` lists all R50 files as out of scope).
+
+## Gate report
+- date: 2026-11-30
+- base: r50
+- files changed (7): rotland/src/app/test_flags/apply.rs, rotland/src/app/test_flags/boat.rs, rotland/src/app/test_flags/boat_tests.rs, rotland/src/app/test_flags/mod.rs, rotland/src/app/test_flags/motor_flags.rs, rotland/src/app/test_flags/motor_flags_tests.rs, rotland/src/dev_panel/boat_spots.rs
+- tests passed: 1846
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

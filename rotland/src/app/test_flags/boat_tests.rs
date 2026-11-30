@@ -99,7 +99,18 @@ fn boat_flags_no_dock_gives_none() {
         BoatFlag::Shore,
         BoatFlag::GetOut,
         BoatFlag::Wade,
+        BoatFlag::MotorWreck,
+        BoatFlag::Island,
     ] {
         assert!(boat_flag_pose(&lake, flag, &flat_ground).is_none(), "{flag:?}");
     }
+}
+
+#[test]
+fn boat_flags_island_spots_fall_back_to_dock_while_no_island() {
+    // The real lake has no island land yet, so the new spots use the dock pose.
+    let lake = test_lake();
+    let (xz, y) = pose_xz(&lake, BoatFlag::MotorWreck);
+    assert_eq!(y, lake.docks[0].deck_y);
+    assert!(game::swimming::is_on_dock(&lake, xz), "fallback pose {xz:?} is off the dock");
 }

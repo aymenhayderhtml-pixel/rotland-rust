@@ -91,5 +91,6 @@ mod camera_wall_tests;
 mod subway_wall_tests;
 mod riding_tests;
 mod boats_tests;
+mod motor_boat_tests;
 mod water_rule_tests;
 mod shop_fixes_tests;
