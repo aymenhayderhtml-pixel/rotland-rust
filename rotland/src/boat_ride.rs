@@ -2,7 +2,7 @@
 //! Pure helpers plus one per-frame step. The app passes in the controls, the lake and the player.
 
 use game::boats::{
-    Boat, BoatConfig, BoatControls, GetOutSpot, can_get_in, float_y, get_out_spot,
+    Boat, BoatConfig, BoatControls, BoatKind, GetOutSpot, can_get_in, float_y, get_out_spot,
     weapon_allowed_in_boat,
 };
 use game::{Player, Riding};
@@ -65,6 +65,17 @@ pub fn rower_yaw(boat: &Boat) -> f32 {
     boat.yaw + std::f32::consts::PI
 }
 
+// ===== MOTOR BOAT GET-IN SWITCH (R50-06a) =====
+// Getting into the motor boat is OFF until R50-06b (driving) is merged: the rowing rules must never
+// drive it. R50-06b sets this to true and gives the motor boat its own get-in and drive rules.
+// new: DECISIONS 2026-11-30 (R50-06a: the motor boat is not driven yet)
+pub const MOTOR_GET_IN_ENABLED: bool = false;
+
+/// True when the player may get into this boat (the rowing rules apply to rowing boats only).
+pub fn get_in_allowed(boat: &Boat) -> bool {
+    MOTOR_GET_IN_ENABLED || BoatKind::of(&boat.id) == BoatKind::Rowing
+}
+
 /// Nearest boat the player can climb into, by index. Uses the same rules as `can_get_in`.
 pub fn nearest_in_reach(
     boats: &[Boat],
@@ -77,7 +88,7 @@ pub fn nearest_in_reach(
     boats
         .iter()
         .enumerate()
-        .filter(|(_, b)| can_get_in(b, player_xz, zone, on_dock, cfg))
+        .filter(|(_, b)| get_in_allowed(b) && can_get_in(b, player_xz, zone, on_dock, cfg))
         .min_by(|(_, a), (_, b)| {
             let da = a.pos.distance_squared(player_xz);
             let db = b.pos.distance_squared(player_xz);

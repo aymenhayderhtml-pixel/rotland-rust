@@ -83,6 +83,10 @@ pub(super) fn oar_parts(
     let water = game::boats::float_y(lake);
     let riding = actors.riding.boat_id();
     for boat in &bw.boats {
+        // The motor boat has no oars (R50-06a)
+        if game::boats::BoatKind::of(&boat.id) == game::boats::BoatKind::Motor {
+            continue;
+        }
         let rowing = riding == Some(boat.id.as_str()) && boat.speed.abs() > ROWING_SPEED_MPS;
         let swing = oar_swing(rowing, play_time);
         let fwd = boat.forward();

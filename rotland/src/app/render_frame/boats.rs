@@ -1,4 +1,5 @@
-//! Rowing boats for a 3D frame: each boat is one placed `rowing_boat` model at its water line.
+//! Boats for a 3D frame: each boat is one placed model at its water line (`rowing_boat`, or the motor
+//! boat's `motor_boat` / `motor_boat_wrecked` model, R50-06a).
 
 use engine::Gpu;
 
@@ -20,7 +21,7 @@ pub(super) fn boat_parts(
         return;
     };
     for d in boats.instances(lake) {
-        if let Some(slot) = render.library.get(&gpu.device, pack, "rowing_boat", false) {
+        if let Some(slot) = render.library.get(&gpu.device, pack, d.model, false) {
             beds.push(render.library.place(slot, d.pos, d.yaw, 1.0));
         }
     }

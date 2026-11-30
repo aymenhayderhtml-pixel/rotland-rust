@@ -96,6 +96,7 @@ pub(super) fn hub_panel(
                     generator: world.world_gen.as_deref(),
                     camps,
                     boats: &boat_marks,
+                    motor_marker: actors.boats.as_ref().and_then(|b| b.motor_marker()),
                     bounties: play_state.camp.bounties.active(),
                 }),
                 health: actors

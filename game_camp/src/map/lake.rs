@@ -71,6 +71,8 @@ pub struct LakeMapData {
     pub center: Vec2,
     pub radius: Vec2,
     pub shore: Vec<Vec2>,
+    /// The island's land outline (empty when the lake has no island), drawn over the water.
+    pub island_shore: Vec<Vec2>,
     pub docks: Vec<LakeMapDock>,
     pub village_lots: Vec<LakeMapLot>,
     pub fishing_spots: Vec<LakeMapFishingSpot>,
@@ -107,10 +109,13 @@ impl LakeMapData {
             })
             .collect();
 
+        let island_shore = layout.island.as_ref().map(island_outline).unwrap_or_default();
+
         Self {
             center: layout.center,
             radius: layout.radius,
             shore,
+            island_shore,
             docks,
             village_lots,
             fishing_spots,
@@ -123,6 +128,20 @@ impl LakeMapData {
     pub fn is_polygon_closed(&self) -> bool {
         self.shore.len() >= 3
     }
+}
+
+/// Number of points in the island outline on the map.
+// new: DECISIONS 2026-11-30 (R50-06a: 48 points is smooth at map zoom)
+pub const ISLAND_OUTLINE_POINTS: usize = 48;
+
+/// The island's waterline as a polygon: the waterline point in each of `ISLAND_OUTLINE_POINTS` directions.
+pub fn island_outline(island: &world::lake::Island) -> Vec<Vec2> {
+    (0..ISLAND_OUTLINE_POINTS)
+        .map(|i| {
+            let angle = std::f32::consts::TAU * i as f32 / ISLAND_OUTLINE_POINTS as f32;
+            island.landing_spot(island.centre + Vec2::from_angle(angle))
+        })
+        .collect()
 }
 
 /// Simplifies a closed shore polygon to at most `max_points` points by uniform angular sub-sampling.
@@ -199,4 +218,32 @@ pub fn is_lake_discovered(lake: &LakeMapData, explore: &MapExplore) -> bool {
     }
 
     false
+}
+
+#[cfg(test)]
+mod motor_world_island_tests {
+    use super::*;
+
+    /// Even-odd ray cast: true when `p` is inside the closed polygon.
+    fn inside(poly: &[Vec2], p: Vec2) -> bool {
+        let mut inside = false;
+        for i in 0..poly.len() {
+            let a = poly[i];
+            let b = poly[(i + 1) % poly.len()];
+            if (a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x {
+                inside = !inside;
+            }
+        }
+        inside
+    }
+
+    #[test]
+    fn motor_world_island_outline_has_48_points_and_holds_the_centre() {
+        let seed = world::WorldGenerator::from_data_dir(42, paths::repo_path("data")).unwrap();
+        let island = seed.lake().unwrap().island.clone().expect("seed 42 has an island");
+        let outline = island_outline(&island);
+        assert_eq!(outline.len(), 48);
+        assert!(inside(&outline, island.centre), "the island centre must be inside its outline");
+        assert!(!inside(&outline, island.centre + Vec2::new(200.0, 0.0)));
+    }
 }

@@ -11,6 +11,8 @@ pub struct MapView<'a> {
     pub camps: &'a [Vec2],
     /// Rowing boats: (x, z) position and yaw for each boat on the lake (R49-06a).
     pub boats: &'a [(Vec2, f32)],
+    /// The motor boat's (x, z) once the player has found it (R50-06a); None before.
+    pub motor_marker: Option<Vec2>,
     pub bounties: &'a [game::BountyDef],
 }
 
