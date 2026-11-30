@@ -4,9 +4,14 @@ Wave 4 (after waves 2 and 3 are merged; the river boat reuses the rider code of 
 
 Test: river_boat
 
-Files: data/river_boat.json, game_player/src/boats/river_motion.rs, game_player/src/boats/mod.rs, rotland/src/boat_river.rs, rotland/src/boat_world.rs, rotland/src/boat_save.rs, rotland/src/app/start_world.rs, game/tests/all/river_boat_tests.rs, tasks/R50-08-river-boat.md
+Files: data/river_boat.json, game_player/src/boats/river_motion.rs, game_player/src/boats/mod.rs, rotland/src/boat_river.rs, rotland/src/boat_world.rs, rotland/src/boat_save.rs, rotland/src/app/start_world.rs, docs/RIVER_BOATS.md, game/tests/all/river_boat_tests.rs, tasks/R50-08-river-boat.md
 
 ## LEAD FIXES (these win over everything below)
+- Since this file was written, these were added: the motor boat (`boat_world/motor_*.rs`), the depth-only hull lid (`boat_lid.rs`, `boat_lid_pass.rs`, `hull_lid.rs`, `data/boat_hull.json`), `seated_water.rs` and `noise_push.rs`. Read them first. The river boat needs a lid at the RIVER's surface, or water and white patches will show inside it. The water over a river may be drawn by different code than the lake (`rotland/src/river_view.rs`): check that the lid is drawn before it too.
+- **Bridges are not proven.** `docs/RIVER_BOATS.md` only estimates the decks from the ground at both ends. Measure the real lowest solid point (the model and its colliders) of every bridge, road deck or other solid thing over the stretch, compared with the water level. A seated rower needs 1.8 m above the water. If one is too low or has pillars in the way, cut the stretch before it (it must still be at least 150 m long) and say so. Update `docs/RIVER_BOATS.md` with the real numbers.
+- Also check for solid things IN the river along the stretch (rocks, pillars, logs, bridges' legs): the boat must stop at them or the stretch must avoid them, and it must never pass through a solid thing.
+- Zombies near the river boat follow the same wade rule using the river's depth, or report exactly what they do today (the river is 0.8 m deep and zombies wade at most 0.5 m).
+- A dry bank spot for getting out must be found in the real world, not only in a test with made-up water.
 - The river boat (id "river") IS in `BoatWorld.boats`. Every place that steps, draws, floats or lets the player out of a boat must use the river's surface for it, not the lake's. Find them all (`float_y`, `get_out_spot`, the get-in check, the rider's y, the camera, swim/drown while seated, the boat's map marker) and add those files to your Files line.
 - Getting out: a dry bank spot within 3 m, else into the 0.8 m deep river water beside the boat (the river is up to 16 m wide, so the bank is often too far). It must never fail.
 - `startM` 2884 is NOT proven: measure the arc length in a test against (2683, -1006) and use the measured number. The boat should start moored by the bank (reachable without swimming), not in mid-river, and near a road or town along the stretch if there is one, so the player can find it. Write down why you chose the spot.
