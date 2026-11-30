@@ -24,6 +24,7 @@ pub fn car_ramming(
     car_horn_cooldown: &mut f32,
     car_camera: &mut game::CarCamera,
     trunk_was_open: &mut bool,
+    noise_out: &mut Vec<game::zombie::Noise>,
 ) {
     cars.is_night = !(6.0..20.0).contains(&hour);
 
@@ -57,6 +58,10 @@ pub fn car_ramming(
         c.trunk_target_open = !c.is_driven() && open_trunk == Some(c.id.as_str());
     }
     let cf = cars.update(dt, car_input, physics);
+    // Engine and horn noise: zombies inside the radius hear it (R50: cars were never heard before).
+    for &(position, radius) in &cf.noise_events {
+        noise_out.push(game::zombie::Noise { position, radius });
+    }
     let mut solid_count = 0;
     for (i, c) in cars.live_cars().enumerate() {
         solid_count += 1;
