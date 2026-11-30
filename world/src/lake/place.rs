@@ -1,6 +1,8 @@
 use glam::{IVec2, Vec2, Vec3};
 
 use crate::generator::WorldGenerator;
+use crate::lake::island_content;
+use crate::lake::island_place;
 use crate::lake::layout::LakeLayout;
 use crate::random::DotnetRandom;
 use crate::scatter::{PropInstance, ScatterPlacer};
@@ -106,6 +108,11 @@ pub fn place_lake_props(
         let yaw = (-u.x).atan2(-u.y) + (rng.next_double() as f32 - 0.5) * 0.5;
         let y = generator.height(p.x, p.y);
         props.push(PropInstance::new(model, Vec3::new(p.x, y, p.y), yaw, 1.0));
+    }
+
+    // 4. Island props: cabin yard, trees, bushes, rocks, reeds and the wrecks (R50-05).
+    if let Some(island) = lake.island.as_ref() {
+        props.extend(island_place::island_props(generator, lake, island, island_content::island_content(), coord));
     }
 
     props

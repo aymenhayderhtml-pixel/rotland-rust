@@ -4,7 +4,8 @@ Wave 2 (runs in parallel with 06a: no shared files). Needs R50-01..04 merged. Re
 
 Test: island_content
 
-Files: world/src/lake/island_content.rs, world/src/lake/island_place.rs, world/src/lake/mod.rs, world/src/lake/place.rs, world/src/generator_contents.rs, data/island_content.json, world/tests/island_content_tests.rs, tasks/R50-05-island-content.md
+Files: world/src/lake/island_content.rs, world/src/lake/island_place.rs, world/src/lake/island_spots.rs, world/src/lake/island_loot.rs, world/src/lake/mod.rs, world/src/lake/place.rs, world/src/generator_contents.rs, data/island_content.json, world/tests/island_content_tests.rs, tasks/R50-05-island-content.md
+(Extra files added by the helper: `island_spots.rs` = cabin, motor spots, wreck sites and keep-out (too big for island_place.rs under the 300-line rule); `island_loot.rs` = the cabin containers and wreck crates (kept apart from props, same reason).)
 
 ## LEAD FIXES (these win over everything below)
 - Use `island.landing_spot` / `point_out` (R50-02). Read R50-02's Worker notes: its list of places that treat the island as water (scatter, grass, spawns) is yours when the file is in `world/`; add those files to your Files line (but no R50-06a file). Natural grass should grow on the island.
@@ -47,3 +48,51 @@ Counts and offsets in `data/island_content.json` (tagged `_why`). Any Rust numbe
 `tools/gate.sh --task tasks/R50-05-island-content.md` ends `GATE: PASS`. Worker notes: the cabin path (POI or props-only fallback), the wreck list with positions and depths, the loot counts, the lines the lead adds to `world/src/lake/mod.rs` (none if owned), and the names of `chunk_contents` and `chunk_crates_from` callers.
 
 ## Worker notes
+
+Helper (Haiku), 2026-11-30, branch worktree-agent-a64845cfa2a94ab54 on r50 6e896bf.
+
+**Cabin path: a real POI.** `generator_contents.rs` `chunk_contents` adds `PoiInstance` id `island_cabin`, building `cabin`, at the island centre (`lake/island_spots.rs` `cabin_placement`), yaw so the door (negative z) faces dock 0. It uses the lake-village pattern (fixed spot, not a random POI slot). Zombies `[1, 2]` and the POI loot table come from `poi.json` (tested). The POI makes no containers itself (only the random `LootPlacer` makes crates), so the cabin's containers are explicit.
+
+**Cabin containers: 3.** `island_loot.rs` `island_cabin_loot`: `crate_loot`, table `cabin`, inside the walls at cabin-local (-1.9, 1.2), (1.9, 1.2), (1.9, -0.6) (tested inside the POI footprint).
+
+**Cabin yard (fixed props):** fishing_rack, barrel_rusty x2, stump, log_fallen, off the door path (`cabinYard`, tested placed).
+
+**Scattered props on the island land (per island, split per chunk):** trees 14 (tree_pine_01/02, tree_broadleaf_01, tree_birch), bushes 18, rocks 8 (rock_01, rock_02, boulder_big), reeds 12 (reeds, cattails, 0.8-4 m inland from the waterline). Each has up to 200 tries; the count is a target, not tested. Keep-out: 6 m from the cabin, both motor spots and their segment, 2.5 m strip from the motor spot to the cabin, 6 m from each wreck, 2.5 m spacing. The island land's scatter (not ground cover) is dropped in `generator_contents.rs` `keep_scattered_prop`, so only these props and grass are on the island.
+
+**Wrecks (real seed 42, `lake.center` (529,-1679), dock 0 end (528,-1498), island centre (619.6,-1718.0)):**
+- `fishing_boat_wreck`, island, away from dock 0: origin (636.9, -1759.5), depth 0.832 m, zone Shallow. Loot crate on the beach (632.7, -1749.3), 1.00 m above water.
+- `fishing_boat_wreck`, lake far shore (opposite the docks): origin (530.5, -1839.1), depth 0.805 m, zone **Deep**. Loot crate (530.8, -1879.4), 1.00 m above water.
+- `rowboat_flipped`, island beach: (609.9, -1749.0), depth 0. Loot crate (610.8, -1746.2), 6.00 m above water.
+- Loot: 3 cabin + 3 wreck crates = 6 total, one per wreck. Count fixed at one (LEAD FIXES says one crate each), so `wreckLootCount` is not in the data.
+- Wreck depth rule: origin sits on the lake bed (`generator.height`), so the 0.8 m waterline of the cutter (R50-03) is on the surface. Depth measured 0.80-0.83 in 10 layouts.
+
+**Conflict for the lead:** the far-shore cutter at 0.8 m depth is 40 m out, where `zone_at` is `Deep` (shore distance below -12 m). The brief asked for both "about 0.8 m deep" and "not in Deep", which cannot both hold. I followed 0.8 m (LEAD FIXES). The test checks depth, and checks "not Deep" for the island wreck only.
+
+**Colliders (checked by test):** solid props (rocks, boulder, barrel_rusty, stump, log_fallen, fishing_rack, rowboat_flipped, fishing_boat_wreck) each have `add_collider` in their Blender script. The cutter has `hull` (lower hull box) and `wheelhouse` (cabin box) from R50-03, rolled with the boat. Trees get trunk colliders from the tree system (not tested here). Bushes, reeds and cattails are not solid. `crate_loot` has no collider in `build_all.py` (crates are not solid, existing behaviour, not changed).
+
+**Cutter yaw:** the island wreck is at angle 0 on the R50-04 `wreck` pose line (it was 50 at first and sat out of frame). The rowboat is at -40 so it does not stand where the pose stands.
+
+**Callers:** `chunk_contents`: `streaming.rs:230`, `dev_panel/mod.rs:274`, `generator_contents.rs:385`, plus tests (golden, integration_r33, city place_tests). `chunk_crates`: `generator_contents.rs:385`, tests only. `chunk_crates_from`: `streaming.rs:231`, `generator_contents.rs:386`. `place_lake_props` callers: `generator_contents.rs` and existing `lake/tests.rs` (both pass). Golden tests pass unchanged.
+
+**Existing tests changed:** none. Full suite: 1900 passed, including the 15 `island_content` tests. Golden numbers unchanged.
+
+**Files added beyond the brief (scope):** `world/src/lake/island_spots.rs` (cabin, motor spots, wreck sites, keep-out; too large for `island_place.rs`) and `world/src/lake/island_loot.rs` (crates). Both are in this task's Files line in the worktree. **The gate reads the Files line at r50, so it reports `scope: FAIL` on these two until the lead adds them to R50-05 Files on r50.** Nothing else is out of scope.
+
+**Shared lines for the lead:** `world/src/lake/mod.rs` (owned here): `pub mod island_content; island_loot; island_place; island_spots;`. No `lib.rs` change. New data numbers need DECISIONS rows (docs are not mine): `landMarginM`, `minSpacingM`, `clearRadiusM`, `pathHalfWidthM`, `reedShoreMinM/MaxM`, `treeCount`, `bushCount`, `rockCount`, `reedCount`, `crateLandMarginM`, `beachBoatM`, `beachCrateM`, `cabinCrates`, `cabinYard`, plus the search constants in `island_spots.rs`.
+
+**Pictures** (`/tmp/r50-pics/05/`, sheet `sheet.jpg`, `--hour=12 --weather=clear`, save dir `/tmp/r50-saves/05`):
+- `island.png`: the cabin with its door open and solid log walls, barrels, a log, a stump and the fishing rack around it, trees and rocks behind, grass green. Trees are sparse on the far side; no water on the beach in view.
+- `wreck.png`: the cutter in the shallows ahead with its wheelhouse, broken mast, boom and net with red floats. It looks half in the water; hard to judge at 10 m. Its loot crate is on the beach next to the player's feet (ugly: it is at the pose spot).
+- `motorwreck.png`: the beach is clear (the motor wreck is R50-06a, not in this branch).
+
+**Not done / not checked:** no picture of the beach rowboat or the far-shore cutter (no pose shows them; no wide-view flag exists for boat poses). The tree count is not checked in a test. The collider rule for trees is not tested. No check of the motor boat itself (R50-06a). `docs/DECISIONS.md` rows not written (docs are the lead's).
+
+## Gate report
+- date: 2026-11-30
+- base: r50
+- files changed (10): data/island_content.json, tasks/R50-05-island-content.md, world/src/generator_contents.rs, world/src/lake/island_content.rs, world/src/lake/island_loot.rs, world/src/lake/island_place.rs, world/src/lake/island_spots.rs, world/src/lake/mod.rs, world/src/lake/place.rs, world/tests/island_content_tests.rs
+- tests passed: 1900
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

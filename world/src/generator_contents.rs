@@ -86,6 +86,21 @@ impl WorldGenerator {
             }
         }
 
+        // R50-05: the island cabin is a fixed POI at the island centre (same pattern as the lake village).
+        if let Some(lake) = self.lake()
+            && let Some(island) = lake.island.as_ref()
+        {
+            let (at, yaw) = crate::lake::island_spots::cabin_placement(lake, island);
+            if crate::lake::island_spots::chunk_of(at) == coord {
+                let y = self.height(at.x, at.y);
+                let cabin = crate::lake::island_content::island_content();
+                pois.push(
+                    PoiInstance::new("island_cabin", &cabin.cabin_poi, Vec3::new(at.x, y, at.y), yaw)
+                        .with_loot_table("cabin"), // data: poi.json cabin lootTable
+                );
+            }
+        }
+
         let mut town_props = Vec::new();
         if self.has_outer {
             pois.retain(|poi| self.town_at(poi.position.x, poi.position.z).is_none());
@@ -237,6 +252,13 @@ impl WorldGenerator {
                 && (prop.is_tree() || crate::city::place::is_ground_cover(&prop.model));
         }
         if let Some(lake) = self.lake()
+            && let Some(island) = lake.island.as_ref()
+            && island.shore_distance(p) > 0.0
+            && !crate::city::place::is_ground_cover(&prop.model)
+        {
+            return false; // R50-05: the island's own props (lake/island_place.rs) replace the scatter
+        }
+        if let Some(lake) = self.lake()
             && lake.contains_region(p)
             && lake.shore_distance(p) < 0.0
         {
@@ -380,6 +402,9 @@ impl WorldGenerator {
             pois,
         );
         let mut crates = SettlementGround::remove_crates(&self.settlements, placed, self.config.clear_radius);
+        if let Some(lake) = self.lake() {
+            crates.extend(crate::lake::island_loot::island_loot_in_chunk(self, lake, coord)); // R50-05
+        }
         if let Some(metro) = self.metro_world() {
             let chunk = (coord.x, coord.y);
             let hfn = &|x: f32, z: f32| self.height(x, z);
