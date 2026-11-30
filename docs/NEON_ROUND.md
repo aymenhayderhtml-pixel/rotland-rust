@@ -1,5 +1,7 @@
 # Neon rounds: how to run one
 
+**STOPPED by the owner on 2026-11-30. Do not follow this file.** Rounds use Haiku helpers again (`round` skill). Kept for reference only.
+
 Owner's choice (2026-11-29): **Neon writes the game code, Claude runs the round.** The owner pastes a prompt into Gemini Neon (Google AI Studio) and pastes its answer into a file. This saves Claude's tokens, so:
 - **Claude never reads the prompt, the answer or the game code.** Run the tools and read only their short output, Neon's notes (`tasks/<job>-neon-notes.md`), the saved-data changes `apply.py` prints, and one picture sheet.
 - Haiku helpers (Agent tool, `model: haiku`) find the right files, make models, take pictures and fix small errors.
