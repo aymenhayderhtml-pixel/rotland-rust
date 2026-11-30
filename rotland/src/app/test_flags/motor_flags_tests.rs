@@ -83,9 +83,11 @@ fn boat_flags_island_spots_are_on_land_at_the_stated_distance() {
             let (xz, _) = pose(flag, dock_rel);
             assert!(island.shore_distance(xz) > 0.0, "{flag:?} at {xz:?} is not on land");
             let from_centre = xz.distance(CENTRE);
+            // The wreck's picture stand is 3 m along the beach: the radius is then the hypotenuse
             let want = match flag {
                 BoatFlag::Island => 14.0,
                 BoatFlag::Wreck => RADIUS - 2.0,
+                BoatFlag::MotorWreck => ((RADIUS - 4.0).powi(2) + 3.0 * 3.0).sqrt(),
                 _ => RADIUS - 4.0,
             };
             assert!(

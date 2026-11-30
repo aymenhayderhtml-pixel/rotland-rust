@@ -186,6 +186,23 @@ pub fn update_actors(
                 .ground_height(x, z)
                 .unwrap_or_else(|| world.height(x, z))
         };
+        // The motor boat's driver needs the zombies' positions (they can damage the hull) and pushes
+        // its engine noise into the list the zombies hear (the same list the cars use)
+        let motor_zombies: Vec<glam::Vec2> = if actors.riding.boat_id() == Some(game::boats::MOTOR_BOAT_ID) {
+            actors.zombies.as_ref().map_or_else(Vec::new, |z| {
+                z.list
+                    .iter()
+                    .filter(|q| !q.health.is_dead())
+                    .map(|q| glam::Vec2::new(q.position.x, q.position.z))
+                    .collect()
+            })
+        } else {
+            Vec::new()
+        };
+        let motor_env = crate::boat_world::motor_rider::MotorEnv {
+            zombies: &motor_zombies,
+            noise_out: &mut actors.scream_noises,
+        };
         let rider_ev = match actors.player_ctrl.as_mut() {
             Some(pl) => crate::boat_ride::frame_rider(
                 &rider_in,
@@ -194,6 +211,7 @@ pub fn update_actors(
                 actors.boats.as_mut(),
                 &mut actors.riding,
                 pl,
+                motor_env,
             ),
             None => crate::boat_ride::RiderEvent::NotRiding,
         };

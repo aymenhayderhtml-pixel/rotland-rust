@@ -44,6 +44,12 @@ pub struct MotorConfig {
     pub noise_radius_full_m: f32,
     pub noise_interval_sec: f32,
     pub found_radius_m: f32,
+    /// The model's origin is this far below the water line (its bottom), so it is drawn lower.
+    pub model_origin_below_waterline_m: f32,
+    /// The driver's seat point: right, up from the water line, forward (bow is +forward).
+    pub seat_offset_m: [f32; 3],
+    pub chase_cam_distance_m: f32,
+    pub chase_cam_height_m: f32,
     /// Rowing boat hull (width, length, shallow limit), from `data/boats.json`. Not in the JSON file.
     #[serde(skip)]
     pub hull: BoatConfig,
@@ -116,6 +122,14 @@ impl Default for MotorConfig {
             noise_interval_sec: 0.5,
             // data: motor_boat.json foundRadiusM
             found_radius_m: 25.0,
+            // data: motor_boat.json modelOriginBelowWaterlineM
+            model_origin_below_waterline_m: 0.32,
+            // data: motor_boat.json seatOffsetM
+            seat_offset_m: [0.0, -0.112, -0.23],
+            // data: motor_boat.json chaseCamDistanceM
+            chase_cam_distance_m: 6.0,
+            // data: motor_boat.json chaseCamHeightM
+            chase_cam_height_m: 2.6,
             hull: BoatConfig::default(),
         }
     }
