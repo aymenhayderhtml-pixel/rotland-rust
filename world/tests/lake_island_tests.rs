@@ -258,3 +258,99 @@ fn island_is_clear_of_docks_and_the_trip_route() {
     let clearance = gap - isl.ground_radius;
     assert!(clearance >= 25.0, "trip route passes {clearance} m from the island waterline");
 }
+
+/// Twelve layouts with different camp and city directions and seeds.
+fn many_layouts() -> Vec<LakeLayout> {
+    let cfg = LakeConfig::load_from_file(repo_path("data/lake.json")).expect("lake.json");
+    let mut out = Vec::new();
+    let camp = Vec2::new(50.0, 100.0);
+    for k in 0..8 {
+        let a = k as f32 * TAU / 8.0;
+        let city = camp + Vec2::new(a.cos(), a.sin()) * 1500.0;
+        out.push(LakeLayout::generate(SEED + k, camp, Some(city), &cfg, |_| 10.0));
+    }
+    for seed in [1, 7, 1234, 9999] {
+        out.push(LakeLayout::generate(seed, Vec2::ZERO, None, &cfg, |_| 10.0));
+    }
+    out
+}
+
+#[test]
+fn island_seed_42_spot_is_near_the_old_offset() {
+    let lake = real_lake();
+    let isl = island_of(&lake);
+    let old = lake.center + Vec2::new(90.0, -40.0);
+    let gap = isl.centre.distance(old);
+    println!("island centre {:?}, old fixed spot {:?}, difference {gap:.3} m", isl.centre, old);
+    assert!(gap <= 3.0, "island centre is {gap} m from the old spot");
+}
+
+#[test]
+fn island_clearances_hold_in_many_layouts() {
+    let (mut min_route, mut min_dock, mut min_shore) = (f32::MAX, f32::MAX, f32::MAX);
+    let layouts = many_layouts();
+    assert!(layouts.len() >= 8);
+    for lake in &layouts {
+        let isl = island_of(lake);
+        assert!(!lake.docks.is_empty(), "every layout has docks");
+        let dock0 = &lake.docks[0];
+        let route_end = lake.center * 2.0 - dock0.end;
+        for dir in directions() {
+            let wl = isl.landing_spot(isl.centre + dir);
+
+            let route = dist_to_segment(wl, dock0.end, route_end);
+            min_route = min_route.min(route);
+            assert!(route >= 25.0, "waterline {route} m from the trip route, layout {}", lake.center);
+
+            for dock in &lake.docks {
+                let d = dist_to_segment(wl, dock.start, dock.end);
+                min_dock = min_dock.min(d);
+                assert!(d >= 80.0, "waterline {d} m from a dock, layout {}", lake.center);
+            }
+
+            let shore = -lake.outer_shore_distance(wl);
+            min_shore = min_shore.min(shore);
+            assert!(shore >= 30.0, "waterline only {shore} m inside the outer shore");
+        }
+    }
+    println!(
+        "layouts {}: smallest clearances: trip route {min_route:.2} m, dock {min_dock:.2} m, outer shore {min_shore:.2} m",
+        layouts.len()
+    );
+}
+
+#[test]
+fn island_zones_go_land_beach_shallow_deep_out_from_the_island() {
+    let lake = real_lake();
+    let isl = island_of(&lake);
+    let mut no_island = lake.clone();
+    no_island.island = None;
+    for dir in directions() {
+        let mut zones = Vec::new();
+        let mut prev_shelf = 0.0_f32;
+        let mut r = 0.0_f32;
+        while r <= 60.0 {
+            let p = isl.centre + dir * r;
+            let zone = lake.zone_at(p);
+            if zones.last() != Some(&zone) {
+                zones.push(zone);
+            }
+            // Across the shelf the island's own depth only increases, and the depth is the
+            // smaller of that and the lake's own basin depth (the basin can shallow out
+            // toward its far shore, which is not an island effect).
+            let shelf = isl.shelf_depth(p, lake.config.max_depth);
+            if r > isl.ground_radius {
+                assert!(shelf >= prev_shelf - 1e-4, "shelf fell at {r} m out: {shelf} < {prev_shelf}");
+            }
+            prev_shelf = shelf;
+            let basin = no_island.depth_at(p);
+            assert_eq!(lake.depth_at(p), basin.min(shelf), "depth at {r} m out");
+            r += 0.5;
+        }
+        assert_eq!(
+            zones,
+            vec![LakeZone::Land, LakeZone::Beach, LakeZone::Shallow, LakeZone::Deep],
+            "zones walking out from the island centre"
+        );
+    }
+}

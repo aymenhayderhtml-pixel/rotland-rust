@@ -26,10 +26,27 @@ pub struct Island {
     pub paint_blend: f32,
 }
 
-/// Builds the island from its config. The island sits at an offset from the lake centre.
-pub fn island_from_config(lake_centre: Vec2, cfg: &IslandConfig) -> Island {
+/// Direction used when the lake has no dock: +Y, which gives the same spot as the old fixed offset.
+// new: DECISIONS 2026-11-30 (fixed fallback when there is no dock to measure from)
+const NO_DOCK_DIRECTION: Vec2 = Vec2::Y;
+
+/// Island centre, placed relative to dock 0 so it stays off the boat routes in every layout.
+/// `to_dock` points from the lake centre to dock 0's end; the island sits `islandSideM` to its
+/// right and `islandAwayM` back towards the centre.
+pub fn island_centre(lake_centre: Vec2, dock0_end: Option<Vec2>, cfg: &IslandConfig) -> Vec2 {
+    let to_dock = dock0_end
+        .map(|end| end - lake_centre)
+        .filter(|v| v.length_squared() > 1e-6)
+        .map(|v| v.normalize())
+        .unwrap_or(NO_DOCK_DIRECTION);
+    let side = Vec2::new(to_dock.y, -to_dock.x);
+    lake_centre + side * cfg.island_side_m - to_dock * cfg.island_away_m
+}
+
+/// Builds the island from its config, placed relative to the lake centre and dock 0.
+pub fn island_from_config(lake_centre: Vec2, dock0_end: Option<Vec2>, cfg: &IslandConfig) -> Island {
     Island {
-        centre: lake_centre + Vec2::from(cfg.island_offset_m),
+        centre: island_centre(lake_centre, dock0_end, cfg),
         ground_radius: cfg.ground_radius_m,
         beach_width: cfg.beach_width_m,
         shelf_width: cfg.shelf_width_m,

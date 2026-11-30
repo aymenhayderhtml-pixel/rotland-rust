@@ -141,7 +141,9 @@ impl LakeLayout {
             &noise,
         );
 
-        let island = cfg.island.as_ref().map(|ic| island_from_config(center, ic));
+        let island = cfg.island.as_ref().map(|ic| {
+            island_from_config(center, docks.first().map(|d| d.end), ic)
+        });
 
         Self {
             center,

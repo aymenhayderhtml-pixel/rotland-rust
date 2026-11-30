@@ -116,12 +116,7 @@ fn apply_boat_tp(
             .ground_height(x, z)
             .unwrap_or_else(|| world.height(x, z))
     };
-    if flag.is_island_spot()
-        && super::motor_flags::island_missing(
-            super::motor_flags::island_centre(lake.center),
-            &|p: glam::Vec2| lake.shore_distance(p),
-        )
-    {
+    if flag.is_island_spot() && lake.island.is_none() {
         log::warn!(
             "--boat={}: the lake island is not built yet, using the dock pose",
             flag.key()

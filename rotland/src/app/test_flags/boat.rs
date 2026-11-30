@@ -6,7 +6,7 @@ use world::LakeLayout;
 
 use crate::app::metro_flags::yaw_facing;
 
-use super::motor_flags::{island_centre, island_missing, island_pose};
+use super::motor_flags::island_pose;
 
 /// Every `--boat=` name, as the warning and the docs list them.
 pub const BOAT_FLAG_NAMES: &str =
@@ -108,26 +108,22 @@ pub fn boat_flag_pose(
 ) -> Option<BoatFlagPose> {
     let dock = lake.docks.first()?;
     if flag.is_island_spot() {
-        let centre = island_centre(lake.center);
-        let dist = |p: Vec2| lake.shore_distance(p);
-        if let Some(p) = island_pose(flag, centre, dock.end, &dist) {
-            return Some(BoatFlagPose {
-                pos: Vec3::new(p.xz.x, ground_y(p.xz.x, p.xz.y), p.xz.y),
-                yaw: p.yaw,
-            });
-        }
-        // The island is not land yet (not merged): the picture uses the dock pose instead.
-        if island_missing(centre, &dist) {
+        // A lake without an island (not built): the picture uses the dock pose instead.
+        let Some(island) = lake.island.as_ref() else {
             return boat_flag_pose(lake, BoatFlag::Dock, ground_y);
-        }
-        return None;
+        };
+        let p = island_pose(flag, island, dock.end)?;
+        return Some(BoatFlagPose {
+            pos: Vec3::new(p.xz.x, ground_y(p.xz.x, p.xz.y), p.xz.y),
+            yaw: p.yaw,
+        });
     }
     let dir = dock.forward();
     let perp = Vec2::new(-dir.y, dir.x);
     let dock_mid = dock.start + dir * (dock.length() * 0.5);
     let boat_xz = dock.end + perp * BOAT_SPOT_SIDE_M;
     let pose = match flag {
-        // The island spots already returned above; with no island they use the dock pose.
+        // The island spots already returned above; these arms only keep the match complete.
         BoatFlag::Dock
         | BoatFlag::Trip
         | BoatFlag::MotorWreck
