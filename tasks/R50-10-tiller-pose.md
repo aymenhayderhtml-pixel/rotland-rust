@@ -73,3 +73,17 @@ Numbers for R50-06b: seatOffsetM = [0.0, 0.208, -0.23] (y needs the water line r
 - test: PASS
 - checks: PASS
 - gate: PASS
+
+Fix pass (Helper, 2026-11-30, same branch, after the coordinator's sheet review)
+- Contact, measured on the deformed mesh (evaluated Blender mesh, boat_motor at 0.0, 1.0, 2.0 s; the three times are identical because only the left arm and head move). Footprint x +-0.23, y -0.41..-0.09 (world). Before (cushion top 0.560, flat): pelvis (hips group) lowest vertex 0.582 = +2.2 cm gap; thigh lowest vertex inside the footprint 0.548 = 1.2 cm overlap at the front corner (y -0.065). After (cushion top 0.5735 at the rear, sloping down 0.17 m/m towards the front edge from the hips line): pelvis gap +1.0 cm; worst overlap 0.3 cm (thigh, y -0.30). Thigh-root underside is only 1.9 cm below the pelvis underside in the mesh, so a flat cushion at 0.573 would overlap the thigh front by 2.4 cm; hence the slope.
+- Seat: DRIVER_SEAT_DROP 0.1165 (cushion top 0.5735), cushion front top slopes (CUSHION_FRONT_SLOPE 0.17, new DECISIONS tag). Feet stay on the floor (seat point unchanged at 0.208; pose legs unchanged). Thwart, fuel can, floor, backrest geometry unchanged except moving with the seat.
+- Left arm (poses_boat.py boat_motor, all three frames; the right arm, torso, legs and grip unchanged): upper_arm_L (8.2, 39.6, 17.4) (table values; +58/-58 offset as before), forearm_L 73.6, hand_L (-24.4, 0, 26.9) (hand_L is now a `hand_l` argument of _motor_frame). Palm centre (game axes) at about (-0.10, 0.07, 0.706) with the shoulder at (-0.19, -0.10, 1.155) in Blender world: on top of the left thigh, 0.76 of the way from the hip to the knee.
+- Left palm gap to the left thigh (palm centre to the thigh axis, minus thigh radius 0.075 and palm half thickness 0.02): before 7.4 cm (the palm hung outside and in front of the knee, elbow 60 deg); after 1.0 cm. Left elbow bend 73.6 deg (test 25-80; the natural limit 70 is slightly exceeded, the brief's search limits were 25-80).
+- Head: frame 1.0 s turns the head to a little side (neck 6, head -6); frames 0.0 and 2.0 are the same.
+- New Rust test boat_motor_left_palm_rests_on_the_left_thigh (every loop step: gap -0.5 to +2 cm; humanoid joint positions only). Constants THIGH_RADIUS_M 0.075 (humanoid_body.py), PALM_HALF_M 0.02 (new).
+- Not proven by the rig (mesh numbers above): the pelvis contact and the cushion overlap. The cushion height is data, not a rig joint.
+- Export: motor_boat shift (0.000, 0.220, 0.320), motor_boat_wrecked (0.066, 0.308, 0.335), sizes unchanged. Triangles: motor_boat 2128 (budget 2500), motor_boat_wrecked 1516 (budget 2500).
+- Old clips: compared with r50 4147ce2 human_player.glb (keyframe times and values): 129 identical; only boat_motor changed.
+- Seat offset in the game's terms: seat point is 0.208 above the model origin, so y = 0.208 - 0.32 = -0.112. Final seatOffsetM = [0.0, -0.112, -0.23] (x 0, z -0.23: the seat is 0.23 m towards the stern, the bow is +z in seat_position). Grip (0.18, 0.90, 0.62) and the floor (0.092) unchanged. Do not edit data/motor_boat.json (R50-06b).
+- Pictures: /tmp/r50-pics/clip3/sheet.jpg (rows 0.0, 1.0, 2.0 s; columns: right side, left side, front; the planks above the waterline on both sides are cut away in the preview only). Right side: hips sit on the cushion, right hand reaches back to the tiller end. Left side: left palm on top of the thigh near the knee. Front: left hand at the thigh/hip, driver facing the bow, right arm to the tiller.
+
