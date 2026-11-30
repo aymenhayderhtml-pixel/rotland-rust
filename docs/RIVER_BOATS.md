@@ -33,3 +33,23 @@ Shorter passing stretches (under 1000 m) are not listed.
 - Bank heights and landing points are measured at 2 m steps, not on the real collision mesh.
 - The 0.02 slope limit is my choice.
 - Zombies and the river's own collision were not tested in the game.
+
+## R50-08 correction: real bridges and the final stretch (2026-11-30)
+The table above is WRONG for `mire_creek`: its stretch from (2683, -1006) (arc 2773 m) runs over two bridges. Measured again with the real road and river code (`world` crossings, `WorldGenerator::height`, seed 42). Arc = metres along the river from its first point (3545, -3512), which is 7000 m long.
+
+| Crossing (x, z) | River, arc | Road | Span | Water | Road ends | Est. clearance | Verdict |
+|---|---|---|---|---|---|---|---|
+| (3065.6, -2098.1) | mire, 1557 | trail | 16 (wood model x1.33) | -7.78 | 0.02 / -0.36 | about 7.3 m | outside the stretch |
+| (2861.7, 670.9) | mire, 4484 | highway | 16 (concrete) | -7.78 | -4.07 / -3.94 | about 3.6 m | outside the stretch |
+| (2335.4, 2743.3) | mire, 6691 | highway | 16 (concrete) | -7.78 | -7.72 / -7.74 | about 0 m (deck at the water) | outside the stretch: too low |
+
+- Clearance = road height at the bank ends minus the water, minus the model's lowest point (wood stringers 0.18 m x 1.33, concrete slab 0.20 m). Road height at the crossing itself is not public, so it is the bank-end average: an estimate, not measured on the mesh.
+- Solid parts in the water: the wood bridge posts go into the bed at 2.38 m from the centre line and at 1.8 m and 5.4 m along the road; the concrete piers sit 4.2 m either side of the road line. Both are inside the bridge footprint (about 11 m along the river from the crossing, with the 3 m approach pad).
+- Scatter props and crates are kept out of river water (`generator_contents.rs`, `loot.rs`), so the only solid things in the water are bridge parts. No rocks, logs or pillars are in the river between the bridges (checked by the test `river_boat_stretch_has_no_bridge_or_crossing_on_it`).
+- Trails and roads near the stretch: the trail runs 26 m from the river at arc 1600 (bridge at 1557). No town is within 400 m of the stretch.
+
+**Final stretch (`data/river_boat.json`):** mire_creek, start arc **1600 m**, length **2840 m**, end arc 4440 m. Between the two bridges (43 m clear of the first bridge's pad-plus-margin and 43 m before the second's). Depth under the hull at least 0.59 m (0.80 m at the centre), width at least 8.3 m, and the surface never jumps more than 5 cm per 25 m (test `river_boat_floats_at_the_local_surface_everywhere_on_the_stretch`). The old 4074 m stretch is withdrawn: it contains the 4484 m bridge and the 6691 m bridge at water level.
+
+**Mooring spot:** the first spot from arc 1620 on (search up to 200 m) where the hull has 6 m of clear water ahead and astern and a dry bank within 3 m. It is found at arc **1632 m**, world (3060.2, -2023.6), the boat's bow downstream. The trail runs about 26 m from the river there, the trail bridge (arc 1557) lies 75 m upstream of the boat. A player finds it by walking to the trail bridge at (3065, -2098) and following the river about 75 m further (towards +z). The boat is not on the lake map; it is on the river.
+
+Tests on the real river: `rotland/src/boat_river_tests.rs` (17 tests, names `river_boat_`), pure rules in `game/tests/all/river_boat_tests.rs` (6 tests).

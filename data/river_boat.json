@@ -1,0 +1,26 @@
+{
+  "riverName": "mire_creek",
+  "startM": 1600.0,
+  "lengthM": 2840.0,
+  "spawnNearStartM": 20.0,
+  "minDepthM": 0.3,
+  "minWidthM": 4.0,
+  "mooringGapM": 0.5,
+  "mooringRoomM": 6.0,
+  "mooringSearchM": 200.0,
+  "exitDryWithinM": 3.0,
+  "exitSideStepM": 0.1,
+  "_why": {
+    "riverName": "index 2 in data/rivers.json (mire_creek), the river with the longest bridge-free stretch",
+    "startM": "measured R50-08: 43 m past the trail bridge at arc 1557 m (bridge footprint about 11 m, pad 32 m); river arc measured in rotland boat_river_probe, see docs/RIVER_BOATS.md",
+    "lengthM": "measured R50-08: ends 43 m before the highway bridge at arc 4483 m (its footprint about 11 m); the stretch has no bridge and no solid thing in the water",
+    "spawnNearStartM": "new: DECISIONS 2026-11-30 (the search for the mooring spot starts 20 m into the stretch; the first spot with room to row and a bank in reach is used)",
+    "minDepthM": "new: DECISIONS 2026-11-30 (RIVER_BOATS.md rule: water at least 0.3 m deep under the hull)",
+    "minWidthM": "new: DECISIONS 2026-11-30 (RIVER_BOATS.md rule: river at least 4 m wide)",
+    "mooringGapM": "new: DECISIONS 2026-11-30 (the hull stands 0.5 m in from the edge of the deep-enough water: it can row away, and the dry bank is within 3 m of the hull)",
+    "mooringRoomM": "new: DECISIONS 2026-11-30 (6 m of clear water ahead and astern, so the boat can row off without steering into the bank at once)",
+    "mooringSearchM": "new: DECISIONS 2026-11-30 (the mooring spot is searched up to 200 m past spawnNearStartM)",
+    "exitDryWithinM": "owner rule R50-08: getting out lands on a dry bank within 3 m of the boat",
+    "exitSideStepM": "new: DECISIONS 2026-11-30 (steps from the hull side when looking for the dry bank)"
+  }
+}

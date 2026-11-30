@@ -9,6 +9,7 @@ pub mod motor_hud;
 pub mod motor_spots;
 pub mod noise_push;
 pub mod seated_water;
+pub mod river_glue;
 #[cfg(test)]
 mod motor_ride_real_tests;
 #[cfg(test)]
@@ -16,7 +17,7 @@ mod motor_ride_tests;
 
 use game::boats::{
     Boat, BoatConfig, BoatControls, BoatKind, MOTOR_BOAT_ID, MotorConfig, MotorState, float_y,
-    restore_motor, step,
+    is_river, restore_motor, step,
 };
 use glam::{Vec2, Vec3};
 use serde_json::Value;
@@ -35,6 +36,10 @@ pub struct BoatWorld {
     motor_cfg: MotorConfig,
     /// Engine noise timer for the seated driver (R50-06b1).
     pub motor_noise_timer: motor_ride::NoiseTimer,
+    /// The river stretch the river boat rows on (R50-08). None when the world has no such river.
+    pub river: Option<crate::boat_river::RiverReach>,
+    /// Surface height under the river boat (its float height), refreshed when it moves.
+    pub river_level: f32,
 }
 
 /// One boat as the renderer draws it: floor position on the water and yaw, and the model to draw.
@@ -74,6 +79,8 @@ impl BoatWorld {
             motor,
             motor_cfg,
             motor_noise_timer: motor_ride::NoiseTimer::default(),
+            river: None,
+            river_level: 0.0,
         }
     }
 
@@ -98,8 +105,9 @@ impl BoatWorld {
     /// a boat with no entry gets zero controls (it floats and drifts to a stop).
     pub fn step(&mut self, dt: f32, lake: &LakeLayout, controls: &[(usize, BoatControls)]) {
         for (i, boat) in self.boats.iter_mut().enumerate() {
-            // The motor boat moves only while the player is seated (motor_rider): nobody aboard = no change
-            if BoatKind::of(&boat.id) == BoatKind::Motor {
+            // The motor boat moves only while the player is seated (motor_rider): nobody aboard = no change.
+            // The river boat moves in `step_river` (river_glue), with the river's rules.
+            if BoatKind::of(&boat.id) != BoatKind::Rowing || is_river(&boat.id) {
                 continue;
             }
             let input = controls
@@ -143,6 +151,7 @@ impl BoatWorld {
             .iter()
             .map(|b| {
                 let (y, model) = match BoatKind::of(&b.id) {
+                    BoatKind::Rowing if is_river(&b.id) => (self.river_level, "rowing_boat"),
                     BoatKind::Rowing => (water, "rowing_boat"),
                     BoatKind::Motor if self.motor.is_wrecked() => {
                         (ground_y(lake, b.pos), "motor_boat_wrecked")
@@ -172,7 +181,8 @@ impl BoatWorld {
     pub fn map_marks(&self) -> Vec<(Vec2, f32)> {
         self.boats
             .iter()
-            .filter(|b| BoatKind::of(&b.id) == BoatKind::Rowing || self.motor.found)
+            // The river boat is on its own river, not on the lake map
+            .filter(|b| (BoatKind::of(&b.id) == BoatKind::Rowing && !is_river(&b.id)) || (BoatKind::of(&b.id) == BoatKind::Motor && self.motor.found))
             .map(|b| (b.pos, b.yaw))
             .collect()
     }

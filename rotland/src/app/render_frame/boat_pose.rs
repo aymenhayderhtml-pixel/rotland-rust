@@ -5,7 +5,7 @@ use std::f32::consts::{PI, TAU};
 
 use engine::Gpu;
 use glam::{Mat4, Vec3};
-use game::boats::{BoatKind, float_y};
+use game::boats::BoatKind;
 use humanoid::boat_anim::{BOAT_MOTOR_CLIP, BOAT_ROW_CLIP};
 
 use super::super::state::{ActorsState, RenderState, WorldState};
@@ -43,7 +43,7 @@ pub(super) fn rower_seat(
     let bw: &BoatWorld = actors.boats.as_ref()?;
     let lake = world.world_gen.as_ref()?.lake()?;
     let boat = bw.boats.iter().find(|b| b.id == id)?;
-    let (seat, yaw) = seat_and_yaw(boat, bw, float_y(lake));
+    let (seat, yaw) = seat_and_yaw(boat, bw, bw.float_for(boat, lake));
     // The motor driver holds the tiller (faces the bow); the rower plays the rowing stroke
     let clip = match BoatKind::of(&boat.id) {
         BoatKind::Motor => BOAT_MOTOR_CLIP,
@@ -87,13 +87,13 @@ pub(super) fn oar_parts(
         return;
     };
     let cfg = bw.cfg();
-    let water = game::boats::float_y(lake);
     let riding = actors.riding.boat_id();
     for boat in &bw.boats {
         // The motor boat has no oars (R50-06a)
         if game::boats::BoatKind::of(&boat.id) == game::boats::BoatKind::Motor {
             continue;
         }
+        let water = bw.float_for(boat, lake);
         let rowing = riding == Some(boat.id.as_str()) && boat.speed.abs() > ROWING_SPEED_MPS;
         let swing = oar_swing(rowing, play_time);
         let fwd = boat.forward();
