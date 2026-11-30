@@ -17,6 +17,8 @@ pub struct Hud {
     pub camera_yaw: f32,
     pub last_time: f64,
     pub car_out_of_fuel_notified: bool,
+    /// Motor boat notices already shown for the current event (R50-06b2).
+    pub motor_notices: super::boat_motor::MotorNoticeFlags,
     pub horde_indicators: Vec<HordeIndicator>,
     pub cooldowns: EventCooldowns,
 }
@@ -33,6 +35,7 @@ impl Default for Hud {
             camera_yaw: 0.0,
             last_time: 0.0,
             car_out_of_fuel_notified: false,
+            motor_notices: Default::default(),
             horde_indicators: Vec::new(),
             cooldowns: EventCooldowns::default(),
         }

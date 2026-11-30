@@ -157,14 +157,20 @@ fn apply_boat_tp(
                 );
             }
         }
+        // The motor trip (R50-06b2): seated with a full tank, then frame_rider steers the keys
+        BoatFlag::MotorTrip => {
+            if let (Some(bw), Some(pl)) = (actors.boats.as_mut(), actors.player_ctrl.as_mut()) {
+                crate::boat_world::motor_rider::seat_for_flag(lake, bw, &mut actors.riding, pl, true);
+                bw.trip = true;
+            }
+        }
         BoatFlag::Dock
         | BoatFlag::GetOut
         | BoatFlag::Shore
         | BoatFlag::Wade
         | BoatFlag::MotorWreck
         | BoatFlag::Island
-        | BoatFlag::Wreck
-        | BoatFlag::MotorTrip => {}
+        | BoatFlag::Wreck => {}
     }
 }
 

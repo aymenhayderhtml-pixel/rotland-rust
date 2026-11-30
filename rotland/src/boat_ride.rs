@@ -189,7 +189,15 @@ pub fn frame_rider(
         return RiderEvent::NotRiding;
     };
     if riding.boat_id() == Some(MOTOR_BOAT_ID) {
-        return crate::boat_world::motor_rider::frame_motor_rider(input, lake, ground, bw, riding, player, env);
+        // `--boat=motortrip` steers the keys itself (R50-06b2); otherwise the player's keys drive
+        let trip_keys = if bw.trip { crate::boat_trip::motor_trip::trip_keys(input, bw, lake) } else { None };
+        let used = trip_keys.as_ref().unwrap_or(input);
+        let ev = crate::boat_world::motor_rider::frame_motor_rider(used, lake, ground, bw, riding, player, env);
+        if ev == RiderEvent::GotOut && bw.trip {
+            bw.trip = false;
+            log::info!("boat trip: out (fuel left {:.2} l of {:.0} l)", bw.motor.fuel, bw.motor_cfg().tank_litres);
+        }
+        return ev;
     }
     if bw.trip && riding.is_none() && let Some(first) = bw.boats.first() {
         *riding = Riding::Boat(first.id.clone());

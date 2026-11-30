@@ -1,7 +1,7 @@
 use engine::egui::{self, pos2, Align2, Color32, FontId};
 
 use super::{
-    ammo, boosts, clock, compass, crosshair, damage, death, downed, events, fps, hotbar, key_bar,
+    ammo, boat_motor, boosts, clock, compass, crosshair, damage, death, downed, events, fps, hotbar, key_bar,
     notification, pickup, region_banner, safe_zone, scope, text, vehicle, vitals, warmth, HudConfig, HudState, IconCache,
 };
 
@@ -103,6 +103,10 @@ pub fn draw_hud(ctx: &egui::Context, s: &HudState, icons: &mut IconCache) {
             if let Some(info) = &s.vehicle {
                 if !s.dead {
                     vehicle::draw_vehicle_hud(painter, &screen, time, info, scale);
+                }
+            } else if let Some(motor) = &s.motor_boat {
+                if !s.dead {
+                    boat_motor::draw_motor_hud(painter, &screen, time, motor, scale);
                 }
             } else {
                 ammo::draw_ammo(painter, &screen, s.ammo, &s.key_labels.attack, scale);
