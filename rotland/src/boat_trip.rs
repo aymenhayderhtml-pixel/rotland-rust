@@ -1,6 +1,8 @@
 //! The `--boat=trip` test route: row from the first dock across the lake to the far shore (R49-06b).
 //! Stateless steering, so the whole route can be driven by the same steps in a headless test.
 
+pub mod motor_trip;
+
 use game::boats::{Boat, BoatControls};
 use glam::Vec2;
 use world::LakeLayout;

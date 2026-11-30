@@ -5,8 +5,12 @@
 pub mod motor_repair_ui;
 pub mod motor_ride;
 pub mod motor_rider;
+pub mod motor_hud;
 pub mod motor_spots;
 pub mod noise_push;
+pub mod seated_water;
+#[cfg(test)]
+mod motor_ride_real_tests;
 #[cfg(test)]
 mod motor_ride_tests;
 

@@ -14,6 +14,7 @@
 //! - GitHub issues #2, #4, #18 (UI-001, UI-002)
 
 pub mod ammo;
+pub mod boat_motor;
 pub mod boosts;
 pub mod clock;
 pub mod compass;
@@ -43,6 +44,7 @@ pub mod warmth;
 #[path = "../icons.rs"]
 pub mod icons;
 
+pub use boat_motor::{motor_notices, MotorHudInfo, MotorKeyNames, MotorNoticeFlags};
 pub use boosts::BoostsHudInfo;
 pub use compass::{CampHudInfo, WaypointHudInfo};
 pub use config::HudConfig;

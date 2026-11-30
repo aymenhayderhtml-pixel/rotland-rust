@@ -155,6 +155,19 @@ pub(super) fn hud_panel(
                 "[W/S] Drive [A/D] Steer [Space] Brake [L] Lights [H] Horn [V] Cam [E] Exit".to_string(),
             );
         }
+        // Motor boat readout and notices: only while seated in the motor boat (R50-06b2)
+        if actors.riding.boat_id() == Some(game::boats::MOTOR_BOAT_ID)
+            && let Some(bw) = actors.boats.as_ref()
+        {
+            let info = crate::boat_world::motor_hud::motor_hud_info(bw);
+            let kb = ui.menus.as_ref().map(|m| m.keys.clone()).unwrap_or_default();
+            let keys = crate::boat_world::motor_hud::motor_key_names(&kb);
+            for notice in hud::motor_notices(&info, &mut ui.hud.motor_notices, &keys) {
+                ui.hud.notify(notice.text, hud::NotificationKind::Warning);
+            }
+            state.key_labels.key_help = Some(crate::boat_world::motor_hud::motor_key_help(&keys));
+            state.motor_boat = Some(info);
+        }
         ui.hud.populate_state(&mut state);
         state.downed = crate::downed_play::hud_info(&actors.downed, play_state);
         state.warmth = play.temperature.as_ref().map(|t| t.hud_info(t.hud_tier));

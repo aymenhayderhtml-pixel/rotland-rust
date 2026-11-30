@@ -90,6 +90,15 @@ pub fn seat_for_flag(
     *riding = Riding::Boat(MOTOR_BOAT_ID.to_string());
 }
 
+/// The zombies that may hit the motor boat: only the living ones (a dead zombie does no damage). Each
+/// zombie is `(position, is_dead)`; the result is their world xz. The game's zombie list goes through here.
+pub fn living_zombie_xz(zombies: impl Iterator<Item = (Vec3, bool)>) -> Vec<Vec2> {
+    zombies
+        .filter(|(_, dead)| !dead)
+        .map(|(p, _)| Vec2::new(p.x, p.z))
+        .collect()
+}
+
 /// One frame of the seated motor driver. The boat is only moved here, so nobody aboard = no motion,
 /// no fuel and no noise. Getting out stops the boat and always works.
 pub fn frame_motor_rider(

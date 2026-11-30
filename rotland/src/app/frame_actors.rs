@@ -190,11 +190,9 @@ pub fn update_actors(
         // its engine noise into the list the zombies hear (the same list the cars use)
         let motor_zombies: Vec<glam::Vec2> = if actors.riding.boat_id() == Some(game::boats::MOTOR_BOAT_ID) {
             actors.zombies.as_ref().map_or_else(Vec::new, |z| {
-                z.list
-                    .iter()
-                    .filter(|q| !q.health.is_dead())
-                    .map(|q| glam::Vec2::new(q.position.x, q.position.z))
-                    .collect()
+                crate::boat_world::motor_rider::living_zombie_xz(
+                    z.list.iter().map(|q| (q.position, q.health.is_dead())),
+                )
             })
         } else {
             Vec::new()

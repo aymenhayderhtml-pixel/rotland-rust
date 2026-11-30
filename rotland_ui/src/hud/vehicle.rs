@@ -272,7 +272,7 @@ pub fn draw_vehicle_hud(
     }
 }
 
-fn draw_progress_bar(
+pub(super) fn draw_progress_bar(
     painter: &egui::Painter,
     track: Rect,
     frac: f32,
