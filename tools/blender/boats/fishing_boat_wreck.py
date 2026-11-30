@@ -39,9 +39,8 @@ def _hull():
     for bm in (hull, keel):
         common.transform(bm, scale=SC)
     parts = [hull, keel]
-    for y0, y1 in STBD_RAIL_KEPT:
-        parts += wp.rail_pieces(1, y0, y1, sc=SC)
-    parts += wp.rail_pieces(-1, -1.8, PORT_GAPS[0][0], sc=SC) + wp.rail_pieces(-1, PORT_GAPS[0][1], 1.8, sc=SC)
+    parts += wp.rail_strips(1, list(STBD_RAIL_KEPT), sc=SC)
+    parts += wp.rail_strips(-1, [(-1.8, PORT_GAPS[0][0]), (PORT_GAPS[0][1], 1.8)], sc=SC)
     return parts
 
 
@@ -68,20 +67,38 @@ def _deck():
     return parts
 
 
+NET_Y = (-2.90, -2.70, -2.50, -2.30, -2.10, -1.95)  # metres along the hull, aft part of the starboard side
+NET_FLOAT_Y = (-2.80, -2.55, -2.30, -2.05)  # floats along the lower edge of the net
+
+
+def _net_profile(y_m):
+    """Net cross-section at station y_m (metres): on the deck, over the gunwale, then hanging down the outside of
+    the hull 3.5 cm off the planks. Returns the (x, z) points, first on the deck, last at the lower edge."""
+    yu = y_m / SC[1]
+    xg, zg = bp.gunwale_point(yu, 1)
+    pts = [(xg * SC[0] - 0.30, cab.DECK_Z - 0.02), (xg * SC[0], zg * SC[2] + 0.03)]
+    for idx in (3, 2):
+        x, z = bp.ring(yu)[idx]
+        pts.append((x * SC[0] + 0.035, z * SC[2]))
+    return pts
+
+
 def _net():
-    """A net draped over the starboard gunwale aft: strands fixed to the rail, ties, and red floats."""
-    yu_mid = -2.45 / SC[1]
-    x_g, z_g = bp.gunwale_point(yu_mid, 1)
-    x_g, z_g = x_g * SC[0], z_g * SC[2]
-    parts = []
-    for k in range(4):
-        parts.append(common.make_box((0.30, 0.90, 0.03), loc=(x_g + 0.12, -2.45, z_g - 0.06 - 0.10 * k),
-                                     color="tarp_blue"))
-    z_low = z_g - 0.06 - 0.30
-    for y in (-2.80, -2.55, -2.30, -2.05):
-        parts.append(common.make_box((0.03, 0.03, 0.42), loc=(x_g + 0.27, y, z_g - 0.21), color="tarp_blue"))
-        parts.append(common.make_frustum(0.09, 0.09, z_low - 0.05, z_low + 0.05, segments=6,
-                                         center=(x_g + 0.27, y), color="red_paint"))
+    """A draped net: one sheet of bent panels from the deck, over the starboard gunwale, down the outside of the
+    hull (within 5 cm of it). Floats sit along the lower edge. Nothing sticks straight out."""
+    rows = [_net_profile(y) for y in NET_Y]
+    bm = common.new_bm()
+    grid = [[bm.verts.new((x, y_m, z)) for x, z in row] for row, y_m in zip(rows, NET_Y)]
+    for r in range(len(grid) - 1):
+        for c in range(len(grid[0]) - 1):
+            bm.faces.new([grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], grid[r + 1][c]])
+    common.paint(bm, "tarp_blue")
+    parts = [bm]
+    for y_m in NET_FLOAT_Y:
+        row = _net_profile(y_m)
+        x, z = row[-1]
+        parts.append(common.make_frustum(0.08, 0.08, z - 0.04, z + 0.04, segments=6,
+                                         center=(x + 0.02, y_m), color="red_paint"))
     return parts
 
 
@@ -92,17 +109,15 @@ def _over_hole(yu):
 
 def _waterline_band():
     """A continuous algae band (starboard, at the waterline) and mud band (port, under water) along the hull.
-    Pieces are 30 cm long and sit on the outer strake, so each one touches the hull."""
+    Smooth strips that follow the hull curve; the starboard band stops at the holes."""
     parts = []
     for side, color in ((1, "grime_green"), (-1, "swamp_mud")):
-        y = -3.0
-        while y < 3.0 - 1e-6:
-            yu = (y + 0.15) / SC[1]
-            if not (side > 0 and _over_hole(yu)):
-                x, z = bp.ring(yu)[2 if side > 0 else 7]
-                parts.append(common.make_box((0.05, 0.32, 0.14),
-                                             loc=((x * SC[0]) + side * 0.01, y + 0.15, z * SC[2]), color=color))
-            y += 0.30
+        spans = [(-3.0, 3.0)]
+        if side > 0:
+            spans = [(-3.0, -1.2), (0.0, 0.6), (1.5, 3.0)]
+        for y0, y1 in spans:
+            parts.append(wp.sweep_strip(side, y0 / SC[1], y1 / SC[1], wp.ring_at(2 if side > 0 else 7),
+                                        wp.BAND_CROSS, color, sc=SC))
     return parts
 
 
@@ -138,6 +153,7 @@ def make():
     if obj is not None:
         obj.hide_render = False
         boat_preview.render_views(NAME, obj)
+        boat_preview.render_edge(NAME, obj, 1.6)
     return ok
 
 
