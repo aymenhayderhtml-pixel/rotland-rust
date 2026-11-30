@@ -4,9 +4,14 @@ Wave 5 (last, after R50-08 or, if there is no river task, after R50-06b). Read f
 
 Test: motor_save
 
-Files: game/tests/all/motor_save_tests.rs, tools/perf_scenes.sh, tools/README_TOOLS.md, docs/CODEMAP.md, tasks/R50-07-docs-checks.md
+Files: game/tests/all/motor_save_tests.rs, rotland/src/boat_world.rs, rotland/src/boat_world/goal_tests.rs, rotland/src/dev_panel/boat_spots.rs, rotland/src/app/test_flags/boat.rs, rotland/src/app/test_flags/boat_tests.rs, rotland/src/app/test_flags/river_flags.rs, tools/perf_scenes.sh, tools/README_TOOLS.md, docs/CODEMAP.md, tasks/R50-07-docs-checks.md
 
 ## LEAD FIXES (these win over everything below)
+- **Whole-goal test (the most important one)**, in `rotland` (new file `rotland/src/boat_world/goal_tests.rs` plus its one `mod` line): through the real game functions, with a real inventory and one `BoatWorld`: new game -> wreck, no marker -> walk within 25 m -> found, marker shown -> E without items changes nothing -> with exactly the needed items it is repaired, the items are used once, and the boat is in the water at the float spot -> get in with no fuel and paddle -> get out -> refuel with one can -> get in, drive, fuel goes down and the engine makes noise -> engine broken by damage, paddle, get out, repair again -> save to JSON, load, and everything is the same. If any step can't be reached through the real functions, say which one and why.
+- **F1 buttons** for the river (R50-08 left them out): "River boat" (bank) and "River rowing", in `rotland/src/dev_panel/boat_spots.rs`, using the river pose from `test_flags/river_flags.rs`; add the files you need to Files. The `BOAT_FLAG_NAMES` list and its warning text must also name `river` and `riverrow`: the test that pins twelve names may become fourteen names (nothing else in it changes).
+- Places nobody has seen in a picture yet: the cutter on the far shore and its crate, the rowboat and its crate on the island beach, and the inside of the cabin with its 3 crates. Use an existing position/teleport flag (see `tools/README_TOOLS.md`); if there isn't one, say so. Don't add a new flag just for this. The exact positions are in the R50-05 Worker notes.
+- Step 1(c) (the save guard) is dropped. Use a new save folder under `/tmp/r50-saves/07/<name>` for each run, and put all pictures in `/tmp/r50-pics/07/`.
+- Report what you find; fix only your own files. If a check shows a game bug, write down exactly how to make it happen and leave the fix to the lead.
 - Cover every flag: the six old ones, the six new ones, and `river` and `riverrow`. Run BOTH trips (`trip` and `motortrip`). Drop any check of a "save guard" (it does not exist).
 - Old-save test: an R49-shaped boats save keeps the positions of its three rowing boats and gets the wreck and the river boat. A new save round-trips everything. `game/tests/all` can't see `rotland`, so use the library functions there and put any `BoatWorld` test in `rotland`.
 - The lead checks a copy of the owner's save. You never touch or copy it.
