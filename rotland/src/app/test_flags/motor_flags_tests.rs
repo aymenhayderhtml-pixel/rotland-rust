@@ -46,7 +46,7 @@ const ISLAND_FLAGS: [BoatFlag; 6] = [
 #[test]
 fn boat_flags_all_twelve_names_round_trip() {
     let names: Vec<&str> = BOAT_FLAG_NAMES.split('|').collect();
-    assert_eq!(names.len(), 12);
+    assert_eq!(names.len(), 14);
     for raw in names {
         let flag = BoatFlag::parse(raw).unwrap_or_else(|| panic!("{raw} does not parse"));
         assert_eq!(flag.key(), raw);

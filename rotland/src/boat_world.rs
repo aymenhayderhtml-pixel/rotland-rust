@@ -14,6 +14,8 @@ pub mod river_glue;
 mod motor_ride_real_tests;
 #[cfg(test)]
 mod motor_ride_tests;
+#[cfg(test)]
+mod goal_tests;
 
 use game::boats::{
     Boat, BoatConfig, BoatControls, BoatKind, MOTOR_BOAT_ID, MotorConfig, MotorState, float_y,

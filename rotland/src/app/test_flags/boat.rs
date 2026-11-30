@@ -10,9 +10,7 @@ use super::motor_flags::island_pose;
 
 /// Every `--boat=` name, as the warning and the docs list them.
 pub const BOAT_FLAG_NAMES: &str =
-    "dock|rowing|shore|getout|wade|trip|motorwreck|motor|motorout|island|wreck|motortrip";
-// The R50-08 river flags (`river`, `riverrow`) parse too; they are not in the list above because
-// `boat_flags_all_twelve_names_round_trip` (R50-04) pins that list at twelve names.
+    "dock|rowing|shore|getout|wade|trip|motorwreck|motor|motorout|island|wreck|motortrip|river|riverrow";
 
 /// `--boat=<spot>` picture spots on the first lake dock.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
