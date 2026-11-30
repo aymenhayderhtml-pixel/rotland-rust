@@ -124,7 +124,8 @@ fn water_rule_lake_depth_matches_scout_numbers() {
             let mut x = lo.x;
             while x <= hi.x {
                 let p = Vec2::new(x, y);
-                let d = layout.shore_distance(p);
+                // R50: the lake's outer shore only (the island has its own, steeper shelf).
+                let d = layout.outer_shore_distance(p);
                 if d < 0.0 {
                     let err = (d - wanted).abs();
                     if best.is_none_or(|b| err < b.2) {

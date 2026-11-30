@@ -42,3 +42,37 @@ Every value is in `data/lake.json` `island`. Each Rust number in this task gets 
 `tools/gate.sh --task tasks/R50-02-island-core.md` ends `GATE: PASS`. Worker notes: the measured depths around the island (the tests print them with `--nocapture` if you add a print, then remove it), the mod lines the lead must add (none beyond `world/src/lake/mod.rs`, which this task owns), and any place where the old code read `shore_distance` in a way the island changes (list the function names: `zone_at`, `depth_at`, `ground_height`, `build_water_mesh`, `shore`, `place_lake_props`). Do NOT change `rotland/` or `game_*` files: R50-05/06 wire the island in.
 
 ## Worker notes
+
+## Gate report
+- date: 2026-11-30
+- base: r50
+- files changed (7): data/lake.json, world/src/lake/config.rs, world/src/lake/height.rs, world/src/lake/island.rs, world/src/lake/layout.rs, world/src/lake/mod.rs, world/tests/lake_island_tests.rs
+- tests passed: 789
+- clippy: PASS
+- test: FAIL
+- checks: SKIP
+- gate: FAIL (test)
+
+**Status (helper, 2026-11-30): NOT COMMITTED. Full gate FAILS on one existing test (see item 1). Quick gate PASS (11 island tests).**
+
+1. **Existing test failing because of the island:** `game/tests/all/water_rule_tests.rs:143` `water_rule_lake_depth_matches_scout_numbers`. It scans the lake for the point whose `shore_distance` is closest to -12 and asserts depth < 0.15 m. With the island, `shore_distance` is `max(lake, island)`, so the scan now lands on the island shelf: the printed point `Vec2(-1670.0, -88.5)` has depth 1.161216 m. That equals the shelf formula exactly (`8 * smooth_step(0, 50, 12)` = 1.16122), so the point is 12 m off the island waterline, not the lake shore. Cause: the design (LEAD FIXES shelf, 1.2 m at 12 m out), not a coding bug. The test was NOT changed. Lead to decide: move the test's scan to the no-island layout (`layout.island = None` in that test) or accept the shelf. Also check `game/tests/all/water_rule_tests.rs` `depth70` part (it was not reached).
+2. **Measured depths below the waterline (island shelf, `min(old lake depth, shelf)`; shelf = `8 * smooth_step(0,50,d)`):** 1 m 0.01 m; 5 m 0.22 m; 12 m 1.16 m (measured); 25 m about 4.0 m; 50 m and beyond 8 m, or the old lake depth where that is less (the old lake depth is about 0.8 m at 60 m out toward the lake shore, so the island does not make the lake deeper).
+3. **Heights:** waterline = water level; beach rises `2.0 * smooth_step(0, 8, d)`: 4 m inland 1.0 m above water, 8 m inland and beyond = water + 2.0 m (flat top, within 0.05 m, tested). Continuity tested over 16 directions to 80 m (steps of 0.25 m, max change 0.2 m).
+4. **Middle colour:** the old `paint` would have given the lake bed colour only if the island were ignored. With the island, `shore_distance` is max, so the centre is already "land, beyond blend" and returns `base_color` (the terrain grass). No special fix needed; tested as green.
+5. **Water mesh (`mesh.rs`, not edited):** the 5 m grid chords lie inside a convex island outline; the sagitta on a 34 m radius with 5 m cells is about 0.09 m, so there is no floating water over the beach. The risk is a sliver of about 9 cm of lake bed between the chord and the true outline at the waterline (tiny, not tested). The water mesh uses `shore_distance` only, so no vertex sits on the island land (test: centroids at most 3 m inside).
+6. **Other code that treats the island as water (not edited; all read `shore_distance`/`depth_at`/`zone_at`/`paint`, or draw the lake outline):**
+   - `world/src/generator_contents.rs:74` (`shore_distance > beach+10`: lot/scatter placement, island land is now "land", so props may spawn on it) and `:241` (`shore_distance < 0`: no trees in water, island water is now water too).
+   - `rotland/src/ground_detail.rs:213` (`shore_distance < 0`, grass/detail skip in water).
+   - `rotland/src/app/frame_sim_zombies.rs:50` (`depth_at` for zombie wading: island shelf now applies).
+   - `rotland/src/app/frame_sim_player.rs:118` (`zone_at` for swimming; island land counts as Land).
+   - `rotland/src/boat_ride.rs:75` (`zone_at` for boat).
+   - `rotland/src/app/minimap_cache.rs:279` (`depth_at > 0` = water on minimap, island shelf shows as water; the island land itself is not water).
+   - `rotland/src/app/minimap_draw.rs:276` and `rotland_ui/src/map_ui/draw_lake.rs:196-215` (paint the water as a fan over `lake.shore`: the island would be painted as water on the big map; NOT changed).
+   - `game_camp/src/map/lake.rs:84,168` (camp-side lake map uses the outer shore only).
+   - `game_camp/src/rescue_place.rs:205` (`shore_distance > beach+10`).
+   - `game_player/src/fishing/mod.rs:21,31` (`zone_at == Deep`: fishing spots near the island shelf).
+   - `game_player/src/boats/motion.rs:92` (`depth_at < minWaterDepthM`), `game_player/src/boats/seat.rs:64,71` (`zone_at`, `depth_at`).
+   - `world/src/lake/place.rs` (`place_lake_props`, not reviewed; no island props yet).
+   - `world/src/terrain_shape.rs:159` and `world/src/terrain_paint.rs:167` (ground and paint: already island-aware through `ground_height`/`paint`).
+7. **Not done / not checked:** no game run (no pictures); `zone_at` kept as is (Land beyond 14 m inland: the island's flat top is Land); `place_lake_props` and the other listed callers not reviewed in detail; the island is not in `lake_*` tests with other seeds; `island_absent_when_config_has_no_block` checks depth/zone only (shore_distance differs by design where the island is the max). `paintBlendM` (4.0) is an extra island key I added with a `_why` line; the brief did not list it.
+8. **Mod lines for the lead:** `world/src/lake/mod.rs` (owned here) already has `pub mod island;` and the re-exports `island_from_config`, `Island`, `IslandConfig`. No `lib.rs` change needed. Test file: `world/tests/lake_island_tests.rs` (test program is `lake_island_tests`, filter `island`).

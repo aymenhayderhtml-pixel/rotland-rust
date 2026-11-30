@@ -28,6 +28,28 @@ pub struct DocksConfig {
     pub deck_height: f32,
 }
 
+/// Lake island configuration (data/lake.json `island`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IslandConfig {
+    /// Offset of the island centre from the lake centre, metres.
+    pub island_offset_m: [f32; 2],
+    /// Radius of the island at the waterline, metres.
+    pub ground_radius_m: f32,
+    /// Beach width, inland from the waterline, metres.
+    pub beach_width_m: f32,
+    /// Shallow shelf width around the island, metres.
+    pub shelf_width_m: f32,
+    /// Height of the flat top above the water level, metres.
+    pub rise_m: f32,
+    /// Amplitude of the irregular outline, metres.
+    pub edge_noise_m: f32,
+    /// Number of waves in the irregular outline.
+    pub edge_noise_waves: f32,
+    /// Width over which sand fades to grass past the beach, metres.
+    pub paint_blend_m: f32,
+}
+
 /// Configuration data loaded from data/lake.json.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -59,6 +81,9 @@ pub struct LakeConfigData {
     pub wet_sand: [u8; 3],
     #[serde(default = "default_lake_bed")]
     pub lake_bed: [u8; 3],
+    /// Optional island in the lake; a missing block means no island.
+    #[serde(default)]
+    pub island: Option<IslandConfig>,
 }
 
 fn default_deck_height() -> f32 {
@@ -168,6 +193,24 @@ impl Default for LakeConfigData {
             wet_sand: default_wet_sand(),
             // data: lake.json lakeBed
             lake_bed: default_lake_bed(),
+            island: Some(IslandConfig {
+                // data: lake.json islandOffsetM
+                island_offset_m: [90.0, -40.0],
+                // data: lake.json groundRadiusM
+                ground_radius_m: 34.0,
+                // data: lake.json beachWidthM
+                beach_width_m: 8.0,
+                // data: lake.json shelfWidthM
+                shelf_width_m: 50.0,
+                // data: lake.json riseM
+                rise_m: 2.0,
+                // data: lake.json edgeNoiseM
+                edge_noise_m: 2.5,
+                // data: lake.json edgeNoiseWaves
+                edge_noise_waves: 3.0,
+                // data: lake.json paintBlendM
+                paint_blend_m: 4.0,
+            }),
         }
     }
 }

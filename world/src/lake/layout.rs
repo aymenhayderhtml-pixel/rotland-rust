@@ -1,6 +1,7 @@
 use glam::Vec2;
 
 use crate::lake::config::LakeConfigData;
+use crate::lake::island::{island_from_config, Island};
 use crate::lake::generate::{
     ellipse_radius, generate_docks, generate_fishing_spots, generate_village_lots,
 };
@@ -22,6 +23,8 @@ pub struct LakeLayout {
     pub fishing_spots: Vec<FishingSpot>,
     pub config: LakeConfigData,
     pub noise: GodotNoise,
+    /// Island in the lake, if the config has one.
+    pub island: Option<Island>,
 }
 
 impl PartialEq for LakeLayout {
@@ -34,6 +37,7 @@ impl PartialEq for LakeLayout {
             && self.village_lots == other.village_lots
             && self.fishing_spots == other.fishing_spots
             && self.config == other.config
+            && self.island == other.island
     }
 }
 
@@ -137,6 +141,8 @@ impl LakeLayout {
             &noise,
         );
 
+        let island = cfg.island.as_ref().map(|ic| island_from_config(center, ic));
+
         Self {
             center,
             radius: radius_v,
@@ -147,11 +153,12 @@ impl LakeLayout {
             fishing_spots,
             config: cfg.clone(),
             noise,
+            island,
         }
     }
 
-    /// Signed distance to the shoreline (negative in water, 0 at shore, positive on land).
-    pub fn shore_distance(&self, p: Vec2) -> f32 {
+    /// Signed distance to the outer shoreline of the lake, ignoring any island.
+    pub fn outer_shore_distance(&self, p: Vec2) -> f32 {
         let d = p - self.center;
         let dist = d.length();
         let u = if dist > 1e-5 {
@@ -165,10 +172,32 @@ impl LakeLayout {
         dist - r_shore
     }
 
+    /// Signed distance to the shoreline (negative in water, 0 at shore, positive on land).
+    /// With an island this is the larger of the lake and island distances.
+    pub fn shore_distance(&self, p: Vec2) -> f32 {
+        let outer = self.outer_shore_distance(p);
+        match &self.island {
+            Some(island) => outer.max(island.shore_distance(p)),
+            None => outer,
+        }
+    }
+
     /// Depth below water level (0 at shore line, smoothly growing to maxDepth toward the middle).
+    /// Near an island the depth is capped by its shelf, so the water shallows at its waterline.
     pub fn depth_at(&self, p: Vec2) -> f32 {
-        let d = self.shore_distance(p);
-        if d >= 0.0 {
+        if self.shore_distance(p) >= 0.0 {
+            return 0.0;
+        }
+        let lake = self.lake_depth_at(p);
+        match &self.island {
+            Some(island) => lake.min(island.shelf_depth(p, self.config.max_depth)),
+            None => lake,
+        }
+    }
+
+    /// Depth of the lake bed alone, ignoring any island.
+    fn lake_depth_at(&self, p: Vec2) -> f32 {
+        if self.outer_shore_distance(p) >= 0.0 {
             return 0.0;
         }
         let dist = (p - self.center).length();

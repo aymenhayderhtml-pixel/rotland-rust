@@ -38,5 +38,25 @@
   "regionMargin": 32.0,
   "sand": [214, 196, 156],
   "wetSand": [148, 128, 94],
-  "lakeBed": [58, 56, 38]
+  "lakeBed": [58, 56, 38],
+  "island": {
+    "_why": {
+      "islandOffsetM": "new: DECISIONS 2026-11-30 (beside the lake centre, clear of the docks and the --boat=trip route)",
+      "groundRadiusM": "new: DECISIONS 2026-11-30 (waterline radius of the island)",
+      "beachWidthM": "new: DECISIONS 2026-11-30 (beach rises from the water over this width)",
+      "shelfWidthM": "new: DECISIONS 2026-11-30 (shallow shelf around the island, wade and land)",
+      "riseM": "new: DECISIONS 2026-11-30 (ground height above the water on the flat top)",
+      "edgeNoiseM": "new: DECISIONS 2026-11-30 (irregular outline, amplitude)",
+      "edgeNoiseWaves": "new: DECISIONS 2026-11-30 (irregular outline, number of waves)",
+      "paintBlendM": "new: DECISIONS 2026-11-30 (sand fades to grass over this width past the beach)"
+    },
+    "islandOffsetM": [90.0, -40.0],
+    "groundRadiusM": 34.0,
+    "beachWidthM": 8.0,
+    "shelfWidthM": 50.0,
+    "riseM": 2.0,
+    "edgeNoiseM": 2.5,
+    "edgeNoiseWaves": 3,
+    "paintBlendM": 4.0
+  }
 }

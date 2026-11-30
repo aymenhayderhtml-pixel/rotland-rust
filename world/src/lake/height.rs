@@ -40,6 +40,9 @@ impl LakeLayout {
         if !self.contains_region(p) {
             return raw;
         }
+        if let Some(h) = self.island.as_ref().and_then(|i| i.ground_height(p, self.water_level)) {
+            return h;
+        }
         let d = self.shore_distance(p);
         let blend_end = self.config.beach_width + self.config.beach_blend;
         if d >= blend_end {
@@ -67,6 +70,12 @@ impl LakeLayout {
         if !self.contains_region(p) {
             return base_color;
         }
+        if let Some(island) = &self.island {
+            let d = island.shore_distance(p);
+            if d >= 0.0 {
+                return self.island_paint(island.beach_width, island.paint_blend, d, base_color);
+            }
+        }
         let d = self.shore_distance(p);
         let blend_end = self.config.beach_width + self.config.beach_blend;
         if d >= blend_end {
@@ -92,6 +101,24 @@ impl LakeLayout {
         } else {
             let t = smooth_step(self.config.beach_width, blend_end, d);
             self.sand_color().lerp(base_color, t)
+        }
+    }
+
+    /// Paints the island land: wet sand at the waterline, dry sand on the beach,
+    /// then a short fade to the grass around it.
+    fn island_paint(&self, beach_width: f32, blend: f32, d: f32, base_color: Color) -> Color {
+        if d >= beach_width + blend {
+            return base_color;
+        }
+        if d > beach_width {
+            let t = smooth_step(beach_width, beach_width + blend, d);
+            return self.sand_color().lerp(base_color, t);
+        }
+        let wet_width = (beach_width * 0.25).max(2.0);
+        if d < wet_width {
+            self.wet_sand_color().lerp(self.sand_color(), d / wet_width)
+        } else {
+            self.sand_color()
         }
     }
 }
