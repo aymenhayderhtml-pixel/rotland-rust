@@ -57,3 +57,20 @@ Every value is in `data/motor_boat.json`. Any new Rust number gets `// data: mot
 `tools/gate.sh --task tasks/R50-01-motor-rules.md` ends `GATE: PASS`. Worker notes: the lines the lead must add (`pub mod boats` is already there; the test module line `mod motor_boat_tests;` in `game/tests/all/main.rs`); the save fields as written; the final `repair_needs` order; every `_why` source you could not verify.
 
 ## Worker notes
+- Done: motor rules as pure functions, all in `game_player/src/boats/`: `kind.rs`, `motor_config.rs`, `motor_state.rs`, `motor_motion.rs`, `motor_noise.rs`, `motor_damage.rs`, `motor_repair.rs`, `save.rs` (motor fields), `mod.rs` (re-exports). Numbers in `data/motor_boat.json` (each has a `_why`). Tests in `game/tests/all/motor_boat_tests.rs` (25 tests, all names start `motor_`).
+- Shared line the lead must add: `game/tests/all/main.rs` gets `mod motor_boat_tests;` (after `mod boats_tests;`). I added it only for the gate and reverted it before commit. Because of that the scope check fails on that one file in my gate run; every other check passes (clippy PASS, test PASS 1862, numbers PASS, unused PASS).
+- LEAD FIXES followed: `repair_cost` / `try_repair` (no `repair_needs` / `repair_step`); `repairItems` is an ordered list (`scrap_metal` 25 HP, then `car_parts` 60 HP); `repairStart` is a map; `MOTOR_BOAT_ID` and `BoatKind::of(id)` in `kind.rs`; `MotorStep` has `bump_speed`; paddling covers no fuel AND broken engine (forward, back, turn; coasts down to paddle speed first; no fuel use); a rowing record still writes only id, x, z, yaw.
+- Deviation for the hull size: `MotorConfig` has a `#[serde(skip)] pub hull: BoatConfig`. `from_repo()` fills it from `data/boats.json`, so the shore/dock test uses the same hull size as the rowing boat without copying the number. `motor_step` takes only `&MotorConfig`, as the shared signature says.
+- Save (`save.rs`): `BoatRecord` gained `repaired`, `fuel`, `health`, `found` as `Option` fields with `skip_serializing_if`, read with a lenient deserializer (a bad motor value gives `None`, rowing boats are kept). `restore()` returns the motor boat as a normal `Boat` with id "motor" when the record exists. `restore_motor(save)` gives its `MotorState`, or `None` when there is no motor record (caller adds the wreck at the island). New `to_json_with_motor(boats, &MotorState)`; `to_json` kept for rowing boats.
+- Open questions for the lead: (1) `repair_cost` for a damaged but repaired boat lists every `repairItems` entry with count 1, so the prompt design (R50-06b) decides what to show. (2) The `_why` lines cite "DECISIONS 2026-11-30": the lead must add those rows to `docs/DECISIONS.md` (R50-07). (3) `motor_noise` returns `(pos, radius)`; the caller owns the `noiseIntervalSec` timer.
+- Game runs: none (rules only). No sounds, no real save folders touched.
+
+## Gate report
+- date: 2026-11-30
+- base: r50
+- files changed (12): data/motor_boat.json, game_player/src/boats/kind.rs, game_player/src/boats/mod.rs, game_player/src/boats/motor_config.rs, game_player/src/boats/motor_damage.rs, game_player/src/boats/motor_motion.rs, game_player/src/boats/motor_noise.rs, game_player/src/boats/motor_repair.rs, game_player/src/boats/motor_state.rs, game_player/src/boats/save.rs, game/tests/all/main.rs, game/tests/all/motor_boat_tests.rs
+- tests passed: 1862
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
