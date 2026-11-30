@@ -220,7 +220,7 @@ pub fn render_frame(
         if let (Some(pv), Some(pose)) = (actors.player_visual.as_mut(), player_pose)
             && !pose.first_person
         {
-            boat_pose::drive_row_clip(&mut pv.animator);
+            boat_pose::drive_seat_clip(&mut pv.animator, seat.clip);
             let loco = humanoid::Locomotion {
                 speed: 0.0,
                 on_floor: true,

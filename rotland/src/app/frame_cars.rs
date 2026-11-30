@@ -59,9 +59,8 @@ pub fn car_ramming(
     }
     let cf = cars.update(dt, car_input, physics);
     // Engine and horn noise: zombies inside the radius hear it (R50: cars were never heard before).
-    for &(position, radius) in &cf.noise_events {
-        noise_out.push(game::zombie::Noise { position, radius });
-    }
+    // The same push the motor boat uses (boat_world::noise_push)
+    crate::boat_world::noise_push::push_noise(noise_out, &cf.noise_events);
     let mut solid_count = 0;
     for (i, c) in cars.live_cars().enumerate() {
         solid_count += 1;

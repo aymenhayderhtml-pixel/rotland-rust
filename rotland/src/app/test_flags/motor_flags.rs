@@ -8,6 +8,8 @@ use super::boat::BoatFlag;
 
 // new: DECISIONS 2026-11-30 (R50-04 picture spot: stand 4 m inland of the wreck waterline)
 const MOTOR_STAND_INLAND_M: f32 = 4.0;
+// new: DECISIONS 2026-11-30 (R50-06b1 picture spot: 3 m along the beach from the wreck's line, so the player does not hide it)
+const MOTOR_WRECK_STAND_SIDE_M: f32 = 3.0;
 // new: DECISIONS 2026-11-30 (R50-04 picture spot: the wreck lies 1.5 m inland of the waterline)
 const WRECK_SPOT_INLAND_M: f32 = 1.5;
 // new: DECISIONS 2026-11-30 (R50-04 picture spot: the float spot is 6 m out from the wreck waterline)
@@ -42,7 +44,12 @@ pub fn island_pose(flag: BoatFlag, island: &Island, dock0_end: Vec2) -> Option<I
     let away_from_dock = island.centre * 2.0 - dock0_end;
     let pose = match flag {
         BoatFlag::MotorWreck | BoatFlag::Motor | BoatFlag::MotorOut | BoatFlag::MotorTrip => {
-            let stand = island.point_out(towards_dock, -MOTOR_STAND_INLAND_M);
+            let mut stand = island.point_out(towards_dock, -MOTOR_STAND_INLAND_M);
+            if flag == BoatFlag::MotorWreck {
+                // Off to the side, so the player does not hide the wreck in the picture (R50-06b1)
+                let radial = (towards_dock - island.centre).normalize_or_zero();
+                stand += Vec2::new(radial.y, -radial.x) * MOTOR_WRECK_STAND_SIDE_M;
+            }
             let target = if flag == BoatFlag::MotorWreck {
                 island.point_out(towards_dock, -WRECK_SPOT_INLAND_M)
             } else {

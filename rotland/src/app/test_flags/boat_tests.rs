@@ -128,18 +128,28 @@ fn boat_flags_real_island_spots_stand_on_the_beach_and_face_their_target() {
     let dock_end = lake.docks[0].end;
     let toward = (dock_end - island.centre).normalize();
 
-    // The wreck and its stand spot, 4 m inland (the motor boat), and the fishing wreck, 2 m inland.
-    for (flag, inland, target) in [
-        (BoatFlag::MotorWreck, 4.0_f32, island.point_out(dock_end, -1.5)),
-        (BoatFlag::Wreck, 2.0, island.point_out(island.centre * 2.0 - dock_end, 9.0)),
-    ] {
-        let pose = boat_flag_pose(&lake, flag, &flat_ground).expect("pose");
-        let xz = Vec2::new(pose.pos.x, pose.pos.z);
-        let on_beach = island.shore_distance(xz);
-        assert!((on_beach - inland).abs() < 0.05, "{flag:?} is {on_beach:.3} m inland, want {inland}");
-        let want = (target - xz).normalize();
-        assert!(forward_of(pose.yaw).dot(want) > 0.99, "{flag:?} does not face its target");
-    }
+    // The fishing wreck's stand spot, 2 m inland.
+    let pose = boat_flag_pose(&lake, BoatFlag::Wreck, &flat_ground).expect("pose");
+    let xz = Vec2::new(pose.pos.x, pose.pos.z);
+    let on_beach = island.shore_distance(xz);
+    assert!((on_beach - 2.0).abs() < 0.05, "Wreck is {on_beach:.3} m inland, want 2");
+    let target = island.point_out(island.centre * 2.0 - dock_end, 9.0);
+    let want = (target - xz).normalize();
+    assert!(forward_of(pose.yaw).dot(want) > 0.99, "Wreck does not face its target");
+
+    // The motor wreck's stand: 4 m inland from the wreck's line, moved 3 m along the beach (R50-06b1)
+    // so the player does not hide the wreck. It faces the wreck.
+    let pose = boat_flag_pose(&lake, BoatFlag::MotorWreck, &flat_ground).expect("pose");
+    let xz = Vec2::new(pose.pos.x, pose.pos.z);
+    let radial = (dock_end - island.centre).normalize();
+    let along_beach = Vec2::new(radial.y, -radial.x);
+    let stand = island.point_out(dock_end, -4.0) + along_beach * 3.0;
+    assert!(xz.distance(stand) < 0.05, "MotorWreck stand {xz:?}, want {stand:?}");
+    let on_beach = island.shore_distance(xz);
+    assert!(on_beach > 1.0 && on_beach < 6.0, "MotorWreck is {on_beach:.3} m inland, want about 4");
+    let target = island.point_out(dock_end, -1.5);
+    let want = (target - xz).normalize();
+    assert!(forward_of(pose.yaw).dot(want) > 0.99, "MotorWreck does not face its target");
 
     // The island spot stands 14 m from the centre, on the dock 0 side, facing the centre.
     let pose = boat_flag_pose(&lake, BoatFlag::Island, &flat_ground).expect("pose");

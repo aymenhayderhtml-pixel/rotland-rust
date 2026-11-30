@@ -145,13 +145,23 @@ fn apply_boat_tp(
                 bw.trip = true;
             }
         }
+        // The repaired motor boat afloat, the player seated in it (full tank, or no fuel) (R50-06b1)
+        BoatFlag::Motor | BoatFlag::MotorOut => {
+            if let (Some(bw), Some(pl)) = (actors.boats.as_mut(), actors.player_ctrl.as_mut()) {
+                crate::boat_world::motor_rider::seat_for_flag(
+                    lake,
+                    bw,
+                    &mut actors.riding,
+                    pl,
+                    flag == BoatFlag::Motor,
+                );
+            }
+        }
         BoatFlag::Dock
         | BoatFlag::GetOut
         | BoatFlag::Shore
         | BoatFlag::Wade
         | BoatFlag::MotorWreck
-        | BoatFlag::Motor
-        | BoatFlag::MotorOut
         | BoatFlag::Island
         | BoatFlag::Wreck
         | BoatFlag::MotorTrip => {}
