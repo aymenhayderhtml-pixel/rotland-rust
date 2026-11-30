@@ -83,6 +83,20 @@ impl Default for GunsmithUiState {
     }
 }
 
+fn step_up(val: &mut u32, max: u32) {
+    *val = if max > 0 { val.saturating_add(1).clamp(1, max) } else { 0 };
+}
+
+fn step_down(val: &mut u32) {
+    if *val > 1 {
+        *val -= 1;
+    }
+}
+
+fn clamp_count(val: &mut u32, max: u32) {
+    *val = if max == 0 { 0 } else { (*val).clamp(1, max) };
+}
+
 impl GunsmithUiState {
     pub fn new(initial_tab: GunsmithTab) -> Self {
         Self {
@@ -146,31 +160,27 @@ impl GunsmithUiState {
     }
 
     pub fn step_up_buy(&mut self, max: u32) {
-        self.buy_count = if max > 0 { self.buy_count.saturating_add(1).clamp(1, max) } else { 0 };
+        step_up(&mut self.buy_count, max);
     }
 
     pub fn step_down_buy(&mut self) {
-        if self.buy_count > 1 {
-            self.buy_count -= 1;
-        }
+        step_down(&mut self.buy_count);
     }
 
     pub fn clamp_buy(&mut self, max: u32) {
-        self.buy_count = if max == 0 { 0 } else { self.buy_count.clamp(1, max) };
+        clamp_count(&mut self.buy_count, max);
     }
 
     pub fn step_up_sell(&mut self, max: u32) {
-        self.sell_count = if max > 0 { self.sell_count.saturating_add(1).clamp(1, max) } else { 0 };
+        step_up(&mut self.sell_count, max);
     }
 
     pub fn step_down_sell(&mut self) {
-        if self.sell_count > 1 {
-            self.sell_count -= 1;
-        }
+        step_down(&mut self.sell_count);
     }
 
     pub fn clamp_sell(&mut self, max: u32) {
-        self.sell_count = if max == 0 { 0 } else { self.sell_count.clamp(1, max) };
+        clamp_count(&mut self.sell_count, max);
     }
 
     pub fn status(&self) -> &str {

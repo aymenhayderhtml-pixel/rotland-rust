@@ -71,6 +71,20 @@ Lowest first. A crate may only use crates above it.
 
 Each `*_ui/` folder usually has `state.rs`, `view.rs`, `draw*.rs`, `action.rs`, and a `tests.rs`. Pure layout and state logic is tested there.
 
+### Boats: motor boat, lake island, river boat (R49-R50)
+
+| Where | Files |
+|---|---|
+| Motor boat rules (`game_player/src/boats/`) | `kind.rs`, `motor_config.rs`, `motor_state.rs`, `motor_motion.rs`, `motor_noise.rs`, `motor_damage.rs`, `motor_repair.rs`, `hull_lid.rs`, `save.rs` |
+| River boat rules (`game_player/src/boats/`) | `river_config.rs`, `river_motion.rs` |
+| Island (`world/src/lake/`) | `island.rs`, `island_place.rs`, `island_spots.rs`, `island_content.rs`, `island_loot.rs` |
+| World glue (`rotland/src/boat_world/`) | `motor_spots.rs` (wreck and float spots), `motor_repair_ui.rs` (E/T/F keys), `motor_ride.rs` and `motor_rider.rs` (the seated driver), `motor_hud.rs`, `noise_push.rs`, `seated_water.rs`, `river_glue.rs` |
+| Rider and trips (`rotland/src/`) | `boat_ride.rs` (rowing and the shared get-in and get-out), `boat_river.rs`, `boat_river_ride.rs`, `boat_trip/motor_trip.rs` (`--boat=motortrip`) |
+| Hull lid (`rotland/src/`) | `boat_lid.rs`, `boat_lid_pass.rs`, `boat_lid.wgsl` (depth-only lid over the open hull) |
+| Dev panel and HUD | `rotland/src/dev_panel/boat_spots.rs` (F1 boat row), `rotland_ui/src/hud/boat_motor.rs` |
+| Data | `data/motor_boat.json`, `data/island_content.json`, `data/river_boat.json`, `data/boat_hull.json`, and the `island` block in `data/lake.json` |
+| Models | `tools/blender/boats/*.py`, `tools/blender/build_r50_models.py` |
+
 ## 4. Data files (`data/*.json`)
 
 Game numbers live in `data/`, not in Rust code. Each Rust module reads its own file with `paths::repo_path`. To find which code reads a file, search for its name, for example `grep -rn "weapons.json" game_core rotland`.

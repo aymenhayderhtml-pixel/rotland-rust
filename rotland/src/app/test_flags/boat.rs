@@ -6,6 +6,12 @@ use world::LakeLayout;
 
 use crate::app::metro_flags::yaw_facing;
 
+use super::motor_flags::island_pose;
+
+/// Every `--boat=` name, as the warning and the docs list them.
+pub const BOAT_FLAG_NAMES: &str =
+    "dock|rowing|shore|getout|wade|trip|motorwreck|motor|motorout|island|wreck|motortrip|river|riverrow";
+
 /// `--boat=<spot>` picture spots on the first lake dock.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BoatFlag {
@@ -16,10 +22,26 @@ pub enum BoatFlag {
     Wade,
     /// Gets in at the first dock and rows across the lake to the far shore (R49-06b).
     Trip,
+    /// The wrecked motor boat, seen from the island beach (R50-04).
+    MotorWreck,
+    /// The repaired motor boat afloat by the island (R50-04).
+    Motor,
+    /// The motor boat, standing by it to get out (R50-04).
+    MotorOut,
+    /// The island itself, from the dock 0 side (R50-04).
+    Island,
+    /// The fishing wreck in the water off the far side of the island (R50-04).
+    Wreck,
+    /// Drives the motor boat from the island to dock 0 (R50-04, R50-06b).
+    MotorTrip,
+    /// Stands on the dry bank beside the river boat on the mire_creek stretch (R50-08).
+    River,
+    /// Seated in the river boat on the mire_creek stretch (R50-08).
+    RiverRow,
 }
 
 impl BoatFlag {
-    /// Parses `dock|rowing|shore|getout|wade` (case-insensitive). Anything else is None.
+    /// Parses a `BOAT_FLAG_NAMES` entry (case-insensitive). Anything else is None.
     pub fn parse(raw: &str) -> Option<Self> {
         match raw.trim().to_ascii_lowercase().as_str() {
             "dock" => Some(Self::Dock),
@@ -28,8 +50,24 @@ impl BoatFlag {
             "getout" => Some(Self::GetOut),
             "wade" => Some(Self::Wade),
             "trip" => Some(Self::Trip),
+            "motorwreck" => Some(Self::MotorWreck),
+            "motor" => Some(Self::Motor),
+            "motorout" => Some(Self::MotorOut),
+            "island" => Some(Self::Island),
+            "wreck" => Some(Self::Wreck),
+            "motortrip" => Some(Self::MotorTrip),
+            "river" => Some(Self::River),
+            "riverrow" => Some(Self::RiverRow),
             _ => None,
         }
+    }
+
+    /// True for the spots placed on the lake island (R50-04).
+    pub fn is_island_spot(self) -> bool {
+        matches!(
+            self,
+            Self::MotorWreck | Self::Motor | Self::MotorOut | Self::Island | Self::Wreck | Self::MotorTrip
+        )
     }
 
     /// The flag name as typed on the command line.
@@ -41,6 +79,14 @@ impl BoatFlag {
             Self::GetOut => "getout",
             Self::Wade => "wade",
             Self::Trip => "trip",
+            Self::MotorWreck => "motorwreck",
+            Self::Motor => "motor",
+            Self::MotorOut => "motorout",
+            Self::Island => "island",
+            Self::Wreck => "wreck",
+            Self::MotorTrip => "motortrip",
+            Self::River => "river",
+            Self::RiverRow => "riverrow",
         }
     }
 }
@@ -69,12 +115,33 @@ pub fn boat_flag_pose(
     ground_y: &dyn Fn(f32, f32) -> f32,
 ) -> Option<BoatFlagPose> {
     let dock = lake.docks.first()?;
+    if flag.is_island_spot() {
+        // A lake without an island (not built): the picture uses the dock pose instead.
+        let Some(island) = lake.island.as_ref() else {
+            return boat_flag_pose(lake, BoatFlag::Dock, ground_y);
+        };
+        let p = island_pose(flag, island, dock.end)?;
+        return Some(BoatFlagPose {
+            pos: Vec3::new(p.xz.x, ground_y(p.xz.x, p.xz.y), p.xz.y),
+            yaw: p.yaw,
+        });
+    }
     let dir = dock.forward();
     let perp = Vec2::new(-dir.y, dir.x);
     let dock_mid = dock.start + dir * (dock.length() * 0.5);
     let boat_xz = dock.end + perp * BOAT_SPOT_SIDE_M;
     let pose = match flag {
-        BoatFlag::Dock | BoatFlag::Trip => BoatFlagPose {
+        // The island spots already returned above; these arms only keep the match complete.
+        BoatFlag::Dock
+        | BoatFlag::Trip
+        | BoatFlag::MotorWreck
+        | BoatFlag::Motor
+        | BoatFlag::MotorOut
+        | BoatFlag::Island
+        | BoatFlag::Wreck
+        | BoatFlag::MotorTrip
+        | BoatFlag::River
+        | BoatFlag::RiverRow => BoatFlagPose {
             pos: Vec3::new(dock_mid.x, dock.deck_y, dock_mid.y),
             yaw: yaw_facing(dir),
         },

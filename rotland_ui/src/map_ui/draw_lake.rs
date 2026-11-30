@@ -171,6 +171,56 @@ fn parse_color(v: &serde_json::Value) -> Option<Color32> {
     }
 }
 
+/// The motor boat's marker on the big map: a red dot, at least this many pixels across.
+// new: DECISIONS 2026-11-30 (R50-06a motor marker size and colour, readable at map zoom)
+const MOTOR_MARKER_RADIUS: f32 = 5.0;
+const MOTOR_MARKER_COLOR: Color32 = Color32::from_rgb(220, 40, 40);
+
+/// Land colour of the island on the big map (grass-green, like the island ground).
+// new: DECISIONS 2026-11-30 (R50-06a island land colour on the map)
+const ISLAND_LAND_COLOR: Color32 = Color32::from_rgb(92, 128, 66);
+
+/// Width of the island outline on the map, in screen pixels.
+fn shore_outline_width(scale: f32, cfg: &MapLakeConfig) -> f32 {
+    (cfg.shore_width * scale).max(1.5)
+}
+
+/// Fills the island outline (a fan from its middle) and strokes its edge. Nothing for fewer than 3 points.
+fn draw_island(
+    painter: &egui::Painter,
+    outline: &[Vec2],
+    edge: Color32,
+    width: f32,
+    to_screen_pos: impl Fn(Vec2) -> Pos2,
+) {
+    if outline.len() < 3 {
+        return;
+    }
+    let n = outline.len();
+    let middle = outline.iter().copied().sum::<Vec2>() / n as f32;
+    let mut mesh = egui::Mesh::default();
+    mesh.vertices.push(egui::epaint::Vertex {
+        pos: to_screen_pos(middle),
+        uv: Pos2::ZERO,
+        color: ISLAND_LAND_COLOR,
+    });
+    for &p in outline {
+        mesh.vertices.push(egui::epaint::Vertex {
+            pos: to_screen_pos(p),
+            uv: Pos2::ZERO,
+            color: ISLAND_LAND_COLOR,
+        });
+    }
+    for i in 0..n {
+        mesh.add_triangle(0, (i + 1) as u32, ((i + 1) % n + 1) as u32);
+    }
+    painter.add(egui::Shape::mesh(mesh));
+    let stroke = Stroke::new(width, edge);
+    for i in 0..n {
+        painter.line_segment([to_screen_pos(outline[i]), to_screen_pos(outline[(i + 1) % n])], stroke);
+    }
+}
+
 /// Half the drawn length of a rowing boat marker, in metres (the hull half length).
 const BOAT_HALF_LENGTH_M: f32 = 2.0;
 
@@ -247,6 +297,9 @@ pub fn draw_lake(
         }
     }
 
+    // 2b. The island land, drawn over the water (a fan from its middle, like the lake)
+    draw_island(painter, &lake_data.island_shore, cfg.shore_color, shore_outline_width(scale, cfg), to_screen_pos);
+
     // 3. Docks as short brown lines
     let dock_w = (cfg.dock_width * scale).max(2.0);
     let dock_stroke = Stroke::new(dock_w, cfg.dock_color);
@@ -273,6 +326,19 @@ pub fn draw_lake(
         let fwd = Vec2::new(-yaw.sin(), -yaw.cos());
         let half = fwd * BOAT_HALF_LENGTH_M; // data: boats.json hullHalfLengthM
         painter.line_segment([to_screen_pos(pos - half), to_screen_pos(pos + half)], boat_stroke);
+    }
+
+    // 3c. The motor boat, once found: a red dot with a label (R50-06a)
+    if let Some(pos) = view.motor_marker {
+        let p = to_screen_pos(pos);
+        painter.circle(p, MOTOR_MARKER_RADIUS, MOTOR_MARKER_COLOR, Stroke::new(1.0, Color32::from_black_alpha(220)));
+        painter.text(
+            p + vec2(0.0, -MOTOR_MARKER_RADIUS - 2.0),
+            Align2::CENTER_BOTTOM,
+            "Motor boat",
+            FontId::proportional(12.0),
+            cfg.label_color,
+        );
     }
 
     // 4. Village lots as small gray squares

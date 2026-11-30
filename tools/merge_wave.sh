@@ -31,7 +31,7 @@ Co-Authored-By: Claude <noreply@anthropic.com>"; then
     git log --oneline -1
     ;;
 check)
-    run_tests() { flock /tmp/rotland-heavy.lock cargo test 2>&1 | grep -E '^error|FAILED|panicked|test result'; }
+    run_tests() { flock /tmp/rotland-heavy.lock cargo test --no-fail-fast 2>&1 | grep -E '^error|FAILED|panicked|test result'; }
     out="$(run_tests)"
     if grep -q '^error' <<<"$out"; then
         echo "build error; touching merged .rs files once (stale build guard) and retrying"

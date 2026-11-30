@@ -34,6 +34,7 @@ pub(super) fn draw_sky_water_weather(
     world: &WorldState,
     player: Vec3,
     time: f32,
+    boat_lids: &[Vec3],
 ) {
     // R46b: no clouds underground. They fill every pixel no wall covers (lit by the sun, not the
     // dark values), so any gap in the station shell showed as a pale patch.
@@ -47,6 +48,8 @@ pub(super) fn draw_sky_water_weather(
             weather.as_ref().map(|w| &w.state),
         );
     }
+    // R50-11: the boat lid goes after the solid objects and before the water, so the water stays out of boats.
+    crate::boat_lid_pass::draw(gpu, target, encoder, camera, boat_lids);
     crate::water_view::draw(
         gpu,
         target,

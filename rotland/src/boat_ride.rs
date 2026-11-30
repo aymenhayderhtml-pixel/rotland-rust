@@ -2,8 +2,8 @@
 //! Pure helpers plus one per-frame step. The app passes in the controls, the lake and the player.
 
 use game::boats::{
-    Boat, BoatConfig, BoatControls, GetOutSpot, can_get_in, float_y, get_out_spot,
-    weapon_allowed_in_boat,
+    Boat, BoatConfig, BoatControls, BoatKind, GetOutSpot, MOTOR_BOAT_ID, MotorState, can_get_in, float_y,
+    get_out_spot, weapon_allowed_in_boat,
 };
 use game::{Player, Riding};
 use glam::{Vec2, Vec3};
@@ -65,19 +65,29 @@ pub fn rower_yaw(boat: &Boat) -> f32 {
     boat.yaw + std::f32::consts::PI
 }
 
+/// True when the player may get into this boat. Rowing boats always; the motor boat only once repaired
+/// (a wreck cannot be entered, with or without fuel; a broken engine can still be entered).
+pub fn get_in_allowed(boat: &Boat, motor: &MotorState) -> bool {
+    match BoatKind::of(&boat.id) {
+        BoatKind::Rowing => true,
+        BoatKind::Motor => motor.repaired,
+    }
+}
+
 /// Nearest boat the player can climb into, by index. Uses the same rules as `can_get_in`.
 pub fn nearest_in_reach(
     boats: &[Boat],
     lake: &LakeLayout,
     player_xz: Vec2,
     cfg: &BoatConfig,
+    motor: &MotorState,
 ) -> Option<usize> {
     let zone = lake.zone_at(player_xz);
     let on_dock = game::swimming::is_on_dock(lake, player_xz);
     boats
         .iter()
         .enumerate()
-        .filter(|(_, b)| can_get_in(b, player_xz, zone, on_dock, cfg))
+        .filter(|(_, b)| get_in_allowed(b, motor) && can_get_in(b, player_xz, zone, on_dock, cfg))
         .min_by(|(_, a), (_, b)| {
             let da = a.pos.distance_squared(player_xz);
             let db = b.pos.distance_squared(player_xz);
@@ -173,10 +183,22 @@ pub fn frame_rider(
     boats: Option<&mut BoatWorld>,
     riding: &mut Riding,
     player: &mut Player,
+    env: crate::boat_world::motor_rider::MotorEnv,
 ) -> RiderEvent {
     let (Some(lake), Some(bw)) = (lake, boats) else {
         return RiderEvent::NotRiding;
     };
+    if riding.boat_id() == Some(MOTOR_BOAT_ID) {
+        // `--boat=motortrip` steers the keys itself (R50-06b2); otherwise the player's keys drive
+        let trip_keys = if bw.trip { crate::boat_trip::motor_trip::trip_keys(input, bw, lake) } else { None };
+        let used = trip_keys.as_ref().unwrap_or(input);
+        let ev = crate::boat_world::motor_rider::frame_motor_rider(used, lake, ground, bw, riding, player, env);
+        if ev == RiderEvent::GotOut && bw.trip {
+            bw.trip = false;
+            log::info!("boat trip: out (fuel left {:.2} l of {:.0} l)", bw.motor.fuel, bw.motor_cfg().tank_litres);
+        }
+        return ev;
+    }
     if bw.trip && riding.is_none() && let Some(first) = bw.boats.first() {
         *riding = Riding::Boat(first.id.clone());
         log::info!("--boat=trip: stage seated");
@@ -236,7 +258,11 @@ pub fn chase_camera_for(
     let bw = boats?;
     let lake = lake?;
     let boat = bw.boats.iter().find(|b| b.id == id)?;
-    Some(game::boats::chase_camera(boat, bw.cfg(), float_y(lake)))
+    let water = bw.float_for(boat, lake);
+    if BoatKind::of(&boat.id) == BoatKind::Motor {
+        return Some(crate::boat_world::motor_rider::chase_camera(boat, bw, water));
+    }
+    Some(game::boats::chase_camera(boat, bw.cfg(), water))
 }
 
 #[cfg(test)]
@@ -330,7 +356,7 @@ mod tests {
         let lake = test_lake();
         let cfg = BoatConfig::default();
         let boats = vec![boat("far", 100_000.0, 100_000.0, 0.0)];
-        assert_eq!(nearest_in_reach(&boats, &lake, Vec2::ZERO, &cfg), None);
+        assert_eq!(nearest_in_reach(&boats, &lake, Vec2::ZERO, &cfg, &MotorState::default()), None);
     }
 
     #[test]

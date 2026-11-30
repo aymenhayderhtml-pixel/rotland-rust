@@ -103,6 +103,11 @@ fn apply_boat_tp(
     session: &SessionState,
     flag: BoatFlag,
 ) {
+    // The river boat (R50-08) has its own pose: the bank beside it, or seated in it
+    if matches!(flag, BoatFlag::River | BoatFlag::RiverRow) {
+        super::river_flags::apply_river_flag(gpu, render, world, actors, session, flag);
+        return;
+    }
     let Some(world_gen) = world.world_gen.clone() else {
         return;
     };
@@ -116,6 +121,12 @@ fn apply_boat_tp(
             .ground_height(x, z)
             .unwrap_or_else(|| world.height(x, z))
     };
+    if flag.is_island_spot() && lake.island.is_none() {
+        log::warn!(
+            "--boat={}: the lake island is not built yet, using the dock pose",
+            flag.key()
+        );
+    }
     let Some(pose) = boat_flag_pose(lake, flag, &ground) else {
         log::warn!("--boat={}: the lake has no dock", flag.key());
         return;
@@ -139,7 +150,34 @@ fn apply_boat_tp(
                 bw.trip = true;
             }
         }
-        BoatFlag::Dock | BoatFlag::GetOut | BoatFlag::Shore | BoatFlag::Wade => {}
+        // The repaired motor boat afloat, the player seated in it (full tank, or no fuel) (R50-06b1)
+        BoatFlag::Motor | BoatFlag::MotorOut => {
+            if let (Some(bw), Some(pl)) = (actors.boats.as_mut(), actors.player_ctrl.as_mut()) {
+                crate::boat_world::motor_rider::seat_for_flag(
+                    lake,
+                    bw,
+                    &mut actors.riding,
+                    pl,
+                    flag == BoatFlag::Motor,
+                );
+            }
+        }
+        // The motor trip (R50-06b2): seated with a full tank, then frame_rider steers the keys
+        BoatFlag::MotorTrip => {
+            if let (Some(bw), Some(pl)) = (actors.boats.as_mut(), actors.player_ctrl.as_mut()) {
+                crate::boat_world::motor_rider::seat_for_flag(lake, bw, &mut actors.riding, pl, true);
+                bw.trip = true;
+            }
+        }
+        BoatFlag::Dock
+        | BoatFlag::GetOut
+        | BoatFlag::Shore
+        | BoatFlag::Wade
+        | BoatFlag::MotorWreck
+        | BoatFlag::Island
+        | BoatFlag::Wreck
+        | BoatFlag::River
+        | BoatFlag::RiverRow => {}
     }
 }
 

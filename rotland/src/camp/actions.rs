@@ -171,7 +171,7 @@ impl Camp {
                     dollars += r.dollars;
                     let mut text = format!("Reward: ${} and {} reputation", r.dollars, r.reputation);
                     if let Some((id, n)) = r.item {
-                        let got = bag.add(&id, n);
+                        let got = n - bag.add(&id, n);
                         text.push_str(&format!(", {got} {}", label(items, &id)));
                     }
                     text
@@ -194,10 +194,10 @@ impl Camp {
             },
             G::BuyItem { item_id, count } => match self.guild.buy_shop_item(&item_id, count, &mut dollars) {
                 Ok(n) => {
-                    let got = bag.add(&item_id, n);
+                    let got = n - bag.add(&item_id, n);
                     format!("Bought {got} {}", label(items, &item_id))
                 }
-                Err(e) => format!("Can't buy: {e:?}"),
+                Err(e) => format!("Can't buy: {e}"),
             },
         };
         self.wallet.set(dollars);

@@ -163,6 +163,7 @@ pub fn update_sim(
             play,
             audio,
             &mut actors.car_camera,
+            &mut actors.scream_noises,
         );
 
         // Base siege: zombies chasing the player hit the player's walls (R22-N4)

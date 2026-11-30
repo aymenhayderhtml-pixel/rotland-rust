@@ -5,7 +5,7 @@ use winit::keyboard::KeyCode;
 
 use super::super::state::{ActorsState, PlaySide, RenderState, UiState};
 use super::focus::Focus;
-use crate::{boat_ride, hub_ui, trunk_play};
+use crate::{boat_ride, boat_world::motor_repair_ui as boat_repair, hub_ui, trunk_play};
 
 /// The car prompt (and the distance to it) for this frame; leaves the NPC unset when a car prompt shows.
 pub(super) fn car_block(
@@ -105,28 +105,68 @@ pub(super) fn car_block(
                 car_dist = f32::INFINITY;
             }
         }
-        // Rowing boats (R49-06b): no car prompt, no NPC; E gets in; riding shows the get-out prompt
+        // Motor boat (R50-06a): E repairs the wreck; T repairs it once fixed; F pours a fuel can in.
+        // Its prompt is kept apart so it never blocks getting in (R50-06b1).
+        let mut motor_prompt: Option<String> = None;
+        let mut motor_used_e = false;
+        if car_prompt.is_none() && npc.is_none() && actors.riding.is_none()
+            && let (Some(lake), Some(bw)) = (lake, actors.boats.as_mut())
+        {
+            let keys = boat_repair::MotorKeys {
+                interact: pressed,
+                repair: input.pressed(KeyCode::KeyT),
+                fuel: input.pressed(KeyCode::KeyF),
+            };
+            let names = |id: &str| {
+                play_state
+                    .items
+                    .get(id)
+                    .map(|d| d.name.to_lowercase())
+                    .unwrap_or_else(|| id.replace('_', " "))
+            };
+            let xz = glam::Vec2::new(ppos.x, ppos.z);
+            let out = boat_repair::motor_interact(bw, &mut play_state.inventory, &names, lake, xz, keys);
+            car_dist = out.distance.min(car_dist);
+            motor_prompt = out.prompt;
+            motor_used_e = out.bag_changed;
+            if out.bag_changed {
+                play_state.hotbar.on_inventory_changed(&play_state.inventory);
+            }
+            if let Some(t) = out.toast {
+                play_state.show_toast(t);
+            }
+        }
+        // Rowing and motor boats (R49-06b, R50-06b1): no car prompt, no NPC; E gets in; riding shows the
+        // get-out prompt. E used for a motor repair does not also get in.
         if car_prompt.is_none() && npc.is_none() && actors.riding.car_id().is_none() {
             if actors.riding.boat_id().is_some() {
                 car_prompt = Some("[E] Get out of boat".to_string());
             } else if let (Some(lake), Some(bw)) = (lake, actors.boats.as_ref()) {
                 let cfg = *bw.cfg();
                 let xz = glam::Vec2::new(ppos.x, ppos.z);
-                if let Some(i) = boat_ride::nearest_in_reach(&bw.boats, lake, xz, &cfg) {
-                    car_prompt = Some("[E] Get in boat".to_string());
+                if let Some(i) = boat_ride::nearest_in_reach(&bw.boats, lake, xz, &cfg, &bw.motor) {
+                    let mut text = "[E] Get in boat".to_string();
+                    if let Some(extra) = motor_prompt.take() {
+                        text = format!("{text}   {extra}");
+                    }
+                    car_prompt = Some(text);
                     car_dist = bw.boats[i].pos.distance(xz);
-                    if pressed && let Some(p) = actors.player_ctrl.as_mut() {
+                    if pressed && !motor_used_e && let Some(p) = actors.player_ctrl.as_mut() {
                         let boat = bw.boats[i].clone();
                         if let Some(riding) = boat_ride::riding_after_enter(&actors.riding, &boat.id) {
-                            p.position = boat_ride::seat_position(&boat, &cfg, game::boats::float_y(lake));
-                            p.yaw = boat_ride::rower_yaw(&boat);
+                            let water = bw.float_for(&boat, lake);
+                            let (seat, yaw) = crate::boat_world::motor_rider::seat_and_yaw(&boat, bw, water);
+                            p.position = seat;
+                            p.yaw = yaw;
                             p.velocity = glam::Vec3::ZERO;
                             actors.riding = riding;
-                            play_state.show_toast("W/S row, A/D turn, E get out".into());
+                            play_state.show_toast("W/S drive or row, A/D steer, E get out".into());
                             car_prompt = None;
                             car_dist = f32::INFINITY;
                         }
                     }
+                } else {
+                    car_prompt = motor_prompt.take();
                 }
             }
         }

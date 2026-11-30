@@ -75,6 +75,8 @@ pub struct HudState {
     pub hotbar_conditions: Option<Vec<Option<f32>>>,
     /// Driving dashboard data; hidden the moment the player leaves the car.
     pub vehicle: Option<VehicleHudInfo>,
+    /// Motor boat fuel and hull readout; shown only while seated in the motor boat (R50-06b2).
+    pub motor_boat: Option<super::boat_motor::MotorHudInfo>,
 
     // --- R16-09 HUD Polish extensions ---
     /// Active damage direction indicators.
@@ -121,6 +123,7 @@ impl Default for HudState {
             waypoint: None,
             scoped: false,
             key_labels: KeyLabels::default(),
+            motor_boat: None,
             hotbar_item_ids: None,
             hotbar_conditions: None,
             vehicle: None,

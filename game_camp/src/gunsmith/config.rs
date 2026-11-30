@@ -201,10 +201,6 @@ impl GunsmithConfig {
         self.prices.get(id).map(|e| e.price)
     }
 
-    pub fn pack_size(&self, id: &str) -> u32 {
-        self.prices.get(id).map_or(1, |e| e.pack_size.max(1))
-    }
-
     pub fn shop_name(&self, kind: &ShopKind) -> String {
         match kind {
             ShopKind::Camp { .. } => "Camp Gunsmith".to_string(),
@@ -218,11 +214,7 @@ impl GunsmithConfig {
     /// Returns the required camp tier if `kind` carries `id` (0 for towns), or `None` if not offered.
     pub fn required_tier(&self, kind: &ShopKind, id: &str) -> Option<u8> {
         match kind {
-            ShopKind::Camp { .. } => self
-                .camp_stock
-                .iter()
-                .find(|e| e.id == id)
-                .map(|e| e.tier),
+            ShopKind::Camp { .. } => self.camp_stock.iter().find(|e| e.id == id).map(|e| e.tier),
             ShopKind::Town { key } => self
                 .towns
                 .get(key)

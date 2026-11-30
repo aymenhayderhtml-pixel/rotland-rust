@@ -1,18 +1,26 @@
 //! Upgrade tab for the Gunsmith screen: pick a weapon, manage 5 attachment slots, and preview stat bars.
 
-use engine::egui::{
-    self, Color32, CornerRadius, Frame, Margin, Rect, RichText, ScrollArea, Sense, Stroke, vec2,
-};
+use engine::egui::{self, Color32, CornerRadius, Rect, RichText, ScrollArea, Sense, vec2};
 
 use crate::hud::IconCache;
 use crate::menus::theme;
+use crate::shop_ui;
 
 use super::action::{GunsmithAction, GunsmithSlot};
 use super::screen::{GunsmithLayout, GunsmithUiState};
 use super::{
-    GunsmithModOption, GunsmithSlotState, GunsmithUpgradeWeapon, GunsmithView,
-    GunsmithWeaponStats, draw_item_icon, draw_scrap_badge,
+    GunsmithModOption, GunsmithSlotState, GunsmithUpgradeWeapon, GunsmithView, GunsmithWeaponStats,
+    draw_item_icon, draw_scrap_badge,
 };
+
+struct StatBar<'a> {
+    label: &'a str,
+    before: f32,
+    after: f32,
+    max_ref: f32,
+    higher_is_better: bool,
+    unit: &'a str,
+}
 
 /// Draws the Upgrade tab: weapon list on the left, 5 slots + before/after stat bars on the right.
 pub fn draw_upgrade(
@@ -23,20 +31,24 @@ pub fn draw_upgrade(
     mut icons: Option<&mut IconCache>,
 ) -> Option<GunsmithAction> {
     if view.upgrade_weapons.is_empty() {
-        ui.vertical_centered(|ui| {
-            ui.add_space(40.0);
-            ui.label(RichText::new("No upgradable weapons in your bag.").size(15.0).color(theme::TEXT_MUTED));
-        });
+        shop_ui::draw_empty_state(ui, 40.0, "No upgradable weapons in your bag.");
         return None;
     }
 
-    if !state.selected_upgrade_slot.is_some_and(|s| view.upgrade_weapons.iter().any(|w| w.slot == s)) {
+    if !state
+        .selected_upgrade_slot
+        .is_some_and(|s| view.upgrade_weapons.iter().any(|w| w.slot == s))
+    {
         state.selected_upgrade_slot = Some(view.upgrade_weapons[0].slot);
     }
 
     let mut action = None;
     let selected_slot = state.selected_upgrade_slot.unwrap_or(view.upgrade_weapons[0].slot);
-    let selected_weapon = view.upgrade_weapons.iter().find(|w| w.slot == selected_slot).unwrap_or(&view.upgrade_weapons[0]);
+    let selected_weapon = view
+        .upgrade_weapons
+        .iter()
+        .find(|w| w.slot == selected_slot)
+        .unwrap_or(&view.upgrade_weapons[0]);
 
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = layout.upgrade_gap;
@@ -103,42 +115,65 @@ fn draw_weapon_picker(
         vec2(layout.upgrade_left_width, layout.body_height),
         egui::Layout::top_down(egui::Align::Min),
         |ui| {
-        ui.set_width(layout.upgrade_left_width);
-        ui.set_max_width(layout.upgrade_left_width);
-        ui.label(RichText::new("Your weapons").size(14.5).color(theme::TEXT_PRIMARY).strong());
-        ui.add_space(4.0);
-        ScrollArea::vertical()
-            .id_salt("gunsmith_upgrade_weapons")
-            .max_height((layout.body_height - 26.0).max(100.0))
-            .show(ui, |ui| {
-                let row_w = (layout.upgrade_left_width - 28.0).max(120.0);
-                for weapon in &view.upgrade_weapons {
-                    let is_sel = weapon.slot == selected_slot;
-                    let fitted = weapon.slots.iter().filter(|s| s.fitted_mod.is_some()).count();
-                    let pct = (weapon.condition.clamp(0.0, 1.0) * 100.0).round() as u32;
-                    let resp = Frame::NONE
-                        .fill(if is_sel { Color32::from_rgb(38, 44, 48) } else { theme::CARD_BG })
-                        .inner_margin(Margin::same(7))
-                        .corner_radius(CornerRadius::same(6))
-                        .stroke(Stroke::new(1.0, if is_sel { theme::ACCENT } else { theme::BORDER }))
-                        .show(ui, |ui| {
+            ui.set_width(layout.upgrade_left_width);
+            ui.set_max_width(layout.upgrade_left_width);
+            ui.label(
+                RichText::new("Your weapons")
+                    .size(14.5)
+                    .color(theme::TEXT_PRIMARY)
+                    .strong(),
+            );
+            ui.add_space(4.0);
+            ScrollArea::vertical()
+                .id_salt("gunsmith_upgrade_weapons")
+                .max_height((layout.body_height - 26.0).max(100.0))
+                .show(ui, |ui| {
+                    let row_w = (layout.upgrade_left_width - 28.0).max(120.0);
+                    for weapon in &view.upgrade_weapons {
+                        let is_sel = weapon.slot == selected_slot;
+                        let fitted = weapon.slots.iter().filter(|s| s.fitted_mod.is_some()).count();
+                        let pct = (weapon.condition.clamp(0.0, 1.0) * 100.0).round() as u32;
+                        let fill = if is_sel {
+                            Color32::from_rgb(38, 44, 48)
+                        } else {
+                            theme::CARD_BG
+                        };
+                        let border = if is_sel { theme::ACCENT } else { theme::BORDER };
+                        let resp = shop_ui::gunsmith_card_frame(fill, border, 7, 6).show(ui, |ui| {
                             ui.set_width(row_w);
                             ui.horizontal(|ui| {
-                                draw_item_icon(ui, icons.as_deref_mut(), &weapon.item_id, &weapon.name, &weapon.color_hex, vec2(30.0, 30.0));
+                                draw_item_icon(
+                                    ui,
+                                    icons.as_deref_mut(),
+                                    &weapon.item_id,
+                                    &weapon.name,
+                                    &weapon.color_hex,
+                                    vec2(30.0, 30.0),
+                                );
                                 ui.vertical(|ui| {
                                     ui.spacing_mut().item_spacing.y = 1.0;
-                                    ui.label(RichText::new(&weapon.name).size(13.5).color(theme::TEXT_PRIMARY).strong());
-                                    ui.label(RichText::new(format!("{fitted}/5 mods · {pct}%")).size(11.5).color(theme::TEXT_MUTED));
+                                    ui.label(
+                                        RichText::new(&weapon.name)
+                                            .size(13.5)
+                                            .color(theme::TEXT_PRIMARY)
+                                            .strong(),
+                                    );
+                                    ui.label(
+                                        RichText::new(format!("{fitted}/5 mods · {pct}%"))
+                                            .size(11.5)
+                                            .color(theme::TEXT_MUTED),
+                                    );
                                 });
                             });
                         });
-                    if resp.response.interact(Sense::click()).clicked() {
-                        state.select_upgrade_weapon(weapon.slot);
+                        if resp.response.interact(Sense::click()).clicked() {
+                            state.select_upgrade_weapon(weapon.slot);
+                        }
+                        ui.add_space(4.0);
                     }
-                    ui.add_space(4.0);
-                }
-            });
-    });
+                });
+        },
+    );
 }
 
 fn draw_slots_panel(
@@ -159,24 +194,26 @@ fn draw_slots_panel(
             let slot_state = find_slot(weapon, kind);
             let is_sel = state.selected_attach_slot == kind;
             let label = match slot_state {
-                Some(s) if !s.supported => "N/A".to_string(),
-                Some(s) => s.fitted_mod.as_ref().map(|m| m.name.clone()).unwrap_or_else(|| "Empty".to_string()),
-                None => "Empty".to_string(),
+                Some(s) if !s.supported => "N/A",
+                Some(s) => s.fitted_mod.as_ref().map_or("Empty", |m| m.name.as_str()),
+                None => "Empty",
             };
-            let resp = Frame::NONE
-                .fill(if is_sel { theme::ACCENT_SUBTLE } else { theme::CARD_BG })
-                .inner_margin(Margin::same(6))
-                .corner_radius(CornerRadius::same(5))
-                .stroke(Stroke::new(1.0, if is_sel { theme::ACCENT } else { theme::BORDER }))
-                .show(ui, |ui| {
-                    ui.set_width((slot_btn_w - 12.0).max(48.0));
-                    ui.vertical(|ui| {
-                        ui.spacing_mut().item_spacing.y = 1.0;
-                        let title_color = if is_sel { theme::ACCENT_HOVER } else { theme::TEXT_MUTED };
-                        ui.label(RichText::new(kind.label()).size(12.0).color(title_color).strong());
-                        ui.add(egui::Label::new(RichText::new(label).size(11.5).color(theme::TEXT_PRIMARY)).truncate());
-                    });
+            let fill = if is_sel { theme::ACCENT_SUBTLE } else { theme::CARD_BG };
+            let border = if is_sel { theme::ACCENT } else { theme::BORDER };
+            let resp = shop_ui::gunsmith_card_frame(fill, border, 6, 5).show(ui, |ui| {
+                ui.set_width((slot_btn_w - 12.0).max(48.0));
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 1.0;
+                    let title_color = if is_sel { theme::ACCENT_HOVER } else { theme::TEXT_MUTED };
+                    ui.label(RichText::new(kind.label()).size(12.0).color(title_color).strong());
+                    ui.add(
+                        egui::Label::new(
+                            RichText::new(label).size(11.5).color(theme::TEXT_PRIMARY),
+                        )
+                        .truncate(),
+                    );
                 });
+            });
             if resp.response.interact(Sense::click()).clicked() {
                 state.select_attach_slot(kind);
             }
@@ -199,32 +236,55 @@ fn draw_slots_panel(
                 return;
             };
             if !slot_info.supported {
-                ui.label(RichText::new(format!("{} does not accept {} attachments.", weapon.name, active_slot.label())).size(13.5).color(theme::TEXT_MUTED));
+                ui.label(
+                    RichText::new(format!(
+                        "{} does not accept {} attachments.",
+                        weapon.name,
+                        active_slot.label()
+                    ))
+                    .size(13.5)
+                    .color(theme::TEXT_MUTED),
+                );
                 return;
             }
 
             let row_w = (slot_scroll_w - 16.0).max(160.0);
             if let Some(fitted) = &slot_info.fitted_mod {
-                Frame::NONE
-                    .fill(Color32::from_rgb(28, 38, 30))
-                    .inner_margin(Margin::same(7))
-                    .corner_radius(CornerRadius::same(5))
-                    .stroke(Stroke::new(1.0, theme::SAFE))
+                shop_ui::gunsmith_card_frame(Color32::from_rgb(28, 38, 30), theme::SAFE, 7, 5)
                     .show(ui, |ui| {
                         ui.set_width(row_w);
                         ui.set_max_width(row_w);
                         ui.horizontal(|ui| {
-                            draw_item_icon(ui, icons.as_deref_mut(), &fitted.id, &fitted.name, "#68a357", vec2(28.0, 28.0));
+                            draw_item_icon(
+                                ui,
+                                icons.as_deref_mut(),
+                                &fitted.id,
+                                &fitted.name,
+                                "#68a357",
+                                vec2(28.0, 28.0),
+                            );
                             ui.vertical(|ui| {
                                 ui.spacing_mut().item_spacing.y = 1.0;
-                                ui.label(RichText::new(format!("Fitted: {}", fitted.name)).size(13.5).color(theme::SAFE_HOVER).strong());
+                                ui.label(
+                                    RichText::new(format!("Fitted: {}", fitted.name))
+                                        .size(13.5)
+                                        .color(theme::SAFE_HOVER)
+                                        .strong(),
+                                );
                                 if !fitted.summary.is_empty() {
-                                    ui.label(RichText::new(&fitted.summary).size(11.5).color(theme::TEXT_MUTED));
+                                    ui.label(
+                                        RichText::new(&fitted.summary)
+                                            .size(11.5)
+                                            .color(theme::TEXT_MUTED),
+                                    );
                                 }
                             });
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 if ui.button("Remove").clicked() {
-                                    action = Some(GunsmithAction::RemoveMod { weapon_slot: weapon.slot, attachment_id: fitted.id.clone() });
+                                    action = Some(GunsmithAction::RemoveMod {
+                                        weapon_slot: weapon.slot,
+                                        attachment_id: fitted.id.clone(),
+                                    });
                                 }
                             });
                         });
@@ -233,12 +293,24 @@ fn draw_slots_panel(
             }
 
             if slot_info.options.is_empty() {
-                ui.label(RichText::new("No attachment options available for this slot.").size(13.0).color(theme::TEXT_MUTED));
+                ui.label(
+                    RichText::new("No attachment options available for this slot.")
+                        .size(13.0)
+                        .color(theme::TEXT_MUTED),
+                );
             } else {
                 let mut any_hovered = false;
                 for opt in &slot_info.options {
                     let is_fitted = slot_info.fitted_mod.as_ref().is_some_and(|m| m.id == opt.id);
-                    let (opt_act, hovered) = draw_mod_option_row(ui, weapon.slot, opt, is_fitted, player_scrap, row_w, icons.as_deref_mut());
+                    let (opt_act, hovered) = draw_mod_option_row(
+                        ui,
+                        weapon.slot,
+                        opt,
+                        is_fitted,
+                        player_scrap,
+                        row_w,
+                        icons.as_deref_mut(),
+                    );
                     if hovered {
                         any_hovered = true;
                         state.hovered_mod = Some(opt.id.clone());
@@ -265,55 +337,65 @@ fn draw_mod_option_row(
     is_fitted: bool,
     player_scrap: u32,
     row_w: f32,
-    icons: Option<&mut IconCache>,
+    mut icons: Option<&mut IconCache>,
 ) -> (Option<GunsmithAction>, bool) {
     let mut action = None;
-    let cost = if opt.owned_in_bag { 0 } else { opt.price_scrap };
+    // price_scrap is the real charge: labour only when owned, buy-and-fit otherwise.
+    let cost = opt.price_scrap;
     let can_afford = player_scrap >= cost;
     let can_fit = !is_fitted && opt.locked_reason.is_none() && can_afford;
 
-    let resp = Frame::NONE
-        .fill(theme::CARD_BG)
-        .inner_margin(Margin::same(6))
-        .corner_radius(CornerRadius::same(5))
-        .stroke(Stroke::new(1.0, theme::BORDER))
-        .show(ui, |ui| {
-            ui.set_width(row_w);
-            ui.set_max_width(row_w);
-            ui.horizontal(|ui| {
-                draw_item_icon(ui, icons, &opt.id, &opt.name, "#8b95a2", vec2(26.0, 26.0));
-                ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 1.0;
-                    let color = if opt.locked_reason.is_some() { theme::TEXT_DISABLED } else { theme::TEXT_PRIMARY };
-                    ui.label(RichText::new(&opt.name).size(13.5).color(color).strong());
-                    if !opt.summary.is_empty() {
-                        ui.label(RichText::new(&opt.summary).size(11.5).color(theme::TEXT_MUTED));
-                    }
-                });
+    let resp = shop_ui::gunsmith_card_frame(theme::CARD_BG, theme::BORDER, 6, 5).show(ui, |ui| {
+        ui.set_width(row_w);
+        ui.set_max_width(row_w);
+        ui.horizontal(|ui| {
+            draw_item_icon(ui, icons.as_deref_mut(), &opt.id, &opt.name, "#8b95a2", vec2(26.0, 26.0));
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 1.0;
+                let color = if opt.locked_reason.is_some() {
+                    theme::TEXT_DISABLED
+                } else {
+                    theme::TEXT_PRIMARY
+                };
+                ui.label(RichText::new(&opt.name).size(13.5).color(color).strong());
+                if !opt.summary.is_empty() {
+                    ui.label(RichText::new(&opt.summary).size(11.5).color(theme::TEXT_MUTED));
+                }
+            });
 
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if is_fitted {
-                        ui.add_enabled(false, egui::Button::new("Fitted"));
-                    } else if let Some(reason) = &opt.locked_reason {
-                        ui.add_enabled(false, egui::Button::new(reason)).on_hover_text(reason);
-                    } else {
-                        let mut btn = ui.add_enabled(can_fit, egui::Button::new("Fit"));
-                        if !can_afford {
-                            btn = btn.on_hover_text(format!("Need {cost} scrap metal"));
-                        }
-                        if btn.clicked() {
-                            action = Some(GunsmithAction::FitMod { weapon_slot, attachment_id: opt.id.clone() });
-                        }
-                        if opt.owned_in_bag {
-                            ui.label(RichText::new("In bag (Free)").size(12.0).color(theme::SAFE_HOVER));
-                        } else {
-                            let c = if can_afford { Color32::from_rgb(235, 200, 108) } else { theme::DANGER_HOVER };
-                            draw_scrap_badge(ui, None, cost, 13.0, c);
-                        }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if is_fitted {
+                    ui.add_enabled(false, egui::Button::new("Fitted"));
+                } else if let Some(reason) = &opt.locked_reason {
+                    ui.add_enabled(false, egui::Button::new(reason)).on_hover_text(reason);
+                } else {
+                    let mut btn = ui.add_enabled(can_fit, egui::Button::new("Fit"));
+                    if !can_afford {
+                        btn = btn.on_hover_text(format!("Need {cost} scrap metal"));
                     }
-                });
+                    if btn.clicked() {
+                        action = Some(GunsmithAction::FitMod {
+                            weapon_slot,
+                            attachment_id: opt.id.clone(),
+                        });
+                    }
+                    if opt.owned_in_bag {
+                        ui.label(
+                            RichText::new("In bag")
+                                .size(12.0)
+                                .color(theme::SAFE_HOVER),
+                        );
+                    }
+                    let c = if can_afford {
+                        shop_ui::SCRAP_GOLD
+                    } else {
+                        theme::DANGER_HOVER
+                    };
+                    draw_scrap_badge(ui, icons, cost, 13.0, c);
+                }
             });
         });
+    });
 
     (action, resp.response.hovered())
 }
@@ -322,76 +404,100 @@ fn find_slot(weapon: &GunsmithUpgradeWeapon, kind: GunsmithSlot) -> Option<&Guns
     weapon.slots.iter().find(|s| s.slot == kind)
 }
 
-fn draw_stat_comparison(ui: &mut egui::Ui, base: &GunsmithWeaponStats, after: &GunsmithWeaponStats, width: f32) {
-    Frame::NONE
-        .fill(theme::CARD_EMPTY_BG)
-        .inner_margin(Margin::same(8))
-        .corner_radius(CornerRadius::same(6))
-        .stroke(Stroke::new(1.0, theme::BORDER))
-        .show(ui, |ui| {
-            let panel_inner_w = (width - 18.0).max(200.0);
-            ui.set_width(panel_inner_w);
-            ui.set_max_width(panel_inner_w);
-            ui.label(RichText::new("Stats (Before -> After)").size(12.5).color(theme::TEXT_MUTED).strong());
-            ui.add_space(4.0);
+fn draw_stat_comparison(
+    ui: &mut egui::Ui,
+    base: &GunsmithWeaponStats,
+    after: &GunsmithWeaponStats,
+    width: f32,
+) {
+    let cols = [
+        [
+            StatBar { label: "Damage", before: base.damage, after: after.damage, max_ref: 120.0, higher_is_better: true, unit: "" },
+            StatBar { label: "Kick", before: base.kick, after: after.kick, max_ref: 3.0, higher_is_better: false, unit: "" },
+            StatBar { label: "Noise", before: base.noise_radius, after: after.noise_radius, max_ref: 90.0, higher_is_better: false, unit: "m" },
+        ],
+        [
+            StatBar { label: "Spread", before: base.spread_deg, after: after.spread_deg, max_ref: 10.0, higher_is_better: false, unit: "°" },
+            StatBar { label: "Mag", before: base.mag_size as f32, after: after.mag_size as f32, max_ref: 60.0, higher_is_better: true, unit: "" },
+            StatBar { label: "Zoom", before: base.zoom_x, after: after.zoom_x, max_ref: 6.0, higher_is_better: true, unit: "x" },
+        ],
+    ];
 
-            let col_w = ((panel_inner_w - 12.0) * 0.5).floor().max(96.0);
-            ui.horizontal_top(|ui| {
-                ui.spacing_mut().item_spacing.x = 12.0;
-                ui.vertical(|col0| {
-                    col0.set_width(col_w);
-                    col0.set_max_width(col_w);
-                    draw_stat_bar(col0, "Damage", base.damage, after.damage, 120.0, true, "", col_w);
-                    draw_stat_bar(col0, "Kick", base.kick, after.kick, 3.0, false, "", col_w);
-                    draw_stat_bar(col0, "Noise", base.noise_radius, after.noise_radius, 90.0, false, "m", col_w);
+    shop_ui::gunsmith_card_frame(theme::CARD_EMPTY_BG, theme::BORDER, 8, 6).show(ui, |ui| {
+        let panel_inner_w = (width - 18.0).max(200.0);
+        ui.set_width(panel_inner_w);
+        ui.set_max_width(panel_inner_w);
+        ui.label(
+            RichText::new("Stats (Before -> After)")
+                .size(12.5)
+                .color(theme::TEXT_MUTED)
+                .strong(),
+        );
+        ui.add_space(4.0);
+
+        let col_w = ((panel_inner_w - 12.0) * 0.5).floor().max(96.0);
+        ui.horizontal_top(|ui| {
+            ui.spacing_mut().item_spacing.x = 12.0;
+            for bars in &cols {
+                ui.vertical(|col| {
+                    col.set_width(col_w);
+                    col.set_max_width(col_w);
+                    for bar in bars {
+                        draw_stat_bar(col, bar, col_w);
+                    }
                 });
-                ui.vertical(|col1| {
-                    col1.set_width(col_w);
-                    col1.set_max_width(col_w);
-                    draw_stat_bar(col1, "Spread", base.spread_deg, after.spread_deg, 10.0, false, "°", col_w);
-                    draw_stat_bar(col1, "Mag", base.mag_size as f32, after.mag_size as f32, 60.0, true, "", col_w);
-                    draw_stat_bar(col1, "Zoom", base.zoom_x, after.zoom_x, 6.0, true, "x", col_w);
-                });
-            });
+            }
         });
+    });
 }
 
-#[allow(clippy::too_many_arguments)]
-fn draw_stat_bar(
-    ui: &mut egui::Ui,
-    label: &str,
-    before: f32,
-    after: f32,
-    max_ref: f32,
-    higher_is_better: bool,
-    unit: &str,
-    col_w: f32,
-) {
-    let diff = after - before;
+fn draw_stat_bar(ui: &mut egui::Ui, bar: &StatBar<'_>, col_w: f32) {
+    let diff = bar.after - bar.before;
     let changed = diff.abs() > 0.005;
-    let improved = if higher_is_better { diff > 0.005 } else { diff < -0.005 };
-    let val_color = if !changed { theme::TEXT_PRIMARY } else if improved { theme::SAFE_HOVER } else { theme::DANGER_HOVER };
-    let fmt = |v: f32| {
-        if (v - v.round()).abs() < 0.05 { format!("{:.0}{unit}", v) } else { format!("{v:.1}{unit}") }
+    let improved = if bar.higher_is_better { diff > 0.005 } else { diff < -0.005 };
+    let val_color = if !changed {
+        theme::TEXT_PRIMARY
+    } else if improved {
+        theme::SAFE_HOVER
+    } else {
+        theme::DANGER_HOVER
     };
-    let text = if changed { format!("{} -> {}", fmt(before), fmt(after)) } else { fmt(before) };
+    let fmt = |v: f32| {
+        if (v - v.round()).abs() < 0.05 {
+            format!("{v:.0}{}", bar.unit)
+        } else {
+            format!("{v:.1}{}", bar.unit)
+        }
+    };
+    let text = if changed {
+        format!("{} -> {}", fmt(bar.before), fmt(bar.after))
+    } else {
+        fmt(bar.before)
+    };
 
     let bar_w = (col_w - 4.0).max(80.0);
     ui.allocate_ui(vec2(bar_w, 16.0), |ui| {
         ui.set_width(bar_w);
         ui.set_max_width(bar_w);
         ui.horizontal(|ui| {
-            ui.label(RichText::new(label).size(11.5).color(theme::TEXT_MUTED));
+            ui.label(RichText::new(bar.label).size(11.5).color(theme::TEXT_MUTED));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.label(RichText::new(text).size(11.5).color(val_color).strong());
             });
         });
     });
     let (rect, _) = ui.allocate_exact_size(vec2(bar_w, 6.0), Sense::hover());
-    ui.painter().rect_filled(rect, CornerRadius::same(2), Color32::from_rgb(20, 22, 26));
-    let frac = (after / max_ref.max(1.0)).clamp(0.0, 1.0);
+    ui.painter()
+        .rect_filled(rect, CornerRadius::same(2), Color32::from_rgb(20, 22, 26));
+    let frac = (bar.after / bar.max_ref.max(1.0)).clamp(0.0, 1.0);
     let fill = Rect::from_min_size(rect.min, vec2(rect.width() * frac, rect.height()));
-    let fill_color = if !changed { Color32::from_rgb(130, 150, 175) } else if improved { theme::SAFE } else { theme::DANGER };
+    let fill_color = if !changed {
+        Color32::from_rgb(130, 150, 175)
+    } else if improved {
+        theme::SAFE
+    } else {
+        theme::DANGER
+    };
     ui.painter().rect_filled(fill, CornerRadius::same(2), fill_color);
     ui.add_space(3.0);
 }

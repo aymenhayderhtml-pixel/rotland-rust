@@ -101,10 +101,11 @@ impl Inventory {
 
     /// True if Add would take all of this count using an explicit ItemRegistry.
     pub fn can_add_with(&self, id: &str, count: u32, registry: &ItemRegistry) -> bool {
-        if count == 0 {
-            return true;
-        }
-        let Some(def) = registry.get(id) else { return false; };
+        count == 0 || count <= self.max_add_with(id, registry)
+    }
+    /// How many units of `id` fit right now (slot room and weight), with an explicit ItemRegistry.
+    pub fn max_add_with(&self, id: &str, registry: &ItemRegistry) -> u32 {
+        let Some(def) = registry.get(id) else { return 0; };
         let mut capacity = 0;
         for slot in &self.slots {
             match slot {
@@ -115,7 +116,11 @@ impl Inventory {
                 _ => {}
             }
         }
-        count <= capacity.min(self.max_fit_by_weight_with(def, registry))
+        capacity.min(self.max_fit_by_weight_with(def, registry))
+    }
+    /// How many units of `id` fit right now (slot room and weight).
+    pub fn max_add(&self, id: &str) -> u32 {
+        self.max_add_with(id, &self.registry)
     }
 
     pub fn max_fit_by_weight_with(&self, def: &ItemDef, registry: &ItemRegistry) -> u32 {
@@ -139,6 +144,54 @@ impl Inventory {
             self.raise_changed();
         }
         leftover
+    }
+    /// Adds a stack keeping its wear and mods. Plain stacks fill plain stacks first; a stack
+    /// with wear or mods only merges with an identical instance, then uses empty slots.
+    /// Returns the leftover count that did not fit; that part is not changed anywhere.
+    pub fn add_stack(&mut self, stack: ItemStack) -> u32 {
+        if stack.count == 0 {
+            return 0;
+        }
+        let registry = Arc::clone(&self.registry);
+        if stack.is_plain() {
+            return self.add_with_registry(&stack.item_id, stack.count, &registry);
+        }
+        let Some(def) = registry.get(&stack.item_id) else {
+            return stack.count;
+        };
+        let budget = stack.count.min(self.max_fit_by_weight_with(def, &registry));
+        let mut left = budget;
+        for slot in &mut self.slots {
+            if left == 0 {
+                break;
+            }
+            if let Some(existing) = slot
+                && existing.item_id == stack.item_id
+                && existing.wear == stack.wear
+                && existing.mods == stack.mods
+                && existing.count < def.max_stack
+            {
+                let take = left.min(def.max_stack - existing.count);
+                existing.count += take;
+                left -= take;
+            }
+        }
+        for slot in &mut self.slots {
+            if left == 0 {
+                break;
+            }
+            if slot.is_none() {
+                let take = left.min(def.max_stack);
+                let mut placed = stack.clone();
+                placed.count = take;
+                *slot = Some(placed);
+                left -= take;
+            }
+        }
+        if left < budget {
+            self.raise_changed();
+        }
+        stack.count - (budget - left)
     }
 
     fn fill_stacks(&mut self, id: &str, count: u32, registry: &ItemRegistry) -> u32 {

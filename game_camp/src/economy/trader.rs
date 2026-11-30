@@ -1,11 +1,12 @@
 use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::economy::config::{EconomyConfigData, EconomyLoadError, StockEntry};
 
 pub const TRADER_SAVE_ID: &str = "trader";
 
-/// What the trader has in stock to sell.
+/// Per-shop stock tracking quantities and daily morning restock.
 /// Port of `scripts/Economy/TraderStock.cs` (SaveId: "trader").
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TraderStock {
@@ -27,7 +28,7 @@ impl TraderStock {
         Ok(Self::new(&config))
     }
 
-    /// Initializes trader stock from a list of stock entries.
+    /// Initializes stock from a list of stock entries.
     pub fn from_entries(entries: &[StockEntry]) -> Self {
         let mut order = Vec::with_capacity(entries.len());
         let mut qty = BTreeMap::new();
@@ -52,12 +53,12 @@ impl TraderStock {
         self.last_restock_day
     }
 
-    /// Item ids in the order economy.json lists them.
+    /// Item ids in the order their config lists them.
     pub fn order(&self) -> &[String] {
         &self.order
     }
 
-    /// How many of an item the trader holds in stock.
+    /// How many of an item the shop holds in stock.
     /// // Godot: TraderStock.cs Qty
     pub fn qty(&self, id: &str) -> u32 {
         self.qty.get(id).copied().unwrap_or(0)
@@ -69,13 +70,14 @@ impl TraderStock {
         if count == 0 {
             return true;
         }
-        let current = self.qty(id);
-        if current >= count {
-            self.qty.insert(id.to_string(), current - count);
-            true
-        } else {
-            false
+        let Some(current) = self.qty.get_mut(id) else {
+            return false;
+        };
+        if *current < count {
+            return false;
         }
+        *current -= count;
+        true
     }
 
     /// Refills stock to full when the hour has reached restock_hour and day > last_restock_day.
@@ -96,11 +98,15 @@ impl TraderStock {
     /// // Godot: TraderStock.cs FillAll
     pub fn fill_all(&mut self) {
         for entry in &self.base_stock {
-            self.qty.insert(entry.id.clone(), entry.qty);
+            if let Some(slot) = self.qty.get_mut(&entry.id) {
+                *slot = entry.qty;
+            } else {
+                self.qty.insert(entry.id.clone(), entry.qty);
+            }
         }
     }
 
-    /// Serializes trader stock using Godot save keys ("qty" object and "restockDay" integer).
+    /// Serializes stock using Godot save keys ("qty" object and "restockDay" integer).
     /// // Godot: TraderStock.cs Save
     pub fn to_save(&self) -> serde_json::Value {
         let mut qty_map = serde_json::Map::new();
@@ -113,7 +119,7 @@ impl TraderStock {
         })
     }
 
-    /// Restores trader stock from Godot save data.
+    /// Restores stock from Godot save data.
     /// // Godot: TraderStock.cs Load
     pub fn from_save(&mut self, data: &serde_json::Value) {
         if self.order.is_empty() {
@@ -127,7 +133,12 @@ impl TraderStock {
         if let Some(qty_obj) = data.get("qty").and_then(|v| v.as_object()) {
             for id in &self.order {
                 if let Some(val) = qty_obj.get(id).and_then(|v| v.as_i64()) {
-                    self.qty.insert(id.clone(), val.max(0) as u32);
+                    let qty = val.max(0) as u32;
+                    if let Some(slot) = self.qty.get_mut(id) {
+                        *slot = qty;
+                    } else {
+                        self.qty.insert(id.clone(), qty);
+                    }
                 }
             }
         }

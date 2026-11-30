@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run benchmark scenes in release mode and print/append a markdown FPS summary table.
 #
-# Usage: tools/perf_scenes.sh [--bin <path>] [--seconds <n>] [--out <file>] [--scale <f>] [--set <default|biomes|metro|all>]
+# Usage: tools/perf_scenes.sh [--bin <path>] [--seconds <n>] [--out <file>] [--scale <f>] [--set <default|biomes|metro|island|river|all>]
 set -euo pipefail
 
 BIN="${CARGO_TARGET_DIR:-/home/aymen/Documents/rotland-rust/target}/release/rotland"
@@ -11,7 +11,7 @@ SCALE=""
 SET="default"
 
 usage() {
-  echo "usage: tools/perf_scenes.sh [--bin <path>] [--seconds <n>] [--out <file>] [--scale <f>] [--set <default|biomes|metro|all>]"
+  echo "usage: tools/perf_scenes.sh [--bin <path>] [--seconds <n>] [--out <file>] [--scale <f>] [--set <default|biomes|metro|island|river|all>]"
 }
 
 while [ $# -gt 0 ]; do
@@ -50,7 +50,7 @@ while [ $# -gt 0 ]; do
       ;;
     --set)
       if [ -z "${2:-}" ]; then
-        echo "perf_scenes: --set requires default, biomes, metro, or all" >&2
+        echo "perf_scenes: --set requires default, biomes, metro, island, river, or all" >&2
         exit 2
       fi
       SET="$2"
@@ -72,9 +72,11 @@ case "$SET" in
   default) SCENES=(camp forest city night zombies) ;;
   biomes)  SCENES=(desert snow swamp mountains) ;;
   metro)   SCENES=(metro) ;;  # v1.1 rounds: only the new city (owner 2026-11-26)
+  island)  SCENES=(lake island) ;;  # R50-07: the lake from the island beach, and the island cabin
+  river)   SCENES=(river) ;;  # R50-07: seated in the river boat on mire_creek
   all)     SCENES=(camp forest city night zombies desert snow swamp mountains town_desert town_snow metro) ;;
   *)
-    echo "perf_scenes: unknown --set value: $SET (expected default, biomes, metro, or all)" >&2
+    echo "perf_scenes: unknown --set value: $SET (expected default, biomes, metro, island, river, or all)" >&2
     exit 2
     ;;
 esac
@@ -146,6 +148,9 @@ run_scene() {
     town_desert) scene_args=(--town=dusthollow --autowalk --hour=12) ;;
     town_snow)   scene_args=(--town=frostmere --autowalk --hour=12) ;;
     metro)       scene_args=(--metro=core --autowalk --hour=12) ;;
+    lake)        scene_args=(--boat=motorwreck --hour=12) ;;  # R50-07: island beach, looking over the lake
+    island)      scene_args=(--boat=island --hour=12) ;;  # R50-07: the island cabin from the lake side
+    river)       scene_args=(--boat=riverrow --hour=12) ;;  # R50-07: seated in the river boat
     *)
       echo "perf_scenes: unknown scene: $scene" >&2
       exit 1

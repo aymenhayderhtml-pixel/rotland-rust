@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::economy::StockEntry;
+use crate::economy::{StockEntry, TraderStock};
 use crate::gunsmith::config::{GunsmithConfig, GunsmithLoadError};
 
 pub const GUNSMITH_SAVE_ID: &str = "gunsmith";
@@ -15,101 +15,7 @@ pub enum ShopKind {
 }
 
 /// Per-shop stock tracking quantities and daily morning restock.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ShopStock {
-    qty: BTreeMap<String, u32>,
-    order: Vec<String>,
-    last_restock_day: i32,
-    base_stock: Vec<StockEntry>,
-}
-
-impl ShopStock {
-    pub fn from_entries(entries: &[StockEntry]) -> Self {
-        let mut order = Vec::with_capacity(entries.len());
-        let mut qty = BTreeMap::new();
-        let mut base_stock = Vec::with_capacity(entries.len());
-
-        for entry in entries {
-            order.push(entry.id.clone());
-            qty.insert(entry.id.clone(), entry.qty);
-            base_stock.push(entry.clone());
-        }
-
-        Self {
-            qty,
-            order,
-            last_restock_day: 0,
-            base_stock,
-        }
-    }
-
-    pub fn last_restock_day(&self) -> i32 {
-        self.last_restock_day
-    }
-
-    pub fn order(&self) -> &[String] {
-        &self.order
-    }
-
-    pub fn qty(&self, id: &str) -> u32 {
-        self.qty.get(id).copied().unwrap_or(0)
-    }
-
-    pub fn take(&mut self, id: &str, count: u32) -> bool {
-        if count == 0 {
-            return true;
-        }
-        let current = self.qty(id);
-        if current >= count {
-            self.qty.insert(id.to_string(), current - count);
-            true
-        } else {
-            false
-        }
-    }
-
-    pub fn tick(&mut self, day: i32, hour: u32, restock_hour: u32) {
-        if hour >= restock_hour && day > self.last_restock_day {
-            self.fill_all();
-            self.last_restock_day = day;
-        }
-    }
-
-    pub fn fill_all(&mut self) {
-        for entry in &self.base_stock {
-            self.qty.insert(entry.id.clone(), entry.qty);
-        }
-    }
-
-    pub fn to_save(&self) -> serde_json::Value {
-        let mut qty_map = serde_json::Map::new();
-        for id in &self.order {
-            qty_map.insert(id.clone(), serde_json::Value::from(self.qty(id)));
-        }
-        serde_json::json!({
-            "qty": serde_json::Value::Object(qty_map),
-            "restockDay": self.last_restock_day
-        })
-    }
-
-    pub fn from_save(&mut self, data: &serde_json::Value) {
-        if self.order.is_empty() {
-            self.fill_all();
-        }
-        self.last_restock_day = data
-            .get("restockDay")
-            .and_then(|v| v.as_i64())
-            .unwrap_or(0) as i32;
-
-        if let Some(qty_obj) = data.get("qty").and_then(|v| v.as_object()) {
-            for id in &self.order {
-                if let Some(val) = qty_obj.get(id).and_then(|v| v.as_i64()) {
-                    self.qty.insert(id.clone(), val.max(0) as u32);
-                }
-            }
-        }
-    }
-}
+pub type ShopStock = TraderStock;
 
 /// Stock state for the camp gunsmith and all outer-town gun shops (SaveId: `"gunsmith"`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -128,10 +34,11 @@ impl GunsmithStock {
             .collect();
         let camp = ShopStock::from_entries(&camp_entries);
 
-        let mut towns = BTreeMap::new();
-        for (key, town_cfg) in &config.towns {
-            towns.insert(key.clone(), ShopStock::from_entries(&town_cfg.stock));
-        }
+        let towns = config
+            .towns
+            .iter()
+            .map(|(key, town_cfg)| (key.clone(), ShopStock::from_entries(&town_cfg.stock)))
+            .collect();
 
         Self { camp, towns }
     }
@@ -161,8 +68,7 @@ impl GunsmithStock {
     }
 
     pub fn take(&mut self, kind: &ShopKind, id: &str, count: u32) -> bool {
-        self.shop_mut(kind)
-            .is_some_and(|s| s.take(id, count))
+        self.shop_mut(kind).is_some_and(|s| s.take(id, count))
     }
 
     /// Restocks all gunsmith shops once per day once `hour >= restock_hour`.
@@ -186,10 +92,11 @@ impl GunsmithStock {
 
     /// Serializes all gunsmith shops under `"camp"` and `"towns"`.
     pub fn to_save(&self) -> serde_json::Value {
-        let mut towns_map = serde_json::Map::new();
-        for (key, shop) in &self.towns {
-            towns_map.insert(key.clone(), shop.to_save());
-        }
+        let towns_map = self
+            .towns
+            .iter()
+            .map(|(key, shop)| (key.clone(), shop.to_save()))
+            .collect();
         serde_json::json!({
             "camp": self.camp.to_save(),
             "towns": serde_json::Value::Object(towns_map),

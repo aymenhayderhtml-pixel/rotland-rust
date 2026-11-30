@@ -24,7 +24,7 @@ impl BuyBlocker {
 
 impl std::fmt::Display for BuyBlocker {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.as_str())
+        f.write_str(self.as_str())
     }
 }
 
@@ -33,16 +33,26 @@ pub trait WeaponUnloader {
     fn return_rounds(&mut self, bag: &mut Inventory, def: &ItemDef);
 }
 
+struct NoUnloader;
+
+impl WeaponUnloader for NoUnloader {
+    fn return_rounds(&mut self, _bag: &mut Inventory, _def: &ItemDef) {}
+}
+
+fn scaled_price(def: &ItemDef, rate: f32) -> i32 {
+    ((def.value as f32 * rate).floor() as i32).max(1)
+}
+
 /// What one unit costs the player. At least $1.
 /// // Godot: TradeRules.cs BuyPrice
 pub fn buy_price(def: &ItemDef, buy_rate: f32) -> i32 {
-    ((def.value as f32 * buy_rate).floor() as i32).max(1)
+    scaled_price(def, buy_rate)
 }
 
 /// What the trader pays for one unit. At least $1.
 /// // Godot: TradeRules.cs SellPrice
 pub fn sell_price(def: &ItemDef, sell_rate: f32) -> i32 {
-    ((def.value as f32 * sell_rate).floor() as i32).max(1)
+    scaled_price(def, sell_rate)
 }
 
 /// Why one unit cannot be bought right now, or None when it can.
@@ -94,14 +104,12 @@ pub fn buy(
         return 0;
     }
 
-    let mut n = amount.min(stock.qty(id));
     let affordable = (wallet.dollars().max(0) as u32) / (price as u32);
-    n = n.min(affordable);
+    let mut n = amount.min(stock.qty(id)).min(affordable);
 
     while n > 0 && !bag.can_add_with(id, n, registry) {
         n -= 1;
     }
-
     if n == 0 {
         return 0;
     }
@@ -124,20 +132,7 @@ pub fn sell(
     sell_rate: f32,
     registry: &ItemRegistry,
 ) -> u32 {
-    let Some(def) = registry.get(id) else {
-        return 0;
-    };
-    let n = amount.min(bag.count(id));
-    if n == 0 {
-        return 0;
-    }
-
-    let price = sell_price(def, sell_rate);
-    for _ in 0..n {
-        bag.remove(id, 1);
-        wallet.add(price);
-    }
-    n
+    sell_with_unloader(wallet, bag, id, amount, sell_rate, registry, &mut NoUnloader)
 }
 
 /// Sells with weapon unloader hook to return loaded rounds when selling a gun.

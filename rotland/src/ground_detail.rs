@@ -7,6 +7,10 @@ use world::ground_detail::{GroundDetailConfig, GroundDetailConfigData};
 use world::{District, RoadKind, SettlementGround, WorldGenerator};
 
 use crate::props::{Placed, PropLibrary};
+use crate::streaming::Streamer;
+
+mod buildings;
+use buildings::{footprints, inside_any, BuildingFootprint};
 
 // data: roads.json highway_width
 const HIGHWAY_HALF_WIDTH_M: f32 = 4.0;
@@ -34,6 +38,9 @@ pub struct GroundDetailLayer {
     config: Option<GroundDetailConfigData>,
     cells: HashMap<IVec2, Vec<DetailItem>>,
     active_placed: Vec<Placed>,
+    /// Floor outlines of the loaded POI buildings, rebuilt when the loaded chunks change (R50-12).
+    buildings: Vec<BuildingFootprint>,
+    buildings_generation: Option<u64>,
 }
 
 impl GroundDetailLayer {
@@ -43,6 +50,7 @@ impl GroundDetailLayer {
         pack: &pack::ModelPack,
         library: &mut PropLibrary,
         world_gen: &WorldGenerator,
+        streamer: &Streamer,
         player_pos: Vec3,
     ) {
         if !self.loaded {
@@ -73,9 +81,26 @@ impl GroundDetailLayer {
             dx * dx + dz * dz <= max_cell_dist_sq
         });
 
+        // R50-12: no tuft inside a building's floor. The outlines come from the chunks' own POI lists;
+        // cells made before a chunk changed are made again (tufts are deterministic, so only the new ones move).
+        if self.buildings_generation != Some(streamer.generation) {
+            let next = footprints(streamer.chunks.values().flat_map(|c| c.pois.iter()), world_gen.poi_config());
+            // Only the cells near a building that came in or went out are made again (tufts are deterministic).
+            let changed = buildings::changed(&self.buildings, &next);
+            if !changed.is_empty() {
+                self.cells.retain(|cell, _| {
+                    let min = Vec2::new(cell.x as f32 * cell_m, cell.y as f32 * cell_m);
+                    !buildings::near_any(&changed, min, cell_m)
+                });
+            }
+            self.buildings = next;
+            self.buildings_generation = Some(streamer.generation);
+            self.cells.clear();
+        }
+        let buildings = &self.buildings;
         let biome_at = |p: Vec2| world_gen.biome(p.x, p.y);
         let height_at = |p: Vec2| world_gen.height(p.x, p.y);
-        let blocked = |p: Vec2| is_blocked(world_gen, p);
+        let blocked = |p: Vec2| is_blocked(world_gen, p) || inside_any(buildings, p);
 
         for dz in -cell_range..=cell_range {
             for dx in -cell_range..=cell_range {

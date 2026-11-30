@@ -5,11 +5,12 @@ use std::f32::consts::{PI, TAU};
 
 use engine::Gpu;
 use glam::{Mat4, Vec3};
-use humanoid::boat_anim::BOAT_ROW_CLIP;
+use game::boats::BoatKind;
+use humanoid::boat_anim::{BOAT_MOTOR_CLIP, BOAT_ROW_CLIP};
 
 use super::super::state::{ActorsState, RenderState, WorldState};
-use crate::boat_ride;
 use crate::boat_world::BoatWorld;
+use crate::boat_world::motor_rider::seat_and_yaw;
 
 /// Oar sweep either side of square, at full rowing (rad).
 // new: DECISIONS 2026-11-29 (oar sweep about 20 degrees either way)
@@ -27,9 +28,10 @@ const OARLOCK_UP_M: f32 = 0.5;
 // new: DECISIONS 2026-11-29 (the oars move only while the boat moves)
 const ROWING_SPEED_MPS: f32 = 0.05;
 
-/// Where the rower sits this frame.
+/// Where the driver or rower sits this frame, and the clip they play there.
 pub(super) struct RowerSeat {
     pub world: Mat4,
+    pub clip: &'static str,
 }
 
 /// The rower's world matrix, or None when the player is not in a boat.
@@ -41,16 +43,21 @@ pub(super) fn rower_seat(
     let bw: &BoatWorld = actors.boats.as_ref()?;
     let lake = world.world_gen.as_ref()?.lake()?;
     let boat = bw.boats.iter().find(|b| b.id == id)?;
-    let seat = boat_ride::seat_position(boat, bw.cfg(), game::boats::float_y(lake));
-    let yaw = boat_ride::rower_yaw(boat);
+    let (seat, yaw) = seat_and_yaw(boat, bw, bw.float_for(boat, lake));
+    // The motor driver holds the tiller (faces the bow); the rower plays the rowing stroke
+    let clip = match BoatKind::of(&boat.id) {
+        BoatKind::Motor => BOAT_MOTOR_CLIP,
+        BoatKind::Rowing => BOAT_ROW_CLIP,
+    };
     Some(RowerSeat {
         world: Mat4::from_translation(seat) * Mat4::from_rotation_y(yaw),
+        clip,
     })
 }
 
-/// Seats the rower on the car seat machinery, playing the rowing clip (`boat_row`).
-pub(super) fn drive_row_clip(animator: &mut humanoid::HumanoidAnimator) {
-    animator.set_car_sit_clip(BOAT_ROW_CLIP);
+/// Seats the driver or rower on the car seat machinery, playing the seat's clip.
+pub(super) fn drive_seat_clip(animator: &mut humanoid::HumanoidAnimator, clip: &'static str) {
+    animator.set_car_sit_clip(clip);
     animator.set_car(true, 0.0, false);
 }
 
@@ -80,9 +87,13 @@ pub(super) fn oar_parts(
         return;
     };
     let cfg = bw.cfg();
-    let water = game::boats::float_y(lake);
     let riding = actors.riding.boat_id();
     for boat in &bw.boats {
+        // The motor boat has no oars (R50-06a)
+        if game::boats::BoatKind::of(&boat.id) == game::boats::BoatKind::Motor {
+            continue;
+        }
+        let water = bw.float_for(boat, lake);
         let rowing = riding == Some(boat.id.as_str()) && boat.speed.abs() > ROWING_SPEED_MPS;
         let swing = oar_swing(rowing, play_time);
         let fwd = boat.forward();

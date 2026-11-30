@@ -79,6 +79,7 @@ pub fn render_frame(
             pack,
             &mut render.library,
             world_gen,
+            streamer,
             actors.player,
         );
     }
@@ -220,7 +221,7 @@ pub fn render_frame(
         if let (Some(pv), Some(pose)) = (actors.player_visual.as_mut(), player_pose)
             && !pose.first_person
         {
-            boat_pose::drive_row_clip(&mut pv.animator);
+            boat_pose::drive_seat_clip(&mut pv.animator, seat.clip);
             let loco = humanoid::Locomotion {
                 speed: 0.0,
                 on_floor: true,
@@ -458,7 +459,8 @@ pub fn render_frame(
         &shadow,
         &render.bones,
     );
-    post::draw_sky_water_weather(gpu, target, encoder, &render.camera, &lighting, play.sky.as_ref(), play.subway.underground, &mut play.weather, world, actors.player, session.time);
+    let boat_lids = crate::boat_lid::lid_triangles_for_scene(actors.boats.as_ref(), world.world_gen.as_ref().and_then(|g| g.lake()));
+    post::draw_sky_water_weather(gpu, target, encoder, &render.camera, &lighting, play.sky.as_ref(), play.subway.underground, &mut play.weather, world, actors.player, session.time, &boat_lids);
     drop(items);
     crate::props::recycle_batches(main, shadow);
     if let (Some(bench), Some(r)) = (session.bench.as_mut(), render.renderer.as_ref()) {
