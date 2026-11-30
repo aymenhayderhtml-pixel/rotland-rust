@@ -12,6 +12,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
+import bmesh  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
 import common  # noqa: E402
 
 TRANSOM_OUTER_Y = -1.805
@@ -74,12 +76,31 @@ def _cowling(open_cowling):
     return parts
 
 
+# Tiller grip centre, build coordinates (bow +Y, Z up). Export = build + (0, 0.22, 0.32), so the grip is
+# (0.18, 0.90, 0.62) in game axes (R50-10 target). Right of the driver is +X; behind the seat is -Y.
+GRIP_BUILD = Vector((0.18, -0.84, 0.58))
+# Tiller socket on the cowling's front top edge; the arm slopes from it down to the grip.
+SOCKET_BUILD = Vector((0.0, -1.80, 0.92))
+ARM_RADIUS, GRIP_RADIUS, GRIP_HALF_M = 0.025, 0.024, 0.06
+
+
+def _bar(p0, p1, radius, color, segments=6):
+    """A round bar of equal radius from point p0 to point p1 (build coordinates)."""
+    p0, p1 = Vector(p0), Vector(p1)
+    d = p1 - p0
+    bm = common.make_frustum(radius, radius, 0.0, d.length, segments=segments, color=color)
+    rot = Vector((0.0, 0.0, 1.0)).rotation_difference(d).to_matrix().to_4x4()
+    bmesh.ops.transform(bm, matrix=Matrix.Translation(p0) @ rot, verts=list(bm.verts))
+    return bm
+
+
 def _tiller():
-    """Tiller arm from the cowling front to the driver, with a rubber twist grip at its end."""
-    arm = common.make_box((0.05, 0.76, 0.05), loc=(0.0, -1.47, 0.88), color="gun_black")
-    grip = common.make_frustum(0.022, 0.026, 0.0, 0.14, segments=8, color="gun_black")
-    common.transform(grip, rot=(-math.pi / 2, 0.0, 0.0), loc=(0.0, -1.10, 0.88))
-    return [arm, grip]
+    """Tiller arm from the cowling front edge, sloping down to the driver, with a rubber twist grip at its end."""
+    socket = common.make_box((0.10, 0.08, 0.10), loc=tuple(SOCKET_BUILD), color="gun_black")
+    arm = _bar(SOCKET_BUILD, GRIP_BUILD, ARM_RADIUS, "gun_black")
+    u = (GRIP_BUILD - SOCKET_BUILD).normalized()
+    grip = _bar(GRIP_BUILD - u * GRIP_HALF_M, GRIP_BUILD + u * GRIP_HALF_M, GRIP_RADIUS, "gun_black")
+    return [socket, arm, grip]
 
 
 def engine_parts(open_cowling=False):
