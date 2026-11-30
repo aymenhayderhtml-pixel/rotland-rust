@@ -4,7 +4,7 @@ Wave 2. Read first: `tasks/R50-common.md` (LEAD FIXES), `tasks/R50-03-models.md`
 
 Test: boat_anim
 
-Files: tools/blender/characters/poses_boat.py, humanoid/src/boat_anim.rs, humanoid/src/boat_anim_tests.rs, tasks/R50-09-motor-clip.md, plus the exported character file(s) that R49-08 changed (find them with `git show --stat` on its commit; list them here before you build)
+Files: tools/blender/characters/poses_boat.py, humanoid/src/boat_anim.rs, humanoid/src/boat_anim_tests.rs, tools/blender/characters/poses.py, assets/models/characters/human_player.glb, tasks/R50-09-motor-clip.md
 
 ## Goal
 A calm looping seated clip `boat_motor` for the motor boat. The driver sits on the rear seat FACING THE BOW. One hand is back on the tiller grip (the side and height come from R50-03's points), the other rests on the thigh. Feet are flat on the floor, the back leans slightly, and there is a small sway and a slow look around. No rowing movement.
