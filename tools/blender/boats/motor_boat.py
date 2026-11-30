@@ -27,6 +27,9 @@ NAME, CATEGORY, BUDGET = "motor_boat", "props", 2500
 WRECK_NAME = "motor_boat_wrecked"
 SEAT_TOP_Z = 0.30  # rowing thwart top; the driver seat base sits on a post above the floor
 DRIVER_Y = -0.45
+# new: DECISIONS 2026-11-30 (R50-10: the driver seat top was 0.69 m up, too high for the rig's legs to reach the
+# floor; 0.13 m lower puts the cushion top at 0.56 m, about 0.46 m above the floor, a normal boat seat height)
+DRIVER_SEAT_DROP = 0.13
 FLOOR_Z = -0.24  # posts start here: inside the planks, under the inner floor (-0.224 at the centre)
 WRECK_ROLL = -0.22  # the wreck lies over with its starboard (holed) side up
 WRECK_TILT = -0.30  # the engine hangs off its clamp, tipped about the clamp pivot
@@ -48,10 +51,12 @@ def _pedestal(x, y, top, size):
 
 
 def _seat():
-    return [_pedestal(0.0, DRIVER_Y, SEAT_TOP_Z - 0.20, 0.26),
-            _box((0.42, 0.34, 0.20), (0.0, DRIVER_Y, SEAT_TOP_Z - 0.10), "wood_crate"),
-            _box((0.46, 0.36, 0.07), (0.0, DRIVER_Y, SEAT_TOP_Z + 0.035), "leather"),
-            _box((0.46, 0.06, 0.26), (0.0, DRIVER_Y + 0.20, SEAT_TOP_Z + 0.16), "leather")]
+    """Driver seat: post, base, cushion and backrest. The backrest is behind the driver (stern side, -Y)."""
+    drop = DRIVER_SEAT_DROP
+    return [_pedestal(0.0, DRIVER_Y, SEAT_TOP_Z - 0.20 - drop, 0.26),
+            _box((0.42, 0.34, 0.20), (0.0, DRIVER_Y, SEAT_TOP_Z - 0.10 - drop), "wood_crate"),
+            _box((0.46, 0.36, 0.07), (0.0, DRIVER_Y, SEAT_TOP_Z + 0.035 - drop), "leather"),
+            _box((0.46, 0.06, 0.26), (0.0, DRIVER_Y - 0.20, SEAT_TOP_Z + 0.16 - drop), "leather")]
 
 
 def _fuel():

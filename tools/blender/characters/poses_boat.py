@@ -30,6 +30,15 @@ _LEGS = {
     "foot_L": (2, 0, 0),
 }
 _HIPS = {"rot": (0, 0, 0), "loc": (0, -0.45, 0)}
+# boat_motor legs (R50-10): thighs nearly level over the seat, shins down to the floor (feet 0.116 m under the seat point)
+_MOTOR_LEGS = {
+    "thigh_R": (82.8, 0, 4),
+    "shin_R": (-85.1, 0, 0),
+    "foot_R": (21.5, 0, 0),
+    "thigh_L": (82.8, 0, -4),
+    "shin_L": (-85.1, 0, 0),
+    "foot_L": (21.5, 0, 0),
+}
 
 
 def _frame(spine, chest, neck, head, arm_r, fore_r, arm_l, fore_l):
@@ -70,7 +79,7 @@ def _motor_frame(spine, chest, neck, head, arm_r, fore_r, arm_l, fore_l, hand_r=
         "forearm_L": fore_l,
         "hand_L": (0, 0, 0),
     }
-    pose.update(_LEGS)
+    pose.update(_MOTOR_LEGS)
     return pose
 
 
@@ -111,35 +120,31 @@ CLIPS = {
             ),
         },
     },
-    # boat_motor (R50-09): seated driver turned towards the tiller behind,
-    # right hand on the grip, left hand on the thigh (poses_car passenger arm).
-    # Closest natural reach to the palm (Blender search, see Worker notes): torso
-    # twist 50 deg (spine 40%, chest 60%) to the right, both leaning forward
-    # 10 deg, upper arm back 60 deg (the natural limit), elbow 20 deg bent,
-    # wrist bent back 30 deg with no twist. The palm ends about 4.5 cm from the grip.
+    # boat_motor (R50-09, redone R50-10): seated driver facing the bow, right hand on the tiller grip behind.
+    # Found by a Blender pose search on the real rig (Worker notes): the torso leans forward 15 deg, the right
+    # upper arm swings back 60 deg (the natural limit), elbow bent 30 deg, wrist bent 15 deg, no twist to speak of.
+    # The palm ends about 3 cm from the grip. The head looks ahead (neck and head yaw cancel).
     "boat_motor": {
         "length": 2.0,
         "loop": True,
         "frames": {
             0.0: _motor_frame(
-                spine=(-10, -20, 0), chest=(-10, -30, 0),
-                neck=(0, 12, 0), head=(0, 28, 0),
-                arm_r=(-60, 0, -65.8), fore_r=(20, 0, 0), hand_r=(-30, 0, 0),
+                spine=(-20.9, 0, 0), chest=(6, -3.8, 0),
+                neck=(0, 9.9, 0), head=(-4, -8.8, 0),
+                arm_r=(-60, -2.9, 2.3), fore_r=(30, 0, 0), hand_r=(-15, 0, 0),
                 arm_l=(8, 0, 8), fore_l=(60, 0, 0),
             ),
-            # look-around: the head turns to the side and back, the left hand
-            # shifts on the thigh; the right arm and torso stay put so the hand
-            # stays on the grip
+            # the left hand shifts a little on the thigh; the right arm, torso and head stay put
             1.0: _motor_frame(
-                spine=(-10, -20, 0), chest=(-10, -30, 0),
-                neck=(0, 8, 0), head=(0, 20, 0),
-                arm_r=(-60, 0, -65.8), fore_r=(20, 0, 0), hand_r=(-30, 0, 0),
-                arm_l=(9, 0, 8), fore_l=(61, 0, 0),
+                spine=(-20.9, 0, 0), chest=(6, -3.8, 0),
+                neck=(0, 9.9, 0), head=(-4, -8.8, 0),
+                arm_r=(-60, -2.9, 2.3), fore_r=(30, 0, 0), hand_r=(-15, 0, 0),
+                arm_l=(10, 0, 8), fore_l=(62, 0, 0),
             ),
             2.0: _motor_frame(
-                spine=(-10, -20, 0), chest=(-10, -30, 0),
-                neck=(0, 12, 0), head=(0, 28, 0),
-                arm_r=(-60, 0, -65.8), fore_r=(20, 0, 0), hand_r=(-30, 0, 0),
+                spine=(-20.9, 0, 0), chest=(6, -3.8, 0),
+                neck=(0, 9.9, 0), head=(-4, -8.8, 0),
+                arm_r=(-60, -2.9, 2.3), fore_r=(30, 0, 0), hand_r=(-15, 0, 0),
                 arm_l=(8, 0, 8), fore_l=(60, 0, 0),
             ),
         },

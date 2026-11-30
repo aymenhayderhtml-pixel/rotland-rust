@@ -8,9 +8,16 @@ const POSES_REL: &str = "tools/blender/characters/poses_boat.py";
 // The rig origin is the seat point (boat.pos + seatOffsetM). The hips joint is 0.45 m above it.
 const SEAT_HIP_M: f32 = 0.45; // data: boats.json seatOffsetM (hips 0.45 m above the seat point)
 const HIP_TOL_M: f32 = 0.01; // new: DECISIONS 2026-11-30 (R50-09 test tolerance)
-// Tiller grip centre minus the seat point, game axes (bow is -Z): measured grip (0, 1.20, 0.81)
-// minus seat point (0, 0.17, 0.23) from the motor boat model (R50-03 Worker notes).
-const GRIP_FROM_SEAT_M: Vec3 = Vec3::new(0.0, 1.03, 0.58); // new: DECISIONS 2026-11-30 (R50-03 measured grip)
+// Tiller grip centre minus the seat point, game axes (+z is towards the stern): grip (0.18, 0.90, 0.62) minus
+// seat point (0, 0.208, 0.23) from the R50-10 motor boat (Worker notes).
+const GRIP_FROM_SEAT_M: Vec3 = Vec3::new(0.18, 0.692, 0.39); // new: DECISIONS 2026-11-30 (R50-10 grip and seat point)
+// Floor under the driver minus the seat point: floor 0.092 (motor boat, inside floor) minus seat point 0.208.
+const FLOOR_FROM_SEAT_M: f32 = -0.116; // new: DECISIONS 2026-11-30 (R50-10 measured floor and seat point)
+const ANKLE_TO_SOLE_M: f32 = 0.08; // data: humanoid.py ankle_z (sole at 0, ankle at 0.08)
+const FOOT_TOL_M: f32 = 0.03; // new: DECISIONS 2026-11-30 (R50-10: feet within 3 cm of the floor)
+const ELBOW_BEND_MIN_DEG: f32 = 25.0; // new: DECISIONS 2026-11-30 (R50-10: elbow bend 25-80 deg)
+const ELBOW_BEND_MAX_DEG: f32 = 80.0; // new: DECISIONS 2026-11-30 (R50-10)
+const HAND_BELOW_SHOULDER_M: f32 = 0.25; // new: DECISIONS 2026-11-30 (R50-10: palm at least 25 cm below the shoulder)
 // Palm centre: half of the 0.16 m hand bone (humanoid.py ARM_HAND) from the wrist.
 const PALM_FROM_WRIST_M: f32 = 0.08; // new: DECISIONS 2026-11-30 (half of ARM_HAND 0.16)
 const MAX_HAND_GAP_M: f32 = 0.08; // new: DECISIONS 2026-11-30 (R50-09 task: hand within 8 cm of the grip)
@@ -121,6 +128,49 @@ fn boat_motor_tiller_hand_stays_on_the_grip() {
     );
 }
 
+#[test]
+fn boat_motor_elbow_bend_is_natural() {
+    let glb = load_glb();
+    let tracks = boat_motor_tracks(&glb);
+    let (sh, el, wr) = (node_index(&glb, "upper_arm_R"), node_index(&glb, "forearm_R"), node_index(&glb, "hand_R"));
+    for t in loop_times() {
+        let w = world_at(&glb, &tracks, t);
+        let bend = elbow_bend_deg(w[sh].w_axis.truncate(), w[el].w_axis.truncate(), w[wr].w_axis.truncate());
+        assert!(
+            (ELBOW_BEND_MIN_DEG..=ELBOW_BEND_MAX_DEG).contains(&bend),
+            "right elbow bends {bend:.1} deg at t={t:.2} s"
+        );
+    }
+}
+
+#[test]
+fn boat_motor_hand_is_well_below_the_shoulder() {
+    let glb = load_glb();
+    let tracks = boat_motor_tracks(&glb);
+    let (sh, hand) = (node_index(&glb, "upper_arm_R"), node_index(&glb, "hand_R"));
+    for t in loop_times() {
+        let w = world_at(&glb, &tracks, t);
+        let drop = w[sh].w_axis.y - palm_of(&w[hand]).y;
+        assert!(drop >= HAND_BELOW_SHOULDER_M, "palm {drop:.3} m below the shoulder at t={t:.2} s");
+    }
+}
+
+#[test]
+fn boat_motor_feet_are_on_the_floor() {
+    let glb = load_glb();
+    let tracks = boat_motor_tracks(&glb);
+    for foot in ["foot_R", "foot_L"] {
+        let node = node_index(&glb, foot);
+        for t in loop_times() {
+            let sole = world_at(&glb, &tracks, t)[node].w_axis.y - ANKLE_TO_SOLE_M;
+            assert!(
+                (sole - FLOOR_FROM_SEAT_M).abs() <= FOOT_TOL_M,
+                "{foot} sole {sole:.3} m vs floor {FLOOR_FROM_SEAT_M} m at t={t:.2} s"
+            );
+        }
+    }
+}
+
 fn read_poses() -> String {
     std::fs::read_to_string(paths::repo_path(POSES_REL)).expect("read poses_boat.py")
 }
@@ -130,11 +180,19 @@ fn loop_times() -> Vec<f32> {
     (0..=steps).map(|i| i as f32 * LOOP_STEP_S).collect()
 }
 
-/// Palm centre of the right hand (bone Y axis points along the hand) to the grip.
+/// Palm centre of the right hand (bone Y axis points along the hand).
+fn palm_of(hand: &Mat4) -> Vec3 {
+    hand.w_axis.truncate() + hand.y_axis.truncate().normalize_or_zero() * PALM_FROM_WRIST_M
+}
+
 fn palm_grip_gap_m(hand: &Mat4) -> f32 {
-    let wrist = hand.w_axis.truncate();
-    let along = hand.y_axis.truncate().normalize_or_zero();
-    (wrist + along * PALM_FROM_WRIST_M - GRIP_FROM_SEAT_M).length()
+    (palm_of(hand) - GRIP_FROM_SEAT_M).length()
+}
+
+/// Angle at the elbow in degrees: 0 when the arm is straight.
+fn elbow_bend_deg(shoulder: Vec3, elbow: Vec3, wrist: Vec3) -> f32 {
+    let (u, f) = ((elbow - shoulder).normalize_or_zero(), (wrist - elbow).normalize_or_zero());
+    u.dot(f).clamp(-1.0, 1.0).acos().to_degrees()
 }
 
 fn max_abs_diff(a: &Mat4, b: &Mat4) -> f32 {
