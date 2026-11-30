@@ -393,14 +393,18 @@ impl WorldGenerator {
         pois: &[PoiInstance],
         props: &[PropInstance],
     ) -> Vec<crate::loot::LootSpot> {
-        let placed = crate::loot::LootPlacer::place(
+        // R50-11: drop random crates in lake or river water after placing (dry crates keep their ids).
+        let placed: Vec<_> = crate::loot::LootPlacer::place(
             self,
             &self.scatter_config,
             &self.poi_config,
             coord,
             props,
             pois,
-        );
+        )
+        .into_iter()
+        .filter(|spot| self.loot_spot_is_dry(Vec2::new(spot.position.x, spot.position.z)))
+        .collect();
         let mut crates = SettlementGround::remove_crates(&self.settlements, placed, self.config.clear_radius);
         if let Some(lake) = self.lake() {
             crates.extend(crate::lake::island_loot::island_loot_in_chunk(self, lake, coord)); // R50-05
