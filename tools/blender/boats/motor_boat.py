@@ -33,8 +33,18 @@ def _hull(model):
     model.add(rail_bm(-1))
 
 
+FLOOR_Z = -0.24  # inside floor under the seat and the fuel can: the post bottom sits in the planks
+
+
+def _pedestal(x, y, top, size=0.20):
+    """A solid post from the hull floor up to `top`, so the seat or the can stands on the boat."""
+    height = top - FLOOR_Z
+    return common.make_box((size, size, height), loc=(x, y, FLOOR_Z + height / 2), color="wood_crate")
+
+
 def _seat(model):
-    """Driver seat: a base on the boat floor, a padded cushion on top and a low backrest."""
+    """Driver seat: a post from the floor, a base, a padded cushion on top and a low backrest."""
+    model.add(_pedestal(0.0, DRIVER_Y, SEAT_TOP_Z - 0.20, size=0.26))
     model.add(common.make_box((0.42, 0.34, 0.20), loc=(0.0, DRIVER_Y, SEAT_TOP_Z - 0.10), color="wood_crate"))
     model.add(common.make_box((0.46, 0.36, 0.07), loc=(0.0, DRIVER_Y, SEAT_TOP_Z + 0.035), color="leather"))
     model.add(common.make_box((0.46, 0.06, 0.26), loc=(0.0, DRIVER_Y + 0.20, SEAT_TOP_Z + 0.16),
@@ -47,6 +57,7 @@ def _seat(model):
 def _fuel_tank(model):
     """A red plastic fuel can on the stern sheet, with a cap and a carry handle."""
     x, y = -0.30, -1.25
+    model.add(_pedestal(x, y, SEAT_TOP_Z, size=0.18))
     model.add(common.make_box((0.22, 0.30, 0.24), loc=(x, y, SEAT_TOP_Z + 0.12), color="red_paint"))
     model.add(common.make_frustum(0.03, 0.03, SEAT_TOP_Z + 0.24, SEAT_TOP_Z + 0.27, segments=6,
                                   center=(x + 0.05, y), color="gun_black"))
@@ -92,17 +103,20 @@ def _transom(model):
     model.add(common.make_box((0.06, 0.04, 0.05), loc=(0.30, TRANSOM_Y - 0.02, 0.55), color="brass"))
 
 
-def _add_wreck_bits(model):
-    """Broken plank and a torn-off splinter hanging over the side (added after the roll)."""
-    model.add(common.make_box((0.10, 0.80, 0.02), loc=(0.62, 0.40, 0.30), color="bark_light"))
-    model.add(common.make_box((0.08, 0.30, 0.02), loc=(-0.50, -0.60, 0.05), color="wood_crate"))
-
-
 def _rolled(bm_list, roll, drop):
     """Rolls and drops finished parts together (a rotation about the Y axis, then a drop)."""
     for bm in bm_list:
         common.transform(bm, rot=(0.0, roll, 0.0), loc=drop)
     return bm_list
+
+
+def _bow_gear(model):
+    """Rope coil on the bow deck, a bow cleat, and two oarlock brackets on the gunwales."""
+    model.add(common.make_frustum(0.13, 0.13, 0.36, 0.44, segments=8, center=(0.0, 1.25), color="wheat_gold"))
+    model.add(common.make_frustum(0.09, 0.09, 0.44, 0.48, segments=8, center=(0.0, 1.25), color="wheat_gold"))
+    model.add(common.make_box((0.12, 0.06, 0.04), loc=(0.0, 1.62, 0.52), color="metal"))
+    for sign in (-1, 1):
+        model.add(common.make_box((0.10, 0.12, 0.08), loc=(sign * 0.61, 0.50, 0.44), color="metal"))
 
 
 def build(model):
@@ -112,14 +126,13 @@ def build(model):
     _fuel_tank(model)
     _engine(model)
     _tiller(model)
+    _bow_gear(model)
 
 
 def build_wreck(model):
-    """Same boat, rolled over: the port rail is torn off, the engine is kept but tilted with the hull."""
-    parts = []
-    parts.append(hull_bm())
-    parts.append(keel_bm())
-    parts.append(rail_bm(1))  # the port rail (-1) is missing: it broke away
+    """Same boat, rolled over: the port rail is torn off, a plank is broken loose, a rope trails from the transom."""
+    parts = [hull_bm(), keel_bm(), rail_bm(1)]  # the port rail (-1) is missing: it broke away
+    parts.append(_pedestal(0.0, DRIVER_Y, SEAT_TOP_Z - 0.20, size=0.26))
     parts.append(common.make_box((0.42, 0.34, 0.20), loc=(0.0, DRIVER_Y, SEAT_TOP_Z - 0.10), color="wood_crate"))
     parts.append(common.make_box((0.46, 0.36, 0.07), loc=(0.0, DRIVER_Y, SEAT_TOP_Z + 0.035), color="leather"))
     parts.append(common.make_box((0.80, 0.05, 0.36), loc=(0.0, TRANSOM_Y + 0.02, 0.30), color="bark_dark"))
@@ -127,9 +140,18 @@ def build_wreck(model):
     parts.append(common.make_frustum(0.16, 0.19, 0.58, 0.78, segments=10, center=(0.0, TRANSOM_Y - 0.20),
                                      color="rust"))
     parts.append(common.make_box((0.10, 0.14, 0.52), loc=(0.0, TRANSOM_Y - 0.26, 0.04), color="rust_dark"))
+    # stub of the torn port rail, still fixed to the gunwale
+    parts.append(common.make_box((0.08, 0.40, 0.08), loc=(-0.66, -0.70, 0.44), color="bark_dark"))
+    # a plank broken loose at the starboard side, its end hanging out
+    plank = common.make_box((0.10, 0.80, 0.02), color="bark_light")
+    common.transform(plank, rot=(0.0, 0.0, 0.35), loc=(0.66, 0.40, 0.34))
+    parts.append(plank)
+    # a rope from the bow cleat trailing over the side
+    rope = common.make_box((0.03, 0.70, 0.03), color="wheat_gold")
+    common.transform(rope, rot=(0.0, 0.0, 0.0), loc=(0.0, 1.45, 0.50))
+    parts.append(rope)
     for bm in _rolled(parts, WRECK_ROLL, WRECK_DROP):
         model.add(bm)
-    _add_wreck_bits(model)
 
 
 def _run(name, build_fn):

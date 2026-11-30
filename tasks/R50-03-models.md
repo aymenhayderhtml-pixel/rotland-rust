@@ -37,3 +37,48 @@ Model budgets (triangles) only; they live in the Blender scripts (`BUDGET`), not
 - Gate: `tools/gate.sh --task tasks/R50-03-models.md --quick` prints `test: SKIP`; the full gate must end `GATE: PASS` (it runs the whole suite).
 
 ## Worker notes
+
+Done by the Haiku helper (branch worktree-agent-a595ec98a0f2dae98), 2026-11-30.
+
+What changed
+- `tools/blender/boats/motor_boat.py`: seat and fuel can now stand on solid posts from the hull floor (before they floated); bow gear added (rope coil, cleat, two oarlock brackets); the wreck is rebuilt so every part goes through the same roll (torn port rail stub, loose starboard plank, rope at the bow). Before, the wreck's loose bits were added after the roll and sat in the wrong place.
+- NEW `tools/blender/boats/fishing_boat_wreck.py`: the rowing hull stretched to a 6.0 m x 2.4 m cutter (scale 1.57, 1.67, 1.30), starboard rail only (port torn off), wheelhouse with window frames and a smashed window, roof, door, snapped mast with a broken top, boom, net heap with 5 red floats, winch, deck planks, mud on the sunk side, soot under the keel, rust streak. Rolled -0.25 rad so the port side sinks.
+- NEW `tools/blender/build_r50_models.py` (copy of the R49 build script; previews use the common default `assets/models/_previews`, which is git-ignored).
+- Shared lines: none. No Rust touched, no baker run, no models.pack.
+
+Exported numbers (glb read directly; game axes are Godot: x = Blender x, y = Blender z, z = -Blender y, bow at -Z)
+- motor_boat, 1288 tris (budget 2500), size 1.47 x 4.01 x 1.185 m, bbox centred on x and y, z 0 at the bottom. Build-to-export shift (Blender axes): (0, +0.205, +0.32).
+  - driver seat top: Godot (0.00, 0.62, 0.245)
+  - tiller grip: Godot (0.00, 1.16, 0.875)
+  - fuel can top: Godot (-0.30, 0.86, 1.045)
+  - propeller hub: Godot (0.00, 0.30, 1.955)
+  - inside floor under the driver: Godot (0.00, 0.096, 0.245); inside floor at the stern can: Godot (-0.30, 0.17, 1.045)
+  - Blender-axis values of the same points are in the scratch script output (`/tmp/r50-pics/models_shift.py`).
+- motor_boat_wrecked, 840 tris (budget 2500), size 1.52 x 3.98 x 1.121 m. Its OWN shift is (-0.14, +0.19, +0.419) in Blender axes, so its origin is NOT the working boat's origin. Use each file's own origin.
+- fishing_boat_wreck, 1272 tris (budget 3500), size 2.42 m (x) x 6.01 m (y, length) x 3.80 m (z, incl. the mast; the hull alone is about 1.5 m high), origin bottom centre (lowest point = 0).
+  Waterline: NOT measured in Blender. The brief's water level is 0.80 m above the model's lowest point, so the water cuts the hull at that height (the sunk port side is under it, the starboard side stays out). The exact height the hull leaves the water is for the game check (R50-05 / owner look).
+- Colliders: motor_boat and motor_boat_wrecked: none (boats have none in R49 either). fishing_boat_wreck: `fishing_boat_wreck_hull-convcolonly` (box 2.6 x 5.8 x 0.80 m, the lower hull) and `fishing_boat_wreck_wheelhouse-convcolonly` (box 1.66 x 1.76 x 1.10 m). No collider on the mast, net or rail.
+- Tilt: the fishing wreck is rolled -0.25 rad (about 14 deg), starboard up. From the side the tilt is hard to see; from the bow and top views it shows.
+
+Previews (assets/models/_previews, sheet at /tmp/r50-pics/models/sheet.jpg)
+- motor_boat: green workboat with outboard on the transom, red fuel can, driver seat on a post, tiller, bow rope coil. Reads as a boat, no floating parts.
+- motor_boat_wrecked: dark overturned hull, torn port rail stub, loose plank, rope at the bow. Reads as a wreck. The engine is hard to see from above.
+- fishing_boat_wreck: reads as a fishing cutter with wheelhouse, mast and boom. The mud, rust and net are faint at this size.
+
+Still weak (honest)
+- The fishing wreck is still cleaner than the brief asked (mud is faint, no algae, no visible net or floats from the 3/4 view). Fix later with a bigger budget use if the owner wants it dirtier.
+- The sunk side is not very visible from the side view; the roll shows from the bow and top views.
+- The motor boat is a light model; no collider means the boat must be handled in code (R50-06).
+
+Open questions for R50-06
+- Should the motor boat get a collider? Decided no here (rowing boat has none); the code uses its own hull test.
+
+## Gate report
+- date: 2026-11-30
+- base: r50
+- files changed (7): assets/models/props/fishing_boat_wreck.glb, assets/models/props/motor_boat.glb, assets/models/props/motor_boat_wrecked.glb, tasks/R50-03-models.md, tools/blender/boats/fishing_boat_wreck.py, tools/blender/boats/motor_boat.py, tools/blender/build_r50_models.py
+- tests passed: 813
+- clippy: PASS
+- test: FAIL
+- checks: SKIP
+- gate: FAIL (test)
