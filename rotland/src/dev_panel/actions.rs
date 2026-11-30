@@ -20,6 +20,8 @@ pub enum DevAction {
     Teleport(Vec3),
     /// New Halden spot: XZ, facing yaw, and the roof or floor height when the pose has one.
     TeleportPose { pos: Vec3, yaw: f32, y: Option<f32> },
+    /// River boat "rowing" button: the same teleport, then the player sits in the river boat (R50-07).
+    RiverRow { pos: Vec3, yaw: f32 },
     SetTime(f32),
     SetFreezeTime(bool),
     SetGodMode(bool),
@@ -42,6 +44,10 @@ pub fn apply_dev_actions(
             DevAction::Teleport(pos) => teleport_player(*pos, state, world, actors),
             DevAction::TeleportPose { pos, yaw, y } => {
                 teleport_pose(*pos, *yaw, *y, state, world, actors)
+            }
+            DevAction::RiverRow { pos, yaw } => {
+                teleport_pose(*pos, *yaw, None, state, world, actors);
+                super::boat_spots::seat_in_river_boat(actors);
             }
             DevAction::SetTime(hour) => set_time(*hour, state, play),
             DevAction::SetFreezeTime(frozen) => set_freeze_time(*frozen, state, play),

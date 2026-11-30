@@ -186,7 +186,7 @@ pub fn update_dev_panel(
             camp_spawn,
             city_spots,
             metro_spots,
-            boat_spots: boat_spots::boat_spots(world),
+            boat_spots: boat_spots::boat_spots(world, actors),
         };
         let actions = draw_dev_panel(ctx, state, &view);
         if !actions.is_empty() {

@@ -58,7 +58,7 @@ The remaining `.py` files in these folders are helpers that the scripts above im
 - `cargo build --profile play` — fast incremental play build (`target/play/rotland`), recommended for daily playtesting.
 - `cargo build --profile dist` — full LTO shipping/benchmark build (`target/dist/rotland`).
 - `tools/build_speed.sh [--release] [--out <file>]` — measures 1-line incremental build, test, clippy, and release/play build times.
-- `tools/perf_scenes.sh [--bin <path>] [--seconds <n>] [--out <file>] [--scale <f>] [--set <default|biomes|all>]` — benchmarks scenes and prints avg FPS, 1% low, worst frame ms, and draw calls. `default` runs the original 5 (`camp`, `forest`, `city`, `night`, `zombies`), `biomes` runs the 4 outer biomes (`desert`, `snow`, `swamp`, `mountains`), and `all` runs all 9.
+- `tools/perf_scenes.sh [--bin <path>] [--seconds <n>] [--out <file>] [--scale <f>] [--set <default|biomes|metro|island|river|all>]` — benchmarks scenes and prints avg FPS, 1% low, worst frame ms, and draw calls. `default` runs the original 5 (`camp`, `forest`, `city`, `night`, `zombies`), `biomes` runs the 4 outer biomes (`desert`, `snow`, `swamp`, `mountains`), and `all` runs all 9. `island` runs `lake` (the island beach looking over the lake, `--boat=motorwreck`) and `island` (the island cabin, `--boat=island`); `river` runs `river` (seated in the river boat, `--boat=riverrow`).
 
 ## World & biome tools
 

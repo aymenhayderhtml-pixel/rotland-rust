@@ -4,7 +4,7 @@ Wave 5 (last, after R50-08 or, if there is no river task, after R50-06b). Read f
 
 Test: motor_save
 
-Files: game/tests/all/motor_save_tests.rs, rotland/src/boat_world.rs, rotland/src/boat_world/goal_tests.rs, rotland/src/dev_panel/boat_spots.rs, rotland/src/app/test_flags/boat.rs, rotland/src/app/test_flags/boat_tests.rs, rotland/src/app/test_flags/river_flags.rs, tools/perf_scenes.sh, tools/README_TOOLS.md, docs/CODEMAP.md, tasks/R50-07-docs-checks.md
+Files: game/tests/all/motor_save_tests.rs, rotland/src/boat_world.rs, rotland/src/boat_world/goal_tests.rs, rotland/src/dev_panel/boat_spots.rs, rotland/src/app/test_flags/boat.rs, rotland/src/app/test_flags/boat_tests.rs, rotland/src/app/test_flags/river_flags.rs, tools/perf_scenes.sh, tools/README_TOOLS.md, docs/CODEMAP.md, tasks/R50-07-docs-checks.md, rotland/src/app/test_flags/motor_flags_tests.rs, rotland/src/dev_panel/actions.rs, rotland/src/dev_panel/mod.rs
 
 ## LEAD FIXES (these win over everything below)
 - **Whole-goal test (the most important one)**, in `rotland` (new file `rotland/src/boat_world/goal_tests.rs` plus its one `mod` line): through the real game functions, with a real inventory and one `BoatWorld`: new game -> wreck, no marker -> walk within 25 m -> found, marker shown -> E without items changes nothing -> with exactly the needed items it is repaired, the items are used once, and the boat is in the water at the float spot -> get in with no fuel and paddle -> get out -> refuel with one can -> get in, drive, fuel goes down and the engine makes noise -> engine broken by damage, paddle, get out, repair again -> save to JSON, load, and everything is the same. If any step can't be reached through the real functions, say which one and why.
@@ -45,3 +45,13 @@ None new. Use the flags' pictures and FPS as the numbers. The gate's number chec
 - CODEMAP and README_TOOLS updated.
 
 ## Worker notes
+
+## Gate report
+- date: 2026-11-30
+- base: r50
+- files changed (12): docs/CODEMAP.md, game/tests/all/motor_save_tests.rs, rotland/src/app/test_flags/boat.rs, rotland/src/app/test_flags/motor_flags_tests.rs, rotland/src/boat_world/goal_tests.rs, rotland/src/boat_world.rs, rotland/src/dev_panel/actions.rs, rotland/src/dev_panel/boat_spots.rs, rotland/src/dev_panel/mod.rs, tasks/R50-07-docs-checks.md, tools/perf_scenes.sh, tools/README_TOOLS.md
+- tests passed: 2000
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
