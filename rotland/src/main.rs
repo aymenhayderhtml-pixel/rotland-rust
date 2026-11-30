@@ -36,6 +36,8 @@ mod metro_subway;
 mod metro_subway_tests;
 #[cfg(test)]
 mod light_underground_tests;
+mod boat_lid;
+mod boat_lid_pass;
 mod boat_ride;
 mod boat_save;
 mod boat_trip;

@@ -1,4 +1,4 @@
-use glam::{IVec2, Vec3};
+use glam::{IVec2, Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 
 use crate::biome::BiomeId;
@@ -185,5 +185,15 @@ impl LootPlacer {
             }
         }
         false
+    }
+}
+
+impl WorldGenerator {
+    /// R50-11: a random crate may stand here only on dry land (not in lake or river water).
+    /// Random crates in water sat under the surface (seen beside the motor boat).
+    pub fn loot_spot_is_dry(&self, p: Vec2) -> bool {
+        let in_lake = self.lake().is_some_and(|lake| lake.shore_distance(p) < 0.0);
+        let in_river = self.rivers().water_at(p.x, p.y).is_some();
+        !in_lake && !in_river
     }
 }

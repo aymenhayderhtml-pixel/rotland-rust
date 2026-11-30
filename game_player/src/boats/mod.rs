@@ -2,6 +2,7 @@
 
 pub mod camera;
 pub mod config;
+pub mod hull_lid;
 pub mod kind;
 pub mod motion;
 pub mod motor_config;
@@ -16,6 +17,7 @@ pub mod weapon_rule;
 
 pub use camera::chase_camera;
 pub use config::{BoatConfig, ZombieWade};
+pub use hull_lid::HullShape;
 pub use kind::{BoatKind, MOTOR_BOAT_ID};
 pub use motion::{Boat, BoatControls, StepEvent, dock_spot_side_m, float_y, hull_hits_dock, step};
 pub use motor_config::{MotorConfig, RepairItem};

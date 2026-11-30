@@ -458,7 +458,8 @@ pub fn render_frame(
         &shadow,
         &render.bones,
     );
-    post::draw_sky_water_weather(gpu, target, encoder, &render.camera, &lighting, play.sky.as_ref(), play.subway.underground, &mut play.weather, world, actors.player, session.time);
+    let boat_lids = crate::boat_lid::lid_triangles_for_scene(actors.boats.as_ref(), world.world_gen.as_ref().and_then(|g| g.lake()));
+    post::draw_sky_water_weather(gpu, target, encoder, &render.camera, &lighting, play.sky.as_ref(), play.subway.underground, &mut play.weather, world, actors.player, session.time, &boat_lids);
     drop(items);
     crate::props::recycle_batches(main, shadow);
     if let (Some(bench), Some(r)) = (session.bench.as_mut(), render.renderer.as_ref()) {
