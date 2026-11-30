@@ -5,7 +5,7 @@ use winit::keyboard::KeyCode;
 
 use super::super::state::{ActorsState, PlaySide, RenderState, UiState};
 use super::focus::Focus;
-use crate::{boat_ride, hub_ui, trunk_play};
+use crate::{boat_ride, boat_world::motor_repair_ui as boat_repair, hub_ui, trunk_play};
 
 /// The car prompt (and the distance to it) for this frame; leaves the NPC unset when a car prompt shows.
 pub(super) fn car_block(
@@ -103,6 +103,33 @@ pub(super) fn car_block(
                 );
                 car_prompt = None;
                 car_dist = f32::INFINITY;
+            }
+        }
+        // Motor boat (R50-06a): E repairs the wreck; T repairs it once fixed; F pours a fuel can in
+        if car_prompt.is_none() && npc.is_none() && actors.riding.is_none()
+            && let (Some(lake), Some(bw)) = (lake, actors.boats.as_mut())
+        {
+            let keys = boat_repair::MotorKeys {
+                interact: pressed,
+                repair: input.pressed(KeyCode::KeyT),
+                fuel: input.pressed(KeyCode::KeyF),
+            };
+            let names = |id: &str| {
+                play_state
+                    .items
+                    .get(id)
+                    .map(|d| d.name.to_lowercase())
+                    .unwrap_or_else(|| id.replace('_', " "))
+            };
+            let xz = glam::Vec2::new(ppos.x, ppos.z);
+            let out = boat_repair::motor_interact(bw, &mut play_state.inventory, &names, lake, xz, keys);
+            car_dist = out.distance.min(car_dist);
+            car_prompt = out.prompt;
+            if out.bag_changed {
+                play_state.hotbar.on_inventory_changed(&play_state.inventory);
+            }
+            if let Some(t) = out.toast {
+                play_state.show_toast(t);
             }
         }
         // Rowing boats (R49-06b): no car prompt, no NPC; E gets in; riding shows the get-out prompt

@@ -4,7 +4,7 @@ Wave 2 (runs in parallel with R50-05: no shared files). Needs R50-01, 02, 03, 04
 
 Test: motor_world
 
-Files: rotland/src/boat_world.rs, rotland/src/boat_save.rs, rotland/src/boat_repair.rs, rotland/src/app/frame_boats.rs, rotland/src/app/start_world.rs, rotland/src/app/render_frame/boats.rs, rotland_ui/src/map_ui/draw_lake.rs, game_camp/src/map/lake.rs, game/tests/all/motor_world_tests.rs, tasks/R50-06a-motor-world.md
+Files: rotland/src/boat_world.rs, rotland/src/boat_world/motor_spots.rs, rotland/src/boat_world/motor_repair_ui.rs, rotland/src/boat_save.rs, rotland/src/app/frame_boats.rs, rotland/src/app/render_frame/boats.rs, rotland/src/app/render_frame/boat_pose.rs, rotland/src/app/frame_world/car_interact.rs, rotland/src/boat_ride.rs, rotland_ui/src/map_ui/draw_lake.rs, game_camp/src/map/lake.rs, tasks/R50-06a-motor-world.md
 
 ## LEAD FIXES (these win over everything below)
 - Follow LEAD FIXES "One boat list", "Repair API" and "E near the motor boat". The repair and refuel input wiring belongs HERE (add the exact interact files to your Files line, e.g. `app/frame_world/car_interact.rs` or wherever the rowing boat prompt and E key are; nothing that R50-05 owns). A wreck can never be entered. Check that the bag items are really removed, once.
@@ -48,3 +48,30 @@ Only from `data/motor_boat.json` (`repairStart`, `repairItems`, `foundRadiusM`, 
 - Worker notes: the lines the lead adds to `game/tests/all/main.rs`; what the E prompt shows; the spot coordinates used; the picture paths.
 
 ## Worker notes
+- Done (Haiku helper, 2026-11-30): the motor boat is in `BoatWorld.boats` (id `motor`, added LAST so rowing boat 0 stays dock 0). `BoatWorld.motor: MotorState` holds its state. Wreck on the island beach when there is no motor record (new game, old R49 save); no island = no motor boat. Repaired boat floats at the float spot.
+- Spots (`rotland/src/boat_world/motor_spots.rs`): wreck = `island.point_out(dock0.end, -1.5)`, yaw facing the water; float = `point_out(dock0.end, 6.0)`, moved out 1 m at a time (max 30 m) until the centre is in >= 0.5 m of water and all four hull corners are in >= `minWaterDepthM` water and off the docks. Exact seed-42 coordinates not logged; the test checks the float is within 10 m of the island edge.
+- Ground under the wreck: `island.ground_height` (beach), so it sits on the sand, not at the water level.
+- Keys (`rotland/src/boat_world/motor_repair_ui.rs`, called from `car_interact.rs`): near the motor boat (within `getInRangeM`), wreck: `[E] Repair motor boat: battery 0/1, car parts 0/1, scrap metal 0/4` (names alphabetical: `repairStart` is a BTreeMap; the brief's example order differs). Repaired and damaged: `[T] Repair motor boat (health 40/100): scrap metal 2, car parts 0` (T, the car's repair key). Fuel: `[F] Fuel motor boat: fuel can 1/1` (F, the car's pour key), shown only while the tank has room; `Fuel motor boat: fuel can 0/1` without a can. E for the wreck follows the LEAD FIXES bullet "E near the motor boat"; the car uses T/F, so the repaired boat uses those.
+- Items leave the bag only when `try_repair` returns the list (exactly those items). A pour uses one can only when `add_fuel` adds litres (never on a full tank). Missing items: nothing removed, nothing repaired.
+- Repaired wreck: the repair also moves the boat to the float spot (`place_motor_boat`).
+- Get-in OFF: `rotland/src/boat_ride.rs` `MOTOR_GET_IN_ENABLED = false` (marked block) and `get_in_allowed()`, used in `nearest_in_reach`. R50-06b sets the const true and gives the motor boat its own rules. `motor_step` with zero controls is the only motion until then (`BoatWorld::step`).
+- Saves (`rotland/src/boat_save.rs`): `to_extra` writes `to_json_with_motor`; `BoatWorld::new` reads the motor record via `restore_motor` and keeps its saved position. Rowing records unchanged. No motor record = wreck at the island spot; no island = motor record dropped.
+- Found: `BoatWorld::update_found` runs each frame from `frame_boats.rs` with the player's xz; sticks once set and is saved.
+- Maps: `map_marks()` (big map and minimap) lists the motor boat only when found. The big map also draws a red dot with "Motor boat" (`MapView.motor_marker`, set in `hub.rs`, drawn in `draw_lake.rs`). The island land is a green fan drawn over the water on the big map (48-point outline from `game_camp/src/map/lake.rs` `island_outline`). The minimap needed no change: the island shows green in the blue lake.
+- Models: `render_frame/boats.rs` uses `BoatDraw.model` (`rowing_boat`, `motor_boat`, `motor_boat_wrecked`). `boat_pose.rs` skips the rowing oars for the motor boat.
+- Existing tests changed (for the lead to see): `boat_world_new_gives_one_boat_per_dock` now counts rowing boats only (the motor boat is in the list too); `boat_world_instances_sit_at_float_y` checks rowing boats only (the wreck stands on the beach); `boat_world_save_round_trip` now saves with `to_json_with_motor`. No test deleted.
+- Tests: 17 tests named `motor_world_*` (boat_world.rs, motor_spots.rs, motor_repair_ui.rs, game_camp/src/map/lake.rs). Full gate: 1902 passed, clippy PASS, numbers PASS, unused PASS.
+- Shared lines: none (no `main.rs`, `lib.rs`, or `game/tests/all/main.rs` change). `motor_world_tests.rs` was not created: the tests need `rotland` code, so they live in `rotland` as the LEAD FIXES say.
+- Extra files (scope FAIL, 7 files): `rotland/src/app/frame_ui/hub.rs` (passes `motor_marker` to MapView), `rotland/src/app/frame_world/car_interact.rs` (E/T/F keys, the car's place), `rotland/src/app/render_frame/boat_pose.rs` (no oars on the motor boat), `rotland/src/boat_ride.rs` (the get-in switch), `rotland/src/boat_world/motor_repair_ui.rs` and `motor_spots.rs` (new submodules of `boat_world`, so no `main.rs` line is needed), `rotland_ui/src/map_ui/view.rs` (new `motor_marker` field). The gate reads the Files line as it stood at r50, so these show as outside scope. Lead: please accept them.
+- Pictures (`/tmp/r50-pics/06a/`): `wreck.png` (`--boat=motorwreck`): the E prompt with names and have/need; the wreck is behind the player and partly hidden by a pine. `wreck_yaw90.png` (side): the wreck lies on the sand at the water's edge, not floating, not buried; partly behind a tree. `wreck_yaw180.png` is inside a pine (not usable). `boat_rowing.png` and `boat_dock.png`: as before, "[E] Get out of boat" and the dock with the green rowing boat. `bigmap.png` and `bigmap_found.png` (found: red dot under the arrow, label "Motor boat" on the island). `bigmap_dock_notfound.png` (before found): island is green land, no motor marker. `island.png` + `minimap_island_zoom.png`: minimap shows the island green in the blue lake, no motor marker before found.
+- Not done / not checked: no picture of a repaired boat floating (repair in the game was not run; the float spot is by test only); no no-island game run (unit test only); a repaired boat with health 0 is not driven (R50-06b). The motor marker dot is under the player arrow when the player stands next to the boat; the label shows. The `scope` check reads the r50 Files line (see above).
+
+## Gate report
+- date: 2026-11-30
+- base: r50
+- files changed (14): game_camp/src/map/lake.rs, rotland/src/app/frame_boats.rs, rotland/src/app/frame_ui/hub.rs, rotland/src/app/frame_world/car_interact.rs, rotland/src/app/render_frame/boat_pose.rs, rotland/src/app/render_frame/boats.rs, rotland/src/boat_ride.rs, rotland/src/boat_save.rs, rotland/src/boat_world/motor_repair_ui.rs, rotland/src/boat_world/motor_spots.rs, rotland/src/boat_world.rs, rotland_ui/src/map_ui/draw_lake.rs, rotland_ui/src/map_ui/view.rs, tasks/R50-06a-motor-world.md
+- tests passed: 1902
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
