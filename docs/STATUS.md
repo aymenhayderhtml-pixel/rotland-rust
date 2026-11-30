@@ -1,6 +1,6 @@
 # STATUS (read this first; keep it under ~80 lines)
 
-Updated: 2026-11-29 by Claude (R49 rowing boats).
+Updated: 2026-11-30 by Claude (R50 built on branch `r50`, waiting for the owner's play test).
 
 ## Where we are
 - **v1.1 tagged (New Halden, R38-R47, `docs/PLAN_1.1.md`). Now: v1.2 = boats + horse**, R49-R54: `docs/PLAN_1.2.md`.
@@ -24,7 +24,7 @@ Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_ca
 - 2026-11-29: R49 MERGED (Sonnet lead, Haiku helpers): **rowing boats**. 3 boats at the lake docks (`rowing_boat` 1696 tris + 2 `rowing_oar`, `tools/blender/boats/`), free, slow (2.5 m/s), quiet. E gets in/out, W/S row, A/D turn; seated `boat_row` clip (rower faces the stern), oars, chase camera 2.2 m up 4.5 m back. Boat stops at docks and in water under 0.1 m (beaches ~16 m from shore: the lake bed slopes gently). Saved where left; old saves get the dock boats. Seated = no swim/drown/fishing. Pistol + one-hand melee work (rowing pauses); two-handed weapons can't be used but rowing goes on. Zombies wade to 0.5 m deep (~38 m out), so they can reach a beached boat. One shared `game_player::Riding` (None/Car/Boat/Horse) replaces the `driven_car_id` checks. `data/boats.json`. Flags `--boat=dock|rowing|shore|getout|wade|trip`, F1 lake row. FIXED (old bug, since R35): the lake water drew over the dock, boats and player (sky pass threw away the depth, `sky_play.rs`); the uncovered shore foam cut to a thin line. 1828 tests. FPS lake rowing 81.7 avg (Claude run). LEFT: R49-07 checks not run as a helper (owner stopped a slow helper): `--boat=trip` in game not re-run after the fixes; trap 2 (gun in the car) still unproven; the swim zone is still decided by distance from shore, not real depth (only matters off the boat).
 
 ## Next
-1. **R50 Motor boat + water places, in progress with Haiku helpers** (Neon stopped 2026-11-30). Plan: `tasks/R50-round.md` on branch `r50` (worktree `~/Documents/rotland-r50`). Already there: shop rewrite + N1 fixes, motor boat models, zombies hear cars. `r50` goes to `main` after the owner's play test.
+1. **R50 is built and waits for the owner's play test.** It is on the local branch `r50` (worktree `~/Documents/rotland-r50`, play build ready; not pushed, not on `main`). The owner runs `cd ~/Documents/rotland-r50 && tools/play_test.sh` (it uses a copy of the saves). Round row: `docs/STATUS.md` on `r50`. If it's good: merge `r50` into `main`, bake, `tools/merge_wave.sh check`, play build, push, `tools/merge_wave.sh clean r50`. If not: fix the problems on `r50` with Haiku helpers.
 2. The R50 play test also covers the R49 rowing boat (dock -> row -> other shore -> get out) and the shops. Then `tools/owner_fps.sh`.
 
 ## How rounds run (since 2026-11-28 weekly review)
