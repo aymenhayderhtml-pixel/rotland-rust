@@ -32,8 +32,10 @@ pub struct DocksConfig {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IslandConfig {
-    /// Offset of the island centre from the lake centre, metres.
-    pub island_offset_m: [f32; 2],
+    /// Distance of the island centre to the right of the dock-0 line, metres.
+    pub island_side_m: f32,
+    /// Distance of the island centre back towards the lake centre from the dock-0 line, metres.
+    pub island_away_m: f32,
     /// Radius of the island at the waterline, metres.
     pub ground_radius_m: f32,
     /// Beach width, inland from the waterline, metres.
@@ -194,8 +196,10 @@ impl Default for LakeConfigData {
             // data: lake.json lakeBed
             lake_bed: default_lake_bed(),
             island: Some(IslandConfig {
-                // data: lake.json islandOffsetM
-                island_offset_m: [90.0, -40.0],
+                // data: lake.json islandSideM
+                island_side_m: 90.0,
+                // data: lake.json islandAwayM
+                island_away_m: 40.0,
                 // data: lake.json groundRadiusM
                 ground_radius_m: 34.0,
                 // data: lake.json beachWidthM

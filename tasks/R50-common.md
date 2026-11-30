@@ -4,7 +4,7 @@ Setup and lead loop: `tasks/LEAD.md`. Round plan: `tasks/R50-round.md`. Style: `
 
 ## LEAD FIXES (2026-11-30; these win over anything below or in a task file)
 - **Distance signs.** `LakeLayout::shore_distance` is NEGATIVE in water, positive on land. `Island::shore_distance` uses the same sign: `ground_radius - |p - centre| + edge noise` (positive on the island, 0 at its waterline, negative outside). Combined: `max(lake_d, island_d)`.
-- **Island place and size:** `islandOffsetM` [90, -40] (NOT the centre: `--boat=trip` rows through the centre), `groundRadiusM` 34 = the WATERLINE radius. Going inland the beach rises over `beachWidthM` 8 from the water level to `riseM` 2.0, then a flat top of about 26 m radius.
+- **Island place and size:** placed relative to dock 0 (`islandSideM` 90 to the right of the lake-centre-to-dock-0 line, `islandAwayM` 40 back towards the centre; the seed-42 spot is about the old fixed (90, -40)). A fixed offset put the island on the `--boat=trip` route in other layouts (dock turned with camp and city). `groundRadiusM` 34 = the WATERLINE radius. Going inland the beach rises over `beachWidthM` 8 from the water level to `riseM` 2.0, then a flat top of about 26 m radius.
 - **Underwater shelf:** depth near the island = `min(old lake depth, smooth_step(0, shelfWidthM, -island_d) * max_depth)`, `shelfWidthM` 50. It is 0 at the waterline, and at most about 1.2 m at 12 m out (where the Deep swim zone starts). No cliff, height is continuous everywhere.
 - **One boat list.** The motor boat is a normal `Boat` in `BoatWorld.boats` with id `MOTOR_BOAT_ID` = "motor" (const in `boats/kind.rs`); the river boat has id "river". `BoatKind::of(id: &str)` gives the kind. `Boat` gets no new field and there is no `BoatWorld.motor_boat`. `BoatWorld.motor: MotorState` (not Option) holds the extra state. Get-in, draw and save loops therefore must handle these ids; find every loop over `boats`, and every place that indexes it.
 - **Paddling** works when the boat is repaired and the engine can't run (no fuel OR health 0): forward AND backward AND turning, `paddleSpeedMps`. Above that speed it first coasts down (`coastDecelMps2`). Otherwise the boat gets stuck nose-in at a shore.
@@ -71,7 +71,7 @@ World (`world/src/lake/island.rs`, R50-02):
 - `Island::shore_distance(&self, p: Vec2) -> f32` (positive on the island land, negative in its water).
 - `Island::ground_height(&self, p: Vec2, water_level: f32) -> Option<f32>` (Some inside the island land and its beach blend).
 - `LakeLayout.island: Option<Island>` (new field; `None` on the old layout). `LakeLayout::shore_distance` becomes `max(lake_d, -island_d)`.
-- `pub fn island_from_config(lake: &LakeLayout, cfg: &IslandConfig) -> Island` (centre = lake centre + `islandOffsetM`).
+- `pub fn island_from_config(lake_centre: Vec2, dock0_end: Option<Vec2>, cfg: &IslandConfig) -> Island` (centre = `island_centre`: dock-relative, see `islandSideM`/`islandAwayM`; no dock: fixed +Y direction).
 Motor rules (`game_player/src/boats/`, R50-01):
 - `pub enum BoatKind { Rowing, Motor }` (file `boats/kind.rs`), `Default` = Rowing.
 - `pub struct MotorConfig` (serde, camelCase, `from_repo()` reads `data/motor_boat.json`, `Default` = same values). File `boats/motor_config.rs`.
@@ -113,7 +113,8 @@ Test flags (R50-04): `--boat=motorwreck|motor|motorout|island|wreck|motortrip`. 
 `data/lake.json` island block [R50-02] (new object `island`):
 | Key | Value | Source |
 |---|---|---|
-| `islandOffsetM` | [90.0, -40.0] | new: beside the centre, so it is clear of the docks and the `--boat=trip` route |
+| `islandSideM` | 90.0 | new: right of the lake-centre-to-dock-0 line, clear of the `--boat=trip` route in every layout |
+| `islandAwayM` | 40.0 | new: back from the dock-0 line towards the lake centre |
 | `groundRadiusM` | 34.0 | new (waterline radius) |
 | `beachWidthM` | 8.0 | new (beach all round, inland from the waterline) |
 | `shelfWidthM` | 50.0 | new (shallow shelf: wade and land) |
