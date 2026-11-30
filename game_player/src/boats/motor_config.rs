@@ -125,7 +125,7 @@ impl Default for MotorConfig {
             // data: motor_boat.json modelOriginBelowWaterlineM
             model_origin_below_waterline_m: 0.32,
             // data: motor_boat.json seatOffsetM
-            seat_offset_m: [0.0, -0.15, -0.23],
+            seat_offset_m: [0.0, -0.112, -0.23],
             // data: motor_boat.json chaseCamDistanceM
             chase_cam_distance_m: 6.0,
             // data: motor_boat.json chaseCamHeightM
