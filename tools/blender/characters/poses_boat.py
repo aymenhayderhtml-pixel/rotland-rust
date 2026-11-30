@@ -51,6 +51,29 @@ def _frame(spine, chest, neck, head, arm_r, fore_r, arm_l, fore_l):
     return pose
 
 
+def _motor_frame(spine, chest, neck, head, arm_r, fore_r, arm_l, fore_l, hand_r=(0, 0, 0)):
+    """boat_motor keyframe: (x, y, z) tuples for the torso and head (R50-09).
+
+    Y is the twist: negative turns the chest to the right, towards the tiller.
+    The head turns back the other way to look ahead.
+    """
+    pose = {
+        "hips": _HIPS,
+        "spine": spine,
+        "chest": chest,
+        "neck": neck,
+        "head": head,
+        "upper_arm_R": arm_r,
+        "forearm_R": fore_r,
+        "hand_R": hand_r,
+        "upper_arm_L": arm_l,
+        "forearm_L": fore_l,
+        "hand_L": (0, 0, 0),
+    }
+    pose.update(_LEGS)
+    return pose
+
+
 CLIPS = {
     "boat_row": {
         "length": 2.0,
@@ -85,6 +108,39 @@ CLIPS = {
                 spine=-18, chest=-7, neck=-6, head=-2,
                 arm_r=(84, 0, -8), fore_r=(12, 0, 0),
                 arm_l=(84, 0, 8), fore_l=(12, 0, 0),
+            ),
+        },
+    },
+    # boat_motor (R50-09): seated driver turned towards the tiller behind,
+    # right hand on the grip, left hand on the thigh (poses_car passenger arm).
+    # Closest natural reach to the palm (Blender search, see Worker notes): torso
+    # twist 50 deg (spine 40%, chest 60%) to the right, both leaning forward
+    # 10 deg, upper arm back 60 deg (the natural limit), elbow 20 deg bent,
+    # wrist bent back 30 deg with no twist. The palm ends about 4.5 cm from the grip.
+    "boat_motor": {
+        "length": 2.0,
+        "loop": True,
+        "frames": {
+            0.0: _motor_frame(
+                spine=(-10, -20, 0), chest=(-10, -30, 0),
+                neck=(0, 12, 0), head=(0, 28, 0),
+                arm_r=(-60, 0, -65.8), fore_r=(20, 0, 0), hand_r=(-30, 0, 0),
+                arm_l=(8, 0, 8), fore_l=(60, 0, 0),
+            ),
+            # look-around: the head turns to the side and back, the left hand
+            # shifts on the thigh; the right arm and torso stay put so the hand
+            # stays on the grip
+            1.0: _motor_frame(
+                spine=(-10, -20, 0), chest=(-10, -30, 0),
+                neck=(0, 8, 0), head=(0, 20, 0),
+                arm_r=(-60, 0, -65.8), fore_r=(20, 0, 0), hand_r=(-30, 0, 0),
+                arm_l=(9, 0, 8), fore_l=(61, 0, 0),
+            ),
+            2.0: _motor_frame(
+                spine=(-10, -20, 0), chest=(-10, -30, 0),
+                neck=(0, 12, 0), head=(0, 28, 0),
+                arm_r=(-60, 0, -65.8), fore_r=(20, 0, 0), hand_r=(-30, 0, 0),
+                arm_l=(8, 0, 8), fore_l=(60, 0, 0),
             ),
         },
     },
