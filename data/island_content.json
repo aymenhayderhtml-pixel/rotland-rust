@@ -1,7 +1,8 @@
 {
   "_why": {
     "cabinPoi": "existing: poi.json id cabin (the POI system builds the house, its zombies and loot table)",
-    "cabinCrates": "new: DECISIONS 2026-11-30 (3 containers inside the cabin, 2-4 range; the POI itself makes none). Cabin frame: x across, z forward, the door is on the negative z side",
+    "cabinCrates": "new: DECISIONS 2026-11-30 (3 containers inside the cabin, 2-4 range; the POI itself makes none; R50-12: on free floor, not in the bed, table, shelf or door path). Cabin frame: x across, z forward, the door is on the negative z side",
+    "cabinFloorM": "data: tools/blender/buildings/kit.py FLOOR_TOP (the cabin floor top sits this far above the ground under the cabin; crates stand on it)",
     "cabinYard": "new: DECISIONS 2026-11-30 (fishing rack, barrels, stump, log around the cabin, outside its walls and off the door path)",
     "treeCount": "new: DECISIONS 2026-11-30 (trees on the island land)",
     "bushCount": "new: DECISIONS 2026-11-30 (bushes on the island land)",
@@ -22,7 +23,8 @@
     "wrecks": "data: LEAD FIXES R50 (three wrecks: two fishing_boat_wreck, one rowboat_flipped; each has ONE loot crate on dry ground). angleDeg turns the site direction. site island = off the island away from dock 0; islandBeach = island beach away from dock 0; lakeFarShore = lake far shore opposite the docks"
   },
   "cabinPoi": "cabin",
-  "cabinCrates": [[-1.9, 1.2], [1.9, 1.2], [1.9, -0.6]],
+  "cabinFloorM": 0.1,
+  "cabinCrates": [[1.5, -1.0], [-1.9, -0.9], [-0.3, 1.2]],
   "cabinYard": [
     { "model": "fishing_rack", "localM": [-4.6, 0.6], "yawDeg": 0.0 },
     { "model": "barrel_rusty", "localM": [4.4, 1.4], "yawDeg": 0.0 },
