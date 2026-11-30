@@ -7,6 +7,9 @@ mod boat;
 #[cfg(test)]
 mod boat_tests;
 mod gear;
+mod motor_flags;
+#[cfg(test)]
+mod motor_flags_tests;
 mod metro_tp;
 mod parse;
 mod pose;
@@ -21,7 +24,7 @@ mod tests;
 
 pub use apply::apply_startup;
 pub use tick::tick_timers;
-pub(crate) use boat::{boat_flag_pose, BoatFlag};
+pub(crate) use boat::{boat_flag_pose, BoatFlag, BOAT_FLAG_NAMES};
 
 use engine::EngineArgs;
 use rotland_ui::gunsmith_ui::GunsmithTab;
@@ -47,7 +50,7 @@ pub struct TestFlags {
     pub town: Option<String>,
     /// `--metro=<spot>`: teleport into New Halden (`edge|core|highway|town_view|top|lobby|landmark|fallen|leaning|burnt|carwall|camp`).
     pub metro: Option<String>,
-    /// `--boat=<spot>`: teleport to a lake picture spot (`dock|rowing|shore|getout|wade`, R49-01).
+    /// `--boat=<spot>`: teleport to a lake picture spot (`BOAT_FLAG_NAMES`, R49-01, R50-04).
     pub boat: Option<BoatFlag>,
     /// `--tower-style=<key>`: with `--metro=core`, view the nearest tower of that style (R39-08).
     pub tower_style: Option<TowerStyle>,
@@ -109,7 +112,7 @@ impl TestFlags {
         let boat = args.value("--boat").and_then(|raw| {
             let parsed = BoatFlag::parse(raw);
             if parsed.is_none() {
-                log::warn!("--boat: unknown spot '{raw}' (expected dock|rowing|shore|getout|wade|trip)");
+                log::warn!("--boat: unknown spot '{raw}' (expected {BOAT_FLAG_NAMES})");
             }
             parsed
         });

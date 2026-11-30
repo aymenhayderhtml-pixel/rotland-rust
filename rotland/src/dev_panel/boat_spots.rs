@@ -16,6 +16,11 @@ pub const LAKE_BOAT_BUTTONS: &[(&str, &str)] = &[
     ("Lake shore", "shore"),
     ("Dock exit", "getout"),
     ("Shallow wade", "wade"),
+    ("Motor wreck", "motorwreck"),
+    ("Motor afloat", "motor"),
+    ("Motor exit", "motorout"),
+    ("Island cabin", "island"),
+    ("Island wreck", "wreck"),
 ];
 
 /// One lake boat teleport target, ready for the teleport action.
@@ -83,6 +88,17 @@ mod tests {
         for (label, name) in LAKE_BOAT_BUTTONS {
             assert!(BoatFlag::parse(name).is_some(), "{label} -> {name} is not a --boat spot");
         }
+    }
+
+    #[test]
+    fn boat_flags_row_has_the_five_island_spots() {
+        for name in ["motorwreck", "motor", "motorout", "island", "wreck"] {
+            assert!(
+                LAKE_BOAT_BUTTONS.iter().any(|(_, n)| *n == name),
+                "F1 row misses {name}"
+            );
+        }
+        assert_eq!(LAKE_BOAT_BUTTONS.len(), 10);
     }
 
     #[test]
