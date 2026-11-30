@@ -60,7 +60,7 @@ def _frame(spine, chest, neck, head, arm_r, fore_r, arm_l, fore_l):
     return pose
 
 
-def _motor_frame(spine, chest, neck, head, arm_r, fore_r, arm_l, fore_l, hand_r=(0, 0, 0)):
+def _motor_frame(spine, chest, neck, head, arm_r, fore_r, arm_l, fore_l, hand_r=(0, 0, 0), hand_l=(0, 0, 0)):
     """boat_motor keyframe: (x, y, z) tuples for the torso and head (R50-09).
 
     Y is the twist: negative turns the chest to the right, towards the tiller.
@@ -77,7 +77,7 @@ def _motor_frame(spine, chest, neck, head, arm_r, fore_r, arm_l, fore_l, hand_r=
         "hand_R": hand_r,
         "upper_arm_L": arm_l,
         "forearm_L": fore_l,
-        "hand_L": (0, 0, 0),
+        "hand_L": hand_l,
     }
     pose.update(_MOTOR_LEGS)
     return pose
@@ -132,20 +132,20 @@ CLIPS = {
                 spine=(-20.9, 0, 0), chest=(6, -3.8, 0),
                 neck=(0, 9.9, 0), head=(-4, -8.8, 0),
                 arm_r=(-60, -2.9, 2.3), fore_r=(30, 0, 0), hand_r=(-15, 0, 0),
-                arm_l=(8, 0, 8), fore_l=(60, 0, 0),
+                arm_l=(8.2, 39.6, 17.4), fore_l=(73.6, 0, 0), hand_l=(-24.4, 0, 26.9),
             ),
-            # the left hand shifts a little on the thigh; the right arm, torso and head stay put
+            # the head looks a little to the side; the arms and torso stay put
             1.0: _motor_frame(
                 spine=(-20.9, 0, 0), chest=(6, -3.8, 0),
-                neck=(0, 9.9, 0), head=(-4, -8.8, 0),
+                neck=(0, 6, 0), head=(-4, -6, 0),
                 arm_r=(-60, -2.9, 2.3), fore_r=(30, 0, 0), hand_r=(-15, 0, 0),
-                arm_l=(10, 0, 8), fore_l=(62, 0, 0),
+                arm_l=(8.2, 39.6, 17.4), fore_l=(73.6, 0, 0), hand_l=(-24.4, 0, 26.9),
             ),
             2.0: _motor_frame(
                 spine=(-20.9, 0, 0), chest=(6, -3.8, 0),
                 neck=(0, 9.9, 0), head=(-4, -8.8, 0),
                 arm_r=(-60, -2.9, 2.3), fore_r=(30, 0, 0), hand_r=(-15, 0, 0),
-                arm_l=(8, 0, 8), fore_l=(60, 0, 0),
+                arm_l=(8.2, 39.6, 17.4), fore_l=(73.6, 0, 0), hand_l=(-24.4, 0, 26.9),
             ),
         },
     },

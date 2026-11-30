@@ -17,6 +17,11 @@ const ANKLE_TO_SOLE_M: f32 = 0.08; // data: humanoid.py ankle_z (sole at 0, ankl
 const FOOT_TOL_M: f32 = 0.03; // new: DECISIONS 2026-11-30 (R50-10: feet within 3 cm of the floor)
 const ELBOW_BEND_MIN_DEG: f32 = 25.0; // new: DECISIONS 2026-11-30 (R50-10: elbow bend 25-80 deg)
 const ELBOW_BEND_MAX_DEG: f32 = 80.0; // new: DECISIONS 2026-11-30 (R50-10)
+// Left palm on top of the left thigh: thigh radius (humanoid_body.py thigh loft, about 0.075 m), palm half
+// thickness (about 0.02 m). The palm centre is 0-2 cm off the thigh surface (R50-10 fix pass).
+const THIGH_RADIUS_M: f32 = 0.075; // data: humanoid_body.py thigh loft radius
+const PALM_HALF_M: f32 = 0.02; // new: DECISIONS 2026-11-30 (R50-10 palm half thickness)
+const LEFT_PALM_GAP_MAX_M: f32 = 0.02; // new: DECISIONS 2026-11-30 (R50-10: 0-2 cm gap)
 const HAND_BELOW_SHOULDER_M: f32 = 0.25; // new: DECISIONS 2026-11-30 (R50-10: palm at least 25 cm below the shoulder)
 // Palm centre: half of the 0.16 m hand bone (humanoid.py ARM_HAND) from the wrist.
 const PALM_FROM_WRIST_M: f32 = 0.08; // new: DECISIONS 2026-11-30 (half of ARM_HAND 0.16)
@@ -152,6 +157,24 @@ fn boat_motor_hand_is_well_below_the_shoulder() {
         let w = world_at(&glb, &tracks, t);
         let drop = w[sh].w_axis.y - palm_of(&w[hand]).y;
         assert!(drop >= HAND_BELOW_SHOULDER_M, "palm {drop:.3} m below the shoulder at t={t:.2} s");
+    }
+}
+
+#[test]
+fn boat_motor_left_palm_rests_on_the_left_thigh() {
+    let glb = load_glb();
+    let tracks = boat_motor_tracks(&glb);
+    let (hip, knee, hand) = (node_index(&glb, "thigh_L"), node_index(&glb, "shin_L"), node_index(&glb, "hand_L"));
+    for t in loop_times() {
+        let w = world_at(&glb, &tracks, t);
+        let (a, b) = (w[hip].w_axis.truncate(), w[knee].w_axis.truncate());
+        let p = palm_of(&w[hand]);
+        let u = ((p - a).dot(b - a) / (b - a).length_squared()).clamp(0.0, 1.0);
+        let gap = (p - (a + (b - a) * u)).length() - THIGH_RADIUS_M - PALM_HALF_M;
+        assert!(
+            (-0.005..=LEFT_PALM_GAP_MAX_M).contains(&gap),
+            "left palm {gap:.3} m off the left thigh at t={t:.2} s"
+        );
     }
 }
 

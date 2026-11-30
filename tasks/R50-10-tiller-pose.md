@@ -67,8 +67,8 @@ Numbers for R50-06b: seatOffsetM = [0.0, 0.208, -0.23] (y needs the water line r
 ## Gate report
 - date: 2026-11-30
 - base: r50
-- files changed (9): assets/models/characters/human_player.glb, assets/models/props/motor_boat.glb, assets/models/props/motor_boat_wrecked.glb, humanoid/src/boat_anim_tests.rs, tasks/R50-03-models.md, tasks/R50-10-tiller-pose.md, tools/blender/boats/motor_boat.py, tools/blender/boats/motor_engine.py, tools/blender/characters/poses_boat.py
-- tests passed: 1926
+- files changed (6): assets/models/characters/human_player.glb, assets/models/props/motor_boat.glb, humanoid/src/boat_anim_tests.rs, tasks/R50-10-tiller-pose.md, tools/blender/boats/motor_boat.py, tools/blender/characters/poses_boat.py
+- tests passed: 1952
 - clippy: PASS
 - test: PASS
 - checks: PASS
