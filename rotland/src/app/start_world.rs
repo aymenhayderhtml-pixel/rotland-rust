@@ -201,6 +201,10 @@ pub fn start_world(
     actors.boats = world_gen
         .lake()
         .map(|lake| crate::boat_world::BoatWorld::new(lake, saved_boats, boat_cfg));
+    // The river boat (R50-08): its saved place, or moored at the mire_creek stretch (old saves too)
+    if let (Some(bw), Some(reach)) = (actors.boats.as_mut(), crate::boat_river::reach_for_world(&world_gen)) {
+        bw.add_river_boat(reach, &world_gen);
+    }
     // A saved game: the player where they were, the clock, the backpack and the emptied crates
     if let Some(file) = &save_file {
         if let (Some(r), Some(p), Some(rig)) = (

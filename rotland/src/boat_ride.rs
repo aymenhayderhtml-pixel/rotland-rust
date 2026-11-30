@@ -258,10 +258,11 @@ pub fn chase_camera_for(
     let bw = boats?;
     let lake = lake?;
     let boat = bw.boats.iter().find(|b| b.id == id)?;
+    let water = bw.float_for(boat, lake);
     if BoatKind::of(&boat.id) == BoatKind::Motor {
-        return Some(crate::boat_world::motor_rider::chase_camera(boat, bw, float_y(lake)));
+        return Some(crate::boat_world::motor_rider::chase_camera(boat, bw, water));
     }
-    Some(game::boats::chase_camera(boat, bw.cfg(), float_y(lake)))
+    Some(game::boats::chase_camera(boat, bw.cfg(), water))
 }
 
 #[cfg(test)]

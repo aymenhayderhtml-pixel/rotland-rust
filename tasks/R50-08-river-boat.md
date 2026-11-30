@@ -4,7 +4,7 @@ Wave 4 (after waves 2 and 3 are merged; the river boat reuses the rider code of 
 
 Test: river_boat
 
-Files: data/river_boat.json, game_player/src/boats/river_motion.rs, game_player/src/boats/mod.rs, rotland/src/boat_river.rs, rotland/src/boat_world.rs, rotland/src/boat_save.rs, rotland/src/app/start_world.rs, docs/RIVER_BOATS.md, game/tests/all/river_boat_tests.rs, tasks/R50-08-river-boat.md
+Files: data/river_boat.json, game_player/src/boats/river_motion.rs, game_player/src/boats/mod.rs, rotland/src/boat_river.rs, rotland/src/boat_world.rs, rotland/src/boat_save.rs, rotland/src/app/start_world.rs, docs/RIVER_BOATS.md, game/tests/all/river_boat_tests.rs, tasks/R50-08-river-boat.md, game_player/src/boats/river_config.rs (the stretch config struct), game_player/src/boats/kind.rs (river id, `is_river`), game_player/src/boats/save.rs (river kind arm), rotland/src/boat_river_ride.rs (river rider and exit, kept out of boat_ride.rs), rotland/src/boat_river_tests.rs (real-river tests, in rotland per LEAD FIXES), rotland/src/boat_world/river_glue.rs (river boat inside BoatWorld, kept out of boat_world.rs), rotland/src/boat_ride.rs (chase camera float, rowing arm: 1 line), rotland/src/boat_lid.rs (lid at each boat's float height), rotland/src/app/frame_actors.rs (rider and eject dispatch), rotland/src/app/frame_boats.rs (river floats every frame), rotland/src/app/frame_world/car_interact.rs (get-in seat height), rotland/src/app/render_frame/boat_pose.rs (rower seat and oars height), rotland/src/boat_world/motor_rider.rs (seat arm), rotland/src/app/test_flags/river_flags.rs (`--boat=river|riverrow`), rotland/src/app/test_flags/{boat,apply,mod}.rs (flag wiring), rotland/src/main.rs and game/tests/all/main.rs (lead's shared mod lines only)
 
 ## LEAD FIXES (these win over everything below)
 - Since this file was written, these were added: the motor boat (`boat_world/motor_*.rs`), the depth-only hull lid (`boat_lid.rs`, `boat_lid_pass.rs`, `hull_lid.rs`, `data/boat_hull.json`), `seated_water.rs` and `noise_push.rs`. Read them first. The river boat needs a lid at the RIVER's surface, or water and white patches will show inside it. The water over a river may be drawn by different code than the lake (`rotland/src/river_view.rs`): check that the lid is drawn before it too.
@@ -50,3 +50,64 @@ All in `data/river_boat.json`. Speeds and turn rates are the rowing ones from `d
 - Worker notes: the stretch start point and end point in world coordinates (print them in a test, then remove the print), the `StepEvent` used for banks, and the flag wiring the lead must add.
 
 ## Worker notes
+
+### R50-08 (Haiku helper, 2026-11-30)
+
+**1. Measurement (done; `docs/RIVER_BOATS.md` "R50-08 correction").** The old 4074 m stretch is WRONG: it holds two bridges (arc 4484 m, 3.6 m clearance; arc 6691 m, deck at the water). New stretch: mire_creek, **startM 1600, lengthM 2840 (end 4440)**, between the trail bridge (arc 1557, about 7.3 m clear) and the highway bridge (arc 4484). Mooring spot: **arc 1632 m, world (3060.2, -2023.6)**, found by search from arc 1620 (first spot with 6 m clear ahead and astern and a dry bank within 3 m). The road/trail is 26 m from the river there.
+
+**2. Places that assumed the lake (all checked; what the river boat does):**
+- `game_player/src/boats/motion.rs:41` `float_y(lake)`, `:92` lake depth rule: lake only. River uses `river_motion.rs`.
+- `rotland/src/boat_world.rs` `instances()` (~149): rowing float = lake; river = `river_level` (now `Rowing if is_river`).
+- `rotland/src/boat_world.rs` `step()` (~110): skips river (stepped by `river_glue::step_river`).
+- `rotland/src/boat_world.rs` `map_marks()` (~184): river EXCLUDED (not on the lake map). Minimap/hub use it.
+- `rotland/src/boat_ride.rs:78` `nearest_in_reach` (lake zone): river boat is reached from the bank (zone Land); no change needed. Test in `boat_river_tests` (moored spot within get-in range).
+- `boat_ride.rs:110,148,156,244` lake exit, lake seat, lake eject: lake only. River has its own exit (`boat_river_ride.rs` `river_exit_position`), its own seat (`seat_position` with `river_level`), its own eject (`eject_river`, called in `frame_actors.rs` ~146).
+- `boat_ride.rs` `chase_camera_for`: now `bw.float_for(boat, lake)` (river surface).
+- `frame_world/car_interact.rs` get-in seat: `bw.float_for` (was `float_y(lake)`).
+- `render_frame/boat_pose.rs` rower seat and oars: `float_for` (was `float_y`).
+- `boat_lid.rs` `lid_triangles_for_frame`: per boat `float_for + lid_above_water_m` (river lid at river surface; post.rs draws lid before water_view, which draws rivers too; checked in picture).
+- Seated water: `frame_sim_player.rs` step_water (lake zone or river zone), `boat_world/seated_water.rs` `water_for_player`: seated = dry for any boat. Test `river_boat_seated_player_is_dry_over_the_river`.
+- Outside a boat in the river: unchanged (`river_zone_at`, normal river rules).
+- Zombies: rowing boats (lake or river) have NO zombie interaction today (only the motor boat, `motor_ride.rs:61-69`, uses `lake.depth_at`). Nothing changed; river rower is not attacked from water.
+- Saving: `boat_save.rs` / `save.rs`: river record is an ordinary `BoatRecord` (id "river"), restored by `game::boats::restore`. Missing record (old R49/R50 save or new game): `BoatWorld::add_river_boat` moors it.
+- Dock spots when a record is missing: `save.rs:84` `dock_spots` (lake), unchanged; river added separately.
+- Trips: `--boat=trip` uses `bw.boats.first()` (dock 0), unchanged. `boat_trip.rs:111` lake only. No river trip flag.
+- Test flags `apply.rs:191` `seat_in_first_boat` (dock 0): unchanged.
+- F1 dev panel `dev_panel/boat_spots.rs`: NOT changed (its buttons use `boat_flag_pose`, which has no river pose). `--boat=river|riverrow` work from the command line only.
+
+**3. Build.** `BoatKind` is unchanged for "river" (`BoatKind::of("river") == Rowing`; the R50-01 test `motor_save_old_rowing_record_loads_as_rowing` pins it). The river is found by `is_river(id)`. Floats: `float_y = river surface` (NOT surface minus `boatDraft`: lake boats float at the water line, and `boatDraft` is not used by any code, so the river boat uses the same rule).
+
+**Shared lines for the lead:**
+- `rotland/src/main.rs`: `mod boat_river;`, `mod boat_river_ride;`, `#[cfg(test)] mod boat_river_tests;` (added).
+- `rotland/src/boat_world.rs` (not a shared file): `pub mod river_glue;`.
+- `rotland/src/app/test_flags/mod.rs`: `mod river_flags;` (added).
+- `game/tests/all/main.rs`: `mod river_boat_tests;` — added for the gate, REVERTED before commit (lead adds it).
+- `game_player/src/boats/mod.rs`: `pub mod river_config; pub mod river_motion;` and the re-exports.
+- DECISIONS rows needed (lead, `docs/DECISIONS.md`, 2026-11-30): `spawnNearStartM`, `minDepthM`, `minWidthM`, `mooringGapM` (0.5), `mooringRoomM` (6), `mooringSearchM` (200), `exitSideStepM` (0.1), search step 2 m and scan step 0.1 m (Rust consts in `boat_river.rs`), `exitDryWithinM` (owner rule), `GET_OUT_LIFT_M` (same as lake), `steer` tests use gain 4 (test only).
+- Flag names: `BOAT_FLAG_NAMES` is NOT changed (`boat_flags_all_twelve_names_round_trip` pins 12); `river` and `riverrow` parse anyway.
+
+**4. Config.** `data/river_boat.json` (all keys have `_why`). Speeds, hull and get-in range are the rowing values from `data/boats.json` (unchanged). `draftM` was NOT added (see 3).
+
+**5. Tests.** Game (`game/tests/all/river_boat_tests.rs`, 6, synthetic strip): config, kind, row to end, bank stop and back-off, turn never onto the bank, reverse speed. Rotland on the REAL river (`rotland/src/boat_river_tests.rs`, 17, names `river_boat_`): bridge-free stretch, depth/width under the hull (min depth 0.59 m, min width 8.3 m), mooring in water with room and a bank in reach, float = local surface (every 25 m, step under 5 cm), 60 s rowing each way (never off the stretch or onto the bank), both stretch ends stop and back off, bank stop and back-off, exit (29 centre points: none has a dry bank within 3 m: the river is 8-12 m wide, so the shallow-water fallback is used; the mooring spot has a dry bank within 3 m), moored spot entered without swimming, seated water dry, rider rows then gets out on dry ground, old save with no river record, saved place kept, not on the lake map, nearest-point cost. Steering: the tests steer with a centre-line helper (as a player does with A/D); rowing straight into a bend hits the bank.
+- Cost: nearest river point, debug build: 5-7 us per query (`river_boat nearest point` printed). Hint window 16 segments; full search only if more than 30 m from the last hit.
+- Existing tests changed: NONE. (One of my first versions broke `boat_flags_all_twelve_names_round_trip`; reverted, not edited.)
+
+**6. Pictures** (`/tmp/r50-pics/08/`; saves `/tmp/r50-saves/08/<flag>`; sheet `sheet.jpg`; crops `crop_river_hull.png`, `crop_riverrow_hull.png`):
+- `river.png`: player on the sand/bank 3.0 m from the boat, "[E] Get in boat". The hull sits in the water, green hull above the surface, no white patch in the floor, no hull cut by the bank. Good.
+- `riverrow.png`: player seated, "[E] Get out of boat", oars across, floor brown, no white patch. Same look as the lake boat.
+- `rowing.png` (lake dock) and `motor.png` (lake, repaired motor boat with HUD): look as before.
+- NOT taken: a bridge-from-water picture (no flag can stand a player at the first bridge; the bridge is outside the stretch anyway).
+
+**7. FPS.** `--boat=riverrow --seconds=25 --stats` (play profile): average **109.7 FPS** (2523 frames). Pictures showed 61-97 FPS on the HUD.
+
+**8. Not done / not checked:** F1 buttons for the river; a bridge picture; zombies on the river bank beside the boat (no change, they never hit rowing boats); a real game run with the river rower getting out into the shallow water (tests cover the rule, not the wade/swim feel); the river's own tree/bank props beside the water are not blocked by the hull (bank props are not in the water, so the hull never reaches them, but this is not proven for every bank tree).
+
+## Gate report
+- date: 2026-11-30
+- base: r50
+- files changed (26): data/river_boat.json, docs/RIVER_BOATS.md, game_player/src/boats/kind.rs, game_player/src/boats/mod.rs, game_player/src/boats/river_config.rs, game_player/src/boats/river_motion.rs, game/tests/all/main.rs, game/tests/all/river_boat_tests.rs, rotland/src/app/frame_actors.rs, rotland/src/app/frame_boats.rs, rotland/src/app/frame_world/car_interact.rs, rotland/src/app/render_frame/boat_pose.rs, rotland/src/app/start_world.rs, rotland/src/app/test_flags/apply.rs, rotland/src/app/test_flags/boat.rs, rotland/src/app/test_flags/mod.rs, rotland/src/app/test_flags/river_flags.rs, rotland/src/boat_lid.rs, rotland/src/boat_ride.rs, rotland/src/boat_river_ride.rs, rotland/src/boat_river.rs, rotland/src/boat_river_tests.rs, rotland/src/boat_world/river_glue.rs, rotland/src/boat_world.rs, rotland/src/main.rs, tasks/R50-08-river-boat.md
+- tests passed: 1998
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

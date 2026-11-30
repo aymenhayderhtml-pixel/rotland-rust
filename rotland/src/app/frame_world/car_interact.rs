@@ -154,7 +154,8 @@ pub(super) fn car_block(
                     if pressed && !motor_used_e && let Some(p) = actors.player_ctrl.as_mut() {
                         let boat = bw.boats[i].clone();
                         if let Some(riding) = boat_ride::riding_after_enter(&actors.riding, &boat.id) {
-                            let (seat, yaw) = crate::boat_world::motor_rider::seat_and_yaw(&boat, bw, game::boats::float_y(lake));
+                            let water = bw.float_for(&boat, lake);
+                            let (seat, yaw) = crate::boat_world::motor_rider::seat_and_yaw(&boat, bw, water);
                             p.position = seat;
                             p.yaw = yaw;
                             p.velocity = glam::Vec3::ZERO;

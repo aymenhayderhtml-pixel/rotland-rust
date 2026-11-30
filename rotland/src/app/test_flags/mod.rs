@@ -8,6 +8,7 @@ mod boat;
 mod boat_tests;
 mod gear;
 mod motor_flags;
+mod river_flags;
 #[cfg(test)]
 mod motor_flags_tests;
 mod metro_tp;

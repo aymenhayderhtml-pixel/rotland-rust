@@ -103,6 +103,11 @@ fn apply_boat_tp(
     session: &SessionState,
     flag: BoatFlag,
 ) {
+    // The river boat (R50-08) has its own pose: the bank beside it, or seated in it
+    if matches!(flag, BoatFlag::River | BoatFlag::RiverRow) {
+        super::river_flags::apply_river_flag(gpu, render, world, actors, session, flag);
+        return;
+    }
     let Some(world_gen) = world.world_gen.clone() else {
         return;
     };
@@ -170,7 +175,9 @@ fn apply_boat_tp(
         | BoatFlag::Wade
         | BoatFlag::MotorWreck
         | BoatFlag::Island
-        | BoatFlag::Wreck => {}
+        | BoatFlag::Wreck
+        | BoatFlag::River
+        | BoatFlag::RiverRow => {}
     }
 }
 

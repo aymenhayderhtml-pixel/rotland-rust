@@ -142,7 +142,13 @@ pub fn update_actors(
                     .ground_height(x, z)
                     .unwrap_or_else(|| world.height(x, z))
             };
-            if let Some(p) = actors.player_ctrl.as_mut() {
+            let river_gen = world.world_gen.as_ref().filter(|_| crate::boat_river_ride::is_river_ride(&actors.riding));
+            if let (Some(p), Some(wgen)) = (actors.player_ctrl.as_mut(), river_gen) {
+                let bw = actors.boats.as_ref();
+                if let Some(bw) = bw {
+                    crate::boat_river_ride::eject_river(wgen, &ground, bw, &mut actors.riding, p);
+                }
+            } else if let Some(p) = actors.player_ctrl.as_mut() {
                 crate::boat_ride::eject(lake, &ground, actors.boats.as_ref(), &mut actors.riding, p);
             }
         }
@@ -201,7 +207,20 @@ pub fn update_actors(
             zombies: &motor_zombies,
             noise_out: &mut actors.scream_noises,
         };
+        // The river boat (R50-08) has its own rider: its stretch, its surface, its exit
+        let river_ride = crate::boat_river_ride::is_river_ride(&actors.riding);
         let rider_ev = match actors.player_ctrl.as_mut() {
+            Some(pl) if river_ride => match (world.world_gen.as_ref(), actors.boats.as_mut()) {
+                (Some(wgen), Some(bw)) => crate::boat_river_ride::frame_river_rider(
+                    &rider_in,
+                    wgen,
+                    &ground,
+                    bw,
+                    &mut actors.riding,
+                    pl,
+                ),
+                _ => crate::boat_ride::RiderEvent::NotRiding,
+            },
             Some(pl) => crate::boat_ride::frame_rider(
                 &rider_in,
                 lake,

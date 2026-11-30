@@ -7,7 +7,7 @@
 
 use std::sync::OnceLock;
 
-use game::boats::{BoatKind, HullShape, float_y};
+use game::boats::{BoatKind, HullShape};
 use glam::{Vec2, Vec3};
 use world::LakeLayout;
 
@@ -29,13 +29,17 @@ pub fn lid_triangles_for_scene(boats: Option<&BoatWorld>, lake: Option<&LakeLayo
 
 /// Lid triangles (a flat list of positions, three per triangle) for every boat that floats.
 pub fn lid_triangles_for_frame(bw: &BoatWorld, lake: &LakeLayout, shape: &HullShape) -> Vec<Vec3> {
-    let boats: Vec<(Vec2, f32)> = bw
+    // Each boat's lid sits at its own float height (the river boat floats on its river, R50-08)
+    let mut tris = Vec::new();
+    for b in bw
         .boats
         .iter()
         .filter(|b| floats_as_lid(BoatKind::of(&b.id) == BoatKind::Motor, bw.motor.repaired))
-        .map(|b| (b.pos, b.yaw))
-        .collect();
-    lid_triangles(&boats, float_y(lake) + shape.lid_above_water_m, shape)
+    {
+        let lid_y = bw.float_for(b, lake) + shape.lid_above_water_m;
+        tris.extend(lid_triangles(&[(b.pos, b.yaw)], lid_y, shape));
+    }
+    tris
 }
 
 /// A rowing boat always floats. The motor boat floats only once it is repaired (a wreck sits on the beach).
