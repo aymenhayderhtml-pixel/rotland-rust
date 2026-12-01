@@ -50,6 +50,7 @@ pub(super) fn gun_block(
                     zombies: z,
                     animals: actors.wildlife.as_mut().map(|w| &mut w.sim),
                     animal_bonus,
+                    horses: actors.horses.as_mut(),
                 },
                 &world.physics,
             )

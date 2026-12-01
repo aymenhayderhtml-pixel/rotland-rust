@@ -33,6 +33,7 @@ pub(super) fn step_melee_and_respawn(
             zombies: z,
             animals: actors.wildlife.as_mut().map(|w| &mut w.sim),
             animal_bonus,
+            horses: actors.horses.as_mut(),
         };
         let melee_mult = play.play.as_ref().map_or(1.0, |pl| {
             game::melee_damage_mult(pl.equipped_condition(), &pl.wear_config)
@@ -413,6 +414,7 @@ pub(super) fn step_ranged_and_projectiles(
             zombies: z,
             animals: actors.wildlife.as_mut().map(|w| &mut w.sim),
             animal_bonus,
+            horses: actors.horses.as_mut(),
         };
         let targets = prey.gun_targets();
         let events = c.projectiles.step(dt, |from, to| {

@@ -24,6 +24,11 @@ pub fn update_sim(
     if let Some(c) = actors.combat.as_ref() {
         noises_scratch.extend(c.noises.iter().map(|n| (n.position, n.radius)));
     }
+    // Wild horses hear the combat noises and the zombie-list noises (car and boat engines, screams).
+    // Copied here, before the zombies take that list, so each noise reaches them exactly once (R51-06a).
+    if let Some(h) = actors.horses.as_mut() {
+        h.sim.begin_noises(&noises_scratch, &actors.scream_noises);
+    }
 
     // Zombies can't reach a player on a ladder (they bang instead), and the camp seals the player off
     let player_unreachable = actors.climb.is_active();
@@ -267,6 +272,7 @@ pub fn update_sim(
     }
     render.explosion_view.update(dt, actors.player);
 
+    super::frame_horses::step_horses(dt, actors, world);
     step_boats(dt, world, actors);
     step_water(dt, alive, world, actors, play, session, audio);
 }
