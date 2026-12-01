@@ -30,7 +30,7 @@ Agreed with the owner 2026-11-29 (R48 weekly review). Choices are in `docs/DECIS
 
 ## Facts from R51 (for R52, R53, R54)
 - **Horse data**: `data/horse.json` (taming, speeds, scare, follow; `game_world/src/horses/config.rs` `HorseConfig::from_repo`). Herd motion: `data/horse_herds.json` (`game_world/src/horse_herds/mod.rs` `HerdStepConfig::from_repo`). Herd placement: `world/src/horse_spots.rs` (`herd_spots_near`, `HerdPlaceConfig`), deterministic from the seed, plains only.
-- **Saddle bone**: `tools/blender/animals/horse_rig.py` adds a `saddle` bone on `spine` (plus the 23 contract bones). It is NOT yet listed in `docs/ANIMAL_CONTRACT.md`; R52 must check the baked skeleton has it before fitting a saddle.
+- **Saddle bone**: `tools/blender/animals/horse_rig.py` adds a `saddle` bone on `spine` (plus the 23 contract bones). It is listed in `docs/ANIMAL_CONTRACT.md` and is in `skins[0].joints` of all 4 horse models (the clip tests check it).
 - **Tamed horse movement**: `game_world/src/horses/follow.rs` `follow_step` (target = 3.5 m from the player on the player-to-horse line; turns with `turn_towards`); `rotland/src/horse_tame_play/follow.rs` `step_tamed`, `free_spot`, `slide_xz`. Feet are set to the terrain height each frame (`HorseFrame.ground`); the physics mover only handles walls.
 - **Clips and drawing**: `rotland/src/horse_view/clips.rs` (`pick_clip`, `clip_time`), `blend.rs` (clip blending), `sim.rs` `DrawHorse`. Rest pose when a model has no clip.
 - **Save**: `systems.extra["horses"]` via `rotland/src/horse_save.rs` (`to_extra`, `restore`) over `game_world/src/horses/save.rs` (`to_save`, `from_save`, `HORSE_SAVE_ID`). Tamed wild ids are kept so a tamed horse never spawns wild again. Old saves load with 0 horses.
