@@ -213,6 +213,19 @@ fn pick_clear_back_dir(wgen: &WorldGenerator, anchor: Vec2, dist: f32, preferred
     preferred.normalize_or(Vec2::Y)
 }
 
+/// The test pose a flag sets up once the herds exist (`None` for the picture-only spots).
+pub fn test_pose(flag: HorseFlag) -> Option<crate::horse_tame_play::TestPose> {
+    use crate::horse_tame_play::TestPose;
+    match flag {
+        HorseFlag::Approach => Some(TestPose::Approach),
+        HorseFlag::Feed => Some(TestPose::Feed),
+        HorseFlag::Follow => Some(TestPose::Follow),
+        HorseFlag::Stay => Some(TestPose::Stay),
+        HorseFlag::Tame => Some(TestPose::Tame),
+        HorseFlag::Herd | HorseFlag::Coats | HorseFlag::Clips => None,
+    }
+}
+
 /// Computes the player pose for one `--horse=<spot>` flag, facing `anchor_xz`.
 /// Returns `None` if no suitable plains anchor exists.
 pub fn horse_flag_pose(
@@ -221,7 +234,8 @@ pub fn horse_flag_pose(
     ground_y: &dyn Fn(f32, f32) -> f32,
 ) -> Option<HorseFlagPose> {
     let anchor_xz = match flag {
-        HorseFlag::Herd => herd_anchor(wgen, camp_xz(wgen))?,
+        // Feed, approach and tame stand near a real herd (R51-06b); the pose then finds a real horse
+        HorseFlag::Herd | HorseFlag::Approach | HorseFlag::Feed | HorseFlag::Tame => herd_anchor(wgen, camp_xz(wgen))?,
         _ => find_plains_anchor(wgen)?,
     };
     let dist = flag.stand_distance();

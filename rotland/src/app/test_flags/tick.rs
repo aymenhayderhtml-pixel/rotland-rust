@@ -38,6 +38,19 @@ pub fn tick_timers(
         }
     }
 
+    // The scripted `--horse=tame` run prints its result once and ends the session (R51-06b)
+    if let Some(h) = actors.horses.as_mut()
+        && let Some(run) = h.sim.tame.run.as_mut()
+        && run.phase == crate::horse_tame_play::run::RunPhase::Done
+        && !run.reported
+    {
+        run.reported = true;
+        for line in run.report() {
+            println!("{line}");
+        }
+        session.quit = true;
+    }
+
     if session.test_flags.hold_e && actors.downed.is_down() {
         actors.downed.set_frame_input(true, session.play_time);
     }

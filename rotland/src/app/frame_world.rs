@@ -9,6 +9,7 @@ mod car_interact;
 mod corpse_fire;
 mod focus;
 mod gun;
+mod horse_interact;
 mod npc_prompts;
 mod world_prompts;
 
@@ -111,6 +112,8 @@ pub fn update_world_interactions(
         corpse_fire::fire_block(play, ui, &mut focus);
         world_prompts::world_block(dt, session, audio, play, actors, world, ui, &mut focus);
         npc_prompts::npc_block(input, play, actors, world, ui, &mut focus);
+        // Horses come last: only when no other prompt is showing and E is unused (R51-06b)
+        horse_interact::horse_block(dt, world, play, actors, ui, &mut focus);
     }
 
     // Zombies chase the living player; while dead they lose the target

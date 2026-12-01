@@ -272,7 +272,7 @@ pub fn update_sim(
     }
     render.explosion_view.update(dt, actors.player);
 
-    super::frame_horses::step_horses(dt, actors, world);
+    super::frame_horses::step_horses(dt, render, play, actors, world);
     step_boats(dt, world, actors);
     step_water(dt, alive, world, actors, play, session, audio);
 }

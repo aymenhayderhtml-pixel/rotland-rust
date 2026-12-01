@@ -6,7 +6,7 @@ use crate::app::state::{ActorsState, PlaySide, RenderState, SessionState, UiStat
 
 use super::boat::{boat_flag_pose, BoatFlag};
 use super::gear::{apply_gunsmith_town, apply_team, apply_wear_and_mods};
-use super::horse::{horse_flag_pose, HorseFlag};
+use super::horse::{horse_flag_pose, test_pose, HorseFlag};
 use super::metro_tp::apply_metro_tp;
 use super::subway::apply_subway_flags;
 use super::tunnel::apply_tunnel_flags;
@@ -242,6 +242,7 @@ fn apply_horse_tp(
     teleport_player_and_stream(gpu, render, world, actors, session, xz, pose.yaw);
     if let Some(h) = actors.horses.as_mut() {
         h.reset_spots();
+        // The pose is placed once the herds exist (R51-06b): the run starts on a real horse
+        h.sim.tame.pending_pose = test_pose(flag);
     }
-    // R51-06b hook: start the tame run (the herds already spawn from the real spots)
 }

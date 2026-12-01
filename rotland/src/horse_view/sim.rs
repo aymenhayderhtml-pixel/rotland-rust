@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use game::guns_fire::GunTarget;
 use game::horse_herds::{HerdStepConfig, HorseHerds};
 use game::horses::{HorseCoat, HorseConfig, TamedHorse};
+use crate::horse_tame_play::TameSession;
 use game::melee::MeleeTarget;
 use game::zombie::Noise;
 use glam::{Vec2, Vec3};
@@ -51,15 +52,24 @@ pub const SHOWCASE_KEY: u64 = u64::MAX - 1;
 pub struct HorseSim {
     pub config: HorseConfig,
     pub herds: HorseHerds,
-    /// The tamed horse (06b fills it in). Drawn like a wild one.
+    /// The tamed horse (R51-06b). Its `id` is its wild uid, so its pose phase stays the same.
     pub tamed: Option<TamedHorse>,
     /// Wild uids of tamed horses: never spawned wild again.
     pub tamed_wild_ids: HashSet<u64>,
     /// The `herd_uid`s scared by the last `step` (06b calls `scare` for their horses).
     pub last_scared: Vec<u64>,
-    noises: Vec<(Vec3, f32)>,
-    clocks: HashMap<u64, (String, f32)>,
-    tamed_clock: (String, f32),
+    /// Taming progress per wild horse, and the scripted `--horse=tame` run (R51-06b).
+    pub tame: TameSession,
+    /// Gunshot noises this frame (a subset of `noises`), and wild horses hit this frame.
+    pub shots: Vec<(Vec3, f32)>,
+    pub hits: Vec<u64>,
+    /// Clip shown instead of the herd's own clip (a horse that is eating shows `graze`).
+    pub clip_override: HashMap<u64, &'static str>,
+    /// The clip the tamed horse shows (its gait clip, or `idle` when it is still).
+    pub tamed_draw_clip: String,
+    pub(crate) noises: Vec<(Vec3, f32)>,
+    pub(crate) clocks: HashMap<u64, (String, f32)>,
+    pub(crate) tamed_clock: (String, f32),
     showcase: Vec<DrawHorse>,
     time: f32,
     refreshed_at: Option<Vec2>,
@@ -75,6 +85,11 @@ impl HorseSim {
             tamed: None,
             tamed_wild_ids: HashSet::new(),
             last_scared: Vec::new(),
+            tame: TameSession::default(),
+            shots: Vec::new(),
+            hits: Vec::new(),
+            clip_override: HashMap::new(),
+            tamed_draw_clip: "idle".to_string(),
             noises: Vec::new(),
             clocks: HashMap::new(),
             tamed_clock: (String::new(), 0.0),
@@ -122,20 +137,29 @@ impl HorseSim {
         self.advance_clocks(dt);
     }
 
+    /// The clip a wild horse shows: the eating override, else the herd's own clip.
+    pub fn drawn_wild_clip(&self, id: u64, herd_clip: &str) -> String {
+        self.clip_override.get(&id).map_or_else(|| herd_clip.to_string(), |c| c.to_string())
+    }
+
     fn advance_clocks(&mut self, dt: f32) {
         let mut live = HashSet::new();
+        let mut clips: Vec<(u64, String)> = Vec::new();
         for h in self.herds.horses() {
-            live.insert(h.id);
-            let entry = self.clocks.entry(h.id).or_insert_with(|| (h.clip.clone(), 0.0));
-            if entry.0 != h.clip {
-                *entry = (h.clip.clone(), 0.0);
+            clips.push((h.id, self.clip_override.get(&h.id).map_or_else(|| h.clip.clone(), |c| c.to_string())));
+        }
+        for (id, clip) in clips {
+            live.insert(id);
+            let entry = self.clocks.entry(id).or_insert_with(|| (clip.clone(), 0.0));
+            if entry.0 != clip {
+                *entry = (clip, 0.0);
             }
             entry.1 += dt;
         }
         self.clocks.retain(|id, _| live.contains(id));
-        if let Some(t) = &self.tamed {
-            if self.tamed_clock.0 != t.clip {
-                self.tamed_clock = (t.clip.clone(), 0.0);
+        if self.tamed.is_some() {
+            if self.tamed_clock.0 != self.tamed_draw_clip {
+                self.tamed_clock = (self.tamed_draw_clip.clone(), 0.0);
             }
             self.tamed_clock.1 += dt;
         }
@@ -153,7 +177,7 @@ impl HorseSim {
                 model: coats[h.coat_idx as usize % coats.len()].model_name(),
                 position: h.position,
                 yaw: h.yaw,
-                clip: h.clip.clone(),
+                clip: self.drawn_wild_clip(h.id, &h.clip),
                 clock: self.clocks.get(&h.id).map_or(0.0, |c| c.1),
                 phase: phase_of(h.wild_uid),
             })
@@ -164,7 +188,7 @@ impl HorseSim {
                 model: t.coat.model_name(),
                 position: t.position,
                 yaw: t.yaw,
-                clip: t.clip.clone(),
+                clip: self.tamed_draw_clip.clone(),
                 clock: self.tamed_clock.1,
                 phase: phase_of(t.id),
             });
@@ -200,6 +224,7 @@ impl HorseSim {
         let Some(pos) = self.herds.horses().find(|h| h.id == id).map(|h| h.position) else {
             return false;
         };
+        self.hits.push(id);
         self.herds.hit_wild(id, damage, pos - knockback.normalize_or_zero())
     }
 

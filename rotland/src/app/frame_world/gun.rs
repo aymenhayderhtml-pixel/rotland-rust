@@ -114,6 +114,12 @@ pub(super) fn gun_block(
                     a.event("dryFire", Some(at));
                 }
             }
+            // Wild horses hear the gunshot (R51-06b): its centre and radius, for the taming rules
+            if ev.shots_fired > 0
+                && let (Some(n), Some(h)) = (ev.noise.as_ref(), actors.horses.as_mut())
+            {
+                h.sim.push_shot(n.position, n.radius);
+            }
             c.noises.extend(ev.noise);
         }
         actors.fp_sway.fp_kick = render.gun_feel.fp_kick();

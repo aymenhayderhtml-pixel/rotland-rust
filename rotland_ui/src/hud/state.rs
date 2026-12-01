@@ -57,6 +57,10 @@ pub struct HudState {
     pub held: HeldKind,
     /// Pet dog health and status strip, if the player owns an alive dog.
     pub dog: Option<DogHudInfo>,
+    /// Trust bar of the wild horse near the player (R51-06b).
+    pub horse_trust: Option<super::horse::HorseTrustHudInfo>,
+    /// The tamed horse's strip, bottom left (R51-06b).
+    pub tamed_horse: Option<super::horse::TamedHorseHudInfo>,
     /// Whether the player is currently inside a settlement safe zone.
     pub in_safe_zone: bool,
     /// "Entering: <region>" banner (R31-05).
@@ -117,6 +121,8 @@ impl Default for HudState {
             dead: false,
             held: HeldKind::None,
             dog: None,
+            horse_trust: None,
+            tamed_horse: None,
             in_safe_zone: false,
             region_banner: None,
             camp: None,

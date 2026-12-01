@@ -86,6 +86,8 @@ pub fn draw_hud(ctx: &egui::Context, s: &HudState, icons: &mut IconCache) {
 
             // 9. Pet Dog HUD strip above needs
             vitals::draw_dog_hud(painter, &screen, time, s.dog.as_ref(), scale);
+            // 9b. The tamed horse's strip (R51-06b)
+            super::horse::draw_tamed_horse(painter, &screen, s.tamed_horse.as_ref(), scale);
 
             // 10. Hotbar bottom centre with item icon pictures, counts, and weapon condition bars
             hotbar::draw_hotbar(
@@ -129,6 +131,9 @@ pub fn draw_hud(ctx: &egui::Context, s: &HudState, icons: &mut IconCache) {
                     Color32::WHITE,
                 );
             }
+
+            // 13b. Trust bar of the wild horse near the player, under the centre prompt (R51-06b)
+            super::horse::draw_horse_trust(painter, &screen, s.horse_trust.as_ref(), scale);
 
             // 14. Event notifications queue top-center under compass
             if let Some(notifs) = &s.notifications
