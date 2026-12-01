@@ -120,6 +120,18 @@ pub(super) fn hud_panel(
         if let Some(d) = actors.dogs.as_ref().and_then(|d| d.sim.dog()).filter(|d| !d.is_dead()) {
             state.dog = Some(hud::DogHudInfo::new(d.name().to_string(), d.health().current(), d.health().max()));
         }
+        // Wild horse trust bar and the tamed horse strip (R51-06b)
+        if let Some(h) = actors.horses.as_ref() {
+            state.horse_trust = crate::horse_tame_play::prompt::trust_bar(&h.sim, p.position).map(|t| hud::horse::HorseTrustHudInfo {
+                trust: t.trust,
+                feeds: t.feeds,
+                feeds_needed: t.feeds_needed,
+            });
+            state.tamed_horse = h.sim.tamed.as_ref().map(|t| hud::horse::TamedHorseHudInfo {
+                name: t.name.clone(),
+                mode: t.mode.label().to_string(),
+            });
+        }
         let max_charge = play_state.boosts_cfg.night_vision.max_charge.max(1.0);
         state.boosts = Some(hud::BoostsHudInfo {
             heal_seconds: play_state.boosts.heal_seconds_remaining(),

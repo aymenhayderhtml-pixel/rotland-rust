@@ -8,6 +8,7 @@ mod coats;
 mod config;
 mod hit;
 mod sim;
+mod tamed;
 #[cfg(test)]
 mod blend_tests;
 #[cfg(test)]
@@ -20,12 +21,29 @@ use engine::render::{GpuMesh, SkinInstance, SkinnedBatch};
 use game::horses::{HorseCoat, HorseConfig};
 use glam::{Mat4, Vec2, Vec3};
 use blend::{ClipBlend, drawn_local, step_blend};
+use crate::horse_tame_play;
 use blocked::blocked_at;
 use clips::pick_clip;
 use config::herd_step_config;
+use physics::{CharacterMover, PhysicsWorld};
 use world::{HerdPlaceConfig, WorldGenerator, herd_spots_near};
 
 pub use sim::{HorseSim, PlayerHorseState};
+
+/// What the horses need from the frame: the player, the ground and the physics (R51-06b).
+pub struct HorseFrame<'a> {
+    pub dt: f32,
+    pub player: Vec3,
+    pub pc: PlayerHorseState,
+    /// The camera's forward (the tamed horse never appears in front of the view).
+    pub camera_forward: Vec3,
+    /// False underground, up a tower, indoors or in a boat: the tamed horse waits outside.
+    pub on_surface: bool,
+    pub wgen: &'a WorldGenerator,
+    pub ground: &'a dyn Fn(f32, f32) -> f32,
+    pub physics: &'a PhysicsWorld,
+    pub mover: CharacterMover,
+}
 
 /// Horse ids start here: after the animals (`1 << 32`) and far from the zombies (they count up from 100).
 pub const FIRST_HORSE_ID: u64 = 1 << 33;
@@ -75,15 +93,30 @@ impl HorseView {
         Ok(Self { sim: HorseSim::new(config, step), place, looks, look_index, blends: HashMap::new() })
     }
 
-    /// One frame: refreshes the herd spots when the player has moved, then steps the herds.
-    pub fn update(&mut self, dt: f32, player: Vec3, pc: PlayerHorseState, wgen: &WorldGenerator, ground: &dyn Fn(f32, f32) -> f32) {
+    /// One frame: refreshes the herd spots when the player has moved, runs the taming rules before
+    /// and after the herd step, then moves the tamed horse.
+    pub fn update(&mut self, f: &HorseFrame) {
+        let player = f.player;
         if self.sim.needs_refresh(player) {
-            let spots = herd_spots_near(wgen, Vec2::new(player.x, player.z), self.sim.config.active_radius_m, &self.place);
+            let spots = herd_spots_near(f.wgen, Vec2::new(player.x, player.z), self.sim.config.active_radius_m, &self.place);
             self.sim.refresh(&spots, player);
         }
-        let blocked = |x: f32, z: f32| blocked_at(wgen, x, z);
-        self.sim.step(dt, player, pc, ground, &blocked);
-        self.update_blends(dt);
+        if let Some(id) = horse_tame_play::pre_step(&mut self.sim, f) {
+            self.promote_blend(id);
+        }
+        let blocked = |x: f32, z: f32| blocked_at(f.wgen, x, z);
+        self.sim.step(f.dt, player, f.pc, f.ground, &blocked);
+        horse_tame_play::post_step(&mut self.sim, player);
+        horse_tame_play::follow::step_tamed(&mut self.sim, f);
+        self.sim.clear_frame_events();
+        self.update_blends(f.dt);
+    }
+
+    /// The tamed horse takes over the wild horse's clip blend, so its pose does not jump.
+    fn promote_blend(&mut self, wild_id: u64) {
+        if let Some(b) = self.blends.remove(&wild_id) {
+            self.blends.insert(sim::TAMED_KEY, b);
+        }
     }
 
     /// Starts a blend for every horse whose clip changed, and drops the blend data of horses that are gone.

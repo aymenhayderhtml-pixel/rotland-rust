@@ -1,18 +1,83 @@
-//! Wild horse herds per frame (R51-06a): gives the herds the player's state and the ground, then
-//! the renderer draws `HorseView` (render_frame).
+//! Wild herds and the tamed horse per frame (R51-06a, R51-06b): gives the horses the player's state,
+//! the ground and the physics, places the `--horse=` test poses once the herds exist, and the
+//! renderer draws `HorseView` (render_frame).
 
-use super::state::{ActorsState, WorldState};
-use crate::horse_view::PlayerHorseState;
+use glam::Vec3;
 
-/// Steps the wild herds. Does nothing until the world and the horse view exist.
-pub(super) fn step_horses(dt: f32, actors: &mut ActorsState, world: &WorldState) {
-    let Some(view) = actors.horses.as_mut() else { return };
+use super::state::{ActorsState, PlaySide, RenderState, WorldState};
+use crate::horse_tame_play::run::{self, TameRun};
+use crate::horse_tame_play::{TestPose, nearest_wild};
+use crate::horse_view::{HorseFrame, PlayerHorseState};
+
+/// Seconds a test pose waits for the herds before it gives up.
+// new: DECISIONS 2026-12-01 (test pose wait for the herds to spawn)
+const POSE_WAIT_S: f32 = 20.0;
+/// How far from the player a real horse may be for a test pose to use it.
+// new: DECISIONS 2026-12-01 (test pose search radius)
+const POSE_SEARCH_M: f32 = 120.0;
+
+/// Steps the wild herds and the tamed horse. Does nothing until the world and the horse view exist.
+pub(super) fn step_horses(dt: f32, render: &RenderState, play: &mut PlaySide, actors: &mut ActorsState, world: &WorldState) {
+    place_pending(dt, play, actors, world);
     let Some(wgen) = world.world_gen.as_deref() else { return };
+    let Some(view) = actors.horses.as_mut() else { return };
+    let player = actors.player;
     let pc = actors.player_ctrl.as_ref().map_or_else(PlayerHorseState::default, |p| PlayerHorseState {
         crouch: p.crouching,
         sprint: p.is_sprinting,
         speed: p.horizontal_speed(),
     });
+    // The camera's forward: the tamed horse never appears in front of the view
+    let camera_forward = render.camera.forward();
+    // The feet follow the terrain (the generator's height, the same as the ground chunks)
     let ground = |x: f32, z: f32| world.height(x, z);
-    view.update(dt, actors.player, pc, wgen, &ground);
+    let on_surface = {
+        let indoors = wgen.indoors(player.x, player.z);
+        let in_boat = actors.riding.boat_id().is_some() || actors.climb.is_active();
+        crate::horse_tame_play::follow::surface_ok(player.y, ground(player.x, player.z), indoors, in_boat)
+    };
+    let frame = HorseFrame {
+        dt,
+        player,
+        pc,
+        camera_forward,
+        on_surface,
+        wgen,
+        ground: &ground,
+        physics: &world.physics,
+        mover: crate::horse_tame_play::follow::horse_mover(),
+    };
+    view.update(&frame);
+}
+
+/// Places the `--horse=` test pose (once). Only the tame pose starts a scripted run; the other
+/// poses are pictures (the player stands there, the prompts show, nothing presses E for them).
+fn place_pending(dt: f32, play: &mut PlaySide, actors: &mut ActorsState, world: &WorldState) {
+    let Some(view) = actors.horses.as_mut() else { return };
+    let Some(pose) = view.sim.tame.pending_pose else { return };
+    let ground = |x: f32, z: f32| world.height(x, z);
+    let (Some(p), Some(play_state)) = (actors.player_ctrl.as_mut(), play.play.as_mut()) else { return };
+    let placed = run::place_pose(pose, &mut view.sim, p.position, p.yaw, &mut play_state.inventory, &ground);
+    let Some((pos, yaw)) = placed else {
+        view.sim.tame.pending_wait += dt;
+        if view.sim.tame.pending_wait > POSE_WAIT_S {
+            log::warn!("--horse: no real horse found near the pose; giving up");
+            view.sim.tame.pending_pose = None;
+        }
+        return;
+    };
+    view.sim.tame.pending_pose = None;
+    p.position = pos;
+    p.yaw = yaw;
+    p.velocity = Vec3::ZERO;
+    p.crouching = matches!(pose, TestPose::Approach | TestPose::Feed | TestPose::Tame);
+    actors.player = pos;
+    if pose == TestPose::Tame
+        && let Some((id, _)) = nearest_wild(&view.sim, pos, POSE_SEARCH_M)
+        && let Some(uid) = view.sim.live_wild(id).map(|h| h.wild_uid)
+    {
+        let food = run::food_count(&play_state.inventory, &view.sim.config.food_items);
+        view.sim.tame.run = Some(TameRun::new(id, uid, food));
+        log::info!("--horse=tame: scripted run on wild horse {id} (uid {uid}), food {food}");
+    }
 }

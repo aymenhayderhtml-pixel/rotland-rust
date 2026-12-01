@@ -49,6 +49,9 @@ pub fn save_now(
     if let Some(c) = &actors.cars {
         file.systems.extra.insert("cars".into(), c.to_save());
     }
+    if let Some(h) = &actors.horses {
+        file.systems.extra.insert(crate::horse_save::KEY.into(), crate::horse_save::to_extra(&h.sim));
+    }
     if let Some(b) = &actors.boats {
         file.systems
             .extra

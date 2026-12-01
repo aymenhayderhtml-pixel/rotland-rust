@@ -99,6 +99,9 @@ pub trait Game: 'static {
     fn init(&mut self, gpu: &Gpu, args: &EngineArgs);
     /// Game rules for one frame. `dt` is seconds since the last frame.
     fn update(&mut self, input: &Input, dt: f32);
+    /// SCRIPTED RUNS ONLY: may press keys and turn the view (`Input::script_*`) before `update`.
+    /// Only the `--horse=tame|home` runs use it; every other run leaves the input alone.
+    fn script_input(&mut self, _input: &mut Input, _dt: f32) {}
     /// Draw the frame into `target` (its color and depth images).
     fn render(&mut self, gpu: &Gpu, target: &FrameTarget, encoder: &mut wgpu::CommandEncoder);
     /// Extra numbers for the stats JSON and screenshot JSON.
@@ -191,6 +194,7 @@ impl<G: Game> App<G> {
 
         let f12 = self.input.pressed(KeyCode::F12);
         let t_upd = Instant::now();
+        self.game.script_input(&mut self.input, dt);
         self.game.update(&self.input, dt);
         crate::timing::record_phase("game update (all)", t_upd.elapsed().as_secs_f64() * 1000.0);
         self.input.end_frame();

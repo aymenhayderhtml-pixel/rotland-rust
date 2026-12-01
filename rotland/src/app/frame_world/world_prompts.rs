@@ -162,6 +162,10 @@ pub(super) fn world_block(
                 if let Some(t) = toast {
                     play_state.show_toast(t);
                     play_state.hotbar.on_inventory_changed(&play_state.inventory);
+                    // The farm used the press (a planting or a harvest): the horse may not also use it (R51-06b)
+                    if farm_press {
+                        focus.pressed = false;
+                    }
                 }
             }
         }

@@ -26,6 +26,7 @@ pub mod downed;
 mod draw;
 pub mod events;
 pub mod fps;
+pub mod horse;
 pub mod hint;
 pub mod hotbar;
 pub mod key_bar;

@@ -197,6 +197,12 @@ pub fn start_world(
     }
     play.metro_radio = crate::metro_radio::MetroRadioRuntime::default();
     play.safe_house = crate::safe_house_play::SafeHousePlay::load(&world_gen, save_file.as_ref());
+    // Wild horses and the tamed horse: a new game or an old save starts with none (R51-06b)
+    if let Some(h) = actors.horses.as_mut() {
+        let ground = |x: f32, z: f32| world.physics.ground_height(x, z).unwrap_or_else(|| world.height(x, z));
+        let extra = save_file.as_ref().and_then(|f| f.systems.extra.get(crate::horse_save::KEY));
+        crate::horse_save::restore(&mut h.sim, extra, &ground);
+    }
     // Rowing boats: where they were left (systems.extra "boats"), or the dock spots (new game, old save)
     let boat_cfg = game::boats::BoatConfig::from_repo().unwrap_or_else(|e| {
         log::warn!("boats.json not loaded, using defaults: {e}");
