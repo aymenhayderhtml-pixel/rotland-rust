@@ -7,6 +7,9 @@ mod boat;
 #[cfg(test)]
 mod boat_tests;
 mod gear;
+mod horse;
+#[cfg(test)]
+mod horse_tests;
 mod motor_flags;
 mod river_flags;
 #[cfg(test)]
@@ -26,6 +29,7 @@ mod tests;
 pub use apply::apply_startup;
 pub use tick::tick_timers;
 pub(crate) use boat::{boat_flag_pose, BoatFlag, BOAT_FLAG_NAMES};
+pub(crate) use horse::{horse_flag_pose, HorseFlag, HORSE_FLAG_NAMES};
 
 use engine::EngineArgs;
 use rotland_ui::gunsmith_ui::GunsmithTab;
@@ -53,6 +57,8 @@ pub struct TestFlags {
     pub metro: Option<String>,
     /// `--boat=<spot>`: teleport to a lake picture spot (`BOAT_FLAG_NAMES`, R49-01, R50-04).
     pub boat: Option<BoatFlag>,
+    /// `--horse=<spot>`: teleport to a plains horse picture spot (`HORSE_FLAG_NAMES`, R51-04).
+    pub horse: Option<HorseFlag>,
     /// `--tower-style=<key>`: with `--metro=core`, view the nearest tower of that style (R39-08).
     pub tower_style: Option<TowerStyle>,
     /// `--map`: open the big map hub screen on startup (R39-08).
@@ -117,6 +123,13 @@ impl TestFlags {
             }
             parsed
         });
+        let horse = args.value("--horse").and_then(|raw| {
+            let parsed = HorseFlag::parse(raw);
+            if parsed.is_none() {
+                log::warn!("--horse: unknown spot '{raw}' (expected {HORSE_FLAG_NAMES})");
+            }
+            parsed
+        });
         Self {
             down_at: args.value("--down-at").and_then(parse_non_negative_f32),
             team: args
@@ -144,6 +157,7 @@ impl TestFlags {
                 .map(|s| s.trim().to_ascii_lowercase())
                 .filter(|s| !s.is_empty()),
             boat,
+            horse,
             tower_style,
             map: args.flag("--map"),
             trailhead: args

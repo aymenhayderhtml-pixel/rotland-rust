@@ -10,7 +10,7 @@ use glam::Vec3;
 use world::time::Clock;
 
 use super::actions::DevAction;
-use super::{boat_spots, metro_spots};
+use super::{boat_spots, horse_spots, metro_spots};
 use super::{DevPanelState, DevPanelView};
 
 const PANEL_DEFAULT_WIDTH: f32 = 360.0; // new: DECISIONS 2026-11-20
@@ -207,6 +207,7 @@ fn draw_teleport_section(
     }
 
     boat_spots::draw_row(ui, &view.boat_spots, actions);
+    horse_spots::draw_row(ui, &view.horse_spots, actions);
     metro_spots::draw_row(ui, &view.metro_spots, actions);
 
     ui.horizontal(|ui| {

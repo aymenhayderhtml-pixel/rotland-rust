@@ -1,0 +1,229 @@
+//! `--horse=<spot>` test flag parsing and deterministic plains pose finder (R51-04).
+
+use std::f32::consts::TAU;
+
+use glam::{Vec2, Vec3};
+use world::{BiomeId, SettlementGround, WorldGenerator};
+
+use crate::app::metro_flags::yaw_facing;
+
+/// Every `--horse=` spot name, as the warning and docs list them.
+pub const HORSE_FLAG_NAMES: &str = "herd|coats|clips|approach|feed|follow|stay|tame";
+
+const RING_MIN_M: f32 = 120.0;
+const RING_MAX_M: f32 = 1200.0;
+const RING_STEP_M: f32 = 32.0;
+const CLEAR_RADIUS_M: f32 = 10.0;
+const LAKE_SHORE_PAD_M: f32 = 12.0;
+const ROAD_PAD_M: f32 = 16.0;
+const MAX_RELIEF_M: f32 = 3.0;
+
+const DIST_WIDE_M: f32 = 14.0;
+const DIST_APPROACH_M: f32 = 10.0;
+const DIST_CLOSE_M: f32 = 2.0;
+
+/// Picture and verification spots for `--horse=<spot>`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HorseFlag {
+    Herd,
+    Coats,
+    Clips,
+    Approach,
+    Feed,
+    Follow,
+    Stay,
+    Tame,
+}
+
+impl HorseFlag {
+    /// Parses a `HORSE_FLAG_NAMES` entry (case-insensitive). Anything else is `None`.
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "herd" => Some(Self::Herd),
+            "coats" => Some(Self::Coats),
+            "clips" => Some(Self::Clips),
+            "approach" => Some(Self::Approach),
+            "feed" => Some(Self::Feed),
+            "follow" => Some(Self::Follow),
+            "stay" => Some(Self::Stay),
+            "tame" => Some(Self::Tame),
+            _ => None,
+        }
+    }
+
+    /// The flag name as typed on the command line.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Herd => "herd",
+            Self::Coats => "coats",
+            Self::Clips => "clips",
+            Self::Approach => "approach",
+            Self::Feed => "feed",
+            Self::Follow => "follow",
+            Self::Stay => "stay",
+            Self::Tame => "tame",
+        }
+    }
+
+    /// Distance in metres the player stands back from `anchor_xz`.
+    pub fn stand_distance(self) -> f32 {
+        match self {
+            Self::Herd | Self::Coats | Self::Clips => DIST_WIDE_M,
+            Self::Approach | Self::Tame => DIST_APPROACH_M,
+            Self::Feed | Self::Follow | Self::Stay => DIST_CLOSE_M,
+        }
+    }
+}
+
+/// Where the player stands for one horse flag, facing `anchor_xz`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HorseFlagPose {
+    pub pos: Vec3,
+    pub yaw: f32,
+    pub anchor_xz: Vec2,
+}
+
+fn camp_xz(wgen: &WorldGenerator) -> Vec2 {
+    wgen.settlements()
+        .first()
+        .map_or(Vec2::ZERO, |s| Vec2::new(s.center.x, s.center.z))
+}
+
+/// True when `p` is open `BiomeId::Plains`, dry, off roads/settlements/city/towns, and outdoors.
+pub(crate) fn is_clear_plains_point(wgen: &WorldGenerator, p: Vec2) -> bool {
+    if wgen.biome(p.x, p.y) != BiomeId::Plains {
+        return false;
+    }
+    if let Some(lake) = wgen.lake()
+        && lake.shore_distance(p) <= LAKE_SHORE_PAD_M
+    {
+        return false;
+    }
+    if wgen.rivers().water_at(p.x, p.y).is_some() {
+        return false;
+    }
+    if let Some((dist, _)) = wgen.roads().distance_to_road(p)
+        && dist <= ROAD_PAD_M
+    {
+        return false;
+    }
+    if SettlementGround::in_clear_zone(
+        wgen.settlements(),
+        p.x,
+        p.y,
+        0.0,
+        wgen.config().clear_radius,
+    ) {
+        return false;
+    }
+    if let Some(city) = wgen.city()
+        && city.contains(p)
+    {
+        return false;
+    }
+    if let Some(metro) = wgen.metro_world()
+        && metro.layout.near(p)
+    {
+        return false;
+    }
+    if wgen.town_at(p.x, p.y).is_some() {
+        return false;
+    }
+    !wgen.indoors(p.x, p.y)
+}
+
+fn is_valid_plains_anchor(wgen: &WorldGenerator, center: Vec2) -> bool {
+    if !is_clear_plains_point(wgen, center) {
+        return false;
+    }
+    let h0 = wgen.height(center.x, center.y);
+    let mut min_h = h0;
+    let mut max_h = h0;
+    const RING_SAMPLES: usize = 8;
+    for i in 0..RING_SAMPLES {
+        let angle = i as f32 * (TAU / RING_SAMPLES as f32);
+        let p = center + Vec2::new(angle.cos(), angle.sin()) * CLEAR_RADIUS_M;
+        if !is_clear_plains_point(wgen, p) {
+            return false;
+        }
+        let h = wgen.height(p.x, p.y);
+        min_h = min_h.min(h);
+        max_h = max_h.max(h);
+    }
+    (max_h - min_h) <= MAX_RELIEF_M
+}
+
+/// Scans outward in rings from camp (`120..1200 m`, step `32 m`) for an open flat `BiomeId::Plains`
+/// anchor clear of lake water, rivers, roads, settlements, city, and interiors over a 10 m radius.
+pub fn find_plains_anchor(wgen: &WorldGenerator) -> Option<Vec2> {
+    let camp = camp_xz(wgen);
+    let mut r = RING_MIN_M;
+    while r <= RING_MAX_M {
+        let steps = ((TAU * r / RING_STEP_M).round() as usize).max(12);
+        for i in 0..steps {
+            let angle = i as f32 * (TAU / steps as f32);
+            let cand = camp + Vec2::new(angle.cos(), angle.sin()) * r;
+            if is_valid_plains_anchor(wgen, cand) {
+                return Some(cand);
+            }
+        }
+        r += RING_STEP_M;
+    }
+    None
+}
+
+/// Anchor XZ used by both `--horse=herd` and the F1 "Wild herd" button.
+///
+/// R51-06a replaces this single function to return the nearest real herd's centre from
+/// `world::horse_spots::herd_spots_near`.
+pub(crate) fn herd_anchor(wgen: &WorldGenerator) -> Option<Vec2> {
+    find_plains_anchor(wgen)
+}
+
+fn pick_clear_back_dir(wgen: &WorldGenerator, anchor: Vec2, dist: f32, preferred: Vec2) -> Vec2 {
+    const DIRS: usize = 8;
+    let mut candidates = Vec::with_capacity(DIRS + 1);
+    candidates.push(preferred.normalize_or(Vec2::Y));
+    for i in 0..DIRS {
+        let angle = i as f32 * (TAU / DIRS as f32);
+        candidates.push(Vec2::new(angle.cos(), angle.sin()));
+    }
+    if let Some(&dir) = candidates
+        .iter()
+        .find(|&&d| is_clear_plains_point(wgen, anchor + d * dist))
+    {
+        return dir;
+    }
+    if let Some(&dir) = candidates
+        .iter()
+        .find(|&&d| wgen.biome(anchor.x + d.x * dist, anchor.y + d.y * dist) == BiomeId::Plains)
+    {
+        return dir;
+    }
+    preferred.normalize_or(Vec2::Y)
+}
+
+/// Computes the player pose for one `--horse=<spot>` flag, facing `anchor_xz`.
+/// Returns `None` if no suitable plains anchor exists.
+pub fn horse_flag_pose(
+    wgen: &WorldGenerator,
+    flag: HorseFlag,
+    ground_y: &dyn Fn(f32, f32) -> f32,
+) -> Option<HorseFlagPose> {
+    let anchor_xz = match flag {
+        HorseFlag::Herd => herd_anchor(wgen)?,
+        _ => find_plains_anchor(wgen)?,
+    };
+    let dist = flag.stand_distance();
+    let preferred = (camp_xz(wgen) - anchor_xz).normalize_or(Vec2::Y);
+    let back_dir = pick_clear_back_dir(wgen, anchor_xz, dist, preferred);
+    let stand_xz = anchor_xz + back_dir * dist;
+    let to_anchor = (anchor_xz - stand_xz).normalize_or_zero();
+    let yaw = yaw_facing(to_anchor);
+    let pos = Vec3::new(stand_xz.x, ground_y(stand_xz.x, stand_xz.y), stand_xz.y);
+    Some(HorseFlagPose {
+        pos,
+        yaw,
+        anchor_xz,
+    })
+}
