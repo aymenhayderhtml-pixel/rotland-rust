@@ -32,6 +32,7 @@ mod hints_tests;
 mod horde_tests;
 mod horse_clip_tests;
 mod horse_herd_tests;
+mod horse_save_tests;
 mod horse_taming_tests;
 mod hud_math_tests;
 mod input_look_tests;
