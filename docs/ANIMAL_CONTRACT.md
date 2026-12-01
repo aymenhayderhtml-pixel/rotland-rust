@@ -12,6 +12,7 @@ Art (Blender) and code (Godot C#) both build against this file. **Don't change n
 | `deer_buck.glb` | 1.0 m | Same rig and clips as the doe, plus antlers (about 1.67 m to the antler tips) | as the doe | 1200 |
 | `rabbit.glb` | about 0.20 m | Ears up to about 0.41 m | `idle`, `graze`, `walk`, `run`, `alert`, `die` | 400 |
 | `boar.glb` | 0.80 m | Tusks, bristle ridge on the back | `idle`, `graze`, `walk`, `run`, `charge`, `alert`, `attack`, `die` | 1000 |
+| `horse_bay.glb`, `horse_chestnut.glb`, `horse_black.glb`, `horse_dapple.glb` | ~1.50 m (withers, 1.498 m actual) | Four coats; 23 contract bones + `saddle` on `spine` | `idle`, `graze`, `walk`, `trot`, `gallop`, `rear`, `hurt`, `die` (R51-05 adds clips) | 4000 (3050–3730 actual) |
 
 The wild animals (V12-01) have the same bone names as the dog, so one code path can play any species. Only sizes and clip lists differ. Their code (hunting, AI) comes later.
 
@@ -23,6 +24,7 @@ The wild animals (V12-01) have the same bone names as the dog, so one code path 
 | `tools/blender/animals/wild_species.py` | Wild data: bones, legs, body parts and budget for each species (one dict per species) |
 | `tools/blender/animals/wild_rig.py`, `wild_mesh.py`, `wild_poses.py` | The wild rig, rigid box mesh and clips (per species style: deer, rabbit, boar) |
 | `tools/blender/animals/build_wild.py` | Builds all four wild models. `blender -b --python tools/blender/animals/build_wild.py`, or `-- rabbit boar` for some. Prints a ground check per clip |
+| `tools/blender/animals/horse_rig.py`, `horse_mesh.py`, `build_horse.py` | The horse (R51-01): armature (23 contract bones + `saddle`), shaped lofted mesh across 4 coats, and `.glb` exporter (`blender -b --python tools/blender/animals/build_horse.py`) |
 | `assets/models/animals/*.glb` | The models above (the glbs embed their palette textures) |
 | `assets/models/_previews/<name>.png` | Rest pose |
 | `assets/models/_previews/<name>_<clip>.png` | Contact sheet: 8 frames across each clip, left to right |
@@ -31,7 +33,8 @@ The wild animals (V12-01) have the same bone names as the dog, so one code path 
 ## Size and budget
 - Dog: shoulder about 0.55 m, length about 0.95 m (nose to tail tip), top of the head about 0.76 m. Budget **1200 triangles** (actual: 300).
 - Wild animals: the sizes in the table above; the test ranges are in `AnimalRigContract`. Budgets: deer 1200 (actual 300, buck 372), rabbit 400 (actual 276), boar 1000 (actual 300).
-- Standing on the ground: the lowest point is **y = 0** (the paws).
+- Horses (R51-01): withers ~1.50 m (1.498 m actual), length ~2.38 m (muzzle to tail), head top ~1.89 m. Budget **4000 triangles** (2500–4000 target; actual: 3050 bay/chestnut/black, 3730 dapple with 85 spots).
+- Standing on the ground: the lowest point is **y = 0** (the paws / hooves).
 
 ## Axes
 - **Forward is −Z in Godot** (+Y in Blender). Right is +X, so left-side bones use `_L` and sit at −X. Up is +Y in Godot.
@@ -50,8 +53,9 @@ root
 │ ├ tail_1 ─ tail_2
 ```
 Bones: `root`, `hips`, `spine`, `chest`, `neck`, `head`, `jaw`, `ear_L`, `ear_R`, `tail_1`, `tail_2`, and for each of `FL`, `FR`, `BL`, `BR`: `upper_<leg>`, `lower_<leg>`, `paw_<leg>`. That is 23 bones in all. Every wild species has all 23 (no extra bones were needed).
+- Horse extra bone (`saddle`): parented to `spine` at `(0, -0.02, 1.46)` in Blender (`z = -0.02, y = 1.46` in Godot) with roll `(0, 0, 1)`. To guarantee Blender's glTF exporter includes `saddle` in `skins[0].joints`, the horse mesh includes a 2-tri concealed marker inside the spine bound to `saddle` (weight 1.0); verified all 24 joints including `saddle` are present in `skins[0].joints` across all 4 horse `.glb`s.
 
-- Rest pose: standing, legs straight down. Each `paw_*` bone's head is at the ankle height (dog 0.06 m, deer 0.06 m, boar 0.05 m, rabbit 0.02 m), so the paws touch the ground.
+- Rest pose: standing, legs straight down (horse hind cannon near-vertical from hock under buttock). Each `paw_*` bone's head is at the ankle/fetlock height (dog 0.06 m, deer 0.06 m, boar 0.05 m, rabbit 0.02 m, horse 0.14 m), so the paws/hooves touch the ground.
 - Bone rolls: legs and ears use roll (0,1,0) and the body bones use roll (0,0,1), so a positive X rotation swings a leg forward or lifts the nose. Ears turn the other way: to keep ears upright while the head pitches down, a rabbit's ears use a negative X (see `wild_poses.py`).
 
 ## Mesh rules
@@ -84,6 +88,10 @@ Wild animals (length in seconds):
 | `alert` | 1.5 once | 1.2 once | 1.5 once | Head up, ears up, then back to rest |
 | `attack` | | | 0.6 once | Head swings side to side, tusks forward (boar only) |
 | `die` | 1.2 once | 1.0 once | 1.2 once | Rolls onto its side and stays there (holds the last pose) |
+
+Horse (R51-01 mesh/rig; **R51-05 adds the 8 clips**):
+- `idle` (2.0 s loop), `graze` (3.0 s loop), `walk` (1.0 s loop, 1.6 m/s), `trot` (0.7 s loop, 4.0 m/s), `gallop` (0.5 s loop, 9.0 m/s), `rear` (0.9 s once), `hurt` (0.5 s once), `die` (1.2 s once). Exported at 60 fps (`fps_base = 1.0`).
+- **Spine bend limit for R51-05 (`horse_spine.jpg`):** `±3°` per joint (`hips/spine` and `spine/chest`) is the largest pitch bend with no visible back/belly steps (`±6°` shows faint upper-back creases at `-6°` and a slight belly break at `+6°`; `±9°` shows clear steps). Keep R51-05 `spine` and `chest` pitch bends within `±3°` per joint.
 
 - Keyed at 60 fps (`dog_poses.FPS`, `wild_poses.FPS`). Loop clips return to their first pose at the end (the first and last keys match), so there is no jump.
 - **Floor rule:** a frame whose legs or head would dip below y = 0 is lifted by the body (the hips) only as far as needed, so no clip has a limb through the floor. `build_wild.py` prints the lowest point of each clip (min should be 0.000).

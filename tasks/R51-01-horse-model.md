@@ -38,3 +38,33 @@ Build one detailed low-poly horse mesh (~1.5 m at the withers, 2500-4000 tris, s
 - It must read as a horse from the side, front and 3/4 view: long tapered head, deep chest, tucked belly, clear withers, slim lower legs, hind legs with a visible hock angle (not straight posts). Compare its proportions with real horses and redo what looks wrong.
 
 ## Worker notes
+- Files changed:
+  - `tools/blender/animals/horse_rig.py`: 24-bone horse armature facing `+Y` (23 contract bones + `saddle` parented to `spine` at `(0, -0.02, 1.46)` with roll `(0, 0, 1)`), hind hocks under buttock (`(±0.175, -0.82, 0.54)`), near-vertical hind cannons to fetlock `(±0.175, -0.80, 0.14)` and hoof `(±0.175, -0.75, 0.00)`, contract bone rolls.
+  - `tools/blender/animals/horse_mesh.py`: shaped asymmetric lofted horse mesh (`3050` tris bay/chestnut/black; `3730` tris dapple with `85` varied 4-9 cm grey dapple spots, `<=4` tris each, no `white` on spots, dense on rump/barrel and thinning toward edges; buried internal end-caps removed). Rigid single-bone weights (100% on 1 bone/vertex); seamless torso joins (`hips<->spine`, `spine<->chest`); chest breast swellings and groove sculpted directly on `bm_chest` (smooth side curve, no added pectoral knobs); eyes set in shallow sockets under brow ridges with flat white highlight on eye face; flush dark nostrils set into muzzle pockets below raised rims; continuous upper mane sheet + 12 wide overlapping draped locks (`>30%` root overlap, `<=2` cm off neck, varied hair tips) on `neck`; 6-strand tapered tail; flat hooves at `z = 0.000`; concealed 2-tri `saddle` marker inside `spine`.
+  - `tools/blender/animals/build_horse.py`: exports `assets/models/animals/horse_{bay,chestnut,black,dapple}.glb` at 60 fps (`fps_base=1.0`, `export_yup=True`, `export_animation_mode="ACTIONS"`), strips side palette PNGs, verifies triangle budget (2500-4000), `>=50` dapple spots (`85`), single-bone skinning, AABB overlap (< 1 cm gap), `_verify_torso_joins` cross-section checks (`hips->spine` and `spine->chest` at rest and `+/-15°` bends), lowest vertex `z = 0.000`, and `saddle` in GLB `skins[0].joints`. Renders previews and `/tmp/r51-pics/horse_{coats,views,bend,close,spine}.jpg` with all 4 hooves in frame.
+  - `assets/models/animals/horse_{bay,chestnut,black,dapple}.glb`: exported models (`3050` tris bay/chestnut/black, `3730` tris dapple; withers `1.498 m`, head top `1.891 m`, length `2.381 m`, min_z `0.0000 m`, `joints=24`, `saddle=True`).
+  - `docs/ANIMAL_CONTRACT.md`: added horse rows, `saddle` bone note, sizes/budget, hind fetlock height, 8 R51-05 clip names, and `±3°` per-joint spine bend limit.
+- Torso join cross-section check (`_verify_torso_joins`):
+  - Before fix (initial model): FAILED all 6 checks (`hips->spine@+0deg: max_diff=0.0621m misses=73`, `@+15deg: 0.0498m misses=24`, `@-15deg: 0.0530m misses=21`; `spine->chest@+0deg: 0.1023m misses=56`, `@+15deg: 0.0523m misses=21`, `@-15deg: 0.0556m misses=22`).
+  - After fix (final model): PASSED all 6 checks on all 4 coats (`hips->spine@+0deg: max_diff<=0.0015m misses=0`, `@+15deg: <=0.0231m misses=0`, `@-15deg: <=0.0225m misses=0`; `spine->chest@+0deg: <=0.0096m misses=0`, `@+15deg: <=0.0223m misses=0`, `@-15deg: <=0.0229m misses=0`).
+- Spine bend measurement (`/tmp/r51-pics/horse_spine.jpg`, `hips/spine` and `spine/chest` each bent `±3°`, `±6°`, `±9°`):
+  - **`±3°` per joint** is the largest bend with no visible back/belly steps; `±6°` shows faint upper-back creases (`-6°`) and a slight belly break (`+6°`); `±9°` shows clear steps. R51-05 should cap `spine` and `chest` pitch bends at `±3°` per joint.
+- Visual inspection:
+  - `horse_coats.jpg` & `horse_views.jpg`: all 4 hooves in frame with margin; smooth chest curve, twin low chest swellings + shallow groove, upright hind cannons with hocks under buttocks, continuous flat mane with no bare neck gaps.
+  - `horse_bend.jpg`: knees `-60°`, hocks `+60°`, neck `-92°`, head `+48°/+26°`, spine `±15°`, close-ups of shoulder L/R, belly, withers/mane, hip; joins sealed; in `03_spine_plus15` (`+30°` combined), a ~1 cm inner-sleeve step shows under the belly while staying closed (`misses=0`).
+  - `horse_close.jpg`: chest side/front show one smooth curve and broad low breast swellings with shallow groove; eyes sit in shallow sockets with flat white highlights; dark angled nostrils sit cleanly inside muzzle pockets below raised rims; `dapple_rump` shows `85` small grey spots (no white); 6-strand tapered tail.
+- Wiring notes for R51-05 / R52:
+  - Import `horse_rig`, `horse_mesh`, and `build_horse` helpers; R51-05 adds the 8 clips (`idle`, `graze`, `walk`, `trot`, `gallop`, `rear`, `hurt`, `die`) at 60 fps and keeps `spine`/`chest` pitch within `±3°` per joint.
+  - `saddle` bone sits at `(0.0, -0.02, 1.46)` in Blender (`(0.0, 1.46, 0.02)` in Godot/wgpu coordinates) parented to `spine` and is present in `skins[0].joints`.
+- Known issues / unproven:
+  - R51-05 still needs to add the 8 animation clips; `assets/models.pack` is not baked in this task (per Do NOT touch); unweighted `saddle` without the 2-tri concealed marker was not tested separately.
+
+## Gate report
+- date: 2026-12-01
+- base: main
+- files changed (9): assets/models/animals/horse_bay.glb, assets/models/animals/horse_black.glb, assets/models/animals/horse_chestnut.glb, assets/models/animals/horse_dapple.glb, docs/ANIMAL_CONTRACT.md, tasks/R51-01-horse-model.md, tools/blender/animals/build_horse.py, tools/blender/animals/horse_mesh.py, tools/blender/animals/horse_rig.py
+- tests passed: 2015
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
