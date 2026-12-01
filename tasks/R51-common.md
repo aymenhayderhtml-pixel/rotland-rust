@@ -36,7 +36,7 @@ Rules: `AGENTS.md`, `tasks/LEAD.md`. Plan: `docs/PLAN_1.2.md` (R51 row, trap 6).
 - `pub struct TamedHorse { pub id: u64, pub wild_uid: Option<u64>, pub coat: HorseCoat, pub name: String, pub mode: HorseMode, pub position: Vec3, pub yaw: f32, pub clip: String, pub speed: f32 }`
 - `pub struct WildTameState { pub trust: f32, pub feeds: u32, pub eat_timer: f32, pub feed_cooldown: f32, pub calm_trust: f32, pub spooked: bool, pub spook_timer: f32 }`
 - `pub enum TameOutcome { None, Eating, Fed { trust: f32, feeds: u32 }, Tamed, Spooked { rear: bool, trust: f32 } }`
-- Pure fns: `tame_tick(state: &mut WildTameState, horse_pos: Vec3, player_pos: Vec3, crouching: bool, sprinting: bool, speed: f32, noises: &[(Vec3, f32)], dt: f32, cfg: &HorseConfig) -> TameOutcome`; `try_feed(state: &mut WildTameState, dist: f32, bag: &mut Inventory, cfg: &HorseConfig) -> Result<String, &'static str>`; `follow_step(horse: &mut TamedHorse, player_pos: Vec3, player_forward: Vec3, dt: f32, cfg: &HorseConfig) -> Vec3`.
+- Pure fns: `tame_tick(state: &mut WildTameState, horse_pos: Vec3, player_pos: Vec3, crouching: bool, sprinting: bool, speed: f32, noises: &[(Vec3, f32)], dt: f32, cfg: &HorseConfig) -> TameOutcome`; `try_feed(state: &mut WildTameState, dist: f32, bag: &mut Inventory, cfg: &HorseConfig) -> Result<String, &'static str>`; `follow_step(horse: &mut TamedHorse, player_pos: Vec3, camera_forward: Vec3, free_spot: &dyn Fn(Vec3) -> Option<Vec3>, cfg: &HorseConfig) -> Vec3` (LEAD FIXES 13).
 - Save (`horses/save.rs`): `pub const HORSE_SAVE_ID: &str = "horses";`; `pub struct HorseSaveData { pub horses: Vec<HorseRecord>, pub tamed_wild_ids: Vec<u64> }`; `to_save(horses: &[TamedHorse], tamed_wild_ids: &[u64]) -> serde_json::Value`; `from_save(val: &serde_json::Value) -> HorseSaveData`.
 
 `world/src/horse_spots.rs` [R51-03]:
@@ -74,6 +74,8 @@ Rules: `AGENTS.md`, `tasks/LEAD.md`. Plan: `docs/PLAN_1.2.md` (R51 row, trap 6).
 10. **F1 buttons must not lead to empty fields.** F1 has ONE horse button, "Wild herd". It and `--horse=herd` go to the nearest REAL herd from `herd_spots_near` (06a connects them). The other spots are only for flags.
 11. Helper pictures use the normal dev build (`flock /tmp/rotland-heavy.lock cargo build`, then `target/debug/rotland`). Only R51-07's FPS run uses the play build.
 12. Report only what you checked. If something failed or you skipped it, say so in Worker notes. If a test can't pass as written, don't weaken it: say why.
+
+13. **Following (found when reviewing R51-02).** The horse follows the PLAYER, not the view: its target is the point `followDistanceM` from the player on the player-to-horse line, so turning the camera never moves it. `camera_forward` is used only for the "never teleport in view" check and to pick a spot out of view. Gaits use separate up and down distances, so they don't flicker. A catch-up teleport only goes to a spot `free_spot` accepts (it returns the point on dry, open, unblocked ground, or `None` = no teleport this frame). 06b supplies a real `free_spot` (ground height, water, buildings, solid things).
 
 ## Rules for R51 helpers
 - Run `tools/gate.sh --task tasks/<your task>.md` in the **FOREGROUND** and wait for `GATE: PASS` (`--quick` while fixing). Never run `cargo`/game outside the gate unless your task asks for pictures/tame run.
