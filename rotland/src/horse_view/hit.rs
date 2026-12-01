@@ -44,6 +44,7 @@ pub fn horse_gun_targets(id: u64, feet: Vec3, yaw: f32) -> Vec<GunTarget> {
             body_radius: 0.0,
             head_center: feet + f * fwd + Vec3::Y * up,
             head_radius: radius,
+            headshots: false,
         })
         .collect()
 }

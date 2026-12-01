@@ -175,3 +175,21 @@ fn horse_world_showcase_is_drawn_with_wild_horses() {
     sim.set_showcase(Vec::new());
     assert_eq!(sim.draws().len(), 3);
 }
+
+/// Real horse targets (`horse_gun_targets`): a pistol at each part does exactly its damage, no headshot.
+#[test]
+fn horse_world_real_horse_targets_do_normal_damage_not_headshot() {
+    let feet = Vec3::new(10.0, 0.0, -5.0);
+    let id = FIRST_HORSE_ID + 7;
+    let w = pistol();
+    let physics = PhysicsWorld::new();
+    for yaw in [0.0_f32, 1.1] {
+        let targets = horse_gun_targets(id, feet, yaw);
+        for (fwd, up) in [(0.95, 1.25), (0.55, 1.05), (0.0, 1.05), (-0.75, 1.05)] {
+            let hits = resolve_hits(&[shot_at(feet, yaw, fwd, up)], &w, &targets, &physics, w.range);
+            let damage = hits[0].damage.as_ref().expect("a horse hit has damage");
+            assert_eq!(damage.amount, w.damage, "yaw {yaw} fwd {fwd}: normal damage");
+            assert!(!damage.headshot, "yaw {yaw} fwd {fwd}: never a headshot");
+        }
+    }
+}

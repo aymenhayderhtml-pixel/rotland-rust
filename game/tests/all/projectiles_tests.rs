@@ -290,6 +290,7 @@ fn projectile_raycast_hits_head_and_world() {
         body_radius: 0.45,
         head_center: Vec3::new(0.0, 1.65, 5.0),
         head_radius: 0.14,
+        headshots: true,
     }];
     let world = PhysicsWorld::new();
 
@@ -304,4 +305,36 @@ fn projectile_raycast_hits_head_and_world() {
     let to_body = Vec3::new(0.0, 1.0, 10.0);
     let hit_body = game::projectiles::raycast_projectile(from_body, to_body, &targets, &world);
     assert!(matches!(hit_body, Some(Hit::Zombie { id: 77, headshot: false, .. })));
+}
+
+/// A horse-like target (R51-06a): head, chest, barrel and rump spheres with `headshots` false.
+#[test]
+fn horse_world_projectile_horse_spheres_are_never_headshots() {
+    use game::guns_fire::GunTarget;
+    use physics::PhysicsWorld;
+
+    let sphere = |center: Vec3, r: f32| GunTarget {
+        id: 9,
+        position: Vec3::new(0.0, 3.0, 0.0),
+        body_radius: 0.0,
+        head_center: center,
+        head_radius: r,
+        headshots: false,
+    };
+    let targets = vec![
+        sphere(Vec3::new(0.0, 1.25, -0.95), 0.28),
+        sphere(Vec3::new(0.0, 1.05, -0.55), 0.50),
+        sphere(Vec3::new(0.0, 1.05, 0.0), 0.50),
+        sphere(Vec3::new(0.0, 1.05, 0.75), 0.45),
+    ];
+    let world = PhysicsWorld::new();
+    for center in [Vec3::new(0.0, 1.25, -0.95), Vec3::new(0.0, 1.05, -0.55), Vec3::new(0.0, 1.05, 0.0), Vec3::new(0.0, 1.05, 0.75)] {
+        let from = center + Vec3::X * 5.0;
+        let to = center - Vec3::X * 5.0;
+        let hit = game::projectiles::raycast_projectile(from, to, &targets, &world);
+        assert!(matches!(hit, Some(Hit::Zombie { id: 9, headshot: false, .. })), "{center:?}: {hit:?}");
+    }
+    // One projectile through the whole body is one hit
+    let through = game::projectiles::raycast_projectile(Vec3::new(0.0, 1.1, -5.0), Vec3::new(0.0, 1.1, 5.0), &targets, &world);
+    assert!(matches!(through, Some(Hit::Zombie { id: 9, headshot: false, .. })));
 }

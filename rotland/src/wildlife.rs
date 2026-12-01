@@ -202,7 +202,7 @@ impl TargetWorld for Prey<'_> {
             list.extend(animals.list.iter().filter(|a| !a.is_dead() && !a.retired).map(|a| {
                 let sp = &a.species_data;
                 // No head shots on animals: a zero-size head on top only sets the body's height
-                GunTarget { id: a.id, position: a.position, body_radius: sp.body_radius, head_center: a.position + Vec3::Y * sp.body_height, head_radius: 0.0 }
+                GunTarget { id: a.id, position: a.position, body_radius: sp.body_radius, head_center: a.position + Vec3::Y * sp.body_height, head_radius: 0.0, headshots: false }
             }));
         }
         if let Some(h) = &self.horses {

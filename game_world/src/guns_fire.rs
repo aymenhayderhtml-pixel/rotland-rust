@@ -54,6 +54,9 @@ pub struct GunTarget {
     pub body_radius: f32,
     pub head_center: Vec3,
     pub head_radius: f32,
+    /// true: a hit on the head sphere is a headshot (zombies). false: the head sphere is a normal
+    /// part of the body (animals, horses), so the hit does normal damage and is never a headshot.
+    pub headshots: bool,
 }
 
 /// What one ray hit first. `target` is None when a wall or the ground stopped it; walls take no
@@ -193,7 +196,8 @@ fn resolve_one(
 
 /// Distance to the first part of `target` the ray touches, and whether that part is the head.
 fn hit_target(origin: Vec3, dir: Vec3, target: &GunTarget) -> Option<(f32, bool)> {
-    let head = ray_sphere(origin, dir, target.head_center, target.head_radius).map(|d| (d, true));
+    // Only a target that allows headshots reports the head sphere as a headshot (R51-06a)
+    let head = ray_sphere(origin, dir, target.head_center, target.head_radius).map(|d| (d, target.headshots));
     let body = ray_body(origin, dir, target).map(|d| (d, false));
     match (head, body) {
         (Some(h), Some(b)) => Some(if h.0 <= b.0 { h } else { b }),

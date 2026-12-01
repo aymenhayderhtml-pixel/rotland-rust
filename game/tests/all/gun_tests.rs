@@ -39,6 +39,7 @@ fn zombie() -> GunTarget {
         body_radius: 0.4,
         head_center: Vec3::new(10.0, 1.6, 30.0),
         head_radius: 0.2,
+        headshots: true,
     }
 }
 
@@ -247,4 +248,65 @@ fn shot_noise_uses_the_weapon_radius_at_the_player() {
 fn zero_seed_still_produces_numbers() {
     let mut rng = GunRng::new(0);
     assert_ne!(rng.next_u64(), 0);
+}
+
+/// A horse-like target (R51-06a): four spheres with one id along a body that faces -Z.
+/// `headshots` false: a hit on any sphere is a normal hit (no headshot multiplier).
+fn horse_spheres(headshots: bool) -> Vec<GunTarget> {
+    let sphere = |center: Vec3, r: f32| GunTarget {
+        id: 9,
+        position: Vec3::new(0.0, 3.0, 0.0), // above the top: no body cylinder
+        body_radius: 0.0,
+        head_center: center,
+        head_radius: r,
+        headshots,
+    };
+    vec![
+        sphere(Vec3::new(0.0, 1.25, -0.95), 0.28), // head
+        sphere(Vec3::new(0.0, 1.05, -0.55), 0.50), // chest
+        sphere(Vec3::new(0.0, 1.05, 0.0), 0.50),   // barrel
+        sphere(Vec3::new(0.0, 1.05, 0.75), 0.45),  // rump
+    ]
+}
+
+/// Shot from the side at each sphere's centre: the pistol does exactly its damage, no headshot.
+#[test]
+fn horse_world_gun_horse_spheres_do_normal_damage_not_headshot() {
+    let pistol = weapon("pistol");
+    let world = PhysicsWorld::new();
+    let targets = horse_spheres(false);
+    for (name, center) in [("head", targets[0].head_center), ("chest", targets[1].head_center), ("barrel", targets[2].head_center), ("rump", targets[3].head_center)] {
+        let ray = Ray { origin: center + Vec3::X * 5.0, dir: Vec3::NEG_X };
+        let hits = resolve_hits(&[ray], &pistol, &targets, &world, pistol.range);
+        assert_eq!(hits.len(), 1, "{name}");
+        assert_eq!(hits[0].target, Some(9), "{name}");
+        let damage = hits[0].damage.as_ref().expect("damage");
+        assert_eq!(damage.amount, pistol.damage, "{name}: normal damage");
+        assert!(!damage.headshot, "{name}: never a headshot");
+    }
+}
+
+/// One ray through all four spheres of a horse counts once (one hit, one damage).
+#[test]
+fn horse_world_gun_one_ray_through_all_spheres_hits_once() {
+    let pistol = weapon("pistol");
+    let world = PhysicsWorld::new();
+    let targets = horse_spheres(false);
+    let ray = Ray { origin: Vec3::new(0.0, 1.1, -5.0), dir: Vec3::Z };
+    let hits = resolve_hits(&[ray], &pistol, &targets, &world, pistol.range);
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].damage.as_ref().expect("damage").amount, pistol.damage);
+}
+
+/// A zombie's head still counts as a headshot (the flag is on for zombies).
+#[test]
+fn horse_world_gun_zombie_head_sphere_still_headshot() {
+    let pistol = weapon("pistol");
+    let world = PhysicsWorld::new();
+    let targets = horse_spheres(true);
+    let ray = Ray { origin: targets[0].head_center + Vec3::X * 5.0, dir: Vec3::NEG_X };
+    let hits = resolve_hits(&[ray], &pistol, &targets, &world, pistol.range);
+    let damage = hits[0].damage.as_ref().expect("damage");
+    assert!(damage.headshot);
+    assert_eq!(damage.amount, pistol.damage * pistol.headshot_multiplier);
 }

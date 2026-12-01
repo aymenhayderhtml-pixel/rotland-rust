@@ -252,7 +252,8 @@ pub fn raycast_projectile(
 }
 
 fn hit_target(origin: Vec3, dir: Vec3, target: &GunTarget) -> Option<(f32, bool)> {
-    let head = ray_sphere(origin, dir, target.head_center, target.head_radius).map(|d| (d, true));
+    // Only a target that allows headshots reports the head sphere as a headshot (R51-06a)
+    let head = ray_sphere(origin, dir, target.head_center, target.head_radius).map(|d| (d, target.headshots));
     let body = ray_body(origin, dir, target).map(|d| (d, false));
     match (head, body) {
         (Some(h), Some(b)) => Some(if h.0 <= b.0 { h } else { b }),
