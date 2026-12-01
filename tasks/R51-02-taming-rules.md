@@ -41,14 +41,14 @@ Create `data/horse.json` and pure, thoroughly tested Rust rules in `game_world/s
 
 ## Worker notes
 - **Files added/changed:**
-  - `data/horse.json`: all 32 keys from `R51-common.md` plus `"_why"` citing `DECISIONS 2026-12-01` and `data/items.json`.
-  - `game_world/src/horses/config.rs`: `HorseConfig` (`camelCase`, `Default` matching `data/horse.json` with `// data: horse.json <key>` tags, `from_repo()`, `from_file()`, `from_json()`, `validate()`).
+  - `data/horse.json`: 32 original keys + 5 gait hysteresis keys (`walkStartDistanceM: 2.2`, `trotDownDistanceM: 2.4`, `trotUpDistanceM: 8.2`, `gallopDownDistanceM: 9.0`, `gallopUpDistanceM: 16.0`) + `"_why"` citing `DECISIONS 2026-12-01` and `data/items.json`.
+  - `game_world/src/horses/config.rs`: `HorseConfig` (`camelCase`, `Default` matching `data/horse.json` with `// data: horse.json <key>` tags, `from_repo()`, `from_file()`, `from_json()`, `validate()` including `stop < walkStart`, `trotDown < trotUp`, `gallopDown < gallopUp`).
   - `game_world/src/horses/state.rs`: `HorseCoat`, `HorseMode`, `TamedHorse`, `WildTameState`, `TameOutcome`.
   - `game_world/src/horses/taming.rs`: `scare`, `apply_shot_scare`, `try_feed`, `tame_tick` implementing `R51-common.md` LEAD FIXES 1-4.
-  - `game_world/src/horses/follow.rs`: `behind_player`, `follow_step` (follow/stay gaits and behind-view teleport guard; doc comment specifies passing camera forward).
+  - `game_world/src/horses/follow.rs`: `follow_step(horse: &mut TamedHorse, player_pos: Vec3, camera_forward: Vec3, free_spot: &dyn Fn(Vec3) -> Option<Vec3>, cfg: &HorseConfig) -> Vec3` (removed unused `behind_player` and `_dt`). Follow target is `follow_distance_m` along the player-to-horse line (falling back to `-camera_forward` when overlapping); `camera_forward` is used only for the in-view check (`dot >= 0.35`) and behind-view teleport candidate passed to `free_spot`; current-gait hysteresis avoids clip flicker; teleport lands on `free_spot` exact point (including height) and rejects `None` or in-view spots (nothing moves).
   - `game_world/src/horses/save.rs`: `HORSE_SAVE_ID = "horses"`, `HorseRecord`, `HorseSaveData`, `to_save`, `from_save` (handles missing/empty/malformed JSON safely).
-  - `game_world/src/horses/mod.rs`: module re-exports.
-  - `game/tests/all/horse_taming_tests.rs`: 9 unit/integration tests covering config/default parity, item registry food check, coat/mode helpers, 60-120s crouching (~68.0s) & walking (~89.45s) 3-feed tame, feed guards, calm trust cap, 5.5 m/s non-sprint walk, sprint/noise/shot scares + one-loss-per-scare + recovery + post-3-feed win-back, follow/stay & view-cone teleport guard, and save round-trip/garbage safety.
+  - `game_world/src/horses/mod.rs`: module re-exports (`follow_step` without `behind_player`).
+  - `game/tests/all/horse_taming_tests.rs`: 11 tests including rework tests (a) 360-deg camera orbit does not move idle horse, (b) 30 s dt=1/60 runs at 2.0/4.0/7.0 m/s + stop-to-idle, (c) `free_spot` teleport (`None`, exact point+height, reject in-view spot, in-view horse never teleports).
 - **Exact shared lines (reverted before commit):**
   - `game_world/src/lib.rs`:
     `pub mod horses;` (after `pub mod guns_fire;`)
@@ -58,11 +58,12 @@ Create `data/horse.json` and pure, thoroughly tested Rust rules in `game_world/s
     `pub use game_world::horses::*;` (after `pub use game_world::grenade::*;`)
   - `game/tests/all/main.rs`:
     `mod horse_taming_tests;` (after `mod horde_tests;`)
-- **Verification & measured times:**
-  - With the shared lines applied, `tools/gate.sh --task tasks/R51-02-taming-rules.md` reported `clippy: PASS`, `test: PASS (2024 passed)` (including all 9 `horse_taming_tests`), `numbers: PASS`, `unused: PASS`, and `scope: FAIL` only on the 3 shared files (`game/src/lib.rs`, `game/tests/all/main.rs`, `game_world/src/lib.rs`).
-  - Simulated 3-feed careful tame times (`dt = 0.05 s`): crouching ~68.0 s (`(crouch_sec - 68.0).abs() < 0.25`), walking ~89.45 s (`(walk_sec - 89.45).abs() < 0.25`).
+- **Verification & measurements:**
+  - Pre-fix failures observed on old `follow_step`: `horse_taming_follow_camera_orbit_does_not_move_idle_horse` failed at step 17 (`Vec3(1.5747129, 0.0, -0.28333572) != Vec3(0.0, 0.0, 0.0)`) and `horse_taming_follow_gaits_have_no_flicker` failed; old `follow_step` lacked `free_spot`.
+  - Post-fix with shared lines applied: `clippy: PASS`, `test: PASS (2026 passed)` (all 11 `horse_taming_tests`), `numbers: PASS`, `unused: PASS`, `scope: FAIL` only on the 3 shared files.
+  - Gait stability (30 s, `dt = 1/60`): `2.0 m/s` = 3 clip changes, shortest gait in `[2.80, 3.10] s`; `4.0 m/s` = 2 total changes (0 after 5 s), shortest gait `2.517 s`; `7.0 m/s` = 11 total changes, shortest gait in `[1.00, 1.25] s`; taming times crouching `~68.0 s`, walking `~89.45 s`.
 - **Wiring notes:**
-  - Pass camera forward as `player_forward` to `follow_step` (06b) so the `dot < 0.35` guard keeps teleports out of view; `follow_step` returns horizontal velocity (`Vec3` m/s) for `CharacterMover` and updates `horse.position` only on teleport.
+  - 06b passes `camera_forward` and `&|cand| ...` (`free_spot` checking ground/walls/water) to `follow_step`; `follow_step` returns horizontal velocity (`Vec3` m/s) for `CharacterMover` and sets `horse.position` on teleport.
   - On gunshot, call `apply_shot_scare` before `tame_tick` on the same frame so the shot noise refreshes `spook_timer` without deducting `scare_trust_loss` again.
 - **Known issues:** None.
 

@@ -32,6 +32,11 @@ pub struct HorseConfig {
     pub gallop_speed_mps: f32,
     pub follow_distance_m: f32,
     pub stop_distance_m: f32,
+    pub walk_start_distance_m: f32,
+    pub trot_down_distance_m: f32,
+    pub trot_up_distance_m: f32,
+    pub gallop_down_distance_m: f32,
+    pub gallop_up_distance_m: f32,
     pub catch_up_distance_m: f32,
     pub teleport_distance_m: f32,
     pub teleport_behind_m: f32,
@@ -96,6 +101,16 @@ impl Default for HorseConfig {
             follow_distance_m: 3.5,
             // data: horse.json stopDistanceM
             stop_distance_m: 1.2,
+            // data: horse.json walkStartDistanceM
+            walk_start_distance_m: 2.2,
+            // data: horse.json trotDownDistanceM
+            trot_down_distance_m: 2.4,
+            // data: horse.json trotUpDistanceM
+            trot_up_distance_m: 8.2,
+            // data: horse.json gallopDownDistanceM
+            gallop_down_distance_m: 9.0,
+            // data: horse.json gallopUpDistanceM
+            gallop_up_distance_m: 16.0,
             // data: horse.json catchUpDistanceM
             catch_up_distance_m: 10.0,
             // data: horse.json teleportDistanceM
@@ -163,8 +178,14 @@ impl HorseConfig {
             && self.gallop_speed_mps >= self.trot_speed_mps
             && self.follow_distance_m > 0.0
             && self.stop_distance_m > 0.0
+            && self.walk_start_distance_m > self.stop_distance_m
+            && self.trot_down_distance_m > self.stop_distance_m
+            && self.trot_up_distance_m > self.trot_down_distance_m
+            && self.gallop_down_distance_m > self.trot_down_distance_m
+            && self.gallop_up_distance_m > self.gallop_down_distance_m
             && self.catch_up_distance_m >= self.follow_distance_m
             && self.teleport_distance_m > self.catch_up_distance_m
+            && self.teleport_distance_m > self.gallop_up_distance_m
             && self.teleport_behind_m > 0.0
             && self.active_radius_m > 0.0
             && self.throttle_radius_m > 0.0
