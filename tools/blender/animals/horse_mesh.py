@@ -272,7 +272,6 @@ def _apply_dapple_spots(bm, z_min=0.96, y_min=-0.88, y_max=0.52, x_min=0.065, sk
     col_mid = palette.key_of("rock_mid")
     col_concrete = palette.key_of("concrete_grey")
     col_light = palette.key_of("rock_light")
-    col_dark = palette.key_of("rock_dark")
 
     # Base coat gradient: rock_mid in dense core fading to concrete_grey and rock_light near edges
     for f in bm.faces:
@@ -305,7 +304,8 @@ def _apply_dapple_spots(bm, z_min=0.96, y_min=-0.88, y_max=0.52, x_min=0.065, sk
         base_col = f[layer]
         vs = list(f.verts)
         normal = f.normal.copy()
-        spot_col = col_dark if rng.random() < 0.6 else col_mid
+        # Real dapples are LIGHTER than the coat around them; on the lighter edges they fade out.
+        spot_col = col_light if rng.random() < 0.6 else col_concrete
         bm.faces.remove(f)
         if _place_spot(bm, vs, normal, base_col, rng, layer, spot_col):
             spot_count += 1

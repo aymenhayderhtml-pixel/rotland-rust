@@ -67,6 +67,7 @@ Build one detailed low-poly horse mesh (~1.5 m at the withers, 2500-4000 tris, s
   - Counts now: bay, chestnut, black `3210` tris each; dapple `3950` tris (budget 2500-4000), `67` spots. Withers `1.498 m`, lowest z `0.0000 m`, `joints=24`, `saddle=True` on all 4. Torso join check: PASS on all 4 coats (`misses=0` on all six checks).
   - Known limits: the dapple sits close to the 4000 cap (3950). The chest front still has a small rounded closing cap at its very front tip (one small ring of 12 faces), so it is not a perfectly flat set of rows.
   - Not done: this file (~760 lines) is still over the ~300-line rule; splitting `horse_mesh.py` was out of scope for this polish.
+- Lead fix after the polish: the dapples had come out DARKER than the coat. `_apply_dapple_spots` now uses `rock_light` / `concrete_grey`, which are lighter than the coat (same 67 spots, shapes and places; only `horse_dapple.glb` changed). Checked in pictures of both sides. This replaces any older note that calls the spots dark.
 
 ## Gate report
 - date: 2026-12-01
