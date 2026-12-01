@@ -19,6 +19,9 @@ const ROAD_PAD_M: f32 = 16.0;
 const MAX_RELIEF_M: f32 = 3.0;
 
 const DIST_WIDE_M: f32 = 14.0;
+/// The herd is watched from 25 m (R51-06a lead: about 25 m from the nearest real herd).
+const DIST_HERD_M: f32 = 25.0;
+const HERD_SEARCH_RADII_M: [f32; 4] = [400.0, 800.0, 1600.0, 2400.0];
 const DIST_APPROACH_M: f32 = 10.0;
 const DIST_CLOSE_M: f32 = 2.0;
 
@@ -68,7 +71,8 @@ impl HorseFlag {
     /// Distance in metres the player stands back from `anchor_xz`.
     pub fn stand_distance(self) -> f32 {
         match self {
-            Self::Herd | Self::Coats | Self::Clips => DIST_WIDE_M,
+            Self::Herd => DIST_HERD_M,
+            Self::Coats | Self::Clips => DIST_WIDE_M,
             Self::Approach | Self::Tame => DIST_APPROACH_M,
             Self::Feed | Self::Follow | Self::Stay => DIST_CLOSE_M,
         }
@@ -172,12 +176,18 @@ pub fn find_plains_anchor(wgen: &WorldGenerator) -> Option<Vec2> {
     None
 }
 
-/// Anchor XZ used by both `--horse=herd` and the F1 "Wild herd" button.
-///
-/// R51-06a replaces this single function to return the nearest real herd's centre from
-/// `world::horse_spots::herd_spots_near`.
-pub(crate) fn herd_anchor(wgen: &WorldGenerator) -> Option<Vec2> {
-    find_plains_anchor(wgen)
+/// Anchor XZ used by both `--horse=herd` and the F1 "Wild herd" button: the centre of the real herd
+/// nearest to `from`. Searches in growing rings (400 m up to the core edge) until a herd is found.
+pub(crate) fn herd_anchor(wgen: &WorldGenerator, from: Vec2) -> Option<Vec2> {
+    let place = world::HerdPlaceConfig::from_repo()
+        .inspect_err(|e| log::warn!("herd placement config: {e}"))
+        .ok()?;
+    HERD_SEARCH_RADII_M.iter().find_map(|&radius| {
+        world::herd_spots_near(wgen, from, radius, &place)
+            .iter()
+            .map(|s| Vec2::new(s.center.x, s.center.z))
+            .min_by(|a, b| a.distance_squared(from).total_cmp(&b.distance_squared(from)))
+    })
 }
 
 fn pick_clear_back_dir(wgen: &WorldGenerator, anchor: Vec2, dist: f32, preferred: Vec2) -> Vec2 {
@@ -211,7 +221,7 @@ pub fn horse_flag_pose(
     ground_y: &dyn Fn(f32, f32) -> f32,
 ) -> Option<HorseFlagPose> {
     let anchor_xz = match flag {
-        HorseFlag::Herd => herd_anchor(wgen)?,
+        HorseFlag::Herd => herd_anchor(wgen, camp_xz(wgen))?,
         _ => find_plains_anchor(wgen)?,
     };
     let dist = flag.stand_distance();

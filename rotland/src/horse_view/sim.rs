@@ -1,0 +1,220 @@
+//! Wild horse herds without the GPU (R51-06a): spot sync, herd steps, clip clocks and the list of
+//! horses to draw. Pure logic, so the tests need no window.
+
+use std::collections::{HashMap, HashSet};
+
+use game::guns_fire::GunTarget;
+use game::horse_herds::{HerdStepConfig, HorseHerds};
+use game::horses::{HorseCoat, HorseConfig, TamedHorse};
+use game::melee::MeleeTarget;
+use game::zombie::Noise;
+use glam::{Vec2, Vec3};
+use world::HerdSpot;
+
+use super::FIRST_HORSE_ID;
+use super::clips::phase_of;
+use super::hit::{horse_gun_targets, horse_melee_target};
+
+/// Rebuild the spot list after the player has moved this far.
+// new: DECISIONS 2026-12-01 (spot refresh distance from the R51-06a brief)
+pub const SPOT_REFRESH_M: f32 = 25.0;
+
+/// The player's state that scares horses.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PlayerHorseState {
+    pub crouch: bool,
+    pub sprint: bool,
+    pub speed: f32,
+}
+
+/// One horse to draw this frame.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DrawHorse {
+    /// Stable id: the horse's id (wild), `TAMED_KEY`, or a showcase key.
+    pub key: u64,
+    pub model: &'static str,
+    pub position: Vec3,
+    pub yaw: f32,
+    pub clip: String,
+    /// Seconds the current clip has played.
+    pub clock: f32,
+    /// 0..1 start point in a looping clip.
+    pub phase: f32,
+}
+
+/// Draw key of the tamed horse (wild horse ids start at `FIRST_HORSE_ID`, far below this).
+pub const TAMED_KEY: u64 = u64::MAX;
+/// Draw keys of the showcase horses: `SHOWCASE_KEY - index`.
+pub const SHOWCASE_KEY: u64 = u64::MAX - 1;
+
+/// The herds and everything the view needs, minus the GPU parts.
+pub struct HorseSim {
+    pub config: HorseConfig,
+    pub herds: HorseHerds,
+    /// The tamed horse (06b fills it in). Drawn like a wild one.
+    pub tamed: Option<TamedHorse>,
+    /// Wild uids of tamed horses: never spawned wild again.
+    pub tamed_wild_ids: HashSet<u64>,
+    /// The `herd_uid`s scared by the last `step` (06b calls `scare` for their horses).
+    pub last_scared: Vec<u64>,
+    noises: Vec<(Vec3, f32)>,
+    clocks: HashMap<u64, (String, f32)>,
+    tamed_clock: (String, f32),
+    showcase: Vec<DrawHorse>,
+    time: f32,
+    refreshed_at: Option<Vec2>,
+}
+
+impl HorseSim {
+    pub fn new(config: HorseConfig, step: HerdStepConfig) -> Self {
+        let mut herds = HorseHerds::new(step);
+        herds.set_first_id(FIRST_HORSE_ID);
+        Self {
+            config,
+            herds,
+            tamed: None,
+            tamed_wild_ids: HashSet::new(),
+            last_scared: Vec::new(),
+            noises: Vec::new(),
+            clocks: HashMap::new(),
+            tamed_clock: (String::new(), 0.0),
+            showcase: Vec::new(),
+            time: 0.0,
+            refreshed_at: None,
+        }
+    }
+
+    /// The noises the horses hear this frame: the combat noises plus the zombie-list noises (car and
+    /// boat engines, screams). Call it where the zombies take that list, so each noise counts once.
+    pub fn begin_noises(&mut self, combat: &[(Vec3, f32)], screams: &[Noise]) {
+        self.noises.clear();
+        self.noises.extend_from_slice(combat);
+        self.noises.extend(screams.iter().map(|n| (n.position, n.radius)));
+    }
+
+    /// Forces the next `needs_refresh` to be true (after a teleport or a load).
+    pub fn reset_spots(&mut self) {
+        self.refreshed_at = None;
+    }
+
+    pub fn needs_refresh(&self, player: Vec3) -> bool {
+        self.refreshed_at
+            .is_none_or(|p| p.distance(Vec2::new(player.x, player.z)) >= SPOT_REFRESH_M)
+    }
+
+    /// Syncs the herds with the spots near the player. Tamed wild uids are skipped.
+    pub fn refresh(&mut self, spots: &[HerdSpot], player: Vec3) {
+        self.refreshed_at = Some(Vec2::new(player.x, player.z));
+        self.herds.sync_spots(spots, &self.tamed_wild_ids, player);
+    }
+
+    /// Steps the herds one frame and advances the clip clocks.
+    pub fn step(
+        &mut self,
+        dt: f32,
+        player: Vec3,
+        pc: PlayerHorseState,
+        ground: &dyn Fn(f32, f32) -> f32,
+        blocked: &dyn Fn(f32, f32) -> bool,
+    ) {
+        self.time += dt;
+        self.last_scared = self.herds.step_herds(dt, player, pc.crouch, pc.sprint, pc.speed, &self.noises, ground, blocked);
+        self.advance_clocks(dt);
+    }
+
+    fn advance_clocks(&mut self, dt: f32) {
+        let mut live = HashSet::new();
+        for h in self.herds.horses() {
+            live.insert(h.id);
+            let entry = self.clocks.entry(h.id).or_insert_with(|| (h.clip.clone(), 0.0));
+            if entry.0 != h.clip {
+                *entry = (h.clip.clone(), 0.0);
+            }
+            entry.1 += dt;
+        }
+        self.clocks.retain(|id, _| live.contains(id));
+        if let Some(t) = &self.tamed {
+            if self.tamed_clock.0 != t.clip {
+                self.tamed_clock = (t.clip.clone(), 0.0);
+            }
+            self.tamed_clock.1 += dt;
+        }
+    }
+
+    /// Every horse to draw: wild herd horses (dead ones while their body is still there), the tamed
+    /// horse and the pose showcase.
+    pub fn draws(&self) -> Vec<DrawHorse> {
+        let coats = HorseCoat::all();
+        let mut out: Vec<DrawHorse> = self
+            .herds
+            .horses()
+            .map(|h| DrawHorse {
+                key: h.id,
+                model: coats[h.coat_idx as usize % coats.len()].model_name(),
+                position: h.position,
+                yaw: h.yaw,
+                clip: h.clip.clone(),
+                clock: self.clocks.get(&h.id).map_or(0.0, |c| c.1),
+                phase: phase_of(h.wild_uid),
+            })
+            .collect();
+        if let Some(t) = &self.tamed {
+            out.push(DrawHorse {
+                key: TAMED_KEY,
+                model: t.coat.model_name(),
+                position: t.position,
+                yaw: t.yaw,
+                clip: t.clip.clone(),
+                clock: self.tamed_clock.1,
+                phase: phase_of(t.id),
+            });
+        }
+        out.extend(self.showcase.iter().enumerate().map(|(i, s)| DrawHorse { key: SHOWCASE_KEY - i as u64, clock: self.time, ..s.clone() }));
+        out
+    }
+
+    /// Sets the pose showcase (`--horse=coats`). Empty clears it.
+    pub fn set_showcase(&mut self, draws: Vec<DrawHorse>) {
+        self.showcase = draws;
+    }
+
+    /// Gun targets of the live wild horses (the tamed horse is never a target).
+    pub fn wild_gun_targets(&self) -> Vec<GunTarget> {
+        self.herds
+            .horses()
+            .filter(|h| !h.is_dead())
+            .flat_map(|h| horse_gun_targets(h.id, h.position, h.yaw))
+            .collect()
+    }
+
+    pub fn wild_melee_targets(&self) -> Vec<MeleeTarget> {
+        self.herds
+            .horses()
+            .filter(|h| !h.is_dead())
+            .map(|h| horse_melee_target(h.id, h.position))
+            .collect()
+    }
+
+    /// Damage to a wild horse. `knockback` points away from the shooter. True when it died now.
+    pub fn hit_wild(&mut self, id: u64, damage: f32, knockback: Vec3) -> bool {
+        let Some(pos) = self.herds.horses().find(|h| h.id == id).map(|h| h.position) else {
+            return false;
+        };
+        self.herds.hit_wild(id, damage, pos - knockback.normalize_or_zero())
+    }
+
+    /// Live wild horses (dead bodies not counted).
+    pub fn horse_count(&self) -> usize {
+        self.herds.horses().filter(|h| !h.is_dead()).count()
+    }
+
+    /// Herds with at least one live horse.
+    pub fn herd_count(&self) -> usize {
+        self.herds
+            .horses()
+            .filter(|h| !h.is_dead())
+            .map(|h| h.herd_uid)
+            .collect::<HashSet<_>>()
+            .len()
+    }
+}

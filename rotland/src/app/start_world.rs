@@ -57,6 +57,7 @@ pub fn start_world(
     actors.camp_guards = None;
     actors.wildlife = None;
     actors.dogs = None;
+    actors.horses = None;
     actors.team_models = None;
     actors.cars = None;
     actors.car_solids = car_solid::ParkedCarSolids::default();
@@ -140,6 +141,10 @@ pub fn start_world(
             match dog_view::DogView::new(&gpu.device, pack) {
                 Ok(d) => actors.dogs = Some(d),
                 Err(e) => log::warn!("data/dog.json: {e}"),
+            }
+            match crate::horse_view::HorseView::new(&gpu.device, pack) {
+                Ok(h) => actors.horses = Some(h),
+                Err(e) => log::warn!("horse data: {e}"),
             }
             actors.team_models = Some(crate::companion_model::CompanionModels::new(&gpu.device, pack));
             match play::PlayState::new(session.seed as u64) {

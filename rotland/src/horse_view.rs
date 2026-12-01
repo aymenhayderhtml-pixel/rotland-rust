@@ -1,0 +1,142 @@
+//! Wild horse herds on screen (R51-06a). The herd logic lives in `sim` (no GPU); this file draws the
+//! horses like the dogs: one instanced batch per coat model, each horse with its own clip clock.
+
+mod blend;
+mod blocked;
+mod clips;
+mod coats;
+mod config;
+mod hit;
+mod sim;
+#[cfg(test)]
+mod blend_tests;
+#[cfg(test)]
+mod tests;
+
+use std::collections::{HashMap, HashSet};
+
+use engine::anim::Rig;
+use engine::render::{GpuMesh, SkinInstance, SkinnedBatch};
+use game::horses::{HorseCoat, HorseConfig};
+use glam::{Mat4, Vec2, Vec3};
+use blend::{ClipBlend, drawn_local, step_blend};
+use blocked::blocked_at;
+use clips::pick_clip;
+use config::herd_step_config;
+use world::{HerdPlaceConfig, WorldGenerator, herd_spots_near};
+
+pub use sim::{HorseSim, PlayerHorseState};
+
+/// Horse ids start here: after the animals (`1 << 32`) and far from the zombies (they count up from 100).
+pub const FIRST_HORSE_ID: u64 = 1 << 33;
+
+struct Look {
+    mesh: GpuMesh,
+    rig: Rig,
+    clips: Vec<pack::Clip>,
+    clip_names: Vec<String>,
+}
+
+pub struct HorseView {
+    pub sim: HorseSim,
+    place: HerdPlaceConfig,
+    looks: Vec<Look>,
+    look_index: HashMap<&'static str, usize>,
+    /// Clip blend per drawn horse (`DrawHorse::key`). Only a horse that just changed clip holds a `from` pose.
+    blends: HashMap<u64, ClipBlend>,
+}
+
+impl HorseView {
+    /// Loads the configs and the four coat models. A model missing from the pack is skipped (logged).
+    pub fn new(device: &wgpu::Device, pack: &pack::ModelPack) -> Result<Self, String> {
+        let config = HorseConfig::from_repo()?;
+        let step = herd_step_config(&config)?;
+        let place = HerdPlaceConfig::from_repo()?;
+        let mut looks = Vec::new();
+        let mut look_index = HashMap::new();
+        for coat in HorseCoat::all() {
+            let name = coat.model_name();
+            let Some(m) = pack.find(name) else {
+                log::warn!("horse model {name} is not in the pack");
+                continue;
+            };
+            let Some(skel) = m.skeleton.as_ref() else {
+                log::warn!("horse model {name} has no skeleton");
+                continue;
+            };
+            look_index.insert(name, looks.len());
+            looks.push(Look {
+                mesh: GpuMesh::new(device, name, &m.vertices),
+                rig: Rig::new(skel),
+                clips: m.clips.clone(),
+                clip_names: m.clips.iter().map(|c| c.name.clone()).collect(),
+            });
+        }
+        Ok(Self { sim: HorseSim::new(config, step), place, looks, look_index, blends: HashMap::new() })
+    }
+
+    /// One frame: refreshes the herd spots when the player has moved, then steps the herds.
+    pub fn update(&mut self, dt: f32, player: Vec3, pc: PlayerHorseState, wgen: &WorldGenerator, ground: &dyn Fn(f32, f32) -> f32) {
+        if self.sim.needs_refresh(player) {
+            let spots = herd_spots_near(wgen, Vec2::new(player.x, player.z), self.sim.config.active_radius_m, &self.place);
+            self.sim.refresh(&spots, player);
+        }
+        let blocked = |x: f32, z: f32| blocked_at(wgen, x, z);
+        self.sim.step(dt, player, pc, ground, &blocked);
+        self.update_blends(dt);
+    }
+
+    /// Starts a blend for every horse whose clip changed, and drops the blend data of horses that are gone.
+    fn update_blends(&mut self, dt: f32) {
+        let mut live = HashSet::new();
+        for d in self.sim.draws() {
+            live.insert(d.key);
+            let Some(&li) = self.look_index.get(d.model) else { continue };
+            let look = &self.looks[li];
+            let prev = self.blends.remove(&d.key);
+            let next = step_blend(prev, &look.rig, &look.clips, &d.clip, d.clock, d.phase, dt);
+            self.blends.insert(d.key, next);
+        }
+        self.blends.retain(|key, _| live.contains(key));
+    }
+
+    /// Forgets the spot list (after a teleport or a load), so the next update rebuilds it.
+    pub fn reset_spots(&mut self) {
+        self.sim.reset_spots();
+    }
+
+    /// `--horse=coats`: the four coats in a line across the view from `anchor`.
+    pub fn spawn_pose_coats(&mut self, anchor: Vec2, view_dir: Vec2, ground: &dyn Fn(f32, f32) -> f32) {
+        self.sim.set_showcase(coats::spawn_pose_coats(anchor, view_dir, ground));
+    }
+
+    /// Adds every drawn horse's skin matrices to `bones` and returns one batch per model.
+    pub fn pose(&self, bones: &mut Vec<Mat4>) -> Vec<SkinnedBatch<'_>> {
+        let mut per_look: Vec<Vec<SkinInstance>> = vec![Vec::new(); self.looks.len()];
+        let (mut scratch, mut local) = (Vec::new(), Vec::new());
+        for d in self.sim.draws() {
+            let Some(&li) = self.look_index.get(d.model) else { continue };
+            let look = &self.looks[li];
+            let base = bones.len();
+            bones.resize(base + look.rig.joint_count(), Mat4::IDENTITY);
+            let blend = self.blends.get(&d.key);
+            let pose = blend.map_or(
+                blend::Pose { clip: &d.clip, clock: d.clock, phase: d.phase, from: None, elapsed: 0.0, seconds: 0.0 },
+                |b| blend::Pose { clock: d.clock, ..b.pose() },
+            );
+            // No usable clip and no blend running: the rest pose (identity bones) is drawn
+            if pose.from.is_some() || pick_clip(&look.clip_names, &d.clip).is_some() {
+                drawn_local(&look.rig, &look.clips, pose, &mut scratch, &mut local);
+                look.rig.skin(&local, &mut bones[base..]);
+            }
+            let model = Mat4::from_translation(d.position) * Mat4::from_rotation_y(d.yaw);
+            per_look[li].push(SkinInstance::new(model, base as u32));
+        }
+        per_look
+            .into_iter()
+            .zip(&self.looks)
+            .filter(|(v, _)| !v.is_empty())
+            .map(|(instances, look)| SkinnedBatch { mesh: &look.mesh, instances })
+            .collect()
+    }
+}

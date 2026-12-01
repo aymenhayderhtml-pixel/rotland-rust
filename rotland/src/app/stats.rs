@@ -180,6 +180,10 @@ pub fn get_stats(
                 .into(),
         );
     }
+    if let Some(h) = &actors.horses {
+        s.insert("wildHorses".into(), h.sim.horse_count().into());
+        s.insert("horseHerds".into(), h.sim.herd_count().into());
+    }
     if let Some(w) = &actors.wildlife {
         s.insert("animals".into(), w.sim.live_count().into());
         let species: Vec<String> = w

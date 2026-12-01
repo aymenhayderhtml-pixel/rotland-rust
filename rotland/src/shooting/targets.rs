@@ -29,6 +29,7 @@ impl TargetWorld for Zombies {
                 body_radius: BODY_RADIUS,
                 head_center: z.position + Vec3::Y * HEAD_HEIGHT_OFFSET,
                 head_radius: HEAD_RADIUS,
+                headshots: true,
             })
             .collect()
     }

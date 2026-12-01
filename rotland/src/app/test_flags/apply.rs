@@ -232,6 +232,16 @@ fn apply_horse_tp(
         pose.anchor_xz.y
     );
     let xz = glam::Vec2::new(pose.pos.x, pose.pos.z);
+    // The coats line up across the view from the player's spot to the anchor (before the teleport,
+    // while the ground closure still borrows the world)
+    if let Some(h) = actors.horses.as_mut()
+        && flag == HorseFlag::Coats
+    {
+        h.spawn_pose_coats(pose.anchor_xz, pose.anchor_xz - xz, &ground);
+    }
     teleport_player_and_stream(gpu, render, world, actors, session, xz, pose.yaw);
-    // R51-06a/06b hook: spawn pose horses / start tame run
+    if let Some(h) = actors.horses.as_mut() {
+        h.reset_spots();
+    }
+    // R51-06b hook: start the tame run (the herds already spawn from the real spots)
 }

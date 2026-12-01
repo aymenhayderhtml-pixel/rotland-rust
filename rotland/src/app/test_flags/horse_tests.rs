@@ -9,7 +9,8 @@ use crate::dev_panel::horse_spots::HORSE_BUTTONS;
 
 use super::TestFlags;
 use super::horse::{
-    HORSE_FLAG_NAMES, HorseFlag, find_plains_anchor, horse_flag_pose, is_clear_plains_point,
+    HORSE_FLAG_NAMES, HorseFlag, find_plains_anchor, herd_anchor, horse_flag_pose,
+    is_clear_plains_point,
 };
 
 fn make_args(raw: &[&str]) -> EngineArgs {
@@ -68,7 +69,7 @@ fn horse_flag_all_poses_stand_on_plains_and_face_anchor() {
     let wgen = world_with_seed(42);
     let ground = |x: f32, z: f32| wgen.height(x, z);
     let expected = [
-        (HorseFlag::Herd, 14.0),
+        (HorseFlag::Herd, 25.0),
         (HorseFlag::Coats, 14.0),
         (HorseFlag::Clips, 14.0),
         (HorseFlag::Approach, 10.0),
@@ -110,5 +111,30 @@ fn horse_flag_dev_buttons_unique_and_parse() {
             HORSE_BUTTONS[i + 1..].iter().all(|(other, _)| label != other),
             "duplicate button label {label}"
         );
+    }
+}
+
+/// `--horse=herd` and the F1 button stand at a REAL herd: `herd_spots_near` lists one at the anchor.
+#[test]
+fn horse_world_herd_flag_points_at_a_real_herd_on_seeds_42_and_7() {
+    let place = world::HerdPlaceConfig::from_repo().expect("data/horse_herds.json loads");
+    for seed in [42, 7] {
+        let wgen = world_with_seed(seed);
+        let camp = wgen
+            .settlements()
+            .first()
+            .map_or(Vec2::ZERO, |s| Vec2::new(s.center.x, s.center.z));
+        let anchor = herd_anchor(&wgen, camp).unwrap_or_else(|| panic!("seed {seed}: no herd found"));
+        let spots = world::herd_spots_near(&wgen, anchor, 40.0, &place);
+        assert!(
+            spots
+                .iter()
+                .any(|s| Vec2::new(s.center.x, s.center.z).distance(anchor) < 1e-3),
+            "seed {seed}: no herd_spots_near entry at the herd anchor {anchor}"
+        );
+        assert_eq!(wgen.biome(anchor.x, anchor.y), BiomeId::Plains);
+        let ground = |x: f32, z: f32| wgen.height(x, z);
+        let pose = horse_flag_pose(&wgen, HorseFlag::Herd, &ground).expect("herd pose");
+        assert_eq!(pose.anchor_xz, herd_anchor(&wgen, camp).expect("herd anchor"));
     }
 }

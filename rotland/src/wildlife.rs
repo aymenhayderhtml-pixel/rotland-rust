@@ -14,6 +14,7 @@ use glam::{Mat4, Vec3};
 use physics::PhysicsWorld;
 
 use crate::combat::MeleeWorld;
+use crate::horse_view::{FIRST_HORSE_ID, HorseView};
 use crate::shooting::TargetWorld;
 use crate::zombies::Zombies;
 
@@ -156,10 +157,17 @@ pub struct Prey<'a> {
     pub animals: Option<&'a mut Animals>,
     /// The skills' "animalDamage" bonus.
     pub animal_bonus: f32,
+    /// Wild horses (R51-06a): they can be shot and struck, and drop nothing.
+    pub horses: Option<&'a mut HorseView>,
 }
 
 impl Prey<'_> {
     fn hit_any(&mut self, id: u64, mut damage: DamageInfo, knockback: Vec3) -> bool {
+        if id >= FIRST_HORSE_ID
+            && let Some(horses) = self.horses.as_deref_mut()
+        {
+            return horses.sim.hit_wild(id, damage.amount, knockback);
+        }
         match self.animals.as_deref_mut() {
             Some(animals) if id >= FIRST_ANIMAL_ID => {
                 damage.amount *= AnimalHunting::damage_multiplier(true, self.animal_bonus);
@@ -176,6 +184,9 @@ impl MeleeWorld for Prey<'_> {
         if let Some(a) = &self.animals {
             list.extend(a.targets());
         }
+        if let Some(h) = &self.horses {
+            list.extend(h.sim.wild_melee_targets());
+        }
         list
     }
 
@@ -191,8 +202,11 @@ impl TargetWorld for Prey<'_> {
             list.extend(animals.list.iter().filter(|a| !a.is_dead() && !a.retired).map(|a| {
                 let sp = &a.species_data;
                 // No head shots on animals: a zero-size head on top only sets the body's height
-                GunTarget { id: a.id, position: a.position, body_radius: sp.body_radius, head_center: a.position + Vec3::Y * sp.body_height, head_radius: 0.0 }
+                GunTarget { id: a.id, position: a.position, body_radius: sp.body_radius, head_center: a.position + Vec3::Y * sp.body_height, head_radius: 0.0, headshots: false }
             }));
+        }
+        if let Some(h) = &self.horses {
+            list.extend(h.sim.wild_gun_targets());
         }
         list
     }

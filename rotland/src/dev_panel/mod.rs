@@ -57,6 +57,8 @@ pub struct DevPanelState {
     pub(crate) landing_keep_y: bool,
     /// New Halden buttons, built once from the loaded world (None until the world exists).
     pub(crate) metro_spots: Option<Vec<metro_spots::NewHaldenSpot>>,
+    /// Horse buttons, built once the world exists (the herd search is too slow to redo each frame).
+    pub(crate) horse_spots: Option<Vec<horse_spots::HorseSpot>>,
 }
 
 impl Default for DevPanelState {
@@ -87,6 +89,7 @@ impl DevPanelState {
             landing: None,
             landing_keep_y: false,
             metro_spots: None,
+            horse_spots: None,
         }
     }
 }
@@ -113,7 +116,7 @@ pub struct DevPanelView<'a> {
     pub metro_spots: Vec<metro_spots::NewHaldenSpot>,
     /// Lake boat buttons (`--boat=` spots), rebuilt each frame.
     pub boat_spots: Vec<boat_spots::BoatSpot>,
-    /// Horse buttons (`--horse=herd` spot), rebuilt each frame.
+    /// Horse buttons (`--horse=herd` spot).
     pub horse_spots: Vec<horse_spots::HorseSpot>,
 }
 
@@ -172,6 +175,9 @@ pub fn update_dev_panel(
             state.metro_spots = metro_spots::new_halden_spots(world, eye_height);
         }
         let metro_spots = state.metro_spots.clone().unwrap_or_default();
+        if state.horse_spots.is_none() && world.world_gen.is_some() {
+            state.horse_spots = Some(horse_spots::horse_spots(world));
+        }
         let view = DevPanelView {
             player_pos,
             player_yaw,
@@ -190,7 +196,7 @@ pub fn update_dev_panel(
             city_spots,
             metro_spots,
             boat_spots: boat_spots::boat_spots(world, actors),
-            horse_spots: horse_spots::horse_spots(world),
+            horse_spots: state.horse_spots.clone().unwrap_or_default(),
         };
         let actions = draw_dev_panel(ctx, state, &view);
         if !actions.is_empty() {

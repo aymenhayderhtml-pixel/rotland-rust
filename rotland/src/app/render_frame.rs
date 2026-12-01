@@ -421,6 +421,13 @@ pub fn render_frame(
             .map(|d| d.pose(&mut render.bones))
             .unwrap_or_default(),
     );
+    animals.extend(
+        actors
+            .horses
+            .as_ref()
+            .map(|h| h.pose(&mut render.bones))
+            .unwrap_or_default(),
+    );
     if let Some(models) = actors.team_models.as_ref() {
         animals.extend(models.pose(&play.team.figures, &mut render.bones));
     }
