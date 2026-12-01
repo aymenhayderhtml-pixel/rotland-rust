@@ -12,7 +12,7 @@ Art (Blender) and code (Godot C#) both build against this file. **Don't change n
 | `deer_buck.glb` | 1.0 m | Same rig and clips as the doe, plus antlers (about 1.67 m to the antler tips) | as the doe | 1200 |
 | `rabbit.glb` | about 0.20 m | Ears up to about 0.41 m | `idle`, `graze`, `walk`, `run`, `alert`, `die` | 400 |
 | `boar.glb` | 0.80 m | Tusks, bristle ridge on the back | `idle`, `graze`, `walk`, `run`, `charge`, `alert`, `attack`, `die` | 1000 |
-| `horse_bay.glb`, `horse_chestnut.glb`, `horse_black.glb`, `horse_dapple.glb` | ~1.50 m (withers, 1.498 m actual) | Four coats; 23 contract bones + `saddle` on `spine` | `idle`, `graze`, `walk`, `trot`, `gallop`, `rear`, `hurt`, `die` (R51-05 adds clips) | 4000 (3050–3730 actual) |
+| `horse_bay.glb`, `horse_chestnut.glb`, `horse_black.glb`, `horse_dapple.glb` | ~1.50 m (withers, 1.498 m actual) | Four coats; 23 contract bones + `saddle` on `spine` | `idle`, `graze`, `walk`, `trot`, `gallop`, `rear`, `hurt`, `die` (R51-05 adds clips) | 4000 (3210 bay/chestnut/black, 3950 dapple actual) |
 
 The wild animals (V12-01) have the same bone names as the dog, so one code path can play any species. Only sizes and clip lists differ. Their code (hunting, AI) comes later.
 
@@ -33,7 +33,7 @@ The wild animals (V12-01) have the same bone names as the dog, so one code path 
 ## Size and budget
 - Dog: shoulder about 0.55 m, length about 0.95 m (nose to tail tip), top of the head about 0.76 m. Budget **1200 triangles** (actual: 300).
 - Wild animals: the sizes in the table above; the test ranges are in `AnimalRigContract`. Budgets: deer 1200 (actual 300, buck 372), rabbit 400 (actual 276), boar 1000 (actual 300).
-- Horses (R51-01): withers ~1.50 m (1.498 m actual), length ~2.38 m (muzzle to tail), head top ~1.89 m. Budget **4000 triangles** (2500–4000 target; actual: 3050 bay/chestnut/black, 3730 dapple with 85 spots).
+- Horses (R51-01): withers ~1.50 m (1.498 m actual), length ~2.38 m (muzzle to tail), head top ~1.89 m. Budget **4000 triangles** (2500–4000 target; actual: 3210 bay/chestnut/black, 3950 dapple with 67 spots).
 - Standing on the ground: the lowest point is **y = 0** (the paws / hooves).
 
 ## Axes

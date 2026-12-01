@@ -59,11 +59,20 @@ Build one detailed low-poly horse mesh (~1.5 m at the withers, 2500-4000 tris, s
 - Known issues / unproven:
   - R51-05 still needs to add the 8 animation clips; `assets/models.pack` is not baked in this task (per Do NOT touch); unweighted `saddle` without the 2-tri concealed marker was not tested separately.
 
+- Final polish (round 2, helper on branch t3/38f310eb; fixes eyes, dapples, chest front only):
+  - Eyes (`horse_mesh.py` `_make_head_and_neck`): dark almond eye (`tire_black`) with a lighter eyelid rim (`COATS[*]["eyelid"]`: bay `horse_brown`, chestnut `rust`, black `rock_dark`, dapple `rock_light`), and ONE tiny white highlight (about 4% of the eye) in the upper front. Eye sits 4 mm proud of the rim, under the brow, under 1 cm. Black coat eye is now `tire_black`.
+  - Dapples (`_apply_dapple_spots`, `_place_spot`, `_band_tris`, `_band_is_valid`, `_emit_band`): each chosen quad becomes a 5- or 6-sided grey spot (`rock_dark`/`rock_mid`, never white), 4.4-9 cm across, random centre (+/-0.06 of the cell), rotation, radius and angles. Seed `DAPPLE_SEED = 5151` plus a per-part tag, so every build is the same. Spot points are bilinear on their own quad, and each band is checked in (u, v) space before any vertex is made, so spots never fold, overlap or float. A quad that fails the check is left unchanged. Result: `67` spots on dapple (target >= 50).
+  - Chest front (`_make_torso_and_tail` profile, `chest` stations): the steep taper to a point at `y 0.59` became two closing rows (`y 0.575`, `0.590`) with a wider final ring, so the front no longer converges into one fan point. Side outline is unchanged.
+  - Pictures: added `/tmp/r51-pics/horse_eyes.jpg` (all 4 coats: eye from side, front and 3/4; dapple body from both sides). Compared with `before/` copies.
+  - Counts now: bay, chestnut, black `3210` tris each; dapple `3950` tris (budget 2500-4000), `67` spots. Withers `1.498 m`, lowest z `0.0000 m`, `joints=24`, `saddle=True` on all 4. Torso join check: PASS on all 4 coats (`misses=0` on all six checks).
+  - Known limits: the dapple sits close to the 4000 cap (3950). The chest front still has a small rounded closing cap at its very front tip (one small ring of 12 faces), so it is not a perfectly flat set of rows.
+  - Not done: this file (~760 lines) is still over the ~300-line rule; splitting `horse_mesh.py` was out of scope for this polish.
+
 ## Gate report
 - date: 2026-12-01
 - base: main
 - files changed (9): assets/models/animals/horse_bay.glb, assets/models/animals/horse_black.glb, assets/models/animals/horse_chestnut.glb, assets/models/animals/horse_dapple.glb, docs/ANIMAL_CONTRACT.md, tasks/R51-01-horse-model.md, tools/blender/animals/build_horse.py, tools/blender/animals/horse_mesh.py, tools/blender/animals/horse_rig.py
-- tests passed: 2015
+- tests passed: 2031
 - clippy: PASS
 - test: PASS
 - checks: PASS

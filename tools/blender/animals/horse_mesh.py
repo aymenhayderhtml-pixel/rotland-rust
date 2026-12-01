@@ -11,10 +11,13 @@ Every part is rigidly skinned (weight 1.0) to exactly one bone.
 - `dapple` adds >=50 varied 4-9 cm grey dapple spots (<=4 tris each, no white) on rump/barrel/shoulder.
 """
 import math
+import random
 
 import bmesh
 import common  # noqa: E402
 from mathutils import Vector
+
+DAPPLE_SEED = 5151  # fixed seed: every build gives the same dapples
 
 COATS = {
     "bay": {
@@ -27,6 +30,7 @@ COATS = {
         "marking": "white",
         "ear_inner": "dog_cream",
         "eye": "tire_black",
+        "eyelid": "horse_brown",
         "socks": {"FR": 0.25, "BL": 0.28},
         "blaze": "star_blaze",
         "dapple": False,
@@ -41,6 +45,7 @@ COATS = {
         "marking": "white",
         "ear_inner": "dog_cream",
         "eye": "tire_black",
+        "eyelid": "rust",
         "socks": {"FL": 0.25, "BL": 0.28, "BR": 0.28},
         "blaze": "full_blaze",
         "dapple": False,
@@ -54,7 +59,8 @@ COATS = {
         "muzzle": "horse_dark",
         "marking": "white",
         "ear_inner": "rock_dark",
-        "eye": "shoe_dark",
+        "eye": "tire_black",
+        "eyelid": "rock_dark",
         "socks": {},
         "blaze": "star_snip",
         "dapple": False,
@@ -69,6 +75,7 @@ COATS = {
         "marking": "white",
         "ear_inner": "concrete_grey",
         "eye": "tire_black",
+        "eyelid": "rock_light",
         "socks": {},
         "blaze": "full_blaze",
         "dapple": True,
@@ -152,18 +159,120 @@ def _symmetric_loft(pts_radii, color, segs=10, face_color=None, cap_start=True, 
     return _loft(stations, color, segs=segs, face_color=face_color, cap_start=cap_start, cap_end=cap_end)
 
 
-def _apply_dapple_spots(bm, z_min=0.96, y_min=-0.88, y_max=0.52, x_min=0.065, skip_rings=(), dense=True):
-    """Split quads into varied 4-9 cm grey dapple spots (<=4 tris/spot, no white).
+def _bilinear(vs, u, v):
+    """Point on a quad's surface at (u, v) in 0..1 (vs in ring order)."""
+    a = vs[0].co.lerp(vs[1].co, u)
+    b = vs[3].co.lerp(vs[2].co, u)
+    return a.lerp(b, v)
 
-    Dense on rump and barrel, thinning toward shoulder, belly, and neck.
-    Returns the number of spots added.
+
+def _band_tris(outer_uv, inner_uv):
+    """Triangles (as ('o'|'i', index) triples) that fill the band between two ccw cycles."""
+    n, m = len(outer_uv), len(inner_uv)
+
+    def d2(p, q):
+        return (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2
+
+    _, bi, bj = min((d2(outer_uv[a], inner_uv[b]), a, b) for a in range(n) for b in range(m))
+    oo = [(bi + k) % n for k in range(n)]
+    ii = [(bj + k) % m for k in range(m)]
+    tris = []
+    i = j = 0
+    while i < n or j < m:
+        if i < n and (j >= m or d2(outer_uv[oo[(i + 1) % n]], inner_uv[ii[j % m]])
+                      <= d2(inner_uv[ii[(j + 1) % m]], outer_uv[oo[i % n]])):
+            tris.append((("o", oo[i % n]), ("o", oo[(i + 1) % n]), ("i", ii[j % m])))
+            i += 1
+        else:
+            tris.append((("o", oo[i % n]), ("i", ii[(j + 1) % m]), ("i", ii[j % m])))
+            j += 1
+    return tris
+
+
+def _band_is_valid(outer_uv, inner_uv, tris):
+    """Every band triangle must be real and the band must fill the square minus the spot exactly."""
+    def coord(ref):
+        return outer_uv[ref[1]] if ref[0] == "o" else inner_uv[ref[1]]
+
+    def area(a, b, c):
+        return 0.5 * abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
+
+    total = 0.0
+    for tri in tris:
+        ap = [coord(r) for r in tri]
+        ar = area(*ap)
+        if ar < 1e-9:
+            return False
+        total += ar
+    poly = 0.5 * abs(sum(
+        inner_uv[k][0] * inner_uv[(k + 1) % len(inner_uv)][1] - inner_uv[(k + 1) % len(inner_uv)][0] * inner_uv[k][1]
+        for k in range(len(inner_uv))))
+    return abs(total - (1.0 - poly)) < 1e-6
+
+
+def _emit_band(bm, tris, outer, inner, normal, base_col, spot_col, layer):
+    """Make the spot face (spot colour) and the band faces (base colour), all facing like the quad."""
+    f_spot = bm.faces.new(inner)
+    if f_spot.normal.dot(normal) < 0:
+        f_spot.normal_flip()
+    f_spot[layer] = spot_col
+    for tri in tris:
+        pts = [outer[ref[1]] if ref[0] == "o" else inner[ref[1]] for ref in tri]
+        f = bm.faces.new(pts)
+        if f.normal.dot(normal) < 0:
+            f.normal_flip()
+        f[layer] = base_col
+
+
+def _place_spot(bm, vs, normal, base_col, rng, layer, spot_col):
+    """Replace one quad by a 5- or 6-sided grey spot inside it (3-4 spot tris, never overlapping).
+
+    Spot centre, size, angle and rounding are random (seeded), so the spots do not sit on a grid.
+    Every spot point lies on the quad's own surface (bilinear), and the band between the quad
+    border and the spot is checked in (u, v) space first, so nothing folds, overlaps or floats.
+    Returns False (quad left unchanged) when the spot cannot be placed cleanly.
+    """
+    e_u = 0.5 * ((vs[1].co - vs[0].co).length + (vs[2].co - vs[3].co).length)
+    e_v = 0.5 * ((vs[3].co - vs[0].co).length + (vs[2].co - vs[1].co).length)
+    if min(e_u, e_v) < 0.05:
+        return False
+    radius_m = rng.uniform(0.022, 0.045)  # 4.4-9 cm across
+    ru = min(0.28, radius_m / e_u)
+    rv = min(0.28, radius_m / e_v)
+    cu = 0.5 + rng.uniform(-0.06, 0.06)
+    cv = 0.5 + rng.uniform(-0.06, 0.06)
+    n = rng.choice((5, 6))
+    step = 2.0 * math.pi / n
+    theta0 = rng.uniform(0.0, 2.0 * math.pi)
+    angles = sorted(theta0 + k * step + rng.uniform(-0.3, 0.3) * step for k in range(n))
+    inner_uv = []
+    for a in angles:
+        r = rng.uniform(0.75, 1.0)
+        inner_uv.append((cu + ru * r * math.cos(a), cv + rv * r * math.sin(a)))
+    outer_uv = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
+    tris = _band_tris(outer_uv, inner_uv)
+    if not _band_is_valid(outer_uv, inner_uv, tris):
+        return False
+
+    inner = [bm.verts.new(_bilinear(vs, u, v)) for u, v in inner_uv]
+    _emit_band(bm, tris, list(vs), inner, normal, base_col, spot_col, layer)
+    return True
+
+
+def _apply_dapple_spots(bm, z_min=0.96, y_min=-0.88, y_max=0.52, x_min=0.065, skip_rings=(), dense=True, tag="part"):
+    """Replace some quads with 5-6 sided grey dapple spots (3-4 tris each, no white).
+
+    Seeded random choice of quads and spot shapes, so every build is the same. Dense on rump
+    and barrel, thinning toward shoulder, belly and neck. Returns the number of spots added.
     """
     import palette  # noqa: E402
 
+    rng = random.Random(f"{DAPPLE_SEED}-{tag}")
     layer = bm.faces.layers.int[common.LAYER]
     col_mid = palette.key_of("rock_mid")
     col_concrete = palette.key_of("concrete_grey")
     col_light = palette.key_of("rock_light")
+    col_dark = palette.key_of("rock_dark")
 
     # Base coat gradient: rock_mid in dense core fading to concrete_grey and rock_light near edges
     for f in bm.faces:
@@ -177,8 +286,8 @@ def _apply_dapple_spots(bm, z_min=0.96, y_min=-0.88, y_max=0.52, x_min=0.065, sk
 
     open_before = {tuple(sorted((e.verts[0].index, e.verts[1].index))) for e in bm.edges if not e.is_manifold}
 
-    candidates = []
-    for idx, f in enumerate(list(bm.faces)):
+    spot_count = 0
+    for f in list(bm.faces):
         if len(f.verts) != 4:
             continue
         c = f.calc_center_median()
@@ -186,72 +295,22 @@ def _apply_dapple_spots(bm, z_min=0.96, y_min=-0.88, y_max=0.52, x_min=0.065, sk
             continue
         if any(abs(c.y - sy) < 0.04 for sy in skip_rings):
             continue
-        # Dense on rump & barrel (-0.82 <= y <= 0.20), thinning out toward edges (shoulder/neck/belly)
         in_core = (-0.82 <= c.y <= 0.14) and (c.z >= 1.02) and (abs(c.x) >= 0.11)
-        if not dense and ((idx + int(abs(c.y * 10))) % 2 != 0):
+        if dense:
+            take = 0.80 if in_core else 0.40
+        else:
+            take = 0.45
+        if rng.random() > take:
             continue
-        if dense and not in_core and ((idx + int(abs(c.z * 12))) % 2 != 0):
-            continue
-        candidates.append((idx, f, in_core))
-
-    spot_count = 0
-    for idx, f, in_core in candidates:
-        c = f.calc_center_median()
+        base_col = f[layer]
         vs = list(f.verts)
         normal = f.normal.copy()
-        edge_a = (vs[1].co - vs[0].co).length
-        edge_b = (vs[2].co - vs[1].co).length
-        min_edge = min(edge_a, edge_b)
-        if min_edge < 0.04:
-            continue
-
-        # Target physical spot diameter 4-9 cm (varied deterministically by quad index & coords)
-        hash_v = abs(math.sin(c.y * 37.3 + c.z * 51.7 + idx * 1.9))
-        target_diam = 0.042 + 0.046 * hash_v  # 4.2 cm .. 8.8 cm
-        scale = max(0.28, min(0.68, target_diam / max(min_edge, 0.05)))
-
-        # Slight organic shift inside the quad
-        u_dir = vs[1].co - vs[0].co
-        v_dir = vs[2].co - vs[1].co
-        sx = 0.12 * math.sin(idx * 2.3 + c.z * 19.0)
-        sy = 0.12 * math.cos(idx * 3.1 + c.y * 17.0)
-        spot_c = c + u_dir * sx + v_dir * sy
-
-        # Rotated-diamond/oval 4-vertex spot (2 triangles <= 4 tris/spot, organic non-grid shape)
-        mids = [((vs[i].co + vs[(i + 1) % 4].co) * 0.5) for i in range(4)]
-        twist = 0.18 if (idx % 2 == 0) else -0.18
-        spot_pts = []
-        for i in range(4):
-            a = mids[i]
-            b = mids[(i + 1) % 4]
-            p = a.lerp(b, 0.5 + twist)
-            spot_pts.append(spot_c + (p - spot_c) * scale)
-
+        spot_col = col_dark if rng.random() < 0.6 else col_mid
         bm.faces.remove(f)
-        sv = [bm.verts.new(p) for p in spot_pts]
-
-        # Only greys close to the body colour (never white)
-        spot_col = col_light if (in_core or hash_v > 0.45) else col_concrete
-        surround_col = col_mid if in_core else col_concrete
-
-        # Spot center quad (2 tris after triangulation, <= 4 tris)
-        f_spot = bm.faces.new(sv)
-        if f_spot.normal.dot(normal) < 0:
-            f_spot.normal_flip()
-        f_spot[layer] = spot_col
-        spot_count += 1
-
-        # 4 outer quads connecting outer corners to inner diamond (4*2 = 8 tris)
-        for i in range(4):
-            o0 = vs[i]
-            o1 = vs[(i + 1) % 4]
-            s0 = sv[i]
-            s1 = sv[(i + 1) % 4]
-            # Keep edge orientation clean around the quad
-            nf = bm.faces.new([o0, o1, s1, s0])
-            if nf.normal.dot(normal) < 0:
-                nf.normal_flip()
-            nf[layer] = surround_col
+        if _place_spot(bm, vs, normal, base_col, rng, layer, spot_col):
+            spot_count += 1
+        else:
+            bm.faces.new(vs)[layer] = base_col
 
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
     bm.verts.index_update()
@@ -325,7 +384,7 @@ def _make_leg_parts(coat):
             ((x, 0.38, 0.456), 0.024, 0.026, 0.026),
         ], coat["body"], segs=8, face_color=upper_col, cap_start=False, cap_end=False)
         if coat["dapple"]:
-            spots += _apply_dapple_spots(bm_up, z_min=0.86, y_min=0.22, y_max=0.50, x_min=0.14, dense=False)
+            spots += _apply_dapple_spots(bm_up, z_min=0.86, y_min=0.22, y_max=0.50, x_min=0.14, dense=False, tag="up_" + leg)
         parts.append((f"upper_{leg}", bm_up))
 
         sock_z = coat["socks"].get(leg, -1.0)
@@ -369,7 +428,7 @@ def _make_leg_parts(coat):
             ((x, -0.815, 0.496), 0.024, 0.026, 0.026),
         ], coat["body"], segs=8, face_color=upper_col, cap_start=False, cap_end=False)
         if coat["dapple"]:
-            spots += _apply_dapple_spots(bm_hind, z_min=0.88, y_min=-0.80, y_max=-0.40, x_min=0.14, dense=False)
+            spots += _apply_dapple_spots(bm_hind, z_min=0.88, y_min=-0.80, y_max=-0.40, x_min=0.14, dense=False, tag="hind_" + leg)
         parts.append((f"upper_{leg}", bm_hind))
 
         sock_z = coat["socks"].get(leg, -1.0)
@@ -446,7 +505,7 @@ def _make_head_and_neck(coat):
         ((0.0, 0.85, 1.73), 0.055, 0.062, 0.058),
     ], coat["body"], segs=10, face_color=body_fn, cap_start=False, cap_end=False)
     if coat["dapple"]:
-        spots += _apply_dapple_spots(bm_neck, z_min=1.28, y_min=0.34, y_max=0.56, x_min=0.085, dense=False)
+        spots += _apply_dapple_spots(bm_neck, z_min=1.28, y_min=0.34, y_max=0.56, x_min=0.085, dense=False, tag="neck")
     parts.append(("neck", bm_neck))
 
     # Continuous upper mane sheet hugging outside the right neck surface from withers to poll
@@ -558,15 +617,23 @@ def _make_head_and_neck(coat):
             ((s * 0.082, 0.955, 1.680), 0.014, 0.010),
         ], coat["body"] if not coat["dapple"] else "rock_light", segs=6, cap_start=False)))
 
+        # Dark almond eye with a lighter eyelid rim (black coat: grey rim) and one tiny highlight.
         eye_y, eye_z = 0.915, 1.662
-        bm_eye = _symmetric_loft([
-            ((s * 0.074, eye_y - 0.024, eye_z), 0.011, 0.013),
-            ((s * 0.078, eye_y, eye_z), 0.020, 0.022),
-            ((s * 0.074, eye_y + 0.024, eye_z), 0.011, 0.013),
-        ], coat["eye"], segs=6, face_color=lambda r, si, a, c, ey=eye_y, ez=eye_z, sg=s: (
-            "white" if (c.y > ey + 0.002 and c.x * sg > 0.076 and c.z >= ez - 0.002) else coat["eye"]
-        ))
-        parts.append(("head", bm_eye))
+        parts.append(("head", _symmetric_loft([
+            ((s * 0.070, eye_y - 0.030, eye_z - 0.002), 0.012, 0.015),
+            ((s * 0.070, eye_y, eye_z), 0.024, 0.026),
+            ((s * 0.070, eye_y + 0.030, eye_z - 0.002), 0.012, 0.015),
+        ], coat["eyelid"], segs=8)))
+        parts.append(("head", _symmetric_loft([
+            ((s * 0.084, eye_y - 0.024, eye_z), 0.009, 0.011),
+            ((s * 0.084, eye_y, eye_z), 0.014, 0.018),
+            ((s * 0.084, eye_y + 0.024, eye_z), 0.009, 0.011),
+        ], coat["eye"], segs=8)))
+        # One flat white highlight spot in the upper front of the eye (about 4% of the eye)
+        parts.append(("head", _symmetric_loft([
+            ((s * 0.0975, eye_y + 0.008, eye_z + 0.008), 0.0035, 0.0035),
+            ((s * 0.0980, eye_y + 0.012, eye_z + 0.010), 0.0025, 0.0025),
+        ], "white", segs=4)))
 
         # Slightly raised nostril rim arching ABOVE/BEHIND the pocket
         rim_col = coat["body"] if not coat["dapple"] else "rock_light"
@@ -609,7 +676,8 @@ def _torso_profile(y):
         (0.41, 1.13, 0.220, 0.302, 0.302),
         (0.50, 1.08, 0.180, 0.225, 0.235),
         (0.56, 1.03, 0.130, 0.145, 0.155),
-        (0.590, 1.00, 0.018, 0.022, 0.022),
+        (0.575, 1.015, 0.100, 0.118, 0.126),
+        (0.590, 1.00, 0.050, 0.068, 0.072),
     ]
     if y <= pts[0][0]:
         _, z, rx, rt, rb = pts[0]
@@ -667,7 +735,7 @@ def _make_torso_and_tail(coat):
         _station(-0.08, 0.930),
     ], coat["body"], segs=12, face_color=body_fn, cap_end=False, axial_y=True)
     if coat["dapple"]:
-        spots += _apply_dapple_spots(bm_hips, z_min=1.00, y_min=-0.84, y_max=-0.24, x_min=0.07, skip_rings=(-0.22,), dense=True)
+        spots += _apply_dapple_spots(bm_hips, z_min=1.00, y_min=-0.84, y_max=-0.24, x_min=0.07, skip_rings=(-0.22,), dense=True, tag="hips")
     parts.append(("hips", bm_hips))
 
     bm_spine = _loft([
@@ -683,7 +751,7 @@ def _make_torso_and_tail(coat):
         _station(0.28, 0.930),
     ], coat["body"], segs=12, face_color=body_fn, cap_start=False, cap_end=False, axial_y=True)
     if coat["dapple"]:
-        spots += _apply_dapple_spots(bm_spine, z_min=0.98, y_min=-0.20, y_max=0.12, x_min=0.08, skip_rings=(-0.22, 0.14), dense=True)
+        spots += _apply_dapple_spots(bm_spine, z_min=0.98, y_min=-0.20, y_max=0.12, x_min=0.08, skip_rings=(-0.22, 0.14), dense=True, tag="spine")
     parts.append(("spine", bm_spine))
 
     # Concealed 2-tri marker inside spine so glTF always exports `saddle` in skin.joints
@@ -699,11 +767,12 @@ def _make_torso_and_tail(coat):
         _station(0.41),
         _station(0.50),
         _station(0.56),
+        _station(0.575),
         _station(0.590),
     ], coat["body"], segs=12, face_color=body_fn, cap_start=False, axial_y=True)
     _sculpt_chest_pectorals(bm_chest)
     if coat["dapple"]:
-        spots += _apply_dapple_spots(bm_chest, z_min=0.98, y_min=0.16, y_max=0.50, x_min=0.08, skip_rings=(0.14,), dense=False)
+        spots += _apply_dapple_spots(bm_chest, z_min=0.98, y_min=0.16, y_max=0.50, x_min=0.08, skip_rings=(0.14,), dense=False, tag="chest")
     parts.append(("chest", bm_chest))
 
     # Clear withers ridge

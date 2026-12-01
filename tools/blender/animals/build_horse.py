@@ -13,6 +13,7 @@ Renders:
   - /tmp/r51-pics/horse_views.jpg (front, back, side, top of bay)
   - /tmp/r51-pics/horse_bend.jpg (bends + spine +/-15 + close-ups of both shoulders, belly, withers/mane, hip)
   - /tmp/r51-pics/horse_close.jpg (head side, head front, dapple rump, tail)
+  - /tmp/r51-pics/horse_eyes.jpg (each coat's eye from side, front, 3/4; dapple body both sides)
 """
 import json
 import math
@@ -519,6 +520,45 @@ def _render_close_sheet(bay_arm, dapple_arm):
         shutil.rmtree(temp_dir, ignore_errors=True)
 
 
+def _render_eye_sheet():
+    """Per coat: right eye from the side, the front (both eyes) and 3/4; dapple body from both sides."""
+    temp_dir = tempfile.mkdtemp(prefix="horse_eyes_")
+    try:
+        paths = []
+        eye = Vector((0.080, 0.915, 1.662))
+        centre_eyes = Vector((0.0, 0.915, 1.662))
+        body_centre = Vector((0.0, 0.04, 0.94))
+        for coat in horse_mesh.COATS:
+            name = f"horse_{coat}"
+            common.reset_scene()
+            _setup_scene()
+            arm_obj = horse_rig.create_armature(name)
+            horse_mesh.build_mesh(arm_obj, name, coat)
+            for label, tgt, dir_v, dist in (
+                ("side", eye, (1.0, 0.0, 0.0), 0.26),
+                ("front", centre_eyes, (0.25, 1.0, 0.10), 0.36),
+                ("3q", eye, (0.7, 0.7, 0.1), 0.26),
+            ):
+                _aim_camera(tgt, dir_v, dist)
+                sp = os.path.join(temp_dir, f"{coat}_eye_{label}.png")
+                _render_view(sp, 420, 380)
+                paths.append(sp)
+            if coat == "dapple":
+                for label, dir_v in (("body_right", (1.0, 0.0, 0.03)), ("body_left", (-1.0, 0.0, 0.03))):
+                    _aim_camera(body_centre, dir_v, 4.25)
+                    sp = os.path.join(temp_dir, f"dapple_{label}.png")
+                    _render_view(sp, 420, 380)
+                    paths.append(sp)
+        out_eyes = os.path.join(PIC_DIR, "horse_eyes.jpg")
+        pic_sheet = os.path.join(common.ROOT, "tools", "pic_sheet.py")
+        subprocess.run(
+            ["python3", pic_sheet, out_eyes, *paths, "--cols", "3", "--width", "420"],
+            check=True,
+        )
+    finally:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+
+
 def build_coat(coat_name, render_extras=False):
     name = f"horse_{coat_name}"
     common.reset_scene()
@@ -602,6 +642,7 @@ def main():
     dapple_arm = horse_rig.create_armature("horse_dapple")
     horse_mesh.build_mesh(dapple_arm, "horse_dapple", "dapple")
     _render_close_sheet(bay_arm, dapple_arm)
+    _render_eye_sheet()
 
     return 0 if all_ok else 1
 
