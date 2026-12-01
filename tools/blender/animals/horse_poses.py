@@ -1,241 +1,39 @@
-"""Horse clips (R51-05): planar side-view solver, two-bone IK for legs and neck, gait timing.
+"""Horse clips (R51-05): idle, graze, rear, hurt and die, and the table of all eight clips.
 
-Frame: side view (y, z), y forward (+Y in Blender), z up. Pitches are rotations about +X:
-a positive angle turns a downward limb forward and lifts the nose. Bones, lengths and rolls
-come from horse_rig.py. Planted hooves stay at z = 0 and sweep back at the gait speed from
-data/horse.json. Where the legs cannot reach, the whole body drops (fit_drop), never the hooves.
-Clip lengths: docs/ANIMAL_CONTRACT.md (horse table). Keys are per frame at FPS.
+Walk, trot and gallop are in horse_gaits.py; the side-view solver is horse_ik.py.
+pose_at() returns, for one clip and time: "x" (pitches about world X, deg), "y" (about world Y,
+used for the die roll), "loc" (root y, z), "lateral" (root x), and "shift" (shoulder and
+hind-upper glides, metres). Loop clips wrap, so t = length equals t = 0.
 """
-import json
 import math
-import os
 
-import horse_rig
+import horse_gaits
+import horse_ik
 
 FPS = 60
-_DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "data", "horse.json")
-with open(_DATA, encoding="utf-8") as _f:
-    _H = json.load(_f)
-
 LENGTH = {"idle": 2.0, "graze": 3.0, "walk": 1.0, "trot": 0.7, "gallop": 0.5,
           "rear": 0.9, "hurt": 0.5, "die": 1.2}
 LOOP = {"idle", "graze", "walk", "trot", "gallop"}
-LEGS = ("FL", "FR", "BL", "BR")
-HIND_PIVOT = (-0.75, 0.0)  # hind hoof tip on the ground (y, z): the rear pivots here
+
+GRAZE_TILT_DEG = -6.0  # new: DECISIONS 2026-12-01 (R51-05 graze: body tilted 6 deg nose-down about the hind hooves)
+GRAZE_FRONT_AHEAD_M = 0.28  # new: DECISIONS 2026-12-01 (R51-05 graze: near-straight leg; knee stays 40 cm up)
+GRAZE_FRONT_BEHIND_M = -0.02  # new: DECISIONS 2026-12-01 (R51-05 graze: hind-side forehoof just behind the shoulder)
+GRAZE_MUZZLE_AHEAD_M = 0.06  # new: DECISIONS 2026-12-01 (R51-05 graze: muzzle 6 cm ahead of the neck joint)
+GRAZE_MUZZLE_Z_M = 0.055  # new: DECISIONS 2026-12-01 (R51-05 graze: muzzle 5-6 cm above the grass)
+REAR_TILT_DEG = 42.0  # new: DECISIONS 2026-12-01 (R51-05 rear: body tilted 42 deg at the top)
+DIE_CROUCH_M = 0.35  # new: DECISIONS 2026-12-01 (R51-05 die: body sinks 35 cm, knees and hocks buckle)
+DIE_CROUCH_S = 0.45  # new: DECISIONS 2026-12-01 (R51-05 die: buckle first, then roll)
+DIE_ROLL_DEG = 96.0  # new: DECISIONS 2026-12-01 (R51-05 die: roll past the side so head and belly reach the floor together)
+DIE_BODY_HALF_M = 1.26  # new: DECISIONS 2026-12-01 (R51-05 die: hips height, moves the body sideways as it rolls)
 
 
-def _p(v):
-    return (v[1], v[2])
-
-
-# Rest bones in the side view: name -> (parent, rest head, rest tail). Parents come first.
-REST = {}
-for _name, _parent, _head, _tail in horse_rig.BODY_BONES:
-    REST[_name] = (_parent, _p(_head), _p(_tail))
-for _leg in horse_rig.LEG_NAMES:
-    _s = horse_rig.LEG_SPECS[_leg]
-    REST[f"upper_{_leg}"] = (_s["parent"], _p(_s["top"]), _p(_s["knee"]))
-    REST[f"lower_{_leg}"] = (f"upper_{_leg}", _p(_s["knee"]), _p(_s["fetlock"]))
-    REST[f"paw_{_leg}"] = (f"lower_{_leg}", _p(_s["fetlock"]), _p(_s["hoof"]))
-ORDER = list(REST)
-
-
-def _rot(v, deg):
-    a = math.radians(deg)
-    c, s = math.cos(a), math.sin(a)
-    return (v[0] * c - v[1] * s, v[0] * s + v[1] * c)
-
-
-def _add(a, b):
-    return (a[0] + b[0], a[1] + b[1])
-
-
-def _sub(a, b):
-    return (a[0] - b[0], a[1] - b[1])
-
-
-def _ang(v):
-    return math.degrees(math.atan2(v[1], v[0]))
-
-
-def _wrap(d):
-    return (d + 180.0) % 360.0 - 180.0
-
-
-def _dist(a, b):
-    return math.hypot(b[0] - a[0], b[1] - a[1])
-
-
-def _cross(o, a, b):
-    return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
-
-
-def fk(angles, loc=(0.0, 0.0)):
-    """Bone points: name -> (head, tail, absolute angle in degrees). `angles`: bone -> pitch."""
-    out = {}
-    for name in ORDER:
-        parent, h, t = REST[name]
-        th = angles.get(name, 0.0)
-        if parent is None:
-            head, a = loc, th
-        else:
-            _ph, pt, pa = out[parent]
-            head = _add(pt, _rot(_sub(h, REST[parent][2]), pa))
-            a = pa + th
-        out[name] = (head, _add(head, _rot(_sub(t, h), a)), a)
-    return out
-
-
-def _two_link(base, target, l1, l2, like):
-    """Middle joint of a two-bone chain from base to target, on the side of the rest joint `like`."""
-    d = _dist(base, target)
-    if d > l1 + l2 - 1e-9 or d < abs(l1 - l2) + 1e-9:
-        return None
-    a = (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
-    h = math.sqrt(max(0.0, l1 * l1 - a * a))
-    ux, uy = (target[0] - base[0]) / d, (target[1] - base[1]) / d
-    px, py = base[0] + a * ux, base[1] + a * uy
-    best = None
-    for side in (1.0, -1.0):
-        k = (px - side * h * uy, py + side * h * ux)
-        if best is None or _cross(base, target, k) * like > 0:
-            best = k
-    return best
-
-
-def leg_angles(f, leg, hoof):
-    """Pitches that put the hoof tip at `hoof` (y, z), the hoof kept at its rest direction.
-
-    `f` is fk() of the posed body (without leg angles). Returns {bone: angle} or None if out of reach.
-    """
-    up, lo, pw = f"upper_{leg}", f"lower_{leg}", f"paw_{leg}"
-    paw_rest = _sub(REST[pw][2], REST[pw][1])
-    fet = _sub(hoof, paw_rest)
-    top = f[up][0]
-    l1 = _dist(REST[up][1], REST[up][2])
-    l2 = _dist(REST[lo][1], REST[lo][2])
-    like = _cross(REST[up][1], REST[lo][1], REST[lo][2])
-    knee = _two_link(top, fet, l1, l2, like)
-    if knee is None:
-        return None
-    a_up = _ang(_sub(knee, top)) - _ang(_sub(REST[up][2], REST[up][1]))
-    a_lo = _ang(_sub(fet, knee)) - _ang(_sub(REST[lo][2], REST[lo][1]))
-    # f has no leg pitches, so f[up][2] is the chest (or hips) absolute pitch the leg hangs from.
-    return {up: _wrap(a_up - f[up][2]), lo: _wrap(a_lo - a_up), pw: _wrap(-a_lo)}
-
-
-def _neck_angles(f, muzzle):
-    """Neck and head pitches that put the muzzle tip at `muzzle`, or None if out of reach."""
-    base = f["neck"][0]
-    l1 = _dist(REST["neck"][1], REST["neck"][2])
-    l2 = _dist(REST["head"][1], REST["head"][2])
-    like = _cross(REST["neck"][1], REST["head"][1], REST["head"][2])
-    knee = _two_link(base, muzzle, l1, l2, like)
-    if knee is None:
-        return None
-    a_n = _ang(_sub(knee, base)) - _ang(_sub(REST["neck"][2], REST["neck"][1]))
-    a_h = _ang(_sub(muzzle, knee)) - _ang(_sub(REST["head"][2], REST["head"][1]))
-    return {"neck": _wrap(a_n - f["chest"][2]), "head": _wrap(a_h - a_n)}
-
-
-def root_loc(pitch, drop, pivot=(0.0, 0.0)):
-    """Root translation that turns the body about `pivot` and lowers it by `drop` metres."""
-    rp = _rot(pivot, pitch)
-    return (pivot[0] - rp[0], pivot[1] - rp[1] + drop)
-
-
-def solve(body, pitch, drop, pivot, hooves, muzzle=None):
-    """Full pose for one frame, or None when a hoof (or the muzzle) is out of reach.
-
-    body: bone -> pitch for spine, chest, neck, head, jaw, ears, tail. hooves: leg -> hoof tip (y, z).
-    """
-    loc = root_loc(pitch, drop, pivot)
-    angles = dict(body)
-    angles["root"] = pitch
-    f = fk(angles, loc)
-    for leg, target in hooves.items():
-        res = leg_angles(f, leg, target)
-        if res is None:
-            return None
-        angles.update(res)
-    if muzzle is not None:
-        res = _neck_angles(f, muzzle)
-        if res is None:
-            return None
-        angles.update(res)
-    return {"angles": angles, "loc": loc}
-
-
-def fit_drop(body, pitch, want, pivot, hooves, muzzle=None):
-    """The body drop closest to `want` (going down in 2 mm steps) at which every hoof reaches."""
-    d = want
-    for _ in range(600):
-        r = solve(body, pitch, d, pivot, hooves, muzzle)
-        if r is not None:
-            return r
-        d -= 0.002
-    raise RuntimeError(f"no reachable pose from drop {want:.3f} (pitch {pitch:.1f})")
-
-
-# ---- gaits ----------------------------------------------------------------------------------
-
-GAIT = {
-    # walk: four beats, hind left, front left, hind right, front right; half the cycle on the ground
-    "walk": dict(T=1.0, speed=_H["walkSpeedMps"], duty=0.5, lift=0.10, bounce=0.012,
-                 offset={"BL": 0.0, "FL": 0.25, "BR": 0.5, "FR": 0.75}),
-    # trot: diagonal pairs FL+BR and FR+BL, a short moment in the air between the pairs
-    "trot": dict(T=0.7, speed=_H["trotSpeedMps"], duty=0.32, lift=0.14, bounce=0.02,
-                 offset={"FL": 0.0, "BR": 0.0, "FR": 0.5, "BL": 0.5}),
-    # gallop: four separate beats, then a moment in the air with the legs gathered
-    "gallop": dict(T=0.5, speed=_H["gallopSpeedMps"], duty=0.12, lift=0.30, bounce=0.05,
-                   offset={"BL": 0.0, "BR": 0.10, "FL": 0.30, "FR": 0.38}),
-}
-
-
-def _centre(leg):
-    """Middle of the hoof sweep (y): 6 cm ahead of the shoulder for the front legs, under the hip for the hind."""
-    if leg.startswith("F"):
-        return REST[f"upper_{leg}"][1][0] + 0.06
-    return REST[f"upper_{leg}"][1][0]
-
-
-def _hoof(gait, leg, t):
-    """(y, z) of one hoof: stance sweeps straight back at the gait speed, swing arcs forward."""
-    g = GAIT[gait]
-    phase = (t / g["T"] - g["offset"][leg]) % 1.0
-    half = 0.5 * g["speed"] * g["duty"] * g["T"]
-    c = _centre(leg)
-    if phase < g["duty"]:
-        s = phase / g["duty"]
-        return (c + half - 2.0 * half * s, 0.0)
-    w = (phase - g["duty"]) / (1.0 - g["duty"])
-    ease = 0.5 - 0.5 * math.cos(math.pi * w)
-    return (c - half + 2.0 * half * ease, g["lift"] * math.sin(math.pi * w))
-
-
-def _gait(name, t):
-    g = GAIT[name]
-    ph = (t / g["T"]) % 1.0
-    wave = math.cos(2.0 * math.pi * 2.0 * ph)  # two bounces and two head nods per cycle
-    body = {
-        "spine": 1.0 * wave, "chest": -0.8 * wave,
-        "neck": 2.0 * wave, "head": -2.0 * wave,
-        "tail_1": 10.0 * math.sin(2.0 * math.pi * ph), "tail_2": 8.0 * math.sin(2.0 * math.pi * ph + 0.6),
-        "ear_L": 6.0 * math.sin(2.0 * math.pi * ph), "ear_R": -6.0 * math.sin(2.0 * math.pi * ph),
-    }
-    hooves = {leg: _hoof(name, leg, t) for leg in LEGS}
-    want = g["bounce"] * (1.0 + wave) * 0.5
-    return fit_drop(body, 0.0, want, (0.0, 0.0), hooves)
-
-
-# ---- other clips ------------------------------------------------------------------------------
-
-def _loop_phase(clip, t):
-    return (t / LENGTH[clip]) % 1.0
+def _smooth(u):
+    u = min(max(u, 0.0), 1.0)
+    return u * u * (3.0 - 2.0 * u)
 
 
 def _idle(t):
-    ph = _loop_phase("idle", t)
+    ph = (t / LENGTH["idle"]) % 1.0
     breath = math.sin(2.0 * math.pi * ph)
     body = {"spine": 0.8 * breath, "chest": 0.8 * breath, "neck": 0.5 * breath,
             "tail_1": 6.0 * math.sin(2.0 * math.pi * ph), "tail_2": 5.0 * math.sin(2.0 * math.pi * ph + 0.5),
@@ -244,45 +42,62 @@ def _idle(t):
     return {"angles": body, "loc": (0.0, 0.0)}
 
 
-def _graze(t):
-    ph = _loop_phase("graze", t)
-    ease = 0.5 - 0.5 * math.cos(math.pi * min(t / 0.7, 1.0))
-    chew = math.sin(2.0 * math.pi * 3.0 * ph)
-    body = {"spine": 0.0, "chest": 0.0, "jaw": 6.0 * max(0.0, chew),
-            "tail_1": 6.0 * math.sin(2.0 * math.pi * ph), "tail_2": 4.0 * math.sin(2.0 * math.pi * 2 * ph)}
-    hooves = {"BL": (-0.75, 0.0), "BR": (-0.75, 0.0), "FL": (0.72, 0.0), "FR": (0.72, 0.0)}
-    muzzle = (1.02, 0.05 + 0.01 * max(0.0, chew))
-    return fit_drop(body, 0.0, -0.40 * ease, (0.0, 0.0), hooves, muzzle)
-
-
-def _rear(t):
-    u = min(t / LENGTH["rear"], 1.0)
-    rise = max(0.0, min(1.0, u / 0.45)) if u < 0.5 else max(0.0, (1.0 - u) / 0.4)
-    pitch = 60.0 * (0.5 - 0.5 * math.cos(math.pi * min(rise, 1.0)))
-    body = {"neck": -18.0 * rise, "head": 14.0 * rise}
-    hooves = {"BL": HIND_PIVOT, "BR": HIND_PIVOT}
-    return fit_drop(body, pitch, 0.0, HIND_PIVOT, hooves)
-
-
 def _hurt(t):
-    u = min(t / LENGTH["hurt"], 1.0)
-    env = math.sin(math.pi * u)
+    env = math.sin(math.pi * min(t / LENGTH["hurt"], 1.0))
     body = {"neck": -7.0 * env, "head": 22.0 * env, "spine": -1.5 * env, "chest": -1.0 * env,
             "ear_L": -20.0 * env, "ear_R": -20.0 * env, "tail_1": 14.0 * env}
     return {"angles": body, "loc": (0.0, 0.0)}
 
 
+def _graze(t):
+    """Grazing: the whole body tilted nose-down about the hind hooves, forelegs staggered,
+    neck and head reaching the grass; jaw chewing, head and ears moving, all periodic."""
+    ph = (t / LENGTH["graze"]) % 1.0
+    pivot = horse_ik.HIND_PIVOT
+    base = horse_ik.fk({"root": GRAZE_TILT_DEG}, horse_ik.root_loc(GRAZE_TILT_DEG, 0.0, pivot))
+    shoulder_y = base["upper_FL"][0][0]
+    neck_y = base["neck"][0][0]
+    chew = max(0.0, math.sin(2.0 * math.pi * 3.0 * ph))
+    nod = math.sin(2.0 * math.pi * ph)
+    body = {"jaw": 6.0 * chew, "head": 2.0 * nod, "neck": 1.0 * nod,
+            "tail_1": 6.0 * math.sin(2.0 * math.pi * ph), "tail_2": 4.0 * math.sin(2.0 * math.pi * 2 * ph),
+            "ear_L": 8.0 * math.sin(2.0 * math.pi * 2 * ph), "ear_R": -8.0 * math.sin(2.0 * math.pi * 2 * ph)}
+    hooves = {"BL": pivot, "BR": pivot,
+              "FL": (shoulder_y + GRAZE_FRONT_AHEAD_M, 0.0), "FR": (shoulder_y + GRAZE_FRONT_BEHIND_M, 0.0)}
+    muzzle = (neck_y + GRAZE_MUZZLE_AHEAD_M, GRAZE_MUZZLE_Z_M + 0.005 * nod)
+    r = horse_ik.fit_drop(body, GRAZE_TILT_DEG, 0.0, pivot, hooves, muzzle)
+    return {"angles": r["angles"], "loc": r["loc"]}
+
+
+def _rear(t):
+    """Rear: rise fast, hold, come down smoothly. Hind hooves stay on the ground (pivot)."""
+    rise = _smooth(t / 0.30) if t < 0.5 else 1.0 - _smooth((t - 0.5) / 0.40)
+    pitch = REAR_TILT_DEG * rise
+    body = {"upper_FL": 45.0 * rise, "lower_FL": -70.0 * rise,
+            "upper_FR": 38.0 * rise, "lower_FR": -66.0 * rise,
+            "head": -12.0 * rise, "neck": 4.0 * rise}
+    hooves = {"BL": horse_ik.HIND_PIVOT, "BR": horse_ik.HIND_PIVOT}
+    r = horse_ik.fit_drop(body, pitch, 0.0, horse_ik.HIND_PIVOT, hooves)
+    return {"angles": r["angles"], "loc": r["loc"]}
+
+
+def _crouch(t):
+    """Die, part 1: knees and hocks buckle while the hooves stay where they are."""
+    s = _smooth(t / DIE_CROUCH_S)
+    body = {"neck": -25.0 * s}
+    hooves = {leg: horse_ik.REST[f"paw_{leg}"][2] for leg in horse_ik.LEGS}
+    return horse_ik.fit_drop(body, 0.0, -DIE_CROUCH_M * s, (0.0, 0.0), hooves)
+
+
 def _die(t):
-    u = min(t / LENGTH["die"], 1.0)
-    roll = 90.0 * (0.5 - 0.5 * math.cos(math.pi * min(u / 0.8, 1.0)))
-    return {"angles": {"neck": -8.0 * roll / 90.0}, "loc": (0.0, 0.0), "roll": roll}
+    """Die: buckle first (crouch), then the body rolls onto its side with the legs still bent."""
+    crouch = _crouch(min(t, DIE_CROUCH_S))
+    roll = DIE_ROLL_DEG * _smooth((t - DIE_CROUCH_S) / (LENGTH["die"] - DIE_CROUCH_S))
+    lateral = -DIE_BODY_HALF_M * math.sin(math.radians(roll))
+    return {"angles": crouch["angles"], "loc": crouch["loc"], "roll": roll, "lateral": lateral}
 
 
-_PLANAR = {
-    "idle": _idle, "graze": _graze, "rear": _rear, "hurt": _hurt, "die": _die,
-    "walk": lambda t: _gait("walk", t), "trot": lambda t: _gait("trot", t),
-    "gallop": lambda t: _gait("gallop", t),
-}
+_FN = {"idle": _idle, "graze": _graze, "rear": _rear, "hurt": _hurt, "die": _die}
 
 
 def sample_times(clip):
@@ -292,11 +107,9 @@ def sample_times(clip):
 
 
 def pose_at(clip, t):
-    """Pose of one clip at time t: {"x": {bone: deg about world X}, "y": {bone: deg about world Y},
-    "loc": (y, z) root shift in the side view}. Loop clips wrap, so t = length equals t = 0."""
+    """Pose of one clip at time t (see the module note)."""
     t = (t % LENGTH[clip]) if clip in LOOP else min(t, LENGTH[clip])
-    r = _PLANAR[clip](t)
-    x = {b: a for b, a in r["angles"].items() if b != "root"}
-    x["root"] = r["angles"].get("root", 0.0)
-    out = {"x": x, "y": {"root": r.get("roll", 0.0)}, "loc": r["loc"]}
-    return out
+    r = horse_gaits.gait_pose(clip, t) if clip in horse_gaits.GAIT else _FN[clip](t)
+    angles = r["angles"]
+    return {"x": dict(angles), "y": {"root": r.get("roll", 0.0)}, "loc": r["loc"],
+            "lateral": r.get("lateral", 0.0), "shift": r.get("shift", {})}

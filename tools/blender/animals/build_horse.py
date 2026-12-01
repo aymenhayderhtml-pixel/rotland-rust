@@ -28,13 +28,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 
-import bmesh  # noqa: E402
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils import Vector  # noqa: E402
 import common  # noqa: E402
 import horse_mesh  # noqa: E402
-import horse_poses  # noqa: E402
+import horse_clip_keys  # noqa: E402
 import horse_rig  # noqa: E402
 
 FPS = 60
@@ -561,182 +560,6 @@ def _render_eye_sheet():
         shutil.rmtree(temp_dir, ignore_errors=True)
 
 
-# ---- clips (R51-05): keyed per frame from horse_poses, checked on the mesh -----------------
-
-FILM_W = 300
-FILM_H = 300
-THREE_Q_DIR = (0.80, 0.90, 0.45)
-THREE_Q_CLIPS = ("walk", "gallop", "rear", "die")
-_INV_CACHE = {}
-
-
-def _local_inv(pb):
-    if pb.name not in _INV_CACHE:
-        _INV_CACHE[pb.name] = pb.bone.matrix_local.to_3x3().inverted()
-    return _INV_CACHE[pb.name]
-
-
-def _local_turn(pb, world_axis, deg):
-    """Euler (local) for a turn of `deg` about a world axis: the axis must be a local axis."""
-    v = _local_inv(pb) @ Vector(world_axis)
-    idx = max(range(3), key=lambda i: abs(v[i]))
-    if abs(v[idx]) < 0.99:
-        raise RuntimeError(f"{pb.name}: world axis {world_axis} is not a local axis")
-    out = [0.0, 0.0, 0.0]
-    out[idx] = (1.0 if v[idx] > 0 else -1.0) * math.radians(deg)
-    return out
-
-
-def _pose_values(arm_obj, clip, t, shift):
-    """bone -> (euler, location) for every pose bone at time t; `shift` lifts the whole body (m)."""
-    pose = horse_poses.pose_at(clip, t)
-    vals = {}
-    for pb in arm_obj.pose.bones:
-        euler = [0.0, 0.0, 0.0]
-        for axis, table in (((1, 0, 0), pose["x"]), ((0, 1, 0), pose["y"])):
-            if pb.name in table and table[pb.name] != 0.0:
-                part = _local_turn(pb, axis, table[pb.name])
-                euler = [a + b for a, b in zip(euler, part)]
-        loc = (0.0, 0.0, 0.0)
-        if pb.name == "root":
-            world = (0.0, pose["loc"][0], pose["loc"][1] + shift)
-            loc = tuple(_local_inv(pb) @ Vector(world))
-        vals[pb.name] = (tuple(euler), loc)
-    return vals
-
-
-def _apply(arm_obj, vals):
-    for pb in arm_obj.pose.bones:
-        euler, loc = vals[pb.name]
-        pb.rotation_mode = "XYZ"
-        pb.rotation_euler = euler
-        if pb.name == "root":
-            pb.location = loc
-    bpy.context.view_layer.update()
-
-
-def _clip_frames(arm_obj, mesh_obj, clip):
-    """One entry per frame: (t, vals, lift, lowest) where lowest is the mesh's lowest point after the lift."""
-    times = horse_poses.sample_times(clip)
-    base = 0.0
-    if clip == "die":  # the fall ends on the floor: settle the body by the end-pose offset
-        _apply(arm_obj, _pose_values(arm_obj, clip, times[-1], 0.0))
-        base = -_lowest_z(mesh_obj)
-    frames = []
-    for t in times:
-        ease = 0.5 - 0.5 * math.cos(math.pi * min(t / horse_poses.LENGTH[clip], 1.0)) if clip == "die" else 0.0
-        shift = base * ease
-        vals = _pose_values(arm_obj, clip, t, shift)
-        _apply(arm_obj, vals)
-        lift = max(0.0, -_lowest_z(mesh_obj))
-        if lift > 0.0:
-            shift += lift
-            vals = _pose_values(arm_obj, clip, t, shift)
-            _apply(arm_obj, vals)
-        frames.append((t, vals, shift, _lowest_z(mesh_obj)))
-    return frames
-
-
-def _lowest_z(mesh_obj):
-    evaluated = mesh_obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
-    mesh = evaluated.to_mesh()
-    try:
-        return min((mesh_obj.matrix_world @ v.co).z for v in mesh.vertices)
-    finally:
-        evaluated.to_mesh_clear()
-
-
-def _key_all_clips(arm_obj, mesh_obj):
-    """Keys every clip (all bones, every frame, linear) and returns {clip: frames} for the filmstrips."""
-    bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
-    bpy.context.scene.frame_start = 0
-    _INV_CACHE.clear()
-    if not arm_obj.animation_data:
-        arm_obj.animation_data_create()
-    all_frames = {}
-    for clip in horse_poses.LENGTH:
-        frames = _clip_frames(arm_obj, mesh_obj, clip)
-        all_frames[clip] = frames
-        act = bpy.data.actions.new(clip)
-        act.use_fake_user = True
-        arm_obj.animation_data.action = act
-        for t, vals, _shift, _low in frames:
-            _apply(arm_obj, vals)
-            for pb in arm_obj.pose.bones:
-                pb.keyframe_insert(data_path="rotation_euler", frame=_frame_for(t))
-                if pb.name == "root":
-                    pb.keyframe_insert(data_path="location", frame=_frame_for(t))
-        arm_obj.animation_data.action = None
-        lows = [f[3] for f in frames]
-        lifts = [f[2] for f in frames]
-        print(f"CLIP {clip:6s} {horse_poses.LENGTH[clip]:.2f} s, {len(frames)} keys: lowest mesh "
-              f"{min(lows):+.4f}..{max(lows):+.4f} m, body lift {min(lifts):+.3f}..{max(lifts):+.3f} m")
-    _rest_all(arm_obj)
-    return all_frames
-
-
-def _frame_for(t):
-    return round(t * horse_poses.FPS)  # scene starts at frame 0, so glTF time = frame / 60
-
-
-def _render_strip(arm_obj, mesh_obj, frames, clip, direction, out_path):
-    """8 frames across the clip, side (or 3/4) view, with a ground line, saved as one PNG."""
-    ground = bpy.data.objects.new("GroundLine", bpy.data.meshes.new("GroundLine"))
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0)
-    bm.to_mesh(ground.data)
-    bm.free()
-    ground.scale = (4.0, 4.0, 0.008)
-    ground.location = (0.0, 0.0, -0.004)
-    bpy.context.scene.collection.objects.link(ground)
-    temp_dir = tempfile.mkdtemp(prefix=f"horse_{clip}_")
-    try:
-        _aim_camera((0.0, 0.0, 0.9), direction, 7.0)
-        length = horse_poses.LENGTH[clip]
-        panels = []
-        for i in range(8):
-            idx = min(round(i * length / 8.0 * horse_poses.FPS), len(frames) - 1)
-            _apply(arm_obj, frames[idx][1])
-            p = os.path.join(temp_dir, f"f{i}.png")
-            _render_view(p, FILM_W, FILM_H)
-            img = bpy.data.images.load(p)
-            px = np.array(img.pixels[:], dtype=np.float32).reshape(FILM_H, FILM_W, 4)
-            panels.append(np.flipud(px))
-            bpy.data.images.remove(img)
-        sheet = np.flipud(np.hstack(panels))
-        out = bpy.data.images.new(f"{clip}_strip", width=FILM_W * 8, height=FILM_H, alpha=True)
-        out.pixels.foreach_set(sheet.ravel())
-        out.filepath_raw = out_path
-        out.file_format = "PNG"
-        out.save()
-        bpy.data.images.remove(out)
-    finally:
-        bpy.data.objects.remove(ground, do_unlink=True)
-        shutil.rmtree(temp_dir, ignore_errors=True)
-        _rest_all(arm_obj)
-
-
-def _render_clip_strips(arm_obj, mesh_obj, all_frames):
-    """Bay filmstrips: _previews/horse_bay_<clip>.png (side), and a 3/4 set for the key clips."""
-    os.makedirs(common.PREVIEW_DIR, exist_ok=True)
-    scene = bpy.context.scene
-    scene.render.fps = horse_poses.FPS
-    side_paths, three_q = [], []
-    for clip in horse_poses.LENGTH:
-        out_path = os.path.join(common.PREVIEW_DIR, f"horse_bay_{clip}.png")
-        _render_strip(arm_obj, mesh_obj, all_frames[clip], clip, (1.0, 0.0, 0.0), out_path)
-        side_paths.append(out_path)
-    for clip in THREE_Q_CLIPS:
-        out_path = os.path.join(PIC_DIR, f"horse_3q_{clip}.png")
-        _render_strip(arm_obj, mesh_obj, all_frames[clip], clip, THREE_Q_DIR, out_path)
-        three_q.append(out_path)
-    pic_sheet = os.path.join(common.ROOT, "tools", "pic_sheet.py")
-    subprocess.run(["python3", pic_sheet, os.path.join(PIC_DIR, "horse_clips.jpg"), *side_paths,
-                    "--cols", "1", "--width", "1400"], check=True)
-    subprocess.run(["python3", pic_sheet, os.path.join(PIC_DIR, "horse_clips_3q.jpg"), *three_q,
-                    "--cols", "1", "--width", "1400"], check=True)
-
-
 def build_coat(coat_name, render_extras=False):
     name = f"horse_{coat_name}"
     common.reset_scene()
@@ -752,7 +575,7 @@ def build_coat(coat_name, render_extras=False):
     _verify_no_floating_parts(arm_obj, mesh_obj)
     _verify_torso_joins(arm_obj, mesh_obj)
     metrics = _measure_rest(mesh_obj)
-    all_frames = _key_all_clips(arm_obj, mesh_obj)
+    all_frames = horse_clip_keys.key_all_clips(arm_obj, mesh_obj)
 
     os.makedirs(ANIMALS_DIR, exist_ok=True)
     out_glb = os.path.join(ANIMALS_DIR, name + ".glb")
@@ -779,7 +602,7 @@ def build_coat(coat_name, render_extras=False):
     center = Vector((0.0, 0.04, 0.94))
     preview_path = _save_rest_preview(name, center)
     if coat_name == "bay" and render_extras:
-        _render_clip_strips(arm_obj, mesh_obj, all_frames)
+        horse_clip_keys.render_pictures(arm_obj, mesh_obj, all_frames)
         _render_views_sheet(arm_obj, center)
         _render_bend_sheet(arm_obj, mesh_obj)
         _render_spine_sheet(arm_obj)
