@@ -21,6 +21,7 @@ mod companion_view;
 mod crates;
 mod dev_panel;
 mod dog_view;
+mod horse_view;
 mod downed_play;
 mod explosion_view;
 mod fishing_view;

@@ -159,6 +159,7 @@ pub struct ActorsState {
     pub toxic_clouds: game::zombie::ToxicClouds,
     pub wildlife: Option<wildlife::Wildlife>,
     pub dogs: Option<dog_view::DogView>,
+    pub horses: Option<crate::horse_view::HorseView>,
     /// Teammates' person models on screen (R23-N5).
     pub team_models: Option<crate::companion_model::CompanionModels>,
     pub cars: Option<game::Cars>,

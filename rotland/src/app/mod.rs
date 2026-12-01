@@ -16,6 +16,7 @@ pub mod frame_audio;
 pub mod frame_camp;
 pub mod frame_cars;
 pub mod frame_guild;
+mod frame_horses;
 pub mod frame_input;
 pub mod frame_water;
 pub mod frame_sim;
