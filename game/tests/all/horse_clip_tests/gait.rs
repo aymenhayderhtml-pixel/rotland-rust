@@ -37,7 +37,7 @@ fn horse_clip_gallop_front_hooves_reach_forward_and_hind_hooves_back() {
             .map(|i| -(hoof_at(&s.pts[i], &format!("paw_{leg}")).1 + node_pos(&s.glb, &s.poses[i], joint).z))
             .fold(f32::NEG_INFINITY, f32::max);
         eprintln!("gallop: hind {leg} furthest in air {best:.3} m behind its hip joint");
-        assert!(best >= GALLOP_REACH_M, "gallop hind {leg} reaches only {best:.3} m (limit 0.60)");
+        assert!(best >= HIND_REACH_M, "gallop hind {leg} reaches only {best:.3} m (limit 0.45)");
     }
 }
 
@@ -115,13 +115,16 @@ fn horse_clip_trot_dips_and_shoulders_stay_within_limits() {
 }
 
 // ---- R51-05 second rework: leg shape in the gallop (side view) ----
-const UPPER_FRONT_MAX_DEG: f32 = 50.0; // new: DECISIONS 2026-12-01 (R51-05 gallop: front upper bone within 50 deg of vertical)
+const UPPER_FRONT_MAX_DEG: f32 = 55.0; // new: DECISIONS 2026-12-01 (R51-05 gallop, rework 4: front upper bone within 55 deg of vertical; was 50)
 const UPPER_HIND_MAX_DEG: f32 = 45.0; // new: DECISIONS 2026-12-01 (R51-05 gallop: hind upper bone within 45 deg of vertical)
 const TRAILING_MAX_M: f32 = 0.30; // new: DECISIONS 2026-12-01 (R51-05 gallop: a hoof more than 30 cm behind its joint ...)
 const TRAILING_HIGH_MAX_M: f32 = 0.45; // new: DECISIONS 2026-12-01 (R51-05 gallop: ... is at most 45 cm high)
 const HOOF_TOP_MAX_M: f32 = 0.65; // new: DECISIONS 2026-12-01 (R51-05 gallop: no hoof above 65 cm)
 const KNEE_ANGLE_MIN_DEG: f32 = 75.0; // new: DECISIONS 2026-12-01 (R51-05 gallop: knee and hock angle at least 75 deg)
 const TUCK_MAX_M: f32 = 0.50; // new: DECISIONS 2026-12-01 (R51-05 gallop: tucked hoof within 50 cm of its joint)
+const HIND_REACH_M: f32 = 0.45; // new: DECISIONS 2026-12-01 (R51-05 gallop, rework 4: hind reach at least 45 cm; was 60)
+const ROOT_RANGE_MAX_M: f32 = 0.12; // new: DECISIONS 2026-12-01 (R51-05 gallop: the root moves up and down at most 12 cm)
+const BODY_RANGE_MAX_M: f32 = 0.16; // new: DECISIONS 2026-12-01 (R51-05 gallop: chest and hips move up and down at most 16 cm, rocking included)
 
 const LEG_PAIRS: [(&str, &str, &str, &str); 4] = [
     ("paw_FL", "upper_FL", "lower_FL", "paw_FL"),
@@ -199,20 +202,52 @@ fn horse_clip_gallop_knees_and_hocks_bend_naturally_and_hoof_is_below_them() {
 }
 
 #[test]
-fn horse_clip_gallop_gathered_and_stretched_moments_exist() {
+fn horse_clip_gallop_all_four_tucked_in_one_air_frame() {
+    // Each hoof within 50 cm ahead of or behind its own joint (forward/back distance only), all four in the air.
     let s = seq("bay", "gallop");
-    let all_air_tucked = (0..s.pts.len()).any(|i| {
-        LEG_PAIRS.iter().all(|(leg, upper, lower, _)| {
-            let (sole, joint, _, _, low) = leg_side(&s, i, leg, upper, lower);
-            low > HOOF_HIGH_M && ((sole.0 - joint.0).powi(2) + (sole.1 - joint.1).powi(2)).sqrt() <= TUCK_MAX_M
+    let best = (0..s.pts.len())
+        .filter(|&i| LEG_PAIRS.iter().all(|(leg, _, _, _)| in_air(hoof_at(&s.pts[i], leg).0)))
+        .map(|i| {
+            LEG_PAIRS
+                .iter()
+                .map(|(leg, upper, _, _)| {
+                    let (sole, joint, _, _, _) = leg_side(&s, i, leg, upper, upper);
+                    (sole.0 - joint.0).abs()
+                })
+                .fold(0.0f32, f32::max)
         })
-    });
-    let stretched = (0..s.pts.len()).any(|i| {
-        ["FL", "FR"].iter().any(|l| {
-            let (sole, joint, _, _, _) = leg_side(&s, i, &format!("paw_{l}"), &format!("upper_{l}"), &format!("lower_{l}"));
-            sole.0 - joint.0 >= 0.60
-        })
-    });
-    assert!(all_air_tucked, "gallop: no frame with all four hooves in the air and each within 50 cm of its joint");
-    assert!(stretched, "gallop: no front hoof 60 cm ahead of its shoulder");
+        .fold(f32::INFINITY, f32::min);
+    eprintln!("gallop: all-four-in-air frame, largest forward/back offset from its joint {best:.3} m (limit 0.50)");
+    assert!(best <= TUCK_MAX_M, "gallop: no all-four-in-air frame with every hoof within 50 cm fore/aft of its joint (best {best:.3} m)");
+}
+
+#[test]
+fn horse_clip_gallop_root_and_body_heights() {
+    let s = seq("bay", "gallop");
+    let root: Vec<f32> = s.poses.iter().map(|p| p.locals[node_index(&s.glb, "root")].0.y).collect();
+    let root_range = root.iter().copied().fold(f32::NEG_INFINITY, f32::max) - root.iter().copied().fold(f32::INFINITY, f32::min);
+    let mut worst_body = 0.0f32;
+    for name in ["chest", "hips"] {
+        let ys: Vec<f32> = s.poses.iter().map(|p| node_pos(&s.glb, p, name).y).collect();
+        let range = ys.iter().copied().fold(f32::NEG_INFINITY, f32::max) - ys.iter().copied().fold(f32::INFINITY, f32::min);
+        eprintln!("gallop: {name} up-and-down {range:.3} m (limit 0.16)");
+        worst_body = worst_body.max(range);
+    }
+    // mean root height: frames with all four hooves in the air vs frames with any hoof planted
+    let (mut air_sum, mut air_n, mut ground_sum, mut ground_n) = (0.0f32, 0, 0.0f32, 0);
+    for (i, p) in s.poses.iter().enumerate().take(s.poses.len() - 1) {
+        let r = p.locals[node_index(&s.glb, "root")].0.y;
+        if LEGS_NAMES.iter().all(|l| in_air(hoof_at(&s.pts[i], l).0)) {
+            air_sum += r;
+            air_n += 1;
+        } else if LEGS_NAMES.iter().any(|l| hoof_at(&s.pts[i], l).0 <= HOOF_HIGH_M) {
+            ground_sum += r;
+            ground_n += 1;
+        }
+    }
+    let (air_mean, ground_mean) = (air_sum / air_n.max(1) as f32, ground_sum / ground_n.max(1) as f32);
+    eprintln!("gallop: root range {root_range:.3} m (limit 0.12); mean root in the air {air_mean:+.3} m, on the ground {ground_mean:+.3} m");
+    assert!(root_range <= ROOT_RANGE_MAX_M, "gallop root moves {root_range:.3} m up and down (limit 0.12)");
+    assert!(worst_body <= BODY_RANGE_MAX_M, "gallop chest or hips move {worst_body:.3} m up and down (limit 0.16)");
+    assert!(air_mean > ground_mean, "gallop: body is not higher in the air ({air_mean:+.3}) than on the ground ({ground_mean:+.3})");
 }

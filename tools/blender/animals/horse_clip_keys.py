@@ -270,7 +270,7 @@ def _sphere_frame(arm_obj, mesh_obj, frames):
     """3/4 framing: a sphere around the clip's centre that holds every vertex, with margin."""
     lo, hi = clip_bounds(arm_obj, mesh_obj, frames)
     centre = tuple((lo[k] + hi[k]) / 2.0 for k in range(3))
-    radius = max(max(abs(hi[k] - centre[k]) for k in range(3)), 0.5 * math.dist(lo, hi))
+    radius = max(hi[k] - lo[k] for k in range(3)) / 2.0  # the largest half-extent of the whole motion
     return centre, radius
 
 
