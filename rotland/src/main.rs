@@ -21,6 +21,8 @@ mod companion_view;
 mod crates;
 mod dev_panel;
 mod dog_view;
+mod horse_save;
+mod horse_tame_play;
 mod horse_view;
 mod downed_play;
 mod explosion_view;
@@ -102,6 +104,10 @@ impl Game for R0 {
             &mut self.session,
             &mut self.audio,
         );
+    }
+
+    fn script_input(&mut self, input: &mut Input, dt: f32) {
+        crate::horse_tame_play::run::script_input(input, dt, &self.ui, &mut self.actors, &self.play);
     }
 
     fn update(&mut self, input: &Input, dt: f32) {
