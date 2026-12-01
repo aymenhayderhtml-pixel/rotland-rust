@@ -9,6 +9,7 @@ mod generator_metro;
 mod generator_world;
 pub mod ground_detail;
 pub mod ground_paint;
+pub mod horse_spots;
 pub mod lake;
 pub mod loot;
 pub mod math;
@@ -63,6 +64,10 @@ pub use metro::{
     metro_loot_in_chunk_with_config, route_pos,
 };
 pub use ground_paint::GroundPaint;
+pub use horse_spots::{
+    HerdPlaceConfig, HerdSpot, TripStats, herd_spots_near, plains_trip_sight_rate,
+    plains_trip_stats,
+};
 pub use lake::{
     place_lake_props, Dock, FishingSpot, FishingSpotKind, LakeConfig, LakeConfigData, LakeLayout,
     LakeZone, VillageLot,
