@@ -1,0 +1,40 @@
+# R51-01: horse model, own rig (`saddle` bone), 4 coats, animal contract
+
+Wave 1. Read first: `tasks/R51-common.md`, `docs/ANIMAL_CONTRACT.md`, `tools/blender/animals/{wild_rig,wild_mesh,build_wild}.py`, `tools/blender/palette.py`.
+
+Files: tools/blender/animals/horse_rig.py, tools/blender/animals/horse_mesh.py, tools/blender/animals/build_horse.py, assets/models/animals/horse_bay.glb, assets/models/animals/horse_chestnut.glb, assets/models/animals/horse_black.glb, assets/models/animals/horse_dapple.glb, docs/ANIMAL_CONTRACT.md, tasks/R51-01-horse-model.md
+
+## Goal
+Build one detailed low-poly horse mesh (~1.5 m at the withers, 2500-4000 tris, shaped parts, never plain boxes) with its own rig (23 contract bones + `saddle` bone on `spine`), export 4 coats (`bay`, `chestnut`, `black`, `dapple`) to `assets/models/animals/horse_<coat>.glb`, and update `docs/ANIMAL_CONTRACT.md`. Clips come in Wave 2 (R51-05).
+
+## Do
+1. `horse_rig.py`: Blender armature facing `+Y` (`-Z` in Godot), `+X` right, `_L` at `-X`, lowest point `z = 0`. Withers/chest height ~1.50 m, body length ~2.3 m, head top ~1.85 m.
+   - Keep the 23 contract bone names (`root`, `hips`, `spine`, `chest`, `neck`, `head`, `jaw`, `ear_L`, `ear_R`, `tail_1`, `tail_2`, `upper_{FL,FR,BL,BR}`, `lower_{FL,FR,BL,BR}`, `paw_{FL,FR,BL,BR}`) with the same rolls (`(0,1,0)` for `root`, `ear_*`, legs; `(0,0,1)` for body/neck/head/jaw/tail).
+   - Add bone `saddle` parented to `spine`, sitting on top of the back hollow (~y 0.0, z ~1.46 m), roll `(0,0,1)`. Bind at least one small saddle-blanket/pad or invisible-offset face or verify in the exported `.glb` (`gltf` `skin.joints`) that `saddle` is present in `skin.joints` (if Blender omits an unweighted bone, attach a tiny 2-tri concealed marker triangle inside the spine/withers or set a vertex group so `baker/src/skeleton.rs` always extracts `saddle`).
+2. `horse_mesh.py`: shaped parts (`tube`, `ell`, `seg`, multi-station lofts — NO plain box limbs/body; budget 2500-4000 tris, cap 4000 in `data/budgets.json`):
+   - Muzzle, nostrils, flared nose bridge, eyes, pointed ears, jaw, arched neck crest, mane strands along neck, forelock strand, muscled shoulder and rump, barrel ribs, knee/hock/fetlock joints, flared hooves resting cleanly at `z = 0.000`, multi-strand tail.
+   - 4 coat recipes using existing `tools/blender/palette.py` colors (do NOT edit `palette.py` — Sheets A/B are frozen):
+     - `bay`: `horse_brown` body, `tire_black` mane/tail/lower-legs/hooves, `white` star/blaze + sock markings.
+     - `chestnut`: `rust` / `leaf_orange` reddish coat & mane/tail, `white` blaze/socks, `bark_dark` hooves.
+     - `black`: `tire_black` / `horse_dark` coat, `hair_dark` mane/tail, `white` star/snip, `shoe_dark` hooves.
+     - `dapple`: `rock_light` / `concrete_grey` body with `rock_mid` / `rock_dark` dapple patches, `white` mane/tail/blaze, `rock_dark` hooves.
+3. `build_horse.py`: exports all 4 `.glb`s (`scene.render.fps = 60`, `fps_base = 1.0`, `export_yup=True`, `export_animation_mode="ACTIONS"`). Removes side palette PNGs (`_remove_side_textures` pattern from `build_wild.py:189`). Renders 3/4 + side rest previews (`assets/models/_previews/horse_<coat>.png`) and combines all 4 into `/tmp/r51-pics/horse_coats.jpg` via `tools/pic_sheet.py`.
+4. Run under lock: `flock /tmp/rotland-blender.lock blender -b --python tools/blender/animals/build_horse.py`. Check:
+   - Triangles in 2500..=4000 for every coat; 0 floating parts > 1 cm (gap check); lowest mesh vertex `z == 0.000` (hooves not under/over ground); `saddle` bone present in exported `.glb` `skins[0].joints`.
+   - Look at `/tmp/r51-pics/horse_coats.jpg` and confirm silhouette, markings, and detail.
+5. Update `docs/ANIMAL_CONTRACT.md`: add the 4 horse `.glb` rows, `saddle` bone note, withers height (~1.50 m), 4000-tri budget, and 8 clip names (noting R51-05 adds the clips).
+
+## Required checks
+- Blender output: tri count (2500-4000), withers height (~1.50 m), rest lowest vertex (`0.000 m`), `saddle` joint index present in `.glb`.
+- Preview sheet `/tmp/r51-pics/horse_coats.jpg` inspected.
+- Full gate in FOREGROUND: `tools/gate.sh --task tasks/R51-01-horse-model.md` -> `GATE: PASS`.
+
+## Do NOT touch
+`tools/blender/palette.py`, any Rust file, `data/*.json`, `assets/models.pack`, `LEAD.md`, `AGENTS.md`, `CLAUDE.md`, `.commandcode/`, `model`.
+
+## LEAD FIXES (these win over the rest of this file)
+- `R51-common.md` LEAD FIXES 7 (one bone per vertex) decides how you build the mesh. Give every vertex exactly one bone, with no blended weights.
+- Extra picture `/tmp/r51-pics/horse_bend.jpg`: the bay horse with knees and hocks bent 60 degrees, the neck lowered to graze and the head turned. No holes or tears at any joint. Look at it and write what you see.
+- It must read as a horse from the side, front and 3/4 view: long tapered head, deep chest, tucked belly, clear withers, slim lower legs, hind legs with a visible hock angle (not straight posts). Compare its proportions with real horses and redo what looks wrong.
+
+## Worker notes
