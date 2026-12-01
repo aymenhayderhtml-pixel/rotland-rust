@@ -39,3 +39,25 @@ Add `--horse=<spot>` CLI flag parsing, a deterministic plains picture-spot finde
 - If no anchor is found, log a clear warning and leave the player where they are (no panic).
 
 ## Worker notes
+- **Files changed:**
+  - `rotland/src/app/test_flags/horse.rs` (new): `HORSE_FLAG_NAMES`, `HorseFlag`, `HorseFlagPose`, `find_plains_anchor`, `herd_anchor`, `horse_flag_pose`.
+  - `rotland/src/app/test_flags/horse_tests.rs` (new): 5 unit tests covering flag round-trip, CLI parsing, seeds 42 and 7 plains anchors, all 8 poses/distances/facings, and `HORSE_BUTTONS`.
+  - `rotland/src/app/test_flags/mod.rs`: added `horse: Option<HorseFlag>` (`--horse=`) to `TestFlags`.
+  - `rotland/src/app/test_flags/apply.rs`: added `apply_horse_tp` with `// R51-06a/06b hook: spawn pose horses / start tame run`.
+  - `rotland/src/dev_panel/horse_spots.rs` (new): `HORSE_BUTTONS` (`("Wild herd", "herd")`), `HorseSpot`, `horse_spots`, `draw_row`.
+  - `rotland/src/dev_panel/mod.rs` and `rotland/src/dev_panel/draw.rs`: wired `horse_spots` into `DevPanelView` and `draw_teleport_section` using `DevAction::TeleportPose`. (`dev_panel/actions.rs` needed no edits since `TeleportPose` already handles `y: None`.)
+- **Wiring notes for R51-06a / R51-06b:**
+  - To send both `--horse=herd` and the F1 "Wild herd" button to a real herd, replace `rotland/src/app/test_flags/horse.rs::herd_anchor(wgen: &WorldGenerator) -> Option<Vec2>` (if it needs player position, pass `near: Vec2` into `herd_anchor` from `horse_flag_pose` / `apply.rs` / `horse_spots.rs`).
+  - Pose horse spawning / scripted tame startup goes at `// R51-06a/06b hook: spawn pose horses / start tame run` in `rotland/src/app/test_flags/apply.rs::apply_horse_tp`.
+- **Shared lines:** None (no shared files outside the task's `Files:` list were edited).
+- **Known issues / skipped:** None; runtime game launch was not run (not requested for Wave 1).
+
+## Gate report
+- date: 2026-12-01
+- base: main
+- files changed (8): rotland/src/app/test_flags/apply.rs, rotland/src/app/test_flags/horse.rs, rotland/src/app/test_flags/horse_tests.rs, rotland/src/app/test_flags/mod.rs, rotland/src/dev_panel/draw.rs, rotland/src/dev_panel/horse_spots.rs, rotland/src/dev_panel/mod.rs, tasks/R51-04-flags-poses.md
+- tests passed: 2020
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

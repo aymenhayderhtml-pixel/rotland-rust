@@ -6,6 +6,7 @@ use crate::app::state::{ActorsState, PlaySide, RenderState, SessionState, UiStat
 
 use super::boat::{boat_flag_pose, BoatFlag};
 use super::gear::{apply_gunsmith_town, apply_team, apply_wear_and_mods};
+use super::horse::{horse_flag_pose, HorseFlag};
 use super::metro_tp::apply_metro_tp;
 use super::subway::apply_subway_flags;
 use super::tunnel::apply_tunnel_flags;
@@ -35,6 +36,9 @@ pub fn apply_startup(
     }
     if let Some(flag) = session.test_flags.boat {
         apply_boat_tp(gpu, render, world, actors, session, flag);
+    }
+    if let Some(flag) = session.test_flags.horse {
+        apply_horse_tp(gpu, render, world, actors, session, flag);
     }
     super::safehouse::apply_safehouse_flags(play, ui, session);
     apply_subway_flags(play, render, session);
@@ -193,4 +197,41 @@ fn seat_in_first_boat(lake: &world::LakeLayout, actors: &mut ActorsState) {
         p.velocity = glam::Vec3::ZERO;
     }
     actors.riding = game::Riding::Boat(boat.id);
+}
+
+/// `--horse=<spot>`: teleports to a plains horse picture spot (R51-04).
+fn apply_horse_tp(
+    gpu: &Gpu,
+    render: &mut RenderState,
+    world: &mut WorldState,
+    actors: &mut ActorsState,
+    session: &SessionState,
+    flag: HorseFlag,
+) {
+    let Some(world_gen) = world.world_gen.clone() else {
+        return;
+    };
+    let ground = |x: f32, z: f32| {
+        world
+            .physics
+            .ground_height(x, z)
+            .unwrap_or_else(|| world.height(x, z))
+    };
+    let Some(pose) = horse_flag_pose(&world_gen, flag, &ground) else {
+        log::warn!("--horse={}: no suitable plains anchor found", flag.key());
+        return;
+    };
+    log::info!(
+        "--horse={}: player at ({:.1}, {:.1}, {:.1}), yaw {:.2}, anchor ({:.1}, {:.1})",
+        flag.key(),
+        pose.pos.x,
+        pose.pos.y,
+        pose.pos.z,
+        pose.yaw,
+        pose.anchor_xz.x,
+        pose.anchor_xz.y
+    );
+    let xz = glam::Vec2::new(pose.pos.x, pose.pos.z);
+    teleport_player_and_stream(gpu, render, world, actors, session, xz, pose.yaw);
+    // R51-06a/06b hook: spawn pose horses / start tame run
 }

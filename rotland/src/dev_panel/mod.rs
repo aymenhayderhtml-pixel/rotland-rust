@@ -3,6 +3,7 @@
 pub mod actions;
 pub mod boat_spots;
 pub mod draw;
+pub mod horse_spots;
 pub mod metro_spots;
 
 pub use actions::{apply_dev_actions, maintain_god_mode};
@@ -112,6 +113,8 @@ pub struct DevPanelView<'a> {
     pub metro_spots: Vec<metro_spots::NewHaldenSpot>,
     /// Lake boat buttons (`--boat=` spots), rebuilt each frame.
     pub boat_spots: Vec<boat_spots::BoatSpot>,
+    /// Horse buttons (`--horse=herd` spot), rebuilt each frame.
+    pub horse_spots: Vec<horse_spots::HorseSpot>,
 }
 
 /// Ticks frame-time history, renders the dev window when open, applies actions,
@@ -187,6 +190,7 @@ pub fn update_dev_panel(
             city_spots,
             metro_spots,
             boat_spots: boat_spots::boat_spots(world, actors),
+            horse_spots: horse_spots::horse_spots(world),
         };
         let actions = draw_dev_panel(ctx, state, &view);
         if !actions.is_empty() {
