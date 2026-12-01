@@ -4,6 +4,7 @@
 mod blend;
 mod blocked;
 mod clips;
+mod clips_pose;
 mod coats;
 mod config;
 mod hit;
@@ -133,6 +134,23 @@ impl HorseView {
         self.blends.retain(|key, _| live.contains(key));
     }
 
+    /// `--horse=scare`: starts the scare run with the horses near the player (R51-07).
+    pub fn start_scare(&mut self, player: Vec3, wgen: &WorldGenerator) {
+        let seen = horse_tame_play::scare_seen(&self.sim, &|x, z| blocked_at(wgen, x, z));
+        self.sim.tame.scare = Some(horse_tame_play::scare_drive::start(&seen, player));
+    }
+
+    /// `--horse=scare`: records the horses after this frame's step (R51-07).
+    pub fn sample_scare(&mut self, wgen: &WorldGenerator, dt: f32) {
+        if self.sim.tame.scare.is_none() {
+            return;
+        }
+        let seen = horse_tame_play::scare_seen(&self.sim, &|x, z| blocked_at(wgen, x, z));
+        if let Some(run) = self.sim.tame.scare.as_mut() {
+            run.sample(&seen, dt);
+        }
+    }
+
     /// Forgets the spot list (after a teleport or a load), so the next update rebuilds it.
     pub fn reset_spots(&mut self) {
         self.sim.reset_spots();
@@ -141,6 +159,11 @@ impl HorseView {
     /// `--horse=coats`: the four coats in a line across the view from `anchor`.
     pub fn spawn_pose_coats(&mut self, anchor: Vec2, view_dir: Vec2, ground: &dyn Fn(f32, f32) -> f32) {
         self.sim.set_showcase(coats::spawn_pose_coats(anchor, view_dir, ground));
+    }
+
+    /// `--horse=clips`: eight horses in a row, each playing one clip (R51-07).
+    pub fn spawn_pose_clips(&mut self, anchor: Vec2, view_dir: Vec2, ground: &dyn Fn(f32, f32) -> f32) {
+        self.sim.set_showcase(clips_pose::spawn_pose_clips(anchor, view_dir, ground));
     }
 
     /// Adds every drawn horse's skin matrices to `bones` and returns one batch per model.

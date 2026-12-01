@@ -457,6 +457,11 @@ pub fn place_pose(
             sim.tamed_draw_clip = "idle".to_string();
             Some((player, player_yaw))
         }
+        TestPose::Scare => {
+            // The player stands where the flag put it, 25 m from the herd; the herd must exist first (R51-07)
+            nearest_wild(sim, player, f32::MAX)?;
+            Some((player, player_yaw))
+        }
         TestPose::Approach | TestPose::Feed | TestPose::Tame => {
             let (id, _) = nearest_wild(sim, player, f32::MAX)?;
             let horse = sim.live_wild(id)?.position;
@@ -481,6 +486,9 @@ pub fn place_pose(
 /// The scripted driver: called once per frame before the game update. It turns the run's plan into
 /// real input: holds the walk and crouch keys, presses E, and turns the view with the mouse.
 pub fn script_input(input: &mut Input, dt: f32, ui: &UiState, actors: &mut ActorsState, play: &PlaySide) {
+    if super::scare_drive::script_input(input, dt, ui, actors) {
+        return;
+    }
     let Some(view) = actors.horses.as_mut() else { return };
     let Some(mut run) = view.sim.tame.run.take() else { return };
     if run.phase == RunPhase::Done {
@@ -508,14 +516,19 @@ pub fn script_input(input: &mut Input, dt: f32, ui: &UiState, actors: &mut Actor
         input.script_press(keys.interact);
     }
     if let Some(target) = plan.aim {
-        let err = wrap_angle(target - yaw);
-        // The camera turns by -dx * MOUSE_SENSITIVITY: this is the mouse movement that turns by `err`
-        input.mouse_delta.0 += (-err * TURN_GAIN / MOUSE_SENSITIVITY).clamp(-TURN_MAX_PX, TURN_MAX_PX);
+        aim_input(input, target, yaw);
     }
     if run.phase == RunPhase::Done {
         input.script_release_all();
     }
     view.sim.tame.run = Some(run);
+}
+
+/// Turns the view towards `target` (Godot yaw) with the mouse, as a real player would.
+pub fn aim_input(input: &mut Input, target: f32, yaw: f32) {
+    let err = wrap_angle(target - yaw);
+    // The camera turns by -dx * MOUSE_SENSITIVITY: this is the mouse movement that turns by `err`
+    input.mouse_delta.0 += (-err * TURN_GAIN / MOUSE_SENSITIVITY).clamp(-TURN_MAX_PX, TURN_MAX_PX);
 }
 
 fn wrap_angle(a: f32) -> f32 {

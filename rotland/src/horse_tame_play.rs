@@ -7,6 +7,8 @@
 pub mod follow;
 pub mod prompt;
 pub mod run;
+pub mod scare_drive;
+pub mod scare_run;
 #[cfg(test)]
 mod tests;
 
@@ -27,6 +29,8 @@ pub enum TestPose {
     Follow,
     Stay,
     Tame,
+    /// `--horse=scare`: a scripted sprint at a real herd (R51-07).
+    Scare,
 }
 
 /// Taming progress and the scripted run (R51-06b). Lives inside `HorseSim` (`sim.tame`).
@@ -43,6 +47,8 @@ pub struct TameSession {
     pub scare_src: Vec<(u64, Vec3)>,
     /// The `--horse=tame` run, once started.
     pub run: Option<run::TameRun>,
+    /// The `--horse=scare` run, once started (R51-07).
+    pub scare: Option<scare_run::ScareRun>,
     /// A test pose waiting for the herds to exist.
     pub pending_pose: Option<TestPose>,
     /// Seconds the pending pose has waited.
@@ -50,6 +56,21 @@ pub struct TameSession {
 }
 
 /// Planar distance (the horses and the player share the ground).
+/// The wild horses as the scare run sees them this frame (R51-07). `blocked` marks water/buildings.
+pub fn scare_seen(sim: &HorseSim, blocked: &dyn Fn(f32, f32) -> bool) -> Vec<scare_run::Seen> {
+    sim.herds
+        .horses()
+        .map(|h| scare_run::Seen {
+            id: h.id,
+            pos: h.position,
+            fleeing: h.state == WildHorseState::Flee,
+            rearing: h.state == WildHorseState::Rear,
+            dead: h.is_dead(),
+            blocked: blocked(h.position.x, h.position.z),
+        })
+        .collect()
+}
+
 pub fn flat_dist(a: Vec3, b: Vec3) -> f32 {
     Vec2::new(a.x - b.x, a.z - b.z).length()
 }

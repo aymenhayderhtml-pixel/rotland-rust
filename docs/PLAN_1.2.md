@@ -28,5 +28,14 @@ Agreed with the owner 2026-11-29 (R48 weekly review). Choices are in `docs/DECIS
 6. **Wild animals are not saved**, so a tamed horse needs its own save section (copy the dog's). Zombies only target the player; cars and teammates have separate damage passes (`frame_sim_actors.rs`, `frame_team.rs`).
 7. Zombies have no water rule and walk along the lake bed. Decide in R49 what they do near a boat.
 
+## Facts from R51 (for R52, R53, R54)
+- **Horse data**: `data/horse.json` (taming, speeds, scare, follow; `game_world/src/horses/config.rs` `HorseConfig::from_repo`). Herd motion: `data/horse_herds.json` (`game_world/src/horse_herds/mod.rs` `HerdStepConfig::from_repo`). Herd placement: `world/src/horse_spots.rs` (`herd_spots_near`, `HerdPlaceConfig`), deterministic from the seed, plains only.
+- **Saddle bone**: `tools/blender/animals/horse_rig.py` adds a `saddle` bone on `spine` (plus the 23 contract bones). It is NOT yet listed in `docs/ANIMAL_CONTRACT.md`; R52 must check the baked skeleton has it before fitting a saddle.
+- **Tamed horse movement**: `game_world/src/horses/follow.rs` `follow_step` (target = 3.5 m from the player on the player-to-horse line; turns with `turn_towards`); `rotland/src/horse_tame_play/follow.rs` `step_tamed`, `free_spot`, `slide_xz`. Feet are set to the terrain height each frame (`HorseFrame.ground`); the physics mover only handles walls.
+- **Clips and drawing**: `rotland/src/horse_view/clips.rs` (`pick_clip`, `clip_time`), `blend.rs` (clip blending), `sim.rs` `DrawHorse`. Rest pose when a model has no clip.
+- **Save**: `systems.extra["horses"]` via `rotland/src/horse_save.rs` (`to_extra`, `restore`) over `game_world/src/horses/save.rs` (`to_save`, `from_save`, `HORSE_SAVE_ID`). Tamed wild ids are kept so a tamed horse never spawns wild again. Old saves load with 0 horses.
+- **Scripted real-input runs**: `engine/src/input.rs` `script_hold`, `script_press`, `script_release_all`; `engine/src/app.rs` `Game::script_input` (called before `update`). Runs: `rotland/src/horse_tame_play/run.rs` (`--horse=tame`, `--horse=home`), `scare_drive.rs` + `scare_run.rs` (`--horse=scare`). Only these runs call it.
+- **Known limits**: no riding (R52); zombies do not hurt horses (R53); wild horses are not blocked by trees, rocks, fences or cars (`horse_view/blocked.rs` covers water, buildings, towns, camp walls only); one tamed horse only; test pose `--horse=clips` shows one-shot clips frozen at their last frame.
+
 ## Rules that stay
 Detail first, average FPS at least 20 in the changed area. No sounds (the owner adds their own). Never write to real save folders. Heavy commands under `flock /tmp/rotland-heavy.lock`. Never `pkill -f`. Only `main` remains after each round.

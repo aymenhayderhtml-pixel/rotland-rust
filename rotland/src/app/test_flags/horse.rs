@@ -8,7 +8,7 @@ use world::{BiomeId, SettlementGround, WorldGenerator};
 use crate::app::metro_flags::yaw_facing;
 
 /// Every `--horse=` spot name, as the warning and docs list them.
-pub const HORSE_FLAG_NAMES: &str = "herd|coats|clips|approach|feed|follow|stay|tame|home";
+pub const HORSE_FLAG_NAMES: &str = "herd|coats|clips|approach|feed|follow|stay|tame|home|scare";
 
 const RING_MIN_M: f32 = 120.0;
 const RING_MAX_M: f32 = 1200.0;
@@ -37,6 +37,7 @@ pub enum HorseFlag {
     Stay,
     Tame,
     Home,
+    Scare,
 }
 
 impl HorseFlag {
@@ -52,6 +53,7 @@ impl HorseFlag {
             "stay" => Some(Self::Stay),
             "tame" => Some(Self::Tame),
             "home" => Some(Self::Home),
+            "scare" => Some(Self::Scare),
             _ => None,
         }
     }
@@ -68,13 +70,14 @@ impl HorseFlag {
             Self::Stay => "stay",
             Self::Tame => "tame",
             Self::Home => "home",
+            Self::Scare => "scare",
         }
     }
 
     /// Distance in metres the player stands back from `anchor_xz`.
     pub fn stand_distance(self) -> f32 {
         match self {
-            Self::Herd => DIST_HERD_M,
+            Self::Herd | Self::Scare => DIST_HERD_M,
             Self::Coats | Self::Clips => DIST_WIDE_M,
             Self::Approach | Self::Tame => DIST_APPROACH_M,
             Self::Home => DIST_CLOSE_M,
@@ -226,6 +229,7 @@ pub fn test_pose(flag: HorseFlag) -> Option<crate::horse_tame_play::TestPose> {
         HorseFlag::Follow => Some(TestPose::Follow),
         HorseFlag::Stay => Some(TestPose::Stay),
         HorseFlag::Tame => Some(TestPose::Tame),
+        HorseFlag::Scare => Some(TestPose::Scare),
         HorseFlag::Home => None,
         HorseFlag::Herd | HorseFlag::Coats | HorseFlag::Clips => None,
     }
@@ -240,7 +244,7 @@ pub fn horse_flag_pose(
 ) -> Option<HorseFlagPose> {
     let anchor_xz = match flag {
         // Feed, approach and tame stand near a real herd (R51-06b); the pose then finds a real horse
-        HorseFlag::Herd | HorseFlag::Approach | HorseFlag::Feed | HorseFlag::Tame => herd_anchor(wgen, camp_xz(wgen))?,
+        HorseFlag::Herd | HorseFlag::Approach | HorseFlag::Feed | HorseFlag::Tame | HorseFlag::Scare => herd_anchor(wgen, camp_xz(wgen))?,
         _ => find_plains_anchor(wgen)?,
     };
     let dist = flag.stand_distance();

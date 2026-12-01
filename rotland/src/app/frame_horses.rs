@@ -48,6 +48,7 @@ pub(super) fn step_horses(dt: f32, render: &RenderState, play: &mut PlaySide, ac
         mover: crate::horse_tame_play::follow::horse_mover(),
     };
     view.update(&frame);
+    view.sample_scare(wgen, dt);
 }
 
 /// Places the `--horse=` test pose (once). Only the tame pose starts a scripted run; the other
@@ -72,6 +73,12 @@ fn place_pending(dt: f32, play: &mut PlaySide, actors: &mut ActorsState, world: 
     p.velocity = Vec3::ZERO;
     p.crouching = matches!(pose, TestPose::Approach | TestPose::Feed | TestPose::Tame);
     actors.player = pos;
+    if pose == TestPose::Scare
+        && let Some(wgen) = world.world_gen.as_deref()
+    {
+        view.start_scare(pos, wgen);
+        log::info!("--horse=scare: scripted sprint at the herd, {} horse(s) near", view.sim.tame.scare.as_ref().map_or(0, |r| r.start_ids.len()));
+    }
     if pose == TestPose::Tame
         && let Some((id, _)) = nearest_wild(&view.sim, pos, POSE_SEARCH_M)
         && let Some(uid) = view.sim.live_wild(id).map(|h| h.wild_uid)

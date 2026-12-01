@@ -4,7 +4,7 @@ Wave 4 (last, after R51-06b merges). Read first: `tasks/R51-common.md`, `tasks/R
 
 Test: horse_save
 
-Files: game/tests/all/horse_save_tests.rs, rotland/src/horse_view.rs, rotland/src/horse_view/tame_tests.rs, tools/perf_scenes.sh, tools/README_TOOLS.md, docs/CODEMAP.md, tasks/R51-07-docs-checks.md
+Files: game/tests/all/horse_save_tests.rs, rotland/src/horse_view.rs, rotland/src/horse_view/clips_pose.rs, rotland/src/horse_tame_play.rs, rotland/src/horse_tame_play/run.rs, rotland/src/horse_tame_play/scare_run.rs, rotland/src/horse_tame_play/scare_run_tests.rs, rotland/src/horse_tame_play/scare_drive.rs, rotland/src/app/frame_horses.rs, rotland/src/app/test_flags/apply.rs, rotland/src/app/test_flags/horse.rs, rotland/src/app/test_flags/horse_tests.rs, rotland/src/app/test_flags/tick.rs, rotland/src/app/stats.rs, tools/perf_scenes.sh, tools/README_TOOLS.md, docs/CODEMAP.md, docs/PLAN_1.2.md, tasks/R51-07-docs-checks.md
 
 ## Goal
 Prove round R51 works end-to-end: old saves load with 0 horses and keep working; the whole taming -> follow/stay -> save/load -> wild-skip loop passes in `rotland`; every `--horse=` flag produces a clean screenshot; `--horse=tame` prints `horse tame: PASS`; plains FPS with a herd in view is >= 20 avg; and `CODEMAP.md` + `README_TOOLS.md` are up to date.
@@ -38,3 +38,26 @@ Any gameplay/model code outside `horse_view/tame_tests.rs`, `docs/{STATUS,DECISI
 - If a picture or run shows a fault, don't hide it and don't change gameplay code: list it in Worker notes with the picture's path. The lead starts a fix pass.
 
 ## Worker notes
+
+## Gate report
+- date: 2026-12-01
+- base: main
+- files changed (20): docs/CODEMAP.md, docs/PLAN_1.2.md, game/tests/all/horse_save_tests.rs, game/tests/all/main.rs, rotland/src/app/frame_horses.rs, rotland/src/app/stats.rs, rotland/src/app/test_flags/apply.rs, rotland/src/app/test_flags/horse.rs, rotland/src/app/test_flags/horse_tests.rs, rotland/src/app/test_flags/tick.rs, rotland/src/horse_tame_play.rs, rotland/src/horse_tame_play/run.rs, rotland/src/horse_tame_play/scare_drive.rs, rotland/src/horse_tame_play/scare_run.rs, rotland/src/horse_tame_play/scare_run_tests.rs, rotland/src/horse_view/clips_pose.rs, rotland/src/horse_view.rs, tasks/R51-07-docs-checks.md, tools/perf_scenes.sh, tools/README_TOOLS.md
+- tests passed: 2147
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
+- Shared lines (added for the gate, then REVERTED; the lead must add it exactly): `game/tests/all/main.rs`: after `mod horse_herd_tests;` add `mod horse_save_tests;`.
+- Gate (full, shared line in, 2026-12-01): clippy PASS, test PASS (2147 passed), scope FAIL only for the files not yet in main's `Files:` copy (14 files, incl. the shared `game/tests/all/main.rs`).
+- Code added: `--horse=clips` (`horse_view/clips_pose.rs`: 8 horses, one clip each, 4 coats twice); `--horse=scare` (`horse_tame_play/scare_run.rs` + `scare_drive.rs` + `scare_run_tests.rs`, real sprint/forward/mouse input; prints the stats line and PASS/FAIL); `plains` perf scene; stats keys `tamedHorses` / `tamedHorse` (under `game`).
+- Test added: `game/tests/all/horse_save_tests.rs` (two-horse save list round trip; R50-shaped empty extra).
+- Runs (this build, dev profile, `ROTLAND_REPO=$PWD`, `--save-dir=/tmp/r51-saves/...`):
+  - `horse tame: seconds=67.8 food=3 trust=100 feeds=3 twin_gone=true follow_m=15.0 max_approach_speed=2.28` / `horse tame: PASS` (run 1); `...max_approach_speed=2.30` / PASS (run 2); `...2.34` / PASS (run 3).
+  - `horse home: seconds=19.1 distance=8.0 teleports=0` / `horse home: PASS`.
+  - `horse scare: horses=3 reared=0 fled=3 calm_after_stop_s=6.0 longest_m=53.9 max_step_m=0.280 min_spacing_m=3.80 blocked=0` / `horse scare: PASS`.
+- Save/load (real save path via `--save-at` and `--load=1`): tamed horse saved during the real tame run (`--save-at=72`), loaded in a new process: Bay, Follow, name "Bay horse", position 0.1 m from saved, feet at terrain height (feetAboveGround 0.0), wild twin gone, herd still has 2 other horses. New game in a fresh folder: 0 tamed horses.
+- Old save: copy of owner's `slot1.json` loaded from `/tmp/r51-saves/oldrun`: no tamed horse, 3 wild horses, no errors. Checksums of the real `saves/slot1.json` and `settings.json` unchanged before and after.
+- Pictures: `/tmp/r51-pics/07/clips.png`, `herd.png`, `coats.png`, `approach.png`, `feed.png`, `follow.png`, `stay.png`, `home.png` (one line each in report); scare: `scare_f150.png`..`scare_f900.png` (sheet `sheet_scare.jpg`).
+- Perf: `plains` set, play build, 20 s: avg 100.3 FPS, 1% low 52.9, worst 546 ms, draws 67 (shadow 25). No no-horse baseline exists as a flag, so not compared.
+- Not done: tree/rock overlap measurement (item 5); herd on other seeds (`--seed` exists in startup.rs, not run); close-up crops of scare rear/gallop (horses far in those frames); the real save via the menu (used `--save-at`/`--load`).

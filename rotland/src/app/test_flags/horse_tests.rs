@@ -24,7 +24,7 @@ fn world_with_seed(seed: i32) -> WorldGenerator {
 #[test]
 fn horse_flag_names_round_trip_and_unknown_returns_none() {
     let names: Vec<&str> = HORSE_FLAG_NAMES.split('|').collect();
-    assert_eq!(names.len(), 9);
+    assert_eq!(names.len(), 10);
     for name in names {
         let parsed = HorseFlag::parse(name).unwrap_or_else(|| panic!("parse {name}"));
         assert_eq!(parsed.key(), name);
