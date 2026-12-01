@@ -44,16 +44,16 @@ LEG_SPECS = {
     "BL": {
         "parent": "hips",
         "top": (-0.175, -0.58, 1.14),
-        "knee": (-0.175, -0.76, 0.54),   # hock pivot angled behind hip
-        "fetlock": (-0.175, -0.66, 0.14),
-        "hoof": (-0.175, -0.59, 0.00),
+        "knee": (-0.175, -0.82, 0.54),   # hock roughly under point of buttock
+        "fetlock": (-0.175, -0.80, 0.14), # close to vertical hind cannon
+        "hoof": (-0.175, -0.75, 0.00),
     },
     "BR": {
         "parent": "hips",
         "top": (0.175, -0.58, 1.14),
-        "knee": (0.175, -0.76, 0.54),
-        "fetlock": (0.175, -0.66, 0.14),
-        "hoof": (0.175, -0.59, 0.00),
+        "knee": (0.175, -0.82, 0.54),
+        "fetlock": (0.175, -0.80, 0.14),
+        "hoof": (0.175, -0.75, 0.00),
     },
 }
 

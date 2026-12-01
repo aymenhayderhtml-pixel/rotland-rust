@@ -5,10 +5,14 @@ Run:
 
 Exports assets/models/animals/horse_<coat>.glb, verifies tri budget (2500-4000),
 withers height (~1.50 m), rest lowest z (0.000), single-bone skinning, no floating
-parts > 1 cm, and `saddle` in glTF skins[0].joints.
-Renders 3/4 + side rest previews into assets/models/_previews/horse_<coat>.png,
-packs /tmp/r51-pics/horse_coats.jpg, and renders the bay bend test into
-/tmp/r51-pics/horse_bend.jpg.
+parts > 1 cm, matching torso cross-sections at rest & +/-15 deg bends, and `saddle`
+in glTF skins[0].joints.
+Renders:
+  - assets/models/_previews/horse_<coat>.png (3/4 + side with full hooves)
+  - /tmp/r51-pics/horse_coats.jpg
+  - /tmp/r51-pics/horse_views.jpg (front, back, side, top of bay)
+  - /tmp/r51-pics/horse_bend.jpg (bends + spine +/-15 + close-ups of both shoulders, belly, withers/mane, hip)
+  - /tmp/r51-pics/horse_close.jpg (head side, head front, dapple rump, tail)
 """
 import json
 import math
@@ -36,7 +40,7 @@ BUDGET_MAX = 4000
 ANIMALS_DIR = os.path.join(common.MODELS_DIR, "animals")
 PIC_DIR = "/tmp/r51-pics"
 FRAME_W = 480
-FRAME_H = 420
+FRAME_H = 440
 
 
 def _setup_scene():
@@ -57,18 +61,18 @@ def _setup_scene():
     sun.rotation_euler = (math.radians(52), 0.0, math.radians(135))
 
     fill_data = bpy.data.lights.new("HorseFill", "SUN")
-    fill_data.energy = 1.2
+    fill_data.energy = 1.3
     fill = bpy.data.objects.new("HorseFill", fill_data)
     scene.collection.objects.link(fill)
     fill.rotation_euler = (math.radians(40), 0.0, math.radians(-50))
     return scene
 
 
-def _aim_camera(target, direction, distance):
+def _aim_camera(target, direction, distance, up_axis="Y"):
     cam = bpy.context.scene.camera
     dir_n = Vector(direction).normalized()
     cam.location = Vector(target) + dir_n * distance
-    cam.rotation_euler = (Vector(target) - cam.location).to_track_quat("-Z", "Y").to_euler()
+    cam.rotation_euler = (Vector(target) - cam.location).to_track_quat("-Z", up_axis).to_euler()
 
 
 def _render_view(path, width, height):
@@ -89,6 +93,15 @@ def _rest_all(arm_obj):
         pb.location = (0.0, 0.0, 0.0)
 
 
+def _set_pose(arm_obj, pose):
+    _rest_all(arm_obj)
+    for pb in arm_obj.pose.bones:
+        if pb.name in pose:
+            pb.rotation_mode = "XYZ"
+            pb.rotation_euler = tuple(math.radians(a) for a in pose[pb.name])
+    bpy.context.view_layer.update()
+
+
 def _remove_side_textures(name):
     for fname in os.listdir(ANIMALS_DIR):
         if fname.startswith(name + "_palette") and fname.endswith((".png", ".png.import")):
@@ -96,7 +109,6 @@ def _remove_side_textures(name):
 
 
 def _glb_skin_joints(glb_path):
-    """Read `skins[0].joints` bone names directly from the exported GLB JSON chunk."""
     with open(glb_path, "rb") as f:
         data = f.read()
     magic, _version, _length = struct.unpack_from("<III", data, 0)
@@ -114,16 +126,156 @@ def _glb_skin_joints(glb_path):
 
 
 def _verify_single_bone_skinning(mesh_obj):
-    bad = []
-    for v in mesh_obj.data.vertices:
-        if len(v.groups) != 1 or abs(v.groups[0].weight - 1.0) > 1e-5:
-            bad.append(v.index)
+    bad = [
+        v.index
+        for v in mesh_obj.data.vertices
+        if len(v.groups) != 1 or abs(v.groups[0].weight - 1.0) > 1e-5
+    ]
     if bad:
         raise RuntimeError(f"Vertices without rigid single-bone weight: {len(bad)} (first={bad[0]})")
 
 
+def _bone_tris_in_pose(mesh_obj):
+    idx_to_name = {g.index: g.name for g in mesh_obj.vertex_groups}
+    eval_obj = mesh_obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    eval_mesh = eval_obj.to_mesh()
+    try:
+        wm = mesh_obj.matrix_world
+        verts = [wm @ v.co for v in eval_mesh.vertices]
+        orig_verts = mesh_obj.data.vertices
+        out = {}
+        for poly in eval_mesh.polygons:
+            v_indices = list(poly.vertices)
+            if len(v_indices) != 3:
+                continue
+            bname = idx_to_name[orig_verts[v_indices[0]].groups[0].group]
+            out.setdefault(bname, []).append(tuple(verts[i] for i in v_indices))
+        return out
+    finally:
+        eval_obj.to_mesh_clear()
+
+
+def _slice_radial_profile(tris, origin, normal, n_rays=36):
+    u_axis = Vector((1.0, 0.0, 0.0))
+    if abs(normal.dot(u_axis)) > 0.9:
+        u_axis = Vector((0.0, 1.0, 0.0))
+    v_axis = normal.cross(u_axis).normalized()
+    u_axis = v_axis.cross(normal).normalized()
+
+    segs = []
+    eps = 1e-6
+    for v0, v1, v2 in tris:
+        pts = (v0, v1, v2)
+        ds = tuple((p - origin).dot(normal) for p in pts)
+        hits = []
+        for i in range(3):
+            j = (i + 1) % 3
+            da, db = ds[i], ds[j]
+            if (da > eps and db < -eps) or (da < -eps and db > eps):
+                t = da / (da - db)
+                p = pts[i].lerp(pts[j], t)
+                rel = p - origin
+                hits.append((rel.dot(u_axis), rel.dot(v_axis)))
+            elif abs(da) <= eps:
+                rel = pts[i] - origin
+                hits.append((rel.dot(u_axis), rel.dot(v_axis)))
+        if len(hits) >= 2:
+            best = (hits[0], hits[1])
+            best_d = -1.0
+            for a_i in range(len(hits)):
+                for b_i in range(a_i + 1, len(hits)):
+                    dx = hits[b_i][0] - hits[a_i][0]
+                    dy = hits[b_i][1] - hits[a_i][1]
+                    d2 = dx * dx + dy * dy
+                    if d2 > best_d:
+                        best_d = d2
+                        best = (hits[a_i], hits[b_i])
+            if best_d > 1e-10:
+                segs.append(best)
+
+    profile = []
+    for k in range(n_rays):
+        ang = 2.0 * math.pi * k / n_rays
+        dx, dy = math.cos(ang), math.sin(ang)
+        best_r = None
+        for (ax, ay), (bx, by) in segs:
+            sx, sy = bx - ax, by - ay
+            denom = dx * sy - dy * sx
+            if abs(denom) < 1e-8:
+                continue
+            r = (ax * sy - ay * sx) / denom
+            u = (ax * dy - ay * dx) / denom
+            if r > 0.0 and -1e-4 <= u <= 1.0 + 1e-4:
+                if best_r is None or r > best_r:
+                    best_r = r
+        profile.append(best_r)
+    return profile
+
+
+def _verify_torso_joins(arm_obj, mesh_obj, rest_tol=0.004, sleeve_tol=0.012, bend_tol=0.025):
+    """Compare cross-section rings of hips/spine and spine/chest at rest and +/-15 deg bends."""
+    joins = [("hips", "spine"), ("spine", "chest")]
+    failures = []
+    summary = []
+    try:
+        for parent_b, child_b in joins:
+            pb_child = arm_obj.pose.bones[child_b]
+            pb_parent = arm_obj.pose.bones[parent_b]
+            for deg in (0.0, 15.0, -15.0):
+                _set_pose(arm_obj, {child_b: (deg, 0.0, 0.0)})
+                tris_by_bone = _bone_tris_in_pose(mesh_obj)
+                j_world = arm_obj.matrix_world @ pb_child.bone.head_local
+                t_a = (arm_obj.matrix_world.to_3x3() @ (pb_parent.bone.tail_local - pb_parent.bone.head_local)).normalized()
+                t_b = (arm_obj.matrix_world.to_3x3() @ (pb_child.tail - pb_child.head)).normalized()
+                bisector = (t_a + t_b).normalized()
+
+                near_pts = [
+                    v
+                    for bname in (parent_b, child_b)
+                    for tri in tris_by_bone.get(bname, [])
+                    for v in tri
+                    if abs((v - j_world).dot(bisector)) < 0.06
+                ]
+                center = (
+                    sum(near_pts, Vector((0.0, 0.0, 0.0))) / len(near_pts)
+                    if near_pts
+                    else j_world
+                )
+
+                checks = [(0.0, rest_tol), (-0.025, sleeve_tol), (0.025, sleeve_tol)] if deg == 0.0 else [(0.0, bend_tol)]
+                worst_diff = 0.0
+                misses = 0
+                failed_this = False
+                for off, tol in checks:
+                    plane_o = center + bisector * off
+                    prof_a = _slice_radial_profile(tris_by_bone.get(parent_b, []), plane_o, bisector)
+                    prof_b = _slice_radial_profile(tris_by_bone.get(child_b, []), plane_o, bisector)
+                    slice_diff = 0.0
+                    for ra, rb in zip(prof_a, prof_b):
+                        if ra is None or rb is None:
+                            misses += 1
+                            failed_this = True
+                        else:
+                            diff = abs(ra - rb)
+                            slice_diff = max(slice_diff, diff)
+                            worst_diff = max(worst_diff, diff)
+                    if slice_diff > tol:
+                        failed_this = True
+
+                tag = f"{parent_b}->{child_b}@{deg:+.0f}deg"
+                summary.append(f"{tag}: max_diff={worst_diff:.4f}m misses={misses}")
+                if failed_this:
+                    failures.append(f"{tag} (max_diff={worst_diff:.4f}m, misses={misses})")
+    finally:
+        _rest_all(arm_obj)
+        bpy.context.view_layer.update()
+
+    print("JOIN CHECK:", " | ".join(summary))
+    if failures:
+        raise RuntimeError("Torso join check FAILED: " + "; ".join(failures))
+
+
 def _verify_no_floating_parts(arm_obj, mesh_obj):
-    """Ensure every skinned bone mesh overlaps its parent bone mesh (no floating gaps > 1 cm)."""
     idx_to_name = {g.index: g.name for g in mesh_obj.vertex_groups}
     verts_by_bone = {}
     for v in mesh_obj.data.vertices:
@@ -182,9 +334,10 @@ def _save_rest_preview(name, center):
     os.makedirs(common.PREVIEW_DIR, exist_ok=True)
     temp_dir = tempfile.mkdtemp(prefix=f"horse_{name}_")
     try:
+        # Distance chosen so all 4 hooves, ears, muzzle, and tail stay cleanly in frame with margin
         views = [
-            ("v34", (0.90, 1.15, 0.36), 3.45),
-            ("side", (1.0, 0.0, 0.04), 3.70),
+            ("v34", (0.95, 1.10, 0.32), 4.00),
+            ("side", (1.0, 0.0, 0.03), 4.05),
         ]
         panels = []
         for label, direction, dist in views:
@@ -208,16 +361,40 @@ def _save_rest_preview(name, center):
         shutil.rmtree(temp_dir, ignore_errors=True)
 
 
-def _render_bay_front_and_bend(arm_obj, mesh_obj, center):
-    os.makedirs(PIC_DIR, exist_ok=True)
-    # Also save a front view of rest bay for proportion inspection
-    _rest_all(arm_obj)
-    bpy.context.view_layer.update()
-    _aim_camera(Vector((0.0, 0.35, 1.05)), (0.0, 1.0, 0.08), 2.85)
-    _render_view(os.path.join(PIC_DIR, "horse_bay_front.png"), 480, 480)
+def _render_views_sheet(arm_obj, center):
+    """Render front, back, side, and top views of bay horse with full hooves in frame."""
+    _set_pose(arm_obj, {})
+    temp_dir = tempfile.mkdtemp(prefix="horse_views_")
+    try:
+        shots = [
+            ("front", Vector((0.0, 0.35, 0.96)), (0.0, 1.0, 0.03), 4.05, "Y"),
+            ("back", Vector((0.0, -0.35, 0.96)), (0.0, -1.0, 0.03), 4.05, "Y"),
+            ("side", center, (1.0, 0.0, 0.03), 4.25, "Y"),
+            ("top", Vector((0.0, 0.12, 1.15)), (0.0, -0.02, 1.0), 4.55, "Y"),
+        ]
+        paths = []
+        for label, tgt, dir_v, dist, up_a in shots:
+            _aim_camera(tgt, dir_v, dist, up_axis=up_a)
+            sp = os.path.join(temp_dir, f"{label}.png")
+            _render_view(sp, 520, 480)
+            paths.append(sp)
+        out_views = os.path.join(PIC_DIR, "horse_views.jpg")
+        pic_sheet = os.path.join(common.ROOT, "tools", "pic_sheet.py")
+        subprocess.run(
+            ["python3", pic_sheet, out_views, *shots_paths(paths), "--cols", "2", "--width", "520"],
+            check=True,
+        )
+    finally:
+        shutil.rmtree(temp_dir, ignore_errors=True)
 
-    # Bend pose: knees (-60 deg) and hocks (+60 deg) bent 60 deg, neck lowered to graze, head turned
-    pose = {
+
+def shots_paths(paths):
+    return paths
+
+
+def _render_bend_sheet(arm_obj, mesh_obj):
+    """Render bend poses (knees/hocks 60 deg + graze + turn, spine +/-15 deg) + join close-ups."""
+    graze_bend = {
         "upper_FL": (22.0, 0.0, 0.0),
         "lower_FL": (-60.0, 0.0, 0.0),
         "paw_FL": (-15.0, 0.0, 0.0),
@@ -232,14 +409,8 @@ def _render_bay_front_and_bend(arm_obj, mesh_obj, center):
         "paw_BR": (10.0, 0.0, 0.0),
         "neck": (-92.0, 0.0, 0.0),
         "head": (48.0, 0.0, 26.0),
-        "jaw": (0.0, 0.0, 0.0),
     }
-    for pb in arm_obj.pose.bones:
-        pb.rotation_mode = "XYZ"
-        pb.rotation_euler = tuple(math.radians(a) for a in pose.get(pb.name, (0.0, 0.0, 0.0)))
-    bpy.context.view_layer.update()
-
-    # Check lowest vertex in bend pose
+    _set_pose(arm_obj, graze_bend)
     eval_obj = mesh_obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
     eval_mesh = eval_obj.to_mesh()
     try:
@@ -250,31 +421,80 @@ def _render_bay_front_and_bend(arm_obj, mesh_obj, center):
 
     temp_dir = tempfile.mkdtemp(prefix="horse_bend_")
     try:
-        shots = [
-            ("bend_side_R", Vector((0.15, 0.0, 0.90)), (1.0, 0.0, 0.05), 3.30),
-            ("bend_3q_front", Vector((0.20, 0.25, 0.92)), (0.85, 1.05, 0.32), 3.10),
-            ("bend_3q_hind", Vector((0.0, -0.30, 0.80)), (-0.95, -0.75, 0.25), 2.75),
-            ("bend_neck_head", Vector((0.0, 0.70, 1.00)), (0.80, 0.90, 0.35), 2.00),
+        shot_specs = [
+            ("01_bend_side_R", graze_bend, Vector((0.0, 0.05, 0.90)), (1.0, 0.0, 0.04), 3.95),
+            ("02_bend_3q_front", graze_bend, Vector((0.0, 0.10, 0.92)), (0.90, 1.05, 0.30), 3.85),
+            ("03_spine_plus15", {"spine": (15.0, 0.0, 0.0), "chest": (15.0, 0.0, 0.0)}, Vector((0.0, 0.12, 1.18)), (0.95, 0.40, 0.10), 4.55),
+            ("04_spine_minus15", {"spine": (-15.0, 0.0, 0.0), "chest": (-15.0, 0.0, 0.0)}, Vector((0.0, 0.05, 0.92)), (-0.95, 0.40, 0.10), 4.10),
+            ("05_shoulder_R", graze_bend, Vector((0.0, 0.22, 1.18)), (1.0, 0.20, 0.12), 1.65),
+            ("06_shoulder_L", graze_bend, Vector((0.0, 0.22, 1.18)), (-1.0, 0.20, 0.12), 1.65),
+            ("07_belly_join", graze_bend, Vector((0.0, 0.05, 0.90)), (0.92, -0.10, -0.55), 1.75),
+            ("08_withers_mane", graze_bend, Vector((0.05, 0.46, 1.38)), (0.85, 0.45, 0.50), 1.65),
+            ("09_hip_join", graze_bend, Vector((0.0, -0.46, 1.12)), (-0.95, -0.35, 0.18), 1.85),
         ]
-        shot_paths = []
-        for label, tgt, dir_v, dist in shots:
+        paths = []
+        for label, pose, tgt, dir_v, dist in shot_specs:
+            _set_pose(arm_obj, pose)
             _aim_camera(tgt, dir_v, dist)
             sp = os.path.join(temp_dir, f"{label}.png")
-            _render_view(sp, 560, 440)
-            shot_paths.append(sp)
+            _render_view(sp, 500, 420)
+            paths.append(sp)
         out_bend = os.path.join(PIC_DIR, "horse_bend.jpg")
         pic_sheet = os.path.join(common.ROOT, "tools", "pic_sheet.py")
         subprocess.run(
-            ["python3", pic_sheet, out_bend, *shot_paths, "--cols", "2", "--width", "560"],
+            ["python3", pic_sheet, out_bend, *paths, "--cols", "3", "--width", "500"],
             check=True,
         )
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)
-        _rest_all(arm_obj)
-        bpy.context.view_layer.update()
+        _set_pose(arm_obj, {})
 
 
-def build_coat(coat_name):
+def _render_close_sheet(bay_arm, dapple_arm):
+    """Render close-ups: head side & front (bay), tail (bay), and dapple rump (dapple)."""
+    temp_dir = tempfile.mkdtemp(prefix="horse_close_")
+    try:
+        # Hide dapple while shooting bay close-ups
+        for o in bpy.data.objects:
+            if "dapple" in o.name:
+                o.hide_render = True
+        _set_pose(bay_arm, {})
+        bay_shots = [
+            ("01_head_side", Vector((0.0, 0.96, 1.56)), (1.0, 0.10, 0.05), 1.20),
+            ("02_head_front", Vector((0.0, 0.98, 1.54)), (0.12, 1.0, 0.08), 1.10),
+            ("04_tail_close", Vector((0.0, -0.95, 1.00)), (0.75, -0.85, 0.12), 1.45),
+        ]
+        paths = {}
+        for label, tgt, dir_v, dist in bay_shots:
+            _aim_camera(tgt, dir_v, dist)
+            sp = os.path.join(temp_dir, f"{label}.png")
+            _render_view(sp, 520, 460)
+            paths[label] = sp
+
+        # Swap visibility for dapple rump close-up
+        for o in bpy.data.objects:
+            if "bay" in o.name:
+                o.hide_render = True
+            elif "dapple" in o.name:
+                o.hide_render = False
+        _set_pose(dapple_arm, {})
+        _aim_camera(Vector((0.0, -0.25, 1.20)), (1.0, -0.25, 0.18), 1.85)
+        sp_dap = os.path.join(temp_dir, "03_dapple_rump.png")
+        _render_view(sp_dap, 520, 460)
+        paths["03_dapple_rump"] = sp_dap
+
+        ordered = [paths[k] for k in sorted(paths)]
+        out_close = os.path.join(PIC_DIR, "horse_close.jpg")
+        pic_sheet = os.path.join(common.ROOT, "tools", "pic_sheet.py")
+        subprocess.run(
+            ["python3", pic_sheet, out_close, *ordered, "--cols", "2", "--width", "520"],
+            check=True,
+        )
+    finally:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+
+
+def build_coat(coat_name, render_extras=False):
     name = f"horse_{coat_name}"
     common.reset_scene()
     _setup_scene()
@@ -284,6 +504,7 @@ def build_coat(coat_name):
 
     _verify_single_bone_skinning(mesh_obj)
     _verify_no_floating_parts(arm_obj, mesh_obj)
+    _verify_torso_joins(arm_obj, mesh_obj)
     metrics = _measure_rest(mesh_obj)
 
     os.makedirs(ANIMALS_DIR, exist_ok=True)
@@ -308,10 +529,11 @@ def build_coat(coat_name):
     if "saddle" not in joints:
         raise RuntimeError(f"{name}: `saddle` missing from skin.joints")
 
-    center = Vector((0.0, 0.08, 0.96))
+    center = Vector((0.0, 0.04, 0.94))
     preview_path = _save_rest_preview(name, center)
-    if coat_name == "bay":
-        _render_bay_front_and_bend(arm_obj, mesh_obj, center)
+    if coat_name == "bay" and render_extras:
+        _render_views_sheet(arm_obj, center)
+        _render_bend_sheet(arm_obj, mesh_obj)
 
     ok_tris = BUDGET_MIN <= tris <= BUDGET_MAX
     ok_z = abs(metrics["min_z"]) < 0.0005
@@ -331,7 +553,7 @@ def main():
     previews = []
     all_ok = True
     for coat in horse_mesh.COATS:
-        ok, preview_path = build_coat(coat)
+        ok, preview_path = build_coat(coat, render_extras=(coat == "bay"))
         all_ok = all_ok and ok
         previews.append(preview_path)
 
@@ -341,6 +563,16 @@ def main():
         ["python3", pic_sheet, out_coats, *previews, "--cols", "2", "--width", "640"],
         check=True,
     )
+
+    # Render horse_close.jpg in a clean scene holding both bay and dapple
+    common.reset_scene()
+    _setup_scene()
+    bay_arm = horse_rig.create_armature("horse_bay")
+    horse_mesh.build_mesh(bay_arm, "horse_bay", "bay")
+    dapple_arm = horse_rig.create_armature("horse_dapple")
+    horse_mesh.build_mesh(dapple_arm, "horse_dapple", "dapple")
+    _render_close_sheet(bay_arm, dapple_arm)
+
     return 0 if all_ok else 1
 
 
