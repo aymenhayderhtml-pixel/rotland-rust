@@ -254,6 +254,11 @@ fn apply_horse_tp(
     {
         h.spawn_pose_coats(pose.anchor_xz, pose.anchor_xz - xz, &ground);
     }
+    if let Some(h) = actors.horses.as_mut()
+        && flag == HorseFlag::Clips
+    {
+        h.spawn_pose_clips(pose.anchor_xz, pose.anchor_xz - xz, &ground);
+    }
     teleport_player_and_stream(gpu, render, world, actors, session, xz, pose.yaw);
     if let Some(h) = actors.horses.as_mut() {
         h.reset_spots();

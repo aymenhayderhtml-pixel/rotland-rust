@@ -51,6 +51,19 @@ pub fn tick_timers(
         session.quit = true;
     }
 
+    // The scripted `--horse=scare` run prints its result once and ends the session (R51-07)
+    if let Some(h) = actors.horses.as_mut()
+        && let Some(run) = h.sim.tame.scare.as_mut()
+        && run.phase == crate::horse_tame_play::scare_run::ScarePhase::Done
+        && !run.reported
+    {
+        run.reported = true;
+        for line in run.report() {
+            println!("{line}");
+        }
+        session.quit = true;
+    }
+
     if session.test_flags.hold_e && actors.downed.is_down() {
         actors.downed.set_frame_input(true, session.play_time);
     }

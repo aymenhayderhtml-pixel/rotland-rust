@@ -183,6 +183,24 @@ pub fn get_stats(
     if let Some(h) = &actors.horses {
         s.insert("wildHorses".into(), h.sim.horse_count().into());
         s.insert("horseHerds".into(), h.sim.herd_count().into());
+        // R51-07: the tamed horse, for the save/load proof (coat, name, mode, place, feet on the ground)
+        s.insert("tamedHorses".into(), usize::from(h.sim.tamed.is_some()).into());
+        if let Some(t) = &h.sim.tamed {
+            let ground = world.height(t.position.x, t.position.z);
+            s.insert(
+                "tamedHorse".into(),
+                serde_json::json!({
+                    "coat": t.coat.model_name(),
+                    "name": t.name,
+                    "mode": format!("{:?}", t.mode),
+                    "x": t.position.x,
+                    "y": t.position.y,
+                    "z": t.position.z,
+                    "feetAboveGround": t.position.y - ground,
+                    "wildTwinAlive": t.wild_uid.is_some_and(|u| h.sim.herds.horses().any(|w| w.wild_uid == u)),
+                }),
+            );
+        }
     }
     if let Some(w) = &actors.wildlife {
         s.insert("animals".into(), w.sim.live_count().into());

@@ -58,7 +58,7 @@ The remaining `.py` files in these folders are helpers that the scripts above im
 - `cargo build --profile play` — fast incremental play build (`target/play/rotland`), recommended for daily playtesting.
 - `cargo build --profile dist` — full LTO shipping/benchmark build (`target/dist/rotland`).
 - `tools/build_speed.sh [--release] [--out <file>]` — measures 1-line incremental build, test, clippy, and release/play build times.
-- `tools/perf_scenes.sh [--bin <path>] [--seconds <n>] [--out <file>] [--scale <f>] [--set <default|biomes|metro|island|river|all>]` — benchmarks scenes and prints avg FPS, 1% low, worst frame ms, and draw calls. `default` runs the original 5 (`camp`, `forest`, `city`, `night`, `zombies`), `biomes` runs the 4 outer biomes (`desert`, `snow`, `swamp`, `mountains`), and `all` runs all 9. `island` runs `lake` (the island beach looking over the lake, `--boat=motorwreck`) and `island` (the island cabin, `--boat=island`); `river` runs `river` (seated in the river boat, `--boat=riverrow`).
+- `tools/perf_scenes.sh [--bin <path>] [--seconds <n>] [--out <file>] [--scale <f>] [--set <default|biomes|metro|island|river|all>]` — benchmarks scenes and prints avg FPS, 1% low, worst frame ms, and draw calls. `default` runs the original 5 (`camp`, `forest`, `city`, `night`, `zombies`), `biomes` runs the 4 outer biomes (`desert`, `snow`, `swamp`, `mountains`), and `all` runs all 9. `island` runs `lake` (the island beach looking over the lake, `--boat=motorwreck`) and `island` (the island cabin, `--boat=island`); `river` runs `river` (seated in the river boat, `--boat=riverrow`). `plains` runs `plains` (a real wild horse herd in view, 25 m off, `--horse=herd --hour=12`; R51-07, the owner's FPS check for the horse).
 
 ## World & biome tools
 
@@ -173,6 +173,20 @@ Always pass `--save-dir=/tmp/...` so real saves stay untouched:
 `flock /tmp/rotland-heavy.lock target/debug/rotland --save-dir=/tmp/scratch --shot=/tmp/rescue.png --tp-rescue --frames=30`
 * `--hold-e` — holds the interact key (`E`) the whole run (e.g. for self-revive with `--give=bandage`):
 `flock /tmp/rotland-heavy.lock target/debug/rotland --save-dir=/tmp/scratch --shot=/tmp/self_revive.png --give=bandage --down-at=1 --hold-e --frames=180 --cam-yaw=90`
+
+## Horse flags (R51, `--horse=<spot>`)
+
+Each spot teleports the player to a plains spot and sets up a picture or a scripted run. Use with `--save-dir=<scratch>`; add `--shot=<png>` for a picture. Names come from `HORSE_FLAG_NAMES` (`rotland/src/app/test_flags/horse.rs`).
+
+- `--horse=herd` — 25 m from the nearest real wild herd (the F1 "Wild herd" button goes to the same place).
+- `--horse=coats` — the four coats in a line, side on.
+- `--horse=clips` — eight horses in a row, one per clip (`idle`, `graze`, `walk`, `trot`, `gallop`, `rear`, `hurt`, `die`), four coats used twice. The one-shot clips (`rear`, `hurt`, `die`) play once and hold their last frame.
+- `--horse=approach` — crouched, 10 m from a real horse (prompts and trust bar).
+- `--horse=feed` — crouched 2 m from a real horse, with apples.
+- `--horse=follow` / `--horse=stay` — a tamed test horse beside the player, following or staying.
+- `--horse=tame` — scripted real-input run: approach crouched, feed 3 times, the horse is tamed, the player walks away and the horse must follow. Prints `horse tame: ...` and `horse tame: PASS` or `FAIL: <reason>`. Pass rule: 60-120 s, 3 feeds, trust 100, the horse follows 15 m.
+- `--horse=home --camp-levels=1,0,0,0` — scripted real-input walk through the camp gate with a tamed horse. Prints `horse home: ...` and `horse home: PASS` or `FAIL`.
+- `--horse=scare --seconds=200` — scripted real-input sprint at a real herd, then the player stops. Prints one stats line `horse scare: horses=.. reared=.. fled=.. calm_after_stop_s=.. longest_m=.. max_step_m=.. min_spacing_m=.. blocked=..` and `horse scare: PASS` or `horse scare: FAIL: <reason>`. Pass rules: every living horse fled, nobody fleeing 10 s after the stop, no horse further than 100 m, no step over 9 m/s x dt x 1.1, horses at least 2.4 m apart, none in water or a building.
 
 ## Gunsmith, wear & attachment screenshot flags (used with `--shot=<png>`)
 
