@@ -12,7 +12,7 @@ Art (Blender) and code (Godot C#) both build against this file. **Don't change n
 | `deer_buck.glb` | 1.0 m | Same rig and clips as the doe, plus antlers (about 1.67 m to the antler tips) | as the doe | 1200 |
 | `rabbit.glb` | about 0.20 m | Ears up to about 0.41 m | `idle`, `graze`, `walk`, `run`, `alert`, `die` | 400 |
 | `boar.glb` | 0.80 m | Tusks, bristle ridge on the back | `idle`, `graze`, `walk`, `run`, `charge`, `alert`, `attack`, `die` | 1000 |
-| `horse_bay.glb`, `horse_chestnut.glb`, `horse_black.glb`, `horse_dapple.glb` | ~1.50 m (withers, 1.498 m actual) | Four coats; 23 contract bones + `saddle` on `spine` | `idle`, `graze`, `walk`, `trot`, `gallop`, `rear`, `hurt`, `die` (R51-05 adds clips) | 4000 (3376–3928 actual) |
+| `horse_bay.glb`, `horse_chestnut.glb`, `horse_black.glb`, `horse_dapple.glb` | ~1.50 m (withers, 1.498 m actual) | Four coats; 23 contract bones + `saddle` on `spine` | `idle`, `graze`, `walk`, `trot`, `gallop`, `rear`, `hurt`, `die` (R51-05 adds clips) | 4000 (3050–3730 actual) |
 
 The wild animals (V12-01) have the same bone names as the dog, so one code path can play any species. Only sizes and clip lists differ. Their code (hunting, AI) comes later.
 
@@ -33,7 +33,7 @@ The wild animals (V12-01) have the same bone names as the dog, so one code path 
 ## Size and budget
 - Dog: shoulder about 0.55 m, length about 0.95 m (nose to tail tip), top of the head about 0.76 m. Budget **1200 triangles** (actual: 300).
 - Wild animals: the sizes in the table above; the test ranges are in `AnimalRigContract`. Budgets: deer 1200 (actual 300, buck 372), rabbit 400 (actual 276), boar 1000 (actual 300).
-- Horses (R51-01): withers ~1.50 m (1.498 m actual), length ~2.38 m (muzzle to tail), head top ~1.89 m. Budget **4000 triangles** (2500–4000 target; actual: 3376 bay/chestnut/black, 3928 dapple).
+- Horses (R51-01): withers ~1.50 m (1.498 m actual), length ~2.38 m (muzzle to tail), head top ~1.89 m. Budget **4000 triangles** (2500–4000 target; actual: 3050 bay/chestnut/black, 3730 dapple with 85 spots).
 - Standing on the ground: the lowest point is **y = 0** (the paws / hooves).
 
 ## Axes
@@ -91,6 +91,7 @@ Wild animals (length in seconds):
 
 Horse (R51-01 mesh/rig; **R51-05 adds the 8 clips**):
 - `idle` (2.0 s loop), `graze` (3.0 s loop), `walk` (1.0 s loop, 1.6 m/s), `trot` (0.7 s loop, 4.0 m/s), `gallop` (0.5 s loop, 9.0 m/s), `rear` (0.9 s once), `hurt` (0.5 s once), `die` (1.2 s once). Exported at 60 fps (`fps_base = 1.0`).
+- **Spine bend limit for R51-05 (`horse_spine.jpg`):** `±3°` per joint (`hips/spine` and `spine/chest`) is the largest pitch bend with no visible back/belly steps (`±6°` shows faint upper-back creases at `-6°` and a slight belly break at `+6°`; `±9°` shows clear steps). Keep R51-05 `spine` and `chest` pitch bends within `±3°` per joint.
 
 - Keyed at 60 fps (`dog_poses.FPS`, `wild_poses.FPS`). Loop clips return to their first pose at the end (the first and last keys match), so there is no jump.
 - **Floor rule:** a frame whose legs or head would dip below y = 0 is lifted by the body (the hips) only as far as needed, so no clip has a limb through the floor. `build_wild.py` prints the lowest point of each clip (min should be 0.000).

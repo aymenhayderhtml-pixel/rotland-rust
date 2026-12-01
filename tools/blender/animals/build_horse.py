@@ -450,8 +450,31 @@ def _render_bend_sheet(arm_obj, mesh_obj):
         _set_pose(arm_obj, {})
 
 
+def _render_spine_sheet(arm_obj):
+    """Render the back from the side with hips/spine and spine/chest each bent +/-3, 6, 9 deg."""
+    temp_dir = tempfile.mkdtemp(prefix="horse_spine_")
+    try:
+        paths = []
+        for idx, deg in enumerate((-9, -6, -3, 3, 6, 9)):
+            _set_pose(arm_obj, {"spine": (float(deg), 0.0, 0.0), "chest": (float(deg), 0.0, 0.0)})
+            _aim_camera(Vector((0.0, 0.00, 1.24)), (1.0, 0.0, 0.06), 2.55)
+            label = f"{idx:02d}_bend_{'plus' if deg > 0 else 'minus'}{abs(deg)}"
+            sp = os.path.join(temp_dir, f"{label}.png")
+            _render_view(sp, 540, 400)
+            paths.append(sp)
+        out_spine = os.path.join(PIC_DIR, "horse_spine.jpg")
+        pic_sheet = os.path.join(common.ROOT, "tools", "pic_sheet.py")
+        subprocess.run(
+            ["python3", pic_sheet, out_spine, *paths, "--cols", "3", "--width", "540"],
+            check=True,
+        )
+    finally:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        _set_pose(arm_obj, {})
+
+
 def _render_close_sheet(bay_arm, dapple_arm):
-    """Render close-ups: head side & front (bay), tail (bay), and dapple rump (dapple)."""
+    """Render close-ups: head side/front, chest side/front, dapple rump, and tail."""
     temp_dir = tempfile.mkdtemp(prefix="horse_close_")
     try:
         # Hide dapple while shooting bay close-ups
@@ -461,14 +484,16 @@ def _render_close_sheet(bay_arm, dapple_arm):
         _set_pose(bay_arm, {})
         bay_shots = [
             ("01_head_side", Vector((0.0, 0.96, 1.56)), (1.0, 0.10, 0.05), 1.20),
-            ("02_head_front", Vector((0.0, 0.98, 1.54)), (0.12, 1.0, 0.08), 1.10),
-            ("04_tail_close", Vector((0.0, -0.95, 1.00)), (0.75, -0.85, 0.12), 1.45),
+            ("02_head_front", Vector((0.0, 0.98, 1.54)), (0.10, 1.0, 0.08), 1.10),
+            ("03_chest_side", Vector((0.0, 0.42, 1.06)), (1.0, 0.12, 0.04), 1.45),
+            ("04_chest_front", Vector((0.0, 0.46, 1.04)), (0.10, 1.0, 0.02), 1.35),
+            ("06_tail_close", Vector((0.0, -0.95, 1.00)), (0.75, -0.85, 0.12), 1.45),
         ]
         paths = {}
         for label, tgt, dir_v, dist in bay_shots:
             _aim_camera(tgt, dir_v, dist)
             sp = os.path.join(temp_dir, f"{label}.png")
-            _render_view(sp, 520, 460)
+            _render_view(sp, 500, 440)
             paths[label] = sp
 
         # Swap visibility for dapple rump close-up
@@ -479,15 +504,15 @@ def _render_close_sheet(bay_arm, dapple_arm):
                 o.hide_render = False
         _set_pose(dapple_arm, {})
         _aim_camera(Vector((0.0, -0.25, 1.20)), (1.0, -0.25, 0.18), 1.85)
-        sp_dap = os.path.join(temp_dir, "03_dapple_rump.png")
-        _render_view(sp_dap, 520, 460)
-        paths["03_dapple_rump"] = sp_dap
+        sp_dap = os.path.join(temp_dir, "05_dapple_rump.png")
+        _render_view(sp_dap, 500, 440)
+        paths["05_dapple_rump"] = sp_dap
 
         ordered = [paths[k] for k in sorted(paths)]
         out_close = os.path.join(PIC_DIR, "horse_close.jpg")
         pic_sheet = os.path.join(common.ROOT, "tools", "pic_sheet.py")
         subprocess.run(
-            ["python3", pic_sheet, out_close, *ordered, "--cols", "2", "--width", "520"],
+            ["python3", pic_sheet, out_close, *ordered, "--cols", "3", "--width", "500"],
             check=True,
         )
     finally:
@@ -499,8 +524,11 @@ def build_coat(coat_name, render_extras=False):
     common.reset_scene()
     _setup_scene()
     arm_obj = horse_rig.create_armature(name)
-    mesh_obj, part_count = horse_mesh.build_mesh(arm_obj, name, coat_name)
+    mesh_obj, part_count, dapple_spots = horse_mesh.build_mesh(arm_obj, name, coat_name)
     tris = horse_mesh.triangle_count(mesh_obj)
+
+    if coat_name == "dapple" and dapple_spots < 50:
+        raise RuntimeError(f"Expected >= 50 dapple spots, got {dapple_spots}")
 
     _verify_single_bone_skinning(mesh_obj)
     _verify_no_floating_parts(arm_obj, mesh_obj)
@@ -534,16 +562,18 @@ def build_coat(coat_name, render_extras=False):
     if coat_name == "bay" and render_extras:
         _render_views_sheet(arm_obj, center)
         _render_bend_sheet(arm_obj, mesh_obj)
+        _render_spine_sheet(arm_obj)
 
     ok_tris = BUDGET_MIN <= tris <= BUDGET_MAX
     ok_z = abs(metrics["min_z"]) < 0.0005
+    extra_spot = f", dapple_spots={dapple_spots}" if coat_name == "dapple" else ""
     print(
         f"HORSE {name}: {tris} tris (budget {BUDGET_MIN}-{BUDGET_MAX}) "
         f"{'OK' if ok_tris else 'BAD_TRIS'}, "
         f"withers {metrics['withers_z']:.3f} m, head_top {metrics['head_top_z']:.3f} m, "
         f"length {metrics['length_y']:.3f} m, min_z {metrics['min_z']:.4f} m "
         f"({'OK' if ok_z else 'BAD_Z'}), joints={len(joints)} (saddle={'saddle' in joints}), "
-        f"parts={part_count} -> {out_glb}"
+        f"parts={part_count}{extra_spot} -> {out_glb}"
     )
     return ok_tris and ok_z, preview_path
 
