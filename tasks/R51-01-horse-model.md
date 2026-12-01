@@ -38,3 +38,27 @@ Build one detailed low-poly horse mesh (~1.5 m at the withers, 2500-4000 tris, s
 - It must read as a horse from the side, front and 3/4 view: long tapered head, deep chest, tucked belly, clear withers, slim lower legs, hind legs with a visible hock angle (not straight posts). Compare its proportions with real horses and redo what looks wrong.
 
 ## Worker notes
+- Files changed:
+  - `tools/blender/animals/horse_rig.py`: 24-bone horse armature facing `+Y` (23 contract bones + `saddle` parented to `spine` at `(0, -0.02, 1.46)` with roll `(0, 0, 1)`), angled hind legs (`hip -> hock -> fetlock -> hoof`), contract bone rolls.
+  - `tools/blender/animals/horse_mesh.py`: shaped asymmetric lofted horse mesh (2996 tris per coat) with rigid single-bone vertex groups (100% weight on 1 bone per vertex), overlapping rounded joint domes (shoulder, elbow, knee, hock, fetlock, hip, neck base, poll), flat hooves at `z = 0.000`, concealed 2-tri `saddle` marker inside `spine`, and 4 coat colorings (`bay`, `chestnut`, `black`, `dapple`) using frozen `palette.py` colors.
+  - `tools/blender/animals/build_horse.py`: exports `assets/models/animals/horse_{bay,chestnut,black,dapple}.glb` at 60 fps (`fps_base=1.0`, `export_yup=True`, `export_animation_mode="ACTIONS"`), strips side palette PNGs, verifies triangle budget (2500-4000), single-bone skinning, parent-child AABB overlap (< 1 cm gap), lowest vertex `z = 0.000`, and `saddle` in GLB `skins[0].joints`; renders 3/4 + side rest previews (`assets/models/_previews/horse_<coat>.png`), `/tmp/r51-pics/horse_coats.jpg`, `/tmp/r51-pics/horse_bay_front.png`, and `/tmp/r51-pics/horse_bend.jpg`.
+  - `assets/models/animals/horse_{bay,chestnut,black,dapple}.glb`: exported models (2996 tris each, withers `1.523 m`, head top `1.891 m`, length `2.385 m`, min_z `0.0000 m`, `joints=24`, `saddle=True`).
+  - `docs/ANIMAL_CONTRACT.md`: added horse rows, `saddle` bone note, sizes/budget, and 8 R51-05 clip names.
+- Visual inspection:
+  - `/tmp/r51-pics/horse_coats.jpg` & `/tmp/r51-pics/horse_bay_front.png`: clear equine proportions (deep chest, clear withers, tucked belly, long tapered head with cheek/nostrils/eyes/ears/forelock, arched neck with flowing mane, angled hind legs with visible hock, slim lower legs, flared hooves flat at `z=0`, full arched tail) and distinct markings across bay, chestnut, black, and dapple.
+  - `/tmp/r51-pics/horse_bend.jpg`: bay horse with knees bent `-60°`, hocks bent `+60°`, neck lowered `-92°` to graze, and head pitched `+48°` / turned `+26°`; all joints stay closed with zero holes or tears (`lowest z: 0.057 m`).
+- Wiring notes for R51-05 / R52:
+  - Import `horse_rig`, `horse_mesh`, and `build_horse` helpers; R51-05 adds the 8 clips (`idle`, `graze`, `walk`, `trot`, `gallop`, `rear`, `hurt`, `die`) at 60 fps.
+  - `saddle` bone sits at `(0.0, -0.02, 1.46)` in Blender (`(0.0, 1.46, 0.02)` in Godot/wgpu coordinates) parented to `spine` and is guaranteed present in `skins[0].joints`.
+- Known issues / unproven:
+  - R51-05 still needs to add the 8 animation clips; `assets/models.pack` is not baked in this task (per Do NOT touch).
+
+## Gate report
+- date: 2026-12-01
+- base: main
+- files changed (9): assets/models/animals/horse_bay.glb, assets/models/animals/horse_black.glb, assets/models/animals/horse_chestnut.glb, assets/models/animals/horse_dapple.glb, docs/ANIMAL_CONTRACT.md, tasks/R51-01-horse-model.md, tools/blender/animals/build_horse.py, tools/blender/animals/horse_mesh.py, tools/blender/animals/horse_rig.py
+- tests passed: 2015
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
