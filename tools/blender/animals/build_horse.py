@@ -33,6 +33,7 @@ import numpy as np  # noqa: E402
 from mathutils import Vector  # noqa: E402
 import common  # noqa: E402
 import horse_mesh  # noqa: E402
+import horse_clip_keys  # noqa: E402
 import horse_rig  # noqa: E402
 
 FPS = 60
@@ -574,6 +575,7 @@ def build_coat(coat_name, render_extras=False):
     _verify_no_floating_parts(arm_obj, mesh_obj)
     _verify_torso_joins(arm_obj, mesh_obj)
     metrics = _measure_rest(mesh_obj)
+    all_frames = horse_clip_keys.key_all_clips(arm_obj, mesh_obj)
 
     os.makedirs(ANIMALS_DIR, exist_ok=True)
     out_glb = os.path.join(ANIMALS_DIR, name + ".glb")
@@ -600,6 +602,7 @@ def build_coat(coat_name, render_extras=False):
     center = Vector((0.0, 0.04, 0.94))
     preview_path = _save_rest_preview(name, center)
     if coat_name == "bay" and render_extras:
+        horse_clip_keys.render_pictures(arm_obj, mesh_obj, all_frames)
         _render_views_sheet(arm_obj, center)
         _render_bend_sheet(arm_obj, mesh_obj)
         _render_spine_sheet(arm_obj)
