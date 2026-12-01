@@ -28,10 +28,11 @@ GAIT = {
     "trot": dict(T=0.7, speed=_H["trotSpeedMps"], duty=0.30, lift=0.14, bounce=0.0, front_off=0.08,
                  offset={"FL": 0.0, "BR": 0.0, "FR": 0.5, "BL": 0.5}),
     # gallop: four separate beats, then a moment in the air with the legs gathered
-    "gallop": dict(T=0.5, speed=_H["gallopSpeedMps"], duty=0.12, lift=0.60, lift_hind=0.75, bounce=0.02, front_off=0.04,
+    "gallop": dict(T=0.5, speed=_H["gallopSpeedMps"], duty=0.12, lift=0.25, lift_hind=0.40, bounce=0.02, front_off=0.0,
                    offset={"BL": 0.0, "BR": 0.10, "FL": 0.30, "FR": 0.38}),
 }
-HIND_OFF = {"walk": 0.0, "trot": 0.0, "gallop": -0.14}  # hind sweep centre relative to the hip joint (m)
+GALLOP_KNEE_HINT = {"F": (0.10, -0.38), "B": (-0.10, -0.50)}  # new: DECISIONS 2026-12-01 (R51-05 gallop: knee/hock offset from the joint)
+HIND_OFF = {"walk": 0.0, "trot": 0.0, "gallop": -0.20}  # hind sweep centre relative to the hip joint (m)
 
 
 def _top_y(leg):
@@ -80,7 +81,7 @@ def _gallop_hoof(leg, t):
     h00, h01 = 2 * s**3 - 3 * s**2 + 1, -2 * s**3 + 3 * s**2
     y = p0 * h00 + p1 * h01 - v_air * (2 * s**3 - 3 * s**2 + s)
     lift = g["lift"] if leg[0] == "F" else g["lift_hind"]
-    return (y, lift * math.sin(math.pi * s))
+    return (y, lift * math.sin(math.pi * s) ** g.get("shape", 1.0))
 
 
 def _hoof(gait, leg, t):
@@ -119,5 +120,8 @@ def gait_pose(gait, t):
         body["head"] = 3.0 * math.sin(2.0 * math.pi * ph)
     shift = _shoulder_shift(gait, hooves)
     want = g["bounce"] * (1.0 + wave) * 0.5
-    r = horse_ik.fit_drop(body, pitch, want, pivot, hooves, None, shift)
+    hints = None
+    if gait == "gallop":  # knee forward-down on the front legs, hock back-down on the hind legs
+        hints = {leg: (GALLOP_KNEE_HINT[leg[0]]) for leg in horse_ik.LEGS}
+    r = horse_ik.fit_drop(body, pitch, want, pivot, hooves, None, shift, hints)
     return {"angles": r["angles"], "loc": r["loc"], "shift": shift}

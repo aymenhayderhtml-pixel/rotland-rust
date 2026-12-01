@@ -16,11 +16,12 @@ LENGTH = {"idle": 2.0, "graze": 3.0, "walk": 1.0, "trot": 0.7, "gallop": 0.5,
 LOOP = {"idle", "graze", "walk", "trot", "gallop"}
 
 GRAZE_TILT_DEG = -6.0  # new: DECISIONS 2026-12-01 (R51-05 graze: body tilted 6 deg nose-down about the hind hooves)
-GRAZE_FRONT_AHEAD_M = 0.28  # new: DECISIONS 2026-12-01 (R51-05 graze: near-straight leg; knee stays 40 cm up)
-GRAZE_FRONT_BEHIND_M = -0.02  # new: DECISIONS 2026-12-01 (R51-05 graze: hind-side forehoof just behind the shoulder)
+GRAZE_FRONT_AHEAD_M = 0.42  # new: DECISIONS 2026-12-01 (R51-05 graze: forehoof 42 cm ahead so its knee reaches 140 deg; 28-35 cm gives 118-132)
+GRAZE_FRONT_BEHIND_M = -0.33  # new: DECISIONS 2026-12-01 (R51-05 graze: hind-side forehoof 33 cm behind; knee 154 deg, 40 cm up)
 GRAZE_MUZZLE_AHEAD_M = 0.06  # new: DECISIONS 2026-12-01 (R51-05 graze: muzzle 6 cm ahead of the neck joint)
 GRAZE_MUZZLE_Z_M = 0.055  # new: DECISIONS 2026-12-01 (R51-05 graze: muzzle 5-6 cm above the grass)
 REAR_TILT_DEG = 42.0  # new: DECISIONS 2026-12-01 (R51-05 rear: body tilted 42 deg at the top)
+REAR_FORWARD_M = 0.75  # new: DECISIONS 2026-12-01 (R51-05 rear: body moves 75 cm forward at the top, hips over the hind hooves, straight hind legs)
 DIE_CROUCH_M = 0.35  # new: DECISIONS 2026-12-01 (R51-05 die: body sinks 35 cm, knees and hocks buckle)
 DIE_CROUCH_S = 0.45  # new: DECISIONS 2026-12-01 (R51-05 die: buckle first, then roll)
 DIE_ROLL_DEG = 96.0  # new: DECISIONS 2026-12-01 (R51-05 die: roll past the side so head and belly reach the floor together)
@@ -77,7 +78,7 @@ def _rear(t):
             "upper_FR": 38.0 * rise, "lower_FR": -66.0 * rise,
             "head": -12.0 * rise, "neck": 4.0 * rise}
     hooves = {"BL": horse_ik.HIND_PIVOT, "BR": horse_ik.HIND_PIVOT}
-    r = horse_ik.fit_drop(body, pitch, 0.0, horse_ik.HIND_PIVOT, hooves)
+    r = horse_ik.fit_drop(body, pitch, 0.0, horse_ik.HIND_PIVOT, hooves, None, None, None, REAR_FORWARD_M * rise)
     return {"angles": r["angles"], "loc": r["loc"]}
 
 

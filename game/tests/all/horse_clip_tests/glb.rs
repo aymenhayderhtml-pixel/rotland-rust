@@ -258,3 +258,20 @@ pub fn sole_xyz(points: &[(String, Vec3)], joint: &str) -> Vec3 {
     let sole: Vec<Vec3> = v.into_iter().filter(|p| p.y <= low + 0.02).collect();
     sole.iter().copied().sum::<Vec3>() / sole.len() as f32
 }
+
+/// Side view of a point: (forward, height) in metres. Forward is -z in glTF, height is y.
+pub fn side(p: Vec3) -> (f32, f32) {
+    (-p.z, p.y)
+}
+
+/// Angle of the segment top -> bottom from the downward vertical, in degrees (side view).
+pub fn from_vertical_deg(top: (f32, f32), bottom: (f32, f32)) -> f32 {
+    (bottom.0 - top.0).abs().atan2(top.1 - bottom.1).to_degrees()
+}
+
+/// Interior angle at `mid` between mid -> a and mid -> b, in degrees (180 = straight), side view.
+pub fn joint_angle_deg(a: (f32, f32), mid: (f32, f32), b: (f32, f32)) -> f32 {
+    let (u, v) = ((a.0 - mid.0, a.1 - mid.1), (b.0 - mid.0, b.1 - mid.1));
+    let cos = (u.0 * v.0 + u.1 * v.1) / ((u.0 * u.0 + u.1 * u.1).sqrt() * (v.0 * v.0 + v.1 * v.1).sqrt());
+    cos.clamp(-1.0, 1.0).acos().to_degrees()
+}

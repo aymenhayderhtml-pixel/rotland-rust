@@ -13,8 +13,11 @@ const REAR_CHIN_MIN_DEG: f32 = -25.0; // new: DECISIONS 2026-12-01 (R51-05 rear:
 const REAR_CHIN_MAX_DEG: f32 = -3.0; // new: DECISIONS 2026-12-01 (R51-05 rear: chin tucked, head pitched down 3-25 deg)
 const STANDING_TOL_M: f32 = 0.002; // new: DECISIONS 2026-12-01 (R51-05: rear starts and ends in the standing pose)
 const DIE_SIDE_MIN_M: f32 = 0.10; // new: DECISIONS 2026-12-01 (R51-05 die: all four hooves on one side of the body)
-const DIE_HOOF_MAX_M: f32 = 0.45; // new: DECISIONS 2026-12-01 (R51-05 die: hooves no higher than 45 cm)
-const DIE_TOUCH_M: f32 = 0.05; // new: DECISIONS 2026-12-01 (R51-05 die: belly, neck and head within 5 cm of the ground)
+// Lead decision 2026-12-01: the rig has no sideways neck bend, so the die cannot meet 5 cm for the neck
+// and 45 cm for the hooves at once (see Worker notes). These two limits are the agreed values.
+const DIE_HOOF_MAX_M: f32 = 0.50; // new: DECISIONS 2026-12-01 (R51-05 die: highest hoof 50 cm, lead decision; was 45)
+const DIE_TOUCH_M: f32 = 0.05; // new: DECISIONS 2026-12-01 (R51-05 die: belly within 5 cm of the ground)
+const DIE_NECK_TOUCH_M: f32 = 0.10; // new: DECISIONS 2026-12-01 (R51-05 die: neck and head within 10 cm, lead decision; was 5 cm)
 const DIE_BEND_MIN_DEG: f32 = 10.0; // new: DECISIONS 2026-12-01 (R51-05 die: legs partly bent at the end)
 const DIE_BEND_MAX_DEG: f32 = 110.0; // new: DECISIONS 2026-12-01 (R51-05 die: legs partly bent, not folded, at the end)
 
@@ -88,7 +91,7 @@ fn horse_clip_die_neck_head_and_belly_touch_the_ground() {
     let head = lowest_of(pts, &["neck", "head", "jaw"]);
     let belly = lowest_of(pts, &["spine", "chest", "hips"]);
     eprintln!("die end: lowest neck/head {head:.3} m, lowest belly {belly:.3} m");
-    assert!(head <= DIE_TOUCH_M, "die neck/head {head:.3} m above the ground (5 cm)");
+    assert!(head <= DIE_NECK_TOUCH_M, "die neck/head {head:.3} m above the ground (10 cm)");
     assert!(belly <= DIE_TOUCH_M, "die belly {belly:.3} m above the ground (5 cm)");
 }
 
@@ -102,4 +105,39 @@ fn horse_clip_die_legs_are_partly_bent_at_the_end() {
         .fold(0.0, f32::max);
     eprintln!("die end: largest lower-leg bend {bend:.1} deg");
     assert!((DIE_BEND_MIN_DEG..=DIE_BEND_MAX_DEG).contains(&bend), "die legs bend {bend:.1} deg (partly bent: 10-110)");
+}
+
+// ---- R51-05 second rework: rear leg shape (side view) ----
+const HOCK_MIN_M: f32 = 0.38; // new: DECISIONS 2026-12-01 (R51-05 rear: both hocks at least 38 cm high)
+const CANNON_MAX_DEG: f32 = 40.0; // new: DECISIONS 2026-12-01 (R51-05 rear: cannons within 40 deg of vertical)
+const TOP_HIPS_BEHIND_MAX_M: f32 = 0.25; // new: DECISIONS 2026-12-01 (R51-05 rear: hips at most 25 cm behind the hind hooves at the top)
+const TOP_HIPS_AHEAD_MAX_M: f32 = 0.15; // new: DECISIONS 2026-12-01 (R51-05 rear: hips at most 15 cm ahead of the hind hooves at the top)
+
+#[test]
+fn horse_clip_rear_hocks_stay_high_and_cannons_upright() {
+    let s = seq("bay", "rear");
+    let mut lowest_hock = f32::INFINITY;
+    let mut worst_cannon = 0.0f32;
+    for p in &s.poses {
+        for (hock, paw) in [("lower_BL", "paw_BL"), ("lower_BR", "paw_BR")] {
+            lowest_hock = lowest_hock.min(node_pos(&s.glb, p, hock).y);
+            worst_cannon = worst_cannon.max(from_vertical_deg(side(node_pos(&s.glb, p, hock)), side(node_pos(&s.glb, p, paw))));
+        }
+    }
+    eprintln!("rear: lowest hock {lowest_hock:.3} m, largest cannon angle from vertical {worst_cannon:.1} deg");
+    assert!(lowest_hock >= HOCK_MIN_M, "rear hock drops to {lowest_hock:.3} m (38 cm)");
+    assert!(worst_cannon <= CANNON_MAX_DEG, "rear cannon tilts {worst_cannon:.1} deg from vertical (40)");
+}
+
+#[test]
+fn horse_clip_rear_hips_sit_over_the_hind_hooves_at_the_top() {
+    let s = seq("bay", "rear");
+    let top_i = (0..s.poses.len())
+        .max_by(|&a, &b| pitch_deg(&s.glb, &s.poses[a], "root").total_cmp(&pitch_deg(&s.glb, &s.poses[b], "root")))
+        .unwrap();
+    let hips = side(node_pos(&s.glb, &s.poses[top_i], "hips")).0;
+    let hooves = (sole_xyz(&s.pts[top_i], "paw_BL").z + sole_xyz(&s.pts[top_i], "paw_BR").z) / 2.0;
+    let rel = hips - (-hooves); // hips forward minus hind hooves forward
+    eprintln!("rear top: hips {rel:+.3} m forward of the hind hooves (-0.25 .. +0.15)");
+    assert!((-TOP_HIPS_BEHIND_MAX_M..=TOP_HIPS_AHEAD_MAX_M).contains(&rel), "rear top hips {rel:+.3} m from the hind hooves (-0.25..+0.15)");
 }

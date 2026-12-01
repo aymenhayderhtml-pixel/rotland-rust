@@ -190,13 +190,36 @@ def _sheet(paths, out_name, cols):
                     "--cols", str(cols), "--width", str(CELL_W)], check=True)
 
 
+def frame_count(clip):
+    return 12 if clip == "gallop" else 8  # gallop: 3 rows of 4
+
+
+def clip_bounds(arm_obj, mesh_obj, frames):
+    """Lowest and highest corners of the whole mesh over the clip (every 3rd frame), scene units."""
+    lo = [1e9, 1e9, 1e9]
+    hi = [-1e9, -1e9, -1e9]
+    for _t, vals, _l, _lo in frames[::3]:
+        apply(arm_obj, vals)
+        evaluated = mesh_obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        mesh = evaluated.to_mesh()
+        try:
+            for v in mesh.vertices:
+                w = mesh_obj.matrix_world @ v.co
+                for k in range(3):
+                    lo[k] = min(lo[k], w[k])
+                    hi[k] = max(hi[k], w[k])
+        finally:
+            evaluated.to_mesh_clear()
+    return lo, hi
+
+
 def _eight_frames(arm_obj, frames, clip, target, direction, distance, temp_dir, tag):
-    """Renders 8 evenly spaced frames of one clip; returns their PNG paths."""
+    """Renders evenly spaced frames of one clip; returns their PNG paths."""
     length = horse_poses.LENGTH[clip]
     _camera(target, direction, distance)
     out = []
-    for i in range(8):
-        idx = min(round(i * length / 8.0 * horse_poses.FPS), len(frames) - 1)
+    for i in range(frame_count(clip)):
+        idx = min(round(i * length / frame_count(clip) * horse_poses.FPS), len(frames) - 1)
         apply(arm_obj, frames[idx][1])
         path = os.path.join(temp_dir, f"{tag}_{clip}_{i}.png")
         _render(path, CELL_W, CELL_H)
@@ -211,10 +234,13 @@ def render_pictures(arm_obj, mesh_obj, all_frames):
     temp_dir = tempfile.mkdtemp(prefix="horse_clip_pics_")
     try:
         for clip in horse_poses.LENGTH:
-            paths = _eight_frames(arm_obj, all_frames[clip], clip, (0.0, 0.0, 0.95), SIDE_DIR, SIDE_DIST_M, temp_dir, "side")
+            target, half_w = _side_frame(arm_obj, mesh_obj, all_frames[clip])
+            paths = _eight_frames(arm_obj, all_frames[clip], clip, target, SIDE_DIR, half_w / math.tan(math.radians(LENS_DEG / 2)), temp_dir, "side")
             _sheet(paths, f"clip_{clip}.jpg", 4)
         for clip in THREE_Q_CLIPS:
-            paths = _eight_frames(arm_obj, all_frames[clip], clip, (0.0, 0.0, 0.95), THREE_Q_DIR, THREE_Q_DIST_M, temp_dir, "q")
+            target, radius = _sphere_frame(arm_obj, mesh_obj, all_frames[clip])
+            distance = radius * 1.12 / math.tan(math.radians(LENS_DEG / 2))
+            paths = _eight_frames(arm_obj, all_frames[clip], clip, target, THREE_Q_DIR, distance, temp_dir, "q")
             _sheet(paths, f"clip3q_{clip}.jpg", 4)
         shoulder = []
         for clip in SHOULDER_CLIPS:
@@ -230,6 +256,22 @@ def render_pictures(arm_obj, mesh_obj, all_frames):
         bpy.data.objects.remove(slab, do_unlink=True)
         shutil.rmtree(temp_dir, ignore_errors=True)
         rest_all(arm_obj)
+
+
+def _side_frame(arm_obj, mesh_obj, frames):
+    """Side view framing: target at the clip's centre; half width covers the whole motion with margin."""
+    lo, hi = clip_bounds(arm_obj, mesh_obj, frames)
+    centre = ((lo[1] + hi[1]) / 2.0, (lo[2] + hi[2]) / 2.0)
+    half_h = max((hi[1] - lo[1]) / 2.0, (hi[2] - lo[2]) / 2.0 * CELL_W / CELL_H)
+    return (0.0, centre[0], centre[1]), half_h * 1.12
+
+
+def _sphere_frame(arm_obj, mesh_obj, frames):
+    """3/4 framing: a sphere around the clip's centre that holds every vertex, with margin."""
+    lo, hi = clip_bounds(arm_obj, mesh_obj, frames)
+    centre = tuple((lo[k] + hi[k]) / 2.0 for k in range(3))
+    radius = max(max(abs(hi[k] - centre[k]) for k in range(3)), 0.5 * math.dist(lo, hi))
+    return centre, radius
 
 
 def _furthest_front_frame(clip, frames):

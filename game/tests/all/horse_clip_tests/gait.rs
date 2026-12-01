@@ -42,30 +42,6 @@ fn horse_clip_gallop_front_hooves_reach_forward_and_hind_hooves_back() {
 }
 
 #[test]
-fn horse_clip_gallop_has_a_stretched_and_a_gathered_moment_in_the_air() {
-    let s = seq("bay", "gallop");
-    let all_air = |i: usize| LEGS_NAMES.iter().all(|l| in_air(hoof_at(&s.pts[i], l).0));
-    // forward reach of each leg from its joint: front = forward (-z), hind = backward (+z)
-    let fwd = |i: usize, leg: &str, joint: &str| {
-        let f = -sole_xyz(&s.pts[i], leg).z + node_pos(&s.glb, &s.poses[i], joint).z;
-        if joint.starts_with("upper_F") { f } else { -f }
-    };
-    let stretched = (0..s.pts.len()).any(|i| all_air(i) && fwd(i, "paw_FL", "upper_FL") >= 0.5 && fwd(i, "paw_BL", "upper_BL") >= 0.5);
-    // one leg at a time: a 4-beat gallop's beats are 5 cm apart in time, so no single frame holds all
-    // four tucked; each leg must be within 45 cm of its joint at some frame in the air.
-    let gathered = [("paw_FL", "upper_FL"), ("paw_FR", "upper_FR"), ("paw_BL", "upper_BL"), ("paw_BR", "upper_BR")]
-        .iter()
-        .all(|(leg, joint)| {
-            (0..s.pts.len()).any(|i| {
-                in_air(hoof_at(&s.pts[i], leg).0)
-                    && (sole_xyz(&s.pts[i], leg) - node_pos(&s.glb, &s.poses[i], joint)).length() <= 0.45
-            })
-        });
-    assert!(stretched, "gallop has no frame with all hooves in the air and front and hind stretched 0.5 m");
-    assert!(gathered, "gallop: some leg never tucks within 45 cm of its joint while in the air");
-}
-
-#[test]
 fn horse_clip_gallop_body_rocks_and_neck_swings() {
     let s = seq("bay", "gallop");
     let tilt: Vec<f32> = s.poses.iter().map(|p| pitch_deg(&s.glb, p, "root")).collect();
@@ -136,4 +112,107 @@ fn horse_clip_walk_dips_and_shoulders_stay_within_limits() {
 #[test]
 fn horse_clip_trot_dips_and_shoulders_stay_within_limits() {
     dip_and_shoulders("trot", TROT_DIP_M);
+}
+
+// ---- R51-05 second rework: leg shape in the gallop (side view) ----
+const UPPER_FRONT_MAX_DEG: f32 = 50.0; // new: DECISIONS 2026-12-01 (R51-05 gallop: front upper bone within 50 deg of vertical)
+const UPPER_HIND_MAX_DEG: f32 = 45.0; // new: DECISIONS 2026-12-01 (R51-05 gallop: hind upper bone within 45 deg of vertical)
+const TRAILING_MAX_M: f32 = 0.30; // new: DECISIONS 2026-12-01 (R51-05 gallop: a hoof more than 30 cm behind its joint ...)
+const TRAILING_HIGH_MAX_M: f32 = 0.45; // new: DECISIONS 2026-12-01 (R51-05 gallop: ... is at most 45 cm high)
+const HOOF_TOP_MAX_M: f32 = 0.65; // new: DECISIONS 2026-12-01 (R51-05 gallop: no hoof above 65 cm)
+const KNEE_ANGLE_MIN_DEG: f32 = 75.0; // new: DECISIONS 2026-12-01 (R51-05 gallop: knee and hock angle at least 75 deg)
+const TUCK_MAX_M: f32 = 0.50; // new: DECISIONS 2026-12-01 (R51-05 gallop: tucked hoof within 50 cm of its joint)
+
+const LEG_PAIRS: [(&str, &str, &str, &str); 4] = [
+    ("paw_FL", "upper_FL", "lower_FL", "paw_FL"),
+    ("paw_FR", "upper_FR", "lower_FR", "paw_FR"),
+    ("paw_BL", "upper_BL", "lower_BL", "paw_BL"),
+    ("paw_BR", "upper_BR", "lower_BR", "paw_BR"),
+];
+
+/// (hoof sole side point, joint side point, knee side point, fetlock side point, lowest hoof height) per leg.
+type SidePoints = ((f32, f32), (f32, f32), (f32, f32), (f32, f32), f32); // sole, joint, knee, fetlock (side view), lowest height
+
+fn leg_side(s: &super::Seq, i: usize, leg: &str, upper: &str, lower: &str) -> SidePoints {
+    let p = &s.poses[i];
+    let joint = side(node_pos(&s.glb, p, upper));
+    let knee = side(node_pos(&s.glb, p, lower));
+    let fetlock = side(node_pos(&s.glb, p, leg));
+    let sole = side(sole_xyz(&s.pts[i], leg));
+    (sole, joint, knee, fetlock, hoof_at(&s.pts[i], leg).0)
+}
+
+#[test]
+fn horse_clip_gallop_upper_bones_stay_near_vertical() {
+    let s = seq("bay", "gallop");
+    let mut worst = [0.0f32; 4];
+    for i in 0..s.pts.len() {
+        for (k, (_, upper, lower, _)) in LEG_PAIRS.iter().enumerate() {
+            let (_, joint, knee, _, _) = leg_side(&s, i, LEG_PAIRS[k].0, upper, lower);
+            worst[k] = worst[k].max(from_vertical_deg(joint, knee));
+        }
+    }
+    eprintln!("gallop upper bone max from vertical: FL {:.1} FR {:.1} BL {:.1} BR {:.1} deg", worst[0], worst[1], worst[2], worst[3]);
+    assert!(worst[0] <= UPPER_FRONT_MAX_DEG && worst[1] <= UPPER_FRONT_MAX_DEG, "gallop front upper bone {:.1}/{:.1} deg (50)", worst[0], worst[1]);
+    assert!(worst[2] <= UPPER_HIND_MAX_DEG && worst[3] <= UPPER_HIND_MAX_DEG, "gallop hind upper bone {:.1}/{:.1} deg (45)", worst[2], worst[3]);
+}
+
+#[test]
+fn horse_clip_gallop_trailing_hooves_stay_low_and_none_goes_too_high() {
+    let s = seq("bay", "gallop");
+    let mut worst_trail_high = 0.0f32;
+    let mut worst_top = 0.0f32;
+    for i in 0..s.pts.len() {
+        for (leg, upper, lower, _) in LEG_PAIRS {
+            let (sole, joint, _, _, low) = leg_side(&s, i, leg, upper, lower);
+            let behind = joint.0 - sole.0; // positive = hoof behind its joint
+            if behind > TRAILING_MAX_M {
+                worst_trail_high = worst_trail_high.max(low);
+            }
+            worst_top = worst_top.max(low);
+        }
+    }
+    eprintln!("gallop trailing hoof (>30 cm behind) highest {worst_trail_high:.3} m; highest hoof any frame {worst_top:.3} m");
+    assert!(worst_trail_high <= TRAILING_HIGH_MAX_M, "gallop hoof {worst_trail_high:.3} m high while 30 cm+ behind its joint (45 cm)");
+    assert!(worst_top <= HOOF_TOP_MAX_M, "gallop hoof reaches {worst_top:.3} m (65 cm)");
+}
+
+#[test]
+fn horse_clip_gallop_knees_and_hocks_bend_naturally_and_hoof_is_below_them() {
+    let s = seq("bay", "gallop");
+    let mut min_angle = [180.0f32; 4];
+    let mut worst_hoof_above_knee = f32::NEG_INFINITY;
+    for i in 0..s.pts.len() {
+        for (k, (leg, upper, lower, _)) in LEG_PAIRS.iter().enumerate() {
+            let (_, joint, knee, fetlock, low) = leg_side(&s, i, leg, upper, lower);
+            min_angle[k] = min_angle[k].min(joint_angle_deg(joint, knee, fetlock));
+            let knee_height = node_pos(&s.glb, &s.poses[i], lower).y;
+            worst_hoof_above_knee = worst_hoof_above_knee.max(low - knee_height);
+        }
+    }
+    eprintln!("gallop smallest knee/hock angle: FL {:.1} FR {:.1} BL {:.1} BR {:.1} deg", min_angle[0], min_angle[1], min_angle[2], min_angle[3]);
+    eprintln!("gallop highest hoof minus its knee/hock height (must be below 0): {worst_hoof_above_knee:+.3} m");
+    for (k, a) in min_angle.iter().enumerate() {
+        assert!(*a >= KNEE_ANGLE_MIN_DEG, "gallop {} knee/hock angle {a:.1} deg (75)", LEG_PAIRS[k].0);
+    }
+    assert!(worst_hoof_above_knee < 0.0, "gallop hoof sits {worst_hoof_above_knee:+.3} m above its knee/hock");
+}
+
+#[test]
+fn horse_clip_gallop_gathered_and_stretched_moments_exist() {
+    let s = seq("bay", "gallop");
+    let all_air_tucked = (0..s.pts.len()).any(|i| {
+        LEG_PAIRS.iter().all(|(leg, upper, lower, _)| {
+            let (sole, joint, _, _, low) = leg_side(&s, i, leg, upper, lower);
+            low > HOOF_HIGH_M && ((sole.0 - joint.0).powi(2) + (sole.1 - joint.1).powi(2)).sqrt() <= TUCK_MAX_M
+        })
+    });
+    let stretched = (0..s.pts.len()).any(|i| {
+        ["FL", "FR"].iter().any(|l| {
+            let (sole, joint, _, _, _) = leg_side(&s, i, &format!("paw_{l}"), &format!("upper_{l}"), &format!("lower_{l}"));
+            sole.0 - joint.0 >= 0.60
+        })
+    });
+    assert!(all_air_tucked, "gallop: no frame with all four hooves in the air and each within 50 cm of its joint");
+    assert!(stretched, "gallop: no front hoof 60 cm ahead of its shoulder");
 }

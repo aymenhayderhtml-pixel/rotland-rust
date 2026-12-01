@@ -79,8 +79,9 @@ def fk(angles, loc=(0.0, 0.0), shift=None):
     return out
 
 
-def two_link(base, target, l1, l2, like):
-    """Middle joint of a two-bone chain from base to target, on the side of the rest joint `like`."""
+def two_link(base, target, l1, l2, like, low=False):
+    """Middle joint of a two-bone chain from base to target. Picks the side of the rest joint `like`;
+    with low=True a clearly lower knee/hock wins instead (no frog-leg folds in the gallop)."""
     d = dist(base, target)
     if d > l1 + l2 - 1e-9 or d < abs(l1 - l2) + 1e-9:
         return None
@@ -88,15 +89,17 @@ def two_link(base, target, l1, l2, like):
     h = math.sqrt(max(0.0, l1 * l1 - a * a))
     ux, uy = (target[0] - base[0]) / d, (target[1] - base[1]) / d
     px, py = base[0] + a * ux, base[1] + a * uy
-    best = None
-    for side in (1.0, -1.0):
-        k = (px - side * h * uy, py + side * h * ux)
-        if best is None or cross(base, target, k) * like > 0:
-            best = k
+    cands = [(px - side * h * uy, py + side * h * ux) for side in (1.0, -1.0)]
+    same = [k for k in cands if cross(base, target, k) * like > 0]
+    best = same[0] if same else cands[0]
+    if low:
+        other = [k for k in cands if k is not best][0]
+        if best[1] - other[1] > 0.02:
+            best = other
     return best
 
 
-def leg_angles(f, leg, hoof):
+def leg_angles(f, leg, hoof, hint=None):
     """Pitches that put the hoof tip at `hoof` (y, z), the hoof kept at its rest direction.
 
     f: fk() of the posed body without the leg's own pitches. Returns {bone: pitch} or None.
@@ -109,6 +112,10 @@ def leg_angles(f, leg, hoof):
     knee = two_link(top, fet, l1, l2, cross(REST[up][1], REST[lo][2], REST[lo][1]))
     if knee is None:
         return None
+    if hint is not None:  # the knee solution nearest the hint (the gallop sets knee-forward / hock-back)
+        alt = two_link(top, fet, l1, l2, -cross(REST[up][1], REST[lo][2], REST[lo][1]))
+        if alt is not None and dist(alt, hint) < dist(knee, hint):
+            knee = alt
     a_up = ang(sub(knee, top)) - ang(sub(REST[up][2], REST[up][1]))
     a_lo = ang(sub(fet, knee)) - ang(sub(REST[lo][2], REST[lo][1]))
     return {up: wrap(a_up - f[up][2]), lo: wrap(a_lo - a_up), pw: wrap(-a_lo)}
@@ -133,17 +140,21 @@ def root_loc(pitch, drop, pivot=(0.0, 0.0)):
     return (pivot[0] - rp[0], pivot[1] - rp[1] + drop)
 
 
-def solve(body, pitch, drop, pivot, hooves, muzzle=None, shift=None):
+def solve(body, pitch, drop, pivot, hooves, muzzle=None, shift=None, hints=None, fwd=0.0):
     """Full pose for one frame, or None when a planted hoof (or the muzzle) is out of reach.
 
     body: bone -> pitch (spine, chest, neck, head, jaw, ears, tail, ...). hooves: leg -> hoof tip (y, z).
     """
     loc = root_loc(pitch, drop, pivot)
+    loc = (loc[0] + fwd, loc[1])  # the whole body moves forward (rear: hips over the hind hooves)
     angles = dict(body)
     angles["root"] = pitch
     f = fk(angles, loc, shift)
+    hints = hints or {}
     for leg, target in hooves.items():
-        res = leg_angles(f, leg, target)
+        off = hints.get(leg)  # knee offset from the upper joint, metres (y, z)
+        hint = None if off is None else add(f[f"upper_{leg}"][0], off)
+        res = leg_angles(f, leg, target, hint)
         if res is None:
             return None
         angles.update(res)
@@ -155,11 +166,11 @@ def solve(body, pitch, drop, pivot, hooves, muzzle=None, shift=None):
     return {"angles": angles, "loc": loc}
 
 
-def fit_drop(body, pitch, want, pivot, hooves, muzzle=None, shift=None):
+def fit_drop(body, pitch, want, pivot, hooves, muzzle=None, shift=None, hints=None, fwd=0.0):
     """The body drop closest to `want` (going down in 2 mm steps) at which every hoof reaches."""
     d = want
     for _ in range(600):
-        r = solve(body, pitch, d, pivot, hooves, muzzle, shift)
+        r = solve(body, pitch, d, pivot, hooves, muzzle, shift, hints, fwd)
         if r is not None:
             return r
         d -= 0.002

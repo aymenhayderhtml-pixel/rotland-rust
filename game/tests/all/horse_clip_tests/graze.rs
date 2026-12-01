@@ -9,9 +9,12 @@ const TILT_MIN_DEG: f32 = 4.0; // new: DECISIONS 2026-12-01 (R51-05 graze: nose-
 const TILT_MAX_DEG: f32 = 7.0; // new: DECISIONS 2026-12-01 (R51-05 graze: at most 7 deg of body tilt)
 const MUZZLE_MIN_M: f32 = 0.0; // new: DECISIONS 2026-12-01 (R51-05 graze: muzzle at or above the grass)
 const MUZZLE_MAX_M: f32 = 0.06; // new: DECISIONS 2026-12-01 (R51-05 graze: muzzle within 6 cm of the grass)
-const FORE_AHEAD_MIN_M: f32 = 0.20; // new: DECISIONS 2026-12-01 (R51-05 graze: one forehoof 20-35 cm ahead of its shoulder; 40 cm would lock the leg)
-const FORE_AHEAD_MAX_M: f32 = 0.35; // new: DECISIONS 2026-12-01 (R51-05 graze: one forehoof 20-35 cm ahead of its shoulder)
-const FORE_BEHIND_MAX_M: f32 = 0.05; // new: DECISIONS 2026-12-01 (R51-05 graze: the other forehoof at most 5 cm behind its shoulder, keeps the knee at 40 cm)
+const FORE_AHEAD_MIN_M: f32 = 0.40; // new: DECISIONS 2026-12-01 (R51-05 graze, rework 2: forehoof ahead 40-45 cm so its knee reaches 140 deg; brief said 28-35 cm, which gives 118-132 deg)
+const FORE_AHEAD_MAX_M: f32 = 0.45; // new: DECISIONS 2026-12-01 (R51-05 graze, rework 2: forehoof ahead 40-45 cm)
+const FORE_BEHIND_MIN_M: f32 = 0.28; // new: DECISIONS 2026-12-01 (R51-05 graze, rework 2: rear forehoof 28-33 cm behind its shoulder so the leg straightens)
+const FORE_BEHIND_MAX_M: f32 = 0.33; // new: DECISIONS 2026-12-01 (R51-05 graze, rework 2: rear forehoof 28-33 cm behind its shoulder)
+const KNEE_ANGLE_LO_DEG: f32 = 140.0; // new: DECISIONS 2026-12-01 (R51-05 graze: front knee between 140 and 175 deg, neither folded nor locked)
+const KNEE_ANGLE_HI_DEG: f32 = 175.0; // new: DECISIONS 2026-12-01 (R51-05 graze: front knee between 140 and 175 deg)
 
 #[test]
 fn horse_clip_graze_every_frame_stays_in_the_grazing_pose() {
@@ -56,6 +59,27 @@ fn horse_clip_graze_front_hooves_are_staggered_about_the_shoulders() {
     eprintln!("graze: front hoof offsets from shoulders FL {fl:+.3} FR {fr:+.3} m");
     let (ahead, behind) = if fl > fr { (fl, fr) } else { (fr, fl) };
     assert!((FORE_AHEAD_MIN_M..=FORE_AHEAD_MAX_M).contains(&ahead), "graze forehoof ahead {ahead:+.3} m (20-35 cm)");
-    assert!(behind <= FORE_BEHIND_MAX_M, "graze other forehoof {behind:+.3} m from its shoulder (at most 5 cm behind)");
+    assert!((-FORE_BEHIND_MAX_M..=-FORE_BEHIND_MIN_M).contains(&behind), "graze rear forehoof {behind:+.3} m from its shoulder (28-33 cm behind)");
 }
 
+
+#[test]
+fn horse_clip_graze_front_knees_are_neither_folded_nor_locked() {
+    let s = seq("bay", "graze");
+    let (mut lo, mut hi) = ([f32::INFINITY; 2], [f32::NEG_INFINITY; 2]);
+    for (i, p) in s.poses.iter().enumerate() {
+        for (k, leg) in ["FL", "FR"].iter().enumerate() {
+            let joint = side(node_pos(&s.glb, p, &format!("upper_{leg}")));
+            let knee = side(node_pos(&s.glb, p, &format!("lower_{leg}")));
+            let fetlock = side(node_pos(&s.glb, p, &format!("paw_{leg}")));
+            let a = joint_angle_deg(joint, knee, fetlock);
+            lo[k] = lo[k].min(a);
+            hi[k] = hi[k].max(a);
+            let _ = i;
+        }
+    }
+    eprintln!("graze knee angles: FL {:.1}..{:.1}, FR {:.1}..{:.1} deg", lo[0], hi[0], lo[1], hi[1]);
+    for k in 0..2 {
+        assert!(lo[k] >= KNEE_ANGLE_LO_DEG && hi[k] <= KNEE_ANGLE_HI_DEG, "graze front knee {k} angle {:.1}..{:.1} deg (140-175)", lo[k], hi[k]);
+    }
+}
