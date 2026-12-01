@@ -41,8 +41,10 @@ pub enum HorseSlot {
 }
 
 /// Horses come LAST in the E order: only when nothing else is showing and E is still unused.
-pub fn horse_slot(near_tamed: bool, near_wild: bool, tamed_exists: bool, other_prompt: bool, e_used: bool) -> HorseSlot {
-    if other_prompt || e_used {
+/// `busy` is true while E belongs to something else this frame: a pickup, build mode (its door), a
+/// ladder or a rope (R51-06b point 8).
+pub fn horse_slot(near_tamed: bool, near_wild: bool, tamed_exists: bool, other_prompt: bool, e_used: bool, busy: bool) -> HorseSlot {
+    if other_prompt || e_used || busy {
         HorseSlot::None
     } else if near_tamed {
         HorseSlot::Tamed
@@ -144,15 +146,17 @@ mod tests {
     #[test]
     fn horse_tame_prompt_e_goes_last_and_only_once() {
         // Nothing else showing: a near tamed horse toggles, a near wild one is fed
-        assert_eq!(horse_slot(true, false, true, false, false), HorseSlot::Tamed);
-        assert_eq!(horse_slot(false, true, false, false, false), HorseSlot::Wild);
+        assert_eq!(horse_slot(true, false, true, false, false, false), HorseSlot::Tamed);
+        assert_eq!(horse_slot(false, true, false, false, false, false), HorseSlot::Wild);
         // The player already has a horse: a wild one is only "already"
-        assert_eq!(horse_slot(false, true, true, false, false), HorseSlot::AlreadyHorse);
+        assert_eq!(horse_slot(false, true, true, false, false, false), HorseSlot::AlreadyHorse);
         // Another prompt showing (NPC, car, boat, corpse, fire, loot, door, crate, dog): no horse prompt
-        assert_eq!(horse_slot(true, true, true, true, false), HorseSlot::None);
+        assert_eq!(horse_slot(true, true, true, true, false, false), HorseSlot::None);
+        // Busy with another E action (pickup, build mode door, ladder): the horse waits
+        assert_eq!(horse_slot(false, true, false, false, false, true), HorseSlot::None);
         // E already used this frame by something else: one press never does two things
-        assert_eq!(horse_slot(false, true, false, false, true), HorseSlot::None);
-        assert_eq!(horse_slot(false, false, false, false, false), HorseSlot::None);
+        assert_eq!(horse_slot(false, true, false, false, true, false), HorseSlot::None);
+        assert_eq!(horse_slot(false, false, false, false, false, false), HorseSlot::None);
     }
 
     #[test]

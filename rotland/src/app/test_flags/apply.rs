@@ -217,6 +217,21 @@ fn apply_horse_tp(
             .ground_height(x, z)
             .unwrap_or_else(|| world.height(x, z))
     };
+    // --horse=home: the start 40 m outside the camp's real gate, and the walk in (R51-06b)
+    if flag == HorseFlag::Home {
+        let Some(route) = crate::horse_tame_play::run::home_route(&world_gen, &ground) else {
+            log::warn!("--horse=home: no camp found");
+            return;
+        };
+        log::info!("--horse=home: start ({:.1}, {:.1}, {:.1}), gate and camp centre {:?}", route.start.x, route.start.y, route.start.z, route.waypoints);
+        teleport_player_and_stream(gpu, render, world, actors, session, glam::Vec2::new(route.start.x, route.start.z), route.yaw);
+        let ground_after = |x: f32, z: f32| world.height(x, z);
+        if let Some(h) = actors.horses.as_mut() {
+            h.reset_spots();
+            crate::horse_tame_play::run::start_home(&mut h.sim, &route, &ground_after);
+        }
+        return;
+    }
     let Some(pose) = horse_flag_pose(&world_gen, flag, &ground) else {
         log::warn!("--horse={}: no suitable plains anchor found", flag.key());
         return;

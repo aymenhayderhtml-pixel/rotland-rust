@@ -4,7 +4,7 @@
 
 use game::Riding;
 
-use super::super::state::{ActorsState, PlaySide, UiState, WorldState};
+use super::super::state::{ActorsState, PlaySide, UiState};
 use super::focus::Focus;
 use crate::horse_tame_play::prompt::{self, HorseSlot};
 use crate::horse_tame_play::{feed_nearest, flat_dist, nearest_wild};
@@ -15,8 +15,6 @@ const TAMED_REACH_M: f32 = 2.5;
 
 /// The horse prompt and E for this frame. Nothing happens while riding; menus are handled by focus.
 pub(super) fn horse_block(
-    dt: f32,
-    world: &WorldState,
     play: &mut PlaySide,
     actors: &mut ActorsState,
     ui: &mut UiState,
@@ -25,27 +23,14 @@ pub(super) fn horse_block(
     if !matches!(actors.riding, Riding::None) || ui.screen_open() {
         return;
     }
-    let (Some(play_state), Some(view), Some(p)) = (play.play.as_mut(), actors.horses.as_mut(), actors.player_ctrl.as_mut()) else {
+    let build_active = play.build_mode.active;
+    let (Some(play_state), Some(view)) = (play.play.as_mut(), actors.horses.as_mut()) else {
         return;
     };
     let feed_range = view.sim.config.feed_range_m;
+    // E is busy elsewhere: a pickup this frame, build mode's door, or a ladder or rope
+    let busy = play_state.picked_up || build_active || actors.climb.is_active();
 
-    // The scripted run walks the player first (crouched, at the real speed) and says if E is pressed
-    let mut run_press = false;
-    if let Some(mut run) = view.sim.tame.run.take() {
-        let ground = |x: f32, z: f32| world.physics.ground_height(x, z).unwrap_or_else(|| world.height(x, z));
-        let mut inp = crate::horse_tame_play::run::RunInput {
-            dt,
-            player: &mut actors.player,
-            yaw: &mut p.yaw,
-            crouch: &mut p.crouching,
-            bag: &mut play_state.inventory,
-            ground: &ground,
-        };
-        run_press = run.before_press(&view.sim, &mut inp);
-        p.position = actors.player;
-        view.sim.tame.run = Some(run);
-    }
     let player = actors.player;
 
     let tamed_near = view.sim.tamed.as_ref().is_some_and(|t| flat_dist(t.position, player) <= TAMED_REACH_M);
@@ -55,8 +40,9 @@ pub(super) fn horse_block(
         || focus.car_prompt.is_some()
         || focus.corpse_prompt.is_some()
         || play_state.has_prompt();
-    let press = (focus.pressed || run_press) && !ui.e_used;
-    let slot = prompt::horse_slot(tamed_near, wild_near.is_some(), view.sim.tamed.is_some(), other_prompt, ui.e_used);
+    // E comes from the input (a real key, or the scripted run's press through the same input)
+    let press = focus.pressed && !ui.e_used;
+    let slot = prompt::horse_slot(tamed_near, wild_near.is_some(), view.sim.tamed.is_some(), other_prompt, ui.e_used, busy);
     match slot {
         HorseSlot::None => {}
         HorseSlot::Tamed => {

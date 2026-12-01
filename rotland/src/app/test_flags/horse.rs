@@ -8,7 +8,7 @@ use world::{BiomeId, SettlementGround, WorldGenerator};
 use crate::app::metro_flags::yaw_facing;
 
 /// Every `--horse=` spot name, as the warning and docs list them.
-pub const HORSE_FLAG_NAMES: &str = "herd|coats|clips|approach|feed|follow|stay|tame";
+pub const HORSE_FLAG_NAMES: &str = "herd|coats|clips|approach|feed|follow|stay|tame|home";
 
 const RING_MIN_M: f32 = 120.0;
 const RING_MAX_M: f32 = 1200.0;
@@ -36,6 +36,7 @@ pub enum HorseFlag {
     Follow,
     Stay,
     Tame,
+    Home,
 }
 
 impl HorseFlag {
@@ -50,6 +51,7 @@ impl HorseFlag {
             "follow" => Some(Self::Follow),
             "stay" => Some(Self::Stay),
             "tame" => Some(Self::Tame),
+            "home" => Some(Self::Home),
             _ => None,
         }
     }
@@ -65,6 +67,7 @@ impl HorseFlag {
             Self::Follow => "follow",
             Self::Stay => "stay",
             Self::Tame => "tame",
+            Self::Home => "home",
         }
     }
 
@@ -74,6 +77,7 @@ impl HorseFlag {
             Self::Herd => DIST_HERD_M,
             Self::Coats | Self::Clips => DIST_WIDE_M,
             Self::Approach | Self::Tame => DIST_APPROACH_M,
+            Self::Home => DIST_CLOSE_M,
             Self::Feed | Self::Follow | Self::Stay => DIST_CLOSE_M,
         }
     }
@@ -222,6 +226,7 @@ pub fn test_pose(flag: HorseFlag) -> Option<crate::horse_tame_play::TestPose> {
         HorseFlag::Follow => Some(TestPose::Follow),
         HorseFlag::Stay => Some(TestPose::Stay),
         HorseFlag::Tame => Some(TestPose::Tame),
+        HorseFlag::Home => None,
         HorseFlag::Herd | HorseFlag::Coats | HorseFlag::Clips => None,
     }
 }

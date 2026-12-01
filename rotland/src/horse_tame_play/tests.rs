@@ -3,13 +3,14 @@
 //! buildings and the tamed horse's wait.
 
 use game::horse_herds::{HerdStepConfig, WildHorseState};
+use game::horses::try_feed;
 use game::horses::{HorseConfig, HorseMode, TamedHorse, WildTameState};
 use glam::Vec3;
 use physics::{CharacterMover, PhysicsWorld};
 use world::{HerdSpot, WorldGenerator};
 
 use super::run::{RunPhase, TameRun};
-use super::{nearest_wild, post_step, taming_pre};
+use super::{flat_dist, nearest_wild, post_step, taming_pre};
 use crate::horse_view::{HorseFrame, HorseSim, PlayerHorseState};
 
 const HERD: u64 = 9;
@@ -192,20 +193,65 @@ fn horse_tame_herd_scare_costs_trust_once_and_skips_scared_now() {
     assert!((trust(&sim2, id2) - 60.0).abs() < 1e-3, "a horse the taming rules already cut is skipped");
 }
 
+/// Runs the taming rules, the herd step and the post step for `frames` frames of `dt`. The noise (if
+/// any) is heard on the first frame only.
+fn step_frames(sim: &mut HorseSim, player: Vec3, pc: PlayerHorseState, frames: usize, dt: f32, first_noise: Option<(Vec3, f32)>) {
+    for k in 0..frames {
+        let noises: Vec<(Vec3, f32)> = if k == 0 { first_noise.into_iter().collect() } else { Vec::new() };
+        sim.begin_noises(&noises, &[]);
+        taming_pre(sim, player, pc, dt);
+        sim.step(dt, player, pc, &|_, _| 0.0, &|_, _| false);
+        post_step(sim, player);
+        sim.clear_frame_events();
+    }
+}
+
+fn fleeing(sim: &HorseSim) -> usize {
+    sim.herds.horses().filter(|h| matches!(h.state, WildHorseState::Flee | WildHorseState::Rear)).count()
+}
+
+fn mean_z(sim: &HorseSim) -> f32 {
+    let v: Vec<f32> = sim.herds.horses().map(|h| h.position.z).collect();
+    v.iter().sum::<f32>() / v.len() as f32
+}
+
 #[test]
-fn horse_tame_spooked_herd_keeps_running_while_the_window_runs() {
+fn horse_tame_one_scare_runs_once_for_flee_seconds_then_stays_wary() {
+    // Fails on the old code: a spooked horse kept its herd running for the whole 18 s window.
     let player = near();
     let (mut sim, id) = herd_near(player);
-    sim.tame.states.insert(id, WildTameState { spooked: true, spook_timer: 5.0, trust: 40.0, ..Default::default() });
-    taming_pre(&mut sim, player, crouched(), 0.1);
-    assert!(
-        sim.herds.horses().any(|h| matches!(h.state, WildHorseState::Flee | WildHorseState::Rear)),
-        "the herd runs while the spook lasts"
-    );
-    // The window ends while the herd still runs: the horse stays spooked until it stops
-    sim.tame.states.get_mut(&id).expect("state").spook_timer = 0.0;
-    taming_pre(&mut sim, player, crouched(), 0.1);
-    assert!(sim.tame.states.get(&id).is_some_and(|s| s.spooked), "still spooked while the herd runs");
+    sim.tame.states.insert(id, WildTameState { trust: 60.0, ..Default::default() });
+    let start: Vec<(u64, Vec3)> = sim.herds.horses().map(|h| (h.id, h.position)).collect();
+    // One loud noise at the herd's centre, heard on the first frame only
+    step_frames(&mut sim, player, crouched(), 80, 0.1, Some((CENTER, 30.0)));
+    assert_eq!(fleeing(&sim), 0, "no horse is still running after 8 s");
+    for (hid, p0) in &start {
+        let now = sim.herds.horses().find(|h| h.id == *hid).expect("still here").position;
+        assert!(flat_dist(now, *p0) <= 75.0, "a horse ran {} m from where it started", flat_dist(now, *p0));
+    }
+    assert!((trust(&sim, id) - 35.0).abs() < 1e-3, "one scare costs 25 once: {}", trust(&sim, id));
+    let cfg = HorseConfig::default();
+    let mut bag = game::items::Inventory::new();
+    bag.add("apple", 1);
+    let state = sim.tame.states.get(&id).cloned().expect("state");
+    assert!(state.spooked, "still too scared to feed");
+    assert!(try_feed(&mut state.clone(), 1.0, &mut bag, &cfg).is_err(), "feeding is refused while spooked");
+    // The timer (flee + calm = 18 s) ends: the horse can be fed again
+    step_frames(&mut sim, player, crouched(), 110, 0.1, None);
+    let state = sim.tame.states.get(&id).cloned().expect("state");
+    assert!(!state.spooked, "the spook ends with its timer");
+    assert!(try_feed(&mut state.clone(), 1.0, &mut bag, &cfg).is_ok(), "then feeding works");
+}
+
+#[test]
+fn horse_tame_flight_runs_away_from_a_noise_beyond_the_herd() {
+    // Fails on the old code: the next frames re-spooked the herd from the PLAYER's side (north).
+    let player = near();
+    let (mut sim, _) = herd_near(player);
+    let z0 = mean_z(&sim);
+    // The noise is 14 m north of the herd's centre, the player 7 m south of it
+    step_frames(&mut sim, player, crouched(), 20, 0.1, Some((Vec3::new(100.0, 0.0, 114.0), 25.0)));
+    assert!(mean_z(&sim) < z0 - 2.0, "the herd ran south, away from the noise: z {} -> {}", z0, mean_z(&sim));
 }
 
 #[test]
@@ -316,4 +362,190 @@ fn horse_tame_world_free_spot_refuses_water_and_wait_outside_when_underground() 
     assert_eq!(h.position, start, "it waits outside: no teleport, no walk");
     assert_eq!(h.clip, "idle");
     assert_eq!(sim.tamed_draw_clip, "idle");
+}
+
+/// The terrain height with a slope (`slope` per metre along x) and an optional drop of `drop` metres
+/// from x = `step_x` on.
+fn slope_h(slope: f32, step: Option<(f32, f32)>, x: f32) -> f32 {
+    let mut y = 10.0 + slope * (x - 2944.0);
+    if let Some((sx, drop)) = step
+        && x >= sx
+    {
+        y -= drop;
+    }
+    y
+}
+
+/// The physics ground for that terrain: chunks cx in 42..=50 (64 m each, 33 samples, 2 m apart), so
+/// the horse's collision walks have floor for the whole run.
+fn slope_physics(slope: f32, step: Option<(f32, f32)>) -> PhysicsWorld {
+    let mut phys = PhysicsWorld::new();
+    for cx in 42..=50 {
+        for cz in 44..=48 {
+            let mut h = vec![0.0f32; 33 * 33];
+            for j in 0..33 {
+                for i in 0..33 {
+                    let x = cx as f32 * 64.0 + i as f32 * 2.0;
+                    h[j * 33 + i] = slope_h(slope, step, x);
+                }
+            }
+            phys.add_ground_chunk_deferred(glam::IVec2::new(cx, cz), &h);
+        }
+    }
+    phys.update_broad_phase();
+    phys
+}
+
+/// A tamed horse follows a player who walks along x over that terrain. Returns the largest gap (m)
+/// between the horse's feet and the terrain under it, after the first second.
+/// Walk settings for `follow_feet_error`: direction, player speed, start gap and seconds.
+struct Walk {
+    dir: f32,
+    speed: f32,
+    gap: f32,
+    secs: f32,
+}
+
+fn follow_feet_error(wgen: &WorldGenerator, phys: &PhysicsWorld, slope: f32, step: Option<(f32, f32)>, walk: Walk) -> f32 {
+    let Walk { dir, speed: player_speed, gap, secs } = walk;
+    let ground = |x: f32, _z: f32| slope_h(slope, step, x);
+    let dt = 1.0 / 60.0;
+    let mut player = Vec3::new(2960.0, 0.0, 2960.0);
+    player.y = ground(player.x, player.z);
+    let start = Vec3::new(player.x - dir * gap, 0.0, player.z);
+    let mut sim = HorseSim::new(HorseConfig::default(), HerdStepConfig::default());
+    sim.tamed = Some(TamedHorse {
+        id: 7,
+        wild_uid: Some(7),
+        coat: game::horses::HorseCoat::Bay,
+        name: "Bay horse".to_string(),
+        mode: HorseMode::Follow,
+        position: Vec3::new(start.x, ground(start.x, start.z), start.z),
+        yaw: 0.0,
+        clip: "idle".to_string(),
+        speed: 0.0,
+    });
+    let mut worst = 0.0f32;
+    let frames = (secs / dt) as usize;
+    for k in 0..frames {
+        player.x += dir * player_speed * dt;
+        player.y = ground(player.x, player.z);
+        let pc = PlayerHorseState { crouch: false, sprint: player_speed > 5.0, speed: player_speed };
+        let f = HorseFrame {
+            dt,
+            player,
+            pc,
+            camera_forward: Vec3::new(dir, 0.0, 0.0),
+            on_surface: true,
+            wgen,
+            ground: &ground,
+            physics: phys,
+            mover: super::follow::horse_mover(),
+        };
+        super::follow::step_tamed(&mut sim, &f);
+        let h = sim.tamed.as_ref().expect("tamed");
+        if k as f32 * dt > 1.0 {
+            worst = worst.max((h.position.y - ground(h.position.x, h.position.z)).abs());
+        }
+    }
+    worst
+}
+
+#[test]
+fn horse_tame_ground_feet_stay_within_015m_on_slopes_and_steps() {
+    // Fails on the old code: the feet were only the mover's snap (0.3 m), so a 0.5 m drop left the horse floating.
+    let wgen = world();
+    type Case = (&'static str, f32, Option<(f32, f32)>, f32, f32, f32);
+    let cases: [Case; 5] = [
+        ("walk up a 20 deg slope", 0.364, None, 1.6, 5.0, 25.0),
+        ("gallop down a 20 deg slope", -0.364, None, 4.0, 30.0, 25.0),
+        ("gallop up a 20 deg slope", 0.364, None, 4.0, 30.0, 25.0),
+        ("trot down a 20 deg slope", -0.364, None, 4.0, 10.0, 25.0),
+        ("walk over a 0.5 m step down", 0.0, Some((2980.0, 0.5)), 1.6, 6.0, 25.0),
+    ];
+    let mut report = Vec::new();
+    for (name, slope, step, speed, gap, secs) in cases {
+        let phys = slope_physics(slope, step);
+        let err = follow_feet_error(&wgen, &phys, slope, step, Walk { dir: 1.0, speed, gap, secs });
+        report.push(format!("{name}: {err:.3} m"));
+    }
+    eprintln!("feet error report: {report:?}");
+    for r in &report {
+        let err: f32 = r.rsplit(": ").next().unwrap().trim_end_matches(" m").parse().unwrap();
+        assert!(err <= 0.15, "{r} (limit 0.15 m)");
+    }
+}
+
+#[test]
+fn horse_tame_coming_home_the_tamed_horse_follows_into_the_camp_zone() {
+    // Fails on the old code if the horse stops short of the zone; passes when it walks in with the player.
+    let wgen = world();
+    let camp = wgen.settlements()[0].center;
+    let clear = wgen.config().clear_radius;
+    let phys = PhysicsWorld::new();
+    let ground = |x: f32, z: f32| wgen.height(x, z);
+    let dt = 1.0 / 60.0;
+    let start_z = camp.z - clear - 40.0;
+    let mut player = Vec3::new(camp.x, ground(camp.x, start_z), start_z);
+    let mut sim = HorseSim::new(HorseConfig::default(), HerdStepConfig::default());
+    sim.tamed = Some(TamedHorse {
+        id: 8,
+        wild_uid: Some(8),
+        coat: game::horses::HorseCoat::Bay,
+        name: "Bay horse".to_string(),
+        mode: HorseMode::Follow,
+        position: Vec3::new(camp.x + 3.0, ground(camp.x + 3.0, start_z), start_z),
+        yaw: 0.0,
+        clip: "idle".to_string(),
+        speed: 0.0,
+    });
+    let mut biggest_jump = 0.0f32;
+    for _ in 0..(60.0 / dt) as usize {
+        if player.z < camp.z {
+            player.z += 4.0 * dt;
+        }
+        player.y = ground(player.x, player.z);
+        let before = sim.tamed.as_ref().expect("tamed").position;
+        let f = HorseFrame {
+            dt,
+            player,
+            pc: PlayerHorseState { crouch: false, sprint: false, speed: 4.0 },
+            camera_forward: Vec3::Z,
+            on_surface: true,
+            wgen: &wgen,
+            ground: &ground,
+            physics: &phys,
+            mover: CharacterMover::new(0.6, 1.6),
+        };
+        super::follow::step_tamed(&mut sim, &f);
+        let after = sim.tamed.as_ref().expect("tamed").position;
+        biggest_jump = biggest_jump.max(flat_dist(after, before));
+    }
+    let horse = sim.tamed.as_ref().expect("tamed").position;
+    let inside = wgen.settlements().iter().any(|s| {
+        world::SettlementGround::in_clear_zone(std::slice::from_ref(s), player.x, player.z, 0.0, clear)
+    });
+    assert!(inside, "the player walked into the clear zone");
+    let gap = flat_dist(horse, player);
+    assert!(gap <= 8.0, "the horse is {gap:.1} m from the player inside the zone (limit 8)");
+    assert!(biggest_jump < 1.0, "no teleport: the horse jumped {biggest_jump:.2} m in one frame");
+}
+
+#[test]
+fn horse_tame_edges_slide_along_a_blocked_edge_and_a_horse_on_one_walks_out() {
+    // Before the fix the horse stopped dead at a blocked edge (both axes put back), and a horse that
+    // was already on a blocked spot could never leave it.
+    use super::follow::slide_xz;
+    let wall_x = |p: glam::Vec2| p.x > 10.0;
+    // A diagonal wish into the wall: the x part is blocked, so the z part goes through
+    assert_eq!(slide_xz(glam::Vec2::new(9.0, 0.0), glam::Vec2::new(10.5, 1.0), &wall_x), glam::Vec2::new(9.0, 1.0));
+    // A wall along z: the x part goes through, the z part is blocked
+    let wall_z = |p: glam::Vec2| p.y > 10.0;
+    assert_eq!(slide_xz(glam::Vec2::new(0.0, 9.0), glam::Vec2::new(0.5, 10.5), &wall_z), glam::Vec2::new(0.5, 9.0));
+    // A horse that starts on the blocked side walks out of it
+    let mut p = glam::Vec2::new(11.0, 0.0);
+    for _ in 0..60 {
+        p = slide_xz(p, p + glam::Vec2::new(0.5, 0.0), &wall_x);
+    }
+    assert!(!wall_x(p), "it walked out of the blocked spot: {p:?}");
 }

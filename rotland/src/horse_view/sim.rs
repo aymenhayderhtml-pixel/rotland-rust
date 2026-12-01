@@ -67,6 +67,8 @@ pub struct HorseSim {
     pub clip_override: HashMap<u64, &'static str>,
     /// The clip the tamed horse shows (its gait clip, or `idle` when it is still).
     pub tamed_draw_clip: String,
+    /// Catch-up teleports of the tamed horse so far (the coming-home test counts them).
+    pub tame_teleports: u32,
     pub(crate) noises: Vec<(Vec3, f32)>,
     pub(crate) clocks: HashMap<u64, (String, f32)>,
     pub(crate) tamed_clock: (String, f32),
@@ -90,6 +92,7 @@ impl HorseSim {
             hits: Vec::new(),
             clip_override: HashMap::new(),
             tamed_draw_clip: "idle".to_string(),
+            tame_teleports: 0,
             noises: Vec::new(),
             clocks: HashMap::new(),
             tamed_clock: (String::new(), 0.0),

@@ -26,6 +26,10 @@ pub(super) fn corpse_block(dt: f32, play: &mut PlaySide, actors: &mut ActorsStat
             if let Some(t) = toast {
                 play_state.show_toast(t);
                 play_state.hotbar.on_inventory_changed(&play_state.inventory);
+                // The press was used to butcher: no other E action may use it this frame (R51-06b)
+                if pressed {
+                    focus.pressed = false;
+                }
             }
             if prompt.is_some() {
                 corpse_dist = 2.0;
@@ -64,6 +68,8 @@ pub(super) fn fire_block(play: &mut PlaySide, ui: &mut UiState, focus: &mut Focu
                 fire_dist = fire.distance_flat(ppos);
                 fire_prompt = Some(fire.prompt(Some(&play_state.inventory)).to_string());
                 if pressed {
+                    // The press was used at the fire: no other E action may use it this frame (R51-06b)
+                    focus.pressed = false;
                     match fire.interact(&mut play_state.inventory) {
                         game::CampfireInteractResult::OpenCrafting => open_crafting = true,
                         game::CampfireInteractResult::Relit => {

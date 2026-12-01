@@ -3,7 +3,8 @@
 //! drawn clip matched to how far the horse really moved.
 
 use game::horse_herds::turn_towards;
-use game::horses::{HorseConfig, HorseMode, follow_step};
+use physics::CharacterMover;
+use game::horses::{HorseConfig, follow_step};
 use glam::{Vec2, Vec3};
 use world::WorldGenerator;
 
@@ -115,9 +116,63 @@ fn flat_len(v: Vec3) -> f32 {
     Vec2::new(v.x, v.z).length()
 }
 
+/// The horse's collision body for the mover: a 2.4 m horse, about 1.6 m tall at the withers.
+// new: DECISIONS 2026-12-01 (tamed horse collision capsule radius)
+const BODY_RADIUS_M: f32 = 0.6;
+// new: DECISIONS 2026-12-01 (tamed horse collision capsule height)
+const BODY_HEIGHT_M: f32 = 1.6;
+/// How far a blocked spot is searched for a free point to walk out to.
+// new: DECISIONS 2026-12-01 (search radius to leave a blocked spot)
+const LEAVE_RING_MAX_M: f32 = 6.0;
+// new: DECISIONS 2026-12-01 (search step of the leave ring)
+const LEAVE_RING_STEP_M: f32 = 0.5;
+/// How far a horse standing on a blocked spot steps out per frame.
+// new: DECISIONS 2026-12-01 (step out of a blocked spot per frame)
+const LEAVE_STEP_M: f32 = 0.3;
+
+/// The collision body the tamed horse walks with (`follow_step` gives the wish, this walks it).
+pub fn horse_mover() -> CharacterMover {
+    CharacterMover::new(BODY_RADIUS_M, BODY_HEIGHT_M)
+}
+
+/// The planar position a horse moves to, with the edges handled. A wish that enters a blocked spot
+/// is cut down to the part that is still free: the x-only move, then the z-only move, so the horse
+/// slides along a wall or a shore. A horse already on a blocked spot steps towards the nearest free
+/// point, so it always gets out. Returns the new `(x, z)`.
+pub fn slide_xz(old: Vec2, wish: Vec2, blocked: &dyn Fn(Vec2) -> bool) -> Vec2 {
+    if !blocked(old) {
+        if !blocked(wish) {
+            return wish;
+        }
+        let x_only = Vec2::new(wish.x, old.y);
+        if !blocked(x_only) {
+            return x_only;
+        }
+        let z_only = Vec2::new(old.x, wish.y);
+        if !blocked(z_only) {
+            return z_only;
+        }
+        return old;
+    }
+    let mut ring = LEAVE_RING_STEP_M;
+    while ring <= LEAVE_RING_MAX_M {
+        let steps = 16;
+        for i in 0..steps {
+            let a = i as f32 * std::f32::consts::TAU / steps as f32;
+            let free = old + Vec2::new(a.cos(), a.sin()) * ring;
+            if !blocked(free) {
+                return old + (free - old).normalize_or_zero() * LEAVE_STEP_M.min(ring);
+            }
+        }
+        ring += LEAVE_RING_STEP_M;
+    }
+    old
+}
+
 /// Steps the tamed horse one frame. It waits (idle) while the player is underground, up a tower,
-/// indoors or in a boat. Otherwise `follow_step` gives its wish, the physics mover walks it, and
-/// it is kept out of water and buildings.
+/// indoors or in a boat. Otherwise `follow_step` gives its wish, the mover walks it (walls stop
+/// it), the edges of water and buildings are slid along, and its feet are set to the terrain under
+/// it every frame (`f.ground`): never hovering, never sinking, on slopes and over steps.
 pub fn step_tamed(sim: &mut HorseSim, f: &HorseFrame) {
     let turn_rate = sim.herds.config.turn_rate_deg_per_sec.to_radians() * f.dt;
     let cfg = &sim.config;
@@ -131,26 +186,23 @@ pub fn step_tamed(sim: &mut HorseSim, f: &HorseFrame) {
         return;
     }
     let (old_pos, old_yaw) = (t.position, t.yaw);
-    let forward = f.camera_forward;
     let spot = |c: Vec3| free_spot(f, c);
-    let wish = follow_step(t, f.player, forward, &spot, cfg);
+    let wish = follow_step(t, f.player, f.camera_forward, &spot, cfg);
     if t.position.distance(old_pos) > 1e-3 {
         // A catch-up teleport: the yaw is set at once, and it stands for this frame
         t.speed = 0.0;
         t.clip = "idle".to_string();
         sim.tamed_draw_clip = "idle".to_string();
+        sim.tame_teleports += 1;
         return;
     }
-    if t.mode == HorseMode::Follow || wish.length_squared() > 0.0 {
-        t.yaw = turn_towards(old_yaw, t.yaw, turn_rate);
-    }
+    t.yaw = turn_towards(old_yaw, t.yaw, turn_rate);
     let moved = f.mover.move_and_slide(f.physics, old_pos, wish, f.dt);
-    let mut next = moved.position;
-    if tamed_blocked(f.wgen, next.x, next.z) {
-        // Water or a building: the horse stays where it was (it does not step in)
-        next.x = old_pos.x;
-        next.z = old_pos.z;
-    }
+    let wished = Vec2::new(moved.position.x, moved.position.z);
+    let old_xz = Vec2::new(old_pos.x, old_pos.z);
+    let next_xz = slide_xz(old_xz, wished, &|p: Vec2| tamed_blocked(f.wgen, p.x, p.y));
+    let ground = (f.ground)(next_xz.x, next_xz.y);
+    let next = Vec3::new(next_xz.x, ground, next_xz.y);
     let measured = flat_len(next - old_pos) / f.dt.max(1e-4);
     t.position = next;
     t.speed = measured;

@@ -58,6 +58,7 @@ impl HorseSim {
         self.hits.clear();
         self.clip_override.clear();
         self.tamed_draw_clip = "idle".to_string();
+        self.tame_teleports = 0;
         self.clocks.clear();
         self.tamed_clock = (String::new(), 0.0);
         self.reset_spots();

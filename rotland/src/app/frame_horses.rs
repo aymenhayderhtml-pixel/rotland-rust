@@ -5,7 +5,7 @@
 use glam::Vec3;
 
 use super::state::{ActorsState, PlaySide, RenderState, WorldState};
-use crate::horse_tame_play::run::{self, Placement, TameRun};
+use crate::horse_tame_play::run::{self, TameRun};
 use crate::horse_tame_play::{TestPose, nearest_wild};
 use crate::horse_view::{HorseFrame, PlayerHorseState};
 
@@ -29,7 +29,8 @@ pub(super) fn step_horses(dt: f32, render: &RenderState, play: &mut PlaySide, ac
     });
     // The camera's forward: the tamed horse never appears in front of the view
     let camera_forward = render.camera.forward();
-    let ground = |x: f32, z: f32| world.physics.ground_height(x, z).unwrap_or_else(|| world.height(x, z));
+    // The feet follow the terrain (the generator's height, the same as the ground chunks)
+    let ground = |x: f32, z: f32| world.height(x, z);
     let on_surface = {
         let indoors = wgen.indoors(player.x, player.z);
         let in_boat = actors.riding.boat_id().is_some() || actors.climb.is_active();
@@ -44,25 +45,20 @@ pub(super) fn step_horses(dt: f32, render: &RenderState, play: &mut PlaySide, ac
         wgen,
         ground: &ground,
         physics: &world.physics,
-        mover: physics::CharacterMover::new(HORSE_RADIUS_M, HORSE_HEIGHT_M),
+        mover: crate::horse_tame_play::follow::horse_mover(),
     };
     view.update(&frame);
 }
 
-/// The tamed horse's body for the mover: a 2.4 m horse, about 1.6 m tall at the withers.
-// new: DECISIONS 2026-12-01 (tamed horse collision capsule radius)
-const HORSE_RADIUS_M: f32 = 0.6;
-// new: DECISIONS 2026-12-01 (tamed horse collision capsule height)
-const HORSE_HEIGHT_M: f32 = 1.6;
-
-/// Places the `--horse=` test pose (once) and starts its scripted run when it has one.
+/// Places the `--horse=` test pose (once). Only the tame pose starts a scripted run; the other
+/// poses are pictures (the player stands there, the prompts show, nothing presses E for them).
 fn place_pending(dt: f32, play: &mut PlaySide, actors: &mut ActorsState, world: &WorldState) {
     let Some(view) = actors.horses.as_mut() else { return };
     let Some(pose) = view.sim.tame.pending_pose else { return };
-    let ground = |x: f32, z: f32| world.physics.ground_height(x, z).unwrap_or_else(|| world.height(x, z));
+    let ground = |x: f32, z: f32| world.height(x, z);
     let (Some(p), Some(play_state)) = (actors.player_ctrl.as_mut(), play.play.as_mut()) else { return };
     let placed = run::place_pose(pose, &mut view.sim, p.position, p.yaw, &mut play_state.inventory, &ground);
-    let Some(Placement { pos, yaw }) = placed else {
+    let Some((pos, yaw)) = placed else {
         view.sim.tame.pending_wait += dt;
         if view.sim.tame.pending_wait > POSE_WAIT_S {
             log::warn!("--horse: no real horse found near the pose; giving up");
@@ -76,22 +72,12 @@ fn place_pending(dt: f32, play: &mut PlaySide, actors: &mut ActorsState, world: 
     p.velocity = Vec3::ZERO;
     p.crouching = matches!(pose, TestPose::Approach | TestPose::Feed | TestPose::Tame);
     actors.player = pos;
-    if matches!(pose, TestPose::Approach | TestPose::Feed | TestPose::Tame)
+    if pose == TestPose::Tame
         && let Some((id, _)) = nearest_wild(&view.sim, pos, POSE_SEARCH_M)
         && let Some(uid) = view.sim.live_wild(id).map(|h| h.wild_uid)
     {
         let food = run::food_count(&play_state.inventory, &view.sim.config.food_items);
         view.sim.tame.run = Some(TameRun::new(id, uid, food));
-        log::info!("--horse={}: scripted run on wild horse {id} (uid {uid}), food {food}", pose_name(pose));
-    }
-}
-
-fn pose_name(pose: TestPose) -> &'static str {
-    match pose {
-        TestPose::Approach => "approach",
-        TestPose::Feed => "feed",
-        TestPose::Follow => "follow",
-        TestPose::Stay => "stay",
-        TestPose::Tame => "tame",
+        log::info!("--horse=tame: scripted run on wild horse {id} (uid {uid}), food {food}");
     }
 }

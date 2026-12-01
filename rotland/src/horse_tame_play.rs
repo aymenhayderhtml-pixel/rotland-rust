@@ -38,6 +38,9 @@ pub struct TameSession {
     pub approached: Option<u64>,
     /// Wild horse ids whose trust was cut this frame (a second scare must not cost trust again).
     pub scared_now: HashSet<u64>,
+    /// New scares this frame: (herd, where the scare came from). The herd step starts the flight
+    /// from its own threat source; `post_step` starts it here only when the herd step did not.
+    pub scare_src: Vec<(u64, Vec3)>,
     /// The `--horse=tame` run, once started.
     pub run: Option<run::TameRun>,
     /// A test pose waiting for the herds to exist.
@@ -87,6 +90,7 @@ pub fn taming_pre(sim: &mut HorseSim, player: Vec3, pc: PlayerHorseState, dt: f3
     let tamed_exists = sim.tamed.is_some();
     let tame = &mut sim.tame;
     tame.scared_now.clear();
+    tame.scare_src.clear();
     if tamed_exists {
         tame.states.clear();
     }
@@ -114,7 +118,7 @@ pub fn taming_pre(sim: &mut HorseSim, player: Vec3, pc: PlayerHorseState, dt: f3
         sim.herds.set_calm_hold(id, !running && !spooked);
     }
 
-    // Herds that are running now: a spooked horse in one of them stays spooked until it stops.
+    // Herds that are running now: a spooked horse in one of them stays spooked until it stops
     let fleeing: HashSet<u64> = sim
         .herds
         .horses()
@@ -124,11 +128,11 @@ pub fn taming_pre(sim: &mut HorseSim, player: Vec3, pc: PlayerHorseState, dt: f3
     let hits = std::mem::take(&mut sim.hits);
     let shots = sim.shots.clone();
     let noises = sim.noises.clone();
+    let loud_at = |pos: Vec3| noises.iter().find(|&&(p, r)| r >= cfg.loud_noise_min_radius_m && flat_dist(pos, p) <= r).map(|n| n.0);
 
     let tame = &mut sim.tame;
     let mut ids: Vec<u64> = tame.states.keys().copied().collect();
     ids.sort_unstable();
-    let mut spook: Vec<u64> = Vec::new();
     let mut tamed_ready: Vec<u64> = Vec::new();
     for id in ids {
         let Some(&(_, _, herd, pos)) = live.iter().find(|l| l.0 == id) else {
@@ -141,34 +145,32 @@ pub fn taming_pre(sim: &mut HorseSim, player: Vec3, pc: PlayerHorseState, dt: f3
         let was_spooked = state.spooked;
         // A gunshot that hits, or that is heard close by, is a shot scare: applied BEFORE the tick
         // so the same shot's noise (in `noises`) only refreshes the timer and costs no trust again.
+        // A hit's flight was already started by `hit_wild` from the shooter's side.
         let heard_shot = shots
             .iter()
-            .any(|&(p, r)| r >= cfg.loud_noise_min_radius_m && flat_dist(pos, p) <= r);
-        if hits.contains(&id) || heard_shot {
+            .find(|&&(p, r)| r >= cfg.loud_noise_min_radius_m && flat_dist(pos, p) <= r)
+            .map(|n| n.0);
+        if hits.contains(&id) || heard_shot.is_some() {
             apply_shot_scare(state, dist, cfg);
-            spook.push(herd);
             tame.scared_now.insert(id);
+            if let Some(src) = heard_shot {
+                tame.scare_src.push((herd, src));
+            }
         }
         match tame_tick(state, pos, player, pc.crouch, running, pc.speed, &noises, dt, cfg) {
             TameOutcome::Spooked { .. } => {
-                spook.push(herd);
+                // The source: the loud noise that reached this horse, else the player's running
+                let src = loud_at(pos).unwrap_or(player);
+                tame.scare_src.push((herd, src));
                 tame.scared_now.insert(id);
             }
             TameOutcome::Tamed => tamed_ready.push(id),
             _ => {}
         }
-        // The flight lasts while the window runs, and the spook holds while the herd still runs
+        // A spooked horse stays spooked while its herd still runs (the spook ends with its timer)
         if was_spooked && !state.spooked && fleeing.contains(&herd) {
             state.spooked = true;
         }
-        if state.spooked && state.spook_timer > 0.0 {
-            spook.push(herd);
-        }
-    }
-    spook.sort_unstable();
-    spook.dedup();
-    for herd in spook {
-        sim.herds.spook_herd(herd, player);
     }
 
     let id = tamed_ready.first().copied()?;
@@ -185,7 +187,8 @@ pub fn taming_pre(sim: &mut HorseSim, player: Vec3, pc: PlayerHorseState, dt: f3
 }
 
 /// Runs after the herd step: a herd scared this frame scares its horses that have a taming state
-/// (unless the taming rules already cut their trust this frame), and an eating horse shows `graze`.
+/// (unless the taming rules already cut their trust this frame), a new scare the herd step did not
+/// handle starts its flight from the real source, and an eating horse shows `graze`.
 pub fn post_step(sim: &mut HorseSim, player: Vec3) {
     let cfg = &sim.config;
     let scared = sim.last_scared.clone();
@@ -197,6 +200,15 @@ pub fn post_step(sim: &mut HorseSim, player: Vec3) {
         }
         if let Some(state) = tame.states.get_mut(&id) {
             scare(state, cfg.scare_trust_loss, flat_dist(pos, player), cfg);
+        }
+    }
+    // Only the herd step's own threat check starts flights from noises and running, so a herd
+    // that it already scared is not called twice.
+    let sources = std::mem::take(&mut sim.tame.scare_src);
+    let mut started: HashSet<u64> = HashSet::new();
+    for (herd, src) in sources {
+        if !scared.contains(&herd) && started.insert(herd) {
+            sim.herds.spook_herd(herd, src);
         }
     }
     sim.clip_override.clear();
