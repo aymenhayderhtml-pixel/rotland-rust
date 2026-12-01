@@ -40,3 +40,38 @@ Create `data/horse.json` and pure, thoroughly tested Rust rules in `game_world/s
 - The "in view" check in `follow_step` uses the forward vector it is given. 06b passes the CAMERA's forward, so write that in the doc comment.
 
 ## Worker notes
+- **Files added/changed:**
+  - `data/horse.json`: all 32 keys from `R51-common.md` plus `"_why"` citing `DECISIONS 2026-12-01` and `data/items.json`.
+  - `game_world/src/horses/config.rs`: `HorseConfig` (`camelCase`, `Default` matching `data/horse.json` with `// data: horse.json <key>` tags, `from_repo()`, `from_file()`, `from_json()`, `validate()`).
+  - `game_world/src/horses/state.rs`: `HorseCoat`, `HorseMode`, `TamedHorse`, `WildTameState`, `TameOutcome`.
+  - `game_world/src/horses/taming.rs`: `scare`, `apply_shot_scare`, `try_feed`, `tame_tick` implementing `R51-common.md` LEAD FIXES 1-4.
+  - `game_world/src/horses/follow.rs`: `behind_player`, `follow_step` (follow/stay gaits and behind-view teleport guard; doc comment specifies passing camera forward).
+  - `game_world/src/horses/save.rs`: `HORSE_SAVE_ID = "horses"`, `HorseRecord`, `HorseSaveData`, `to_save`, `from_save` (handles missing/empty/malformed JSON safely).
+  - `game_world/src/horses/mod.rs`: module re-exports.
+  - `game/tests/all/horse_taming_tests.rs`: 9 unit/integration tests covering config/default parity, item registry food check, coat/mode helpers, 60-120s crouching (~68.0s) & walking (~89.45s) 3-feed tame, feed guards, calm trust cap, 5.5 m/s non-sprint walk, sprint/noise/shot scares + one-loss-per-scare + recovery + post-3-feed win-back, follow/stay & view-cone teleport guard, and save round-trip/garbage safety.
+- **Exact shared lines (reverted before commit):**
+  - `game_world/src/lib.rs`:
+    `pub mod horses;` (after `pub mod guns_fire;`)
+    `pub use horses::*;` (after `pub use guns_fire::*;`)
+  - `game/src/lib.rs`:
+    `pub use game_world::{animals, crows, dogs, grenade, guns_fire, horses, melee, melee_guard, projectiles, radio, safe_house};`
+    `pub use game_world::horses::*;` (after `pub use game_world::grenade::*;`)
+  - `game/tests/all/main.rs`:
+    `mod horse_taming_tests;` (after `mod horde_tests;`)
+- **Verification & measured times:**
+  - With the shared lines applied, `tools/gate.sh --task tasks/R51-02-taming-rules.md` reported `clippy: PASS`, `test: PASS (2024 passed)` (including all 9 `horse_taming_tests`), `numbers: PASS`, `unused: PASS`, and `scope: FAIL` only on the 3 shared files (`game/src/lib.rs`, `game/tests/all/main.rs`, `game_world/src/lib.rs`).
+  - Simulated 3-feed careful tame times (`dt = 0.05 s`): crouching ~68.0 s (`(crouch_sec - 68.0).abs() < 0.25`), walking ~89.45 s (`(walk_sec - 89.45).abs() < 0.25`).
+- **Wiring notes:**
+  - Pass camera forward as `player_forward` to `follow_step` (06b) so the `dot < 0.35` guard keeps teleports out of view; `follow_step` returns horizontal velocity (`Vec3` m/s) for `CharacterMover` and updates `horse.position` only on teleport.
+  - On gunshot, call `apply_shot_scare` before `tame_tick` on the same frame so the shot noise refreshes `spook_timer` without deducting `scare_trust_loss` again.
+- **Known issues:** None.
+
+## Gate report
+- date: 2026-12-01
+- base: main
+- files changed (9): data/horse.json, game/tests/all/horse_taming_tests.rs, game_world/src/horses/config.rs, game_world/src/horses/follow.rs, game_world/src/horses/mod.rs, game_world/src/horses/save.rs, game_world/src/horses/state.rs, game_world/src/horses/taming.rs, tasks/R51-02-taming-rules.md
+- tests passed: 2015
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
