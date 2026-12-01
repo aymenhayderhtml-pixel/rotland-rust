@@ -1,105 +1,22 @@
 //! Deterministic wild horse herd placement in core plains.
 
+mod config;
+mod trips;
+mod util;
+
 use std::f32::consts::TAU;
-use std::path::Path;
 
 use glam::{Vec2, Vec3};
-use serde::{Deserialize, Serialize};
+
+pub use config::HerdPlaceConfig;
+pub use trips::{TripStats, plains_trip_sight_rate, plains_trip_stats};
 
 use crate::biome::BiomeId;
 use crate::generator::WorldGenerator;
 use crate::roads::RoadKind;
 use crate::scatter::ScatterPlacer;
 use crate::settlement::SettlementGround;
-
-/// Placement tuning loaded from `data/horse_herds.json`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct HerdPlaceConfig {
-    pub cell_size_m: f32,
-    pub spawn_chance: f32,
-    pub herd_min: usize,
-    pub herd_max: usize,
-    pub core_margin_m: f32,
-    pub sight_range_m: f32,
-    pub road_pad_m: f32,
-    pub member_min_dist_m: f32,
-    pub member_max_dist_m: f32,
-    pub max_slope_deg: f32,
-    pub lake_shore_pad_m: f32,
-    pub indoors_pad_m: f32,
-    pub settlement_clear_pad_m: f32,
-    pub trail_half_width_m: f32,
-    pub highway_half_width_m: f32,
-    pub city_road_half_width_m: f32,
-    pub cell_edge_pad_m: f32,
-    pub coat_count: u8,
-}
-
-impl Default for HerdPlaceConfig {
-    fn default() -> Self {
-        Self {
-            // data: horse_herds.json cellSizeM
-            cell_size_m: 260.0,
-            // data: horse_herds.json spawnChance
-            spawn_chance: 0.85,
-            // data: horse_herds.json herdMin
-            herd_min: 3,
-            // data: horse_herds.json herdMax
-            herd_max: 5,
-            // data: horse_herds.json coreMarginM
-            core_margin_m: 2400.0,
-            // data: horse_herds.json sightRangeM
-            sight_range_m: 110.0,
-            // data: horse_herds.json roadPadM
-            road_pad_m: 10.0,
-            // data: horse_herds.json memberMinDistM
-            member_min_dist_m: 3.0,
-            // data: horse_herds.json memberMaxDistM
-            member_max_dist_m: 6.0,
-            // data: horse_herds.json maxSlopeDeg
-            max_slope_deg: 25.0,
-            // data: horse_herds.json lakeShorePadM
-            lake_shore_pad_m: 2.0,
-            // data: horse_herds.json indoorsPadM
-            indoors_pad_m: 4.0,
-            // data: horse_herds.json settlementClearPadM
-            settlement_clear_pad_m: 15.0,
-            // data: horse_herds.json trailHalfWidthM
-            trail_half_width_m: 2.0,
-            // data: horse_herds.json highwayHalfWidthM
-            highway_half_width_m: 4.0,
-            // data: horse_herds.json cityRoadHalfWidthM
-            city_road_half_width_m: 4.0,
-            // data: horse_herds.json cellEdgePadM
-            cell_edge_pad_m: 12.0,
-            // data: horse_herds.json coatCount
-            coat_count: 4,
-        }
-    }
-}
-
-impl HerdPlaceConfig {
-    /// Loads `data/horse_herds.json` via `paths::try_repo_path`.
-    pub fn from_repo() -> Result<Self, String> {
-        let path = paths::try_repo_path("data/horse_herds.json")
-            .map_err(|e| format!("data/horse_herds.json: {e}"))?;
-        Self::load_from_file(path)
-    }
-
-    /// Loads herd placement config from an explicit file path.
-    pub fn load_from_file(path: impl AsRef<Path>) -> Result<Self, String> {
-        let path = path.as_ref();
-        let json = std::fs::read_to_string(path)
-            .map_err(|e| format!("failed to read {}: {e}", path.display()))?;
-        let cfg: Self = serde_json::from_str(&json)
-            .map_err(|e| format!("failed to parse {}: {e}", path.display()))?;
-        if cfg.cell_size_m <= 0.0 || cfg.herd_min == 0 || cfg.herd_max < cfg.herd_min || cfg.coat_count == 0 {
-            return Err("horse_herds.json has invalid values".to_string());
-        }
-        Ok(cfg)
-    }
-}
+use util::{mix_cell, next_u32, point_seg_dist_sq, rand_f32, splitmix64};
 
 /// One deterministic wild horse herd spot: world center + per-member `(wild_uid, offset, coat_idx)`.
 #[derive(Debug, Clone, PartialEq)]
@@ -149,71 +66,6 @@ pub fn herd_spots_near(
     spots
 }
 
-/// Deterministic fraction of straight `trip_len_m` core-plains trips passing within `cfg.sight_range_m` of a herd.
-pub fn plains_trip_sight_rate(
-    world: &WorldGenerator,
-    trips: usize,
-    trip_len_m: f32,
-    cfg: &HerdPlaceConfig,
-) -> f32 {
-    if trips == 0 || trip_len_m <= 0.0 {
-        return 0.0;
-    }
-    let herds = herd_spots_near(world, Vec2::ZERO, cfg.core_margin_m, cfg);
-    let mut rng = mix_cell(world.seed() as u64, 0x706c_6169, 0x6e73_7472);
-    let max_start_r = (cfg.core_margin_m - trip_len_m * 0.5).max(cfg.cell_size_m);
-    // new: DECISIONS 2026-12-01 (21 evenly spaced points along a straight trip to verify >= 80% plains)
-    const SAMPLES: usize = 21;
-    // new: DECISIONS 2026-12-01 (at least 80% of trip samples must lie in Plains)
-    const MIN_PLAINS_FRAC: f32 = 0.80;
-    // new: DECISIONS 2026-12-01 (bounded attempts per requested trip)
-    let max_attempts = trips.saturating_mul(60);
-
-    let mut tested = 0usize;
-    let mut hits = 0usize;
-    let mut attempts = 0usize;
-    let sight_sq = cfg.sight_range_m * cfg.sight_range_m;
-
-    while tested < trips && attempts < max_attempts {
-        attempts += 1;
-        let r = rand_f32(&mut rng).sqrt() * max_start_r;
-        let theta = rand_f32(&mut rng) * TAU;
-        let start = Vec2::new(r * theta.cos(), r * theta.sin());
-        let dir_angle = rand_f32(&mut rng) * TAU;
-        let end = start + Vec2::new(dir_angle.cos(), dir_angle.sin()) * trip_len_m;
-        if end.length() > cfg.core_margin_m || world.biome(start.x, start.y) != BiomeId::Plains {
-            continue;
-        }
-        let mut plains_count = 0usize;
-        for s in 0..SAMPLES {
-            let t = s as f32 / (SAMPLES - 1) as f32;
-            let p = start.lerp(end, t);
-            if world.biome(p.x, p.y) == BiomeId::Plains {
-                plains_count += 1;
-            }
-        }
-        if (plains_count as f32 / SAMPLES as f32) < MIN_PLAINS_FRAC {
-            continue;
-        }
-
-        tested += 1;
-        let saw_herd = herds.iter().any(|h| {
-            let hc = Vec2::new(h.center.x, h.center.z);
-            if point_seg_dist_sq(hc, start, end) <= sight_sq {
-                return true;
-            }
-            h.member_offsets.iter().any(|&(_, off, _)| {
-                point_seg_dist_sq(Vec2::new(h.center.x + off.x, h.center.z + off.z), start, end) <= sight_sq
-            })
-        });
-        if saw_herd {
-            hits += 1;
-        }
-    }
-
-    if tested == 0 { 0.0 } else { hits as f32 / tested as f32 }
-}
-
 fn cell_herd_spot(world: &WorldGenerator, cx: i32, cz: i32, cfg: &HerdPlaceConfig) -> Option<HerdSpot> {
     let mut rng = mix_cell(world.seed() as u64, cx, cz);
     let herd_uid = rng.max(1);
@@ -237,7 +89,7 @@ fn cell_herd_spot(world: &WorldGenerator, cx: i32, cz: i32, cfg: &HerdPlaceConfi
     let base_angle = rand_f32(&mut rng) * TAU;
     let outer_n = (count - 1).max(1);
 
-    let mut member_offsets = Vec::with_capacity(count);
+    let mut member_offsets: Vec<(u64, Vec3, u8)> = Vec::with_capacity(count);
     for i in 0..count {
         let (dx, dz) = if i == 0 {
             (0.0, 0.0)
@@ -252,6 +104,15 @@ fn cell_herd_spot(world: &WorldGenerator, cx: i32, cz: i32, cfg: &HerdPlaceConfi
         let mx = center_x + dx;
         let mz = center_z + dz;
         if i > 0 && !is_valid_spot(world, mx, mz, cfg) {
+            return None;
+        }
+        // Spawn spacing: every pair of horses in a herd starts at least min_spacing_m apart.
+        let min_sep_sq = cfg.min_spacing_m * cfg.min_spacing_m;
+        if member_offsets.iter().any(|&(_, prev, _)| {
+            let pdx = prev.x - dx;
+            let pdz = prev.z - dz;
+            pdx * pdx + pdz * pdz < min_sep_sq
+        }) {
             return None;
         }
         let my = world.height(mx, mz);
@@ -305,37 +166,4 @@ fn is_valid_spot(world: &WorldGenerator, x: f32, z: f32, cfg: &HerdPlaceConfig) 
     let d = cfg.indoors_pad_m;
     let probes = [(x, z), (x + d, z), (x - d, z), (x, z + d), (x, z - d)];
     !probes.iter().any(|&(px, pz)| world.indoors(px, pz))
-}
-
-fn point_seg_dist_sq(p: Vec2, a: Vec2, b: Vec2) -> f32 {
-    let ab = b - a;
-    let len_sq = ab.length_squared();
-    if len_sq <= 1e-6 {
-        return p.distance_squared(a);
-    }
-    let t = ((p - a).dot(ab) / len_sq).clamp(0.0, 1.0);
-    p.distance_squared(a + ab * t)
-}
-
-fn mix_cell(seed: u64, cx: i32, cz: i32) -> u64 {
-    let mut h = seed ^ 0x517c_c1b7_2722_0a95;
-    h = splitmix64(h ^ (cx as i64 as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
-    splitmix64(h ^ (cz as i64 as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9))
-}
-
-fn splitmix64(mut x: u64) -> u64 {
-    x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
-    x = (x ^ (x >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9); // new: DECISIONS 2026-12-01 (splitmix64)
-    x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB); // new: DECISIONS 2026-12-01 (splitmix64)
-    x ^ (x >> 31) // new: DECISIONS 2026-12-01 (splitmix64)
-}
-
-fn next_u32(state: &mut u64) -> u32 {
-    *state = splitmix64(*state);
-    (*state >> 32) as u32 // new: DECISIONS 2026-12-01 (upper 32 bits)
-}
-
-fn rand_f32(state: &mut u64) -> f32 {
-    // new: DECISIONS 2026-12-01 (24-bit mantissa uniform [0, 1))
-    (next_u32(state) >> 8) as f32 / (1u32 << 24) as f32
 }

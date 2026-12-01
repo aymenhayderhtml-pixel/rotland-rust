@@ -7,36 +7,16 @@ use game_core::health::Health;
 use glam::Vec3;
 use world::HerdSpot;
 
-use super::HerdStepConfig;
-use super::ai::{AiTickInput, WildHorseAI, WildHorseState};
-use super::motion::{MoveStep, face_direction, flat, step_move_avoiding_blocked};
+use super::ai::{AiTickInput, WildHorseAI, WildHorseState, spook_herd_horses};
+use super::motion::{
+    MoveStep, ThreatQuery, detect_herd_threat, flat, min_herd_dist_sq, step_move_avoiding_blocked,
+    turn_towards,
+};
+use super::separation::cancel_crowding_moves;
+use super::{HerdStepConfig, WildHorse};
 
 // new: DECISIONS 2026-12-01 (default first horse runtime entity ID, distinct from animals/zombies)
 const DEFAULT_FIRST_HORSE_ID: u64 = 1 << 33;
-
-/// One live (or freshly dead) wild horse in an active herd.
-#[derive(Clone, Debug)]
-pub struct WildHorse {
-    pub id: u64,
-    pub wild_uid: u64,
-    pub herd_uid: u64,
-    pub coat_idx: u8,
-    pub position: Vec3,
-    pub yaw: f32,
-    pub health: Health,
-    pub clip: String,
-    pub state: WildHorseState,
-    pub speed: f32,
-    pub home: Vec3,
-    pub calm_hold: bool,
-    pub(super) ai: WildHorseAI,
-}
-
-impl WildHorse {
-    pub fn is_dead(&self) -> bool {
-        self.state == WildHorseState::Dead || self.health.is_dead()
-    }
-}
 
 /// Manages active wild horse herds spawned from deterministic `HerdSpot`s.
 #[derive(Clone, Debug)]
@@ -69,21 +49,30 @@ impl HorseHerds {
         self.next_id = id;
     }
 
-    /// Synchronizes active herds against nearby `HerdSpot`s, skipping tamed (`skip`) and killed wild IDs.
-    pub fn sync_spots(&mut self, spots: &[HerdSpot], skip: &HashSet<u64>) {
-        let active_herds: HashSet<u64> = spots.iter().map(|s| s.herd_uid).collect();
-        self.horses
-            .retain(|h| active_herds.contains(&h.herd_uid) && !skip.contains(&h.wild_uid));
-        self.throttle_accums
-            .retain(|herd_uid, _| active_herds.contains(herd_uid));
+    /// Synchronizes active herds against nearby `HerdSpot`s and `player_pos`.
+    /// Keeps any herd whose spot is listed OR that has a horse within `activeRadiusM + despawnPadM`.
+    pub fn sync_spots(&mut self, spots: &[HerdSpot], skip: &HashSet<u64>, player_pos: Vec3) {
+        let keep_r = self.config.active_radius_m + self.config.despawn_pad_m;
+        let keep_r_sq = keep_r * keep_r;
+        let mut kept_herds: HashSet<u64> = spots.iter().map(|s| s.herd_uid).collect();
+        for h in &self.horses {
+            if flat(h.position - player_pos).length_squared() <= keep_r_sq {
+                kept_herds.insert(h.herd_uid);
+            }
+        }
 
-        let existing_uids: HashSet<u64> = self.horses.iter().map(|h| h.wild_uid).collect();
+        self.horses
+            .retain(|h| kept_herds.contains(&h.herd_uid) && !skip.contains(&h.wild_uid));
+        self.throttle_accums
+            .retain(|herd_uid, _| kept_herds.contains(herd_uid));
+
+        let existing_herds: HashSet<u64> = self.horses.iter().map(|h| h.herd_uid).collect();
         for spot in spots {
+            if existing_herds.contains(&spot.herd_uid) {
+                continue;
+            }
             for &(wild_uid, offset, coat_idx) in &spot.member_offsets {
-                if skip.contains(&wild_uid)
-                    || self.killed_wild_ids.contains(&wild_uid)
-                    || existing_uids.contains(&wild_uid)
-                {
+                if skip.contains(&wild_uid) || self.killed_wild_ids.contains(&wild_uid) {
                     continue;
                 }
                 let id = self.next_id;
@@ -109,7 +98,7 @@ impl HorseHerds {
         }
     }
 
-    /// Steps all active herds within `active_radius_m`, returning `herd_uid`s scared in this call.
+    /// Steps all active herds within `activeRadiusM + despawnPadM`, returning `herd_uid`s scared in this call.
     #[allow(clippy::too_many_arguments)]
     pub fn step_herds(
         &mut self,
@@ -122,65 +111,38 @@ impl HorseHerds {
         ground: &dyn Fn(f32, f32) -> f32,
         blocked: &dyn Fn(f32, f32) -> bool,
     ) -> Vec<u64> {
-        let herd_uids: Vec<u64> = {
-            let mut seen = HashSet::new();
-            self.horses
-                .iter()
-                .filter_map(|h| seen.insert(h.herd_uid).then_some(h.herd_uid))
-                .collect()
-        };
-
+        let herd_uids = self.active_herd_uids();
         let mut scared_herds = Vec::new();
-        let active_sq = self.config.active_radius_m * self.config.active_radius_m;
+        let keep_r = self.config.active_radius_m + self.config.despawn_pad_m;
+        let keep_sq = keep_r * keep_r;
         let throttle_sq = self.config.throttle_radius_m * self.config.throttle_radius_m;
-        let sprint_sq = self.config.scare_sprint_range_m * self.config.scare_sprint_range_m;
-        let player_running =
-            !player_crouch && player_sprint && player_speed > self.config.sprint_threshold_mps;
 
         for herd_uid in herd_uids {
-            let Some(min_dist_sq) = self
-                .horses
-                .iter()
-                .filter(|h| h.herd_uid == herd_uid)
-                .map(|h| flat(h.position - player_pos).length_squared())
-                .min_by(f32::total_cmp)
-            else {
+            let Some(min_dist_sq) = min_herd_dist_sq(&self.horses, herd_uid, player_pos) else {
                 continue;
             };
-            if min_dist_sq > active_sq {
+            if min_dist_sq > keep_sq {
                 continue;
             }
 
-            // Check running player and one-frame noises EVERY frame for every active herd (even when throttled).
-            let mut threat: Option<Vec3> = None;
-            if player_running
-                && self
-                    .horses
-                    .iter()
-                    .any(|h| h.herd_uid == herd_uid && !h.is_dead() && flat(h.position - player_pos).length_squared() <= sprint_sq)
-            {
-                threat = Some(player_pos);
-            }
-            if threat.is_none() {
-                'noise_loop: for &(npos, radius) in noises {
-                    if radius < self.config.loud_noise_min_radius_m {
-                        continue;
-                    }
-                    let r_sq = radius * radius;
-                    for h in self.horses.iter().filter(|h| h.herd_uid == herd_uid && !h.is_dead()) {
-                        if flat(h.position - npos).length_squared() <= r_sq {
-                            threat = Some(npos);
-                            break 'noise_loop;
-                        }
-                    }
-                }
-            }
-            if let Some(t) = threat {
-                self.spook_herd(herd_uid, t);
+            let query = ThreatQuery {
+                player_pos,
+                player_crouch,
+                player_sprint,
+                player_speed,
+                noises,
+            };
+            if let Some(threat) = detect_herd_threat(&self.horses, herd_uid, &query, &self.config) {
+                self.spook_herd(herd_uid, threat);
                 scared_herds.push(herd_uid);
             }
 
-            let step_dt = if min_dist_sq <= throttle_sq {
+            let any_alert_or_flee = self.horses.iter().any(|h| {
+                h.herd_uid == herd_uid
+                    && !h.is_dead()
+                    && (matches!(h.state, WildHorseState::Rear | WildHorseState::Flee) || h.ai.hurt_timer > 0.0)
+            });
+            let step_dt = if min_dist_sq <= throttle_sq || any_alert_or_flee {
                 self.throttle_accums.remove(&herd_uid);
                 dt
             } else {
@@ -192,56 +154,81 @@ impl HorseHerds {
                 std::mem::take(acc)
             };
 
-            let cfg = &self.config;
-            for h in self.horses.iter_mut().filter(|h| h.herd_uid == herd_uid) {
-                let intent = h.ai.step(
-                    &mut h.state,
-                    &mut h.home,
-                    AiTickInput {
-                        pos: h.position,
-                        yaw: h.yaw,
-                        calm_hold: h.calm_hold,
-                        dt: step_dt,
-                    },
-                    cfg,
-                );
-                if let Some((target, speed)) = intent.target {
-                    let (new_pos, new_yaw, actual_speed, moved) = step_move_avoiding_blocked(
-                        MoveStep {
-                            pos: h.position,
-                            yaw: h.yaw,
-                            target,
-                            speed,
-                            steer_sign: h.ai.steer_sign,
-                            dt: step_dt,
-                        },
-                        ground,
-                        blocked,
-                    );
-                    h.position = new_pos;
-                    h.yaw = new_yaw;
-                    h.speed = actual_speed;
-                    if moved {
-                        h.clip = intent.clip.to_string();
-                    } else if h.state == WildHorseState::Wander {
-                        h.state = WildHorseState::Graze;
-                        h.ai.has_wander = false;
-                        h.clip = "graze".to_string();
-                    } else {
-                        h.clip = if h.ai.hurt_timer > 0.0 { "hurt" } else { "idle" }.to_string();
-                    }
-                } else {
-                    if let Some(wy) = intent.wanted_yaw {
-                        h.yaw = wy;
-                    }
-                    h.speed = 0.0;
-                    h.clip = intent.clip.to_string();
-                }
-            }
+            self.step_one_herd(herd_uid, step_dt, ground, blocked);
         }
 
         self.horses.retain(|h| !(h.is_dead() && h.ai.body_left <= 0.0));
         scared_herds
+    }
+
+    fn active_herd_uids(&self) -> Vec<u64> {
+        let mut seen = HashSet::new();
+        self.horses
+            .iter()
+            .filter_map(|h| seen.insert(h.herd_uid).then_some(h.herd_uid))
+            .collect()
+    }
+
+    fn step_one_herd(
+        &mut self,
+        herd_uid: u64,
+        step_dt: f32,
+        ground: &dyn Fn(f32, f32) -> f32,
+        blocked: &dyn Fn(f32, f32) -> bool,
+    ) {
+        let max_turn_rad = self.config.turn_rate_deg_per_sec.to_radians() * step_dt;
+        let starts: Vec<(usize, Vec3)> = self
+            .horses
+            .iter()
+            .enumerate()
+            .filter(|(_, h)| h.herd_uid == herd_uid && !h.is_dead())
+            .map(|(idx, h)| (idx, h.position))
+            .collect();
+        let cfg = &self.config;
+        for h in self.horses.iter_mut().filter(|h| h.herd_uid == herd_uid) {
+            let intent = h.ai.step(
+                &mut h.state,
+                &mut h.home,
+                AiTickInput { pos: h.position, calm_hold: h.calm_hold, dt: step_dt },
+                cfg,
+            );
+            if let Some((target, speed)) = intent.target {
+                let (new_pos, new_yaw, actual_speed, moved, boxed_in) = step_move_avoiding_blocked(
+                    MoveStep {
+                        pos: h.position,
+                        yaw: h.yaw,
+                        target,
+                        speed,
+                        steer_sign: h.ai.steer_sign,
+                        max_turn_rad,
+                        dt: step_dt,
+                    },
+                    ground,
+                    blocked,
+                );
+                h.position = new_pos;
+                h.yaw = new_yaw;
+                h.speed = actual_speed;
+                if moved {
+                    h.clip = intent.clip.to_string();
+                } else if boxed_in && h.state == WildHorseState::Wander {
+                    h.state = WildHorseState::Graze;
+                    h.ai.has_wander = false;
+                    h.clip = "graze".to_string();
+                } else if boxed_in {
+                    h.clip = if h.ai.hurt_timer > 0.0 { "hurt" } else { "idle" }.to_string();
+                } else {
+                    h.clip = intent.clip.to_string();
+                }
+            } else {
+                if let Some(wy) = intent.wanted_yaw {
+                    h.yaw = turn_towards(h.yaw, wy, max_turn_rad);
+                }
+                h.speed = 0.0;
+                h.clip = intent.clip.to_string();
+            }
+        }
+        cancel_crowding_moves(&mut self.horses, &starts, self.config.min_spacing_m);
     }
 
     pub fn set_calm_hold(&mut self, id: u64, hold: bool) {
@@ -256,41 +243,7 @@ impl HorseHerds {
     }
 
     pub fn spook_herd(&mut self, herd_uid: u64, from: Vec3) {
-        let rear_sq = self.config.rear_range_m * self.config.rear_range_m;
-        for h in self.horses.iter_mut().filter(|h| h.herd_uid == herd_uid && !h.is_dead()) {
-            h.calm_hold = false;
-            h.ai.threat = from;
-            if h.state == WildHorseState::Flee {
-                h.ai.timer = self.config.flee_seconds;
-                continue;
-            }
-            if h.state == WildHorseState::Rear {
-                continue;
-            }
-            if flat(h.position - from).length_squared() <= rear_sq {
-                h.state = WildHorseState::Rear;
-                h.ai.timer = self.config.rear_seconds;
-                h.speed = 0.0;
-                let to_threat = flat(from - h.position);
-                if to_threat.length_squared() > 1e-4 {
-                    h.yaw = face_direction(to_threat.normalize());
-                }
-                if h.ai.hurt_timer <= 0.0 {
-                    h.clip = "rear".to_string();
-                }
-            } else {
-                h.state = WildHorseState::Flee;
-                h.ai.timer = self.config.flee_seconds;
-                h.speed = self.config.gallop_speed_mps;
-                let away = flat(h.position - from);
-                if away.length_squared() > 1e-4 {
-                    h.yaw = face_direction(away.normalize());
-                }
-                if h.ai.hurt_timer <= 0.0 {
-                    h.clip = "gallop".to_string();
-                }
-            }
-        }
+        spook_herd_horses(&mut self.horses, herd_uid, from, &self.config);
     }
 
     pub fn take(&mut self, id: u64) -> Option<WildHorse> {

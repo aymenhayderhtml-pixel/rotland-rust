@@ -17,7 +17,15 @@
     "highwayHalfWidthM": "data/roads.json highway_width (8.0 m) / 2",
     "cityRoadHalfWidthM": "data/city_ground.json roadWidth (8.0 m) / 2",
     "cellEdgePadM": "new: DECISIONS 2026-12-01 (keep herd center away from cell border so members stay inside cell)",
-    "coatCount": "R51-common: 4 horse coat variants (bay, chestnut, black, dapple)"
+    "coatCount": "R51-common: 4 horse coat variants (bay, chestnut, black, dapple)",
+    "wanderRadiusM": "new: DECISIONS 2026-12-01 (calm herd wander radius around home, metres)",
+    "grazeMinSec": "new: DECISIONS 2026-12-01 (minimum calm graze pause duration, seconds)",
+    "grazeMaxSec": "new: DECISIONS 2026-12-01 (maximum calm graze pause duration, seconds)",
+    "bodySeconds": "new: DECISIONS 2026-12-01 (dead wild horse body persistence before removal, seconds)",
+    "hurtSeconds": "new: DECISIONS 2026-12-01 (hurt one-shot clip duration on non-lethal hit, seconds)",
+    "despawnPadM": "new: DECISIONS 2026-12-01 (keep hysteresis pad beyond activeRadiusM before despawning a herd)",
+    "turnRateDegPerSec": "new: DECISIONS 2026-12-01 (max yaw rate for a 2.4 m horse, deg/s: 180 deg turn in 1.0 s)",
+    "minSpacingM": "new: DECISIONS 2026-12-01 (minimum spacing between living horses in a herd for a 2.4 m long horse)"
   },
   "cellSizeM": 260.0,
   "spawnChance": 0.85,
@@ -36,5 +44,13 @@
   "highwayHalfWidthM": 4.0,
   "cityRoadHalfWidthM": 4.0,
   "cellEdgePadM": 12.0,
-  "coatCount": 4
+  "coatCount": 4,
+  "wanderRadiusM": 18.0,
+  "grazeMinSec": 4.0,
+  "grazeMaxSec": 9.0,
+  "bodySeconds": 15.0,
+  "hurtSeconds": 0.5,
+  "despawnPadM": 35.0,
+  "turnRateDegPerSec": 180.0,
+  "minSpacingM": 2.5
 }

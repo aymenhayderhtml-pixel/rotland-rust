@@ -1,8 +1,8 @@
-use glam::{Vec2, Vec3};
+use glam::Vec2;
 use paths::repo_path;
 use world::{
     BiomeId, HerdPlaceConfig, ScatterPlacer, SettlementGround, WorldGenerator, herd_spots_near,
-    plains_trip_sight_rate,
+    plains_trip_sight_rate, plains_trip_stats,
 };
 
 const SEEDS: [i32; 5] = [42, 7, 13, 99, 2026];
@@ -31,6 +31,7 @@ fn horse_spots_config_loads_from_repo() {
     assert_eq!(cfg.core_margin_m, 2400.0);
     assert_eq!(cfg.sight_range_m, 110.0);
     assert_eq!(cfg.road_pad_m, 10.0);
+    assert!(cfg.min_spacing_m > 0.0);
 }
 
 #[test]
@@ -52,6 +53,19 @@ fn horse_spots_multi_seed_valid_and_deterministic() {
                 cfg.herd_min,
                 cfg.herd_max
             );
+            for i in 0..n {
+                for j in (i + 1)..n {
+                    let a = spot.member_offsets[i].1;
+                    let b = spot.member_offsets[j].1;
+                    let d = Vec2::new(a.x - b.x, a.z - b.z).length();
+                    assert!(
+                        d >= cfg.min_spacing_m - 1e-4,
+                        "seed {seed} herd {} members {i},{j} closer than {} m ({d:.3})",
+                        spot.herd_uid,
+                        cfg.min_spacing_m
+                    );
+                }
+            }
             let mut pts = vec![spot.center];
             for &(_, off, coat) in &spot.member_offsets {
                 assert!(coat < 4, "coat {coat} out of 0..4");
@@ -105,7 +119,6 @@ fn horse_spots_multi_seed_valid_and_deterministic() {
                 assert!(slope <= cfg.max_slope_deg + 0.1, "seed {seed} slope {slope} > {}", cfg.max_slope_deg);
             }
         }
-        let _ = Vec3::ZERO;
     }
 }
 
@@ -116,18 +129,24 @@ fn horse_spots_plains_trips_see_herds_common_on_all_seeds() {
     let trip_len_m = 600.0f32;
     for seed in SEEDS {
         let world = gen_world(seed);
-        let herds = herd_spots_near(&world, Vec2::ZERO, cfg.core_margin_m, &cfg);
+        let stats = plains_trip_stats(&world, trips, trip_len_m, &cfg);
         let rate = plains_trip_sight_rate(&world, trips, trip_len_m, &cfg);
-        let hits = (rate * trips as f32).round() as usize;
         println!(
-            "seed {seed}: herds={}, trips={trips}, hits={hits}, rate={rate:.3}",
-            herds.len()
+            "seed {seed}: herds={}, tested={}, hits={}, rate={rate:.3}",
+            stats.herds, stats.tested, stats.hits
         );
-        assert!(rate > 0.0, "seed {seed}: no plains trips tested or zero hits");
+        assert_eq!(
+            stats.tested, trips,
+            "seed {seed}: only tested {} of {trips} plains trips",
+            stats.tested
+        );
         assert!(
-            rate >= 0.70,
-            "seed {seed}: plains trip sight rate {rate:.3} < 0.70 (herds={})",
-            herds.len()
+            (stats.hits as f32 / stats.tested as f32) >= 0.70,
+            "seed {seed}: plains trip sight rate {:.3} ({}/{}) < 0.70 (herds={})",
+            stats.hits as f32 / stats.tested as f32,
+            stats.hits,
+            stats.tested,
+            stats.herds
         );
     }
 }

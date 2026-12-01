@@ -4,13 +4,15 @@ use std::f32::consts::TAU;
 
 use glam::Vec3;
 
-use super::HerdStepConfig;
 use super::motion::{face_direction, flat};
+use super::{HerdStepConfig, WildHorse};
 
 // new: DECISIONS 2026-12-01 (arrive distance for calm wander target)
 const WANDER_STOP_M: f32 = 0.6;
 // new: DECISIONS 2026-12-01 (minimum wander offset from home)
 const WANDER_MIN_M: f32 = 3.0;
+// new: DECISIONS 2026-12-01 (lookahead distance for flee target ray)
+const FLEE_PROJECTION_M: f32 = 30.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 pub enum WildHorseState {
@@ -24,11 +26,12 @@ pub enum WildHorseState {
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct WildHorseAI {
+pub(crate) struct WildHorseAI {
     pub(super) timer: f32,
     pub(super) hurt_timer: f32,
     pub(super) body_left: f32,
     pub(super) threat: Vec3,
+    pub(super) flee_dir: Vec3,
     pub(super) wander_target: Vec3,
     pub(super) has_wander: bool,
     pub(super) steer_sign: f32,
@@ -43,7 +46,6 @@ pub(super) struct StepIntent {
 
 pub(super) struct AiTickInput {
     pub(super) pos: Vec3,
-    pub(super) yaw: f32,
     pub(super) calm_hold: bool,
     pub(super) dt: f32,
 }
@@ -58,6 +60,7 @@ impl WildHorseAI {
             hurt_timer: 0.0,
             body_left: 0.0,
             threat: Vec3::ZERO,
+            flee_dir: Vec3::NEG_Z,
             wander_target: Vec3::ZERO,
             has_wander: false,
             steer_sign,
@@ -72,7 +75,7 @@ impl WildHorseAI {
         input: AiTickInput,
         cfg: &HerdStepConfig,
     ) -> StepIntent {
-        let AiTickInput { pos, yaw, calm_hold, dt } = input;
+        let AiTickInput { pos, calm_hold, dt } = input;
         if self.hurt_timer > 0.0 {
             self.hurt_timer = (self.hurt_timer - dt).max(0.0);
         }
@@ -92,9 +95,9 @@ impl WildHorseAI {
 
         match *state {
             WildHorseState::Calm | WildHorseState::Graze => self.step_calm_or_graze(state, *home, dt, cfg),
-            WildHorseState::Wander => self.step_wander(state, pos, *home, dt, cfg),
+            WildHorseState::Wander => self.step_wander(state, pos, *home, cfg),
             WildHorseState::Rear => self.step_rear(state, pos, dt, cfg),
-            WildHorseState::Flee => self.step_flee(state, pos, yaw, home, dt, cfg),
+            WildHorseState::Flee => self.step_flee(state, pos, home, dt, cfg),
             WildHorseState::Dead => StepIntent { target: None, wanted_yaw: None, clip: "die" },
         }
     }
@@ -128,7 +131,6 @@ impl WildHorseAI {
         state: &mut WildHorseState,
         pos: Vec3,
         home: Vec3,
-        _dt: f32,
         cfg: &HerdStepConfig,
     ) -> StepIntent {
         if !self.has_wander {
@@ -168,10 +170,9 @@ impl WildHorseAI {
         if self.timer <= 0.0 {
             *state = WildHorseState::Flee;
             self.timer = cfg.flee_seconds;
-            let away = Self::away_dir(pos, 0.0, self.threat);
             let clip = if self.hurt_timer > 0.0 { "hurt" } else { "gallop" };
             return StepIntent {
-                target: Some((pos + away * 30.0, cfg.gallop_speed_mps)),
+                target: Some((pos + self.flee_dir * FLEE_PROJECTION_M, cfg.gallop_speed_mps)),
                 wanted_yaw: None,
                 clip,
             };
@@ -184,7 +185,6 @@ impl WildHorseAI {
         &mut self,
         state: &mut WildHorseState,
         pos: Vec3,
-        yaw: f32,
         home: &mut Vec3,
         dt: f32,
         cfg: &HerdStepConfig,
@@ -197,23 +197,65 @@ impl WildHorseAI {
             self.timer = rand_range(&mut self.rng, cfg.graze_min_sec, cfg.graze_max_sec);
             return StepIntent { target: None, wanted_yaw: None, clip: "graze" };
         }
-        let away = Self::away_dir(pos, yaw, self.threat);
         let clip = if self.hurt_timer > 0.0 { "hurt" } else { "gallop" };
         StepIntent {
-            target: Some((pos + away * 30.0, cfg.gallop_speed_mps)),
+            target: Some((pos + self.flee_dir * FLEE_PROJECTION_M, cfg.gallop_speed_mps)),
             wanted_yaw: None,
             clip,
         }
     }
+}
 
-    fn away_dir(pos: Vec3, yaw: f32, threat: Vec3) -> Vec3 {
-        let diff = flat(pos - threat);
-        if diff.length_squared() > 1e-4 {
-            diff.normalize()
+pub(super) fn spook_herd_horses(horses: &mut [WildHorse], herd_uid: u64, from: Vec3, cfg: &HerdStepConfig) {
+    let mut sum = Vec3::ZERO;
+    let mut count = 0usize;
+    for h in horses.iter().filter(|h| h.herd_uid == herd_uid && !h.is_dead()) {
+        sum += flat(h.position);
+        count += 1;
+    }
+    if count == 0 {
+        return;
+    }
+    let away = flat(sum / count as f32 - from);
+    let flee_dir = if away.length_squared() > 1e-3 {
+        away.normalize()
+    } else {
+        herd_fallback_dir(herd_uid)
+    };
+    let rear_sq = cfg.rear_range_m * cfg.rear_range_m;
+
+    for h in horses.iter_mut().filter(|h| h.herd_uid == herd_uid && !h.is_dead()) {
+        h.calm_hold = false;
+        h.ai.threat = from;
+        h.ai.flee_dir = flee_dir;
+        if h.state == WildHorseState::Flee {
+            h.ai.timer = cfg.flee_seconds;
+            continue;
+        }
+        if h.state == WildHorseState::Rear {
+            continue;
+        }
+        if flat(h.position - from).length_squared() <= rear_sq {
+            h.state = WildHorseState::Rear;
+            h.ai.timer = cfg.rear_seconds;
+            h.speed = 0.0;
+            if h.ai.hurt_timer <= 0.0 {
+                h.clip = "rear".to_string();
+            }
         } else {
-            Vec3::new(-yaw.sin(), 0.0, -yaw.cos())
+            h.state = WildHorseState::Flee;
+            h.ai.timer = cfg.flee_seconds;
+            h.speed = cfg.gallop_speed_mps;
+            if h.ai.hurt_timer <= 0.0 {
+                h.clip = "gallop".to_string();
+            }
         }
     }
+}
+
+fn herd_fallback_dir(herd_uid: u64) -> Vec3 {
+    let angle = ((splitmix64(herd_uid) >> 40) as f32 / (1u32 << 24) as f32) * TAU;
+    Vec3::new(angle.cos(), 0.0, angle.sin())
 }
 
 fn splitmix64(mut x: u64) -> u64 {
