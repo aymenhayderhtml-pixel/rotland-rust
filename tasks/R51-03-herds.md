@@ -43,3 +43,37 @@ Place deterministic wild horse herds (3-5 horses) in the plains, clear of water,
 - Extra tests: a herd fleeing towards a blocked strip never enters it; a one-frame noise scares a throttled herd (90-180 m away, noise radius big enough); a crouching or walking player 2 m away doesn't scare the herd; `set_calm_hold` keeps a horse still for 10 s and a scare ends it; `take` removes the horse and `sync_spots` with its uid in `skip` doesn't bring it back; a killed horse doesn't come back after leaving and returning.
 
 ## Worker notes
+- Files added/changed:
+  - `data/horse_herds.json`: placement config with `_why` per key (`cellSizeM: 260.0`, `spawnChance: 0.85`, `herdMin: 3`, `herdMax: 5`, `coreMarginM: 2400.0`, `sightRangeM: 110.0`, `roadPadM: 10.0`, plus slope, shore, indoors, settlement, and road half-width constants).
+  - `world/src/horse_spots.rs`: `HerdPlaceConfig` (`from_repo`, `load_from_file`, `Default`), `HerdSpot`, `herd_spots_near`, `plains_trip_sight_rate`.
+  - `world/tests/horse_spots_tests.rs`: multi-seed (`42, 7, 13, 99, 2026`) validation (plains, dry, `!indoors` ±4 m, clear of settlements/city/metro/towns/roads/city.road, grounded, slope <= 25 deg, size 3..=5, deterministic) and `plains_trip_sight_rate >= 0.70` per seed.
+  - `game_world/src/horse_herds/{mod.rs,ai.rs,motion.rs,herd.rs}`: `HerdStepConfig`, `WildHorseState`, `WildHorse`, `HorseHerds` implementing LEAD FIXES 2, 3, 5 (`sync_spots`, `step_herds`, `set_calm_hold`, `spook_herd`, `take`, `hit_wild`, `horses`, `set_first_id`).
+  - `game/tests/all/horse_herd_tests.rs`: 7 tests covering graze/wander, crouch/walk close calm, sprint/noise scare + close-only rear, 90-180 m throttle + 1-frame noise wakeup, blocked-strip steering + boxed-in stop, `set_calm_hold`, `take` + `skip`, `hit_wild` hurt/die + no respawn after leaving/returning.
+- Exact shared lines (reverted before commit; add when integrating):
+  - `world/src/lib.rs`:
+    `pub mod horse_spots;`
+    `pub use horse_spots::{HerdPlaceConfig, HerdSpot, herd_spots_near, plains_trip_sight_rate};`
+  - `game_world/src/lib.rs`:
+    `pub mod horse_herds;`
+    `pub use horse_herds::*;`
+  - `game/src/lib.rs` (add `horse_herds` to `pub use game_world::{...}`):
+    `pub use game_world::{animals, crows, dogs, grenade, guns_fire, horse_herds, melee, melee_guard, projectiles, radio, safe_house};`
+  - `game/tests/all/main.rs`:
+    `mod horse_herd_tests;`
+- Wiring notes for R51-06a / R51-06b:
+  - `HorseHerds::new(HerdStepConfig { ... })` or `herds.config` maps 1:1 to `HorseConfig` fields (`walk_speed_mps`, `trot_speed_mps`, `gallop_speed_mps`, `sprint_threshold_mps`, `scare_sprint_range_m`, `loud_noise_min_radius_m`, `rear_range_m`, `rear_seconds`, `flee_seconds`, `active_radius_m`, `throttle_radius_m`, `throttle_step_sec`, `max_health`).
+  - `HorseHerds::hit_wild` returns `true` when the horse dies on that hit (`died_now`), matching `Animals::hit`.
+  - Parameter `gen` in `herd_spots_near` / `plains_trip_sight_rate` is named `world` in Rust 2024 (`gen` is a reserved keyword); public signature types and order match `R51-common.md`.
+- Gate & unproven notes:
+  - Full gate with shared lines added passed `clippy: PASS`, `test: PASS (2025 passed)` (including `3` `horse_spots` + `7` `horse_herd` tests), `numbers: PASS (20 checked)`, `unused: PASS`, total wall time `1m11.1s`. `scope` failed solely on the 4 shared files above because `gate_checks.py` checks against `Files:` at `main`; shared files were reverted before commit.
+  - Per-seed trip rates/counts and exact `world` test-binary runtime were not directly visible because `tools/gate.sh` hides passing test stdout and per-binary timing, and direct `cargo` runs are disallowed.
+
+## Gate report
+- date: 2026-12-01
+- base: main
+- files changed (12): data/horse_herds.json, game/src/lib.rs, game/tests/all/horse_herd_tests.rs, game/tests/all/main.rs, game_world/src/horse_herds/ai.rs, game_world/src/horse_herds/herd.rs, game_world/src/horse_herds/mod.rs, game_world/src/horse_herds/motion.rs, game_world/src/lib.rs, world/src/horse_spots.rs, world/src/lib.rs, world/tests/horse_spots_tests.rs
+- tests passed: 2025
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
