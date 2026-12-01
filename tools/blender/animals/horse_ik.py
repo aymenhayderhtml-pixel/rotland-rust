@@ -99,7 +99,7 @@ def two_link(base, target, l1, l2, like, low=False):
     return best
 
 
-def leg_angles(f, leg, hoof, hint=None):
+def leg_angles(f, leg, hoof):
     """Pitches that put the hoof tip at `hoof` (y, z), the hoof kept at its rest direction.
 
     f: fk() of the posed body without the leg's own pitches. Returns {bone: pitch} or None.
@@ -112,10 +112,6 @@ def leg_angles(f, leg, hoof, hint=None):
     knee = two_link(top, fet, l1, l2, cross(REST[up][1], REST[lo][2], REST[lo][1]))
     if knee is None:
         return None
-    if hint is not None:  # the knee solution nearest the hint (the gallop sets knee-forward / hock-back)
-        alt = two_link(top, fet, l1, l2, -cross(REST[up][1], REST[lo][2], REST[lo][1]))
-        if alt is not None and dist(alt, hint) < dist(knee, hint):
-            knee = alt
     a_up = ang(sub(knee, top)) - ang(sub(REST[up][2], REST[up][1]))
     a_lo = ang(sub(fet, knee)) - ang(sub(REST[lo][2], REST[lo][1]))
     return {up: wrap(a_up - f[up][2]), lo: wrap(a_lo - a_up), pw: wrap(-a_lo)}
@@ -140,7 +136,7 @@ def root_loc(pitch, drop, pivot=(0.0, 0.0)):
     return (pivot[0] - rp[0], pivot[1] - rp[1] + drop)
 
 
-def solve(body, pitch, drop, pivot, hooves, muzzle=None, shift=None, hints=None, fwd=0.0):
+def solve(body, pitch, drop, pivot, hooves, muzzle=None, shift=None, fwd=0.0):
     """Full pose for one frame, or None when a planted hoof (or the muzzle) is out of reach.
 
     body: bone -> pitch (spine, chest, neck, head, jaw, ears, tail, ...). hooves: leg -> hoof tip (y, z).
@@ -150,11 +146,8 @@ def solve(body, pitch, drop, pivot, hooves, muzzle=None, shift=None, hints=None,
     angles = dict(body)
     angles["root"] = pitch
     f = fk(angles, loc, shift)
-    hints = hints or {}
     for leg, target in hooves.items():
-        off = hints.get(leg)  # knee offset from the upper joint, metres (y, z)
-        hint = None if off is None else add(f[f"upper_{leg}"][0], off)
-        res = leg_angles(f, leg, target, hint)
+        res = leg_angles(f, leg, target)
         if res is None:
             return None
         angles.update(res)
@@ -166,11 +159,11 @@ def solve(body, pitch, drop, pivot, hooves, muzzle=None, shift=None, hints=None,
     return {"angles": angles, "loc": loc}
 
 
-def fit_drop(body, pitch, want, pivot, hooves, muzzle=None, shift=None, hints=None, fwd=0.0):
+def fit_drop(body, pitch, want, pivot, hooves, muzzle=None, shift=None, fwd=0.0):
     """The body drop closest to `want` (going down in 2 mm steps) at which every hoof reaches."""
     d = want
     for _ in range(600):
-        r = solve(body, pitch, d, pivot, hooves, muzzle, shift, hints, fwd)
+        r = solve(body, pitch, d, pivot, hooves, muzzle, shift, fwd)
         if r is not None:
             return r
         d -= 0.002

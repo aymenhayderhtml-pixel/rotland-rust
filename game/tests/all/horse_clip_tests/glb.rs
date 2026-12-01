@@ -275,3 +275,26 @@ pub fn joint_angle_deg(a: (f32, f32), mid: (f32, f32), b: (f32, f32)) -> f32 {
     let cos = (u.0 * v.0 + u.1 * v.1) / ((u.0 * u.0 + u.1 * u.1).sqrt() * (v.0 * v.0 + v.1 * v.1).sqrt());
     cos.clamp(-1.0, 1.0).acos().to_degrees()
 }
+
+/// Signed bend of one leg in the side view: the angle from the upper bone (joint -> knee/hock) to the
+/// cannon (knee/hock -> paw), in degrees. Positive = the cannon is turned toward the horse's front.
+/// Front rest pose: about -2.7; hind rest pose: about +24.7.
+pub fn signed_bend_deg(joint: (f32, f32), knee: (f32, f32), paw: (f32, f32)) -> f32 {
+    let (u, c) = ((knee.0 - joint.0, knee.1 - joint.1), (paw.0 - knee.0, paw.1 - knee.1));
+    let cross = u.0 * c.1 - u.1 * c.0;
+    let dot = u.0 * c.0 + u.1 * c.1;
+    cross.atan2(dot).to_degrees()
+}
+
+/// Rotation of a lower leg bone relative to its rest pose, about its own local X axis (the rig's bend
+/// axis), in degrees. Compares the node's local rotation with its rest local rotation, so a roll of the
+/// whole body does not change it.
+pub fn local_bend_deg(glb: &Glb, pose: &Pose, name: &str) -> f32 {
+    let n = node_index(glb, name);
+    let rest = rest_trs(&glb.json["nodes"][n]).1;
+    let mut delta = (rest.conjugate() * pose.locals[n].1).normalize();
+    if delta.w < 0.0 {
+        delta = -delta;
+    }
+    (2.0 * delta.x.atan2(delta.w)).to_degrees()
+}

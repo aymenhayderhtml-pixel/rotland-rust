@@ -220,3 +220,61 @@ fn horse_clip_die_lies_on_the_ground_and_never_sinks() {
     }
     assert!(last_low <= HOOF_HIGH_M, "die ends {last_low:.3} m above the ground");
 }
+
+pub const FRONT_BEND_MAX_DEG: f32 = 2.0; // new: DECISIONS 2026-12-01 (R51-05 signed bend: a front knee only folds back; rest -2.7, limit +2)
+pub const HIND_BEND_MIN_DEG: f32 = -2.0; // new: DECISIONS 2026-12-01 (R51-05 signed bend: a hock keeps the cannon forward; rest +24.7, limit -2)
+
+/// Signed bend (side view) of the four legs, for one pose: (front FL, front FR, hind BL, hind BR).
+pub fn leg_bends(s_glb: &Glb, p: &glb::Pose) -> [f32; 4] {
+    let mut out = [0.0f32; 4];
+    for (k, leg) in ["FL", "FR", "BL", "BR"].iter().enumerate() {
+        let joint = side(node_pos(s_glb, p, &format!("upper_{leg}")));
+        let knee = side(node_pos(s_glb, p, &format!("lower_{leg}")));
+        let paw = side(node_pos(s_glb, p, &format!("paw_{leg}")));
+        out[k] = signed_bend_deg(joint, knee, paw);
+    }
+    out
+}
+
+#[test]
+fn horse_clip_knees_fold_back_and_hocks_fold_forward_in_every_frame() {
+    // Signed bend per leg: front knees at most +2 deg (they fold back), hocks at least -2 deg (cannon forward).
+    // Die is checked separately (its legs roll, so the side view cannot show it).
+    let mut failures: Vec<String> = Vec::new();
+    for coat in COATS {
+        for (clip, _, _) in CLIPS {
+            if clip == "die" {
+                continue;
+            }
+            let s = seq(coat, clip);
+            let mut worst = [f32::NEG_INFINITY, f32::NEG_INFINITY, f32::INFINITY, f32::INFINITY];
+            let mut frame = [0usize; 4];
+            for (i, p) in s.poses.iter().enumerate() {
+                let b = leg_bends(&s.glb, p);
+                for k in 0..2 {
+                    if b[k] > worst[k] {
+                        worst[k] = b[k];
+                        frame[k] = i;
+                    }
+                }
+                for k in 2..4 {
+                    if b[k] < worst[k] {
+                        worst[k] = b[k];
+                        frame[k] = i;
+                    }
+                }
+            }
+            eprintln!(
+                "bend horse_{coat} {clip}: FL max {:+.1} (frame {}), FR max {:+.1} (frame {}), BL min {:+.1} (frame {}), BR min {:+.1} (frame {})",
+                worst[0], frame[0], worst[1], frame[1], worst[2], frame[2], worst[3], frame[3]
+            );
+            if worst[0] > FRONT_BEND_MAX_DEG || worst[1] > FRONT_BEND_MAX_DEG {
+                failures.push(format!("horse_{coat} {clip}: a front knee folds forward (FL {:+.1}, FR {:+.1} deg, limit +2)", worst[0], worst[1]));
+            }
+            if worst[2] < HIND_BEND_MIN_DEG || worst[3] < HIND_BEND_MIN_DEG {
+                failures.push(format!("horse_{coat} {clip}: a hock folds backward (BL {:+.1}, BR {:+.1} deg, limit -2)", worst[2], worst[3]));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "wrong-way bends:\n{}", failures.join("\n"));
+}

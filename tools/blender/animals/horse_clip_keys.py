@@ -13,6 +13,8 @@ import tempfile
 
 import bmesh
 import bpy
+import numpy as np
+from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 import common
@@ -213,8 +215,8 @@ def clip_bounds(arm_obj, mesh_obj, frames):
     return lo, hi
 
 
-def _eight_frames(arm_obj, frames, clip, target, direction, distance, temp_dir, tag):
-    """Renders evenly spaced frames of one clip; returns their PNG paths."""
+def _eight_frames(arm_obj, frames, clip, target, direction, distance, temp_dir, tag, overlay=False):
+    """Renders evenly spaced frames of one clip; returns their PNG paths. overlay=True draws the leg bones."""
     length = horse_poses.LENGTH[clip]
     _camera(target, direction, distance)
     out = []
@@ -223,8 +225,53 @@ def _eight_frames(arm_obj, frames, clip, target, direction, distance, temp_dir, 
         apply(arm_obj, frames[idx][1])
         path = os.path.join(temp_dir, f"{tag}_{clip}_{i}.png")
         _render(path, CELL_W, CELL_H)
+        if overlay:
+            _draw_legs(arm_obj, path)
         out.append(path)
     return out
+
+
+LEG_COLOURS = {"FL": (1.0, 0.1, 0.1), "FR": (1.0, 0.6, 0.0), "BL": (0.1, 0.4, 1.0), "BR": (0.1, 0.9, 0.3)}
+
+
+def _leg_pixels(arm_obj):
+    """Pixel positions (x, y from the bottom) of each leg's joints: upper, knee/hock, fetlock, hoof tip."""
+    scene = bpy.context.scene
+    cam = scene.camera
+    width, height = scene.render.resolution_x, scene.render.resolution_y
+    out = {}
+    for leg in LEG_COLOURS:
+        pts = []
+        for name, use_tail in ((f"upper_{leg}", False), (f"lower_{leg}", False), (f"paw_{leg}", False), (f"paw_{leg}", True)):
+            pb = arm_obj.pose.bones[name]
+            world = arm_obj.matrix_world @ (pb.tail if use_tail else pb.head)
+            co = world_to_camera_view(scene, cam, world)
+            pts.append((co.x * width, co.y * height))
+        out[leg] = pts
+    return out
+
+
+def _draw_legs(arm_obj, png_path):
+    """Draws each leg as three lines (upper, cannon, hoof) in its colour over the rendered frame."""
+    img = bpy.data.images.load(png_path)
+    width, height = img.size
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(height, width, 4)
+    for leg, pts in _leg_pixels(arm_obj).items():
+        colour = np.array(LEG_COLOURS[leg] + (1.0,), dtype=np.float32)
+        for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:]):
+            n = int(max(abs(x1 - x0), abs(y1 - y0)) * 2) + 2
+            for k in range(n + 1):
+                x = int(round(x0 + (x1 - x0) * k / n))
+                y = int(round(y0 + (y1 - y0) * k / n))
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        if 0 <= x + dx < width and 0 <= y + dy < height:
+                            px[y + dy, x + dx] = colour
+    img.pixels.foreach_set(px.ravel())
+    img.filepath_raw = png_path
+    img.file_format = "PNG"
+    img.save()
+    bpy.data.images.remove(img)
 
 
 def render_pictures(arm_obj, mesh_obj, all_frames):
@@ -237,6 +284,10 @@ def render_pictures(arm_obj, mesh_obj, all_frames):
             target, half_w = _side_frame(arm_obj, mesh_obj, all_frames[clip])
             paths = _eight_frames(arm_obj, all_frames[clip], clip, target, SIDE_DIR, half_w / math.tan(math.radians(LENS_DEG / 2)), temp_dir, "side")
             _sheet(paths, f"clip_{clip}.jpg", 4)
+        target, half_w = _side_frame(arm_obj, mesh_obj, all_frames["gallop"])
+        bones = _eight_frames(arm_obj, all_frames["gallop"], "gallop", target, SIDE_DIR,
+                              half_w / math.tan(math.radians(LENS_DEG / 2)), temp_dir, "bones", overlay=True)
+        _sheet(bones, "gallop_bones.jpg", 4)
         for clip in THREE_Q_CLIPS:
             target, radius = _sphere_frame(arm_obj, mesh_obj, all_frames[clip])
             distance = radius * 1.12 / math.tan(math.radians(LENS_DEG / 2))

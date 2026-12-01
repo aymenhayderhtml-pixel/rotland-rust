@@ -78,7 +78,7 @@ def _rear(t):
             "upper_FR": 38.0 * rise, "lower_FR": -66.0 * rise,
             "head": -12.0 * rise, "neck": 4.0 * rise}
     hooves = {"BL": horse_ik.HIND_PIVOT, "BR": horse_ik.HIND_PIVOT}
-    r = horse_ik.fit_drop(body, pitch, 0.0, horse_ik.HIND_PIVOT, hooves, None, None, None, REAR_FORWARD_M * rise)
+    r = horse_ik.fit_drop(body, pitch, 0.0, horse_ik.HIND_PIVOT, hooves, None, None, REAR_FORWARD_M * rise)
     return {"angles": r["angles"], "loc": r["loc"]}
 
 

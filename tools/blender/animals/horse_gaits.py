@@ -28,12 +28,12 @@ GAIT = {
     "trot": dict(T=0.7, speed=_H["trotSpeedMps"], duty=0.30, lift=0.14, bounce=0.0, front_off=0.08,
                  offset={"FL": 0.0, "BR": 0.0, "FR": 0.5, "BL": 0.5}),
     # gallop: four separate beats, then a moment in the air with the legs gathered
-    "gallop": dict(T=0.5, speed=_H["gallopSpeedMps"], duty=0.12, lift=0.20, lift_hind=0.30, edge=0.12, cos_k=0.5, wave=True, bounce=0.02, front_off=0.06,
+    "gallop": dict(T=0.5, speed=_H["gallopSpeedMps"], duty=0.12, lift=0.20, lift_hind=0.25, edge=0.12, cos_k=0.40,
+                   peak_front=0.20, peak_hind=0.60, bounce=0.02, front_off=0.06,
                    offset={"BL": 0.0, "BR": 0.10, "FL": 0.30, "FR": 0.38}),
 }
-GALLOP_KNEE_HINT = {"F": (0.10, -0.38), "B": (-0.10, -0.50)}  # new: DECISIONS 2026-12-01 (R51-05 gallop: knee/hock offset from the joint)
 GALLOP_BODY_AMP_M = 0.04  # new: DECISIONS 2026-12-01 (R51-05 gallop: body rises 4 cm in the air, dips 4 cm on the ground)
-HIND_OFF = {"walk": 0.0, "trot": 0.0, "gallop": -0.12}  # hind sweep centre relative to the hip joint (m)
+HIND_OFF = {"walk": 0.0, "trot": 0.0, "gallop": 0.145}  # hind sweep centre relative to the hip joint (m)
 
 
 def _top_y(leg):
@@ -86,8 +86,9 @@ def _gallop_hoof(leg, t):
     if edge > 0.0:  # plateau: rises fast after lift, holds a low height through the air, drops at landing
         ramp = _smooth01(min(1.0, s / edge)) * _smooth01(min(1.0, (1.0 - s) / edge))
         # higher at the back (the hoof is far behind its joint there), lower under the joint at mid-air
-        if g.get("wave"):  # higher near the back swing and the forward landing, lowest under the joint
-            return (y, lift * ramp * (1.0 + g.get("cos_k", 0.0) * math.cos(2.0 * math.pi * s)))
+        phase = g.get("peak_front", 0.0) if leg[0] == "F" else g.get("peak_hind", 0.0)
+        if phase:  # the lift peaks at this part of the air phase (a cosine bump with a phase shift)
+            return (y, lift * ramp * (1.0 + g.get("cos_k", 0.0) * math.cos(2.0 * math.pi * (s - phase))))
         return (y, lift * ramp * (1.0 + g.get("cos_k", 0.0) * math.cos(math.pi * s)))
     return (y, lift * math.sin(math.pi * s) ** g.get("shape", 1.0))
 
@@ -175,13 +176,10 @@ def gait_pose(gait, t):
     want = g["bounce"] * (1.0 + wave) * 0.5
     if gait == "gallop":  # body height: lowest at phase 0.25 (between the landings), highest at 0.75 (in the air)
         want = GALLOP_BODY_AMP_M * math.cos(2.0 * math.pi * (ph - 0.75))
-    hints = None
-    if gait == "gallop":  # knee forward-down on the front legs, hock back-down on the hind legs
-        hints = {leg: (GALLOP_KNEE_HINT[leg[0]]) for leg in horse_ik.LEGS}
     if gait == "gallop":
         # 1) the planted hooves alone set the body height; 2) air hooves are pulled in toward their joints
         planted = {leg: raw[leg] for leg in horse_ik.LEGS if raw[leg][1] == 0.0}
-        r0 = horse_ik.fit_drop(body, pitch, want, pivot, planted, None, shift, hints)
+        r0 = horse_ik.fit_drop(body, pitch, want, pivot, planted, None, shift)
         f0 = horse_ik.fk(r0["angles"], r0["loc"], shift)
         hooves = {}
         for leg in horse_ik.LEGS:
@@ -190,7 +188,7 @@ def gait_pose(gait, t):
             else:
                 s_air = _gallop_air_s(leg, t)
                 hooves[leg] = _pull_in(leg, raw[leg], f0[f"upper_{leg}"][0], s_air)
-    r = horse_ik.fit_drop(body, pitch, want, pivot, hooves, None, shift, hints)
+    r = horse_ik.fit_drop(body, pitch, want, pivot, hooves, None, shift)
     return {"angles": r["angles"], "loc": r["loc"], "shift": shift}
 
 

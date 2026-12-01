@@ -1,7 +1,7 @@
 //! R51-05 rear and die: the rear lifts the body onto the hind legs; the die rolls it onto its side.
 
 use super::glb::*;
-use super::{max_pair_move, seq, HOOF_HIGH_M, HOOF_LOW_M};
+use super::{max_pair_move, seq, FRONT_BEND_MAX_DEG, HIND_BEND_MIN_DEG, HOOF_HIGH_M, HOOF_LOW_M};
 
 const REAR_TILT_MIN_DEG: f32 = 40.0; // new: DECISIONS 2026-12-01 (R51-05 rear: 40-45 deg at the top)
 const REAR_TILT_MAX_DEG: f32 = 45.0; // new: DECISIONS 2026-12-01 (R51-05 rear: 40-45 deg at the top)
@@ -140,4 +140,33 @@ fn horse_clip_rear_hips_sit_over_the_hind_hooves_at_the_top() {
     let rel = hips - (-hooves); // hips forward minus hind hooves forward
     eprintln!("rear top: hips {rel:+.3} m forward of the hind hooves (-0.25 .. +0.15)");
     assert!((-TOP_HIPS_BEHIND_MAX_M..=TOP_HIPS_AHEAD_MAX_M).contains(&rel), "rear top hips {rel:+.3} m from the hind hooves (-0.25..+0.15)");
+}
+
+#[test]
+fn horse_clip_die_knees_fold_back_and_hocks_fold_forward() {
+    // The die rolls the body, so the side view can't show the legs. Each lower bone is compared with its
+    // rest pose about its own X axis: a front knee may only fold back (at most +2 deg), a hock may only
+    // fold forward (at least -2 deg). Die is the only clip checked this way.
+    let s = seq("bay", "die");
+    let (mut worst_front, mut worst_hind) = (f32::NEG_INFINITY, f32::INFINITY);
+    let (mut at_front, mut at_hind) = (0usize, 0usize);
+    for (i, p) in s.poses.iter().enumerate() {
+        for leg in ["FL", "FR"] {
+            let b = local_bend_deg(&s.glb, p, &format!("lower_{leg}"));
+            if b > worst_front {
+                worst_front = b;
+                at_front = i;
+            }
+        }
+        for leg in ["BL", "BR"] {
+            let b = local_bend_deg(&s.glb, p, &format!("lower_{leg}"));
+            if b < worst_hind {
+                worst_hind = b;
+                at_hind = i;
+            }
+        }
+    }
+    eprintln!("die bend vs rest: front knee max {worst_front:+.1} (frame {at_front}), hock min {worst_hind:+.1} (frame {at_hind})");
+    assert!(worst_front <= FRONT_BEND_MAX_DEG, "die front knee folds forward {worst_front:+.1} deg at frame {at_front} (limit +2)");
+    assert!(worst_hind >= HIND_BEND_MIN_DEG, "die hock folds backward {worst_hind:+.1} deg at frame {at_hind} (limit -2)");
 }

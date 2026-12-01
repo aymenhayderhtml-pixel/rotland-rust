@@ -116,7 +116,7 @@ fn horse_clip_trot_dips_and_shoulders_stay_within_limits() {
 
 // ---- R51-05 second rework: leg shape in the gallop (side view) ----
 const UPPER_FRONT_MAX_DEG: f32 = 55.0; // new: DECISIONS 2026-12-01 (R51-05 gallop, rework 4: front upper bone within 55 deg of vertical; was 50)
-const UPPER_HIND_MAX_DEG: f32 = 45.0; // new: DECISIONS 2026-12-01 (R51-05 gallop: hind upper bone within 45 deg of vertical)
+const UPPER_HIND_MAX_DEG: f32 = 55.0; // new: DECISIONS 2026-12-01 (R51-05 gallop, rework 5: hind upper bone within 55 deg of vertical; was 45)
 const TRAILING_MAX_M: f32 = 0.30; // new: DECISIONS 2026-12-01 (R51-05 gallop: a hoof more than 30 cm behind its joint ...)
 const TRAILING_HIGH_MAX_M: f32 = 0.45; // new: DECISIONS 2026-12-01 (R51-05 gallop: ... is at most 45 cm high)
 const HOOF_TOP_MAX_M: f32 = 0.65; // new: DECISIONS 2026-12-01 (R51-05 gallop: no hoof above 65 cm)
@@ -156,8 +156,8 @@ fn horse_clip_gallop_upper_bones_stay_near_vertical() {
         }
     }
     eprintln!("gallop upper bone max from vertical: FL {:.1} FR {:.1} BL {:.1} BR {:.1} deg", worst[0], worst[1], worst[2], worst[3]);
-    assert!(worst[0] <= UPPER_FRONT_MAX_DEG && worst[1] <= UPPER_FRONT_MAX_DEG, "gallop front upper bone {:.1}/{:.1} deg (50)", worst[0], worst[1]);
-    assert!(worst[2] <= UPPER_HIND_MAX_DEG && worst[3] <= UPPER_HIND_MAX_DEG, "gallop hind upper bone {:.1}/{:.1} deg (45)", worst[2], worst[3]);
+    assert!(worst[0] <= UPPER_FRONT_MAX_DEG && worst[1] <= UPPER_FRONT_MAX_DEG, "gallop front upper bone {:.1}/{:.1} deg (55)", worst[0], worst[1]);
+    assert!(worst[2] <= UPPER_HIND_MAX_DEG && worst[3] <= UPPER_HIND_MAX_DEG, "gallop hind upper bone {:.1}/{:.1} deg (55)", worst[2], worst[3]);
 }
 
 #[test]
