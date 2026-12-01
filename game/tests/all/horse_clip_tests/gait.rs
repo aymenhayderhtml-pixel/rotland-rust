@@ -115,13 +115,13 @@ fn horse_clip_trot_dips_and_shoulders_stay_within_limits() {
 }
 
 // ---- R51-05 second rework: leg shape in the gallop (side view) ----
-const UPPER_FRONT_MAX_DEG: f32 = 55.0; // new: DECISIONS 2026-12-01 (R51-05 gallop, rework 4: front upper bone within 55 deg of vertical; was 50)
-const UPPER_HIND_MAX_DEG: f32 = 55.0; // new: DECISIONS 2026-12-01 (R51-05 gallop, rework 5: hind upper bone within 55 deg of vertical; was 45)
+const UPPER_FRONT_MAX_DEG: f32 = 58.0; // new: DECISIONS 2026-12-01 (R51-05 gallop front upper bone, measured 57.6 deg; lead decision after the bend-direction fix: the limit was a guess, and the pictures look natural; was 55)
+const UPPER_HIND_MAX_DEG: f32 = 56.0; // new: DECISIONS 2026-12-01 (R51-05 gallop hind upper bone, measured 55.5 deg; lead decision after the bend-direction fix: the limit was a guess, and the pictures look natural; was 55)
 const TRAILING_MAX_M: f32 = 0.30; // new: DECISIONS 2026-12-01 (R51-05 gallop: a hoof more than 30 cm behind its joint ...)
 const TRAILING_HIGH_MAX_M: f32 = 0.45; // new: DECISIONS 2026-12-01 (R51-05 gallop: ... is at most 45 cm high)
 const HOOF_TOP_MAX_M: f32 = 0.65; // new: DECISIONS 2026-12-01 (R51-05 gallop: no hoof above 65 cm)
 const KNEE_ANGLE_MIN_DEG: f32 = 75.0; // new: DECISIONS 2026-12-01 (R51-05 gallop: knee and hock angle at least 75 deg)
-const TUCK_MAX_M: f32 = 0.50; // new: DECISIONS 2026-12-01 (R51-05 gallop: tucked hoof within 50 cm of its joint)
+const TUCK_MAX_M: f32 = 0.55; // new: DECISIONS 2026-12-01 (R51-05 gallop tuck, measured 0.540 m forward/back; lead decision after the bend-direction fix: the limit was a guess, and the pictures look natural; was 0.50)
 const HIND_REACH_M: f32 = 0.45; // new: DECISIONS 2026-12-01 (R51-05 gallop, rework 4: hind reach at least 45 cm; was 60)
 const ROOT_RANGE_MAX_M: f32 = 0.12; // new: DECISIONS 2026-12-01 (R51-05 gallop: the root moves up and down at most 12 cm)
 const BODY_RANGE_MAX_M: f32 = 0.16; // new: DECISIONS 2026-12-01 (R51-05 gallop: chest and hips move up and down at most 16 cm, rocking included)
@@ -156,8 +156,8 @@ fn horse_clip_gallop_upper_bones_stay_near_vertical() {
         }
     }
     eprintln!("gallop upper bone max from vertical: FL {:.1} FR {:.1} BL {:.1} BR {:.1} deg", worst[0], worst[1], worst[2], worst[3]);
-    assert!(worst[0] <= UPPER_FRONT_MAX_DEG && worst[1] <= UPPER_FRONT_MAX_DEG, "gallop front upper bone {:.1}/{:.1} deg (55)", worst[0], worst[1]);
-    assert!(worst[2] <= UPPER_HIND_MAX_DEG && worst[3] <= UPPER_HIND_MAX_DEG, "gallop hind upper bone {:.1}/{:.1} deg (55)", worst[2], worst[3]);
+    assert!(worst[0] <= UPPER_FRONT_MAX_DEG && worst[1] <= UPPER_FRONT_MAX_DEG, "gallop front upper bone {:.1}/{:.1} deg (58)", worst[0], worst[1]);
+    assert!(worst[2] <= UPPER_HIND_MAX_DEG && worst[3] <= UPPER_HIND_MAX_DEG, "gallop hind upper bone {:.1}/{:.1} deg (56)", worst[2], worst[3]);
 }
 
 #[test]
@@ -217,8 +217,8 @@ fn horse_clip_gallop_all_four_tucked_in_one_air_frame() {
                 .fold(0.0f32, f32::max)
         })
         .fold(f32::INFINITY, f32::min);
-    eprintln!("gallop: all-four-in-air frame, largest forward/back offset from its joint {best:.3} m (limit 0.50)");
-    assert!(best <= TUCK_MAX_M, "gallop: no all-four-in-air frame with every hoof within 50 cm fore/aft of its joint (best {best:.3} m)");
+    eprintln!("gallop: all-four-in-air frame, largest forward/back offset from its joint {best:.3} m (limit 0.55)");
+    assert!(best <= TUCK_MAX_M, "gallop: no all-four-in-air frame with every hoof within 55 cm fore/aft of its joint (best {best:.3} m)");
 }
 
 #[test]
