@@ -30,6 +30,7 @@ mod gun_tests;
 mod new_weapons;
 mod hints_tests;
 mod horde_tests;
+mod horse_taming_tests;
 mod hud_math_tests;
 mod input_look_tests;
 mod items_tests;

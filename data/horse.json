@@ -36,7 +36,6 @@
   "trotUpDistanceM": 8.2,
   "gallopDownDistanceM": 9.0,
   "gallopUpDistanceM": 16.0,
-  "catchUpDistanceM": 10.0,
   "teleportDistanceM": 65.0,
   "teleportBehindM": 6.0,
   "activeRadiusM": 180.0,
