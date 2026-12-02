@@ -1,6 +1,7 @@
 //! Horse configuration, coats, taming rules, follow/stay behavior, and list-based saving.
 
 mod config;
+pub mod ride;
 mod follow;
 mod save;
 mod state;
