@@ -5,9 +5,11 @@ use std::collections::{HashMap, HashSet};
 use game_core::damage::DamageInfo;
 use game_core::health::Health;
 use glam::Vec3;
+use physics::{CharacterMover, PhysicsWorld};
 use world::HerdSpot;
 
 use super::ai::{AiTickInput, WildHorseAI, WildHorseState, spook_herd_horses};
+use super::solids::solid_step;
 use super::motion::{
     MoveStep, ThreatQuery, detect_herd_threat, flat, min_herd_dist_sq, step_move_avoiding_blocked,
     turn_towards,
@@ -92,6 +94,7 @@ impl HorseHerds {
                     speed: 0.0,
                     home: spot.center,
                     calm_hold: false,
+                    solid_stuck_sec: 0.0,
                     ai: WildHorseAI::new(wild_uid, &self.config),
                 });
             }
@@ -99,6 +102,7 @@ impl HorseHerds {
     }
 
     /// Steps all active herds within `activeRadiusM + despawnPadM`, returning `herd_uid`s scared in this call.
+    /// Horses are stopped by the solids of `physics` (trees, rocks, fences, cars), walked with `body`.
     #[allow(clippy::too_many_arguments)]
     pub fn step_herds(
         &mut self,
@@ -110,6 +114,8 @@ impl HorseHerds {
         noises: &[(Vec3, f32)],
         ground: &dyn Fn(f32, f32) -> f32,
         blocked: &dyn Fn(f32, f32) -> bool,
+        physics: &PhysicsWorld,
+        body: &CharacterMover,
     ) -> Vec<u64> {
         let herd_uids = self.active_herd_uids();
         let mut scared_herds = Vec::new();
@@ -154,7 +160,7 @@ impl HorseHerds {
                 std::mem::take(acc)
             };
 
-            self.step_one_herd(herd_uid, step_dt, ground, blocked);
+            self.step_one_herd(herd_uid, step_dt, ground, blocked, physics, body);
         }
 
         self.horses.retain(|h| !(h.is_dead() && h.ai.body_left <= 0.0));
@@ -169,12 +175,15 @@ impl HorseHerds {
             .collect()
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn step_one_herd(
         &mut self,
         herd_uid: u64,
         step_dt: f32,
         ground: &dyn Fn(f32, f32) -> f32,
         blocked: &dyn Fn(f32, f32) -> bool,
+        physics: &PhysicsWorld,
+        body: &CharacterMover,
     ) {
         let max_turn_rad = self.config.turn_rate_deg_per_sec.to_radians() * step_dt;
         let starts: Vec<(usize, Vec3)> = self
@@ -206,9 +215,13 @@ impl HorseHerds {
                     ground,
                     blocked,
                 );
-                h.position = new_pos;
-                h.yaw = new_yaw;
+                let (solid_pos, solid_yaw, stuck) =
+                    solid_step(h, new_pos, new_yaw, moved, step_dt, ground, blocked, physics, body, &cfg.solids);
+                h.position = solid_pos;
+                h.yaw = solid_yaw;
                 h.speed = actual_speed;
+                let boxed_in = boxed_in || stuck;
+                let moved = moved && !stuck;
                 if moved {
                     h.clip = intent.clip.to_string();
                 } else if boxed_in && h.state == WildHorseState::Wander {
