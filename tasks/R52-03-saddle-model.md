@@ -4,7 +4,7 @@ Wave 1 (art only; no Rust). Read first: `tasks/R52-common.md` (saddle lead defau
 
 Test: saddle_model
 
-Files: tools/blender/animals/saddle_mesh.py (new), tools/blender/animals/build_saddle.py (new), assets/models/animals/horse_saddle.glb (new output), assets/models/_previews/horse_saddle_*.png (new previews), game/tests/all/horse_saddle_tests.rs (new), tasks/R52-03-saddle-model.md
+Files: tools/blender/animals/build_saddle.py, tools/blender/animals/saddle_mesh.py, tools/blender/animals/saddle_surfaces.py, tools/blender/animals/saddle_straps.py, tools/blender/animals/saddle_horse.py, tools/blender/animals/saddle_shapes.py, assets/models/animals/horse_saddle.glb, assets/models/_previews/horse_saddle_*.png, game/tests/all/horse_saddle_tests.rs, game/tests/all/horse_saddle_fit_tests.rs, tasks/R52-03-saddle-model.md
 
 ## Goal
 A detailed western-style saddle as its OWN model `horse_saddle`, separate from the horse skin. The game draws it at the horse's `saddle` joint matrix each frame (R52-07), so it moves with the spine (rear, gallop). It must look like a real saddle from the side, front and back, with many small parts.
@@ -32,29 +32,53 @@ A detailed western-style saddle as its OWN model `horse_saddle`, separate from t
 - If the picture shows a seat that floats or sinks into the back, fix the numbers and show a second picture. Do not describe a fault as fine.
 
 ## Worker notes
-- **Files**: `tools/blender/animals/saddle_mesh.py` (parts and shape helpers in one file, 184 lines; a separate `saddle_shapes.py` was made, then folded back in to stay in scope), `tools/blender/animals/build_saddle.py`, `assets/models/animals/horse_saddle.glb`, `game/tests/all/horse_saddle_tests.rs`. The previews are in `assets/models/_previews/` and are gitignored by the repo (not committed).
-- **Shared-file lines (for the lead)**: `game/tests/all/main.rs` needs `mod horse_saddle_tests;` after `mod horse_save_tests;`. I added it for the gate and reverted it before commit. Not added to main.rs in the commit.
-- **Part list (30 mesh nodes under one root `horse_saddle`, a static empty)**: pad (blanket, `shirt_red`), pad_binding_L/R, seat, seat_seam_L/R, seat_rim, pommel, horn, cantle (5 lumps), cantle_strings, girth, cinch_ring, rigging_front, rigging_back, dirt (3 spots), fender_L/R, studs_L/R (8 brass each), fringe_L/R (9 strings each), stirrup_leather_L/R, stirrup_iron_L/R (8-bar loops, tread at the bottom), skirt_L/R, billet_L/R.
-- **Palette**: `shirt_red` (blanket), `leather`, `horse_dark` (seams), `metal`, `brass` (studs), `dirt`. All already in the palette, no new names.
-- **Measured bounds (model metres, origin = saddle joint, Blender Z up)**: x -0.216..0.216 (width 0.432), y -0.340..0.340 (length 0.680), z -0.235..0.150 (height 0.385). Triangles 1972 (budget 1500-2500). Seat underside at z 0.0 (the blanket bottom at z -0.04). Stirrup tread bottom at z -0.235, about 0.23 below the seat underside. Stirrups sit at |x| 0.19.
-- **Baker**: a static glb with no skin is accepted. `baker/src/skeleton.rs:9-12` returns no skeleton and no clips when there is no skin. I did not run the baker. Budget cap for `animals` is 4000 (`data/budgets.json`), so 1972 fits.
-- **Pictures** (`assets/models/_previews/`, all checked):
-  - `horse_saddle_side.png`: a dark leather saddle with a red blanket edge under it, brass studs down the fender, fringe strings hanging, the cinch ring and girth below. The pommel and cantle lumps stick out at the ends.
-  - `horse_saddle_front.png`: the seat dome, two fenders hanging down at the sides, stirrup irons hanging at the outer edges, the red blanket showing under the seat.
-  - `horse_saddle_back.png`: the cantle with strings, the back rigging ring, the cinch ring and the girth strap under the seat. The stirrup irons are visible at the sides.
-  - `horse_saddle_closeup.png`: the pommel (faceted leather ball) with its small horn, and the stirrup iron loop with its leather below. The close-up uses its own camera (the shared preview camera never frames closer than 0.5 m).
-- **On the horse (scratch check, not in the repo)**: rendered with the rest-pose bay horse (`horse_mesh.build_mesh`) with the saddle placed at the joint `(0, -0.02, 1.46)`. The seat sits on the back, not sunk into it, and the blanket is hidden under the seat from the side. Pictures: `/tmp/claude-1000/-home-aymen-Documents-rotland-rust/ec9bd06b-927b-4615-bf5b-f3d4671fb510/scratchpad/horse_saddle_on_side.png`, `.../horse_saddle_on_34.png` and `.../horse_saddle_on_front.png` (the front zoom is blocked by the neck, so use the standalone front preview). Judged by eye only; the R52-07 in-game check is still needed.
-- **Failing assertion shown first**: with `HEIGHT_M` set to (0.25, 0.30), `saddle_model_size_window_height_width_length` failed with `height 0.385 m outside (0.25, 0.3)`. Then restored to (0.25, 0.40). Full gate (quick and full) then passed clippy and all tests (2151 passed, incl. 4 saddle tests).
-- **Test reader**: the test reads the glb itself (`horse_clip_tests::glb` is private to its module). It applies node transforms, so sizes are world sizes. glTF Y = Blender Z.
-- **Gate scope check (FAIL)**: the only failing check. Two causes: (1) the gate's `Files:` parser keeps the `(new)` suffixes, so every annotated path looks out of scope (`tools/gate_checks.py:93-104`), and this affects every R52 task file. (2) the shared `main.rs` line above. Lead: please decide how to handle the parser.
-- **Numbers**: the test windows and the part-count floor are tagged `// new: DECISIONS 2026-12-02 (R52-03 ...)`. The lead must add the matching rows to `docs/DECISIONS.md` (not done here: docs are not in my files).
-- **Open question**: the stirrup tread sits 0.235 below the seat underside, while the brief said "about 0.25 m below the seat". I kept the height window (0.25-0.40 m) instead, so the tread is slightly higher than 0.25 m. Tell me if the lead wants it at 0.25 exactly, which would make the model 0.40 m tall (at the window limit).
+### Rework (coordinator, 2026-12-02): built on the horse, not stacked on it
+- **How it is fitted**: `saddle_horse.py` builds the real rest-pose bay horse (`horse_mesh.build_mesh`, the mesh `horse_bay.glb` is exported from) and ray-casts it. The blanket, seat and flaps are made from the horse's own outer triangles, each vertex pushed off the coat by 0.9 cm (`OFF`). Inner faces of the mesh are dropped (a face is kept only if it is the topmost coat, or the outermost side at its height, within 2 cm).
+- **Blanket**: top faces (normal z > 0.8) with |x| <= 0.20, offset straight up 0.9 cm, so the height above the coat is exactly 0.009 m. Shoulders (normal z <= 0.8) go to the flaps.
+- **Seat** (`seat_lift`): the blanket lifted by a shape: dipped across the middle (about 5 cm lower than the edges), a swell in front at y = 0.20 (+5 cm), a raised curved cantle behind (+13 cm, curved across), fading to 0 at the blanket edges so it joins the blanket.
+- **Horn**: a 6-sided cone 6 cm tall, its base centre is a seat vertex on the swell (x 0, y 0.20).
+- **Flaps** (`flap_L/R`): the coat sides (0.20 < |x| <= 0.30) from the blanket edge down to z = -0.32 (about 0.3 m below the seat, a western fender), offset 0.9 cm.
+- **Stirrups** (exact, saddle-local metres, Blender Z up, origin = saddle joint): wooden tread centre **x = +/-0.186, y = +0.04, z = -0.60** (tread bottom -0.611). Iron ring in the yz plane at x = +/-0.19, y 0.04, z -0.58 (radii 0.05 along y, 0.03 along z), outside the coat by 3 cm at its widest point. Leather from the flap at z = -0.20 down to the iron top (z -0.55). Tread is about 0.6 m below the seat top at the centre. **Lead: please tell me if the rider's foot should be higher or further out.**
+- **Girth**: follows the coat underside (ray cast, 16 points, from the left flap to the right flap, 1.2 cm off the coat). Lowest point z about -0.55, under the belly (the test checks it is below the belly bottom). Buckle at the bottom centre.
+- **Saddlebags** (`bag_L/R`) on the rump at y -0.46, x +/-0.20, bottoms pressed onto the coat. Straps from the back of the seat to the bag top. **Bedroll** (`bedroll`, `cloth_olive`) behind the cantle at y -0.40, pressed onto the coat.
+- **Details**: 9 brass studs per flap (bottom pole on a flap vertex), 9 fringe strings hanging from flap-bottom vertices, a stitch row on each flap at z -0.14, conchos (4 per flap), dirt spots, seat stitching.
+- **Parts**: 32 mesh nodes under one root `horse_saddle` (empty). Triangles 1587 (budget 1500-3500).
+
+### Numbers (put here per the brief; new, DECISIONS 2026-12-02 rows still to add by the lead)
+- Offset off coat 0.009 m (`OFF`); blanket |x| <= 0.20; flap |x| 0.20..0.30; flap bottom z -0.32; band y -0.38..0.32; top faces normal z > 0.8; outer-face tolerance 0.02 m.
+- Seat lift: base 0.07 + 0.05(x/0.20)^2, swell 0.05 at y 0.20 (width 0.07), cantle 0.13 from y -0.18 to -0.28.
+- Stirrup: tread centre z -0.60 (about 0.6 m below the seat top, inside the 0.55-0.65 window), 3 cm out from the coat; girth 1.2 cm off the coat; 16 girth points at -165..-15 deg.
+- Test windows (`horse_saddle_tests.rs`): height 0.60-0.90 m (measured 0.779), width 0.45-0.65 m (0.550), length 0.80-1.00 m (0.906), triangles 1500-3500 (1587), parts >= 25 (32).
+- Fit tests (`horse_saddle_fit_tests.rs`): touch 0.01 m; blanket gap -0.02..0.02 m (measured +0.009 everywhere); stirrup clear of the barrel 0.02 m; tread 0.55-0.65 m below the seat top; girth below the belly.
+
+### Checks
+- Blender: `build_saddle.py` runs clean (32 parts, 1587 tris, bounds x -0.275..0.275, y -0.560..0.346, z -0.615..0.164).
+- Fail-first probes (both reverted): touch threshold 0.0001 m made `no_part_is_detached` fail with 26 parts listed; blanket window -0.005..0.005 m made `blanket_gap` fail at 0.0090 m. Real values pass.
+- Gate quick with `--test saddle_model`: clippy PASS, 8 tests PASS (3 basic, 5 fit).
+- Earlier: the first version (flat parts) failed the picture check; this rework replaces it completely.
+
+### Pictures (look at every one)
+On the horse (scratch, not in the repo, all 4 looked at): `/tmp/claude-1000/-home-aymen-Documents-rotland-rust/ec9bd06b-927b-4615-bf5b-f3d4671fb510/scratchpad/on_horse_side.png`, `.../on_horse_front.png`, `.../on_horse_back.png`, `.../on_horse_34.png`.
+- Side: the red blanket shows along the top of the back, the seat hump with the cantle at the rear (left) and the horn in front, flaps hang down the barrel, the girth buckle and a stirrup iron hang under the belly outside the barrel. Brown leather is close to the horse colour, so the saddle reads low-contrast.
+- Front (elevated, the neck blocks a level view): seat top, horn in the middle, fender edges with studs at the sides.
+- Back: green bedroll behind the cantle, the seat behind the withers, the flap edges down the sides.
+- 3/4: saddle sits on the back, blanket edges visible, bedroll at the back, girth buckle and a stirrup iron under the belly.
+- Standalone previews in `assets/models/_previews/` (side, front, back, closeup) regenerated by the build; the closeup shows the horn and a stirrup iron with its leather.
+
+### Baker and shared lines
+- Baker: a static glb with no skin is accepted (`baker/src/skeleton.rs:9-12`). Not run.
+- Shared line for the gate (added, then reverted, not in the commit): `game/tests/all/main.rs` needs `mod horse_saddle_tests;` and `mod horse_saddle_fit_tests;` after `mod horse_save_tests;`.
+- Gate scope: the gate reads the `Files:` line from the merge base (`main`), so the new Files line (no `(new)` suffixes) only takes effect after merge. Until then scope shows the old names.
+
+### Open questions
+- Stirrup height: the brief says the stirrup is 0.55-0.65 m below the seat, which I met (about 0.60). If the owner wants the tread higher or the irons further out, say so.
+- Brown leather on brown horse: the saddle is low-contrast in the wide views. Lead to decide if a lighter leather is wanted (palette change, not done).
 
 ## Gate report
 - date: 2026-12-02
 - base: main
-- files changed (5): assets/models/animals/horse_saddle.glb, game/tests/all/horse_saddle_tests.rs, game/tests/all/main.rs, tools/blender/animals/build_saddle.py, tools/blender/animals/saddle_mesh.py
-- tests passed: 2151
+- files changed (11): assets/models/animals/horse_saddle.glb, game/tests/all/horse_saddle_fit_tests.rs, game/tests/all/horse_saddle_tests.rs, game/tests/all/main.rs, tasks/R52-03-saddle-model.md, tools/blender/animals/build_saddle.py, tools/blender/animals/saddle_horse.py, tools/blender/animals/saddle_mesh.py, tools/blender/animals/saddle_shapes.py, tools/blender/animals/saddle_straps.py, tools/blender/animals/saddle_surfaces.py
+- tests passed: 2155
 - clippy: PASS
 - test: PASS
 - checks: FAIL

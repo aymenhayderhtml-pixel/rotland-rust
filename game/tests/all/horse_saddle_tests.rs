@@ -1,27 +1,25 @@
-//! R52-03: the static saddle model `assets/models/animals/horse_saddle.glb`.
-//! One root node, one mesh node per part (25+), a triangle budget, the size window and the seat height.
-//! Reads the glb directly (JSON chunk and binary chunk); node transforms are applied, so sizes are world sizes.
-//! glTF is Y-up: height = y, width = x, length = z (Blender Y maps to glTF -Z).
+//! R52-03: the static saddle model `assets/models/animals/horse_saddle.glb`: one root, 25+ mesh parts,
+//! a triangle budget, and the size window. Also the shared glb reader used by horse_saddle_fit_tests.
+//! Reads the glb directly; node transforms are applied, so the sizes are world sizes (glTF Y-up:
+//! height = y, width = x, length = z; Blender Y maps to glTF -Z).
 
 use glam::{Mat4, Quat, Vec3};
 use serde_json::Value;
 
-const MIN_MESH_PARTS: usize = 25; // new: DECISIONS 2026-12-02 (R52-03 part count from the task brief)
-const TRIS_MIN: usize = 1500; // new: DECISIONS 2026-12-02 (R52-03 triangle budget 1500-2500)
-const TRIS_MAX: usize = 2500; // new: DECISIONS 2026-12-02 (R52-03 triangle budget 1500-2500)
-const HEIGHT_M: (f32, f32) = (0.25, 0.40); // new: DECISIONS 2026-12-02 (R52-03 saddle height window) // new: DECISIONS 2026-12-02 (R52-03 saddle height window)
-const WIDTH_M: (f32, f32) = (0.30, 0.45); // new: DECISIONS 2026-12-02 (R52-03 saddle width window)
-const LENGTH_M: (f32, f32) = (0.55, 0.75); // new: DECISIONS 2026-12-02 (R52-03 saddle length window)
-const SEAT_UNDERSIDE_MIN_M: f32 = -0.06; // new: DECISIONS 2026-12-02 (R52-03 seat must not sink below the back)
+pub const MIN_MESH_PARTS: usize = 25; // new: DECISIONS 2026-12-02 (R52-03 part count from the task brief)
+pub const TRIS_MIN: usize = 1500; // new: DECISIONS 2026-12-02 (R52-03 triangle budget, 1500-3500)
+pub const TRIS_MAX: usize = 3500; // new: DECISIONS 2026-12-02 (R52-03 triangle budget, 1500-3500)
+pub const HEIGHT_M: (f32, f32) = (0.60, 0.90); // new: DECISIONS 2026-12-02 (R52-03 height window, stirrups included)
+pub const WIDTH_M: (f32, f32) = (0.45, 0.65); // new: DECISIONS 2026-12-02 (R52-03 width window, flaps and stirrups)
+pub const LENGTH_M: (f32, f32) = (0.80, 1.00); // new: DECISIONS 2026-12-02 (R52-03 length window, cantle to horn)
 
-struct Glb {
-    json: Value,
-    bin: Vec<u8>,
+pub struct Glb {
+    pub json: Value,
+    pub bin: Vec<u8>,
 }
 
-fn load() -> Glb {
-    let bytes = std::fs::read(paths::repo_path("assets/models/animals/horse_saddle.glb"))
-        .expect("read horse_saddle.glb");
+pub fn load_path(rel: &str) -> Glb {
+    let bytes = std::fs::read(paths::repo_path(rel)).expect("read glb");
     assert_eq!(&bytes[0..4], b"glTF", "not a glb file");
     let total = (u32_at(&bytes, 8) as usize).min(bytes.len());
     let mut json = None;
@@ -41,22 +39,21 @@ fn load() -> Glb {
     Glb { json: json.expect("glb JSON chunk"), bin }
 }
 
+pub fn load() -> Glb {
+    load_path("assets/models/animals/horse_saddle.glb")
+}
+
 fn u32_at(b: &[u8], at: usize) -> u32 {
     u32::from_le_bytes([b[at], b[at + 1], b[at + 2], b[at + 3]])
 }
 
-/// Byte start, element count and stride of one accessor's data.
-fn view_of(glb: &Glb, accessor: usize, elem_size: usize) -> (usize, usize, usize) {
+/// POSITION data of one accessor (VEC3 float).
+pub fn positions(glb: &Glb, accessor: usize) -> Vec<Vec3> {
     let acc = &glb.json["accessors"][accessor];
     let view = &glb.json["bufferViews"][acc["bufferView"].as_u64().expect("view") as usize];
     let count = acc["count"].as_u64().expect("count") as usize;
     let start = (view["byteOffset"].as_u64().unwrap_or(0) + acc["byteOffset"].as_u64().unwrap_or(0)) as usize;
-    let stride = view["byteStride"].as_u64().map_or(elem_size, |s| s as usize);
-    (start, count, stride)
-}
-
-fn positions(glb: &Glb, accessor: usize) -> Vec<Vec3> {
-    let (start, count, stride) = view_of(glb, accessor, 12);
+    let stride = view["byteStride"].as_u64().map_or(12, |s| s as usize);
     (0..count)
         .map(|i| {
             let at = start + i * stride;
@@ -69,8 +66,21 @@ fn positions(glb: &Glb, accessor: usize) -> Vec<Vec3> {
         .collect()
 }
 
-fn index_count(glb: &Glb, accessor: usize) -> usize {
-    glb.json["accessors"][accessor]["count"].as_u64().expect("index count") as usize
+/// Index data of one accessor (u8, u16 or u32 scalars).
+pub fn indices(glb: &Glb, accessor: usize) -> Vec<usize> {
+    let acc = &glb.json["accessors"][accessor];
+    let view = &glb.json["bufferViews"][acc["bufferView"].as_u64().expect("view") as usize];
+    let count = acc["count"].as_u64().expect("count") as usize;
+    let start = (view["byteOffset"].as_u64().unwrap_or(0) + acc["byteOffset"].as_u64().unwrap_or(0)) as usize;
+    type Reader = fn(&[u8], usize) -> usize;
+    let (size, read): (usize, Reader) = match acc["componentType"].as_u64().expect("ct") {
+        5121 => (1, |b, at| b[at] as usize),
+        5123 => (2, |b, at| u16::from_le_bytes([b[at], b[at + 1]]) as usize),
+        5125 => (4, |b, at| u32_at(b, at) as usize),
+        other => panic!("index componentType {other}"),
+    };
+    let stride = view["byteStride"].as_u64().map_or(size, |s| s as usize);
+    (0..count).map(|i| read(&glb.bin, start + i * stride)).collect()
 }
 
 fn vec3_or(v: &Value, default: Vec3) -> Vec3 {
@@ -103,7 +113,7 @@ fn local_matrix(node: &Value) -> Mat4 {
 }
 
 /// Every node with its world matrix, walking down from the scene's root nodes.
-fn world_nodes(glb: &Glb) -> Vec<(usize, Mat4)> {
+pub fn world_nodes(glb: &Glb) -> Vec<(usize, Mat4)> {
     let mut out = Vec::new();
     let roots = glb.json["scenes"][0]["nodes"].as_array().expect("scene nodes");
     let mut stack: Vec<(usize, Mat4)> = roots
@@ -123,39 +133,51 @@ fn world_nodes(glb: &Glb) -> Vec<(usize, Mat4)> {
     out
 }
 
-/// World-space corners of one node's mesh primitives, and the triangles they make.
-fn node_points(glb: &Glb, world: Mat4, mesh: usize) -> (Vec<Vec3>, usize) {
+/// World-space points of one mesh's primitives, and its triangle count.
+pub fn node_points(glb: &Glb, world: Mat4, mesh: usize) -> (Vec<Vec3>, usize) {
     let mut points = Vec::new();
     let mut tris = 0;
     for prim in glb.json["meshes"][mesh]["primitives"].as_array().expect("primitives") {
         let pos_acc = prim["attributes"]["POSITION"].as_u64().expect("POSITION") as usize;
         points.extend(positions(glb, pos_acc).into_iter().map(|p| world.transform_point3(p)));
         let count = match prim["indices"].as_u64() {
-            Some(i) => index_count(glb, i as usize),
-            None => index_count(glb, pos_acc),
+            Some(i) => glb.json["accessors"][i as usize]["count"].as_u64().unwrap() as usize,
+            None => glb.json["accessors"][pos_acc]["count"].as_u64().unwrap() as usize,
         };
         tris += count / 3;
     }
     (points, tris)
 }
 
-fn extent(points: &[Vec3], axis: usize) -> (f32, f32) {
+/// Each mesh node of the saddle: its name and its world-space points.
+pub fn mesh_parts(glb: &Glb) -> Vec<(String, Vec<Vec3>)> {
+    world_nodes(glb)
+        .into_iter()
+        .filter_map(|(idx, world)| {
+            let node = &glb.json["nodes"][idx];
+            let mesh = node["mesh"].as_u64()? as usize;
+            let name = node["name"].as_str().expect("node name").to_string();
+            Some((name, node_points(glb, world, mesh).0))
+        })
+        .collect()
+}
+
+pub fn extent(points: &[Vec3], axis: usize) -> (f32, f32) {
     let lo = points.iter().map(|p| p[axis]).fold(f32::INFINITY, f32::min);
     let hi = points.iter().map(|p| p[axis]).fold(f32::NEG_INFINITY, f32::max);
     (lo, hi)
 }
 
-/// (root node count, mesh node count, total triangles, all world points) for the whole saddle.
-fn summary(glb: &Glb) -> (usize, usize, usize, Vec<Vec3>) {
-    let nodes = world_nodes(glb);
+/// (scene root count, mesh node count, total triangles, all world points).
+pub fn summary(glb: &Glb) -> (usize, usize, usize, Vec<Vec3>) {
     let roots = glb.json["scenes"][0]["nodes"].as_array().expect("scene nodes").len();
     let mut mesh_nodes = 0;
     let mut tris = 0;
     let mut all = Vec::new();
-    for (idx, world) in &nodes {
-        if let Some(mesh) = glb.json["nodes"][*idx]["mesh"].as_u64() {
+    for (idx, world) in world_nodes(glb) {
+        if let Some(mesh) = glb.json["nodes"][idx]["mesh"].as_u64() {
             mesh_nodes += 1;
-            let (points, t) = node_points(glb, *world, mesh as usize);
+            let (points, t) = node_points(glb, world, mesh as usize);
             tris += t;
             all.extend(points);
         }
@@ -191,29 +213,7 @@ fn saddle_model_size_window_height_width_length() {
     let (y_lo, y_hi) = extent(&points, 1);
     let (z_lo, z_hi) = extent(&points, 2);
     let (width, height, length) = (x_hi - x_lo, y_hi - y_lo, z_hi - z_lo);
-    assert!(
-        (HEIGHT_M.0..=HEIGHT_M.1).contains(&height),
-        "height {height:.3} m outside {:?}",
-        HEIGHT_M
-    );
-    assert!((WIDTH_M.0..=WIDTH_M.1).contains(&width), "width {width:.3} m outside {:?}", WIDTH_M);
-    assert!(
-        (LENGTH_M.0..=LENGTH_M.1).contains(&length),
-        "length {length:.3} m outside {:?}",
-        LENGTH_M
-    );
-}
-
-#[test]
-fn saddle_model_seat_sits_on_the_back_not_below() {
-    let glb = load();
-    let nodes = world_nodes(&glb);
-    let seat = nodes
-        .iter()
-        .find(|(idx, _)| glb.json["nodes"][*idx]["name"] == "horse_saddle_seat")
-        .expect("seat node");
-    let mesh = glb.json["nodes"][seat.0]["mesh"].as_u64().expect("seat mesh") as usize;
-    let (points, _) = node_points(&glb, seat.1, mesh);
-    let (low, _) = extent(&points, 1);
-    assert!(low >= SEAT_UNDERSIDE_MIN_M, "seat underside {low:.3} m is below {SEAT_UNDERSIDE_MIN_M} m");
+    assert!((HEIGHT_M.0..=HEIGHT_M.1).contains(&height), "height {height:.3} m outside {HEIGHT_M:?}");
+    assert!((WIDTH_M.0..=WIDTH_M.1).contains(&width), "width {width:.3} m outside {WIDTH_M:?}");
+    assert!((LENGTH_M.0..=LENGTH_M.1).contains(&length), "length {length:.3} m outside {LENGTH_M:?}");
 }

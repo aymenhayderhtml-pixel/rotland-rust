@@ -1,10 +1,10 @@
-"""Builds the western saddle as a static model: assets/models/animals/horse_saddle.glb (R52-03).
+"""Builds the western saddle as a static model: assets/models/animals/horse_saddle.glb (R52-03 rework).
 
+The saddle is fitted to the real bay horse (saddle_horse.py): the blanket, seat and flaps follow its coat.
 Run: flock /tmp/rotland-blender.lock blender -b --python tools/blender/animals/build_saddle.py
-The glb has one root node `horse_saddle` (an empty) with one mesh node per part (see saddle_mesh.py).
-No skin, no armature, no animation: the game draws it at the horse's `saddle` joint (R52-07).
-Units are metres; the origin is the saddle joint. FPS does not apply (one static frame).
-Previews go to assets/models/_previews: horse_saddle_side.png, _front.png, _back.png and _closeup.png.
+The glb has one root node `horse_saddle` (an empty) with one mesh node per part (saddle_mesh.py).
+No skin, no armature, no animation. Saddle-local metres; origin = the saddle joint (horse_rig.py:18).
+Previews (standalone, no horse) go to assets/models/_previews: horse_saddle_{side,front,back,closeup}.png.
 """
 import math
 import os
@@ -18,22 +18,22 @@ import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 import common  # noqa: E402
-import saddle_mesh  # noqa: E402
+from saddle_horse import Horse  # noqa: E402
+from saddle_mesh import build_parts  # noqa: E402
 
 NAME = "horse_saddle"
 OUT_GLB = os.path.join(common.MODELS_DIR, "animals", NAME + ".glb")
-# Views: the horse faces +Y, so `front` looks from the head side (+Y) and `back` from the tail side (-Y).
+# Standalone views. The horse faces +Y: `front` looks from the head side (+Y), `back` from the tail side.
 VIEWS = {
     "side": (1.0, 0.0, 0.25),
     "front": (0.0, 1.0, 0.25),
     "back": (0.0, -1.0, 0.25),
 }
-CLOSEUP_PARTS = ("pommel", "horn", "stirrup_iron_L", "stirrup_leather_L")
-CLOSEUP_VIEW = (0.8, 0.5, 0.4)  # from the front right and above, so the pommel and the stirrup both show
+CLOSEUP_PARTS = ("horn", "stirrup_iron_L", "stirrup_leather_L", "stirrup_tread_L")
+CLOSEUP_VIEW = (0.8, 0.5, 0.4)
 
 
 def _bounds(parts):
-    """Min and max corner over every part, in model metres (Blender Z up)."""
     lo = [1e9, 1e9, 1e9]
     hi = [-1e9, -1e9, -1e9]
     for _, bm in parts:
@@ -45,7 +45,6 @@ def _bounds(parts):
 
 
 def _copies(parts, labels=None):
-    """Copies for preview only; the originals are kept for the export (the merge frees its inputs)."""
     return [bm.copy() for label, bm in parts if labels is None or label in labels]
 
 
@@ -61,8 +60,7 @@ def _render_previews(parts):
 
 
 def _render_closeup(obj):
-    """Tight picture of the pommel and stirrup. common.render_preview never frames closer than 0.5 m,
-    so this one sets its own camera distance from the object's size."""
+    """Tight picture of the horn and a stirrup. common.render_preview never frames closer than 0.5 m."""
     corners = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
     lo = Vector([min(c[k] for c in corners) for k in range(3)])
     hi = Vector([max(c[k] for c in corners) for k in range(3)])
@@ -77,7 +75,6 @@ def _render_closeup(obj):
     cam.location = center + direction * (radius / math.sin(cam_data.angle / 2) * 1.1)
     cam.rotation_euler = (center - cam.location).to_track_quat("-Z", "Y").to_euler()
     scene.camera = cam
-    os.makedirs(common.PREVIEW_DIR, exist_ok=True)
     scene.render.resolution_x = common.PREVIEW_SIZE
     scene.render.resolution_y = common.PREVIEW_SIZE
     scene.render.resolution_percentage = 100
@@ -112,10 +109,12 @@ def _export(parts):
 
 def main():
     common.reset_scene()
-    parts = saddle_mesh.build_parts()
+    horse = Horse()
+    parts = build_parts(horse)
+    horse.delete()
     tris = sum(len(bm.faces) for _, bm in parts)
     lo, hi = _bounds(parts)
-    print(f"SADDLE parts={len(parts)} tris={tris} (budget 1500-2500)")
+    print(f"SADDLE parts={len(parts)} tris={tris}")
     print(f"SADDLE bounds x {lo[0]:.3f}..{hi[0]:.3f} (width {hi[0] - lo[0]:.3f}), "
           f"y {lo[1]:.3f}..{hi[1]:.3f} (length {hi[1] - lo[1]:.3f}), "
           f"z {lo[2]:.3f}..{hi[2]:.3f} (height {hi[2] - lo[2]:.3f})")
