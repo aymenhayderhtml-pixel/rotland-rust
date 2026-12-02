@@ -41,6 +41,25 @@ Pure rules for riding: which gait the owner's keys give, how stamina drains and 
 - Keep `ride.rs` under ~300 lines. If it grows, split the stamina part into `ride_stamina.rs` (new file, same folder).
 
 ## Worker notes
-(files, the mod line for the lead, the config choice (speeds), the failing assertion you showed, any number you could not justify)
+- Files: `game_world/src/horses/ride.rs` (270 lines), `data/horse_ride.json`, `game/tests/all/horse_ride_tests.rs` (tests named `ride_rules_*`).
+- Shared lines for the lead (added for the gate, then reverted before commit):
+  - `game_world/src/horses/mod.rs`: add `pub mod ride;` right after `mod config;` (module must be public so `game::horses::ride::...` works).
+  - `game/tests/all/main.rs`: add `mod horse_ride_tests;` after `mod horse_clip_tests;`.
+- Speeds: chosen option is "read from `data/horse.json`". `RideConfig::from_repo()` reads `horse_ride.json` and then calls `HorseConfig::from_repo()` for walk 1.6, trot 4.0, gallop 9.0 (`set_speeds`). `RideConfig::from_json` (tests, no repo) takes the speeds from `HorseConfig::default()`. The three speed fields are `#[serde(skip)]`, so they are not in the JSON.
+- Failing assertion shown on purpose: `ride_rules_water_factor_cases` with expected `Some(0.5)` at depth 0.6. Output: `left: Some(0.6) right: Some(0.5)`, GATE: FAIL (test). Expectation restored to `Some(0.6)`.
+- CONFLICT in the brief, not fixed by me: "a gallop of 10 s from 100 ends near 0" cannot hold together with "a gallop request at 19.9 gives Trot". Under the second rule a gallop stops at stamina 20, which takes 8 s from 100 (100 - 10/s x 8 s). The test checks 8 s to reach 20 (within 0.5 s) and that the drain stops there. Lead: decide whether the refusal rule is the right one (see also R52-common.md "A full gallop from 100 lasts 10 s", same conflict).
+- Also in the brief: `ride_tests.rs` is not used. All tests are in the game test file (the brief allowed this).
+- Numbers: every number in `ride.rs` Default has a `// data: horse_ride.json <key>` or `// data: horse.json <key>` tag, except `// new: DECISIONS 2026-12-02` on the stamina default of 100 (the initial stamina). Clamp bounds 0..100 and the 0/1 limits in `validate` are structural, not tuning values. Gallop/slope/water logic uses only data keys.
+- `riderSeatOffsetM` is zeros as the lead says (R52-07 fills it).
+- Not done: no `docs/DECISIONS.md` row (lead's job; the "new" tags reference 2026-12-02). No pictures, no game run.
+- Gate: quick and full runs: clippy PASS, 2160 tests PASS (`ride_rules` 13 passed). The only failing check is `scope` (the two shared lines above), which the lead adds.
 
 ## Gate report
+- date: 2026-12-02
+- base: main
+- files changed (4): data/horse_ride.json, game/tests/all/horse_ride_tests.rs, game_world/src/horses/ride.rs, tasks/R52-02-ride-rules.md
+- tests passed: 2147
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
