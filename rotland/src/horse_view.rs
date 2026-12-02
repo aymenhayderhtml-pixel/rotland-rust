@@ -13,6 +13,8 @@ mod tamed;
 #[cfg(test)]
 mod blend_tests;
 #[cfg(test)]
+mod solid_tests;
+#[cfg(test)]
 mod tests;
 
 use std::collections::{HashMap, HashSet};
@@ -106,7 +108,7 @@ impl HorseView {
             self.promote_blend(id);
         }
         let blocked = |x: f32, z: f32| blocked_at(f.wgen, x, z);
-        self.sim.step(f.dt, player, f.pc, f.ground, &blocked);
+        self.sim.step_in_world(f.dt, player, f.pc, f.ground, &blocked, f.physics, &f.mover);
         horse_tame_play::post_step(&mut self.sim, player);
         horse_tame_play::follow::step_tamed(&mut self.sim, f);
         self.sim.clear_frame_events();

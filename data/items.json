@@ -179,5 +179,7 @@
   "gun_parts":      { "name": "Gun Parts", "shortName": "GunParts", "category": "material", "weight": 0.5, "maxStack": 10, "value": 60,
                       "color": "#7d8590", "description": "Use while holding a gun to restore 50% condition and clear jams." },
   "car_parts":      { "name": "Car Parts", "shortName": "CarParts", "category": "material", "weight": 2.0, "maxStack": 5, "value": 70,
-                      "color": "#7d8590", "description": "Use near a car to repair 150 HP and fix a wrecked engine." }
+                      "color": "#7d8590", "description": "Use near a car to repair 150 HP and fix a wrecked engine." },
+  "saddle":         { "name": "Saddle", "category": "tool", "weight": 3.0, "maxStack": 1, "value": 40,
+                      "color": "#8a5a2b", "description": "Put on your own stopped horse with E to ride it." }
 }

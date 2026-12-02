@@ -1,10 +1,12 @@
 use std::collections::HashSet;
 
+use physics::{CharacterMover, PhysicsWorld};
 use game::horse_herds::{HerdStepConfig, HorseHerds, WildHorseState};
 use glam::Vec3;
 use world::HerdSpot;
 
 mod motion_rules;
+mod solids;
 mod spacing;
 mod sync_and_flight;
 
@@ -58,8 +60,7 @@ fn horse_herd_graze_and_wander() {
             0.0,
             &[],
             &flat_ground,
-            &no_block,
-        );
+            &no_block, &PhysicsWorld::new(), &CharacterMover::default());
         assert!(scared.is_empty());
         for h in herds.horses() {
             if h.state == WildHorseState::Wander {
@@ -80,14 +81,14 @@ fn horse_herd_crouch_or_walk_close_never_scares() {
     herds.sync_spots(&[spot], &HashSet::new(), Vec3::new(0.0, 0.0, 2.0));
 
     for _ in 0..20 {
-        let scared = herds.step_herds(0.1, Vec3::new(0.0, 0.0, 2.0), true, false, 2.0, &[], &flat_ground, &no_block);
+        let scared = herds.step_herds(0.1, Vec3::new(0.0, 0.0, 2.0), true, false, 2.0, &[], &flat_ground, &no_block, &PhysicsWorld::new(), &CharacterMover::default());
         assert!(scared.is_empty());
     }
     for _ in 0..20 {
-        let scared = herds.step_herds(0.1, Vec3::new(0.0, 0.0, 2.0), false, false, 4.0, &[], &flat_ground, &no_block);
+        let scared = herds.step_herds(0.1, Vec3::new(0.0, 0.0, 2.0), false, false, 4.0, &[], &flat_ground, &no_block, &PhysicsWorld::new(), &CharacterMover::default());
         assert!(scared.is_empty());
     }
-    let scared_boost = herds.step_herds(0.1, Vec3::new(0.0, 0.0, 2.0), false, false, 6.0, &[], &flat_ground, &no_block);
+    let scared_boost = herds.step_herds(0.1, Vec3::new(0.0, 0.0, 2.0), false, false, 6.0, &[], &flat_ground, &no_block, &PhysicsWorld::new(), &CharacterMover::default());
     assert!(scared_boost.is_empty());
     assert!(herds.horses().all(|h| !matches!(h.state, WildHorseState::Rear | WildHorseState::Flee)));
 }
@@ -96,17 +97,17 @@ fn horse_herd_crouch_or_walk_close_never_scares() {
 fn horse_herd_sprint_scares_whole_herd_and_rear_only_when_close() {
     let mut far_herds = HorseHerds::default();
     far_herds.sync_spots(&[make_spot(30, Vec3::ZERO, 4)], &HashSet::new(), Vec3::new(0.0, 0.0, 10.0));
-    let scared = far_herds.step_herds(0.05, Vec3::new(0.0, 0.0, 10.0), false, true, 7.0, &[], &flat_ground, &no_block);
+    let scared = far_herds.step_herds(0.05, Vec3::new(0.0, 0.0, 10.0), false, true, 7.0, &[], &flat_ground, &no_block, &PhysicsWorld::new(), &CharacterMover::default());
     assert_eq!(scared, vec![30]);
     assert!(far_herds.horses().all(|h| h.state == WildHorseState::Flee));
 
     let mut close_herds = HorseHerds::default();
     close_herds.sync_spots(&[make_spot(31, Vec3::ZERO, 3)], &HashSet::new(), Vec3::new(0.0, 0.0, 4.0));
-    let scared = close_herds.step_herds(0.05, Vec3::new(0.0, 0.0, 4.0), false, true, 7.0, &[], &flat_ground, &no_block);
+    let scared = close_herds.step_herds(0.05, Vec3::new(0.0, 0.0, 4.0), false, true, 7.0, &[], &flat_ground, &no_block, &PhysicsWorld::new(), &CharacterMover::default());
     assert_eq!(scared, vec![31]);
     assert!(close_herds.horses().any(|h| h.state == WildHorseState::Rear));
     for _ in 0..10 {
-        close_herds.step_herds(0.1, Vec3::new(0.0, 0.0, 4.0), false, false, 0.0, &[], &flat_ground, &no_block);
+        close_herds.step_herds(0.1, Vec3::new(0.0, 0.0, 4.0), false, false, 0.0, &[], &flat_ground, &no_block, &PhysicsWorld::new(), &CharacterMover::default());
     }
     assert!(close_herds.horses().all(|h| h.state == WildHorseState::Flee));
 }
@@ -121,17 +122,17 @@ fn horse_herd_throttle_skips_calm_frames_and_hears_one_frame_noise() {
         if herds.horses().any(|h| h.state == WildHorseState::Wander) {
             break;
         }
-        herds.step_herds(0.25, Vec3::ZERO, false, false, 0.0, &[], &flat_ground, &no_block);
+        herds.step_herds(0.25, Vec3::ZERO, false, false, 0.0, &[], &flat_ground, &no_block, &PhysicsWorld::new(), &CharacterMover::default());
     }
     let before: Vec<Vec3> = herds.horses().map(|h| h.position).collect();
     for _ in 0..4 {
-        herds.step_herds(0.05, Vec3::ZERO, false, false, 0.0, &[], &flat_ground, &no_block);
+        herds.step_herds(0.05, Vec3::ZERO, false, false, 0.0, &[], &flat_ground, &no_block, &PhysicsWorld::new(), &CharacterMover::default());
     }
     let mid: Vec<Vec3> = herds.horses().map(|h| h.position).collect();
     assert_eq!(before, mid, "calm herd at 120 m must skip intermediate frames before 0.25 s");
 
     // One-frame loud noise on throttled calm herd must scare immediately.
-    let scared = herds.step_herds(0.05, Vec3::ZERO, false, false, 0.0, &[(Vec3::ZERO, 130.0)], &flat_ground, &no_block);
+    let scared = herds.step_herds(0.05, Vec3::ZERO, false, false, 0.0, &[(Vec3::ZERO, 130.0)], &flat_ground, &no_block, &PhysicsWorld::new(), &CharacterMover::default());
     assert_eq!(scared, vec![40], "throttled herd must still hear one-frame noise");
     assert!(herds.horses().all(|h| h.state == WildHorseState::Flee));
 }
@@ -144,7 +145,7 @@ fn horse_herd_flee_never_enters_blocked_strip() {
     herds.spook_herd(50, Vec3::new(0.0, 0.0, 20.0));
 
     for _ in 0..80 {
-        herds.step_herds(0.05, Vec3::new(0.0, 0.0, 20.0), false, false, 0.0, &[], &flat_ground, &blocked_strip);
+        herds.step_herds(0.05, Vec3::new(0.0, 0.0, 20.0), false, false, 0.0, &[], &flat_ground, &blocked_strip, &PhysicsWorld::new(), &CharacterMover::default());
         for h in herds.horses() {
             assert!(!blocked_strip(h.position.x, h.position.z), "horse entered blocked strip at {}", h.position);
         }
@@ -164,7 +165,7 @@ fn horse_herd_calm_hold_and_take_and_killed_skip() {
     herds.set_calm_hold(hold_id, true);
     let pos0 = herds.horses().find(|h| h.id == hold_id).unwrap().position;
     for _ in 0..100 {
-        herds.step_herds(0.1, Vec3::new(0.0, 0.0, 2.0), true, false, 0.0, &[], &flat_ground, &no_block);
+        herds.step_herds(0.1, Vec3::new(0.0, 0.0, 2.0), true, false, 0.0, &[], &flat_ground, &no_block, &PhysicsWorld::new(), &CharacterMover::default());
     }
     let pos10 = herds.horses().find(|h| h.id == hold_id).unwrap().position;
     assert_eq!(pos0, pos10, "calm_hold must keep horse still for 10 s");
@@ -203,11 +204,13 @@ fn horse_herd_boxed_in_stops_and_quiet_or_far_noise_does_not_scare() {
         &[(Vec3::ZERO, 8.0), (Vec3::new(50.0, 0.0, 0.0), 30.0)],
         &flat_ground,
         &no_block,
+        &PhysicsWorld::new(),
+        &CharacterMover::default(),
     );
     assert!(scared.is_empty());
 
     let far_pos = Vec3::new(0.0, 0.0, 250.0);
-    let scared_far = herds.step_herds(0.1, far_pos, false, false, 0.0, &[(Vec3::ZERO, 20.0)], &flat_ground, &no_block);
+    let scared_far = herds.step_herds(0.1, far_pos, false, false, 0.0, &[(Vec3::ZERO, 20.0)], &flat_ground, &no_block, &PhysicsWorld::new(), &CharacterMover::default());
     assert!(scared_far.is_empty());
 
     let boxed = |x: f32, z: f32| x.abs() > 1.0 || z.abs() > 1.0;
@@ -218,7 +221,7 @@ fn horse_herd_boxed_in_stops_and_quiet_or_far_noise_does_not_scare() {
         Vec3::new(0.0, 0.0, 10.0),
     );
     box_herds.spook_herd(71, Vec3::new(0.0, 0.0, 10.0));
-    box_herds.step_herds(0.1, Vec3::new(0.0, 0.0, 10.0), false, false, 0.0, &[], &flat_ground, &boxed);
+    box_herds.step_herds(0.1, Vec3::new(0.0, 0.0, 10.0), false, false, 0.0, &[], &flat_ground, &boxed, &PhysicsWorld::new(), &CharacterMover::default());
     let h = box_herds.horses().next().unwrap();
     assert_eq!(h.position, Vec3::ZERO);
     assert_eq!(h.speed, 0.0);

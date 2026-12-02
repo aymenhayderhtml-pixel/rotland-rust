@@ -29,7 +29,7 @@ mod tests;
 pub use apply::apply_startup;
 pub use tick::tick_timers;
 pub(crate) use boat::{boat_flag_pose, BoatFlag, BOAT_FLAG_NAMES};
-pub(crate) use horse::{horse_flag_pose, HorseFlag, HORSE_FLAG_NAMES};
+pub(crate) use horse::{horse_flag_pose, HorseCam, HorseFlag, HorseGait, HORSE_FLAG_NAMES};
 
 use engine::EngineArgs;
 use rotland_ui::gunsmith_ui::GunsmithTab;
@@ -59,6 +59,11 @@ pub struct TestFlags {
     pub boat: Option<BoatFlag>,
     /// `--horse=<spot>`: teleport to a plains horse picture spot (`HORSE_FLAG_NAMES`, R51-04).
     pub horse: Option<HorseFlag>,
+    /// `--horse-gait=idle|walk|trot|gallop`: the gait for the ride pictures (R52-01).
+    pub horse_gait: Option<HorseGait>,
+    /// `--horse-cam=side|front|back`: the camera side for the ride pictures (R52-01).
+    /// Ignored (with a warning) when no `--horse=<spot>` is given.
+    pub horse_cam: Option<HorseCam>,
     /// `--tower-style=<key>`: with `--metro=core`, view the nearest tower of that style (R39-08).
     pub tower_style: Option<TowerStyle>,
     /// `--map`: open the big map hub screen on startup (R39-08).
@@ -130,6 +135,28 @@ impl TestFlags {
             }
             parsed
         });
+        let horse_gait = args.value("--horse-gait").and_then(|raw| {
+            let parsed = HorseGait::parse(raw);
+            if parsed.is_none() {
+                log::warn!("--horse-gait: unknown gait '{raw}' (expected idle|walk|trot|gallop)");
+            }
+            parsed
+        });
+        let horse_cam = args.value("--horse-cam").and_then(|raw| {
+            let parsed = HorseCam::parse(raw);
+            if parsed.is_none() {
+                log::warn!("--horse-cam: unknown side '{raw}' (expected side|front|back)");
+            }
+            parsed
+        });
+        let horse_cam = if horse.is_some() {
+            horse_cam
+        } else {
+            if horse_cam.is_some() {
+                log::warn!("--horse-cam is ignored without a --horse=<spot> flag");
+            }
+            None
+        };
         Self {
             down_at: args.value("--down-at").and_then(parse_non_negative_f32),
             team: args
@@ -158,6 +185,8 @@ impl TestFlags {
                 .filter(|s| !s.is_empty()),
             boat,
             horse,
+            horse_gait,
+            horse_cam,
             tower_style,
             map: args.flag("--map"),
             trailhead: args

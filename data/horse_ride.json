@@ -1,0 +1,30 @@
+{
+  "_why": {
+    "source": "DECISIONS 2026-12-02 (R52 riding). Speeds are in data/horse.json, not here.",
+    "mount": "E within 2.5 m of a saddled horse that moves at most 1.6 m/s; takes 1.0 s.",
+    "dismount": "E while riding, allowed at up to 4.0 m/s (trot); takes 1.2 s.",
+    "stamina": "Horse stamina 0-100. Gallop drains 10/s. Starting a gallop needs 20; a running gallop continues until stamina is 0, then falls to trot until stamina is back to 20. Walk regains 6/s, idle 12/s, trot holds.",
+    "slopes": "Speed x clamp(1 - uphill_deg / 45, 0.5, 1.0). Slopes steeper than 35 deg block the horse. Downhill is not slowed.",
+    "water": "Depth up to 0.6 m: speed x 0.6. Deeper: blocked, so the rider never swims.",
+    "rider": "riderSeatOffsetM is a placeholder of zeros; R52-07 measures it from the saddle joint in a picture. riderSideOffsetM: dismount lands 1.0 m to the left.",
+    "turn": "A/D turn rate of the ridden horse (new: DECISIONS 2026-12-02)."
+  },
+  "mountRangeM": 2.5,
+  "mountSeconds": 1.0,
+  "dismountSeconds": 1.2,
+  "mountMaxSpeedMps": 1.6,
+  "dismountMaxSpeedMps": 4.0,
+  "gallopStaminaMin": 20.0,
+  "gallopDrainPerSec": 10.0,
+  "walkRegenPerSec": 6.0,
+  "idleRegenPerSec": 12.0,
+  "trotRegenPerSec": 0.0,
+  "maxSlopeDeg": 35.0,
+  "slopeSpeedDivisorDeg": 45.0,
+  "slopeFloorFactor": 0.5,
+  "shallowMaxDepthM": 0.6,
+  "shallowSpeedFactor": 0.6,
+  "riderSeatOffsetM": [0.0, 0.0, 0.0],
+  "riderSideOffsetM": 1.0,
+  "turnDegPerSec": 90.0
+}

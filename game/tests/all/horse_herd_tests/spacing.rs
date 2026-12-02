@@ -2,6 +2,7 @@
 
 use std::collections::HashSet;
 
+use physics::{CharacterMover, PhysicsWorld};
 use game::horse_herds::{HerdStepConfig, HorseHerds};
 use glam::Vec3;
 use world::HerdSpot;
@@ -33,7 +34,7 @@ fn horse_herd_b5_no_overlap_during_calm_flight_and_blocked_edge() {
         }
     }
     for step in 0..1200 {
-        herds.step_herds(0.1, Vec3::new(0.0, 0.0, 50.0), false, false, 0.0, &[], &flat_ground, &no_block);
+        herds.step_herds(0.1, Vec3::new(0.0, 0.0, 50.0), false, false, 0.0, &[], &flat_ground, &no_block, &PhysicsWorld::new(), &CharacterMover::default());
         let hs: Vec<_> = herds.horses().collect();
         for i in 0..hs.len() {
             for j in (i + 1)..hs.len() {
@@ -44,7 +45,7 @@ fn horse_herd_b5_no_overlap_during_calm_flight_and_blocked_edge() {
     }
     herds.spook_herd(501, Vec3::new(0.0, 0.0, 15.0));
     for step in 0..150 {
-        herds.step_herds(0.05, Vec3::new(0.0, 0.0, 15.0), false, false, 0.0, &[], &flat_ground, &no_block);
+        herds.step_herds(0.05, Vec3::new(0.0, 0.0, 15.0), false, false, 0.0, &[], &flat_ground, &no_block, &PhysicsWorld::new(), &CharacterMover::default());
         let hs: Vec<_> = herds.horses().collect();
         for i in 0..hs.len() {
             for j in (i + 1)..hs.len() {
@@ -66,7 +67,7 @@ fn horse_herd_b5_no_overlap_during_calm_flight_and_blocked_edge() {
         &HashSet::new(),
         Vec3::new(0.0, 0.0, 30.0),
     );
-    wall_herds.step_herds(0.1, Vec3::new(0.0, 0.0, 30.0), false, false, 0.0, &[], &flat_ground, &wall);
+    wall_herds.step_herds(0.1, Vec3::new(0.0, 0.0, 30.0), false, false, 0.0, &[], &flat_ground, &wall, &PhysicsWorld::new(), &CharacterMover::default());
     for h in wall_herds.horses() {
         assert!(!wall(h.position.x, h.position.z), "separation pushed horse into blocked wall at {}", h.position);
     }
@@ -98,7 +99,7 @@ fn horse_herd_b5b_tight_flight_keeps_speed_limit_and_spacing() {
     let max_step = gallop * dt * 1.05;
     for frame in 0..200 {
         let before: Vec<Vec3> = herds.horses().map(|h| h.position).collect();
-        herds.step_herds(dt, player, false, false, 0.0, &[], &flat_ground, &no_block);
+        herds.step_herds(dt, player, false, false, 0.0, &[], &flat_ground, &no_block, &PhysicsWorld::new(), &CharacterMover::default());
         let after: Vec<Vec3> = herds.horses().map(|h| h.position).collect();
         assert_eq!(before.len(), after.len());
         for (i, (p0, p1)) in before.iter().zip(&after).enumerate() {

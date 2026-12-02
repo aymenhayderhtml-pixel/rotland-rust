@@ -3,10 +3,16 @@
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
+use super::care::{FED_START, HorseCare};
 use super::state::{HorseCoat, HorseMode, TamedHorse};
 
 /// Key inside `systems.extra` for saved horses (`extra["horses"]`).
 pub const HORSE_SAVE_ID: &str = "horses";
+
+/// Serde default of `fed`: a save from before R52 (no `fed` field) starts fed.
+fn default_fed() -> f32 {
+    FED_START
+}
 
 /// Serializable snapshot of one tamed horse.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -21,10 +27,16 @@ pub struct HorseRecord {
     pub y: f32,
     pub z: f32,
     pub yaw: f32,
+    /// Fed value 0..100 (R52-06). Missing in old saves: starts fed.
+    #[serde(default = "default_fed")]
+    pub fed: f32,
+    /// Saddle on (R52-06). Missing in old saves: not saddled.
+    #[serde(default)]
+    pub saddled: bool,
 }
 
 impl HorseRecord {
-    /// Builds a save record from a live `TamedHorse`.
+    /// Builds a save record from a live `TamedHorse` (with the default care: fed, no saddle).
     pub fn from_horse(h: &TamedHorse) -> Self {
         Self {
             id: h.id,
@@ -36,6 +48,8 @@ impl HorseRecord {
             y: h.position.y,
             z: h.position.z,
             yaw: h.yaw,
+            fed: FED_START,
+            saddled: false,
         }
     }
 
@@ -61,13 +75,34 @@ impl HorseRecord {
 pub struct HorseSaveData {
     pub horses: Vec<HorseRecord>,
     pub tamed_wild_ids: Vec<u64>,
+    /// Care of the first horse (fed, saddle, name). Not written as its own key: it lives in the record.
+    #[serde(skip)]
+    pub care: HorseCare,
 }
 
 /// Serializes the tamed horse list and `tamed_wild_ids` into JSON for `systems.extra["horses"]`.
 pub fn to_save(horses: &[TamedHorse], tamed_wild_ids: &[u64]) -> serde_json::Value {
+    to_save_with_care(horses, tamed_wild_ids, &HorseCare::default())
+}
+
+/// Like `to_save`, and each record also keeps the horse's `fed` and `saddled` (R52-06).
+pub fn to_save_with_care(
+    horses: &[TamedHorse],
+    tamed_wild_ids: &[u64],
+    care: &HorseCare,
+) -> serde_json::Value {
+    let records: Vec<HorseRecord> = horses
+        .iter()
+        .map(|h| HorseRecord {
+            fed: care.fed,
+            saddled: care.saddled,
+            ..HorseRecord::from_horse(h)
+        })
+        .collect();
     let data = HorseSaveData {
-        horses: horses.iter().map(HorseRecord::from_horse).collect(),
+        horses: records,
         tamed_wild_ids: tamed_wild_ids.to_vec(),
+        care: care.clone(),
     };
     serde_json::to_value(data).unwrap_or_else(|_| serde_json::json!({}))
 }
@@ -78,7 +113,7 @@ pub fn from_save(val: &serde_json::Value) -> HorseSaveData {
         return HorseSaveData::default();
     };
 
-    let horses = obj
+    let horses: Vec<HorseRecord> = obj
         .get("horses")
         .and_then(|v| v.as_array())
         .map(|arr| arr.iter().filter_map(parse_record).collect())
@@ -90,9 +125,19 @@ pub fn from_save(val: &serde_json::Value) -> HorseSaveData {
         .map(|arr| arr.iter().filter_map(|v| v.as_u64()).collect())
         .unwrap_or_default();
 
+    let care = horses
+        .first()
+        .map(|rec: &HorseRecord| HorseCare {
+            fed: rec.fed,
+            saddled: rec.saddled,
+            name: rec.name.clone(),
+        })
+        .unwrap_or_default();
+
     HorseSaveData {
         horses,
         tamed_wild_ids,
+        care,
     }
 }
 
@@ -136,5 +181,12 @@ fn parse_record(val: &serde_json::Value) -> Option<HorseRecord> {
         y: finite_f32("y"),
         z: finite_f32("z"),
         yaw: finite_f32("yaw"),
+        fed: obj
+            .get("fed")
+            .and_then(|v| v.as_f64())
+            .map(|v| v as f32)
+            .filter(|v| v.is_finite())
+            .unwrap_or_else(default_fed),
+        saddled: obj.get("saddled").and_then(|v| v.as_bool()).unwrap_or(false),
     })
 }

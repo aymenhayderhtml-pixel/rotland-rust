@@ -34,6 +34,22 @@ Every later R52 helper can ask for a test pose with one flag. This task adds the
 - If `--horse-cam` is given with no horse flag, log a warning and ignore it.
 
 ## Worker notes
-(write the names you added, the hook lines, the seeds you tested, what you did not run)
+- Names added: `HorseFlag::{Ride, Mount, Gaits, Solid, Care}` (keys `ride|mount|gaits|solid|care`), `HorseGait {Idle, Walk (default), Trot, Gallop}` with `parse`, `HorseCam {Side (default), Front, Back}` with `parse`. Both re-exported from `test_flags/mod.rs`; `TestFlags` has `horse_gait` and `horse_cam`.
+- Stand distances: Ride, Gaits, Solid 14 m (`DIST_WIDE_M`); Mount, Care 2 m (`DIST_CLOSE_M`). All five use `find_plains_anchor` (the `_` arm), so none stands in a town. No new numbers.
+- `--horse-cam` with no `--horse` logs a warning and is ignored (lead fix). `--horse-gait` with no `--horse` is accepted silently: the lead fix named only the cam, so I did not add a warning for the gait. Ask if wanted.
+- Hook: `rotland/src/app/test_flags/apply.rs`, in `apply_horse_tp`, line `// R52-07/R52-08 hook: ride, mount, gaits, solid, care`. `test_pose` returns `None` for the five new flags, so the pose is the plain spot.
+- F1 rows: `HORSE_BUTTONS` = Wild herd/herd, Ride pose/gaits, Mount/mount, Solid/solid. `horse_spots` is cached once per panel open, so the extra anchor scans cost nothing per frame.
+- Seeds: 42 and 7 in `horse_ride_flag_new_poses_stand_on_plains_seeds_42_and_7`, the only test matching `ride_flag`. Other new tests: gait/cam parse and default, CLI gait/cam flags (including cam ignored without a spot).
+- Failing case: the updated names test (count 15, `ridd` unknown) and the button test (four rows) would fail on the R51 code (count 10, `ride` valid, one button). This is by inspection; I did not run the old code.
+- Shared files: none touched, no lines added or reverted.
+- Not run: no game run and no pictures (the task says none). `gate.sh --quick` then the full gate: PASS (2151 tests).
 
 ## Gate report
+- date: 2026-12-02
+- base: main
+- files changed (5): rotland/src/app/test_flags/apply.rs, rotland/src/app/test_flags/horse.rs, rotland/src/app/test_flags/horse_tests.rs, rotland/src/app/test_flags/mod.rs, rotland/src/dev_panel/horse_spots.rs
+- tests passed: 2151
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

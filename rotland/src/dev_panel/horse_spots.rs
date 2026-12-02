@@ -9,7 +9,12 @@ use crate::app::test_flags::{HorseFlag, horse_flag_pose};
 use super::actions::DevAction;
 
 /// Button label -> `--horse=` spot name.
-pub const HORSE_BUTTONS: &[(&str, &str)] = &[("Wild herd", "herd")];
+pub const HORSE_BUTTONS: &[(&str, &str)] = &[
+    ("Wild herd", "herd"),
+    ("Ride pose", "gaits"),
+    ("Mount", "mount"),
+    ("Solid", "solid"),
+];
 
 /// One horse teleport target, ready for `DevAction::TeleportPose`.
 #[derive(Clone, Copy, Debug, PartialEq)]

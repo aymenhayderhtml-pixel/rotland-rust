@@ -260,6 +260,7 @@ fn apply_horse_tp(
         h.spawn_pose_clips(pose.anchor_xz, pose.anchor_xz - xz, &ground);
     }
     teleport_player_and_stream(gpu, render, world, actors, session, xz, pose.yaw);
+    // R52-07/R52-08 hook: ride, mount, gaits, solid, care (the plain spot until the riding code lands)
     if let Some(h) = actors.horses.as_mut() {
         h.reset_spots();
         // The pose is placed once the herds exist (R51-06b): the run starts on a real horse

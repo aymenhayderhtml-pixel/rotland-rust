@@ -4,6 +4,7 @@ mod ai;
 mod herd;
 mod motion;
 mod separation;
+mod solids;
 
 use std::path::Path;
 
@@ -15,6 +16,7 @@ pub use ai::WildHorseState;
 use ai::WildHorseAI;
 pub use herd::HorseHerds;
 pub use motion::turn_towards;
+pub use solids::SolidsConfig;
 
 /// One live (or freshly dead) wild horse in an active herd.
 #[derive(Clone, Debug)]
@@ -31,6 +33,8 @@ pub struct WildHorse {
     pub speed: f32,
     pub home: Vec3,
     pub calm_hold: bool,
+    /// Seconds left of the walk-away after a solid stopped this horse (R52-05).
+    pub(super) solid_stuck_sec: f32,
     pub(super) ai: WildHorseAI,
 }
 
@@ -68,6 +72,9 @@ pub struct HerdStepConfig {
     pub despawn_pad_m: f32,
     pub turn_rate_deg_per_sec: f32,
     pub min_spacing_m: f32,
+    /// Solid-prop tuning (R52-05), loaded from `data/horse_solids.json` by `from_repo`.
+    #[serde(skip)]
+    pub solids: SolidsConfig,
 }
 
 impl Default for HerdStepConfig {
@@ -115,6 +122,7 @@ impl Default for HerdStepConfig {
             turn_rate_deg_per_sec: 180.0,
             // data: horse_herds.json minSpacingM
             min_spacing_m: 2.5,
+            solids: SolidsConfig::default(),
         }
     }
 }
@@ -132,8 +140,9 @@ impl HerdStepConfig {
         let path = path.as_ref();
         let json = std::fs::read_to_string(path)
             .map_err(|e| format!("failed to read {}: {e}", path.display()))?;
-        let cfg: Self = serde_json::from_str(&json)
+        let mut cfg: Self = serde_json::from_str(&json)
             .map_err(|e| format!("failed to parse {}: {e}", path.display()))?;
+        cfg.solids = SolidsConfig::from_repo()?;
         if cfg.turn_rate_deg_per_sec <= 0.0 || cfg.min_spacing_m < 0.0 || cfg.despawn_pad_m < 0.0 {
             return Err("horse_herds.json has invalid herd values".to_string());
         }

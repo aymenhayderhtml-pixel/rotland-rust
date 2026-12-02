@@ -1,0 +1,31 @@
+{
+  "_why": {
+    "source": "DECISIONS 2026-12-02 (R52 horse care). Prices and the feeding numbers are new (owner choices in tasks/R52-common.md).",
+    "names": "Eight plain names. A horse gets one by seed when it is bought (no typing).",
+    "horsePrice": "Dollars for a horse from the dealer. One horse at a time.",
+    "saddlePrice": "Dollars for a saddle (the saddle item's value too).",
+    "fedStart": "Fed value of a new horse (and of a save record without a fed field).",
+    "fedFallPerSec": "Fed falls 1 per 30 s when idle (1/30 = 0.0333 per s).",
+    "gallopFedDrainPerSec": "Extra fed lost per second while galloping.",
+    "hungryBelow": "Below this fed value the horse is hungry: no gallop.",
+    "feedMax": "A horse at or above this fed value is full and is not fed.",
+    "feedRestore": "Food the horse eats from the bag: fed gained per item, and the words for the toast.",
+    "whistleCooldownSec": "Seconds between two whistles (the whistle is H, R52-08).",
+    "saddleSeconds": "Time to put on the saddle (R52-08 runs the timer)."
+  },
+  "names": ["Bramble", "Hollow", "Ash", "Juniper", "Copper", "Nell", "Rook", "Sorrel"],
+  "horsePrice": 250,
+  "saddlePrice": 40,
+  "fedStart": 70.0,
+  "fedFallPerSec": 0.0333333,
+  "gallopFedDrainPerSec": 0.5,
+  "hungryBelow": 30.0,
+  "feedMax": 100.0,
+  "feedRestore": {
+    "apple": { "restore": 25.0, "says": "an apple" },
+    "carrot": { "restore": 25.0, "says": "a carrot" },
+    "wheat": { "restore": 15.0, "says": "some wheat" }
+  },
+  "whistleCooldownSec": 8.0,
+  "saddleSeconds": 1.0
+}

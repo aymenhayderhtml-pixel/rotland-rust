@@ -51,6 +51,7 @@ impl HorseSim {
         self.herds = HorseHerds::new(step);
         self.herds.set_first_id(FIRST_HORSE_ID);
         self.tamed = None;
+        self.care = Default::default();
         self.tamed_wild_ids.clear();
         self.tame = TameSession::default();
         self.last_scared.clear();

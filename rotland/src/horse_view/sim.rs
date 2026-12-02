@@ -5,14 +5,17 @@ use std::collections::{HashMap, HashSet};
 
 use game::guns_fire::GunTarget;
 use game::horse_herds::{HerdStepConfig, HorseHerds};
+use game::horses::care::HorseCare;
 use game::horses::{HorseCoat, HorseConfig, TamedHorse};
 use crate::horse_tame_play::TameSession;
 use game::melee::MeleeTarget;
 use game::zombie::Noise;
 use glam::{Vec2, Vec3};
+use physics::{CharacterMover, PhysicsWorld};
 use world::HerdSpot;
 
 use super::FIRST_HORSE_ID;
+use crate::horse_tame_play::follow::horse_mover as horse_body;
 use super::clips::phase_of;
 use super::hit::{horse_gun_targets, horse_melee_target};
 
@@ -54,6 +57,8 @@ pub struct HorseSim {
     pub herds: HorseHerds,
     /// The tamed horse (R51-06b). Its `id` is its wild uid, so its pose phase stays the same.
     pub tamed: Option<TamedHorse>,
+    /// Fed, saddle and name of the tamed horse (R52-06). Saved with the horse.
+    pub care: HorseCare,
     /// Wild uids of tamed horses: never spawned wild again.
     pub tamed_wild_ids: HashSet<u64>,
     /// The `herd_uid`s scared by the last `step` (06b calls `scare` for their horses).
@@ -85,6 +90,7 @@ impl HorseSim {
             config,
             herds,
             tamed: None,
+            care: HorseCare::default(),
             tamed_wild_ids: HashSet::new(),
             last_scared: Vec::new(),
             tame: TameSession::default(),
@@ -126,7 +132,8 @@ impl HorseSim {
         self.herds.sync_spots(spots, &self.tamed_wild_ids, player);
     }
 
-    /// Steps the herds one frame and advances the clip clocks.
+    /// Steps the herds one frame without any solid props (no physics world). Used by the tests;
+    /// the game steps with `step_in_world`.
     pub fn step(
         &mut self,
         dt: f32,
@@ -135,8 +142,25 @@ impl HorseSim {
         ground: &dyn Fn(f32, f32) -> f32,
         blocked: &dyn Fn(f32, f32) -> bool,
     ) {
+        self.step_in_world(dt, player, pc, ground, blocked, &PhysicsWorld::new(), &horse_body());
+    }
+
+    /// Steps the herds one frame: wild horses are stopped by the solids of `physics` (R52-05).
+    #[allow(clippy::too_many_arguments)]
+    pub fn step_in_world(
+        &mut self,
+        dt: f32,
+        player: Vec3,
+        pc: PlayerHorseState,
+        ground: &dyn Fn(f32, f32) -> f32,
+        blocked: &dyn Fn(f32, f32) -> bool,
+        physics: &PhysicsWorld,
+        body: &CharacterMover,
+    ) {
         self.time += dt;
-        self.last_scared = self.herds.step_herds(dt, player, pc.crouch, pc.sprint, pc.speed, &self.noises, ground, blocked);
+        self.last_scared = self.herds.step_herds(
+            dt, player, pc.crouch, pc.sprint, pc.speed, &self.noises, ground, blocked, physics, body,
+        );
         self.advance_clocks(dt);
     }
 
