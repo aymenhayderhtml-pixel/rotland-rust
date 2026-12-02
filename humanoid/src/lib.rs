@@ -40,6 +40,7 @@ pub mod ladder_anim;
 pub mod action_anim;
 pub mod boat_anim;
 pub mod car_anim;
+pub mod ride_anim;
 #[cfg(test)]
 mod action_anim_tests;
 #[cfg(test)]
