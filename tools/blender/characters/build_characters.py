@@ -37,11 +37,26 @@ import common  # noqa: E402
 import humanoid  # noqa: E402
 import palette  # noqa: E402
 import poses  # noqa: E402
+import poses_ride  # noqa: E402  (R52-04: rider clips, player only)
 
 CHARACTERS_DIR = os.path.join(ROOT_DIR, "assets", "models", "characters")
 PREVIEWS_DIR = os.path.join(ROOT_DIR, "assets", "models", "_previews")
 FPS = 30
 BUDGET = 5000
+# R52-04: rider clips are looked up by name like PLAYER_ONLY_CLIPS and go to human_player only.
+RIDE_CLIPS = poses_ride.CLIPS
+poses.ALL_CLIPS.update(RIDE_CLIPS)
+
+
+def frame_for_time(clip_data, t_sec):
+    """Blender frame for a clip time. Clips with "export_fps" (ride clips) are keyed on that grid
+    with no +1 offset, so the exported time is exactly t (the file's scene rate is 24 fps).
+    Every other clip keeps the old mapping (30 fps grid, +1), so their exported times do not change.
+    """
+    fps = clip_data.get("export_fps")
+    if fps:
+        return round(t_sec * fps)
+    return round(t_sec * FPS) + 1
 
 VARIANTS = [
     {
@@ -324,7 +339,7 @@ def clips_for(variant):
         return [c for c in poses.CLIPS if c in ZOMBIE_CLIPS]
     names = [c for c in poses.CLIPS if not c.startswith("zombie_")]
     if variant["name"] == "human_player":
-        names += list(poses.PLAYER_ONLY_CLIPS)
+        names += list(poses.PLAYER_ONLY_CLIPS) + list(RIDE_CLIPS)
     return names
 
 
@@ -418,7 +433,7 @@ def apply_pose_keyframes(arm_obj, clip_name, clip_data, posture=None):
         pb.keyframe_insert(data_path="location", frame=1)
 
     for t_sec, pose in frames_dict.items():
-        frame_idx = round(t_sec * FPS) + 1
+        frame_idx = frame_for_time(clip_data, t_sec)
         for bone_name, transform in pose.items():
             if bone_name not in arm_obj.pose.bones:
                 continue
@@ -529,7 +544,7 @@ def render_contact_sheet(name, arm_obj, clip_name, clip_data, target_z=0.82, cam
     try:
         frame_arrays = []
         for i, t in enumerate(times):
-            frame_num = round(t * FPS) + 1
+            frame_num = frame_for_time(clip_data, t)
             scene.frame_set(frame_num)
             bpy.context.view_layer.update()
 
