@@ -1,8 +1,8 @@
 //! R52-04: the six rider clips, read straight from the baked human_player.glb (see tools/blender/characters/poses_ride.py).
-//! Angles are degrees relative to each bone's rest pose, so a bone at rest reads 0.
-//! X positive = forward for thighs and forearms; shin X negative = knee bends backward (poses_car.py header).
+//! Angles are degrees relative to each bone's rest pose (a bone at rest reads 0). Positions are world metres in the
+//! model's space; the pelvis (hips) is the centre. Right is +X, left is -X, forward is -Z (glTF, the rig's convention).
 
-use glam::{EulerRot, Quat, Vec3};
+use glam::{EulerRot, Mat4, Quat, Vec3};
 use serde_json::Value;
 
 const CLIPS: [(&str, f32, bool); 6] = [
@@ -22,10 +22,13 @@ const DUR_TOL_S: f32 = 1.0 / 60.0; // new: DECISIONS 2026-12-02 (R52-04: length 
 const LOOP_TOL_DEG: f32 = 2.0; // new: DECISIONS 2026-12-02 (R52-04: first and last pose within 2 deg, every bone)
 const POS_TOL_M: f32 = 0.002; // new: DECISIONS 2026-12-02 (R52-04: hips within 2 mm)
 const STAND_LEG_DEG: f32 = 2.0; // new: DECISIONS 2026-12-02 (R52-04: legs at rest within 2 deg when standing)
-const GALLOP_THIGH_DEG: (f32, f32) = (70.0, 95.0); // data: spec R52-04 (ride_gallop thigh X 75-90, test band 70-95)
-const GALLOP_SHIN_DEG: (f32, f32) = (-105.0, -80.0); // data: spec R52-04 (ride_gallop shin X -85 to -100, band -105 to -80)
-const IDLE_FOREARM_DEG: (f32, f32) = (35.0, 60.0); // data: spec R52-04 (ride_idle forearm X 40-55, band 35-60)
-const SEAT_SHIN_DEG: (f32, f32) = (-105.0, -60.0); // new: DECISIONS 2026-12-02 (R52-04: a seated knee always bends backward)
+const BARREL_HALF_M: f32 = 0.25; // new: DECISIONS 2026-12-02 (R52-04: horse barrel half-width at knee height, max |x| of horse_bay.glb vertices 0.2-0.4 m under the saddle)
+const CLEAR_M: f32 = BARREL_HALF_M + 0.05; // new: DECISIONS 2026-12-02 (R52-04: knee and foot at least 5 cm outside the barrel)
+const THIGH_DEG: (f32, f32) = (45.0, 65.0); // new: DECISIONS 2026-12-02 (R52-04: thighs 45-65 deg forward from vertical, owner brief)
+const SHIN_DEG: (f32, f32) = (-100.0, -80.0); // new: DECISIONS 2026-12-02 (R52-04: a seated knee bends backward, shin about -90)
+const HAND_GAP_M: f32 = 0.20; // new: DECISIONS 2026-12-02 (R52-04: hands held close, at most 20 cm apart)
+const ELBOW_OUT_M: f32 = 0.25; // new: DECISIONS 2026-12-02 (R52-04: elbows beside the body, at most 25 cm out)
+const GALLOP_LEAN_DEG: (f32, f32) = (-16.0, -6.0); // new: DECISIONS 2026-12-02 (R52-04: forward lean from the hips in the gallop)
 const SAMPLE_S: f32 = 1.0 / 120.0; // new: DECISIONS 2026-12-02 (R52-04: test samples 120 times a second)
 
 struct Glb {
@@ -153,6 +156,10 @@ fn node_index(glb: &Glb, name: &str) -> usize {
     glb.json["nodes"].as_array().expect("nodes").iter().position(|n| n["name"] == name).unwrap_or_else(|| panic!("no node {name}"))
 }
 
+fn parent_of(glb: &Glb, node: usize) -> Option<usize> {
+    glb.json["nodes"].as_array()?.iter().position(|n| n["children"].as_array().is_some_and(|c| c.iter().any(|k| k.as_u64() == Some(node as u64))))
+}
+
 fn json_quat(v: &Value) -> Quat {
     match v.as_array() {
         Some(a) => Quat::from_xyzw(a[0].as_f64().unwrap() as f32, a[1].as_f64().unwrap() as f32, a[2].as_f64().unwrap() as f32, a[3].as_f64().unwrap() as f32),
@@ -168,6 +175,7 @@ fn json_vec(v: &Value) -> Vec3 {
 }
 
 impl Clip {
+    /// Local transform of a node at time t: animated for bones in the clip, rest for everything else.
     fn bone(&self, glb: &Glb, bone: &str, t: f32) -> Bone {
         let node = node_index(glb, bone);
         let rest = &glb.json["nodes"][node];
@@ -183,6 +191,25 @@ impl Clip {
             }
         }
         Bone { rot, pos, rest_rot, rest_pos }
+    }
+
+    /// World position of a bone's origin (its joint) at time t, through every parent node.
+    fn world(&self, glb: &Glb, bone: &str, t: f32) -> Vec3 {
+        let mut m = Mat4::IDENTITY;
+        let mut node = Some(node_index(glb, bone));
+        while let Some(n) = node {
+            let name = glb.json["nodes"][n]["name"].as_str().unwrap_or("");
+            let local = if BONES.contains(&name) {
+                let b = self.bone(glb, name, t);
+                Mat4::from_rotation_translation(b.rot, b.pos)
+            } else {
+                let r = &glb.json["nodes"][n];
+                Mat4::from_rotation_translation(json_quat(&r["rotation"]), json_vec(&r["translation"]))
+            };
+            m = local * m;
+            node = parent_of(glb, n);
+        }
+        m.transform_point3(Vec3::ZERO)
     }
 }
 
@@ -262,17 +289,56 @@ fn ride_dismount_ends_standing_on_the_feet() {
 }
 
 #[test]
-fn ride_gallop_legs_grip_within_the_spec_angles() {
+fn ride_seated_knees_and_feet_clear_the_barrel_on_both_sides() {
+    // Lateral offset from the pelvis centre: right positive, left negative. Each must be beyond CLEAR_M.
     let glb = load_glb();
-    let c = clip(&glb, "ride_gallop");
-    for t in sample_times(c.len) {
-        for leg in ["thigh_R", "thigh_L"] {
-            let x = c.bone(&glb, leg, t).rel_x_deg();
-            assert!(in_band(x, GALLOP_THIGH_DEG), "gallop {leg} X {x:.1} deg at {t:.3} s (band {GALLOP_THIGH_DEG:?})");
+    for name in SEATED {
+        let c = clip(&glb, name);
+        for t in sample_times(c.len) {
+            let hx = c.world(&glb, "hips", t).x;
+            for (bone, sign) in [("shin_R", 1.0), ("foot_R", 1.0), ("shin_L", -1.0), ("foot_L", -1.0)] {
+                let off = (c.world(&glb, bone, t).x - hx) * sign;
+                assert!(off >= CLEAR_M, "{name} {bone} at {t:.3} s is {off:+.3} m from the pelvis centre (needs {CLEAR_M} m out, barrel {BARREL_HALF_M} m)");
+            }
         }
-        for shin in ["shin_R", "shin_L"] {
-            let x = c.bone(&glb, shin, t).rel_x_deg();
-            assert!(in_band(x, GALLOP_SHIN_DEG), "gallop {shin} X {x:.1} deg at {t:.3} s (band {GALLOP_SHIN_DEG:?})");
+    }
+}
+
+#[test]
+fn ride_mount_and_dismount_knees_pass_over_or_outside_the_barrel() {
+    // The saddle top is the seated pelvis height (ride_idle frame 0). A knee below it must be CLEAR_M outside.
+    let glb = load_glb();
+    let saddle_y = clip(&glb, "ride_idle").world(&glb, "hips", 0.0).y;
+    for name in ["ride_mount", "ride_dismount"] {
+        let c = clip(&glb, name);
+        for t in sample_times(c.len) {
+            let hips = c.world(&glb, "hips", t);
+            for knee in ["shin_R", "shin_L"] {
+                let k = c.world(&glb, knee, t);
+                let side = (k.x - hips.x).abs();
+                assert!(
+                    k.y >= saddle_y || side >= CLEAR_M,
+                    "{name} {knee} at {t:.3} s: {side:.3} m from the pelvis centre and {:.3} m below the saddle top",
+                    saddle_y - k.y
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn ride_seated_thighs_point_forward_not_level() {
+    // Angle of the hip-to-knee line from straight down, in the side (Y-Z) plane. Forward is -Z.
+    let glb = load_glb();
+    for name in SEATED {
+        let c = clip(&glb, name);
+        for t in sample_times(c.len) {
+            for (leg, knee) in [("thigh_R", "shin_R"), ("thigh_L", "shin_L")] {
+                let (hip, kn) = (c.world(&glb, "hips", t), c.world(&glb, knee, t));
+                let v = kn - hip;
+                let x = (-v.z).atan2(-v.y).to_degrees();
+                assert!(in_band(x, THIGH_DEG), "{name} {leg} is {x:.1} deg forward from vertical at {t:.3} s (band {THIGH_DEG:?})");
+            }
         }
     }
 }
@@ -285,20 +351,36 @@ fn ride_seated_knees_bend_backward_in_every_frame() {
         for t in sample_times(c.len) {
             for shin in ["shin_R", "shin_L"] {
                 let x = c.bone(&glb, shin, t).rel_x_deg();
-                assert!(in_band(x, SEAT_SHIN_DEG), "{name} {shin} X {x:.1} deg at {t:.3} s: the knee bends the wrong way");
+                assert!(in_band(x, SHIN_DEG), "{name} {shin} X {x:.1} deg at {t:.3} s: the knee bends the wrong way");
             }
         }
     }
 }
 
 #[test]
-fn ride_idle_elbows_bend_forward_with_the_reins() {
+fn ride_reins_are_held_close_in_front_with_elbows_beside_the_body() {
     let glb = load_glb();
-    let c = clip(&glb, "ride_idle");
-    for t in sample_times(c.len) {
-        for arm in ["forearm_R", "forearm_L"] {
-            let x = c.bone(&glb, arm, t).rel_x_deg();
-            assert!(in_band(x, IDLE_FOREARM_DEG), "ride_idle {arm} X {x:.1} deg at {t:.3} s (band {IDLE_FOREARM_DEG:?})");
+    for name in SEATED {
+        let c = clip(&glb, name);
+        for t in sample_times(c.len) {
+            let hips = c.world(&glb, "hips", t);
+            let (hr, hl) = (c.world(&glb, "hand_R", t), c.world(&glb, "hand_L", t));
+            assert!((hr - hl).x.abs() <= HAND_GAP_M, "{name} at {t:.3} s: hands {:.3} m apart", (hr - hl).x.abs());
+            assert!(hips.z - hr.z >= 0.15 && hips.z - hl.z >= 0.15, "{name} at {t:.3} s: hands are not in front of the hips");
+            for elbow in ["forearm_R", "forearm_L"] {
+                let out = (c.world(&glb, elbow, t).x - hips.x).abs();
+                assert!(out <= ELBOW_OUT_M, "{name} {elbow} at {t:.3} s is {out:.3} m out: elbows stretched out");
+            }
         }
+    }
+}
+
+#[test]
+fn ride_gallop_leans_forward_from_the_hips() {
+    let glb = load_glb();
+    let c = clip(&glb, "ride_gallop");
+    for t in sample_times(c.len) {
+        let x = c.bone(&glb, "spine", t).rel_x_deg();
+        assert!(in_band(x, GALLOP_LEAN_DEG), "gallop spine X {x:.1} deg at {t:.3} s (band {GALLOP_LEAN_DEG:?})");
     }
 }
