@@ -48,7 +48,7 @@ Pure rules for everything a horse owner does besides riding, plus the save field
 - Prices and numbers: all in `data/horse_care.json`. No number inline except the 0 and 100 bounds of a clamp.
 
 ## Worker notes
-**Status: gate NOT at PASS.** Last full gate: clippy PASS, all horse_care tests PASS (17), numbers PASS, unused PASS, scope FAIL only for the two shared lines below (expected, lead adds them), and one test FAIL: `data_integrity::every_item_has_icon_png` (the new `saddle` item has no `assets/icons/saddle.png`). Needs an icon from the item art pipeline (`tools/blender/icons/`), which this task may not touch. Options for the lead: make the icon (R52-03 or an icon step), or drop the `saddle` item line in `data/items.json` and sell the saddle another way.
+**Status: full gate tests and clippy PASS (2200 tests), numbers PASS, unused PASS. Scope flags only the shared lines below and the icon files, which the lead widened this task to include:** `assets/icons/saddle.png` (rendered with `render_icons.py --only=saddle`, no other icon touched), `tools/blender/icons/saddle_icon.py` (new: builds the saddle parts on the bay horse, then deletes the horse), and `tools/blender/icons/item_meshes.py` (two lines: the import and `"saddle"` in BUILDERS). Gate ends `GATE: FAIL (checks)` only because of scope, not tests.
 
 **Files changed:** `data/horse_care.json` (new, `_why` per key), `data/items.json` (one line: `saddle`, category tool, value 40 = saddlePrice), `game_world/src/horses/care.rs` (new, ~230 lines: `CareConfig`, `HorseCare`, `tick_fed`, `is_hungry`, `try_feed`, `try_saddle`, `whistle_ready`, `pick_name`, `buy_horse`), `game_world/src/horses/save.rs`, `rotland/src/horse_save.rs`, `rotland/src/horse_view/sim.rs` (`care` field), `rotland/src/horse_view/tamed.rs` (`reset_horses`: one line `self.care = Default::default();`), `game/tests/all/horse_care_tests.rs` (new, 17 tests).
 
@@ -76,9 +76,9 @@ Without these the rotland crate does not build (`game::horses::care`, `to_save_w
 ## Gate report
 - date: 2026-12-02
 - base: main
-- files changed (11): data/horse_care.json, data/items.json, game/tests/all/horse_care_tests.rs, game/tests/all/main.rs, game_world/src/horses/care.rs, game_world/src/horses/mod.rs, game_world/src/horses/save.rs, rotland/src/horse_save.rs, rotland/src/horse_view/sim.rs, rotland/src/horse_view/tamed.rs, tasks/R52-06-care-rules.md
-- tests passed: 2189
+- files changed (14): assets/icons/saddle.png, data/horse_care.json, data/items.json, game/tests/all/horse_care_tests.rs, game/tests/all/main.rs, game_world/src/horses/care.rs, game_world/src/horses/mod.rs, game_world/src/horses/save.rs, rotland/src/horse_save.rs, rotland/src/horse_view/sim.rs, rotland/src/horse_view/tamed.rs, tasks/R52-06-care-rules.md, tools/blender/icons/item_meshes.py, tools/blender/icons/saddle_icon.py
+- tests passed: 2200
 - clippy: PASS
-- test: FAIL
-- checks: SKIP
-- gate: FAIL (test)
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

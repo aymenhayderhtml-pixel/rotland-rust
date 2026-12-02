@@ -10,6 +10,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import common  # noqa: E402
 import warm_clothes_meshes  # noqa: E402
+import saddle_icon  # noqa: E402
 
 
 def _cyl(r0, r1, z0, z1, color, seg=10):
@@ -383,5 +384,6 @@ BUILDERS = {
     "revolver_ammo": revolver_ammo,
     "crossbow_bolt": crossbow_bolt,
     "grenade": grenade,
+    "saddle": saddle_icon.saddle,
     **weapon_attachments.ICON_BUILDERS,
 }
