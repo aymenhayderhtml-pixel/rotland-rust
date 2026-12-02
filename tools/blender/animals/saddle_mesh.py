@@ -22,7 +22,8 @@ def build_parts(horse):
         ("flap_L", surf["flap_L"]),
         ("flap_R", surf["flap_R"]),
     ]
-    parts += build_straps(horse, surf["anchors_L"], surf["anchors_R"])
+    seat_pts = [v.co.copy() for v in surf["seat"].verts]
+    parts += build_straps(horse, surf["anchors_L"], surf["anchors_R"], seat_pts)
     parts += _decor(surf)
     return parts
 

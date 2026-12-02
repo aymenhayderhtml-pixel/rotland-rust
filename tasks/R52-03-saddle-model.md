@@ -32,6 +32,25 @@ A detailed western-style saddle as its OWN model `horse_saddle`, separate from t
 - If the picture shows a seat that floats or sinks into the back, fix the numbers and show a second picture. Do not describe a fault as fine.
 
 ## Worker notes
+### Round 3 (owner, 2026-12-02): tan leather, woven blanket, stirrups at the rider's soles
+- **Colours** (existing palette names, no palette file changed): leather = `dog_tan` (176,134,84) for seat, horn, flaps, stirrup leathers, saddlebags. Trim = `horse_dark` for stitching, girth, fringe, straps. Blanket = `red_paint` with `dog_cream` stripes (every third band of 7 cm across the blanket). Stirrup iron = `metal`, tread = `wood_crate`. Seen on bay and black: tan reads clearly on both.
+- **Blanket**: one part, top (|x| <= 0.20, pushed straight up 0.9 cm) plus sides down the barrel to z = -0.42, outside the coat by 0.9 cm. Flaps are 1.8 cm off the coat, on top of the blanket. The blanket shows past the flaps: front 0.09 m, back 0.09 m, below 0.09 m (test: at least 0.08 m).
+- **Flaps**: y -0.17..0.19 (front/back), z down to -0.32, |x| 0.20..0.30. Shorter than before because the coat itself ends at y -0.26 (rear) and y 0.28 (front); the blanket cannot reach further there.
+- **Stirrups** (saddle-local metres, Blender Z up, origin = saddle joint, as the owner asked): tread centre **x = +/-0.30, y = +0.04, z = -0.60**, tread 0.12 m wide (y -0.02..0.10), iron ring in the yz plane at x +/-0.30, z centre -0.58 (radii 0.085 along y, 0.028 along z). Leather: from the seat top at the edge (x +/-0.17) over the flap (flap point at y 0.04, z -0.20) down to the ring top (z -0.55). Tread centre measured by the test: |x| 0.300, y 0.04, z -0.60. Lead: please check the rider's sole position on the model.
+- **Girth**: unchanged (dark, under the belly, flap to flap). **Saddlebags**: tan, on the rump.
+- **Parts**: 32 mesh nodes under root `horse_saddle`. Triangles 1719 (budget 1500-3500). Bounds: x -0.310..0.310 (width 0.62), y -0.56..0.35 (length 0.91), z -0.61..0.16 (height 0.78).
+- **Tests** (`horse_saddle_tests.rs`, `horse_saddle_fit_tests.rs`, 10 pass with `--test saddle_model`):
+  - Blanket gap: top points -2..+2 cm signed (the coat within 1.5 cm above), side points within 2 cm of the coat (exact distance).
+  - Blanket shows 8 cm beyond the flaps (front, back, below) -- new.
+  - Stirrup treads at the rider's sole position: |x| 0.29-0.31, y 0.02-0.06, width at least 0.11 -- new.
+  - Stirrup clearance from the barrel: 10 cm (was 2 cm; irons and treads now sit at |x| 0.30).
+  - No part detached (touch 1 cm), stirrup 0.55-0.65 below the seat top, girth under the belly: unchanged.
+  - Fail-first probes (both reverted): blanket margin 0.20 m made the margin test fail; tread |x| window 0.10-0.20 made the tread test fail (|x| 0.300).
+- **Pictures** (scratch, not in the repo): `/tmp/claude-1000/-home-aymen-Documents-rotland-rust/ec9bd06b-927b-4615-bf5b-f3d4671fb510/scratchpad/` -- `bay_side.png`, `bay_fronta.png` (front from above), `bay_34.png`, `black_side.png`, `black_fronta.png`, `black_34.png`. All six looked at. Tan saddle and red/cream blanket clear on both. The stirrup leather is one thin diagonal strap, readable at side view. The seat is a flat tan wedge at this scale; the horn is small.
+- **Shared lines** for the gate: `game/tests/all/main.rs` needs `mod horse_saddle_tests;` and `mod horse_saddle_fit_tests;` (added for the gate, reverted before commit).
+- **Scope gate**: still reads `main`'s Files line until merge (accepted).
+
+### Earlier notes (rework 1, kept for reference)
 ### Rework (coordinator, 2026-12-02): built on the horse, not stacked on it
 - **How it is fitted**: `saddle_horse.py` builds the real rest-pose bay horse (`horse_mesh.build_mesh`, the mesh `horse_bay.glb` is exported from) and ray-casts it. The blanket, seat and flaps are made from the horse's own outer triangles, each vertex pushed off the coat by 0.9 cm (`OFF`). Inner faces of the mesh are dropped (a face is kept only if it is the topmost coat, or the outermost side at its height, within 2 cm).
 - **Blanket**: top faces (normal z > 0.8) with |x| <= 0.20, offset straight up 0.9 cm, so the height above the coat is exactly 0.009 m. Shoulders (normal z <= 0.8) go to the flaps.
@@ -78,7 +97,7 @@ On the horse (scratch, not in the repo, all 4 looked at): `/tmp/claude-1000/-hom
 - date: 2026-12-02
 - base: main
 - files changed (11): assets/models/animals/horse_saddle.glb, game/tests/all/horse_saddle_fit_tests.rs, game/tests/all/horse_saddle_tests.rs, game/tests/all/main.rs, tasks/R52-03-saddle-model.md, tools/blender/animals/build_saddle.py, tools/blender/animals/saddle_horse.py, tools/blender/animals/saddle_mesh.py, tools/blender/animals/saddle_shapes.py, tools/blender/animals/saddle_straps.py, tools/blender/animals/saddle_surfaces.py
-- tests passed: 2155
+- tests passed: 2157
 - clippy: PASS
 - test: PASS
 - checks: FAIL

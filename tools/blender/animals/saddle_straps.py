@@ -7,14 +7,16 @@ import common
 from mathutils import Vector
 from saddle_shapes import chain, ellipsoid, finish, ring, ring_points, stick
 
-LEATHER = "leather"
-DARK = "horse_dark"
+LEATHER = "dog_tan"  # tan saddle leather
+TRIM = "horse_dark"  # dark stitching, girth and fringe
 METAL = "metal"
-WOOD = "wood_crate"
+WOOD = "wood_crate"  # light wooden tread
 STIRRUP_Y = 0.04  # new: DECISIONS 2026-12-02 (R52-03: stirrups hang at the middle of the flap)
-STIRRUP_LEATHER_TOP_Z = -0.20  # new: DECISIONS 2026-12-02 (R52-03: leather leaves the flap here)
+STIRRUP_X = 0.30  # new: DECISIONS 2026-12-02 (R52-03 owner: rider soles at x = +/-0.30, outside the flaps)
+TREAD_HALF_Y = 0.06  # new: DECISIONS 2026-12-02 (R52-03: tread 0.12 m wide, rider foot length)
+SEAT_EDGE_X = 0.17  # new: DECISIONS 2026-12-02 (R52-03: leather hangs from the seat edge at this x)
+STIRRUP_LEATHER_MID_Z = -0.20  # new: DECISIONS 2026-12-02 (R52-03: leather crosses the flap here)
 STIRRUP_IRON_Z = -0.58  # new: DECISIONS 2026-12-02 (R52-03: ring centre, tread about 0.61 below the seat joint)
-STIRRUP_OUT = 0.03  # new: DECISIONS 2026-12-02 (R52-03: iron this far outside the coat)
 GIRTH_CENTRE = (0.0, -0.02, -0.26)  # new: DECISIONS 2026-12-02 (R52-03: inside the barrel, girth wraps round it)
 GIRTH_ANGLES = range(-165, -14, 10)  # new: DECISIONS 2026-12-02 (R52-03: 16 points, left flap to right, under the belly)
 GIRTH_OFF = 0.012  # new: DECISIONS 2026-12-02 (R52-03: girth 1.2 cm off the coat)
@@ -23,11 +25,11 @@ BAG_X = 0.20  # new: DECISIONS 2026-12-02 (R52-03: saddlebag centre, over the ru
 BEDROLL_Y = -0.40  # new: DECISIONS 2026-12-02 (R52-03: bedroll behind the cantle)
 
 
-def build_straps(horse, anchors_l, anchors_r):
+def build_straps(horse, anchors_l, anchors_r, seat_pts):
     """Returns [(label, bmesh)] for every strap piece, in a fixed order."""
     parts = []
     for side, sign, anchors in (("L", -1.0, anchors_l), ("R", 1.0, anchors_r)):
-        parts += _stirrup(horse, side, sign)
+        parts += _stirrup(side, sign, seat_pts, anchors)
         parts.append((f"studs_{side}", _studs(anchors)))
         parts.append((f"fringe_{side}", _fringe(anchors)))
         parts.append((f"stitch_{side}", _stitch(anchors)))
@@ -42,20 +44,16 @@ def build_straps(horse, anchors_l, anchors_r):
     return parts
 
 
-def _stirrup(horse, side, sign):
-    """Leather from the flap down to a ring (iron) outside the barrel, with a wooden tread across it."""
-    x_top, _ = horse.side_x(STIRRUP_Y, STIRRUP_LEATHER_TOP_Z, sign)
-    top = (x_top + sign * 0.003, STIRRUP_Y, STIRRUP_LEATHER_TOP_Z)  # 3 mm inside the flap, on the coat
-    widest = 0.0
-    for _, y, z in ring_points((0.0, STIRRUP_Y, STIRRUP_IRON_Z), (0.06, 0.04), "yz", 24):
-        hit = horse.side_x(y, z, sign)
-        if hit is not None:
-            widest = max(widest, abs(hit[0]))
-    centre = (sign * (widest + STIRRUP_OUT), STIRRUP_Y, STIRRUP_IRON_Z)
-    pts = ring_points(centre, (0.05, 0.03), "yz", 8)  # pts[2] = top, pts[5] and pts[7] = tread ends
+def _stirrup(side, sign, seat_pts, anchors):
+    """Leather from the seat edge, over the flap, down to a ring (iron) outside it, with a wooden tread."""
+    seat_top = min(seat_pts, key=lambda p: (p.x - sign * SEAT_EDGE_X) ** 2 + (p.y - STIRRUP_Y) ** 2 - 10.0 * p.z)
+    flap_mid = min(anchors, key=lambda a: (a[0].y - STIRRUP_Y) ** 2 + (a[0].z - STIRRUP_LEATHER_MID_Z) ** 2)[0]
+    centre = (sign * STIRRUP_X, STIRRUP_Y, STIRRUP_IRON_Z)
+    radii = (TREAD_HALF_Y + 0.025, 0.028)
+    pts = ring_points(centre, radii, "yz", 8)  # pts[2] = top, pts[5] / pts[7] = tread ends
     return [
-        (f"stirrup_leather_{side}", stick(top, pts[2], 0.008, LEATHER)),
-        (f"stirrup_iron_{side}", ring(centre, (0.05, 0.03), "yz", 8, 0.008, METAL)),
+        (f"stirrup_leather_{side}", chain([seat_top, flap_mid, pts[2]], 0.010, LEATHER)),
+        (f"stirrup_iron_{side}", ring(centre, radii, "yz", 8, 0.008, METAL)),
         (f"stirrup_tread_{side}", stick(pts[5], pts[7], 0.02, WOOD)),
     ]
 
@@ -66,10 +64,10 @@ def _girth(horse, anchors_l, anchors_r):
     left = min(anchors_l, key=lambda a: (a[0] - coat[0]).length)[0]
     right = min(anchors_r, key=lambda a: (a[0] - coat[-1]).length)[0]
     path = [left] + coat + [right]
-    girth = chain(path, 0.010, LEATHER)
+    girth = chain(path, 0.010, TRIM)
     buckle = ellipsoid(coat[len(coat) // 2], (0.008, 0.012, 0.008), METAL)
-    keepers = [ellipsoid(left, (0.006, 0.006, 0.006), LEATHER, bands=2, segs=4),
-               ellipsoid(right, (0.006, 0.006, 0.006), LEATHER, bands=2, segs=4)]
+    keepers = [ellipsoid(left, (0.006, 0.006, 0.006), TRIM, bands=2, segs=4),
+               ellipsoid(right, (0.006, 0.006, 0.006), TRIM, bands=2, segs=4)]
     return girth, buckle, keepers
 
 
@@ -83,7 +81,7 @@ def _spread(items, count):
 
 def _studs(anchors):
     """Nine brass studs standing on the flap, centred on anchors (their bottom pole is on the anchor)."""
-    band = sorted((a for a in anchors if -0.30 <= a[0].z <= -0.06), key=lambda a: a[0].y)
+    band = sorted((a for a in anchors if -0.28 <= a[0].z <= -0.06), key=lambda a: a[0].y)
     bms = []
     for pos, normal in _spread(band, 9):
         bms.append(ellipsoid(tuple(pos + normal * 0.006), (0.006, 0.006, 0.006), "brass", bands=2, segs=4))
@@ -92,8 +90,8 @@ def _studs(anchors):
 
 def _fringe(anchors):
     """Nine rawhide strings hanging from the bottom edge of the flap; each top end is an anchor."""
-    edge = sorted((a for a in anchors if a[0].z < -0.36), key=lambda a: a[0].y)
-    bars = [stick(pos, pos - Vector((0.0, 0.0, 0.07)), 0.006, LEATHER) for pos, _ in _spread(edge, 9)]
+    edge = sorted((a for a in anchors if a[0].z < -0.26), key=lambda a: a[0].y)
+    bars = [stick(pos, pos - Vector((0.0, 0.0, 0.07)), 0.006, TRIM) for pos, _ in _spread(edge, 9)]
     return finish(common.combine(bars))
 
 
@@ -103,7 +101,7 @@ def _stitch(anchors):
     picked = [pos for pos, _ in row[::3]]
     if len(picked) < 2:
         picked = [pos for pos, _ in row]
-    return chain(picked, 0.005, DARK)
+    return chain(picked, 0.005, TRIM)
 
 
 def _shrinkwrap(horse, bm):
@@ -129,7 +127,7 @@ def _bag_strap(horse, sign):
     top = horse.top_z(cx, cy)
     back_x = sign * 0.14
     back_top = horse.top_z(back_x, -0.34)
-    return stick((back_x, -0.34, back_top + 0.004), (cx, cy, top + 0.02 + 0.10), 0.02, LEATHER)
+    return stick((back_x, -0.34, back_top + 0.004), (cx, cy, top + 0.02 + 0.10), 0.02, TRIM)
 
 
 def _bedroll(horse):

@@ -9,7 +9,11 @@ use crate::horse_saddle_tests::{extent, indices, load, load_path, mesh_parts, po
 const JOINT_GLTF: Vec3 = Vec3::new(0.0, 1.46, 0.02); // horse_rig.py:18 saddle joint, Blender -> glTF
 const TOUCH_M: f32 = 0.01; // new: DECISIONS 2026-12-02 (R52-03: a part must be within 1 cm of the coat or another part)
 const BLANKET_GAP_M: (f32, f32) = (-0.02, 0.02); // new: DECISIONS 2026-12-02 (R52-03 task brief: blanket gap -2..2 cm)
-const STIRRUP_CLEAR_M: f32 = 0.02; // new: DECISIONS 2026-12-02 (R52-03: a stirrup iron is 2 cm clear of the barrel)
+const STIRRUP_CLEAR_M: f32 = 0.10; // new: DECISIONS 2026-12-02 (R52-03 owner: irons and treads at x 0.30 are 10 cm clear of the barrel)
+const TREAD_X_M: (f32, f32) = (0.29, 0.31); // new: DECISIONS 2026-12-02 (R52-03 owner: tread centre at x +/-0.30, 1 cm tolerance)
+const TREAD_Y_M: (f32, f32) = (0.02, 0.06); // new: DECISIONS 2026-12-02 (R52-03: tread centre at y 0.04, 2 cm tolerance)
+const TREAD_WIDTH_M: f32 = 0.11; // new: DECISIONS 2026-12-02 (R52-03 owner: tread 0.12 m wide, at least 0.11 m seen)
+const BLANKET_MARGIN_M: f32 = 0.08; // new: DECISIONS 2026-12-02 (R52-03 owner: blanket shows 8 cm beyond the flaps)
 const TREAD_BELOW_SEAT_M: (f32, f32) = (0.55, 0.65); // new: DECISIONS 2026-12-02 (R52-03 task brief: stirrups 0.55-0.65 m below the seat)
 const GIRTH_SIDE_M: f32 = 0.15; // new: DECISIONS 2026-12-02 (R52-03: the girth reaches both flaps, |x| >= 15 cm)
 const BELLY_WINDOW_M: f32 = 0.05; // new: DECISIONS 2026-12-02 (R52-03: belly bottom sampled within 5 cm of the middle)
@@ -117,6 +121,11 @@ fn dist_to_coat(tris: &[[Vec3; 3]], p: Vec3) -> f32 {
     best.sqrt()
 }
 
+/// Exact distance from `p` to the nearest coat triangle (no box shortcut; used for the blanket gap).
+fn dist_exact(tris: &[[Vec3; 3]], p: Vec3) -> f32 {
+    tris.iter().map(|t| dist2_to_tri(p, t[0], t[1], t[2])).fold(f32::INFINITY, f32::min).sqrt()
+}
+
 fn part<'a>(parts: &'a [(String, Vec<Vec3>)], name: &str) -> &'a [Vec3] {
     &parts.iter().find(|(n, _)| n == name).unwrap_or_else(|| panic!("no part {name}")).1
 }
@@ -154,11 +163,10 @@ fn saddle_model_blanket_gap_to_the_back_is_within_2cm() {
     let blanket = part(&parts, "horse_saddle_blanket");
     let mut worst = 0.0f32;
     for &p in blanket {
-        // Over the back: the signed height above the coat straight below. On the shoulder, where no
-        // vertical ray hits the coat, the plain distance to the coat must be within the same window.
+        // The coat within 1.5 cm straight above means a top point: signed gap. Otherwise a side point.
         let gap = match top_y(&tris, p) {
-            Some(top) => p.y - top,
-            None => dist_to_coat(&tris, p),
+            Some(top) if (top - p.y).abs() <= 0.015 => p.y - top,
+            _ => dist_exact(&tris, p),
         };
         assert!(
             (BLANKET_GAP_M.0..=BLANKET_GAP_M.1).contains(&gap),
@@ -167,6 +175,37 @@ fn saddle_model_blanket_gap_to_the_back_is_within_2cm() {
         worst = worst.max(gap.abs());
     }
     assert!(worst <= BLANKET_GAP_M.1, "worst gap {worst:.4} m");
+}
+
+#[test]
+fn saddle_model_blanket_shows_8cm_beyond_the_flaps_front_back_and_below() {
+    let parts = mesh_parts(&load());
+    let blanket = part(&parts, "horse_saddle_blanket");
+    let flaps: Vec<Vec3> = [part(&parts, "horse_saddle_flap_L"), part(&parts, "horse_saddle_flap_R")].concat();
+    // glTF: up = y, front/back = z (Blender Y is -z), so the front and back margins use z.
+    let (b_low_y, _) = extent(blanket, 1);
+    let (f_low_y, _) = extent(&flaps, 1);
+    let (b_low_z, b_high_z) = extent(blanket, 2);
+    let (f_low_z, f_high_z) = extent(&flaps, 2);
+    assert!(b_low_y <= f_low_y - BLANKET_MARGIN_M, "blanket hangs {:.3} m below the flaps, want {BLANKET_MARGIN_M}", f_low_y - b_low_y);
+    assert!(b_low_z <= f_low_z - BLANKET_MARGIN_M, "blanket is {:.3} m behind the flaps, want {BLANKET_MARGIN_M}", f_low_z - b_low_z);
+    assert!(b_high_z >= f_high_z + BLANKET_MARGIN_M, "blanket is {:.3} m in front of the flaps, want {BLANKET_MARGIN_M}", b_high_z - f_high_z);
+}
+
+#[test]
+fn saddle_model_stirrup_treads_are_at_the_rider_sole_position() {
+    let parts = mesh_parts(&load());
+    for side in ["L", "R"] {
+        let tread = part(&parts, &format!("horse_saddle_stirrup_tread_{side}"));
+        let (x_lo, x_hi) = extent(tread, 0);
+        let (y_lo, y_hi) = extent(tread, 2);
+        let centre_x = (x_lo + x_hi) / 2.0;
+        let centre_y = -(y_lo + y_hi) / 2.0; // Blender Y is -glTF z
+        let width = y_hi - y_lo;
+        assert!((TREAD_X_M.0..=TREAD_X_M.1).contains(&centre_x.abs()), "tread {side} |x| {:.3} outside {TREAD_X_M:?}", centre_x.abs());
+        assert!((TREAD_Y_M.0..=TREAD_Y_M.1).contains(&centre_y), "tread {side} y {centre_y:.3} outside {TREAD_Y_M:?}");
+        assert!(width >= TREAD_WIDTH_M, "tread {side} is {width:.3} m wide, want at least {TREAD_WIDTH_M}");
+    }
 }
 
 #[test]

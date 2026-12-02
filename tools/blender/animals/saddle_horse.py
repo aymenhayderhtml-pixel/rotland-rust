@@ -28,9 +28,9 @@ def to_local(p):
 
 
 class Horse:
-    def __init__(self):
-        arm = horse_rig.create_armature("horse_bay")
-        self.obj, _, _ = horse_mesh.build_mesh(arm, "horse_bay", "bay")
+    def __init__(self, coat="bay"):
+        arm = horse_rig.create_armature("horse_" + coat)
+        self.obj, _, _ = horse_mesh.build_mesh(arm, "horse_" + coat, coat)
         self.bm = bmesh.new()
         self.bm.from_mesh(self.obj.data)
         bmesh.ops.triangulate(self.bm, faces=list(self.bm.faces))
