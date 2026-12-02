@@ -8,7 +8,8 @@ use world::{BiomeId, SettlementGround, WorldGenerator};
 use crate::app::metro_flags::yaw_facing;
 
 /// Every `--horse=` spot name, as the warning and docs list them.
-pub const HORSE_FLAG_NAMES: &str = "herd|coats|clips|approach|feed|follow|stay|tame|home|scare";
+pub const HORSE_FLAG_NAMES: &str =
+    "herd|coats|clips|approach|feed|follow|stay|tame|home|scare|ride|mount|gaits|solid|care";
 
 const RING_MIN_M: f32 = 120.0;
 const RING_MAX_M: f32 = 1200.0;
@@ -38,6 +39,16 @@ pub enum HorseFlag {
     Tame,
     Home,
     Scare,
+    /// R52: a saddled horse ridden at a gait (R52-07 places the rider).
+    Ride,
+    /// R52: beside a saddled horse, ready to mount.
+    Mount,
+    /// R52: a ridden horse at each gait, for the gait pictures.
+    Gaits,
+    /// R52: a ridden horse next to a tree, fence and car, for the solids check.
+    Solid,
+    /// R52: beside a horse with its care bar (fed, name, saddle) on show.
+    Care,
 }
 
 impl HorseFlag {
@@ -54,6 +65,11 @@ impl HorseFlag {
             "tame" => Some(Self::Tame),
             "home" => Some(Self::Home),
             "scare" => Some(Self::Scare),
+            "ride" => Some(Self::Ride),
+            "mount" => Some(Self::Mount),
+            "gaits" => Some(Self::Gaits),
+            "solid" => Some(Self::Solid),
+            "care" => Some(Self::Care),
             _ => None,
         }
     }
@@ -71,6 +87,11 @@ impl HorseFlag {
             Self::Tame => "tame",
             Self::Home => "home",
             Self::Scare => "scare",
+            Self::Ride => "ride",
+            Self::Mount => "mount",
+            Self::Gaits => "gaits",
+            Self::Solid => "solid",
+            Self::Care => "care",
         }
     }
 
@@ -82,6 +103,52 @@ impl HorseFlag {
             Self::Approach | Self::Tame => DIST_APPROACH_M,
             Self::Home => DIST_CLOSE_M,
             Self::Feed | Self::Follow | Self::Stay => DIST_CLOSE_M,
+            Self::Ride | Self::Gaits | Self::Solid => DIST_WIDE_M,
+            Self::Mount | Self::Care => DIST_CLOSE_M,
+        }
+    }
+}
+
+/// Gait for `--horse-gait=idle|walk|trot|gallop` (R52-01 parses only; R52-07 applies it).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HorseGait {
+    Idle,
+    #[default]
+    Walk,
+    Trot,
+    Gallop,
+}
+
+impl HorseGait {
+    /// Parses a gait name (case-insensitive). Anything else is `None`.
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "idle" => Some(Self::Idle),
+            "walk" => Some(Self::Walk),
+            "trot" => Some(Self::Trot),
+            "gallop" => Some(Self::Gallop),
+            _ => None,
+        }
+    }
+}
+
+/// Camera side for `--horse-cam=side|front|back` (R52-01 parses only; R52-07 applies it).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HorseCam {
+    #[default]
+    Side,
+    Front,
+    Back,
+}
+
+impl HorseCam {
+    /// Parses a camera side (case-insensitive). Anything else is `None`.
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "side" => Some(Self::Side),
+            "front" => Some(Self::Front),
+            "back" => Some(Self::Back),
+            _ => None,
         }
     }
 }
@@ -232,6 +299,8 @@ pub fn test_pose(flag: HorseFlag) -> Option<crate::horse_tame_play::TestPose> {
         HorseFlag::Scare => Some(TestPose::Scare),
         HorseFlag::Home => None,
         HorseFlag::Herd | HorseFlag::Coats | HorseFlag::Clips => None,
+        // R52: the riding code places these (R52-07/R52-08); until then they are plain spots
+        HorseFlag::Ride | HorseFlag::Mount | HorseFlag::Gaits | HorseFlag::Solid | HorseFlag::Care => None,
     }
 }
 

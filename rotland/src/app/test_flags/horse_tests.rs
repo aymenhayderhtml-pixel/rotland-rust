@@ -9,8 +9,8 @@ use crate::dev_panel::horse_spots::HORSE_BUTTONS;
 
 use super::TestFlags;
 use super::horse::{
-    HORSE_FLAG_NAMES, HorseFlag, find_plains_anchor, herd_anchor, horse_flag_pose,
-    is_clear_plains_point,
+    HORSE_FLAG_NAMES, HorseCam, HorseFlag, HorseGait, find_plains_anchor, herd_anchor,
+    horse_flag_pose, is_clear_plains_point,
 };
 
 fn make_args(raw: &[&str]) -> EngineArgs {
@@ -24,7 +24,7 @@ fn world_with_seed(seed: i32) -> WorldGenerator {
 #[test]
 fn horse_flag_names_round_trip_and_unknown_returns_none() {
     let names: Vec<&str> = HORSE_FLAG_NAMES.split('|').collect();
-    assert_eq!(names.len(), 10);
+    assert_eq!(names.len(), 15);
     for name in names {
         let parsed = HorseFlag::parse(name).unwrap_or_else(|| panic!("parse {name}"));
         assert_eq!(parsed.key(), name);
@@ -33,7 +33,47 @@ fn horse_flag_names_round_trip_and_unknown_returns_none() {
     }
     assert_eq!(HorseFlag::parse(""), None);
     assert_eq!(HorseFlag::parse("horse"), None);
-    assert_eq!(HorseFlag::parse("ride"), None);
+    assert_eq!(HorseFlag::parse("ridd"), None);
+}
+
+#[test]
+fn horse_gait_parse_and_default() {
+    assert_eq!(HorseGait::parse("gallop"), Some(HorseGait::Gallop));
+    assert_eq!(HorseGait::parse("GALLOP"), Some(HorseGait::Gallop));
+    assert_eq!(HorseGait::parse("idle"), Some(HorseGait::Idle));
+    assert_eq!(HorseGait::parse("trot"), Some(HorseGait::Trot));
+    assert_eq!(HorseGait::parse("run"), None);
+    assert_eq!(HorseGait::default(), HorseGait::Walk);
+}
+
+#[test]
+fn horse_cam_parse_and_default() {
+    assert_eq!(HorseCam::parse("back"), Some(HorseCam::Back));
+    assert_eq!(HorseCam::parse(" Front "), Some(HorseCam::Front));
+    assert_eq!(HorseCam::parse("side"), Some(HorseCam::Side));
+    assert_eq!(HorseCam::parse("top"), None);
+    assert_eq!(HorseCam::default(), HorseCam::Side);
+}
+
+#[test]
+fn horse_gait_and_cam_cli_flags() {
+    let ok = TestFlags::from_args(&make_args(&[
+        "rotland",
+        "--horse=gaits",
+        "--horse-gait=trot",
+        "--horse-cam=front",
+    ]));
+    assert_eq!(ok.horse, Some(HorseFlag::Gaits));
+    assert_eq!(ok.horse_gait, Some(HorseGait::Trot));
+    assert_eq!(ok.horse_cam, Some(HorseCam::Front));
+
+    let bad_gait = TestFlags::from_args(&make_args(&["rotland", "--horse=gaits", "--horse-gait=run"]));
+    assert_eq!(bad_gait.horse_gait, None);
+
+    // A camera side with no --horse spot is ignored (with a warning)
+    let no_spot = TestFlags::from_args(&make_args(&["rotland", "--horse-cam=back"]));
+    assert_eq!(no_spot.horse, None);
+    assert_eq!(no_spot.horse_cam, None);
 }
 
 #[test]
@@ -101,7 +141,15 @@ fn horse_flag_all_poses_stand_on_plains_and_face_anchor() {
 
 #[test]
 fn horse_flag_dev_buttons_unique_and_parse() {
-    assert_eq!(HORSE_BUTTONS, &[("Wild herd", "herd")]);
+    assert_eq!(
+        HORSE_BUTTONS,
+        &[
+            ("Wild herd", "herd"),
+            ("Ride pose", "gaits"),
+            ("Mount", "mount"),
+            ("Solid", "solid"),
+        ]
+    );
     for (i, (label, key)) in HORSE_BUTTONS.iter().enumerate() {
         assert!(
             HorseFlag::parse(key).is_some(),
@@ -111,6 +159,41 @@ fn horse_flag_dev_buttons_unique_and_parse() {
             HORSE_BUTTONS[i + 1..].iter().all(|(other, _)| label != other),
             "duplicate button label {label}"
         );
+    }
+}
+
+/// R52 spots (ride, mount, gaits, solid, care) stand on open plains at their stated distance,
+/// facing the anchor, on seeds 42 and 7. A town or water spot would fail `is_clear_plains_point`.
+#[test]
+fn horse_ride_flag_new_poses_stand_on_plains_seeds_42_and_7() {
+    let expected = [
+        (HorseFlag::Ride, 14.0),
+        (HorseFlag::Mount, 2.0),
+        (HorseFlag::Gaits, 14.0),
+        (HorseFlag::Solid, 14.0),
+        (HorseFlag::Care, 2.0),
+    ];
+    for seed in [42, 7] {
+        let wgen = world_with_seed(seed);
+        let ground = |x: f32, z: f32| wgen.height(x, z);
+        for (flag, want_dist) in expected {
+            let pose = horse_flag_pose(&wgen, flag, &ground)
+                .unwrap_or_else(|| panic!("seed {seed} {flag:?}: no pose"));
+            let stand_xz = Vec2::new(pose.pos.x, pose.pos.z);
+            assert_eq!(wgen.biome(stand_xz.x, stand_xz.y), BiomeId::Plains, "seed {seed} {flag:?}");
+            assert!(is_clear_plains_point(&wgen, stand_xz), "seed {seed} {flag:?}: not clear");
+            assert!(is_clear_plains_point(&wgen, pose.anchor_xz), "seed {seed} {flag:?}: anchor");
+
+            let dist = stand_xz.distance(pose.anchor_xz);
+            assert!(
+                (dist - want_dist).abs() < 1e-3,
+                "seed {seed} {flag:?}: dist={dist}, want {want_dist}"
+            );
+            let forward = game::yaw_forward(pose.yaw);
+            let forward_xz = Vec2::new(forward.x, forward.z).normalize();
+            let to_anchor = (pose.anchor_xz - stand_xz).normalize();
+            assert!(forward_xz.dot(to_anchor) > 0.99, "seed {seed} {flag:?}: not facing");
+        }
     }
 }
 
