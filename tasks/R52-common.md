@@ -10,7 +10,7 @@ Rules: `AGENTS.md`, `tasks/LEAD.md`. Plan: `docs/PLAN_1.2.md` (R52 row). Decisio
 
 ## Lead defaults (technical; numbers go to data, see below)
 - **Mount**: E within `mountRangeM` = 2.5 m of the tamed horse, horse saddled, horse speed <= 1.6 m/s. Takes 1.0 s (`ride_mount` clip). E while riding = dismount, allowed at <= 4.0 m/s (trot). At gallop: toast "Slow down first". Dismount takes 1.2 s; the player lands 1.0 m to the horse's left.
-- **Gaits** (horse speeds from `data/horse.json`): idle 0, walk 1.6, trot 4.0, gallop 9.0 m/s. **Stamina** 0-100 (horse): gallop drains 10/s; trot holds; walk regains 6/s; idle 12/s. Gallop refused below 20 (falls to trot). A full gallop from 100 lasts 10 s.
+- **Gaits** (horse speeds from `data/horse.json`): idle 0, walk 1.6, trot 4.0, gallop 9.0 m/s. **Stamina** 0-100 (horse): gallop drains 10/s; trot holds; walk regains 6/s; idle 12/s. Starting a gallop needs 20 (else trot); a running gallop continues until stamina is 0, then falls to trot until it is back to 20. A full gallop from 100 lasts 10 s.
 - **Slopes**: speed x clamp(1 - uphill_deg / 45, 0.5, 1.0). Slopes steeper than 35 deg block the horse.
 - **Shallow water**: depth = `rivers.water_at` surface minus ground (or `lake depth_at`). Depth <= 0.6 m: speed x 0.6. Deeper: blocked for the horse, so the rider never swims (trap 2).
 - **Riding camera**: 4.5 m back, 2.4 m up, aimed at a point 1.6 m above the horse's back. Same pattern as `boat_ride.rs:chase_camera_for`.

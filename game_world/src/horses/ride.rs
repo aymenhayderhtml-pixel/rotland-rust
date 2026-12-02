@@ -184,9 +184,15 @@ pub fn speed_for(gait: Gait, cfg: &RideConfig) -> f32 {
 }
 
 /// Advances stamina for `dt` seconds and returns the gait actually used.
-/// A gallop request below `gallop_stamina_min` falls back to trot.
+/// Starting a gallop needs `gallop_stamina_min`. A gallop already running continues while
+/// stamina is above 0; at 0 it falls to trot, and a new gallop waits until stamina is back to the minimum.
 pub fn step_gait(state: &mut RideState, wanted: Gait, dt: f32, cfg: &RideConfig) -> Gait {
-    let gait = if wanted == Gait::Gallop && state.stamina < cfg.gallop_stamina_min {
+    let gallop_ok = if state.gait == Gait::Gallop {
+        state.stamina > 0.0
+    } else {
+        state.stamina >= cfg.gallop_stamina_min
+    };
+    let gait = if wanted == Gait::Gallop && !gallop_ok {
         Gait::Trot
     } else {
         wanted

@@ -26,36 +26,62 @@ fn ride_rules_gait_clip_names() {
 }
 
 #[test]
-fn ride_rules_gallop_drains_and_stops_at_twenty() {
+fn ride_rules_full_gallop_from_100_lasts_10_seconds() {
     let c = cfg();
     let mut state = RideState::default();
     let dt = 0.01_f32;
-    // 100 -> 20 at 10 per second takes 8 s.
     let mut elapsed = 0.0_f32;
-    while state.stamina > c.gallop_stamina_min && elapsed < 30.0 {
-        step_gait(&mut state, Gait::Gallop, dt, &c);
+    while step_gait(&mut state, Gait::Gallop, dt, &c) == Gait::Gallop && elapsed < 30.0 {
         elapsed += dt;
     }
     assert!(
-        (elapsed - 8.0).abs() < 0.5,
-        "gallop from 100 to 20 took {elapsed} s, expected 8 s"
+        (elapsed - 10.0).abs() < 0.5,
+        "gallop from 100 lasted {elapsed} s, expected 10 s"
     );
-    assert!((state.stamina - 20.0).abs() < 0.5);
+    assert!(state.stamina < 0.5, "stamina after gallop is {}", state.stamina);
 }
 
 #[test]
-fn ride_rules_gallop_refused_at_19_9_allowed_at_20() {
+fn ride_rules_start_gallop_at_19_9_from_trot_gives_trot() {
     let c = cfg();
-    let mut low = RideState {
+    let mut state = RideState {
         stamina: 19.9,
-        gait: Gait::Idle,
+        gait: Gait::Trot,
     };
-    assert_eq!(step_gait(&mut low, Gait::Gallop, 0.0, &c), Gait::Trot);
-    let mut ok = RideState {
+    assert_eq!(step_gait(&mut state, Gait::Gallop, 0.0, &c), Gait::Trot);
+}
+
+#[test]
+fn ride_rules_start_gallop_at_20_gives_gallop() {
+    let c = cfg();
+    let mut state = RideState {
         stamina: 20.0,
-        gait: Gait::Idle,
+        gait: Gait::Trot,
     };
-    assert_eq!(step_gait(&mut ok, Gait::Gallop, 0.0, &c), Gait::Gallop);
+    assert_eq!(step_gait(&mut state, Gait::Gallop, 0.0, &c), Gait::Gallop);
+}
+
+#[test]
+fn ride_rules_ongoing_gallop_at_19_9_stays_gallop() {
+    let c = cfg();
+    let mut state = RideState {
+        stamina: 19.9,
+        gait: Gait::Gallop,
+    };
+    assert_eq!(step_gait(&mut state, Gait::Gallop, 0.0, &c), Gait::Gallop);
+}
+
+#[test]
+fn ride_rules_after_empty_gallop_19_9_is_refused() {
+    let c = cfg();
+    let mut state = RideState {
+        stamina: 0.0,
+        gait: Gait::Gallop,
+    };
+    assert_eq!(step_gait(&mut state, Gait::Gallop, 0.0, &c), Gait::Trot);
+    assert_eq!(state.gait, Gait::Trot);
+    state.stamina = 19.9;
+    assert_eq!(step_gait(&mut state, Gait::Gallop, 0.0, &c), Gait::Trot);
 }
 
 #[test]

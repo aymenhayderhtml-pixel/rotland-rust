@@ -47,7 +47,8 @@ Pure rules for riding: which gait the owner's keys give, how stamina drains and 
   - `game/tests/all/main.rs`: add `mod horse_ride_tests;` after `mod horse_clip_tests;`.
 - Speeds: chosen option is "read from `data/horse.json`". `RideConfig::from_repo()` reads `horse_ride.json` and then calls `HorseConfig::from_repo()` for walk 1.6, trot 4.0, gallop 9.0 (`set_speeds`). `RideConfig::from_json` (tests, no repo) takes the speeds from `HorseConfig::default()`. The three speed fields are `#[serde(skip)]`, so they are not in the JSON.
 - Failing assertion shown on purpose: `ride_rules_water_factor_cases` with expected `Some(0.5)` at depth 0.6. Output: `left: Some(0.6) right: Some(0.5)`, GATE: FAIL (test). Expectation restored to `Some(0.6)`.
-- CONFLICT in the brief, not fixed by me: "a gallop of 10 s from 100 ends near 0" cannot hold together with "a gallop request at 19.9 gives Trot". Under the second rule a gallop stops at stamina 20, which takes 8 s from 100 (100 - 10/s x 8 s). The test checks 8 s to reach 20 (within 0.5 s) and that the drain stops there. Lead: decide whether the refusal rule is the right one (see also R52-common.md "A full gallop from 100 lasts 10 s", same conflict).
+- Gallop rule (lead decision, applied): starting a gallop needs stamina >= 20; a running gallop continues while stamina > 0, then falls to trot until stamina is back to 20. A full gallop from 100 lasts 10 s. Tests: `ride_rules_full_gallop_from_100_lasts_10_seconds`, `ride_rules_start_gallop_at_19_9_from_trot_gives_trot`, `ride_rules_start_gallop_at_20_gives_gallop`, `ride_rules_ongoing_gallop_at_19_9_stays_gallop`, `ride_rules_after_empty_gallop_19_9_is_refused`. `tasks/R52-common.md` Gaits line and `data/horse_ride.json` `_why` updated to match. `R52-common.md` "Shared names" line for `step_gait` still says "gallop refused under 20 stamina"; left as is (outside the one-line edit asked).
+- Gate with the shared lines added: clippy PASS, 2163 tests PASS. The scope check also lists `tasks/R52-common.md` (the lead's one-line edit).
 - Also in the brief: `ride_tests.rs` is not used. All tests are in the game test file (the brief allowed this).
 - Numbers: every number in `ride.rs` Default has a `// data: horse_ride.json <key>` or `// data: horse.json <key>` tag, except `// new: DECISIONS 2026-12-02` on the stamina default of 100 (the initial stamina). Clamp bounds 0..100 and the 0/1 limits in `validate` are structural, not tuning values. Gallop/slope/water logic uses only data keys.
 - `riderSeatOffsetM` is zeros as the lead says (R52-07 fills it).
@@ -57,9 +58,9 @@ Pure rules for riding: which gait the owner's keys give, how stamina drains and 
 ## Gate report
 - date: 2026-12-02
 - base: main
-- files changed (4): data/horse_ride.json, game/tests/all/horse_ride_tests.rs, game_world/src/horses/ride.rs, tasks/R52-02-ride-rules.md
+- files changed (5): data/horse_ride.json, game/tests/all/horse_ride_tests.rs, game_world/src/horses/ride.rs, tasks/R52-02-ride-rules.md, tasks/R52-common.md
 - tests passed: 2147
 - clippy: PASS
 - test: PASS
-- checks: PASS
-- gate: PASS
+- checks: FAIL
+- gate: FAIL (checks)
