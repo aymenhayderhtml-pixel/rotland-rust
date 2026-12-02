@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use game::guns_fire::GunTarget;
 use game::horse_herds::{HerdStepConfig, HorseHerds};
+use game::horses::care::HorseCare;
 use game::horses::{HorseCoat, HorseConfig, TamedHorse};
 use crate::horse_tame_play::TameSession;
 use game::melee::MeleeTarget;
@@ -56,6 +57,8 @@ pub struct HorseSim {
     pub herds: HorseHerds,
     /// The tamed horse (R51-06b). Its `id` is its wild uid, so its pose phase stays the same.
     pub tamed: Option<TamedHorse>,
+    /// Fed, saddle and name of the tamed horse (R52-06). Saved with the horse.
+    pub care: HorseCare,
     /// Wild uids of tamed horses: never spawned wild again.
     pub tamed_wild_ids: HashSet<u64>,
     /// The `herd_uid`s scared by the last `step` (06b calls `scare` for their horses).
@@ -87,6 +90,7 @@ impl HorseSim {
             config,
             herds,
             tamed: None,
+            care: HorseCare::default(),
             tamed_wild_ids: HashSet::new(),
             last_scared: Vec::new(),
             tame: TameSession::default(),
