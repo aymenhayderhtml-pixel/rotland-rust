@@ -1,0 +1,9 @@
+{
+  "_why": "R52-05: wild horses stop at trees, rocks, fences and cars (same colliders as the drawn props). The body is the CharacterMover the caller passes in (horse_tame_play/follow.rs horse_mover).",
+  "subStepM": 0.25,
+  "_subStepM": "Longest move per collision check. A 0.15 m gallop frame is one step; a throttled 0.25 s frame is split. Shorter than the 0.1 m fence rail's own thickness plus the capsule, so a rail cannot be skipped.",
+  "stuckFraction": 0.5,
+  "_stuckFraction": "A horse that moved less than this share of its wish this frame is stuck against a solid.",
+  "stuckSteerSec": 1.0,
+  "_stuckSteerSec": "After being stuck the horse walks 90 degrees away from its wish for this long, then tries its old heading again."
+}

@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 use std::f32::consts::{PI, TAU};
 
+use physics::{CharacterMover, PhysicsWorld};
 use game::horse_herds::{HerdStepConfig, HorseHerds};
 use glam::Vec3;
 use world::HerdSpot;
@@ -20,7 +21,7 @@ fn horse_herd_b1_vanishing_herd_stays_near_player() {
     herds.spook_herd(101, Vec3::new(0.0, 0.0, -20.0));
     for _ in 0..180 {
         let center = herds.horses().next().unwrap().position;
-        herds.step_herds(0.1, center + Vec3::new(10.0, 0.0, 0.0), false, false, 0.0, &[], &flat_ground, &no_block);
+        herds.step_herds(0.1, center + Vec3::new(10.0, 0.0, 0.0), false, false, 0.0, &[], &flat_ground, &no_block, &PhysicsWorld::new(), &CharacterMover::default());
     }
     let fled_pos: Vec<Vec3> = herds.horses().map(|h| h.position).collect();
     let player_beside = fled_pos[0] + Vec3::new(10.0, 0.0, 0.0);
@@ -41,7 +42,7 @@ fn horse_herd_b1_vanishing_herd_stays_near_player() {
     assert_eq!(herds.horses().count(), 3);
     herds.spook_herd(101, edge_player);
     let edge_p0 = herds.horses().next().unwrap().position;
-    herds.step_herds(0.25, edge_player, false, false, 0.0, &[], &flat_ground, &no_block);
+    herds.step_herds(0.25, edge_player, false, false, 0.0, &[], &flat_ground, &no_block, &PhysicsWorld::new(), &CharacterMover::default());
     let edge_p1 = herds.horses().next().unwrap().position;
     assert_ne!(edge_p0, edge_p1, "kept herd in active+despawn band must step");
 
@@ -73,7 +74,7 @@ fn horse_herd_b2_scattering_threat_at_center_and_edge() {
         herds.sync_spots(&[spot], &HashSet::new(), threat);
         herds.spook_herd(herd_uid, threat);
         for _ in 0..140 {
-            herds.step_herds(0.05, threat, false, false, 0.0, &[], &flat_ground, &no_block);
+            herds.step_herds(0.05, threat, false, false, 0.0, &[], &flat_ground, &no_block, &PhysicsWorld::new(), &CharacterMover::default());
         }
         let hs: Vec<_> = herds.horses().collect();
         for i in 0..hs.len() {

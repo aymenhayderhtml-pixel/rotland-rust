@@ -10,9 +10,11 @@ use crate::horse_tame_play::TameSession;
 use game::melee::MeleeTarget;
 use game::zombie::Noise;
 use glam::{Vec2, Vec3};
+use physics::{CharacterMover, PhysicsWorld};
 use world::HerdSpot;
 
 use super::FIRST_HORSE_ID;
+use crate::horse_tame_play::follow::horse_mover as horse_body;
 use super::clips::phase_of;
 use super::hit::{horse_gun_targets, horse_melee_target};
 
@@ -126,7 +128,8 @@ impl HorseSim {
         self.herds.sync_spots(spots, &self.tamed_wild_ids, player);
     }
 
-    /// Steps the herds one frame and advances the clip clocks.
+    /// Steps the herds one frame without any solid props (no physics world). Used by the tests;
+    /// the game steps with `step_in_world`.
     pub fn step(
         &mut self,
         dt: f32,
@@ -135,8 +138,25 @@ impl HorseSim {
         ground: &dyn Fn(f32, f32) -> f32,
         blocked: &dyn Fn(f32, f32) -> bool,
     ) {
+        self.step_in_world(dt, player, pc, ground, blocked, &PhysicsWorld::new(), &horse_body());
+    }
+
+    /// Steps the herds one frame: wild horses are stopped by the solids of `physics` (R52-05).
+    #[allow(clippy::too_many_arguments)]
+    pub fn step_in_world(
+        &mut self,
+        dt: f32,
+        player: Vec3,
+        pc: PlayerHorseState,
+        ground: &dyn Fn(f32, f32) -> f32,
+        blocked: &dyn Fn(f32, f32) -> bool,
+        physics: &PhysicsWorld,
+        body: &CharacterMover,
+    ) {
         self.time += dt;
-        self.last_scared = self.herds.step_herds(dt, player, pc.crouch, pc.sprint, pc.speed, &self.noises, ground, blocked);
+        self.last_scared = self.herds.step_herds(
+            dt, player, pc.crouch, pc.sprint, pc.speed, &self.noises, ground, blocked, physics, body,
+        );
         self.advance_clocks(dt);
     }
 

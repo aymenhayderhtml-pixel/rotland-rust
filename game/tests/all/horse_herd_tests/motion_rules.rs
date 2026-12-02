@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 use std::f32::consts::{PI, TAU};
 
+use physics::{CharacterMover, PhysicsWorld};
 use game::horse_herds::{HerdStepConfig, HorseHerds, turn_towards};
 use glam::Vec3;
 use world::HerdSpot;
@@ -18,7 +19,7 @@ fn horse_herd_b3_fleeing_at_120m_steps_every_frame() {
     let max_step = herds.config.gallop_speed_mps * dt * 1.05;
     let mut prev: Vec<Vec3> = herds.horses().map(|h| h.position).collect();
     for frame in 0..30 {
-        herds.step_herds(dt, Vec3::ZERO, false, false, 0.0, &[], &flat_ground, &no_block);
+        herds.step_herds(dt, Vec3::ZERO, false, false, 0.0, &[], &flat_ground, &no_block, &PhysicsWorld::new(), &CharacterMover::default());
         let curr: Vec<Vec3> = herds.horses().map(|h| h.position).collect();
         for (p0, p1) in prev.iter().zip(&curr) {
             let moved = Vec3::new(p1.x - p0.x, 0.0, p1.z - p0.z).length();
@@ -53,7 +54,7 @@ fn horse_herd_b4_turn_towards_wrap_and_scared_rate_limit() {
     assert!(d0 <= max_turn_rad, "spook_herd snapped yaw by {:.1} deg", d0.to_degrees());
     prev_yaw = yaw_after_spook;
     for _ in 0..30 {
-        herds.step_herds(dt, Vec3::new(0.0, 0.0, -20.0), false, false, 0.0, &[], &flat_ground, &no_block);
+        herds.step_herds(dt, Vec3::new(0.0, 0.0, -20.0), false, false, 0.0, &[], &flat_ground, &no_block, &PhysicsWorld::new(), &CharacterMover::default());
         let yaw = herds.horses().next().unwrap().yaw;
         let d = ((yaw - prev_yaw + PI).rem_euclid(TAU) - PI).abs();
         assert!(d <= max_turn_rad, "turned {:.1} deg > limit in one frame", d.to_degrees());
