@@ -1,0 +1,40 @@
+# R52-08: owner care in the game (feed, saddle, whistle, horse dealer, map marker, save)
+
+Wave 4 (after R52-07 is merged; the mount branch of `horse_interact.rs` is already there). Read first: `tasks/R52-common.md` (all), `tasks/R52-06-care-rules.md` (its API), `rotland/src/app/frame_world/horse_interact.rs` (the R51 toggle and feed, and R52-07's mount branch), `rotland/src/app/frame_world/npc_prompts.rs` (the breeder block at `:38-60`), `rotland/src/app/frame_world/focus.rs` (shopkeeper focus), `world/src/towns/mod.rs` (`shopkeeper_spawn` at `:175`), `data/towns.json` (`shopkeeper` at `:146`), `rotland/src/app/minimap.rs` (`boat_marks` `:74`, `MinimapShapes` `:98`), `rotland/src/app/minimap_draw.rs` (`boats` `:265`, the boat line `:298`), `rotland/src/horse_save.rs`.
+
+Test: horse_care_play
+
+Files: rotland/src/app/frame_world/horse_interact.rs (feed, saddle, toggle, whistle; after R52-07), rotland/src/app/frame_world/npc_prompts.rs (dealer block only), rotland/src/horse_care_play.rs (new: dealer buy, whistle and feed glue), rotland/src/horse_care_play/tests.rs (new), world/src/towns/mod.rs (dealer spot only), world/src/towns/horse_dealer.rs (new), data/towns.json (one `horseDealer` spot), rotland/src/horse_save.rs, rotland/src/app/minimap.rs, rotland/src/app/minimap_draw.rs, rotland_ui/src/map_ui/draw_lake.rs (or the file that draws boats on the full map: find it with grep `boats`), rotland/src/app/test_flags/apply.rs (the `care` hook only), game/tests/all/horse_care_play_tests.rs (new), tasks/R52-08-care-wiring.md
+
+## Goal
+The owner can buy a horse and a saddle from the horse dealer, feed and saddle the horse, whistle it, see it on the map, and save and load all of it. Old saves still load.
+
+## Do
+1. **Dealer** (`world`): one `horseDealer` spot in `data/towns.json` at the town with the gun-shop lot, placed like `shopkeeper_spawn` (`world/src/towns/mod.rs:175`) but offset from it so they do not stand on each other. Add `horse_dealer.rs` (new) with `horse_dealer_spawn(...)` returning the position and yaw, and a test that the spot is inside the town lot and not inside a building (use the real town data).
+2. **Dealer prompt** (`npc_prompts.rs`, the dealer block next to the breeder, or the shopkeeper focus path, whichever the code already uses; say which): `[E] Horse dealer: horse $250` when no horse; `[E] Horse dealer: saddle $40` when you own a horse and have no saddle; otherwise `[E] Horse dealer (you have a horse and a saddle)`. E calls `buy_horse` (R52-06) or the saddle purchase, then shows the result toast. A bought horse spawns 3.5 m from the player (the follow distance), tamed, saddled false, with `pick_name(seed)`.
+3. **E priority while on foot near a tamed horse** (`horse_interact.rs`, after R52-07's mount branch): (a) a saddled-or-not horse within `feedRangeM`, food in the bag and `fed < feedMax`: E feeds (`try_feed`); (b) a `saddle` item in the bag, horse not saddled, within 2.5 m: E saddles (`try_saddle`, `saddleSeconds` 1.0 pause); (c) otherwise the R51 follow/stay toggle. Test that (a) wins over (c) when both are true, and that (c) still works at `fed` 100.
+4. **Whistle** (H, `KeyH`, the same key as the car horn; use it only when NOT in a car, `frame_actors_move.rs:61`): sets the tamed horse to Follow and starts the 8 s cooldown (`whistle_ready`). The cooldown counts down in `tick_fed`'s frame (decrement with dt). Show a toast "Your horse comes to you". Test: a whistle while Stay sets Follow; a second whistle inside 8 s does nothing.
+5. **Hunger**: `tick_fed` every frame for the tamed horse, galloping while the ridden horse gallops (R52-07 sets the flag). A hungry horse (`is_hungry`) gallops no more; say so in a toast once.
+6. **Map marker**: the owned horse is drawn on the mini-map (`minimap_draw.rs`, next to the boat line, with `MinimapShapes` gaining `horse: Option<(Vec2, f32)>`) and on the full map (find the boats there with grep). It shows even when the horse is out of loaded chunks (its position is in the sim). No change to `MapMarkerKind` unless you need it: say which.
+7. **Save** (`horse_save.rs`): `to_extra` writes the care (fed, saddled, name) through R52-06's `to_save`; `restore` reads it, and an old save (no fed, no saddled) gives fed 70, not saddled. The rider is NOT saved; a load stands the player beside the horse. Test: round trip of fed 42.5, saddled true, name; old R51 save shape loads.
+8. **Test flags** (`apply.rs`, hook from R52-01 `care`): place the player beside the dealer with $300 for the picture (test only; say so), with the flag `--horse=care`. Pictures: the dealer prompt, the feed prompt (apple in bag), the saddle prompt, the mini-map with the horse, the full map with the horse.
+9. Tests (names contain `horse_care_play`; must be able to FAIL): dealer spot inside the town and off buildings (real data); dealer buy spends the price and refuses a second horse; E priority (a), (b), (c); whistle cooldown; save round trip and old save; map marker position equals the horse's position (within 0.01 m).
+
+## Required checks
+- `tools/gate.sh --task tasks/R52-08-care-wiring.md --quick` while fixing, then the full gate in the FOREGROUND until `GATE: PASS`.
+- Pictures (`flock /tmp/rotland-heavy.lock`, `--save-dir=/tmp/r52-saves`, `ROTLAND_REPO=$PWD`): the five from item 8. LOOK at each one and describe it in one line.
+- Old save: a copy of a pre-R52 save (from `/tmp/r52-saves` only, never the real folder) loads with no error.
+
+## Do NOT touch
+`rotland/src/app/frame_world/focus.rs` (unless the shopkeeper focus is the only way; say so), `rotland/src/horse_ride/*` and `rotland/src/app/frame_actors*.rs` (R52-07 owns the ride), `game_world/src/horses/{ride,care,save}.rs` (R52-02 and R52-06 own them: read only), `humanoid/`, `tools/`, `assets/` (no new art: the dealer uses the existing trader model; say which), `docs/`, `*/src/lib.rs`, `.commandcode/`, `model`. Real save folders: never.
+
+## LEAD FIXES (these win over the rest of this file)
+- There is no stable or paddock model. The dealer stands by the gun shop. Do not build a paddock here; list it as an art follow-up in Worker notes.
+- The dealer's horse appears next to the player; it does not come from a wild herd.
+- Whistle, feed and saddle use `KeyH`, `KeyE` (the bound `interact` key, read from `keys`), no new keybind row (`game/src/keybinds` is not changed).
+- A toast for every refusal (the same text as R52-06). No silent failure.
+
+## Worker notes
+(the dealer spot, the prompt chain you used, the map files, the save fields, the pictures with a line each, the old-save check, the art follow-up)
+
+## Gate report
