@@ -1,7 +1,7 @@
 //! Saves the tamed horse under `systems.extra["horses"]` (R51-06b) and restores it on load.
 //! Loading (or starting a new game) first clears every horse state, so nothing of the old game stays.
 
-use game::horses::{HORSE_SAVE_ID, from_save, to_save};
+use game::horses::{HORSE_SAVE_ID, from_save, to_save_with_care};
 use serde_json::Value;
 
 use crate::horse_view::HorseSim;
@@ -14,7 +14,7 @@ pub fn to_extra(sim: &HorseSim) -> Value {
     let horses: Vec<_> = sim.tamed.iter().cloned().collect();
     let mut ids: Vec<u64> = sim.tamed_wild_ids.iter().copied().collect();
     ids.sort_unstable();
-    to_save(&horses, &ids)
+    to_save_with_care(&horses, &ids, &sim.care)
 }
 
 /// Replaces every horse state with the saved one (or with none when `extra` is missing: an old save
@@ -25,6 +25,7 @@ pub fn restore(sim: &mut HorseSim, extra: Option<&Value>, ground: &dyn Fn(f32, f
         return;
     };
     let data = from_save(value);
+    sim.care = data.care.clone();
     sim.tamed_wild_ids = data.tamed_wild_ids.into_iter().collect();
     if let Some(record) = data.horses.first() {
         let mut horse = record.to_horse();
