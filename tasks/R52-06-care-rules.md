@@ -4,7 +4,9 @@ Wave 2 (after wave 1 is merged, so `game_world/src/horses/` has `ride.rs`). Read
 
 Test: horse_care
 
-Files: game_world/src/horses/care.rs (new), game_world/src/horses/save.rs, data/horse_care.json (new), data/items.json (one new item), rotland/src/horse_view/sim.rs (one field), rotland/src/horse_view/tamed.rs (`reset_horses`: one line), rotland/src/horse_save.rs (call sites only), game/tests/all/horse_care_tests.rs (new), game/tests/all/horse_save_tests.rs (existing R51 file: call sites only), tasks/R52-06-care-rules.md
+Files: game_world/src/horses/care.rs, game_world/src/horses/save.rs, data/horse_care.json, data/items.json, rotland/src/horse_view/sim.rs, rotland/src/horse_view/tamed.rs, rotland/src/horse_save.rs, game/tests/all/horse_care_tests.rs, game/tests/all/horse_save_tests.rs, tasks/R52-06-care-rules.md
+
+File notes: game_world/src/horses/care.rs (new), game_world/src/horses/save.rs, data/horse_care.json (new), data/items.json (one new item), rotland/src/horse_view/sim.rs (one field), rotland/src/horse_view/tamed.rs (`reset_horses`: one line), rotland/src/horse_save.rs (call sites only), game/tests/all/horse_care_tests.rs (new), game/tests/all/horse_save_tests.rs (existing R51 file: call sites only), tasks/R52-06-care-rules.md
 
 ## Goal
 Pure rules for everything a horse owner does besides riding, plus the save fields. The rules are tested here; R52-08 puts them in the game (E keys, the dealer, the H whistle).

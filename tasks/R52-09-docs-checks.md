@@ -4,7 +4,9 @@ Wave 5 (last; after R52-08 is merged and both bakes are done). Read first: `task
 
 Test: ride_checks
 
-Files: game/tests/all/horse_save_ride_tests.rs (new), tools/perf_scenes.sh, tools/README_TOOLS.md, docs/CODEMAP.md, docs/ANIMAL_CONTRACT.md, tasks/R52-09-docs-checks.md
+Files: game/tests/all/horse_save_ride_tests.rs, tools/perf_scenes.sh, tools/README_TOOLS.md, docs/CODEMAP.md, docs/ANIMAL_CONTRACT.md, tasks/R52-09-docs-checks.md
+
+File notes: game/tests/all/horse_save_ride_tests.rs (new), tools/perf_scenes.sh, tools/README_TOOLS.md, docs/CODEMAP.md, docs/ANIMAL_CONTRACT.md, tasks/R52-09-docs-checks.md
 
 ## Goal
 Prove R52 works end to end and write it down. This task changes no gameplay code. If a check fails, do NOT fix the game here: write what failed, with the picture or the stats line, in Worker notes. The lead starts a fix pass.
