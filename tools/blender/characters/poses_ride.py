@@ -45,11 +45,11 @@ _SEAT_BONES = {
     "upper_arm_L": (0, 0, -20),
     "forearm_L": (60, 0, 0),
     "hand_L": (0, 0, 0),
-    "thigh_R": (44, 0, -60),
-    "shin_R": (-90, 0, 0),
+    "thigh_R": (34.8, 0, -28.0),
+    "shin_R": (-75.1, 0, 40.0),
     "foot_R": (0, 0, 0),
-    "thigh_L": (44, 0, 60),
-    "shin_L": (-90, 0, 0),
+    "thigh_L": (34.8, 0, 28.0),
+    "shin_L": (-75.1, 0, -40.0),
     "foot_L": (0, 0, 0),
 }
 
@@ -170,3 +170,15 @@ CLIPS = {
         },
     },
 }
+
+
+def _mirror_left_leg(clip):
+    """Mount and dismount: the left leg copies the right leg with the outward sign flipped (Z negated)."""
+    for pose in clip["frames"].values():
+        r_thigh, r_shin = pose["thigh_R"], pose["shin_R"]
+        pose["thigh_L"] = (r_thigh[0], r_thigh[1], -r_thigh[2])
+        pose["shin_L"] = (r_shin[0], r_shin[1], -r_shin[2])
+
+
+_mirror_left_leg(CLIPS["ride_mount"])
+_mirror_left_leg(CLIPS["ride_dismount"])

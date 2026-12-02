@@ -24,8 +24,16 @@ const POS_TOL_M: f32 = 0.002; // new: DECISIONS 2026-12-02 (R52-04: hips within 
 const STAND_LEG_DEG: f32 = 2.0; // new: DECISIONS 2026-12-02 (R52-04: legs at rest within 2 deg when standing)
 const BARREL_HALF_M: f32 = 0.25; // new: DECISIONS 2026-12-02 (R52-04: horse barrel half-width at knee height, max |x| of horse_bay.glb vertices 0.2-0.4 m under the saddle)
 const CLEAR_M: f32 = BARREL_HALF_M + 0.05; // new: DECISIONS 2026-12-02 (R52-04: knee and foot at least 5 cm outside the barrel)
-const THIGH_DEG: (f32, f32) = (45.0, 65.0); // new: DECISIONS 2026-12-02 (R52-04: thighs 45-65 deg forward from vertical, owner brief)
-const SHIN_DEG: (f32, f32) = (-100.0, -80.0); // new: DECISIONS 2026-12-02 (R52-04: a seated knee bends backward, shin about -90)
+const KNEE_LAT_M: (f32, f32) = (0.29, 0.34); // new: DECISIONS 2026-12-02 (R52-04 coordinator target: knee centre lateral from the pelvis joint)
+const SOLE_LAT_M: (f32, f32) = (0.28, 0.33); // new: DECISIONS 2026-12-02 (R52-04 coordinator target: sole centre lateral, not wider than the knees)
+const SOLE_DOWN_M: (f32, f32) = (0.64, 0.72); // new: DECISIONS 2026-12-02 (R52-04 coordinator target: sole this far below the pelvis joint)
+const SOLE_FWD_M: (f32, f32) = (-0.12, 0.08); // new: DECISIONS 2026-12-02 (R52-04 coordinator target: 0.12 m ahead to 0.08 m behind the pelvis; ahead is -Z)
+const SHIN_BACK_DEG: (f32, f32) = (-10.0, 15.0); // new: DECISIONS 2026-12-02 (R52-04 coordinator target: shin about vertical to slightly back)
+const SHIN_MARGIN_DEG: f32 = 5.0; // new: DECISIONS 2026-12-02 (R52-04: walk, trot and gallop shins may lean 5 deg more)
+const KNEE_BEND_MAX_DEG: f32 = 120.0; // new: DECISIONS 2026-12-02 (R52-04: knee clearly bent, thigh-shin angle at most 120 deg)
+const WALK_MARGIN_M: f32 = 0.05; // data: coordinator brief (walk, trot and gallop keep the feet within 0.05 m of ride_idle)
+/// Sole centre in the foot node's own frame, measured on the foot mesh of human_player.glb (standing rest).
+const SOLE_LOCAL: Vec3 = Vec3::new(0.0, 0.1073, -0.0201); // new: DECISIONS 2026-12-02 (R52-04 measured foot-mesh sole centre)
 const HAND_GAP_M: f32 = 0.20; // new: DECISIONS 2026-12-02 (R52-04: hands held close, at most 20 cm apart)
 const ELBOW_OUT_M: f32 = 0.25; // new: DECISIONS 2026-12-02 (R52-04: elbows beside the body, at most 25 cm out)
 const GALLOP_LEAN_DEG: (f32, f32) = (-16.0, -6.0); // new: DECISIONS 2026-12-02 (R52-04: forward lean from the hips in the gallop)
@@ -195,6 +203,11 @@ impl Clip {
 
     /// World position of a bone's origin (its joint) at time t, through every parent node.
     fn world(&self, glb: &Glb, bone: &str, t: f32) -> Vec3 {
+        self.world_mat(glb, bone, t).transform_point3(Vec3::ZERO)
+    }
+
+    /// World transform of a bone's node at time t, through every parent node.
+    fn world_mat(&self, glb: &Glb, bone: &str, t: f32) -> Mat4 {
         let mut m = Mat4::IDENTITY;
         let mut node = Some(node_index(glb, bone));
         while let Some(n) = node {
@@ -209,7 +222,7 @@ impl Clip {
             m = local * m;
             node = parent_of(glb, n);
         }
-        m.transform_point3(Vec3::ZERO)
+        m
     }
 }
 
@@ -288,17 +301,51 @@ fn ride_dismount_ends_standing_on_the_feet() {
     }
 }
 
+fn in_band_margin(v: f32, band: (f32, f32), margin: f32) -> bool {
+    v >= band.0 - margin && v <= band.1 + margin
+}
+
 #[test]
-fn ride_seated_knees_and_feet_clear_the_barrel_on_both_sides() {
-    // Lateral offset from the pelvis centre: right positive, left negative. Each must be beyond CLEAR_M.
+fn ride_seated_knees_and_soles_hang_within_the_targets() {
+    // Positions from the pelvis joint (hips). Right is +X (sign 1), left is -X (sign -1). Ahead is -Z.
+    // ride_idle meets the bands exactly; walk, trot and gallop may move the feet 0.05 m.
     let glb = load_glb();
     for name in SEATED {
         let c = clip(&glb, name);
+        let margin = if name == "ride_idle" { 0.0 } else { WALK_MARGIN_M };
         for t in sample_times(c.len) {
-            let hx = c.world(&glb, "hips", t).x;
-            for (bone, sign) in [("shin_R", 1.0), ("foot_R", 1.0), ("shin_L", -1.0), ("foot_L", -1.0)] {
-                let off = (c.world(&glb, bone, t).x - hx) * sign;
-                assert!(off >= CLEAR_M, "{name} {bone} at {t:.3} s is {off:+.3} m from the pelvis centre (needs {CLEAR_M} m out, barrel {BARREL_HALF_M} m)");
+            let hip = c.world(&glb, "hips", t);
+            for (side, sign) in [("R", 1.0_f32), ("L", -1.0)] {
+                let knee = c.world(&glb, &format!("shin_{side}"), t) - hip;
+                let sole = c.world_mat(&glb, &format!("foot_{side}"), t).transform_point3(SOLE_LOCAL) - hip;
+                let (kx, sx) = (knee.x * sign, sole.x * sign);
+                assert!(in_band_margin(kx, KNEE_LAT_M, margin), "{name} knee_{side} at {t:.3} s: lateral {kx:.3} m (needs {KNEE_LAT_M:?})");
+                assert!(in_band_margin(sx, SOLE_LAT_M, margin), "{name} sole_{side} at {t:.3} s: lateral {sx:.3} m (needs {SOLE_LAT_M:?})");
+                assert!(in_band_margin(-sole.y, SOLE_DOWN_M, margin), "{name} sole_{side} at {t:.3} s: {:.3} m below the pelvis (needs {SOLE_DOWN_M:?})", -sole.y);
+                assert!(in_band_margin(sole.z, SOLE_FWD_M, margin), "{name} sole_{side} at {t:.3} s: fore-aft {:.3} m (needs {SOLE_FWD_M:?}, ahead is negative)", sole.z);
+            }
+        }
+    }
+}
+
+#[test]
+fn ride_seated_shins_hang_about_vertical_and_knees_stay_bent() {
+    let glb = load_glb();
+    for name in SEATED {
+        let c = clip(&glb, name);
+        let margin = if name == "ride_idle" { 0.0 } else { SHIN_MARGIN_DEG };
+        for t in sample_times(c.len) {
+            let hip = c.world(&glb, "hips", t);
+            for side in ["R", "L"] {
+                let knee = c.world(&glb, &format!("shin_{side}"), t) - hip;
+                let ankle = c.world(&glb, &format!("foot_{side}"), t) - hip;
+                let hip_joint = c.world(&glb, &format!("thigh_{side}"), t) - hip;
+                let shin = ankle - knee;
+                let back = shin.z.atan2(-shin.y).to_degrees();
+                assert!(in_band_margin(back, SHIN_BACK_DEG, margin), "{name} shin_{side} at {t:.3} s leans {back:+.1} deg back (needs {SHIN_BACK_DEG:?})");
+                let up = hip_joint - knee;
+                let bend = up.angle_between(shin).to_degrees();
+                assert!(bend <= KNEE_BEND_MAX_DEG, "{name} knee_{side} at {t:.3} s bends {bend:.1} deg between thigh and shin (max {KNEE_BEND_MAX_DEG})");
             }
         }
     }
@@ -321,37 +368,6 @@ fn ride_mount_and_dismount_knees_pass_over_or_outside_the_barrel() {
                     "{name} {knee} at {t:.3} s: {side:.3} m from the pelvis centre and {:.3} m below the saddle top",
                     saddle_y - k.y
                 );
-            }
-        }
-    }
-}
-
-#[test]
-fn ride_seated_thighs_point_forward_not_level() {
-    // Angle of the hip-to-knee line from straight down, in the side (Y-Z) plane. Forward is -Z.
-    let glb = load_glb();
-    for name in SEATED {
-        let c = clip(&glb, name);
-        for t in sample_times(c.len) {
-            for (leg, knee) in [("thigh_R", "shin_R"), ("thigh_L", "shin_L")] {
-                let (hip, kn) = (c.world(&glb, "hips", t), c.world(&glb, knee, t));
-                let v = kn - hip;
-                let x = (-v.z).atan2(-v.y).to_degrees();
-                assert!(in_band(x, THIGH_DEG), "{name} {leg} is {x:.1} deg forward from vertical at {t:.3} s (band {THIGH_DEG:?})");
-            }
-        }
-    }
-}
-
-#[test]
-fn ride_seated_knees_bend_backward_in_every_frame() {
-    let glb = load_glb();
-    for name in SEATED {
-        let c = clip(&glb, name);
-        for t in sample_times(c.len) {
-            for shin in ["shin_R", "shin_L"] {
-                let x = c.bone(&glb, shin, t).rel_x_deg();
-                assert!(in_band(x, SHIN_DEG), "{name} {shin} X {x:.1} deg at {t:.3} s: the knee bends the wrong way");
             }
         }
     }
