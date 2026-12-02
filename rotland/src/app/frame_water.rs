@@ -114,7 +114,7 @@ pub fn update_water_play(
     let held_now = play.play.as_ref().and_then(|ps| ps.hotbar.equipped_item_id());
     let has_rod = held_now == Some("fishing_rod");
     // Seated in a boat counts as driving: no fishing (R49-06b)
-    let driving = actors.riding.car_id().is_some() || actors.riding.boat_id().is_some();
+    let driving = actors.riding.car_id().is_some() || actors.riding.boat_id().is_some() || actors.riding.horse_id().is_some();
     let lake = world.world_gen.as_ref().and_then(|w| w.lake());
     let can_fish = has_rod
         && !in_deep

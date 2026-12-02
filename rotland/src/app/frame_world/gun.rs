@@ -27,7 +27,10 @@ pub(super) fn gun_block(
             .as_ref()
             .and_then(|c| c.weapon_def())
             .is_some_and(|w| w.two_handed);
-        let blocked = crate::boat_ride::weapon_blocks_in_boat(&actors.riding, two_handed);
+        // On the owner's horse: no shot, no aim (R52-07a)
+        let horse_phase = actors.horses.as_ref().map_or(Default::default(), |v| v.sim.ride_phase);
+        let horse_busy = crate::horse_ride::is_busy(&actors.riding, horse_phase);
+        let blocked = crate::boat_ride::weapon_blocks_in_boat(&actors.riding, two_handed) || horse_busy;
         let shoot = shooting::ShootInput {
             // --autoattack clicks every other frame, so semi-automatic guns see a fresh press each time
             fire_pressed: !blocked

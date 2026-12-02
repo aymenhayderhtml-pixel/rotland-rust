@@ -42,6 +42,7 @@ pub(super) fn step_horses(dt: f32, render: &RenderState, play: &mut PlaySide, ac
         pc,
         camera_forward,
         on_surface,
+        ridden: actors.riding.horse_id().is_some() || view.sim.ride_phase.is_busy(),
         wgen,
         ground: &ground,
         physics: &world.physics,
@@ -54,6 +55,7 @@ pub(super) fn step_horses(dt: f32, render: &RenderState, play: &mut PlaySide, ac
 /// Places the `--horse=` test pose (once). Only the tame pose starts a scripted run; the other
 /// poses are pictures (the player stands there, the prompts show, nothing presses E for them).
 fn place_pending(dt: f32, play: &mut PlaySide, actors: &mut ActorsState, world: &WorldState) {
+    place_ride_setup(dt, play, actors, world);
     let Some(view) = actors.horses.as_mut() else { return };
     let Some(pose) = view.sim.tame.pending_pose else { return };
     let ground = |x: f32, z: f32| world.height(x, z);
@@ -87,4 +89,22 @@ fn place_pending(dt: f32, play: &mut PlaySide, actors: &mut ActorsState, world: 
         view.sim.tame.run = Some(TameRun::new(id, uid, food));
         log::info!("--horse=tame: scripted run on wild horse {id} (uid {uid}), food {food}");
     }
+}
+
+/// The `--horse=ride` test setup (R52-07a): tames a wild horse beside the player, saddles it from the bag,
+/// and sets the player beside it. Does nothing unless the test flag asked for it.
+fn place_ride_setup(dt: f32, play: &mut PlaySide, actors: &mut ActorsState, world: &WorldState) {
+    let Some(view) = actors.horses.as_mut() else { return };
+    if view.ride_pending.is_none() {
+        return;
+    }
+    let Some(at) = actors.player_ctrl.as_ref().map(|p| p.position) else { return };
+    let Some(inventory) = play.play.as_mut().map(|ps| &mut ps.inventory) else { return };
+    let Some((pos, yaw)) = crate::horse_ride::drive::place_setup(dt, view, at, inventory, world) else { return };
+    if let Some(p) = actors.player_ctrl.as_mut() {
+        p.position = pos;
+        p.yaw = yaw;
+        p.velocity = Vec3::ZERO;
+    }
+    actors.player = pos;
 }

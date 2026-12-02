@@ -235,8 +235,23 @@ pub fn update_actors(
         if rider_ev == crate::boat_ride::RiderEvent::GotOut {
             ui.e_used = true;
         }
+        // The owner's horse (R52-07a): mount and dismount timers, the ridden horse and the rider's seat
+        let horse_phase = actors.horses.as_ref().map_or(Default::default(), |v| v.sim.ride_phase);
+        if let Some(pl) = actors.player_ctrl.as_mut() {
+            crate::horse_ride::step_frame(
+                dt,
+                input,
+                &ui.keys.movement,
+                &*world,
+                actors.horses.as_mut(),
+                &mut actors.riding,
+                pl,
+            );
+        }
         let in_car = actors.riding.car_id().is_some();
         let in_boat = actors.riding.boat_id().is_some();
+        // On the horse or climbing on or off it: no walking, no weapons (R52-07a)
+        let horse_busy = crate::horse_ride::is_busy(&actors.riding, horse_phase);
         // Ladders first: while climbing, the ladder moves the player instead of walking
         let mut grab = input.pressed(ui.keys.interact)
             && !ui.screen_open()
@@ -244,7 +259,7 @@ pub fn update_actors(
             && !downed;
         apply_test_teleports(world, actors, session, &mut grab);
         let climbing = step_locomotion(
-            dt, actions, grab, dead, downed, in_car || in_boat, world, actors, play, ui,
+            dt, actions, grab, dead, downed, in_car || in_boat || horse_busy, world, actors, play, ui,
         );
         let is_grenade = actors
             .combat
@@ -252,7 +267,7 @@ pub fn update_actors(
             .and_then(|c| c.weapon_def())
             .is_some_and(|w| w.id == "grenade");
         // A two-handed weapon needs both hands: no swing from the boat (R49-06b)
-        let swing_blocked = crate::boat_ride::weapon_blocks_in_boat(&actors.riding, two_handed);
+        let swing_blocked = crate::boat_ride::weapon_blocks_in_boat(&actors.riding, two_handed) || horse_busy;
         let swung = step_melee_and_respawn(
             dt,
             attack && !is_grenade && !swing_blocked,
@@ -273,14 +288,14 @@ pub fn update_actors(
         let right_pressed = captured && input.mouse_pressed(MouseButton::Right);
         let reload_pressed = !in_car && captured && input.pressed(ui.keys.reload);
         step_guard(
-            input, dt, dead, downed, in_car, climbing, captured, actors, play, session,
+            input, dt, dead, downed, in_car || horse_busy, climbing, captured, actors, play, session,
         );
         step_ranged_and_projectiles(
             input,
             dt,
             dead,
             downed,
-            in_car,
+            in_car || horse_busy,
             captured,
             right_pressed,
             reload_pressed,
@@ -292,7 +307,7 @@ pub fn update_actors(
         );
         let mut grenades = std::mem::take(&mut actors.grenades);
         grenades.update(
-            input, dt, dead, downed, in_car, captured, render, world, actors, play, audio,
+            input, dt, dead, downed, in_car || horse_busy, captured, render, world, actors, play, audio,
         );
         actors.grenades = grenades;
         update_camera_and_aim(input, dt, downed, render, world, actors, play, ui, session);

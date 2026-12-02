@@ -6,6 +6,7 @@ use game::Riding;
 
 use super::super::state::{ActorsState, PlaySide, UiState};
 use super::focus::Focus;
+use crate::horse_ride::{request_dismount, request_mount};
 use crate::horse_tame_play::prompt::{self, HorseSlot};
 use crate::horse_tame_play::{feed_nearest, flat_dist, nearest_wild};
 
@@ -13,14 +14,22 @@ use crate::horse_tame_play::{feed_nearest, flat_dist, nearest_wild};
 // new: DECISIONS 2026-12-01 (tamed horse E reach, the same as the feed range)
 const TAMED_REACH_M: f32 = 2.5;
 
-/// The horse prompt and E for this frame. Nothing happens while riding; menus are handled by focus.
+/// The horse prompt and E for this frame. Menus are handled by focus.
 pub(super) fn horse_block(
     play: &mut PlaySide,
     actors: &mut ActorsState,
     ui: &mut UiState,
     focus: &mut Focus,
 ) {
-    if !matches!(actors.riding, Riding::None) || ui.screen_open() {
+    if ui.screen_open() {
+        return;
+    }
+    // On the horse, E is get-off only (R52-07a): it runs before the other horse rules
+    if actors.riding.horse_id().is_some() {
+        ride_block(play, actors, ui, focus);
+        return;
+    }
+    if !matches!(actors.riding, Riding::None) {
         return;
     }
     let build_active = play.build_mode.active;
@@ -47,6 +56,18 @@ pub(super) fn horse_block(
         HorseSlot::None => {}
         HorseSlot::Tamed => {
             let Some(mode) = view.sim.tamed.as_ref().map(|t| t.mode) else { return };
+            if view.sim.care.saddled {
+                // A saddled horse: E mounts it (R52-07a); the follow toggle is for an unsaddled horse
+                play_state.set_prompt("[E] Mount the horse".to_string());
+                if press {
+                    let dist = view.sim.tamed.as_ref().map_or(f32::MAX, |t| flat_dist(t.position, player));
+                    if let Err(msg) = request_mount(&mut view.sim, dist) {
+                        play_state.show_toast(msg.to_string());
+                    }
+                    ui.e_used = true;
+                }
+                return;
+            }
             play_state.set_prompt(prompt::tamed_prompt(mode).to_string());
             if press {
                 let next = if mode == game::horses::HorseMode::Follow {
@@ -79,5 +100,22 @@ pub(super) fn horse_block(
                 ui.e_used = true;
             }
         }
+    }
+}
+
+/// E while on the horse: get off, when the horse is slow enough (R52-07a). Nothing while climbing.
+fn ride_block(play: &mut PlaySide, actors: &mut ActorsState, ui: &mut UiState, focus: &mut Focus) {
+    let (Some(view), Some(play_state)) = (actors.horses.as_mut(), play.play.as_mut()) else {
+        return;
+    };
+    if view.sim.ride_phase.is_busy() {
+        return;
+    }
+    play_state.set_prompt("[E] Get off the horse".to_string());
+    if focus.pressed && !ui.e_used {
+        if let Err(msg) = request_dismount(&mut view.sim) {
+            play_state.show_toast(msg.to_string());
+        }
+        ui.e_used = true;
     }
 }

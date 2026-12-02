@@ -486,6 +486,9 @@ pub fn place_pose(
 /// The scripted driver: called once per frame before the game update. It turns the run's plan into
 /// real input: holds the walk and crouch keys, presses E, and turns the view with the mouse.
 pub fn script_input(input: &mut Input, dt: f32, ui: &UiState, actors: &mut ActorsState, play: &PlaySide) {
+    if crate::horse_ride::drive::script_input(input, ui, actors) {
+        return;
+    }
     if super::scare_drive::script_input(input, dt, ui, actors) {
         return;
     }

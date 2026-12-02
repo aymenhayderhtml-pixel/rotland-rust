@@ -293,6 +293,11 @@ pub(super) fn update_camera_and_aim(
         render.camera.position = eye;
         render.camera.look_at(target);
     }
+    // Riding the owner's horse: the chase camera behind it (R52-07a)
+    if let Some((eye, target)) = actors.horses.as_ref().and_then(|v| crate::horse_ride::chase_camera(&v.sim, &actors.riding)) {
+        render.camera.position = eye;
+        render.camera.look_at(target);
+    }
     // The player's field of view (Settings) applies on foot; the car camera owns its own FOV
     let driving = actors.riding.car_id().is_some();
     if let Some(m) = &ui.menus

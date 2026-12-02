@@ -42,6 +42,8 @@ pub struct HorseFrame<'a> {
     pub camera_forward: Vec3,
     /// False underground, up a tower, indoors or in a boat: the tamed horse waits outside.
     pub on_surface: bool,
+    /// True while the owner rides the horse or climbs on or off it: the follow step does not run (R52-07a).
+    pub ridden: bool,
     pub wgen: &'a WorldGenerator,
     pub ground: &'a dyn Fn(f32, f32) -> f32,
     pub physics: &'a PhysicsWorld,
@@ -65,6 +67,9 @@ pub struct HorseView {
     look_index: HashMap<&'static str, usize>,
     /// Clip blend per drawn horse (`DrawHorse::key`). Only a horse that just changed clip holds a `from` pose.
     blends: HashMap<u64, ClipBlend>,
+    /// The  test setup, waiting for a wild horse (seconds waited), and its scripted run (R52-07a).
+    pub ride_pending: Option<f32>,
+    pub ride_run: Option<crate::horse_ride::run::RideRun>,
 }
 
 impl HorseView {
@@ -73,6 +78,8 @@ impl HorseView {
         let config = HorseConfig::from_repo()?;
         let step = herd_step_config(&config)?;
         let place = HerdPlaceConfig::from_repo()?;
+        let ride_cfg = game::horses::ride::RideConfig::from_repo()?;
+        let care_cfg = game::horses::care::CareConfig::from_repo()?;
         let mut looks = Vec::new();
         let mut look_index = HashMap::new();
         for coat in HorseCoat::all() {
@@ -93,7 +100,10 @@ impl HorseView {
                 clip_names: m.clips.iter().map(|c| c.name.clone()).collect(),
             });
         }
-        Ok(Self { sim: HorseSim::new(config, step), place, looks, look_index, blends: HashMap::new() })
+        let mut sim = HorseSim::new(config, step);
+        sim.ride_cfg = ride_cfg;
+        sim.care_cfg = care_cfg;
+        Ok(Self { sim, place, looks, look_index, blends: HashMap::new(), ride_pending: None, ride_run: None })
     }
 
     /// One frame: refreshes the herd spots when the player has moved, runs the taming rules before
@@ -110,7 +120,9 @@ impl HorseView {
         let blocked = |x: f32, z: f32| blocked_at(f.wgen, x, z);
         self.sim.step_in_world(f.dt, player, f.pc, f.ground, &blocked, f.physics, &f.mover);
         horse_tame_play::post_step(&mut self.sim, player);
-        horse_tame_play::follow::step_tamed(&mut self.sim, f);
+        if !f.ridden {
+            horse_tame_play::follow::step_tamed(&mut self.sim, f);
+        }
         self.sim.clear_frame_events();
         self.update_blends(f.dt);
     }

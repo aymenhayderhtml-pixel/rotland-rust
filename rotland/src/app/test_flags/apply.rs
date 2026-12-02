@@ -265,5 +265,9 @@ fn apply_horse_tp(
         h.reset_spots();
         // The pose is placed once the herds exist (R51-06b): the run starts on a real horse
         h.sim.tame.pending_pose = test_pose(flag);
+        // --horse=ride: the scripted run's setup (R52-07a)
+        if flag == HorseFlag::Ride {
+            h.ride_pending = Some(0.0);
+        }
     }
 }
