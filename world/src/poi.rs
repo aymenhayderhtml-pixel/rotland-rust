@@ -278,10 +278,10 @@ impl PoiPlacer {
         let mut highest = f32::MIN;
 
         for p in points {
-            if ScatterPlacer::ground_normal(generator, p.x, p.y).y < def.min_flatness {
+            if ScatterPlacer::ground_normal_unpadded(generator, p.x, p.y).y < def.min_flatness {
                 return None;
             }
-            let h = generator.height(p.x, p.y);
+            let h = generator.height_unpadded(p.x, p.y);
             lowest = lowest.min(h);
             highest = highest.max(h);
         }
