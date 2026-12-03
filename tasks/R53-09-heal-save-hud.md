@@ -38,4 +38,24 @@ Feeding and bandages heal the horse; the prompt shows its health; events become 
 `rotland/src/horse_danger/react.rs` and `zombie_pass.rs` (R53-06/07), `rotland/src/horse_ride/*`, `rotland/src/app/frame_world/gun.rs`, `rotland/src/app/frame_actors.rs`, `rotland/src/app/render_frame/*`, `rotland/src/horse_view/*`, `rotland/src/app/test_flags/*` (lead, after wave 2), `game_world/src/horses/danger.rs` (read only), `game_world/src/horses/care.rs` (read only unless a line is needed for the feed rule; say so), `docs/`, `*/src/lib.rs`, `.commandcode/`, `model`.
 
 ## Worker notes
-(filled by the helper: the caller lines changed for `has_horse` and `to_save_with_care`, the new save helper file if any, the feed rule as built, failing case, what was not run)
+- **Shared line to add before the build (lead, at merge), then the build passes:** `game_world/src/horses/mod.rs` line 15 (the `pub use save::{...}` line): add `to_save_with_health` to that list. I reverted it for the commit. Without it `rotland/src/horse_save.rs` does not compile.
+- **Save API:** `to_save_with_care` keeps its 3 arguments (existing tests call it). The new `to_save_with_health(horses, ids, care, &HorseHealth)` is what the app calls. Old R52 records load at hp 100, alive, not fleeing (test `horse_heal_save_old_r52_record_loads_at_full_health`).
+- **Caller lines changed:** `rotland/src/app/frame_world/npc_prompts.rs` `has_horse` now `horse_care_play::has_living_horse(&view.sim)`. Inside `horse_care_play.rs`, `buy_dealer_horse` and `buy_dealer_saddle` use the same check, and a new horse resets `sim.danger`.
+- **Other caller lines:** `frame_horses.rs` drains `danger_events` after `react::run` and shows the toasts. `horse_interact.rs` adds the health line to the E prompt (near) and to the ride prompt, and shows the health alone within `hudShowRangeM`. `frame_ui/hud.rs` fills `TamedHorseHudInfo.health`, and `rotland_ui/src/hud/horse.rs` draws it under the horse strip (also shown while riding).
+- **New file:** `rotland/src/horse_care_play/heal.rs` (feed, bandage, `try_bandage`), kept out of `horse_care_play.rs` (298 lines).
+- **Feed rule as built:** feed is allowed when `fed < 100` OR hurt. A full but hurt horse eats one food and heals, `fed` stays 100. Full and healthy is still refused ("The horse is full"). Dead refuses with "The horse is dead".
+- **Bandage:** E order is feed, then bandage (hurt and bag has one), then the R52 order. Refused at full health ("The horse is not hurt.") with no item used.
+- **Dead horse:** E shows "Your horse is dead" with no [E] text. Whistle refuses. Dealer treats it as no horse. On load a dead record restores no tamed horse, and its wild uid stays.
+- **Notices:** `data/horse_danger.json` `notices` block (hit empty = no toast). Built-in fallback texts are in `notice.rs` `Default`. The Hit / BodyGone 10-second cooldown is not built: Hit has no toast, and BodyGone happens once per death.
+- **Failing case:** not shown first. Tests were written with the code and passed on the first run (3 `horse_heal_save` tests in the quick gate; the full gate ran all 2369 tests and passed). Please check the failing-first rule on a rerun if the lead wants it.
+- **Not run:** no game run, no pictures (R53-10), no save copy check (the lead's job). Scope check still reports the 9 files above (caller lines and the new heal file, as the brief allows).
+
+## Gate report
+- date: 2026-12-03
+- base: main
+- files changed (16): data/horse_danger.json, game/tests/all/horse_danger_save_tests.rs, game_world/src/horses/mod.rs, game_world/src/horses/save.rs, rotland/src/app/frame_horses.rs, rotland/src/app/frame_ui/hud.rs, rotland/src/app/frame_world/horse_interact.rs, rotland/src/app/frame_world/npc_prompts.rs, rotland/src/horse_care_play/heal.rs, rotland/src/horse_care_play.rs, rotland/src/horse_care_play/tests.rs, rotland/src/horse_danger/notice.rs, rotland/src/horse_danger/notice_tests.rs, rotland/src/horse_save.rs, rotland/src/horse_tame_play/prompt.rs, rotland_ui/src/hud/horse.rs
+- tests passed: 2369
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

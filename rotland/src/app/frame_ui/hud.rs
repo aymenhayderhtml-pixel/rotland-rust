@@ -130,6 +130,7 @@ pub(super) fn hud_panel(
             state.tamed_horse = h.sim.tamed.as_ref().map(|t| hud::horse::TamedHorseHudInfo {
                 name: t.name.clone(),
                 mode: t.mode.label().to_string(),
+                health: crate::horse_tame_play::prompt::health_text(&h.sim),
             });
         }
         let max_charge = play_state.boosts_cfg.night_vision.max_charge.max(1.0);

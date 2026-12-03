@@ -1,7 +1,8 @@
 //! Saves the tamed horse under `systems.extra["horses"]` (R51-06b) and restores it on load.
 //! Loading (or starting a new game) first clears every horse state, so nothing of the old game stays.
 
-use game::horses::{HORSE_SAVE_ID, from_save, to_save_with_care};
+use game::horses::danger::HorseHealth;
+use game::horses::{HORSE_SAVE_ID, from_save, to_save_with_health};
 use serde_json::Value;
 
 use crate::horse_view::HorseSim;
@@ -14,13 +15,16 @@ pub fn to_extra(sim: &HorseSim) -> Value {
     let horses: Vec<_> = sim.tamed.iter().cloned().collect();
     let mut ids: Vec<u64> = sim.tamed_wild_ids.iter().copied().collect();
     ids.sort_unstable();
-    to_save_with_care(&horses, &ids, &sim.care)
+    to_save_with_health(&horses, &ids, &sim.care, &sim.danger)
 }
 
 /// Replaces every horse state with the saved one (or with none when `extra` is missing: an old save
 /// or a new game). A loaded horse gets the ground height here, and its wild twin never respawns.
 pub fn restore(sim: &mut HorseSim, extra: Option<&Value>, ground: &dyn Fn(f32, f32) -> f32) {
     sim.reset_horses();
+    sim.danger = HorseHealth::new(&sim.danger_cfg);
+    sim.danger_events.clear();
+    sim.getup_s = 0.0;
     let Some(value) = extra else {
         return;
     };
@@ -28,10 +32,14 @@ pub fn restore(sim: &mut HorseSim, extra: Option<&Value>, ground: &dyn Fn(f32, f
     sim.care = data.care.clone();
     sim.tamed_wild_ids = data.tamed_wild_ids.into_iter().collect();
     if let Some(record) = data.horses.first() {
-        let mut horse = record.to_horse();
-        horse.position.y = ground(horse.position.x, horse.position.z);
-        sim.tamed = Some(horse);
-        sim.tamed_draw_clip = "idle".to_string();
+        sim.danger = HorseHealth::from_saved(record.hp, record.dead, record.flee_s, &sim.danger_cfg);
+        // A dead horse's body is gone after a load: no tamed horse comes back, its wild uid stays
+        if !record.dead {
+            let mut horse = record.to_horse();
+            horse.position.y = ground(horse.position.x, horse.position.z);
+            sim.tamed = Some(horse);
+            sim.tamed_draw_clip = "idle".to_string();
+        }
     }
     sim.reset_spots();
 }

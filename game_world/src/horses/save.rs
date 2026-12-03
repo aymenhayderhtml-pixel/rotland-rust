@@ -4,6 +4,8 @@ use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
 use super::care::{FED_START, HorseCare};
+use super::config::HorseConfig;
+use super::danger::HorseHealth;
 use super::state::{HorseCoat, HorseMode, TamedHorse};
 
 /// Key inside `systems.extra` for saved horses (`extra["horses"]`).
@@ -12,6 +14,12 @@ pub const HORSE_SAVE_ID: &str = "horses";
 /// Serde default of `fed`: a save from before R52 (no `fed` field) starts fed.
 fn default_fed() -> f32 {
     FED_START
+}
+
+/// Serde default of `hp`: a save from before R53 has a healthy horse (max from `horse.json`).
+fn default_hp() -> f32 {
+    // data: horse.json maxHealth
+    HorseConfig::default().max_health
 }
 
 /// Serializable snapshot of one tamed horse.
@@ -33,6 +41,15 @@ pub struct HorseRecord {
     /// Saddle on (R52-06). Missing in old saves: not saddled.
     #[serde(default)]
     pub saddled: bool,
+    /// Health 0..max (R53-09). Missing in old saves: full health.
+    #[serde(default = "default_hp")]
+    pub hp: f32,
+    /// True when the horse died (its body is still there). Missing in old saves: alive.
+    #[serde(default)]
+    pub dead: bool,
+    /// Seconds spent fleeing. Missing in old saves: not fleeing.
+    #[serde(default)]
+    pub flee_s: f32,
 }
 
 impl HorseRecord {
@@ -50,6 +67,9 @@ impl HorseRecord {
             yaw: h.yaw,
             fed: FED_START,
             saddled: false,
+            hp: default_hp(),
+            dead: false,
+            flee_s: 0.0,
         }
     }
 
@@ -85,17 +105,33 @@ pub fn to_save(horses: &[TamedHorse], tamed_wild_ids: &[u64]) -> serde_json::Val
     to_save_with_care(horses, tamed_wild_ids, &HorseCare::default())
 }
 
-/// Like `to_save`, and each record also keeps the horse's `fed` and `saddled` (R52-06).
+/// Like `to_save`, and each record also keeps the horse's `fed` and `saddled` (R52-06). Health is full.
 pub fn to_save_with_care(
     horses: &[TamedHorse],
     tamed_wild_ids: &[u64],
     care: &HorseCare,
 ) -> serde_json::Value {
+    let full = HorseHealth::new(&super::danger::DangerConfig::default());
+    to_save_with_health(horses, tamed_wild_ids, care, &full)
+}
+
+/// Like `to_save_with_care`, and each record also keeps the horse's `health` (`hp`, `dead`,
+/// `flee_s`, R53-09).
+pub fn to_save_with_health(
+    horses: &[TamedHorse],
+    tamed_wild_ids: &[u64],
+    care: &HorseCare,
+    health: &HorseHealth,
+) -> serde_json::Value {
+    let (hp, dead, flee_s) = health.to_saved();
     let records: Vec<HorseRecord> = horses
         .iter()
         .map(|h| HorseRecord {
             fed: care.fed,
             saddled: care.saddled,
+            hp,
+            dead,
+            flee_s,
             ..HorseRecord::from_horse(h)
         })
         .collect();
@@ -188,5 +224,13 @@ fn parse_record(val: &serde_json::Value) -> Option<HorseRecord> {
             .filter(|v| v.is_finite())
             .unwrap_or_else(default_fed),
         saddled: obj.get("saddled").and_then(|v| v.as_bool()).unwrap_or(false),
+        hp: obj
+            .get("hp")
+            .and_then(|v| v.as_f64())
+            .map(|v| v as f32)
+            .filter(|v| v.is_finite())
+            .unwrap_or_else(default_hp),
+        dead: obj.get("dead").and_then(|v| v.as_bool()).unwrap_or(false),
+        flee_s: finite_f32("flee_s"),
     })
 }

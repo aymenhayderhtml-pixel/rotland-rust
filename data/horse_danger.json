@@ -9,7 +9,8 @@
     "bandageHealHp": "A bandage heals a lot (existing item).",
     "bandageItem": "Existing item id in data/items.json.",
     "deadBodySeconds": "The dead horse body stays this long, then it is removed.",
-    "hurtClipCooldownSec": "Minimum time between two hurt clips."
+    "hurtClipCooldownSec": "Minimum time between two hurt clips.",
+    "notices": "R53-09: toast texts for horse health events. An empty text means no toast (hit is too noisy)."
   },
   "badlyHurtBelow": 30,
   "throwDamage": 10,
@@ -19,5 +20,16 @@
   "bandageHealHp": 60,
   "bandageItem": "bandage",
   "deadBodySeconds": 60,
-  "hurtClipCooldownSec": 1.0
+  "hurtClipCooldownSec": 1.0,
+  "notices": {
+    "hit": "",
+    "badlyHurt": "The horse is badly hurt!",
+    "thrown": "You were thrown!",
+    "fleeStart": "The horse runs away!",
+    "fleeEnd": "The horse is calm again.",
+    "died": "Your horse died.",
+    "bodyGone": "Your horse is gone.",
+    "fedHeal": "The horse eats and feels better.",
+    "bandageHeal": "You bandaged the horse."
+  }
 }

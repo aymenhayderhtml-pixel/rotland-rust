@@ -19,6 +19,8 @@ pub struct HorseTrustHudInfo {
 pub struct TamedHorseHudInfo {
     pub name: String,
     pub mode: String,
+    /// The horse's health line, e.g. "Horse health: 45/100" (R53-09), or "Your horse is dead".
+    pub health: String,
 }
 
 /// Trust bar above the hotbar, bottom centre: clear of the player (screen centre) and the toast line.
@@ -61,6 +63,14 @@ pub fn draw_tamed_horse(painter: &egui::Painter, screen: &Rect, info: Option<&Ta
         pos2(screen.min.x + 16.0 * scale, base_y),
         Align2::LEFT_TOP,
         &text,
+        FontId::proportional(14.0 * scale),
+        Color32::WHITE,
+    );
+    draw_outline_text(
+        painter,
+        pos2(screen.min.x + 16.0 * scale, base_y + 18.0 * scale),
+        Align2::LEFT_TOP,
+        &h.health,
         FontId::proportional(14.0 * scale),
         Color32::WHITE,
     );
