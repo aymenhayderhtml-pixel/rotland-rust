@@ -91,6 +91,7 @@ impl HorseView {
         let step = herd_step_config(&config)?;
         let place = HerdPlaceConfig::from_repo()?;
         let ride_cfg = game::horses::ride::RideConfig::from_repo()?;
+        let danger_cfg = game::horses::danger::DangerConfig::from_repo()?;
         let care_cfg = game::horses::care::CareConfig::from_repo()?;
         let mut looks = Vec::new();
         let mut look_index = HashMap::new();
@@ -114,6 +115,8 @@ impl HorseView {
         }
         let mut sim = HorseSim::new(config, step);
         sim.ride_cfg = ride_cfg;
+        sim.danger = game::horses::danger::HorseHealth::new(&danger_cfg);
+        sim.danger_cfg = danger_cfg;
         sim.care_cfg = care_cfg;
         Ok(Self { sim, place, looks, look_index, blends: HashMap::new(), ride_pending: None, ride_run: None })
     }

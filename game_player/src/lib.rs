@@ -11,6 +11,7 @@ pub mod melee_combo;
 pub mod night_vision;
 pub mod player;
 pub mod riding;
+pub mod riding_weapon;
 pub mod riding_water;
 pub mod survival;
 pub mod swim_hands;

@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use game::guns_fire::GunTarget;
 use game::horse_herds::{HerdStepConfig, HorseHerds};
 use game::horses::care::{CareConfig, HorseCare};
+use game::horses::danger::{DangerConfig, HorseEvent, HorseHealth};
 use game::horses::ride::{RideConfig, RideState};
 use game::horses::{HorseCoat, HorseConfig, TamedHorse};
 use crate::horse_ride::RidePhase;
@@ -79,6 +80,17 @@ pub struct HorseSim {
     pub ride_phase: RidePhase,
     /// Test only (R52-07b): a held gait and camera side for the ride pictures. `None` in the game.
     pub ride_picture: Option<RidePicture>,
+    /// Health, flee and death of the tamed horse, and its numbers (`data/horse_danger.json`) (R53).
+    pub danger: HorseHealth,
+    pub danger_cfg: DangerConfig,
+    /// Health events of this frame; the notice code reads and clears them (R53).
+    pub danger_events: Vec<HorseEvent>,
+    /// The horse threw its rider and the game has not handled it yet (R53).
+    pub throw_pending: bool,
+    /// No zombie is near enough to keep the horse fleeing (R53).
+    pub zombie_clear: bool,
+    /// Seconds until a thrown rider can move again (R53).
+    pub getup_s: f32,
     /// Wild uids of tamed horses: never spawned wild again.
     pub tamed_wild_ids: HashSet<u64>,
     /// The `herd_uid`s scared by the last `step` (06b calls `scare` for their horses).
@@ -122,6 +134,12 @@ impl HorseSim {
             ride_cfg: RideConfig::default(),
             ride_phase: RidePhase::Off,
             ride_picture: None,
+            danger: HorseHealth::new(&DangerConfig::default()),
+            danger_cfg: DangerConfig::default(),
+            danger_events: Vec::new(),
+            throw_pending: false,
+            zombie_clear: true,
+            getup_s: 0.0,
             tamed_wild_ids: HashSet::new(),
             last_scared: Vec::new(),
             tame: TameSession::default(),

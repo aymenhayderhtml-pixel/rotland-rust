@@ -22,6 +22,7 @@ mod crates;
 mod dev_panel;
 mod dog_view;
 mod horse_care_play;
+mod horse_danger;
 mod horse_ride;
 mod horse_save;
 mod horse_tame_play;

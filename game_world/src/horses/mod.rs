@@ -2,6 +2,7 @@
 
 mod config;
 pub mod care;
+pub mod danger;
 pub mod ride;
 pub mod ride_run;
 mod follow;

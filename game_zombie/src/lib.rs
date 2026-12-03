@@ -5,6 +5,7 @@
 pub mod director;
 pub mod flowfield;
 mod flowfield_scan;
+pub mod horse_target;
 pub mod horde;
 pub mod metro_spawn;
 #[cfg(test)]
