@@ -6,6 +6,7 @@ mod app;
 mod attachment_view;
 mod backpack_view;
 mod bench;
+mod blood_marks;
 mod bubbles;
 mod camp;
 mod camp_npcs;

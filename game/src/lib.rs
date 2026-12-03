@@ -22,7 +22,7 @@ pub use game_camp::{
     guild, gunsmith, map, rescue, rescue_floor, rescue_place, team_anim,
 };
 pub use game_player::{
-    death_anim, downed, fishing, fp_motion, gun_feel, guns, hit_react, ladders, melee_combo,
+    death_anim, downed, fishing, fp_motion, gun_feel, guns, hit_feel, hit_react, ladders, melee_combo,
     night_vision, player, riding_weapon, survival, swim_hands, swimming, trees, vault, vehicles,
 };
 pub use game_world::{animals, crows, dogs, grenade, guns_fire, horse_herds, horses, melee, melee_guard, projectiles, radio, safe_house};
@@ -93,6 +93,7 @@ pub use game_player::fp_motion::{FpMotion, FpMotionConfig, FpMotionInput};
 pub use game_player::gun_feel::{
     GunFeelConfig, GunFeelDef, GunFeelDefaults, GunFeelLoadError, GunFeelState,
 };
+pub use game_player::hit_feel::{BloodMark, BloodPool, HitFeelConfig, HitPause, MeleeShake};
 pub use game_player::hit_react::{HitInput, HitReactConfig, HitReactState, HitReaction, HitSide, hit_side};
 pub use game_player::ladders::*;
 pub use game_player::melee_combo::{ComboMove, MeleeComboState, MeleeMovesConfig};

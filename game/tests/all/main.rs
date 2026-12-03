@@ -69,6 +69,7 @@ mod team_anim_tests;
 mod trees_tests;
 mod vehicle_zombie_damage_tests;
 mod vault_tests;
+mod hit_feel_tests;
 mod hit_react_tests;
 mod death_anim_tests;
 mod vehicles_tests;

@@ -4,6 +4,7 @@ pub mod fishing;
 pub mod fp_motion;
 pub mod gun_feel;
 pub mod guns;
+pub mod hit_feel;
 pub mod hit_react;
 pub mod boats;
 pub mod ladders;
@@ -29,6 +30,7 @@ pub use fishing::{
 pub use fp_motion::{FpMotion, FpMotionConfig, FpMotionInput};
 pub use gun_feel::{GunFeelConfig, GunFeelDef, GunFeelDefaults, GunFeelLoadError, GunFeelState};
 pub use guns::*;
+pub use hit_feel::{BloodMark, BloodPool, HitFeelConfig, HitPause, MeleeShake};
 pub use hit_react::{HitInput, HitReactConfig, HitReactState, HitReaction, HitSide, hit_side};
 pub use ladders::*;
 pub use melee_combo::{ComboMove, MeleeComboState, MeleeMovesConfig};

@@ -41,7 +41,8 @@ pub struct KeyMap {
     pub movement: game::InputBindings,
     pub interact: KeyCode,
     pub reload: KeyCode,
-    pub dog_stay: KeyCode,
+    pub dog_stay: (KeyCode, bool),
+    pub dog_home: (KeyCode, bool),
     pub inventory: KeyCode,
     pub skills: KeyCode,
     pub bounties: KeyCode,
@@ -57,7 +58,8 @@ impl KeyMap {
             movement: game::InputBindings::from_keybindings(kb),
             interact: k("interact", KeyCode::KeyE),
             reload: k("reload", KeyCode::KeyR),
-            dog_stay: k("dog_stay", KeyCode::KeyG),
+            dog_stay: kb.key_of("dog_stay").unwrap_or((KeyCode::KeyG, false)),
+            dog_home: kb.key_of("dog_home").unwrap_or((KeyCode::KeyG, true)),
             inventory: k("inventory", KeyCode::Tab),
             skills: k("toggle_skills", KeyCode::KeyL),
             bounties: k("toggle_bounties", KeyCode::KeyJ),
@@ -116,6 +118,13 @@ pub struct RenderState {
     pub attachment_view: Option<crate::attachment_view::AttachmentView>,
     /// Crows and flapping flags/plastic in New Halden (R41-05).
     pub metro_life: crate::metro_life::MetroLife,
+    /// Pooled ground blood marks and their one-batch renderer (R55).
+    #[allow(dead_code)] // wired in R55-06
+    pub blood_pool: game::BloodPool,
+    #[allow(dead_code)] // wired in R55-06
+    pub blood_splat: crate::blood_marks::BloodSplatRenderer,
+    #[allow(dead_code)] // wired in R55-06
+    pub blood_scratch: Vec<crate::blood_marks::BloodSplatInstance>,
 }
 
 /// Terrain, streaming chunks, static physics, trees, and POI markers.
@@ -202,6 +211,13 @@ pub struct ActorsState {
     pub car_solids_scratch: Vec<(String, Mat4, bool)>,
     pub car_targets_scratch: Vec<(u64, Vec3)>,
     pub car_gone_scratch: Vec<glam::IVec2>,
+    /// Melee hit pause, camera shake and their numbers (R55).
+    #[allow(dead_code)] // wired in R55-06
+    pub hit_pause: game::HitPause,
+    #[allow(dead_code)] // wired in R55-06
+    pub melee_shake: game::MeleeShake,
+    #[allow(dead_code)] // wired in R55-06
+    pub hit_feel_cfg: game::HitFeelConfig,
 }
 
 impl ActorsState {
