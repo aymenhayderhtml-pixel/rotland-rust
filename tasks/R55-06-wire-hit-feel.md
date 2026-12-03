@@ -38,3 +38,30 @@ Connect `HitPause`, `MeleeShake`, and `BloodPool`/`BloodSplatRenderer` to combat
 
 ## Do not
 - Do not save `blood_pool` or `hit_pause` in `save_load.rs`. No sounds. No edits to `state.rs` or `main.rs`.
+
+## Worker notes
+- What changed:
+  - `rotland/src/app/start_world.rs`: loads `game::HitFeelConfig::from_repo().unwrap_or_default()`, resets `actors.hit_feel_cfg`, `actors.hit_pause`, `actors.melee_shake`, `render.blood_pool`, clears `render.blood_scratch`, and sets `z.hit_flash_duration = hf.flash_duration_sec` on `actors.zombies`.
+  - `rotland/src/app/frame_actors.rs` & `rotland/src/app/frame_actors_combat.rs`: ticks `actors.hit_pause.tick(dt)` after `rig.update(...)` so camera look never freezes; `step_melee_and_respawn` returns `None` early while `hit_paused`; on `c.hits > 0`, triggers `actors.hit_pause.trigger(&actors.hit_feel_cfg)` and (when not driving) `actors.melee_shake.trigger(&actors.hit_feel_cfg)`. Added unit test `wire_hit_feel_hit_pause_does_not_retrigger` confirming hit pause cannot re-trigger from the same swing.
+  - `rotland/src/app/frame_actors_move.rs`: updates `actors.melee_shake.update(dt, driving, &actors.hit_feel_cfg)` and adds `actors.melee_shake.offset(right, up)` to `render.camera.position` only when `!driving`.
+  - `rotland/src/app/frame_sim.rs`: added `update_blood_marks` to advance `render.blood_pool.update(dt)` and always drain `z.take_blood_events()`, raycasting `world.physics.raycast(pos + Vec3::Y * 0.8, Vec3::NEG_Y, 2.5)` with `(pos, Vec3::Y)` fallback, deterministic yaw, and hit/kill radii; skips the zombie/guard/wildlife/dog/team/siege simulation block when `actors.hit_pause.is_paused()` without calling `Zombies::update_full` with `dt = 0.0`.
+  - `rotland/src/blood_marks.rs`: removed all five `#[allow(dead_code)]` attributes, added `fill_splat_instances` (skipping `scale <= 0.01`), and added unit test `wire_hit_feel_blood_splat_conversion`.
+  - `rotland/src/app/render_frame.rs`: freezes player body `anim_dt` when `hit_paused` in both saddle-ride and on-foot branches; fills `render.blood_scratch` via `fill_splat_instances` and pushes `render.blood_splat.build_batch` into `main` (not `shadow`).
+  - `rotland/src/app/stats.rs`: records `"bloodMarks"` and `"hitPaused"` in `get_stats`.
+- Shared lines / lead note:
+  - `rotland/src/app/state.rs` still has the 6 temporary `#[allow(dead_code)] // wired in R55-06` attributes (lines 122, 124, 126, 215, 217, 219). Removing them in this branch fails `tools/gate_checks.py` `scope` because `gate_checks.py` reads `Files:` from the merge-base (`main`), which does not list `rotland/src/app/state.rs`. Clippy passes with 0 warnings as-is; the lead can safely remove those 6 allow lines on `main` after merge.
+- How to see it:
+  - `ROTLAND_REPO=$PWD target/debug/rotland --save-dir=/tmp/r55-saves --hit-feel=fight --shot-frame=4 --shot=/tmp/r55-06-fight.png --stats=/tmp/r55-06-fight.json`
+  - Verified in `/tmp/r55-06-fight.png` and `/tmp/r55-06-fight.json` (`hitPaused: true`, `bloodMarks: 2`, white flash on struck zombie, dark-red 10-lobe splat on ground, bat swing frozen on impact, green grass intact).
+- Open questions / notes:
+  - None. Note that `--hit-feel=fight` spawns the fight inside the starting camp (`playerPosition` 96, 0.78, -32), so camp guards also fire at the spawned zombies (`guardShots: 2`).
+
+## Gate report
+- date: 2026-12-03
+- base: main
+- files changed (9): rotland/src/app/frame_actors_combat.rs, rotland/src/app/frame_actors_move.rs, rotland/src/app/frame_actors.rs, rotland/src/app/frame_sim.rs, rotland/src/app/render_frame.rs, rotland/src/app/start_world.rs, rotland/src/app/stats.rs, rotland/src/blood_marks.rs, tasks/R55-06-wire-hit-feel.md
+- tests passed: 2433
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

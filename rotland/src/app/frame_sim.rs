@@ -1,10 +1,43 @@
 //! Simulation updates: zombie AI, camp guards, wildlife, companion dogs, and bite damage.
 
+use glam::Vec3;
+
 use super::frame_boats::step_boats;
 use super::frame_sim_actors::{step_camp_guards, step_cars, step_dogs, step_wildlife};
 use super::frame_sim_player::{apply_player_bites, step_water};
 use super::frame_sim_zombies::{step_poi_zombies, step_zombie_voices, step_zombies_and_events};
 use super::state::{ActorsState, AudioState, PlaySide, RenderState, SessionState, UiState, WorldState};
+
+fn update_blood_marks(
+    dt: f32,
+    render: &mut RenderState,
+    world: &WorldState,
+    actors: &mut ActorsState,
+) {
+    render.blood_pool.update(dt);
+    let Some(z) = actors.zombies.as_mut() else {
+        return;
+    };
+    let cfg = &actors.hit_feel_cfg;
+    for (idx, (pos, died_now)) in z.take_blood_events().into_iter().enumerate() {
+        let (point, normal) = world
+            .physics
+            .raycast(pos + Vec3::Y * 0.8, Vec3::NEG_Y, 2.5)
+            .map_or((pos, Vec3::Y), |h| (h.point, h.normal));
+        let seed = pos.x * 12.9898
+            + pos.z * 78.233
+            + (idx + render.blood_pool.marks().len()) as f32 * 1.618;
+        let yaw = seed.rem_euclid(std::f32::consts::TAU);
+        let radius = if died_now {
+            cfg.blood_kill_radius_m
+        } else {
+            cfg.blood_hit_radius_m
+        };
+        render
+            .blood_pool
+            .spawn(point, normal, yaw, radius, cfg.blood_lifetime_sec);
+    }
+}
 
 /// Executes entity AI simulations: zombies, POI spawns, voices, guards, wildlife, cars, and dogs.
 pub fn update_sim(
@@ -18,8 +51,10 @@ pub fn update_sim(
     audio: &mut AudioState,
 ) {
     let _phase = engine::timing::PhaseScope::new("physics");
+    update_blood_marks(dt, render, world, actors);
     let alive = !actors.combat.as_ref().is_some_and(|c| c.is_dead());
-    let mut noises_scratch = std::mem::take(&mut actors.noises_scratch);
+    if !actors.hit_pause.is_paused() {
+        let mut noises_scratch = std::mem::take(&mut actors.noises_scratch);
     noises_scratch.clear();
     if let Some(c) = actors.combat.as_ref() {
         noises_scratch.extend(c.noises.iter().map(|n| (n.position, n.radius)));
@@ -281,6 +316,7 @@ pub fn update_sim(
             audio,
         );
         actors.bites_scratch = bites;
+    }
     }
     // Exhaust and damage smoke ticks once per frame whenever cars exist (independent of the zombie sim)
     if let Some(cars) = actors.cars.as_ref() {

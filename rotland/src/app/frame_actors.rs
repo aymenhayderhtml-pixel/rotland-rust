@@ -172,6 +172,7 @@ pub fn update_actors(
         let actions = &actions;
         rig.update(actions, p.crouching, dt);
         p.first_person = rig.is_first_person;
+        let hit_paused = actors.hit_pause.tick(dt);
 
         drive_or_exit_car(input, dt, actions, world, actors, play, ui, session, audio);
         let two_handed = actors
@@ -283,6 +284,7 @@ pub fn update_actors(
             || getting_up;
         let swung = step_melee_and_respawn(
             dt,
+            hit_paused,
             attack && !is_grenade && !swing_blocked,
             downed,
             world,

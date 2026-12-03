@@ -7,9 +7,9 @@ use pack::PackVertex;
 const CENTER_COLOR: [u8; 4] = [96, 10, 10, 255]; // new: DECISIONS 2026-12-03
 const OUTER_COLOR: [u8; 4] = [72, 8, 8, 255]; // new: DECISIONS 2026-12-03
 const LOBE_RADII: [f32; 10] = [1.0, 0.52, 0.92, 0.56, 0.98, 0.54, 0.88, 0.58, 0.95, 0.52]; // new: DECISIONS 2026-12-03
+const MIN_VISIBLE_SCALE: f32 = 0.01; // new: DECISIONS 2026-12-03
 
 /// World-space placement for a single pooled ground blood splat.
-#[allow(dead_code)] // wired in R55-06
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BloodSplatInstance {
     pub pos: Vec3,
@@ -19,7 +19,6 @@ pub struct BloodSplatInstance {
 }
 
 /// Owns the shared blood splat GPU mesh and builds one instanced batch per frame.
-#[allow(dead_code)] // wired in R55-06
 pub struct BloodSplatRenderer {
     mesh: Option<GpuMesh>,
 }
@@ -30,7 +29,6 @@ impl Default for BloodSplatRenderer {
     }
 }
 
-#[allow(dead_code)] // wired in R55-06
 impl BloodSplatRenderer {
     pub fn new() -> Self {
         Self { mesh: None }
@@ -64,8 +62,28 @@ impl BloodSplatRenderer {
     }
 }
 
+/// Converts active pooled blood marks into renderable instances, skipping nearly faded marks.
+pub fn fill_splat_instances(
+    marks: &[game::BloodMark],
+    fade_sec: f32,
+    out: &mut Vec<BloodSplatInstance>,
+) {
+    out.clear();
+    for m in marks {
+        let scale = game::BloodPool::scale_factor(m, fade_sec);
+        if scale <= MIN_VISIBLE_SCALE {
+            continue;
+        }
+        out.push(BloodSplatInstance {
+            pos: m.pos,
+            normal: m.normal,
+            yaw: m.yaw,
+            radius: m.radius * scale,
+        });
+    }
+}
+
 /// Builds a flat irregular 10-lobe dark-red splat on the XZ plane (30 vertices, CCW +Y).
-#[allow(dead_code)] // wired via BloodSplatRenderer::init in R55-06
 pub(crate) fn build_splat_vertices() -> Vec<PackVertex> {
     let lobes = LOBE_RADII.len();
     let mut verts = Vec::with_capacity(lobes * 3);
@@ -86,7 +104,6 @@ pub(crate) fn build_splat_vertices() -> Vec<PackVertex> {
 }
 
 /// Computes the world transform placing a blood splat above a sloped surface.
-#[allow(dead_code)] // wired via BloodSplatRenderer::build_batch in R55-06
 pub(crate) fn splat_matrix(inst: &BloodSplatInstance, y_offset: f32) -> Mat4 {
     let n = if inst.normal.length_squared() > 1e-4 {
         inst.normal.normalize()
@@ -155,5 +172,55 @@ mod tests {
             y_offset,
         );
         assert!((fallback.transform_point3(Vec3::ZERO) - (pos + Vec3::Y * y_offset)).length() < 1e-5);
+    }
+
+    #[test]
+    fn wire_hit_feel_blood_splat_conversion() {
+        let mut out = vec![BloodSplatInstance {
+            pos: Vec3::ONE,
+            normal: Vec3::Y,
+            yaw: 0.0,
+            radius: 1.0,
+        }];
+        fill_splat_instances(&[], 4.0, &mut out);
+        assert!(out.is_empty());
+
+        let marks = [
+            // Fresh mark: full scale 1.0
+            game::BloodMark {
+                pos: Vec3::new(1.0, 0.0, 2.0),
+                normal: Vec3::Y,
+                yaw: 0.5,
+                radius: 0.6,
+                age: 5.0,
+                lifetime: 25.0,
+            },
+            // Fading mark: 2.0s remaining out of 4.0s fade => scale 0.5
+            game::BloodMark {
+                pos: Vec3::new(3.0, 1.0, 4.0),
+                normal: Vec3::new(0.0, 0.8, 0.6).normalize(),
+                yaw: 1.2,
+                radius: 0.4,
+                age: 23.0,
+                lifetime: 25.0,
+            },
+            // Nearly faded mark: 0.02s remaining out of 4.0s fade => scale 0.005 <= 0.01 -> skipped
+            game::BloodMark {
+                pos: Vec3::new(5.0, 0.0, 6.0),
+                normal: Vec3::Y,
+                yaw: 2.0,
+                radius: 0.5,
+                age: 24.98,
+                lifetime: 25.0,
+            },
+        ];
+
+        fill_splat_instances(&marks, 4.0, &mut out);
+        assert_eq!(out.len(), 2);
+        assert_eq!(out[0].pos, marks[0].pos);
+        assert!((out[0].radius - 0.6).abs() < 1e-6);
+        assert_eq!(out[1].pos, marks[1].pos);
+        assert_eq!(out[1].normal, marks[1].normal);
+        assert!((out[1].radius - 0.2).abs() < 1e-6);
     }
 }

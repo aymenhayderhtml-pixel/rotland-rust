@@ -345,5 +345,12 @@ pub(super) fn update_camera_and_aim(
     {
         render.camera.fov_y_deg = fov;
     }
+    actors.melee_shake.update(dt, driving, &actors.hit_feel_cfg);
+    if !driving {
+        let fwd = render.camera.forward();
+        let right = fwd.cross(Vec3::Y).normalize_or_zero();
+        let up = right.cross(fwd).normalize_or_zero();
+        render.camera.position += actors.melee_shake.offset(right, up);
+    }
     render.camera.position += render.explosion_view.camera_shake_offset();
 }
