@@ -29,10 +29,9 @@ _REINS_L = {"upper_arm_L": (0, 0, -20), "forearm_L": (60, 0, 0), "hand_L": (0, 0
 
 CLIPS = {
     # -------------------------------------------------------------------------
-    # ride_aim_pistol: 1.0 s, loop. Gun arm raised so the hand is at eye and chin height: upper arm
-    # forward 98 (about shoulder height), elbow 12 bent. Head turned right and tipped to sight along the
-    # arm (the rifle-aim head pose of poses_aim). Left arm reaches across to the gun (upper 88, Z -30
-    # inward, elbow 35 bent).
+    # ride_aim_pistol: 1.0 s, loop. Gun arm level: upper arm forward 84, forearm 6 (both near horizontal, hand at shoulder height). Head turned right and tipped to sight along the
+    # arm (the rifle-aim head pose of poses_aim). Left arm reaches across to meet the gun in front of the body
+    # (upper 84, Z -48 inward, forearm 8).
     # -------------------------------------------------------------------------
     "ride_aim_pistol": {
         "length": 1.0,
@@ -40,19 +39,19 @@ CLIPS = {
         "export_fps": 24,
         "frames": {
             0.0: {
-                "spine": (0, -8, 0), "chest": (-2, -10, 0), "neck": (0, 8, 0), "head": (-4, 10, 0),
-                "upper_arm_R": (98, 0, 0), "forearm_R": (12, 0, 0), "hand_R": (0, 0, 0),
-                "upper_arm_L": (88, 0, -30), "forearm_L": (35, 0, 0), "hand_L": (0, 0, 0),
+                "spine": (0, -8, 0), "chest": (-2, -10, 0), "neck": (-2, 8, 0), "head": (-7, 10, 0),
+                "upper_arm_R": (84, 0, 80), "forearm_R": (6, 0, 0), "hand_R": (0, 0, 0),
+                "upper_arm_L": (84, 0, -48), "forearm_L": (8, 0, 0), "hand_L": (0, 0, 0),
             },
             0.5: {  # breathing: chest lifts and the gun rises about 1 deg
-                "spine": (0, -8, 0), "chest": (-3, -10, 0), "neck": (0, 8, 0), "head": (-4.5, 10, 0),
-                "upper_arm_R": (99, 0, 0), "forearm_R": (12, 0, 0), "hand_R": (0, 0, 0),
-                "upper_arm_L": (88, 0, -30), "forearm_L": (35, 0, 0), "hand_L": (0, 0, 0),
+                "spine": (0, -8, 0), "chest": (-3, -10, 0), "neck": (-2, 8, 0), "head": (-7.5, 10, 0),
+                "upper_arm_R": (85, 0, 80), "forearm_R": (6, 0, 0), "hand_R": (0, 0, 0),
+                "upper_arm_L": (84, 0, -48), "forearm_L": (8, 0, 0), "hand_L": (0, 0, 0),
             },
             1.0: {
-                "spine": (0, -8, 0), "chest": (-2, -10, 0), "neck": (0, 8, 0), "head": (-4, 10, 0),
-                "upper_arm_R": (98, 0, 0), "forearm_R": (12, 0, 0), "hand_R": (0, 0, 0),
-                "upper_arm_L": (88, 0, -30), "forearm_L": (35, 0, 0), "hand_L": (0, 0, 0),
+                "spine": (0, -8, 0), "chest": (-2, -10, 0), "neck": (-2, 8, 0), "head": (-7, 10, 0),
+                "upper_arm_R": (84, 0, 80), "forearm_R": (6, 0, 0), "hand_R": (0, 0, 0),
+                "upper_arm_L": (84, 0, -48), "forearm_L": (8, 0, 0), "hand_L": (0, 0, 0),
             },
         },
     },

@@ -62,6 +62,13 @@ def side_camera(scene, cam):
     cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
 
 
+def front_camera(scene, cam):
+    """Camera in front of the rider (+Y is forward in this rig), looking back at the chest."""
+    target = Vector((0.0, -0.05, HIPS_Z - 0.2))
+    cam.location = Vector((0.0, 3.2, HIPS_Z - 0.2))
+    cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+
+
 def render(scene, path):
     scene.render.filepath = path
     bpy.context.view_layer.update()
@@ -102,6 +109,9 @@ def main():
             # side view
             side_camera(scene, cam)
             render(scene, os.path.join(OUT_DIR, f"{name}_{i}_side.png"))
+            # front view (from the rider's front, the sight line)
+            front_camera(scene, cam)
+            render(scene, os.path.join(OUT_DIR, f"{name}_{i}_front.png"))
         print(f"Preview done: {name}")
 
 
