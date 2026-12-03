@@ -48,6 +48,35 @@ Helper: the preview sheets must look the same as before (same file sizes and sam
 - Do not commit `.glb` or `.pack` changes (there should be none).
 
 ## Worker notes
-(fill in: the hashes before and after, the import lines changed, final line counts, shared-file lines for the lead)
+- **What changed (pure move, no body/number/seed/order change)**: every top-level name of `horse_mesh.py` and `build_horse.py` was moved by copying its source text from HEAD. An AST check compared all 53 top-level names old vs new: all structurally identical, none missing, none extra.
+- **Where things went**
+  - `horse_mesh.py` (117 lines): docstring, `COATS`, `build_mesh`, `triangle_count`; imports the part builders and re-exports `DAPPLE_SEED`.
+  - `horse_mesh_loft.py` (82): `_tangent_frame`, `_loft`, `_symmetric_loft`.
+  - `horse_mesh_spots.py` (170): `DAPPLE_SEED` (its only user is here), `_bilinear` ... `_apply_dapple_spots`.
+  - `horse_mesh_legs.py` (149): `_body_color_fn`, `_make_hoof`, `_make_leg_parts`.
+  - `horse_mesh_head.py` (206): `_head_color_fn`, `_neck_right_x`, `_make_head_and_neck` (no neck split needed).
+  - `horse_mesh_torso.py` (162): `_torso_profile`, `_station`, `_sculpt_chest_pectorals`, `_make_torso_and_tail`.
+  - `build_horse.py` (157): docstring, `BUDGET_MIN/MAX`, `ANIMALS_DIR`, `_remove_side_textures`, `build_coat`, `main`, `__main__` guard.
+  - `build_horse_checks.py` (266): `_glb_skin_joints`, `_verify_*`, `_bone_tris_in_pose`, `_slice_radial_profile`, `_measure_rest`, `_save_rest_preview`.
+  - `build_horse_sheets.py` (282): `FPS`, `PIC_DIR`, `FRAME_W`, `FRAME_H`, `_setup_scene`, `_aim_camera`, `_render_view`, `_rest_all`, `_set_pose`, `_render_views_sheet`, `shots_paths`, `_render_bend_sheet`, `_render_spine_sheet`, `_render_close_sheet`, `_render_eye_sheet`.
+- **Deviation from the map (needed to avoid an import cycle)**: the map kept `_setup_scene`, the camera helpers, `_rest_all`, `_set_pose` and the constants `FPS`, `PIC_DIR`, `FRAME_W`, `FRAME_H` in `build_horse.py`. The checks and sheets need them, and `build_horse.py` imports the checks and sheets, so they now live in `build_horse_sheets.py`. `build_horse.py` imports them back from there. Values are unchanged.
+- **Import lines changed**: `horse_mesh.py` drops `math`/`random` and `Vector`, and imports the five part modules. `build_horse.py` drops the `json`, `math`, `shutil`, `struct`, `tempfile` and `numpy` imports it no longer uses, and imports from `build_horse_checks` and `build_horse_sheets`. The new modules carry the imports they need (pyflakes clean, except the intended `DAPPLE_SEED` re-export marked `# noqa: F401`).
+- **Shared-file lines for the lead**: none. No `Cargo.toml`, `lib.rs`, or `assets/models.pack` change.
+- **Proof of no change (Blender, `flock /tmp/rotland-blender.lock blender -b --python <scratch wrapper>`)**:
+  - Old code run twice: identical hashes run to run. Hash list in `/tmp/claude-1000/-home-aymen--t3-worktrees-rotland-rust-t3-95368596-8d2659c56e2ee2f2/fe356bb1-2de8-44a2-9e99-8788b4ede8b1/scratchpad/base1.sha` (and `base2.sha`).
+  - New code run once: `new1.sha` is identical to `base1.sha` line for line. That covers the 4 horse `.glb` files, the 4 `_previews/horse_*.png` files, and the 14 picture files written to `/tmp/r54-04-pics`.
+  - `horse_saddle.glb` comes from `build_saddle.py`, which does not import `horse_mesh`. Not rebuilt; unchanged in git.
+  - `git status` shows no change under `assets/`. The four horse `.glb` files match HEAD byte for byte. The baker was not run.
+  - Imports in Blender: `saddle_horse`, `horse_mesh`, `build_horse`, `build_horse_checks`, `build_horse_sheets` all import; `horse_mesh.DAPPLE_SEED == 5151`, 4 coats, `build_mesh` and `triangle_count` callable.
+  - Every changed Python file passes `python3 -I -m py_compile` and `pyflakes`.
+- **Open question (not changed, no edit allowed)**: `build_horse.py` and `horse_clip_keys.py` still default `PIC_DIR` to `/tmp/r51-pics`. The run used a scratch wrapper that sets `PIC_DIR` to `/tmp/r54-04-pics` in memory. A plain run of `build_horse.py` still writes to `/tmp/r51-pics`, as before.
 
 ## Gate report
+- date: 2026-12-03
+- base: main
+- files changed (10): tasks/R54-04-split-horse-blender.md, tools/blender/animals/build_horse_checks.py, tools/blender/animals/build_horse.py, tools/blender/animals/build_horse_sheets.py, tools/blender/animals/horse_mesh_head.py, tools/blender/animals/horse_mesh_legs.py, tools/blender/animals/horse_mesh_loft.py, tools/blender/animals/horse_mesh.py, tools/blender/animals/horse_mesh_spots.py, tools/blender/animals/horse_mesh_torso.py
+- tests passed: 2379
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
