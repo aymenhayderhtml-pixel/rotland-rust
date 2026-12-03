@@ -100,8 +100,8 @@ impl Default for RideConfig {
             slope_speed_divisor_deg: 45.0,
             // data: horse_ride.json slopeFloorFactor
             slope_floor_factor: 0.5,
-            // data: horse_ride.json shallowMaxDepthM
-            shallow_max_depth_m: 0.6,
+            // data: horse_ride.json shallowMaxDepthM (R52-11: 0.9 m, owner decision 2026-12-03 to wade rivers)
+            shallow_max_depth_m: 0.9,
             // data: horse_ride.json shallowSpeedFactor
             shallow_speed_factor: 0.6,
             // data: horse_ride.json riderSeatOffsetM

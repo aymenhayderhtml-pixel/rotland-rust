@@ -129,11 +129,12 @@ fn ride_play_horse_stopped_by_a_pack_tree_collider() {
 
 #[test]
 fn ride_play_water_blocks_only_the_horse_wading_limit() {
-    // A wade limit of 0.6 m: shallow water is allowed, deeper is blocked (the rules in game_world)
+    // A wade limit of 0.9 m (R52-11): the 0.80 m rivers are waded, deeper water is blocked (the rules in game_world)
     use game::horses::ride::water_factor;
     let cfg = RideConfig::default();
-    assert_eq!(water_factor(0.3, &cfg), Some(cfg.shallow_speed_factor), "shallow water slows the horse");
-    assert_eq!(water_factor(1.0, &cfg), None, "deep water stops the horse");
+    assert_eq!(cfg.shallow_max_depth_m, 0.9, "the owner's wade limit");
+    assert_eq!(water_factor(0.8, &cfg), Some(cfg.shallow_speed_factor), "the 0.80 m river slows the horse");
+    assert_eq!(water_factor(0.95, &cfg), None, "water over 0.9 m stops the horse");
 }
 
 #[test]

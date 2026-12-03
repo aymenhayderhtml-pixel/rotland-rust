@@ -35,6 +35,8 @@ pub struct RunConfig {
     pub walk_below_stamina: f32,
     /// A turn smaller than this (degrees) is not steered.
     pub steer_dead_deg: f32,
+    /// The run steers to a planned waypoint until the horse is this close to it (m, R52-11).
+    pub waypoint_reach_m: f32,
 }
 
 impl Default for RunConfig {
@@ -70,6 +72,8 @@ impl Default for RunConfig {
             walk_below_stamina: 20.0,
             // data: horse_ride.json run.steerDeadDeg
             steer_dead_deg: 3.0,
+            // data: horse_ride.json run.waypointReachM (R52-11)
+            waypoint_reach_m: 5.0,
         }
     }
 }

@@ -14,6 +14,7 @@ pub mod solid_scene;
 pub mod run;
 mod run_route;
 mod run_stats;
+mod route_plan;
 #[cfg(test)]
 mod look_tests;
 #[cfg(test)]
@@ -26,6 +27,8 @@ mod fix_tests;
 mod tests_run;
 #[cfg(test)]
 mod tests_solid;
+#[cfg(test)]
+mod tests_wade;
 
 pub use rider::rider_world;
 

@@ -58,6 +58,10 @@ pub struct RideRun {
     avoids: u32,
     /// The run's time limit (s), from the config on the last step.
     limit_s: f32,
+    /// The planned waypoints (R52-11), the one being steered to, and whether planning was tried.
+    route: Option<Vec<Vec2>>,
+    wp: usize,
+    route_tried: bool,
 }
 
 impl RideRun {
@@ -83,6 +87,9 @@ impl RideRun {
             avoid_left: false,
             avoids: 0,
             limit_s: RunConfig::default().limit_s,
+            route: None,
+            wp: 0,
+            route_tried: false,
         }
     }
 
@@ -101,6 +108,29 @@ impl RideRun {
     fn finish(&mut self, fail: Option<String>) {
         self.fail = fail;
         self.phase = RunPhase::Done;
+    }
+
+    /// Plans the route once, from the horse's position on the first frame. No route ends the run.
+    pub fn ensure_route(&mut self, from: Vec2, plan: &dyn Fn(Vec2, Vec2) -> Option<Vec<Vec2>>) {
+        if self.route_tried || self.is_done() {
+            return;
+        }
+        self.route_tried = true;
+        match plan(from, self.town) {
+            Some(route) => self.route = Some(route),
+            None => self.finish(Some("the planner found no walkable route to the town".to_string())),
+        }
+    }
+
+    /// The point the horse steers to: the next waypoint of the planned route, or the town centre
+    /// once the last waypoint is reached.
+    fn aim(&mut self, pos: Vec3, reach_m: f32) -> Vec2 {
+        let here = Vec2::new(pos.x, pos.z);
+        let Some(route) = self.route.as_ref() else { return self.town };
+        while self.wp + 1 < route.len() && here.distance(route[self.wp]) <= reach_m {
+            self.wp += 1;
+        }
+        if self.wp + 1 == route.len() { self.town } else { route[self.wp] }
     }
 
     fn enter(&mut self, phase: RunPhase, mount_retry_s: f32) {
@@ -216,7 +246,8 @@ impl RideRun {
         } else {
             0.0
         };
-        let keys = steer(pos, t.yaw, self.town, offset, dead_rad(cfg));
+        let target = self.aim(pos, run_cfg.waypoint_reach_m);
+        let keys = steer(pos, t.yaw, target, offset, dead_rad(cfg));
         plan.turn_left = keys.turn_left;
         plan.turn_right = keys.turn_right;
     }
