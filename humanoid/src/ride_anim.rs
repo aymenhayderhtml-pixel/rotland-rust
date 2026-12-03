@@ -1,5 +1,6 @@
 //! Clip names for the player seated on a horse (R52-04). The clips live in `tools/blender/characters/poses_ride.py`
-//! and are baked into `human_player.glb` only.
+//! and are baked into `human_player.glb` only. The upper-body shooting and swinging clips (R53-04) live in
+//! `tools/blender/characters/poses_ride_weapon.py`; they play on the Upper mask over the riding clip.
 
 /// Seated, reins held low, breathing sway (2.0 s loop).
 pub const RIDE_IDLE_CLIP: &str = "ride_idle";
@@ -22,6 +23,28 @@ pub fn ride_clip_for(gait_clip: &str) -> &'static str {
         "trot" => RIDE_TROT,
         "gallop" => RIDE_GALLOP,
         _ => RIDE_IDLE_CLIP,
+    }
+}
+
+/// Shooting or swinging from the saddle, played on the upper body over the riding clip (R53-04).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RideUpperAction {
+    None,
+    AimPistol,
+    Swing1h,
+}
+
+/// One-handed pistol aim from the saddle (1.0 s loop, upper body only).
+pub const RIDE_AIM_PISTOL: &str = "ride_aim_pistol";
+/// One-handed swing from the saddle (0.6 s, one shot, upper body only).
+pub const RIDE_SWING_1H: &str = "ride_swing_1h";
+
+/// The upper-body clip for an action, or `None` when the rider uses no upper-body clip.
+pub fn ride_upper_clip_for(action: RideUpperAction) -> Option<&'static str> {
+    match action {
+        RideUpperAction::None => None,
+        RideUpperAction::AimPistol => Some(RIDE_AIM_PISTOL),
+        RideUpperAction::Swing1h => Some(RIDE_SWING_1H),
     }
 }
 
@@ -59,5 +82,18 @@ mod tests {
         assert_eq!(ride_clip_for("idle"), RIDE_IDLE_CLIP);
         assert_eq!(ride_clip_for("graze"), RIDE_IDLE_CLIP);
         assert_eq!(ride_clip_for(""), RIDE_IDLE_CLIP);
+    }
+
+    #[test]
+    fn ride_weapon_clips_names_match_the_baked_names() {
+        assert_eq!(RIDE_AIM_PISTOL, "ride_aim_pistol");
+        assert_eq!(RIDE_SWING_1H, "ride_swing_1h");
+    }
+
+    #[test]
+    fn ride_weapon_clips_map_each_action() {
+        assert_eq!(ride_upper_clip_for(RideUpperAction::None), None);
+        assert_eq!(ride_upper_clip_for(RideUpperAction::AimPistol), Some(RIDE_AIM_PISTOL));
+        assert_eq!(ride_upper_clip_for(RideUpperAction::Swing1h), Some(RIDE_SWING_1H));
     }
 }
