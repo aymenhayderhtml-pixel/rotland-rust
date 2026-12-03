@@ -1,5 +1,7 @@
 # Plan v1.2: boats and the horse
 
+**DONE: v1.2 tagged 2026-12-03 (R49-R54).**
+
 Agreed with the owner 2026-11-29 (R48 weekly review). Choices are in `docs/DECISIONS.md` (2026-11-29 rows). Rounds use the `round` skill; Haiku helpers write the code (Neon was stopped 2026-11-30). Code facts below come from the R48 Haiku scout (by reading, not by running): re-check a line before relying on it.
 
 ## What the player gets (owner's choices)
