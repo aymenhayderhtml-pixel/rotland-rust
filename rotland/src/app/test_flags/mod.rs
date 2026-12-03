@@ -8,6 +8,9 @@ mod boat;
 mod boat_tests;
 mod gear;
 mod graphics;
+mod hit_feel;
+#[cfg(test)]
+mod hit_feel_tests;
 mod horse;
 mod horse_picture_cam;
 pub use horse_picture_cam::{default_horse_picture_cam, horse_picture_camera, uses_horse_picture_cam};
@@ -33,6 +36,7 @@ pub use apply::apply_startup;
 pub use graphics::apply_graphics_flag;
 pub use tick::tick_timers;
 pub(crate) use boat::{boat_flag_pose, BoatFlag, BOAT_FLAG_NAMES};
+pub(crate) use hit_feel::{HitFeelFlag, HIT_FEEL_FLAG_NAMES};
 pub(crate) use horse::{horse_flag_pose, HorseCam, HorseFlag, HorseGait, HorseWeapon, HORSE_FLAG_NAMES};
 
 use engine::EngineArgs;
@@ -97,6 +101,8 @@ pub struct TestFlags {
     pub nvg: bool,
     /// `--graphics=low|medium|high`: the Graphics preset for this run only (R54-01).
     pub graphics: Option<Preset>,
+    /// `--hit-feel=fight|gun|horde20`: deterministic flat-plains combat poses (R55-01).
+    pub hit_feel: Option<HitFeelFlag>,
 }
 
 impl TestFlags {
@@ -192,6 +198,13 @@ impl TestFlags {
             }
             (None, None)
         };
+        let hit_feel = args.value("--hit-feel").and_then(|raw| {
+            let parsed = HitFeelFlag::parse(raw);
+            if parsed.is_none() {
+                log::warn!("--hit-feel: unknown pose '{raw}' (expected {HIT_FEEL_FLAG_NAMES})");
+            }
+            parsed
+        });
         Self {
             down_at: args.value("--down-at").and_then(parse_non_negative_f32),
             team: args
@@ -244,6 +257,7 @@ impl TestFlags {
             mods: args.value("--mods").and_then(parse_mods_flag),
             nvg: args.flag("--nvg"),
             graphics: graphics::parse_graphics_flag(args.value("--graphics")),
+            hit_feel,
         }
     }
 }

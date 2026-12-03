@@ -37,3 +37,28 @@ Give every R55 helper and Wave 3 a deterministic, fast (<3 min) test pose on fla
 ## Do not
 - No game loop, shader, or zombie combat changes here. No sounds. No writes to real save folders.
 - No shared-file edits needed (all files above are owned by R55-01).
+
+## Worker notes
+- **Files changed:**
+  - `rotland/src/app/test_flags/hit_feel.rs` (135 lines): `HIT_FEEL_FLAG_NAMES`, `HitFeelFlag` (`Fight`, `Gun`, `Horde20`) with `parse`/`key`, and `apply_hit_feel_flag` (teleports via `apply_biome_tp(..., BiomeId::Plains)`, clears `z.list`, equips `"bat"` or `"pistol"`, adds `pistol_ammo` up to 36 for `Gun`, sets `rig.pitch` and refreshes `render.camera`, spawns showcase walkers or 20-walker ring, enables `ui.dev_panel.god_mode = true` for `Horde20`).
+  - `rotland/src/app/test_flags/hit_feel_tests.rs`: unit tests for `HitFeelFlag::parse`/`key` round-trips and `TestFlags::from_args` (`--hit-feel=horde20`, `--hit-feel=bad`, default).
+  - `rotland/src/app/test_flags/mod.rs`: registered `hit_feel` and `hit_feel_tests`, re-exported `HitFeelFlag`/`HIT_FEEL_FLAG_NAMES`, added `pub hit_feel: Option<HitFeelFlag>` and `--hit-feel` parsing with warning on invalid values.
+  - `rotland/src/app/test_flags/apply.rs`: wired `apply_hit_feel_flag` into `apply_startup` when `session.test_flags.hit_feel` is `Some(flag)`.
+  - `rotland/src/app/startup.rs`: `session.autoattack = session.autoattack || session.test_flags.hit_feel.is_some();`.
+- **Shared lines:** none (all modified files are owned by R55-01).
+- **Wiring notes for Claude / Wave 3:**
+  - Setting `rig.pitch` in `apply_hit_feel_flag` immediately updates `render.camera = rig.camera(&pos, &world.physics)` (when `session.scene == "play" && !session.free_cam`) so `Gun` computes `render.camera.position + render.camera.forward() * 8.0` using the `-0.08` pitch rather than the pre-pitch camera.
+  - Note on `apply_biome_tp(..., BiomeId::Plains)`: `find_core_biome_point` (`rotland/src/app/test_flags/biome_pose.rs:94-97`) returns `(camp, 0.0)` if the camp center itself samples as `Plains` (`outer <= 0.0 && primary == Plains`). Kept `apply_biome_tp` exactly as instructed by the task; if seed 42 camp is in Plains and guards/safe-zone interfere during Wave 3 runs, `apply_hit_feel_flag` may want an explicit outside-camp offset or `--biome` adjustment.
+- **How to test:**
+  - Unit tests: `hit_feel_flag` filter (`tools/gate.sh --task tasks/R55-01-hit-feel-flags.md`).
+  - Runtime poses (once `assets/models.pack` is present): run `rotland --save-dir=/tmp/r55-saves --hit-feel=fight`, `--hit-feel=gun`, `--hit-feel=horde20`.
+
+## Gate report
+- date: 2026-12-03
+- base: main
+- files changed (6): rotland/src/app/startup.rs, rotland/src/app/test_flags/apply.rs, rotland/src/app/test_flags/hit_feel.rs, rotland/src/app/test_flags/hit_feel_tests.rs, rotland/src/app/test_flags/mod.rs, tasks/R55-01-hit-feel-flags.md
+- tests passed: 2416
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

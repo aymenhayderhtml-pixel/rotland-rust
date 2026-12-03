@@ -110,6 +110,9 @@ pub fn apply_startup(
         ));
         ui.cursor_captured = false;
     }
+    if let Some(flag) = session.test_flags.hit_feel {
+        super::hit_feel::apply_hit_feel_flag(gpu, render, world, actors, play, ui, session, flag);
+    }
 }
 
 /// `--boat=<spot>`: teleports to a lake picture spot (R49-01). Spawns no boat.
