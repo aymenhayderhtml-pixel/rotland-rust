@@ -41,6 +41,27 @@ pub fn clip_time(name: &str, clock: f32, duration: f32, phase: f32) -> f32 {
     if is_one_shot(name) { one_shot_time(clock, duration) } else { loop_time(clock, duration, phase) }
 }
 
+/// Seconds the rear clip shows after the first bad hurt (the length of `rear`).
+// new: DECISIONS 2026-12-03 (rear clip length from tools/blender/animals/horse_poses.py, R53-07)
+const REAR_SECONDS: f32 = 0.9;
+
+/// The clip a hurt or dead horse shows (R53-07), or None to keep the gait clip: `die` when dead,
+/// `rear` in the first moments of a flee (the first bad hurt), `hurt` while the hurt cooldown runs,
+/// `gallop` while it flees.
+pub fn danger_clip(dead: bool, fleeing: bool, flee_s: f32, hurt_cd: f32) -> Option<&'static str> {
+    if dead {
+        Some("die")
+    } else if fleeing && flee_s < REAR_SECONDS {
+        Some("rear")
+    } else if hurt_cd > 0.0 {
+        Some("hurt")
+    } else if fleeing {
+        Some("gallop")
+    } else {
+        None
+    }
+}
+
 /// Spreads horses over their loops: the phase is 0..1 from the horse's uid, so a herd does not move in step.
 pub fn phase_of(uid: u64) -> f32 {
     // new: DECISIONS 2026-12-01 (golden-ratio spread of loop phases, no tuning value)
@@ -69,6 +90,15 @@ mod tests {
         assert!((loop_time(0.9, 1.0, 0.0) - 0.9).abs() < 1e-5);
         assert!((loop_time(0.9, 1.0, 0.5) - 0.4).abs() < 1e-5);
         assert_eq!(loop_time(3.0, 0.0, 0.5), 0.0);
+    }
+
+    #[test]
+    fn horse_reactions_clip_follows_the_health() {
+        assert_eq!(danger_clip(true, false, 0.0, 0.0), Some("die"));
+        assert_eq!(danger_clip(false, true, 0.2, 0.0), Some("rear"), "first moments of a flee");
+        assert_eq!(danger_clip(false, true, 3.0, 0.0), Some("gallop"));
+        assert_eq!(danger_clip(false, false, 0.0, 0.5), Some("hurt"));
+        assert_eq!(danger_clip(false, false, 0.0, 0.0), None, "healthy: keep the gait");
     }
 
     #[test]

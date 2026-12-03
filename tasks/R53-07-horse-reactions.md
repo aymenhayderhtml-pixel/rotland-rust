@@ -40,4 +40,26 @@ When `HorseHealth` says so: a ridden horse throws its rider (10 hp, 1.0 s to get
 `rotland/src/horse_danger/zombie_pass.rs` (R53-06), `rotland/src/app/frame_world/gun.rs`, `rotland/src/app/frame_actors.rs`, `rotland/src/app/render_frame/*` (R53-08), `rotland/src/horse_save.rs`, `game_world/src/horses/save.rs`, `rotland/src/horse_care_play*` and `rotland/src/horse_tame_play/prompt.rs` (R53-09), `game_world/src/horses/danger.rs` (R53-02, read only), `rotland/src/horse_danger.rs` (lead), `*/src/lib.rs`, `data/`, `docs/`, `.commandcode/`, `model`.
 
 ## Worker notes
-(filled by the helper: the exact lines for the lead (none expected beyond `getup_s`), the flee speed used, the clip changes, the 300-line check, failing case, what was not run; state that the get-up does NOT yet block walking: R53-08 adds that)
+- Shared lines: none. No `lib.rs`, `main.rs`, `app/state.rs` or `Cargo.toml` edits. `getup_s` was already in `HorseSim`.
+- Decisions taken here (for the lead to log in docs/DECISIONS.md, 2026-12-03 R53-07 row): `FLEE_SCAN_M` 60 (zombie scan for the flee direction), `MAX_EVENTS` 32 (event list cap), `REAR_SECONDS` 0.9 (rear clip length). Flee speed = `horse.json gallopSpeedMps` (9.0). Flee has no stamina rule.
+- Deviations from the brief:
+  - `force_dismount` is NOT in `mount.rs`. `horse_ride::mount` is a private module, so the phase reset is `react::throw_off` (sets `RidePhase::Off`, returns the landing spot). `frame_horses` moves the rider and clears `Riding`.
+  - The flee motion is not in `step_tamed`. `step_tamed` returns early when fleeing or dead, and `react::flee_move` (called from `frame_horses` after `view.update`) moves the horse. The walk was split into `follow::move_tamed` (same code as before). Reason: `HorseFrame` has no zombie list and its test constructions are outside this task.
+  - `request_mount` refuses a dead horse with "No horse here" (after the existing no-horse check).
+- Clips: `danger_clip` (clips.rs) gives `die` (dead), `rear` (fleeing, first 0.9 s), `hurt` (while `hurt_clip_cd` runs), `gallop` (fleeing), else the gait clip. `apply_danger_clip` (tamed.rs) runs at the end of `react::run`.
+- Known: the `rear` window also fires for a saved flee under 0.9 s after load. `hurt` shows for the whole 1 s cooldown after a hit, not only its 0.5 s length.
+- Failing case: not shown. The tests assert exact values (9.0 m west, 10 hp, 1.0 s get-up, refusal texts); no test was run against a broken version.
+- 300-line check: `follow.rs` 271 lines; all other changed files under 300.
+- Not run: the game, pictures, FPS. Flee motion has no unit test (needs a `HorseFrame` with a world).
+- Gate: clippy PASS, tests PASS (2323). `checks` FAIL only on `scope`: the task's `Files:` line is a description list (`path (note)`, one item with `and`), so the five real paths do not match it. The gate reads the committed (main) copy of this line, so it cannot pass until the lead rewrites the line as plain paths.
+- State: get-up does NOT yet block walking (R53-08 adds that).
+
+## Gate report
+- date: 2026-12-03
+- base: main
+- files changed (7): rotland/src/app/frame_horses.rs, rotland/src/horse_danger/react.rs, rotland/src/horse_danger/react_tests.rs, rotland/src/horse_ride/mount.rs, rotland/src/horse_tame_play/follow.rs, rotland/src/horse_view/clips.rs, rotland/src/horse_view/tamed.rs
+- tests passed: 2323
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
