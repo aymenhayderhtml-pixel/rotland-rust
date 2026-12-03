@@ -9,6 +9,7 @@ use game::horses::care::{CareConfig, HorseCare};
 use game::horses::ride::{RideConfig, RideState};
 use game::horses::{HorseCoat, HorseConfig, TamedHorse};
 use crate::horse_ride::RidePhase;
+use crate::horse_ride::picture::RidePicture;
 use crate::horse_tame_play::TameSession;
 use game::melee::MeleeTarget;
 use game::zombie::Noise;
@@ -68,6 +69,8 @@ pub struct HorseSim {
     pub ride_cfg: RideConfig,
     /// The mount or dismount in progress (`Off` when the rider is steady).
     pub ride_phase: RidePhase,
+    /// Test only (R52-07b): a held gait and camera side for the ride pictures. `None` in the game.
+    pub ride_picture: Option<RidePicture>,
     /// Wild uids of tamed horses: never spawned wild again.
     pub tamed_wild_ids: HashSet<u64>,
     /// The `herd_uid`s scared by the last `step` (06b calls `scare` for their horses).
@@ -104,6 +107,7 @@ impl HorseSim {
             ride: RideState::default(),
             ride_cfg: RideConfig::default(),
             ride_phase: RidePhase::Off,
+            ride_picture: None,
             tamed_wild_ids: HashSet::new(),
             last_scared: Vec::new(),
             tame: TameSession::default(),

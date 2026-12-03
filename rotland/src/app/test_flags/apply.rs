@@ -3,10 +3,12 @@
 use engine::Gpu;
 
 use crate::app::state::{ActorsState, PlaySide, RenderState, SessionState, UiState, WorldState};
+use crate::horse_ride::picture::{CamSide, RidePicture};
+use game::horses::ride::Gait;
 
 use super::boat::{boat_flag_pose, BoatFlag};
 use super::gear::{apply_gunsmith_town, apply_team, apply_wear_and_mods};
-use super::horse::{horse_flag_pose, test_pose, HorseFlag};
+use super::horse::{horse_flag_pose, test_pose, HorseCam, HorseFlag, HorseGait};
 use super::metro_tp::apply_metro_tp;
 use super::subway::apply_subway_flags;
 use super::tunnel::apply_tunnel_flags;
@@ -269,5 +271,31 @@ fn apply_horse_tp(
         if flag == HorseFlag::Ride {
             h.ride_pending = Some(0.0);
         }
+        // The ride pictures (R52-07b): the same setup, then a held gait or the middle of the mount
+        if let Some(picture) = ride_picture_for(flag, session.test_flags.horse_gait, session.test_flags.horse_cam) {
+            h.sim.ride_picture = Some(picture);
+            h.ride_pending = Some(0.0);
+        }
+    }
+}
+
+/// The picture a `--horse=` flag holds (R52-07b): `gaits` rides one gait from one camera side,
+/// `mount` stops in the middle of the mount. Other flags have no ride picture.
+fn ride_picture_for(flag: HorseFlag, gait: Option<HorseGait>, cam: Option<HorseCam>) -> Option<RidePicture> {
+    let cam = match cam.unwrap_or_default() {
+        HorseCam::Side => CamSide::Side,
+        HorseCam::Front => CamSide::Front,
+        HorseCam::Back => CamSide::Back,
+    };
+    let gait = match gait.unwrap_or_default() {
+        HorseGait::Idle => Gait::Idle,
+        HorseGait::Walk => Gait::Walk,
+        HorseGait::Trot => Gait::Trot,
+        HorseGait::Gallop => Gait::Gallop,
+    };
+    match flag {
+        HorseFlag::Gaits => Some(RidePicture { gait, cam, mid_mount: false }),
+        HorseFlag::Mount => Some(RidePicture { gait: Gait::Idle, cam, mid_mount: true }),
+        _ => None,
     }
 }

@@ -313,7 +313,16 @@ pub fn horse_flag_pose(
 ) -> Option<HorseFlagPose> {
     let anchor_xz = match flag {
         // Feed, approach and tame stand near a real herd (R51-06b); the pose then finds a real horse
-        HorseFlag::Herd | HorseFlag::Approach | HorseFlag::Feed | HorseFlag::Tame | HorseFlag::Scare | HorseFlag::Ride => herd_anchor(wgen, camp_xz(wgen))?,
+        // The ride pictures need a real herd to tame a horse from (R52-07b)
+        HorseFlag::Herd
+        | HorseFlag::Approach
+        | HorseFlag::Feed
+        | HorseFlag::Tame
+        | HorseFlag::Scare
+        | HorseFlag::Ride
+        | HorseFlag::Gaits
+        | HorseFlag::Mount
+        | HorseFlag::Solid => herd_anchor(wgen, camp_xz(wgen))?,
         _ => find_plains_anchor(wgen)?,
     };
     let dist = flag.stand_distance();

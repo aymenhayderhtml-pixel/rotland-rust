@@ -23,8 +23,11 @@ use engine::anim::Rig;
 use engine::render::{GpuMesh, SkinInstance, SkinnedBatch};
 use game::horses::{HorseCoat, HorseConfig};
 use glam::{Mat4, Vec2, Vec3};
-use blend::{ClipBlend, drawn_local, step_blend};
+use blend::{ClipBlend, Local, drawn_local, step_blend};
 use crate::horse_tame_play;
+
+/// The joint the rider and the saddle sit on (`tools/blender/animals/horse_rig.py`, bone `saddle`).
+const SADDLE_JOINT: &str = "saddle";
 use blocked::blocked_at;
 use clips::pick_clip;
 use config::herd_step_config;
@@ -180,6 +183,36 @@ impl HorseView {
         self.sim.set_showcase(clips_pose::spawn_pose_clips(anchor, view_dir, ground));
     }
 
+    /// Skin matrices of one drawn horse into `out` (the rest pose when its clip is missing).
+    fn skin_draw(&self, d: &sim::DrawHorse, look: &Look, scratch: &mut Vec<Local>, local: &mut Vec<Local>, out: &mut [Mat4]) {
+        let blend = self.blends.get(&d.key);
+        let pose = blend.map_or(
+            blend::Pose { clip: &d.clip, clock: d.clock, phase: d.phase, from: None, elapsed: 0.0, seconds: 0.0 },
+            |b| blend::Pose { clock: d.clock, ..b.pose() },
+        );
+        // No usable clip and no blend running: the rest pose (identity bones) is drawn
+        if pose.from.is_some() || pick_clip(&look.clip_names, &d.clip).is_some() {
+            drawn_local(&look.rig, &look.clips, pose, scratch, local);
+            look.rig.skin(local, out);
+        }
+    }
+
+    /// World matrix of the tamed horse's `saddle` joint this frame (R52-07b): the rider and the saddle
+    /// are placed on it. `None` when the tamed horse is not drawn or its model has no saddle joint.
+    pub fn saddle_world(&self) -> Option<Mat4> {
+        let d = self.sim.draws().into_iter().find(|d| d.key == sim::TAMED_KEY)?;
+        let li = *self.look_index.get(d.model)?;
+        let look = &self.looks[li];
+        let j = look.rig.joint_index(SADDLE_JOINT)?;
+        let mut skin = vec![Mat4::IDENTITY; look.rig.joint_count()];
+        let (mut scratch, mut local) = (Vec::new(), Vec::new());
+        self.skin_draw(&d, look, &mut scratch, &mut local, &mut skin);
+        let model = Mat4::from_translation(d.position) * Mat4::from_rotation_y(d.yaw);
+        // The rest global of the joint: its skin with the rest pose (identity skin) is rest * inverse bind
+        let rest = look.rig.joint_model_matrix(&vec![Mat4::IDENTITY; look.rig.joint_count()], j);
+        Some(crate::horse_ride::rider::saddle_world(model, skin[j], rest))
+    }
+
     /// Adds every drawn horse's skin matrices to `bones` and returns one batch per model.
     pub fn pose(&self, bones: &mut Vec<Mat4>) -> Vec<SkinnedBatch<'_>> {
         let mut per_look: Vec<Vec<SkinInstance>> = vec![Vec::new(); self.looks.len()];
@@ -189,16 +222,7 @@ impl HorseView {
             let look = &self.looks[li];
             let base = bones.len();
             bones.resize(base + look.rig.joint_count(), Mat4::IDENTITY);
-            let blend = self.blends.get(&d.key);
-            let pose = blend.map_or(
-                blend::Pose { clip: &d.clip, clock: d.clock, phase: d.phase, from: None, elapsed: 0.0, seconds: 0.0 },
-                |b| blend::Pose { clock: d.clock, ..b.pose() },
-            );
-            // No usable clip and no blend running: the rest pose (identity bones) is drawn
-            if pose.from.is_some() || pick_clip(&look.clip_names, &d.clip).is_some() {
-                drawn_local(&look.rig, &look.clips, pose, &mut scratch, &mut local);
-                look.rig.skin(&local, &mut bones[base..]);
-            }
+            self.skin_draw(&d, look, &mut scratch, &mut local, &mut bones[base..]);
             let model = Mat4::from_translation(d.position) * Mat4::from_rotation_y(d.yaw);
             per_look[li].push(SkinInstance::new(model, base as u32));
         }

@@ -24,7 +24,11 @@ pub fn step_frame(
     let (Some(view), Some(wgen)) = (horses, world.world_gen.as_deref()) else {
         return RideEvent::None;
     };
-    let controls = read_controls(input, keys);
+    // A ride picture (test only, R52-07b) holds its gait; the game reads the keys
+    let controls = match view.sim.ride_picture {
+        Some(p) => super::picture::controls_for(p.gait),
+        None => read_controls(input, keys),
+    };
     let ground = |x: f32, z: f32| world.height(x, z);
     let w = RideWorld { wgen, physics: &world.physics, ground: &ground };
     let ev = frame_ride(dt, controls, &w, &mut view.sim, riding, player);
