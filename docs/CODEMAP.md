@@ -103,6 +103,14 @@ Files present now: `action_anim`, `aim`, `airborne`, `animals`, `animation`, `ar
 - `rotland/src/app/test_flags/horse.rs` (+ `horse_tests.rs`) — the `--horse=` spot finder and flag names.
 - `assets/models/animals/horse_{bay,chestnut,black,dapple}.glb`, `tools/blender/animals/build_horse.py`, `horse_mesh.py`, `horse_rig.py`, `horse_gaits.py`, `horse_ik.py`, `horse_poses.py`, `horse_clip_keys.py` (model, rig, clips).
 
+### Riding (R52)
+- `rotland/src/horse_ride/` — riding in the game: `mod.rs` (`is_busy`, the ride phases), `mount.rs` (E to mount and dismount, the 1.0 s and 1.2 s clips), `controls.rs` (W, Shift, C gaits via `keys.movement.*`), `motion.rs` and `drive.rs` (the ridden horse's movement and solids), `rider.rs` (the rider's pose and seat), `camera.rs` (chase camera, `--horse-cam`), `frame.rs` (per-frame step), `picture.rs` (`--horse=ride|mount|gaits|solid` pictures), `run.rs`, `run_route.rs`, `run_stats.rs` (the scripted `--horse=ride` run and its `horse ride:` line), tests in `tests*.rs`.
+- `rotland/src/horse_care_play.rs` (+ `horse_care_play/tests.rs`) — the care in the game: feeding, saddling, the whistle (H), naming, the `--horse=care` pictures.
+- `rotland/src/app/render_frame/ride_pose.rs` — draws the saddle on the horse's `saddle` joint and places the rider.
+- `rotland/src/horse_view/solid_tests.rs` (+ `horse_view/` solids via `blocked.rs`) — tests that horses stop at trees, rocks, fences and cars.
+- `game_world/src/horses/ride.rs` (`Gait`, `RideState`, gait/stamina/slope/water rules), `ride_run.rs` (the ride run's stats), `care.rs` (`HorseCare`, `try_feed`, `try_saddle`, `whistle_ready`, `pick_name`, `buy_horse`); save fields `fed` and `saddled` are in `save.rs` (`HorseRecord`).
+- `world/src/towns/horse_dealer.rs` — the horse dealer NPC's spot and stock in its town.
+
 ## 5. Command-line flags
 
 The engine parses the common flags in `engine/src/cli.rs` (`--shot`, `--shot-frame`, `--frames`, `--seconds`, `--warmup`, `--stats`, `--size`, `--scale`, `--vsync`). The game's own flags are read in `rotland/src/main.rs`, `rotland/src/app/startup.rs`, `rotland/src/app/test_flags/` and the `metro_flags*.rs` files (for example `--scene`, `--seed`, `--hour`, `--save-dir`, `--load`, `--at`, `--biome`, `--weather`, `--spawn-zombie`, `--gunsmith`, `--give`, `--metro=`, `--travel=`). Always pass `--save-dir=<scratch folder>` in tests and screenshot runs.
