@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run benchmark scenes in release mode and print/append a markdown FPS summary table.
 #
-# Usage: tools/perf_scenes.sh [--bin <path>] [--seconds <n>] [--out <file>] [--scale <f>] [--set <default|biomes|metro|island|river|plains|all>]
+# Usage: tools/perf_scenes.sh [--bin <path>] [--seconds <n>] [--out <file>] [--scale <f>] [--set <default|biomes|metro|island|river|plains|ride|all>]
 set -euo pipefail
 
 BIN="${CARGO_TARGET_DIR:-/home/aymen/Documents/rotland-rust/target}/release/rotland"
@@ -11,7 +11,7 @@ SCALE=""
 SET="default"
 
 usage() {
-  echo "usage: tools/perf_scenes.sh [--bin <path>] [--seconds <n>] [--out <file>] [--scale <f>] [--set <default|biomes|metro|island|river|plains|all>]"
+  echo "usage: tools/perf_scenes.sh [--bin <path>] [--seconds <n>] [--out <file>] [--scale <f>] [--set <default|biomes|metro|island|river|plains|ride|all>]"
 }
 
 while [ $# -gt 0 ]; do
@@ -50,7 +50,7 @@ while [ $# -gt 0 ]; do
       ;;
     --set)
       if [ -z "${2:-}" ]; then
-        echo "perf_scenes: --set requires default, biomes, metro, island, river, plains, or all" >&2
+        echo "perf_scenes: --set requires default, biomes, metro, island, river, plains, ride, or all" >&2
         exit 2
       fi
       SET="$2"
@@ -75,9 +75,10 @@ case "$SET" in
   island)  SCENES=(lake island) ;;  # R50-07: the lake from the island beach, and the island cabin
   river)   SCENES=(river) ;;  # R50-07: seated in the river boat on mire_creek
   plains)  SCENES=(plains) ;;  # R51-07: a wild horse herd in view on the open plains (owner's FPS rule)
+  ride)    SCENES=(ride) ;;  # R52-09: the player riding the tamed horse (same run as the ride run)
   all)     SCENES=(camp forest city night zombies desert snow swamp mountains town_desert town_snow metro) ;;
   *)
-    echo "perf_scenes: unknown --set value: $SET (expected default, biomes, metro, island, river, plains, or all)" >&2
+    echo "perf_scenes: unknown --set value: $SET (expected default, biomes, metro, island, river, plains, ride, or all)" >&2
     exit 2
     ;;
 esac
@@ -153,6 +154,7 @@ run_scene() {
     island)      scene_args=(--boat=island --hour=12) ;;  # R50-07: the island cabin from the lake side
     river)       scene_args=(--boat=riverrow --hour=12) ;;  # R50-07: seated in the river boat
     plains)      scene_args=(--horse=herd --hour=12) ;;  # R51-07: a real wild herd in view, 25 m off
+    ride)        scene_args=(--horse=ride --hour=12) ;;  # R52-09: riding the tamed horse, real input
     *)
       echo "perf_scenes: unknown scene: $scene" >&2
       exit 1
