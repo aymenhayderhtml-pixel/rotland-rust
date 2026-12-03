@@ -76,6 +76,10 @@ pub struct HumanoidAnimator {
     time_idle: f32,
     action: Option<ActionState>,
     action_anim: ActionAnimState,
+    /// Set by `set_aim_pose` for this frame: the Aim layer belongs to the saddle pose (R53-11).
+    aim_pose_held: bool,
+    /// Whether that frame's saddle pose is an upper-body clip (true) or none (false).
+    aim_pose_on: bool,
     full_body: Option<FullBodyState>,
     events: ClipEventTable,
     event_queue: EventQueue,
@@ -150,6 +154,8 @@ impl HumanoidAnimator {
             time_idle: 0.0,
             action: None,
             action_anim: ActionAnimState::new(),
+            aim_pose_held: false,
+            aim_pose_on: false,
             full_body: None,
             events,
             event_queue: EventQueue::default(),
@@ -316,6 +322,10 @@ impl HumanoidAnimator {
             self.incline.release_air(&mut self.layers);
             self.air = AirState::new();
             self.car.apply_car(&mut self.layers);
+            // The seat zeroes the Aim layer; a saddle upper-body pose (R53-11) is put back on top
+            if self.aim_pose_held {
+                self.layers.get_mut(LayerId::Aim).target = if self.aim_pose_on { 1.0 } else { 0.0 };
+            }
         } else if on_ladder {
             self.swim.release_air(&mut self.layers);
             self.incline.release_air(&mut self.layers);
@@ -395,7 +405,8 @@ impl HumanoidAnimator {
             }
         }
         if !on_ladder && !in_car {
-            self.advance_stance(step);
+            let aim_pose_held = std::mem::take(&mut self.aim_pose_held);
+            self.advance_stance(step, aim_pose_held);
             self.advance_posture(step);
         }
         self.advance_full_body(step);
@@ -537,7 +548,13 @@ impl HumanoidAnimator {
         self.dirty = true;
     }
 
+    /// Sets the upper-body clip on the Aim layer for this frame (the rider's saddle aim or swing, R53-11).
+    /// The held weapon's stance does not overwrite it during the next update.
     pub fn set_aim_pose(&mut self, clip_name: Option<&str>) {
+        self.aim_pose_held = true;
+        self.aim_pose_on = clip_name.is_some();
+        let aim = self.layers.get_mut(LayerId::Aim);
+        aim.mask = MaskId::Upper;
         if let Some(name) = clip_name {
             self.layers.set_clip(LayerId::Aim, Some(name));
             self.layers.get_mut(LayerId::Aim).target = 1.0;
@@ -758,7 +775,8 @@ impl HumanoidAnimator {
         self.posture.apply(&mut self.layers, armed);
     }
 
-    fn advance_stance(&mut self, step: f32) {
+    /// Moves the weapon stance layers. `aim_pose_held`: the Aim layer belongs to the saddle pose this frame.
+    fn advance_stance(&mut self, step: f32, aim_pose_held: bool) {
         let table = StanceTable::load_shared();
         let rates = (table.ready_rate(), table.aim_rate(), table.ik_rate());
         let is_melee_2h = self.action.as_ref().is_some_and(|a| a.clip_name == "melee_2h");
@@ -771,7 +789,7 @@ impl HumanoidAnimator {
         st.weight = self.stance.ready_weight();
         st.target = st.weight;
 
-        if let Some(aim_clip) = self.stance.aim_clip() {
+        if let Some(aim_clip) = self.stance.aim_clip().filter(|_| !aim_pose_held) {
             self.layers.set_clip(LayerId::Aim, Some(aim_clip));
             let aim = self.layers.get_mut(LayerId::Aim);
             aim.mask = MaskId::Upper;

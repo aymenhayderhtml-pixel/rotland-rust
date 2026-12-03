@@ -81,7 +81,7 @@ fn horse_r53_flag_poses_stand_on_plains_seeds_42_and_7() {
     let expected = [
         (HorseFlag::Danger, 14.0),
         (HorseFlag::Hurt, 2.0),
-        (HorseFlag::Dead, 2.0),
+        (HorseFlag::Dead, 6.0), // R53-11: the body is 6 m off, not touching the player
         (HorseFlag::Fight, 14.0),
     ];
     for seed in [42, 7] {

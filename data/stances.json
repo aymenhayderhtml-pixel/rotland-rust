@@ -318,6 +318,13 @@
         0.18
       ]
     },
+    "army_rifle": {
+      "offHandGrip": [
+        0.0,
+        0.03,
+        -0.39
+      ]
+    },
     "hunting_rifle": {
       "offHandGrip": [
         0.0,

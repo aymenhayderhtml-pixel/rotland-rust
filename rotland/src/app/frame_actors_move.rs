@@ -266,6 +266,9 @@ pub(super) fn update_camera_and_aim(
         let mut cam_rig = rig.clone();
         cam_rig.yaw = orbit_yaw;
         cam_rig.is_first_person = false;
+        if let Some(dist) = session.anim_shot.cam_dist {
+            cam_rig.current_spring_length = dist;
+        }
         cam_rig.camera(&actors.player, &world.physics)
     } else {
         rig.camera(&actors.player, &world.physics)
@@ -295,6 +298,16 @@ pub(super) fn update_camera_and_aim(
     }
     // Riding the owner's horse: the chase camera behind it (R52-07a)
     if let Some((eye, target)) = actors.horses.as_ref().and_then(|v| crate::horse_ride::chase_camera(&v.sim, &actors.riding)) {
+        render.camera.position = eye;
+        render.camera.look_at(target);
+    }
+    // On foot, the R53 horse pictures (danger, hurt, dead): a close camera on the horse (R53-11)
+    if crate::app::test_flags::uses_horse_picture_cam(session.test_flags.horse)
+        && actors.riding.horse_id().is_none()
+        && let Some((pos, yaw)) = actors.horses.as_ref().and_then(|v| v.sim.tamed.as_ref().map(|t| (t.position, t.yaw)))
+    {
+        let cam = session.test_flags.horse_cam.unwrap_or(crate::app::test_flags::default_horse_picture_cam(session.test_flags.horse));
+        let (eye, target) = crate::app::test_flags::horse_picture_camera(pos, yaw, cam);
         render.camera.position = eye;
         render.camera.look_at(target);
     }

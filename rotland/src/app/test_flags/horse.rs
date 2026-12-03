@@ -25,6 +25,8 @@ const DIST_HERD_M: f32 = 25.0;
 const HERD_SEARCH_RADII_M: [f32; 4] = [400.0, 800.0, 1600.0, 2400.0];
 const DIST_APPROACH_M: f32 = 10.0;
 const DIST_CLOSE_M: f32 = 2.0;
+/// The dead horse is shown 6 m off, so the body does not touch the player (R53-11 picture spot).
+const DIST_BODY_M: f32 = 6.0; // new: DECISIONS 2026-12-03 (R53-11 body picture)
 
 /// Picture and verification spots for `--horse=<spot>`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -122,7 +124,8 @@ impl HorseFlag {
             Self::Ride | Self::Gaits | Self::Solid => DIST_WIDE_M,
             Self::Mount | Self::Care => DIST_CLOSE_M,
             Self::Danger | Self::Fight => DIST_WIDE_M,
-            Self::Hurt | Self::Dead => DIST_CLOSE_M,
+            Self::Hurt => DIST_CLOSE_M,
+            Self::Dead => DIST_BODY_M,
         }
     }
 }
