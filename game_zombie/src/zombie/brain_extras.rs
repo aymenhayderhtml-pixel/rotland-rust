@@ -47,6 +47,16 @@ impl ZombieBrain {
         self.enter_chase();
     }
 
+    /// R53: walk to `spot` instead of the player (None = back to the player). Set by the horse danger pass.
+    pub fn set_lure(&mut self, spot: Option<Vec3>) {
+        self.lure = spot;
+    }
+
+    /// R53: the point this zombie is lured to, if any.
+    pub fn lure(&self) -> Option<Vec3> {
+        self.lure
+    }
+
     pub fn set_scream_chance(&mut self, chance: f32) {
         self.scream_chance = chance;
     }

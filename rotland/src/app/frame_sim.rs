@@ -64,6 +64,23 @@ pub fn update_sim(
             &mut bites,
         );
         let (hit_from, big_knock) = (z_out.hit_from, z_out.big_knock);
+        // R53-06: zombies go for the owned horse outside camp and hurt it (same camp test as the player)
+        if let Some(h) = actors.horses.as_mut() {
+            let horse_in_camp = h.sim.tamed.as_ref().is_some_and(|t| {
+                world.world_gen.as_ref().is_some_and(|g| {
+                    g.settlements().iter().any(|s| s.contains(t.position, 0.0, g.config()))
+                })
+            });
+            let ridden = actors.riding.horse_id().is_some() || h.sim.ride_phase.is_busy();
+            crate::horse_danger::zombie_pass::run(
+                &mut h.sim,
+                z,
+                [actors.player.x, actors.player.z],
+                horse_in_camp,
+                ridden,
+                dt,
+            );
+        }
         // R32-06/07: frozen bites chill the body; bloater bursts make toxic clouds.
         if z_out.chill > 0.0
             && let Some(temp) = play.temperature.as_mut()
