@@ -219,6 +219,7 @@ impl Zombies {
             bloater_burst_done: false,
             idle_lock_timer: 0.0,
             herd_route: None,
+            hit_flash_timer: 0.0,
         });
     }
 

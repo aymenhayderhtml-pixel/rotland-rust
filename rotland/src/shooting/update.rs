@@ -154,8 +154,9 @@ impl Shooting {
                 let hits = resolve_hits(&rays, &shot_weapon, &target_list, physics, shot_weapon.range);
 
                 for hit in hits {
-                    if let (Some(target_id), Some(damage)) = (hit.target, hit.damage) {
+                    if let (Some(target_id), Some(mut damage)) = (hit.target, hit.damage) {
                         events.hits += 1;
+                        damage.source = Some(1);
                         let knockback = Vec3::new(damage.direction.x, 0.0, damage.direction.z)
                             .normalize_or_zero()
                             * shot_weapon.knockback;
@@ -171,5 +172,72 @@ impl Shooting {
         events.ammo = (gun.rounds(), final_spare);
 
         events
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use game::guns_fire::GunTarget;
+    use game::items::Inventory;
+    use game::DamageInfo;
+    use glam::Vec3;
+
+    use super::super::targets::{TargetWorld, HEAD_HEIGHT_OFFSET, HEAD_RADIUS};
+    use super::super::tests_helpers::{flat_world, load_weapons};
+    use super::{ShootInput, Shooting};
+    use crate::zombies::BODY_RADIUS;
+
+    struct CaptureTarget {
+        pos: Vec3,
+        last_source: Option<Option<u64>>,
+    }
+
+    impl TargetWorld for CaptureTarget {
+        fn gun_targets(&self) -> Vec<GunTarget> {
+            vec![GunTarget {
+                id: 101,
+                position: self.pos,
+                body_radius: BODY_RADIUS,
+                head_center: self.pos + Vec3::Y * HEAD_HEIGHT_OFFSET,
+                head_radius: HEAD_RADIUS,
+                headshots: true,
+            }]
+        }
+
+        fn hit(&mut self, _id: u64, damage: DamageInfo, _knockback: Vec3) -> bool {
+            self.last_source = Some(damage.source);
+            false
+        }
+    }
+
+    #[test]
+    fn zombie_flash_shooting_sets_player_source() {
+        let registry = load_weapons();
+        let pistol = registry.get("pistol").expect("pistol def");
+        let physics = flat_world();
+        let mut shooting = Shooting::default();
+        let mut inventory = Inventory::new();
+        inventory.add("pistol_ammo", 12);
+        let mut target = CaptureTarget {
+            pos: Vec3::new(0.0, 0.0, -5.0),
+            last_source: None,
+        };
+        let input = ShootInput {
+            fire_pressed: true,
+            aiming: true,
+            ..Default::default()
+        };
+        let ev = shooting.update_targets(
+            0.0,
+            input,
+            pistol,
+            Vec3::new(0.0, 1.65, 0.0),
+            Vec3::new(0.0, 0.0, -1.0),
+            &mut inventory,
+            &mut target,
+            &physics,
+        );
+        assert_eq!(ev.hits, 1);
+        assert_eq!(target.last_source, Some(Some(1)));
     }
 }

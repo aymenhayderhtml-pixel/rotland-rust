@@ -35,8 +35,24 @@ impl SkinInstance {
         comp || fade < 1.0
     }
 
-    const ATTRS: [wgpu::VertexAttribute; 6] =
-        wgpu::vertex_attr_array![4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Float32x4, 8 => Uint32, 9 => Float32];
+    pub fn with_hit_flash(mut self, amount: f32) -> Self {
+        self._pad[1] = amount.clamp(0.0, 1.0).to_bits();
+        self
+    }
+
+    pub fn hit_flash(&self) -> f32 {
+        f32::from_bits(self._pad[1])
+    }
+
+    const ATTRS: [wgpu::VertexAttribute; 7] = wgpu::vertex_attr_array![
+        4 => Float32x4,
+        5 => Float32x4,
+        6 => Float32x4,
+        7 => Float32x4,
+        8 => Uint32,
+        9 => Float32,
+        10 => Float32
+    ];
 
     pub const LAYOUT: wgpu::VertexBufferLayout<'static> = wgpu::VertexBufferLayout {
         array_stride: std::mem::size_of::<SkinInstance>() as u64,
@@ -189,5 +205,18 @@ mod tests {
         assert_eq!(normal[1].instances.len(), 2);
         assert_eq!(fading[0].instances.len(), 1);
         assert_eq!(fading[1].instances.len(), 1);
+    }
+
+    #[test]
+    fn zombie_flash_skin_instance_hit_flash() {
+        assert_eq!(std::mem::size_of::<SkinInstance>(), 80);
+        let inst = SkinInstance::new(Mat4::IDENTITY, 0);
+        assert_eq!(inst.hit_flash(), 0.0);
+
+        let flashed = SkinInstance::with_fade(Mat4::IDENTITY, 0, 0.5, true).with_hit_flash(0.75);
+        assert_eq!(flashed.fade(), (0.5, true));
+        assert_eq!(flashed.hit_flash(), 0.75);
+        assert_eq!(SkinInstance::new(Mat4::IDENTITY, 0).with_hit_flash(2.0).hit_flash(), 1.0);
+        assert_eq!(SkinInstance::new(Mat4::IDENTITY, 0).with_hit_flash(-1.0).hit_flash(), 0.0);
     }
 }

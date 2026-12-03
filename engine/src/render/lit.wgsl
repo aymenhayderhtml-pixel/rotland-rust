@@ -158,6 +158,7 @@ struct VsOut {
     // Far items (skyline): fog distance is divided by this (1.0 = normal)
     @location(5) @interpolate(flat) fog_scale: f32,
     @location(6) clip_xyw: vec3<f32>,
+    @location(7) @interpolate(flat) hit_flash: f32,
 };
 
 // Per-draw offset (chunk origin), so chunk meshes keep small local coordinates
@@ -177,6 +178,7 @@ fn mesh_vs(v: VsIn) -> VsOut {
     o.lod_fade = 1.0;
     o.fog_scale = max(draw.offset.w, 1.0);
     o.clip_xyw = vec3(clip.x, clip.y, clip.w);
+    o.hit_flash = 0.0;
     return o;
 }
 
@@ -198,6 +200,7 @@ fn shade_fragment(i: VsOut) -> vec4<f32> {
     var color = i.albedo * (sun + moon + ambient + spot_lights(i.world, n)) + i.albedo * i.glow * 3.0;
     let fog = smoothstep(scene.fog.x, scene.fog.y, dist / i.fog_scale) * scene.fog.z;
     color = mix(color, scene.fog_color.rgb, fog);
+    color = mix(color, vec3(1.0), clamp(i.hit_flash, 0.0, 1.0));
     let ndc = i.clip_xyw.xy / max(i.clip_xyw.z, 0.0001);
     return vec4(apply_nvg(filmic(color), i.pos.xy, ndc), 1.0);
 }
@@ -249,6 +252,7 @@ struct SkinIn {
     @location(7) m3: vec4<f32>,
     @location(8) bone_base: u32,
     @location(9) lod_fade: f32,
+    @location(10) hit_flash: f32,
 };
 
 @vertex
@@ -266,6 +270,7 @@ fn skinned_vs(v: SkinIn) -> VsOut {
     o.lod_fade = v.lod_fade;
     o.fog_scale = 1.0;
     o.clip_xyw = vec3(clip.x, clip.y, clip.w);
+    o.hit_flash = v.hit_flash;
     return o;
 }
 
