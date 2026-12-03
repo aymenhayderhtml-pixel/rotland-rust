@@ -35,7 +35,12 @@ pub fn step_frame(
     // The scripted run (test only) works out its keys for the next frame from this frame's state
     if let Some(mut run) = view.ride_run.take() {
         let cfg = view.sim.ride_cfg.clone();
-        let wet = |p: Vec3| wet_state(wgen, p);
+        let wade = cfg.shallow_max_depth_m;
+        let wet = |p: Vec3| wet_state(wgen, p, wade);
+        if let Some(t) = view.sim.tamed.as_ref() {
+            let from = glam::Vec2::new(t.position.x, t.position.z);
+            run.ensure_route(from, &|a, b| super::run_route::plan_for(wgen, a, b, &cfg));
+        }
         run.plan = run.step(dt, &view.sim, riding.horse_id().is_some(), &cfg, &wet);
         view.ride_run = Some(run);
     }

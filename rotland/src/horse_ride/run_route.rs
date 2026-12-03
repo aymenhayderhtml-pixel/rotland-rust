@@ -3,7 +3,8 @@
 
 use glam::{Vec2, Vec3};
 
-use super::motion::water_depth;
+use super::motion::{terrain_blocked, water_depth};
+use super::route_plan::{Terrain, plan_route};
 use game::horses::ride::RideConfig;
 use game::horses::ride::Gait;
 
@@ -45,11 +46,20 @@ pub fn wrap_angle(a: f32) -> f32 {
     x
 }
 
-/// The building and water state at a horse position, for the stats: (indoors, standing in water).
-pub fn wet_state(wgen: &world::WorldGenerator, pos: Vec3) -> (bool, bool) {
+/// The building and water state at a horse position, for the stats: (indoors, standing in water
+/// deeper than `wade_m`). Shallower water is the horse wading, which the run allows.
+pub fn wet_state(wgen: &world::WorldGenerator, pos: Vec3, wade_m: f32) -> (bool, bool) {
     let ground = wgen.height(pos.x, pos.z);
     let indoors = wgen.indoors(pos.x, pos.z);
-    (indoors, water_depth(wgen, pos.x, pos.z, ground) > 0.0)
+    (indoors, water_depth(wgen, pos.x, pos.z, ground) > wade_m)
+}
+
+/// The run's route from `from` to `to` over the ridden horse's terrain rules (R52-11).
+pub fn plan_for(wgen: &world::WorldGenerator, from: Vec2, to: Vec2, cfg: &RideConfig) -> Option<Vec<Vec2>> {
+    let ground = |p: Vec2| wgen.height(p.x, p.y);
+    let blocked = |p: Vec2| terrain_blocked(wgen, p, ground(p), cfg.shallow_max_depth_m);
+    let terrain = Terrain { blocked: &blocked, ground: &ground };
+    plan_route(from, to, cfg.max_slope_deg, &terrain)
 }
 
 /// The nearest town centre to `from` (the run's goal), if the world has any towns.

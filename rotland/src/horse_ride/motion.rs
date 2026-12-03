@@ -204,8 +204,13 @@ pub fn water_depth(wgen: &WorldGenerator, x: f32, z: f32, ground_y: f32) -> f32 
 /// wades (`shallowMaxDepthM`; shallow water is allowed at a slower pace). Towns and the camp are not blocked for the
 /// rider, so the owner can ride into a town street.
 fn ridden_blocked(w: &RideWorld, p: Vec2, max_wade_m: f32) -> bool {
-    let ground_y = (w.ground)(p.x, p.y);
-    w.wgen.indoors(p.x, p.y)
-        || water_depth(w.wgen, p.x, p.y, ground_y) > max_wade_m
-        || w.wgen.metro_world().is_some_and(|m| m.layout.near(p))
+    terrain_blocked(w.wgen, p, (w.ground)(p.x, p.y), max_wade_m)
+}
+
+/// The terrain rule for the ridden horse at `p` (ground height `ground_y`), shared with the scripted
+/// run's route planner (R52-11).
+pub fn terrain_blocked(wgen: &WorldGenerator, p: Vec2, ground_y: f32, max_wade_m: f32) -> bool {
+    wgen.indoors(p.x, p.y)
+        || water_depth(wgen, p.x, p.y, ground_y) > max_wade_m
+        || wgen.metro_world().is_some_and(|m| m.layout.near(p))
 }

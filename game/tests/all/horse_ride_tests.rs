@@ -139,8 +139,9 @@ fn ride_rules_slope_factor_cases() {
 fn ride_rules_water_factor_cases() {
     let c = cfg();
     assert_eq!(water_factor(0.0, &c), Some(1.0));
-    assert_eq!(water_factor(0.6, &c), Some(0.6));
-    assert_eq!(water_factor(0.61, &c), None);
+    assert_eq!(water_factor(0.8, &c), Some(0.6), "the 0.80 m rivers are waded");
+    assert_eq!(water_factor(0.9, &c), Some(0.6));
+    assert_eq!(water_factor(0.91, &c), None);
 }
 
 #[test]

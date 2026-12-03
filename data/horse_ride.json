@@ -5,7 +5,7 @@
     "dismount": "E while riding, allowed at up to 4.0 m/s (trot); takes 1.2 s.",
     "stamina": "Horse stamina 0-100. Gallop drains 10/s. Starting a gallop needs 20; a running gallop continues until stamina is 0, then falls to trot until stamina is back to 20. Walk regains 6/s, idle 12/s, trot holds.",
     "slopes": "Speed x clamp(1 - uphill_deg / 45, 0.5, 1.0). Slopes steeper than 35 deg block the horse. Downhill is not slowed.",
-    "water": "Depth up to 0.6 m: speed x 0.6. Deeper: blocked, so the rider never swims.",
+    "water": "Depth up to 0.9 m (shallowMaxDepthM): speed x 0.6. Deeper: blocked. The horse wades the rivers (0.80 m at every centre) but the lake (deeper) still stops it; the rider is seated, so never swims (owner decision 2026-12-03, R52-11).",
     "rider": "riderSeatOffsetM is the rider's root (feet level) from the saddle joint, in the joint's game axes (x right, y up, z back): 0.6 m down (the stirrup treads are 0.60 m below the saddle joint) and 0.04 m forward (the stirrups are 0.04 m forward; new: DECISIONS 2026-12-03, R52-07b). riderSideOffsetM: dismount lands 1.0 m to the left.",
     "turn": "A/D turn rate of the ridden horse (new: DECISIONS 2026-12-02).",
     "seat": "seatHeightM is a placeholder: the rider's seat height above the horse's feet until R52-07b puts the rider on the saddle joint (new: DECISIONS 2026-12-02).",
@@ -26,7 +26,7 @@
   "maxSlopeDeg": 35.0,
   "slopeSpeedDivisorDeg": 45.0,
   "slopeFloorFactor": 0.5,
-  "shallowMaxDepthM": 0.6,
+  "shallowMaxDepthM": 0.9,
   "shallowSpeedFactor": 0.6,
   "riderSeatOffsetM": [
     0.0,
@@ -55,6 +55,7 @@
     "avoidRepeatExtraS": 1.0,
     "gallopStamina": 80.0,
     "walkBelowStamina": 20.0,
-    "steerDeadDeg": 3.0
+    "steerDeadDeg": 3.0,
+    "waypointReachM": 5.0
   }
 }
