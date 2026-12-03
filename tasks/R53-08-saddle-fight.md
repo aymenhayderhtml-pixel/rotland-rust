@@ -36,4 +36,30 @@ While riding: pistols fire and one-handed melee swings; two-handed weapons, bows
 `rotland/src/horse_danger/*` (R53-06, R53-07), `rotland/src/horse_view/*`, `rotland/src/horse_ride/mount.rs` (R53-07), `rotland/src/app/frame_horses.rs` (R53-07), `rotland/src/app/test_flags/apply.rs` (lead, after wave 2), `humanoid/src/posture.rs`, `humanoid/src/ride_anim.rs` (read only), `game_player/src/riding_weapon.rs` (read only), `data/weapons.json` (read only), `docs/`, `*/src/lib.rs`, `rotland/src/main.rs`, `.commandcode/`, `model`.
 
 ## Worker notes
-(filled by the helper: the lines changed in frame_actors.rs and gun.rs, the layer calls used, the impact-time check, the pictures (or the reason none), failing case, what was not run)
+- What changed: `horse_ride/weapon.rs` (new: `saddle_text`, `saddle_refusal_for`, `saddle_notice`, `upper_action`), `horse_ride/weapon_tests.rs` (new, 11 tests named `saddle_fight_*`, all pass), `app/frame_world/gun.rs` (horse_busy replaced by the saddle rule, get-up block, toast for a refused gun on click), `app/frame_actors.rs` (get-up gate at `if downed || getting_up`, interact `&& !getting_up`, locomotion `|| getting_up`, swing lock and melee notice toast), `app/render_frame/ride_pose.rs` (new `upper_clip`), `app/render_frame.rs` (1 line, see below).
+- Lines in frame_actors.rs: ~21 changed lines (file was 385 lines before; not split).
+- Layer calls: `pv.animator.set_aim_pose(Option<clip>)` (humanoid animator.rs:540) drives LayerId::Aim, which defaults to MaskId::Upper (layers.rs:130). Base seated clip untouched. The fade is the layer's own `rate`, NOT a 0.15 s fade; not checked.
+- NOT in my Files line, added and kept: `rotland/src/app/render_frame.rs` (one call `let upper = ride_pose::upper_clip(actors);` and `pv.animator.set_aim_pose(upper);` in the rider branch). Without it the upper layer never plays. Lead: keep or move it.
+- Temporary lines for the gate, REVERTED before commit (lead must add them at merge):
+  - `game/src/lib.rs` in `pub use game_player::{...}`: add `riding_weapon` (the gate needs `game::riding_weapon`).
+  - `rotland/src/horse_ride/mod.rs`: `pub mod weapon;` and `#[cfg(test)] mod weapon_tests;` (after `mod route_plan;`).
+- Gate: clippy PASS, tests PASS (2353). Scope FAIL only on the shared/temp lines above plus render_frame.rs; the scope check also lists frame_actors.rs and ride_pose.rs even though they are on the Files line (the parenthesised notes on the Files line may break the parser).
+- Swing impact: `ride_swing_1h` strike 0.292 s (per lead). `data/weapons.json` one-handed melee impact: 0.30 (melee_1h) and 0.20. Differences 0.008 and 0.09 s, both under 0.1 s. Timing NOT wired: the clip layer only, the swing lock is unchanged in timing.
+- Known deviations (must check in pictures):
+  - Pistol: the upper pose is AimPistol for ALL time a gun is equipped while riding, not only while aiming or firing. The aim/fire state is not reachable from render (no getter on the animator or gun feel). Needs a getter in a later round.
+  - Melee: the upper pose uses the Action layer weight > 0 as the "swinging" signal. Procedural swings (humanoid swing.rs) may not set that layer, so the swing pose may never show.
+  - After a dismount the Aim target stays at its last value until the next riding frame (no reset in the on-foot path).
+  - Blocked-weapon notice text is the shared JSON text; a gun toast only shows for gun-kind weapons; a melee/two-handed toast shows once per press (`attack` is a press edge or autoattack).
+- Failing case (must fail on R52): R52 blocked every weapon with `horse_busy`; `saddle_fight_riding_allows_the_pistol` asserts the pistol is allowed while riding, which the R52 rule would have refused (the R52 code has no such function, so the test is a rule test, not a run of old code).
+- Pictures: none. `--horse=fight --horse-weapon=pistol` needs the lead's hook in apply.rs; not added.
+- Not run: no game run, no pictures, no fps check (not required for this task).
+
+## Gate report
+- date: 2026-12-03
+- base: main
+- files changed (8): game/src/lib.rs, rotland/src/app/frame_actors.rs, rotland/src/app/frame_world/gun.rs, rotland/src/app/render_frame/ride_pose.rs, rotland/src/app/render_frame.rs, rotland/src/horse_ride/mod.rs, rotland/src/horse_ride/weapon.rs, rotland/src/horse_ride/weapon_tests.rs
+- tests passed: 2353
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

@@ -244,10 +244,12 @@ pub fn render_frame(
         }
     } else if let Some((seat, clip)) = ride_pose::rider_seat(actors) {
         // On the owner's horse: seated on the saddle joint, playing the rider clip for the gait (R52-07b)
+        let upper = ride_pose::upper_clip(actors);
         if let (Some(pv), Some(pose)) = (actors.player_visual.as_mut(), player_pose)
             && !pose.first_person
         {
             boat_pose::drive_seat_clip(&mut pv.animator, clip);
+            pv.animator.set_aim_pose(upper);
             let loco = humanoid::Locomotion {
                 speed: 0.0,
                 on_floor: true,

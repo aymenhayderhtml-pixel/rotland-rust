@@ -161,7 +161,9 @@ pub fn update_actors(
     if let (Some(p), Some(rig)) = (actors.player_ctrl.as_mut(), actors.camera_rig.as_mut()) {
         let mut actions = *actions;
         session.anim_shot.apply_actions(&mut actions, session.autowalk);
-        if downed {
+        // Thrown from the horse and getting up (R53-08): no move, no aim, no attack, no interact
+        let getting_up = actors.horses.as_ref().is_some_and(|v| v.sim.getup_s > 0.0);
+        if downed || getting_up {
             actions.sprint = false;
             actions.jump = false;
             actions.crouch = false;
@@ -183,7 +185,7 @@ pub fn update_actors(
             move_y: actions.move_vec.y,
             busy: attack || actions.aim || actors.guard.is_blocking(),
             two_handed,
-            interact: input.pressed(ui.keys.interact) && !ui.screen_open() && !downed,
+            interact: input.pressed(ui.keys.interact) && !ui.screen_open() && !downed && !getting_up,
         };
         let lake = world.world_gen.as_ref().and_then(|g| g.lake());
         let ground = |x: f32, z: f32| {
@@ -259,7 +261,7 @@ pub fn update_actors(
             && !downed;
         apply_test_teleports(world, actors, session, &mut grab);
         let climbing = step_locomotion(
-            dt, actions, grab, dead, downed, in_car || in_boat || horse_busy, world, actors, play, ui,
+            dt, actions, grab, dead, downed, in_car || in_boat || horse_busy || getting_up, world, actors, play, ui,
         );
         let is_grenade = actors
             .combat
@@ -267,7 +269,18 @@ pub fn update_actors(
             .and_then(|c| c.weapon_def())
             .is_some_and(|w| w.id == "grenade");
         // A two-handed weapon needs both hands: no swing from the boat (R49-06b)
-        let swing_blocked = crate::boat_ride::weapon_blocks_in_boat(&actors.riding, two_handed) || horse_busy;
+        // From the saddle (R53-08): a two-handed weapon is refused with its notice, once per press (guns: gun.rs)
+        let weapon_def = actors.combat.as_ref().and_then(|c| c.weapon_def());
+        let saddle = crate::horse_ride::weapon::saddle_notice(actors.riding.horse_id().is_some(), weapon_def);
+        if let (true, Some(text), Some(pl)) = (attack, saddle.as_ref(), play.play.as_mut())
+            && weapon_def.is_some_and(|w| w.kind != game::WeaponKind::Gun)
+        {
+            pl.show_toast(text.clone());
+        }
+        let swing_blocked = crate::boat_ride::weapon_blocks_in_boat(&actors.riding, two_handed)
+            || saddle.is_some()
+            || horse_phase.is_busy()
+            || getting_up;
         let swung = step_melee_and_respawn(
             dt,
             attack && !is_grenade && !swing_blocked,
