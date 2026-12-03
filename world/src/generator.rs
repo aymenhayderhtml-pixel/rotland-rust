@@ -1,3 +1,6 @@
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
 use glam::{IVec2, Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 
@@ -11,7 +14,8 @@ use crate::lake::LakeLayout;
 use crate::metro::MetroWorld;
 use crate::math::{lerp, smooth_step};
 use crate::noise::GodotNoise;
-use crate::poi::{PoiConfigData, PoiGeometry, PoiPlacer};
+use crate::poi::{PoiConfigData, PoiGeometry, PoiInstance, PoiPlacer};
+use crate::poi_pad::{CABIN_ID, PoiPadConfig, pad_blend, pad_reach};
 use crate::rivers::RiverNetwork;
 use crate::roads::RoadNetwork;
 use crate::scatter::{ScatterConfigData, ScatterPlacer};
@@ -70,6 +74,10 @@ pub struct WorldGenerator {
     pub(crate) towns_data: crate::towns::TownsData,
     pub(crate) has_outer: bool,
     pub(crate) metro: Option<MetroWorld>,
+    /// R54-02: cabin pad rules (data/poi_pad.json).
+    pub(crate) poi_pad: PoiPadConfig,
+    /// R54-02: cabins placed in each chunk, filled on first use (pure, so safe to reuse).
+    pub(crate) cabin_cache: Mutex<HashMap<IVec2, Arc<Vec<PoiInstance>>>>,
 }
 
 impl WorldGenerator {
@@ -199,6 +207,15 @@ impl WorldGenerator {
     }
 
     pub fn sample(&self, x: f32, z: f32) -> (f32, f32) {
+        self.sample_with_pads(x, z, true)
+    }
+
+    /// Height with no POI cabin pads. POI placement reads this, so a pad never moves a POI.
+    pub fn height_unpadded(&self, x: f32, z: f32) -> f32 {
+        self.sample_with_pads(x, z, false).0
+    }
+
+    fn sample_with_pads(&self, x: f32, z: f32, pads: bool) -> (f32, f32) {
         let core_fw = self.core_forest_weight(x, z);
         let sample = if self.in_core_radius(x, z) {
             BiomeSample {
@@ -226,6 +243,9 @@ impl WorldGenerator {
         );
         if self.has_outer && sample.outer > 0.0 {
             height = self.apply_outer_height(x, z, height);
+        }
+        if pads {
+            height = self.cabin_pad(x, z, height);
         }
         let forest = if sample.outer <= 0.0 {
             core_fw
@@ -288,6 +308,51 @@ impl WorldGenerator {
     }
 
     pub fn height(&self, x: f32, z: f32) -> f32 { self.sample(x, z).0 }
+
+    /// R54-02: flat pad under the POI cabins near `(x, z)`, blended to `raw` outside.
+    fn cabin_pad(&self, x: f32, z: f32, raw: f32) -> f32 {
+        let Some(def) = self.poi_config.get(CABIN_ID) else {
+            return raw;
+        };
+        let reach = pad_reach(def, &self.poi_pad);
+        let chunk = IVec2::new(
+            (x / Self::CHUNK_SIZE).floor() as i32,
+            (z / Self::CHUNK_SIZE).floor() as i32,
+        );
+        let fx = x - chunk.x as f32 * Self::CHUNK_SIZE;
+        let fz = z - chunk.y as f32 * Self::CHUNK_SIZE;
+        let mut height = raw;
+        for dz in -1..=1 {
+            for dx in -1..=1 {
+                // Only neighbours within the pad's reach of this point can hold a cabin that matters.
+                let near_x = dx == 0 || (dx < 0 && fx < reach) || (dx > 0 && fx > Self::CHUNK_SIZE - reach);
+                let near_z = dz == 0 || (dz < 0 && fz < reach) || (dz > 0 && fz > Self::CHUNK_SIZE - reach);
+                if !(near_x && near_z) {
+                    continue;
+                }
+                let cabins = self.cabins_in_chunk(chunk + IVec2::new(dx, dz));
+                height = pad_blend(height, x, z, cabins.as_slice(), def, &self.poi_pad);
+            }
+        }
+        height
+    }
+
+    /// Cabins placed in chunk `coord`, cached. Placement reads only unpadded heights, so no cycle.
+    fn cabins_in_chunk(&self, coord: IVec2) -> Arc<Vec<PoiInstance>> {
+        if let Some(hit) = self.cabin_cache.lock().expect("cabin cache lock").get(&coord) {
+            return Arc::clone(hit);
+        }
+        let cabins: Vec<PoiInstance> = PoiPlacer::place(self, &self.poi_config, coord)
+            .into_iter()
+            .filter(|p| p.building_id == CABIN_ID)
+            .collect();
+        let cabins = Arc::new(cabins);
+        self.cabin_cache
+            .lock()
+            .expect("cabin cache lock")
+            .insert(coord, Arc::clone(&cabins));
+        cabins
+    }
 
     pub fn raw_height(&self, x: f32, z: f32) -> f32 {
         let core_fw = self.core_forest_weight(x, z);
