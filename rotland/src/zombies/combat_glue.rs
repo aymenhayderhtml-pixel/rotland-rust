@@ -6,6 +6,14 @@ use glam::Vec3;
 use super::types::BODY_RADIUS;
 use super::Zombies;
 
+pub(super) fn zombie_flash_level(timer: f32, duration: f32) -> f32 {
+    if duration > 0.0 {
+        (timer / duration).clamp(0.0, 1.0)
+    } else {
+        0.0
+    }
+}
+
 impl Zombies {
     /// Applies a hit from the player. Returns true if it killed the zombie.
     pub fn hit(&mut self, id: u64, mut damage: DamageInfo, knockback: Vec3) -> bool {
@@ -28,6 +36,10 @@ impl Zombies {
             special.on_hit(result.died_now);
         }
         if result.dealt > 0.0 {
+            if damage.source == Some(1) {
+                z.hit_flash_timer = self.hit_flash_duration;
+            }
+            self.blood_events.push((z.position, result.died_now));
             let flat_knock = Vec3::new(knockback.x, 0.0, knockback.z);
             if flat_knock.length_squared() > 0.0 {
                 z.last_knock = flat_knock;
@@ -88,5 +100,119 @@ impl Zombies {
 
     pub fn alive(&self) -> usize {
         self.list.iter().filter(|z| !z.health.is_dead()).count()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use game::zombie::anim_fade::AnimFade;
+    use game::zombie::{AnimClip, ZombieBrain, ZombieDefs};
+    use game::Health;
+
+    fn make_test_zombie(id: u64, pos: Vec3, defs: &ZombieDefs) -> crate::zombies::Zombie {
+        let def = defs.get("walker").expect("walker def").clone();
+        let brain = ZombieBrain::new(&def, &defs.behaviour, pos, id);
+        crate::zombies::Zombie {
+            id,
+            kind: "walker".to_string(),
+            look: 0,
+            health: Health::new(def.max_health),
+            def,
+            brain,
+            position: pos,
+            velocity: Vec3::ZERO,
+            knock: Vec3::ZERO,
+            yaw: 0.0,
+            on_floor: true,
+            gait: "zombie_shamble".to_string(),
+            anim: AnimClip::Idle,
+            anim_time: 0.0,
+            fade: AnimFade::default(),
+            last_knock: Vec3::ZERO,
+            dead_for: 0.0,
+            pending_hit: None,
+            think_accumulator: 0.0,
+            last_out: None,
+            special: None,
+            special_vulnerable: false,
+            special_hit_wall: false,
+            special_los: false,
+            special_sight_timer: 0.0,
+            bloater_burst_done: false,
+            idle_lock_timer: 0.0,
+            herd_route: None,
+            hit_flash_timer: 0.0,
+        }
+    }
+
+    #[test]
+    fn zombie_flash_level_values() {
+        assert_eq!(zombie_flash_level(0.0, 0.12), 0.0);
+        assert!((zombie_flash_level(0.06, 0.12) - 0.5).abs() < 1e-6);
+        assert_eq!(zombie_flash_level(0.12, 0.12), 1.0);
+        assert_eq!(zombie_flash_level(0.24, 0.12), 1.0);
+        assert_eq!(zombie_flash_level(-0.05, 0.12), 0.0);
+        assert_eq!(zombie_flash_level(0.06, 0.0), 0.0);
+    }
+
+    #[test]
+    fn zombie_flash_player_source_flashes_and_records_blood() {
+        let defs = ZombieDefs::load_default().expect("data/zombies.json must load");
+        let pos = Vec3::new(3.0, 0.0, 4.0);
+        let mut zombies = Zombies::new_for_test(defs.clone(), 0.12);
+        zombies.list.push(make_test_zombie(101, pos, &defs));
+
+        // Non-player hit: no flash, blood event recorded.
+        let non_player = DamageInfo::new(10.0);
+        assert!(!zombies.hit(101, non_player, Vec3::ZERO));
+        assert_eq!(zombies.list[0].hit_flash_timer, 0.0);
+        assert_eq!(zombies.take_blood_events(), vec![(pos, false)]);
+        assert!(zombies.take_blood_events().is_empty());
+
+        // Player hit (source == Some(1)): triggers flash and blood event.
+        let mut player_hit = DamageInfo::new(15.0);
+        player_hit.source = Some(1);
+        assert!(!zombies.hit(101, player_hit, Vec3::ZERO));
+        assert!((zombies.list[0].hit_flash_timer - 0.12).abs() < 1e-6);
+        assert_eq!(zombies.take_blood_events(), vec![(pos, false)]);
+
+        // Zero-damage hit: no flash, no blood event.
+        zombies.list[0].hit_flash_timer = 0.0;
+        let mut zero_hit = DamageInfo::new(0.0);
+        zero_hit.source = Some(1);
+        assert!(!zombies.hit(101, zero_hit, Vec3::ZERO));
+        assert_eq!(zombies.list[0].hit_flash_timer, 0.0);
+        assert!(zombies.take_blood_events().is_empty());
+
+        // Killing player hit: flashes and records died_now == true.
+        let mut kill_hit = DamageInfo::new(500.0);
+        kill_hit.source = Some(1);
+        assert!(zombies.hit(101, kill_hit, Vec3::ZERO));
+        assert!((zombies.list[0].hit_flash_timer - 0.12).abs() < 1e-6);
+        assert_eq!(zombies.take_blood_events(), vec![(pos, true)]);
+    }
+
+    #[test]
+    fn zombie_flash_timer_ticks_down_even_when_dying() {
+        let defs = ZombieDefs::load_default().expect("data/zombies.json must load");
+        let mut zombies = Zombies::new_for_test(defs.clone(), 0.12);
+        let mut alive = make_test_zombie(101, Vec3::new(1.0, 0.0, 1.0), &defs);
+        alive.hit_flash_timer = 0.12;
+        let mut dying = make_test_zombie(102, Vec3::new(2.0, 0.0, 2.0), &defs);
+        let mut kill_hit = DamageInfo::new(500.0);
+        kill_hit.source = Some(1);
+        dying.health.take_damage(kill_hit);
+        dying.hit_flash_timer = 0.12;
+        zombies.list.push(alive);
+        zombies.list.push(dying);
+
+        Zombies::tick_hit_flash(&mut zombies.list, 0.06);
+        assert!((zombies.list[0].hit_flash_timer - 0.06).abs() < 1e-5);
+        assert!((zombies.list[1].hit_flash_timer - 0.06).abs() < 1e-5);
+
+        Zombies::tick_hit_flash(&mut zombies.list, 0.10);
+        assert_eq!(zombies.list[0].hit_flash_timer, 0.0);
+        assert_eq!(zombies.list[1].hit_flash_timer, 0.0);
     }
 }

@@ -58,6 +58,31 @@ pub struct Zombies {
     pub special_cfg: Option<Arc<SpecialConfig>>,
     /// data/zombie_anim.json: crossfade times, speed-matched rates and death angles.
     pub anim_cfg: game::zombie::anim_fade::ZombieAnimConfig,
+    /// Duration in seconds of the white hit-flash on player hits (data/hit_feel.json flashDurationSec).
+    pub hit_flash_duration: f32,
+    /// Queued `(position, died_now)` blood events recorded when zombies take damage.
+    pub blood_events: Vec<(Vec3, bool)>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct HitFeelFlash {
+    #[serde(default = "default_flash_duration")]
+    flash_duration_sec: f32,
+}
+
+fn default_flash_duration() -> f32 {
+    0.12 // new: DECISIONS 2026-12-03
+}
+
+fn load_flash_duration() -> f32 {
+    let path = paths::repo_path("data/hit_feel.json");
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return default_flash_duration();
+    };
+    serde_json::from_str::<HitFeelFlash>(&text)
+        .map(|cfg| cfg.flash_duration_sec.max(0.0))
+        .unwrap_or_else(|_| default_flash_duration())
 }
 
 impl Zombies {
@@ -120,6 +145,54 @@ impl Zombies {
             camp_wall_radius: 20.0, // data: hud.json horde_events camp_wall_radius_m
             special_cfg,
             anim_cfg: game::zombie::anim_fade::ZombieAnimConfig::from_repo().unwrap_or_default(),
+            hit_flash_duration: load_flash_duration(),
+            blood_events: Vec::new(),
+        }
+    }
+
+    /// Drains queued `(position, died_now)` blood events from hits since the last call.
+    pub fn take_blood_events(&mut self) -> Vec<(Vec3, bool)> {
+        std::mem::take(&mut self.blood_events)
+    }
+
+    pub(super) fn tick_hit_flash(list: &mut [Zombie], dt: f32) {
+        for z in list {
+            z.hit_flash_timer = (z.hit_flash_timer - dt).max(0.0);
+        }
+    }
+
+    #[cfg(test)]
+    pub(super) fn new_for_test(defs: ZombieDefs, hit_flash_duration: f32) -> Self {
+        let herd_rad = defs.behaviour.herd_radius;
+        let crawler_mover =
+            CharacterMover::new(defs.behaviour.crawler_radius, defs.behaviour.crawler_height);
+        Self {
+            looks: Vec::new(),
+            list: Vec::new(),
+            defs,
+            mover: CharacterMover::default(),
+            crawler_mover,
+            flow: FlowField::new(1.0, 64),
+            flow_timer: 0.0,
+            next_id: FIRST_ID,
+            rng: 0x9E37_79B9_7F4A_7C15,
+            kills: Vec::new(),
+            spatial_grid: SpatialGrid::new(herd_rad, 256),
+            nearby_buf: Vec::with_capacity(32),
+            corpses: ZombieCorpses::new(),
+            corpse_buf: Vec::with_capacity(16),
+            game_time: 0.0,
+            player_in_safe_zone: false,
+            player_unreachable: false,
+            hordes: game::horde::HordeSet::new(),
+            total_kills: 0,
+            tracker: ZombieEventTracker::new(),
+            camp_center: None,
+            camp_wall_radius: 20.0,
+            special_cfg: None,
+            anim_cfg: game::zombie::anim_fade::ZombieAnimConfig::default(),
+            hit_flash_duration,
+            blood_events: Vec::new(),
         }
     }
 
@@ -196,6 +269,7 @@ impl Zombies {
         let mut calls: Vec<PendingCall> = Vec::new();
         let mut roll_state = (self.game_time.to_bits() ^ self.rng) | 1;
 
+        Self::tick_hit_flash(&mut self.list, dt);
         for z in &mut self.list {
             let dead = z.health.is_dead();
             let distance = effective_player.map_or(0.0, |p| z.position.distance(p));

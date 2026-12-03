@@ -4,6 +4,7 @@ use engine::render::{SkinInstance, SkinnedBatch};
 use game::zombie::AnimClip;
 use glam::{Mat4, Vec3};
 
+use super::combat_glue::zombie_flash_level;
 use super::types::resolved_clip_name;
 use super::Zombies;
 
@@ -38,7 +39,8 @@ impl Zombies {
                 look.rig.sample(clip, t, &mut bones[base..]);
             }
             let model = Mat4::from_translation(z.position) * Mat4::from_rotation_y(z.yaw);
-            per_look[z.look].push(SkinInstance::new(model, base as u32));
+            let flash = zombie_flash_level(z.hit_flash_timer, self.hit_flash_duration);
+            per_look[z.look].push(SkinInstance::new(model, base as u32).with_hit_flash(flash));
         }
         per_look
             .into_iter()

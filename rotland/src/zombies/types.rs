@@ -79,6 +79,8 @@ pub struct Zombie {
     pub idle_lock_timer: f32,
     /// Street herd route id when spawned as part of a New Halden avenue herd (R41-09).
     pub herd_route: Option<u32>,
+    /// Remaining seconds for the white hit-flash overlay (R55-03).
+    pub hit_flash_timer: f32,
 }
 
 /// A toxic cloud burst emitted when a bloater dies or is hit by fire.
