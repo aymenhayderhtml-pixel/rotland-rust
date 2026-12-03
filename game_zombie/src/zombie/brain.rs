@@ -176,6 +176,8 @@ pub struct ZombieBrain {
     pub(super) is_screamer: bool,
     pub(super) has_screamed: bool,
     pub(super) horde_steer: Option<Vec3>,
+    /// R53: a point (the owned horse) this zombie walks to instead of the player. None = the player.
+    pub(super) lure: Option<Vec3>,
 }
 
 impl ZombieBrain {
@@ -240,6 +242,7 @@ impl ZombieBrain {
             is_screamer,
             has_screamed: false,
             horde_steer: None,
+            lure: None,
         };
         brain.enter_idle();
         brain
@@ -337,6 +340,9 @@ impl ZombieBrain {
         if effective_target.is_none() && matches!(self.state, ZombieState::Chase | ZombieState::Attack) {
             self.enter_wander(ctx.position);
             return Step::default();
+        }
+        if let Some(spot) = self.lure {
+            return self.think_lured(ctx, spot, dt);
         }
         match self.state {
             ZombieState::Idle => self.think_idle(ctx, dt),

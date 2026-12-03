@@ -292,6 +292,21 @@ impl ZombieBrain {
         self.rng.range(0.0, 1.0) < chance
     }
 
+    /// R53: chase a lure point (the owned horse). Never attacks: the horse's hits are dealt by the
+    /// horse danger pass, so a lured zombie cannot bite the player.
+    pub(super) fn think_lured(&mut self, ctx: &BrainInput<'_>, spot: Vec3, dt: f32) -> Step {
+        if self.state != ZombieState::Chase {
+            self.enter_chase();
+        }
+        let speed = if self.crawler {
+            self.numbers.crawler_speed
+        } else {
+            self.numbers.chase_speed
+        };
+        let wish = self.walk_to(ctx.position, spot, speed, ctx.world, dt, ctx.water_depth).0;
+        Step { wish, hit: None }
+    }
+
     pub(super) fn walk_to(
         &mut self,
         from: Vec3,
