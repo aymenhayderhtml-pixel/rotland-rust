@@ -38,6 +38,7 @@ import humanoid  # noqa: E402
 import palette  # noqa: E402
 import poses  # noqa: E402
 import poses_ride  # noqa: E402  (R52-04: rider clips, player only)
+import poses_ride_weapon  # noqa: E402  (R53-04: upper-body clips from the saddle, player only)
 
 CHARACTERS_DIR = os.path.join(ROOT_DIR, "assets", "models", "characters")
 PREVIEWS_DIR = os.path.join(ROOT_DIR, "assets", "models", "_previews")
@@ -46,6 +47,9 @@ BUDGET = 5000
 # R52-04: rider clips are looked up by name like PLAYER_ONLY_CLIPS and go to human_player only.
 RIDE_CLIPS = poses_ride.CLIPS
 poses.ALL_CLIPS.update(RIDE_CLIPS)
+# R53-04: upper-body shooting and swinging clips, played on the Upper mask over the riding clips.
+RIDE_WEAPON_CLIPS = poses_ride_weapon.CLIPS
+poses.ALL_CLIPS.update(RIDE_WEAPON_CLIPS)
 
 
 def frame_for_time(clip_data, t_sec):
@@ -339,7 +343,7 @@ def clips_for(variant):
         return [c for c in poses.CLIPS if c in ZOMBIE_CLIPS]
     names = [c for c in poses.CLIPS if not c.startswith("zombie_")]
     if variant["name"] == "human_player":
-        names += list(poses.PLAYER_ONLY_CLIPS) + list(RIDE_CLIPS)
+        names += list(poses.PLAYER_ONLY_CLIPS) + list(RIDE_CLIPS) + list(RIDE_WEAPON_CLIPS)
     return names
 
 

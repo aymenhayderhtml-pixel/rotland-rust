@@ -4,7 +4,7 @@ Wave 1 (Blender + Rust names; compiles alone). Read first: `tasks/R53-common.md`
 
 Test: ride_weapon_clips
 
-Files: tools/blender/characters/poses_ride_weapon.py (new), tools/blender/characters/preview_ride_weapon.py (new, picture script), tools/blender/characters/build_characters.py (registration lines only), humanoid/src/ride_anim.rs, game/tests/all/ride_weapon_clip_tests.rs (new), tasks/R53-04-ride-weapon-poses.md
+Files: tools/blender/characters/poses_ride_weapon.py, tools/blender/characters/preview_ride_weapon.py, tools/blender/characters/build_characters.py (registration lines only), humanoid/src/ride_anim.rs, game/tests/all/ride_weapon_clip_tests.rs, tasks/R53-04-ride-weapon-poses.md
 
 ## Goal
 Two upper-body clips, played on the Upper mask over the seated riding pose, so the rider can shoot a pistol or swing a one-handed weapon while the horse moves: `ride_aim_pistol` (loop, 1.0 s) and `ride_swing_1h` (one shot, 0.6 s). Legs, hips and the reins stay with the riding clip.
@@ -31,4 +31,30 @@ Two upper-body clips, played on the Upper mask over the seated riding pose, so t
 `humanoid/src/lib.rs` (lead adds nothing: `ride_anim.rs` already exists), `humanoid/src/posture.rs`, `humanoid/src/mask.rs`, `tools/blender/animals/*`, `assets/`, `data/`, `docs/`, `rotland/`, `game_*/`, `*/src/lib.rs`, `.commandcode/`, `model`.
 
 ## Worker notes
-(filled by the helper: clip lengths measured, the build_characters.py lines added, the joint angles used in signed degrees, pictures seen, failing case, the bake command for the lead)
+- **Files changed**: `tools/blender/characters/poses_ride_weapon.py` (new), `tools/blender/characters/preview_ride_weapon.py` (new, picture script), `tools/blender/characters/build_characters.py` (import, `RIDE_WEAPON_CLIPS` registration and the human_player clip list only), `humanoid/src/ride_anim.rs` (`RIDE_AIM_PISTOL`, `RIDE_SWING_1H`, `RideUpperAction`, `ride_upper_clip_for`, unit tests), `game/tests/all/ride_weapon_clip_tests.rs` (new). `humanoid/src/lib.rs` already has `pub mod ride_anim;`.
+- **Shared line (reverted before commit; lead adds it)**: `game/tests/all/main.rs` add `mod ride_weapon_clip_tests;` after `mod ride_clip_tests;`.
+- **Not committed (assets are out of scope): `assets/models/characters/human_player.glb`.** Rebuilt locally to run the test, then reverted. The rebuilt GLB has 138 clips; the 136 committed ones are unchanged (same names and channel counts), plus the two new ones. Bake for the lead: `flock /tmp/rotland-blender.lock blender -b --python tools/blender/characters/build_characters.py -- --only=human_player`, then `flock /tmp/rotland-heavy.lock cargo run --release -p baker`. Clip names: `ride_aim_pistol`, `ride_swing_1h`.
+- **Lengths (24 fps, as R52-04)**: ride_aim_pistol 1.000 s (24 frames, loop); ride_swing_1h 0.583 s (14 frames; spec 0.6, within the 0.02 s test). Impact is nominal 0.3 s, exported at frame 7 = **0.292 s**; use 0.29 s for R53-08.
+- **FPS deviation (same as R52-04)**: the file is keyed at 24 fps (human_player's scene rate), not 60; sub-frame keys cannot be exported here. Lead decides if 60 fps is wanted for the whole file.
+- **Legs and hips**: `build_characters.apply_pose_keyframes` holds un-keyed bones at rest, so the clips do contain leg and hip channels. The test checks they never leave rest (0.5 deg, 1 mm). Skipping them in the exporter needs an edit beyond the registration lines, so I did not do it.
+- **Joint values (degrees; arm Z relative to ARM_DOWN_OFFSET; X positive = forward)**:
+  - aim: spine (1,-3,0), chest (-1,-4,0) (-2 at 0.5 s, breathing), neck and head (0,3,0). Right upper arm X 60, forearm X 20 (elbow bend), hand X 10 (wrist level). Left upper arm (45,0,-25), forearm 45. Right arm rises 1 deg at 0.5 s.
+  - swing: windup 0.2 s: right upper arm -50, forearm 60, spine/chest twist -6 (Y). Impact frame 7 (0.292 s): upper 15, forearm 20, twist +6/+8. Strike end 0.4 s: upper 40, forearm 10, twist +6. Rest 0.6 s: zero. Left arm holds the reins (0,0,-20), forearm 60, throughout.
+  - The "0.04 s breathing sway" was unclear; read as the 1-2 deg chest and arm change above.
+- **Pictures seen** (`/tmp/r53-pics/poses/<clip>_<0-3>_<side|34>.png`, frames at 0, 1/3, 2/3, end; side view, rider faces right):
+  - aim: both arms reach forward at about chest height, right elbow a little below the shoulder, forearm level, hand open (no grip). It reads as an extended forward aim rather than a tight one-hand pistol with a bent elbow. Spec values kept; the lead may want the arm higher if it looks stiff.
+  - swing: windup puts the hand behind and up by the shoulder; strike sweeps forward and down at 0.4 s; rest returns the arm to the side. No clipping through the body in side or 3/4 view.
+  - The R52 seat legs cross the barrel preview. The barrel is my guess (wire cylinder, radius 0.25 m, top at seated hip height 0.45 m, not in the GLB). Seat geometry is R52-04's, not changed.
+- **Failing case**: NOT run (workers may not run cargo; the test was only run through the gate). Planned demo for the lead: add `upper_arm_R` to `LEG_NODES`; `ride_weapon_clips_keep_the_legs_and_hips_at_rest` must then fail.
+- **Gate**: quick and full: clippy PASS, tests PASS (2285, 7 of them `ride_weapon_clips`, with the shared line in place). Scope FAIL: it reads the Files line from main and lists the rebuilt GLB and the shared line, both reverted before commit. Unused and numbers PASS.
+- **Open for the lead**: (1) add the `main.rs` mod line; (2) bake the GLB as above (until then the new test needs the GLB and cannot pass on main); (3) confirm 24 fps; (4) aim arm height.
+
+## Gate report
+- date: 2026-12-03
+- base: main
+- files changed (8): assets/models/characters/human_player.glb, game/tests/all/main.rs, game/tests/all/ride_weapon_clip_tests.rs, humanoid/src/ride_anim.rs, tasks/R53-04-ride-weapon-poses.md, tools/blender/characters/build_characters.py, tools/blender/characters/poses_ride_weapon.py, tools/blender/characters/preview_ride_weapon.py
+- tests passed: 2285
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
