@@ -1,15 +1,16 @@
 # Code map
 
-Where things live in the Rust workspace (`/home/aymen/Documents/rotland-rust`). Read this once, then open only the files your task needs. Folder names below were checked against the real layout on 2026-11-29 (after R47).
+Where things live in the Rust workspace (`/home/aymen/Documents/rotland-rust`). Read this once, then open only the files your task needs. Folder names below were checked against the real layout on 2026-12-03 (after R54).
 
 ## 1. Boot and runtime
 
 - **Entry point:** `rotland/src/main.rs` (`fn main`, `impl Game for R0`). `R0` is handed to `engine::run`.
 - **Engine loop** (`engine/src/app.rs`): flags, window, GPU (`gpu.rs`), then per frame `Game::update`, `Game::render`, `Game::ui`. Screenshots and `--stats` JSON.
-- **Frame steps** (`rotland/src/app/`): `frame_input.rs` (keys), `frame_sim.rs`, `frame_sim_player.rs`, `frame_sim_zombies.rs`, `frame_sim_actors.rs` (simulation), `frame_actors*.rs`, `frame_team*.rs`, `frame_siege.rs`, `frame_guild.rs`, `frame_cars.rs`, `frame_camp.rs`, `frame_water.rs`, `frame_warmth.rs`, `frame_audio.rs`. Folders: `frame_world/` (prompts, gun, focus, car and corpse interaction), `frame_ui/` (`hud/`, `camp/`, `hub/`). `render_frame.rs` + `render_frame/` (`prep`, `beds`, `campfire`, `cars`, `emissive`, `post`, `stream`).
+- **Frame steps** (`rotland/src/app/`): `frame_input.rs` (keys), `frame_sim.rs`, `frame_sim_player.rs`, `frame_sim_zombies.rs`, `frame_sim_actors.rs` (simulation), `frame_actors*.rs`, `frame_team*.rs`, `frame_siege.rs`, `frame_guild.rs`, `frame_cars.rs`, `frame_camp.rs`, `frame_water.rs`, `frame_warmth.rs`, `frame_boats.rs`, `frame_horses.rs`, `frame_audio.rs`. Folders: `frame_world/` (prompts, gun, focus, car and corpse interaction), `frame_ui/` (`hud/`, `camp/`, `hub/`). `render_frame.rs` + `render_frame/` (`prep`, `beds`, `campfire`, `cars`, `emissive`, `post`, `stream`, `boats`, `boat_pose`, `graphics`, `ride_pose`).
 - **Startup and saves:** `startup.rs` (flags to start state), `start_world.rs` (new game), `save_load.rs` (save and load), `state.rs` (state groups), `stats.rs` (stats JSON), `spikes.rs`, `bench.rs`, `anim_shot.rs`.
 - **Test flags:** `metro_flags*.rs` (one file per round's `--metro=` poses) and `test_flags/` (parse, pose, gear, tp, tunnel, subway, safehouse, recruits).
 - **Runtime paths:** always find files with `paths::repo_path("data/...")` (`paths/src/lib.rs`). Never use `env!("CARGO_MANIFEST_DIR")`.
+- **Graphics presets:** Low / Medium / High in `rotland_ui/src/graphics_presets.rs` (numbers in `data/graphics_presets.json`). Applied in `rotland/src/app/render_frame/graphics.rs` and `rotland/src/streaming.rs` (load radius). Flag `--graphics=` (`app/test_flags/graphics.rs`).
 - **Saves:** default folder `~/.local/share/rotland-rust` (change with `--save-dir=`). Save format in `save/src/`.
 - **Models:** `assets/models.pack` is made from the `.glb` files by `cargo run --release -p baker`.
 
@@ -25,12 +26,12 @@ Lowest first. A crate may only use crates above it.
 6. `save`: save file format and slots.
 7. `audio`: sound library and mixer (kira).
 8. `engine`: wgpu renderer, winit app, egui.
-9. `humanoid`: skeleton animation, poses, grips, weapon holds.
+9. `humanoid`: skeleton animation, poses, grips, weapon holds, riding and boat poses.
 10. `game_core`: items, loot, skills, weapons, hints, difficulty.
-11. `game_zombie`: zombies, flow fields, hordes, director, spawner, metro and stadium spawns.
+11. `game_zombie`: zombies, flow fields, hordes, director, spawner, metro and stadium spawns, horse targeting.
 12. `game_camp`: camp, guards, upgrades, guild, economy, bounties, building, farming, crafting, gunsmith, map, rescue.
-13. `game_player`: player controller, survival, ladders, fishing, trees, vehicles, downed, gun feel.
-14. `game_world`: melee, gun fire, projectiles, grenades, animals, dogs, crows, radio, safe house.
+13. `game_player`: player controller, survival, ladders, fishing, trees, vehicles, boats, riding, downed, gun feel.
+14. `game_world`: melee, gun fire, projectiles, grenades, animals, dogs, crows, horses, horse herds, radio, safe house.
 15. `game`: thin facade that re-exports the `game_*` crates and adds `camera_rig.rs`, `input.rs`, `keybinds/`.
 16. `rotland_ui`: all egui screens (HUD, menus, camp, hub, map, metro map, gunsmith).
 17. `rotland`: the game executable. It wires everything together.
@@ -45,7 +46,7 @@ Lowest first. A crate may only use crates above it.
 | `engine/src/render/` | `lit.rs` + `lit.wgsl`, `shadow.rs`, `pipelines.rs`, `skinned.rs`, `sky.rs` + `sky.wgsl`, `water.rs`, `weather.rs`, `camera.rs`, `frustum.rs`, `mesh.rs` |
 | `world/src/` | `generator*.rs` (`generator_world`, `generator_contents`, `generator_metro`), `biome/`, `city/`, `lake/`, `rivers/`, `roads/`, `towns/`, `camp_layout/`, `weather/`, `metro/` (subway, tunnel, towers, climb, rooftops, park, stadium, safehouse, traces, life, jam, highway, overgrowth, herds, places, loot, damage; each has `_tests.rs`), `scatter.rs`, `poi.rs`, `poi_pad.rs` (cabin ground pads), `poi_loot.rs` (cabin crates), `settlement.rs`, `daynight.rs`, `terrain_shape.rs`, `terrain_paint.rs`, `ground_paint.rs`, `ground_detail.rs`, `loot.rs` |
 | `physics/src/` | `world.rs` (colliders, broad phase), `mover.rs` (character mover), `types.rs` |
-| `humanoid/src/` | `animator.rs` (+ `animator/`), `layers.rs`, `full_body.rs`, `stance.rs`, `aim.rs`, `swing.rs`, `foot_ik.rs`, `grip.rs`, `swim.rs`, `ladder_anim.rs`, `car_anim.rs`, `wound_anim.rs`, `posture.rs`, `incline.rs`, `motion.rs`, `action_anim.rs`, `airborne.rs` (each has a `_tests.rs` sibling where tested) |
+| `humanoid/src/` | `animator.rs` (+ `animator/`: `actions`, `advance`, `apply`, `inputs`, `update`), `layers.rs`, `full_body.rs`, `stance.rs`, `aim.rs`, `swing.rs`, `foot_ik.rs`, `grip.rs`, `swim.rs`, `ladder_anim.rs`, `car_anim.rs`, `wound_anim.rs`, `posture.rs`, `incline.rs`, `motion.rs`, `action_anim.rs`, `airborne.rs`, `ride_anim.rs`, `boat_anim.rs` (each has a `_tests.rs` sibling where tested) |
 | `audio/src/` | `library.rs` (sound catalog from `data/sounds.json`), `mix.rs` |
 | `save/src/` | `file.rs`, `slots.rs`, `systems/*.rs` (one file per saved topic: base, inventory, player, settlements, weapons, world, worldstate, and more) |
 | `pack/src/`, `baker/src/` | model pack format; baker steps (`bake.rs`, `mesh.rs`, `skeleton.rs`, `budget.rs`, `color.rs`) |
@@ -55,10 +56,10 @@ Lowest first. A crate may only use crates above it.
 | Folder | What is inside |
 |---|---|
 | `game_core/src/` | `items/` (registry, inventory, hotbar, stack, start), `loot/`, `skills/`, `weapons/` (data, attachments, wear), `hints/`, `difficulty/`, `profile_stats/`, `health.rs`, `damage.rs`, `armor.rs`, `hud_math.rs`, `dev_panel.rs` |
-| `game_zombie/src/` | `zombie/` (brain, attack, senses, corpses, hideouts, specials: brute, crawler, screamer, biome), `horde/`, `director/`, `flowfield*.rs`, `spawner*.rs`, `poi_zombies/`, `zombie_voices/`, `street_herds.rs`, `metro_spawn.rs`, `stadium_horde.rs`, `chasing.rs` |
+| `game_zombie/src/` | `zombie/` (brain, attack, senses, corpses, hideouts, specials: brute, crawler, screamer, biome), `horde/`, `director/`, `flowfield*.rs`, `spawner*.rs`, `poi_zombies/`, `zombie_voices/`, `street_herds.rs`, `metro_spawn.rs`, `stadium_horde.rs`, `chasing.rs`, `horse_target.rs` |
 | `game_camp/src/` | `camp/` (resident, planner, chat, director, guard, watcher), `camp_guards/`, `camp_upgrades/`, `guild/` (board, companion/, shop, recruits, tasks), `economy/`, `bounties/`, `building/` (base build, siege), `farming/`, `crafting/`, `campfire/`, `gunsmith/`, `map/` (explore, tiles, minimap, markers), `rescue.rs`, `rescue_floor.rs`, `rescue_place.rs`, `team_anim.rs` |
-| `game_player/src/` | `player.rs`, `survival/` (need, temperature, well_fed, boosts), `ladders/`, `vehicles/` (car, fuel, body, zombie damage), `trees/`, `fishing/`, `swimming.rs`, `downed.rs`, `vault.rs`, `gun_feel.rs`, `melee_combo.rs`, `death_anim.rs`, `fp_motion.rs`, `hit_react.rs`, `night_vision.rs` |
-| `game_world/src/` | `melee.rs`, `guns_fire.rs`, `grenade.rs`, `projectiles/`, `animals/` (AI, herds, hunting, spawner), `dogs/` (companion, strays, breeder, growth), `crows/`, `radio.rs`, `safe_house.rs`, `melee_guard.rs` |
+| `game_player/src/` | `player.rs`, `survival/` (need, temperature, well_fed, boosts), `ladders/`, `vehicles/` (car, fuel, body, zombie damage), `trees/`, `fishing/`, `swimming.rs`, `boats/` (see Boats), `riding*.rs` (see Riding), `downed.rs`, `vault.rs`, `gun_feel.rs`, `melee_combo.rs`, `death_anim.rs`, `fp_motion.rs`, `hit_react.rs`, `night_vision.rs` |
+| `game_world/src/` | `melee.rs`, `guns_fire.rs`, `grenade.rs`, `projectiles/`, `animals/` (AI, herds, hunting, spawner), `dogs/` (companion, strays, breeder, growth), `crows/`, `horses/` and `horse_herds/` (see Horse), `radio.rs`, `safe_house.rs`, `melee_guard.rs` |
 | `game/src/` | `camera_rig.rs`, `input.rs`, `keybinds/` (only glue; logic lives in the `game_*` crates) |
 | `game/tests/all/` | one test program: `main.rs` lists the `mod` files (one per topic) |
 
@@ -67,7 +68,7 @@ Lowest first. A crate may only use crates above it.
 | Folder | What is inside |
 |---|---|
 | `rotland/src/` | `main.rs` (entry and `R0`), `app/` (section 1), `zombies/` (`mod.rs`, `spawning.rs`, `specials.rs`, `combat_glue.rs`, `rendering.rs`, `types.rs`), `play/` (access, equipped, hotbar, hud, interact, needs, shoot, spawn), `play.rs`, `play_metro.rs`, `camp/` (actions, persist, upgrades), `shooting/` (aim, events, targets, update), `build_mode/`, `dev_panel/` (`metro_spots.rs`), `props/`, `metro_render/`, `streaming.rs` and `streaming_metro.rs` (chunk loading), `metro_*.rs` (life, haze, subway, radio, play), `map_reveal.rs`, `light.rs`, `light_underground.rs`, `*_view.rs` / `*_play.rs` (one feature each, e.g. `gunsmith_play.rs`, `guild_play.rs`, `rescue_play.rs`, `safe_house_play.rs`, `stadium_horde_play.rs`, `backpack_view.rs`, `gun_feel_view.rs`) |
-| `rotland_ui/src/` | `hud/` (one file per widget), `camp_ui/`, `hub_ui/` (bag, skills, bounties, profile, dog), `map_ui/`, `metro_ui/` (metro map, minimap, tunnels), `gunsmith_ui/`, `menus/` (`menus_draw/`, `theme.rs`), `settings.rs`, `keys_ui.rs`, `icons.rs`, `display.rs` |
+| `rotland_ui/src/` | `hud/` (one file per widget), `camp_ui/`, `hub_ui/` (bag, skills, bounties, profile, dog), `map_ui/`, `metro_ui/` (metro map, minimap, tunnels), `gunsmith_ui/`, `menus/` (`menus_draw/`, `theme.rs`), `settings.rs`, `graphics_presets.rs`, `keys_ui.rs`, `icons.rs`, `display.rs` |
 
 Each `*_ui/` folder usually has `state.rs`, `view.rs`, `draw*.rs`, `action.rs`, and a `tests.rs`. Pure layout and state logic is tested there.
 
@@ -75,11 +76,11 @@ Each `*_ui/` folder usually has `state.rs`, `view.rs`, `draw*.rs`, `action.rs`, 
 
 | Where | Files |
 |---|---|
-| Motor boat rules (`game_player/src/boats/`) | `kind.rs`, `motor_config.rs`, `motor_state.rs`, `motor_motion.rs`, `motor_noise.rs`, `motor_damage.rs`, `motor_repair.rs`, `hull_lid.rs`, `save.rs` |
+| Motor boat rules (`game_player/src/boats/`) | `kind.rs`, `motor_config.rs`, `motor_state.rs`, `motor_motion.rs`, `motor_noise.rs`, `motor_damage.rs`, `motor_repair.rs`, `hull_lid.rs`, `camera.rs`, `seat.rs`, `weapon_rule.rs`, `save.rs` |
 | River boat rules (`game_player/src/boats/`) | `river_config.rs`, `river_motion.rs` |
 | Island (`world/src/lake/`) | `island.rs`, `island_place.rs`, `island_spots.rs`, `island_content.rs`, `island_loot.rs` |
 | World glue (`rotland/src/boat_world/`) | `motor_spots.rs` (wreck and float spots), `motor_repair_ui.rs` (E/T/F keys), `motor_ride.rs` and `motor_rider.rs` (the seated driver), `motor_hud.rs`, `noise_push.rs`, `seated_water.rs`, `river_glue.rs` |
-| Rider and trips (`rotland/src/`) | `boat_ride.rs` (rowing and the shared get-in and get-out), `boat_river.rs`, `boat_river_ride.rs`, `boat_trip/motor_trip.rs` (`--boat=motortrip`) |
+| Rider and trips (`rotland/src/`) | `boat_ride.rs` (rowing and the shared get-in and get-out), `boat_river.rs`, `boat_river_ride.rs`, `boat_trip/motor_trip.rs` (`--boat=motortrip`), `boat_save.rs` |
 | Hull lid (`rotland/src/`) | `boat_lid.rs`, `boat_lid_pass.rs`, `boat_lid.wgsl` (depth-only lid over the open hull) |
 | Dev panel and HUD | `rotland/src/dev_panel/boat_spots.rs` (F1 boat row), `rotland_ui/src/hud/boat_motor.rs` |
 | Data | `data/motor_boat.json`, `data/island_content.json`, `data/river_boat.json`, `data/boat_hull.json`, and the `island` block in `data/lake.json` |
@@ -89,14 +90,14 @@ Each `*_ui/` folder usually has `state.rs`, `view.rs`, `draw*.rs`, `action.rs`, 
 
 Game numbers live in `data/`, not in Rust code. Each Rust module reads its own file with `paths::repo_path`. To find which code reads a file, search for its name, for example `grep -rn "weapons.json" game_core rotland`.
 
-Files present now: `action_anim`, `aim`, `airborne`, `animals`, `animation`, `armor`, `attachments`, `backpack`, `biomes`, `boosts`, `bounties`, `budgets`, `build_parts`, `camp_layout`, `camp_life`, `camp_upgrades`, `car_anim`, `city`, `city_ground`, `climb_floors`, `companions`, `crows`, `death_anim`, `difficulty`, `director`, `dog`, `downed`, `economy`, `effects`, `farming`, `fishing`, `foot_ik`, `fp_motion`, `graphics_presets` (no code reads it yet), `grips`, `ground_detail`, `guild`, `gun_feel`, `gunsmith`, `hints`, `hit_react`, `hud`, `incline`, `items`, `ladder_anim`, `lake`, `loot_tables`, `map`, `melee_guard`, `melee_moves`, `metro`, `minimap`, `motion`, `park`, `places`, `poi`, `posture`, `radio`, `recipes`, `rescue`, `rivers`, `roads`, `rooftop_trader`, `safe_house`, `scatter`, `settlements`, `siege`, `skills`, `sky`, `sounds`, `spawning`, `special_zombies`, `stadium`, `stadium_horde`, `stances`, `start_inventory`, `subway`, `subway_dark`, `survival`, `swim_anim`, `swimming`, `team_anim`, `temperature`, `towns`, `vault`, `vehicles`, `weapon_mounts`, `weapon_wear`, `weapons`, `weather`, `world_layout`, `wound_anim`, `zombie_anim`, `zombies`. (All are `.json`.)
+Files present now: `action_anim`, `aim`, `airborne`, `animals`, `animation`, `armor`, `attachments`, `backpack`, `biomes`, `boat_hull`, `boats`, `boosts`, `bounties`, `budgets`, `build_parts`, `camp_layout`, `camp_life`, `camp_upgrades`, `car_anim`, `city`, `city_ground`, `climb_floors`, `companions`, `crows`, `death_anim`, `difficulty`, `director`, `dog`, `downed`, `economy`, `effects`, `farming`, `fishing`, `foot_ik`, `fp_motion`, `graphics_presets`, `grips`, `ground_detail`, `guild`, `gun_feel`, `gunsmith`, `hints`, `hit_react`, `horse`, `horse_care`, `horse_danger`, `horse_herds`, `horse_ride`, `horse_solids`, `horse_targeting`, `hud`, `incline`, `island_content`, `items`, `ladder_anim`, `lake`, `loot_tables`, `map`, `melee_guard`, `melee_moves`, `metro`, `minimap`, `motion`, `motor_boat`, `park`, `poi`, `poi_loot`, `poi_pad`, `posture`, `radio`, `recipes`, `rescue`, `riding_weapons`, `river_boat`, `rivers`, `roads`, `rooftop_trader`, `safe_house`, `scatter`, `settlements`, `siege`, `skills`, `sky`, `sounds`, `spawning`, `special_zombies`, `stadium`, `stadium_horde`, `stances`, `start_inventory`, `subway`, `subway_dark`, `survival`, `swim_anim`, `swimming`, `team_anim`, `temperature`, `towns`, `vault`, `vehicles`, `weapon_mounts`, `weapon_wear`, `weapons`, `weather`, `world_layout`, `wound_anim`, `zombie_anim`, `zombies`. Folder: `places/`. (All are `.json`.)
 
 ### Horse (R51)
 
 - `game_world/src/horses/` — pure horse rules: `config.rs` (`HorseConfig`, `data/horse.json`), `state.rs` (`HorseCoat`, `HorseMode`, `TamedHorse`), `taming.rs` (trust, feeding, `scare`, `tame_tick`, `try_feed`), `follow.rs` (`follow_step`), `save.rs` (`HORSE_SAVE_ID`, `to_save`, `from_save`).
-- `game_world/src/horse_herds/` — wild herds: `mod.rs` (`WildHorse`, `HorseHerds`, `HerdStepConfig`), `herd.rs` (sync, throttle, `step_herds`), `ai.rs` (calm, graze, wander, rear, flee), `motion.rs` (movement, `turn_towards`), `separation.rs` (minimum spacing).
+- `game_world/src/horse_herds/` — wild herds: `mod.rs` (`WildHorse`, `HorseHerds`, `HerdStepConfig`), `herd.rs` (sync, throttle, `step_herds`), `ai.rs` (calm, graze, wander, rear, flee), `motion.rs` (movement, `turn_towards`), `separation.rs` (minimum spacing), `solids.rs`.
 - `world/src/horse_spots.rs` + `world/src/horse_spots/` — herd placement, deterministic from the seed (`HerdPlaceConfig`, `herd_spots_near`, `plains_trip_sight_rate`), numbers in `data/horse_herds.json`.
-- `rotland/src/horse_view.rs` (+ `horse_view/`) — the drawn horses: `sim.rs` (`HorseSim`, `DrawHorse`), `clips.rs` (clip choice, loop time), `blend.rs` (clip blending), `coats.rs` / `clips_pose.rs` (`--horse=coats` and `--horse=clips` lines), `hit.rs` (gun and melee targets), `blocked.rs` (where horses may not stand), `tamed.rs`, `config.rs`.
+- `rotland/src/horse_view.rs` (+ `horse_view/`) — the drawn horses: `sim.rs` (`HorseSim`, `DrawHorse`), `clips.rs` (clip choice, loop time), `blend.rs` (clip blending), `coats.rs` / `clips_pose.rs` (`--horse=coats` and `--horse=clips` lines), `hit.rs` (gun and melee targets), `blocked.rs` (where horses may not stand), `tamed.rs`, `care_tick.rs`, `config.rs`.
 - `rotland/src/horse_tame_play.rs` (+ `horse_tame_play/`) — taming in the game: `prompt.rs` (prompts, trust bar), `follow.rs` (the tamed horse's movement, `free_spot`, `slide_xz`), `run.rs` (the scripted `--horse=tame` and `--horse=home` runs, `script_input`), `scare_run.rs` and `scare_drive.rs` (the scripted `--horse=scare` run and its pass rules).
 - `rotland/src/horse_save.rs` — the horse save section (`extra["horses"]`, tamed wild ids).
 - `rotland/src/app/frame_horses.rs` — per-frame step of the herds and the tamed horse; places test poses.
@@ -112,7 +113,7 @@ Files present now: `action_anim`, `aim`, `airborne`, `animals`, `animation`, `ar
 - `humanoid/src/ride_anim.rs` — the upper-body riding clips `ride_aim_pistol` and `ride_swing_1h`; `tools/blender/characters/poses_ride_weapon.py` builds them.
 
 ### Riding (R52)
-- `rotland/src/horse_ride/` — riding in the game: `mod.rs` (`is_busy`, the ride phases), `mount.rs` (E to mount and dismount, the 1.0 s and 1.2 s clips), `controls.rs` (W, Shift, C gaits via `keys.movement.*`), `motion.rs` and `drive.rs` (the ridden horse's movement and solids), `rider.rs` (the rider's pose and seat), `camera.rs` (chase camera, `--horse-cam`), `frame.rs` (per-frame step), `picture.rs` (`--horse=ride|mount|gaits|solid` pictures), `run.rs`, `run_route.rs`, `run_stats.rs` (the scripted `--horse=ride` run and its `horse ride:` line), tests in `tests*.rs`.
+- `rotland/src/horse_ride/` — riding in the game: `mod.rs` (`is_busy`, the ride phases), `mount.rs` (E to mount and dismount, the 1.0 s and 1.2 s clips), `controls.rs` (W, Shift, C gaits via `keys.movement.*`), `motion.rs` and `drive.rs` (the ridden horse's movement and solids), `rider.rs` (the rider's pose and seat), `camera.rs` (chase camera, `--horse-cam`), `frame.rs` (per-frame step), `picture.rs` (`--horse=ride|mount|gaits|solid` pictures), `run.rs`, `run_route.rs`, `run_stats.rs` (the scripted `--horse=ride` run and its `horse ride:` line), `route_plan.rs`, `solid_scene.rs`, `weapon.rs` (saddle weapon, see Danger), tests in `tests*.rs`.
 - `rotland/src/horse_care_play.rs` (+ `horse_care_play/tests.rs`) — the care in the game: feeding, saddling, the whistle (H), naming, the `--horse=care` pictures.
 - `rotland/src/app/render_frame/ride_pose.rs` — draws the saddle on the horse's `saddle` joint and places the rider.
 - `rotland/src/horse_view/solid_tests.rs` (+ `horse_view/` solids via `blocked.rs`) — tests that horses stop at trees, rocks, fences and cars.
@@ -121,7 +122,7 @@ Files present now: `action_anim`, `aim`, `airborne`, `animals`, `animation`, `ar
 
 ## 5. Command-line flags
 
-The engine parses the common flags in `engine/src/cli.rs` (`--shot`, `--shot-frame`, `--frames`, `--seconds`, `--warmup`, `--stats`, `--size`, `--scale`, `--vsync`). The game's own flags are read in `rotland/src/main.rs`, `rotland/src/app/startup.rs`, `rotland/src/app/test_flags/` and the `metro_flags*.rs` files (for example `--scene`, `--seed`, `--hour`, `--save-dir`, `--load`, `--at`, `--biome`, `--weather`, `--spawn-zombie`, `--gunsmith`, `--give`, `--metro=`, `--travel=`). Always pass `--save-dir=<scratch folder>` in tests and screenshot runs.
+The engine parses the common flags in `engine/src/cli.rs` (`--shot`, `--shot-frame`, `--frames`, `--seconds`, `--warmup`, `--stats`, `--size`, `--scale`, `--vsync`). The game's own flags are read in `rotland/src/main.rs`, `rotland/src/app/startup.rs`, `rotland/src/app/test_flags/` and the `metro_flags*.rs` files (for example `--scene`, `--seed`, `--hour`, `--save-dir`, `--load`, `--at`, `--biome`, `--weather`, `--graphics=`, `--spawn-zombie`, `--gunsmith`, `--give`, `--metro=`, `--travel=`). Always pass `--save-dir=<scratch folder>` in tests and screenshot runs.
 
 Stats JSON keys (written with `--stats`) are built in `rotland/src/app/stats.rs`.
 

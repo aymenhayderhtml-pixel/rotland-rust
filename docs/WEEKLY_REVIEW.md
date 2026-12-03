@@ -33,7 +33,9 @@ then add a new week at the top. Same categories every week, so changes are easy 
 
 ### Code health
 - **Changed:** `docs/PARITY_OPEN.md`: removed graphics presets (done R54) and the guild row (the guild exists); difficulty screen and dog go-home stay (R55, R69).
-- **Open:** see the CODEMAP helper result below (long files, dead code).
+- **Changed:** CODEMAP refreshed (boats, horses, graphics presets, animator split; 108 data files).
+- **Open:** 40 game-code files over 400 lines (Week 2: 36). Longest: `engine/src/app.rs` 637, `engine/src/render/water.rs` 629, `metro_flags.rs` 583, `humanoid/src/motion.rs` 577, `foot_ik.rs` 547. Split each when a round works in it. 26 Blender scripts over 400 lines (left alone).
+- **Decided (Claude):** keep the ~120 functions used only by tests. Several are v1.3 hooks waiting to be called: `refill_can` (watering can), `pay_recruit_wages`, `scale_incoming` (difficulty, R69), `on_attack_landed` (biome zombies, R64), `available_items` (guild shop). Unused loot tables `pharmacy`, `warehouse`, `ruin`: check in R56.
 
 ### To check next week
 - [ ] Owner FPS for v1.2/R55 (graphics High) vs 52.9; a siege scene (R58) >= 20 average.
