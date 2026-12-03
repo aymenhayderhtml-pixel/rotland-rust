@@ -15,6 +15,7 @@ mod ride_pose;
 mod campfire;
 mod cars;
 mod emissive;
+mod graphics;
 mod post;
 mod prep;
 mod stream;
@@ -32,6 +33,7 @@ pub fn render_frame(
     session: &mut SessionState,
     audio: &mut AudioState,
 ) {
+    graphics::apply(render, world, ui, session);
     let player_pose = prep::bench_and_pose(gpu, render, world, actors, play, ui, session, audio);
     stream::stream_world(gpu, render, world, play, actors);
     // Farm beds, cars, toxic puffs and base building go into the placed list, in this order

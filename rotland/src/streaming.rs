@@ -18,8 +18,22 @@ use crate::terrain;
 #[path = "streaming_metro.rs"]
 mod metro;
 
-pub const LOAD_RADIUS: i32 = 3;
-pub const UNLOAD_RADIUS: i32 = 4;
+/// High preset values (today). The Graphics setting can change them at runtime (R54-01).
+pub const LOAD_RADIUS: i32 = 3; // data: graphics_presets.json high.loadRadius
+pub const UNLOAD_RADIUS: i32 = 4; // data: graphics_presets.json high.unloadRadius
+
+/// Chunks loaded around the player and kept before they are dropped (R54-01).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StreamRadius {
+    pub load: i32,
+    pub unload: i32,
+}
+
+impl Default for StreamRadius {
+    fn default() -> Self {
+        Self { load: LOAD_RADIUS, unload: UNLOAD_RADIUS }
+    }
+}
 /// More than Godot's 2: our builds are cheap and run on all cores.
 const MAX_IN_FLIGHT: usize = 6;
 const MAX_APPLIED_PER_FRAME: usize = 1; // new: DECISIONS 2026-11-25
@@ -85,6 +99,8 @@ pub struct Streamer {
     stale: Vec<(IVec2, Vec<ColliderHandle>)>,
     /// Monotonic counter incremented whenever chunks load or unload.
     pub generation: u64,
+    /// Load and unload radius in chunks (graphics preset, R54-01).
+    radius: StreamRadius,
     far_scratch: Vec<IVec2>,
     missing_scratch: Vec<IVec2>,
     rx_scratch: Vec<Built>,
@@ -111,10 +127,16 @@ impl Streamer {
             extra_ladders: Vec::new(),
             stale: Vec::new(),
             generation: 0,
+            radius: StreamRadius::default(),
             far_scratch: Vec::new(),
             missing_scratch: Vec::new(),
             rx_scratch: Vec::new(),
         }
+    }
+
+    /// Sets the streaming radius from the graphics preset (R54-01). Takes effect on the next `update`.
+    pub fn set_radius(&mut self, radius: StreamRadius) {
+        self.radius = radius;
     }
 
     /// Rebuilds cached dog POI sites across all currently loaded chunks.
@@ -156,8 +178,9 @@ impl Streamer {
     /// True when every chunk within the load radius of `at` is on the GPU.
     pub fn is_ready_around(&self, at: Vec3) -> bool {
         let center = terrain::chunk_of(at);
-        for dz in -LOAD_RADIUS..=LOAD_RADIUS {
-            for dx in -LOAD_RADIUS..=LOAD_RADIUS {
+        let load = self.radius.load;
+        for dz in -load..=load {
+            for dx in -load..=load {
                 if !self.chunks.contains_key(&(center + IVec2::new(dx, dz))) {
                     return false;
                 }
@@ -176,12 +199,13 @@ impl Streamer {
         player: Vec3,
     ) {
         let center = terrain::chunk_of(player);
+        let StreamRadius { load, unload } = self.radius;
         self.far_scratch.clear();
         self.far_scratch.extend(
             self.chunks
                 .keys()
                 .copied()
-                .filter(|c| (c.x - center.x).abs().max((c.y - center.y).abs()) > UNLOAD_RADIUS),
+                .filter(|c| (c.x - center.x).abs().max((c.y - center.y).abs()) > unload),
         );
         let changed = !self.far_scratch.is_empty();
         for i in 0..self.far_scratch.len() {
@@ -198,7 +222,7 @@ impl Streamer {
         }
         // Stale colliders of chunks the player has left go too (see reload_chunks)
         self.stale.retain(|(c, handles)| {
-            if (c.x - center.x).abs().max((c.y - center.y).abs()) <= UNLOAD_RADIUS {
+            if (c.x - center.x).abs().max((c.y - center.y).abs()) <= unload {
                 return true;
             }
             for h in handles {
@@ -209,8 +233,8 @@ impl Streamer {
 
         // Ask for the missing chunks, nearest first
         self.missing_scratch.clear();
-        for dz in -LOAD_RADIUS..=LOAD_RADIUS {
-            for dx in -LOAD_RADIUS..=LOAD_RADIUS {
+        for dz in -load..=load {
+            for dx in -load..=load {
                 let c = center + IVec2::new(dx, dz);
                 if !self.chunks.contains_key(&c) && !self.in_flight.contains(&c) {
                     self.missing_scratch.push(c);
@@ -246,7 +270,7 @@ impl Streamer {
         for built in rx_scratch.drain(..) {
             self.in_flight.remove(&built.coord);
             let c = built.coord;
-            if (c.x - center.x).abs().max((c.y - center.y).abs()) > UNLOAD_RADIUS {
+            if (c.x - center.x).abs().max((c.y - center.y).abs()) > unload {
                 continue; // the player moved on while it was building
             }
             let chunk = self.upload(device, pack, library, physics, built);
