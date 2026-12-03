@@ -4,7 +4,7 @@ Wave 1. Read first: `tasks/R54-common.md` (section B), `tools/blender/animals/ho
 
 Test: horse_clip
 
-Files: tools/blender/animals/horse_mesh.py, tools/blender/animals/horse_mesh_legs.py (NEW), tools/blender/animals/horse_mesh_head.py (NEW), tools/blender/animals/horse_mesh_torso.py (NEW), tools/blender/animals/horse_mesh_spots.py (NEW), tools/blender/animals/horse_mesh_loft.py (NEW), tools/blender/animals/build_horse.py, tools/blender/animals/build_horse_checks.py (NEW), tools/blender/animals/build_horse_sheets.py (NEW), tasks/R54-04-split-horse-blender.md
+Files: tools/blender/animals/horse_mesh.py, tools/blender/animals/horse_mesh_legs.py, tools/blender/animals/horse_mesh_head.py, tools/blender/animals/horse_mesh_torso.py, tools/blender/animals/horse_mesh_spots.py, tools/blender/animals/horse_mesh_loft.py, tools/blender/animals/build_horse.py, tools/blender/animals/build_horse_checks.py, tools/blender/animals/build_horse_sheets.py, tasks/R54-04-split-horse-blender.md
 
 ## Goal
 No file over about 300 lines, and the horse models are the same as before. This is a pure move: no function body changes, no new numbers, no change to the order of random calls.

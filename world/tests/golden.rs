@@ -46,7 +46,8 @@ fn terrain_matches_godot() {
 
     for w in worlds {
         let seed = w["seed"].as_i64().expect("seed") as i32;
-        let world_gen = WorldGenerator::with_configs(seed, config.clone(), scatter_config.clone(), poi_config.clone());
+        let mut world_gen = WorldGenerator::with_configs(seed, config.clone(), scatter_config.clone(), poi_config.clone());
+        world_gen.disable_cabin_pads(); // Godot has no cabin pads (R54)
 
         let sites = w["settlements"].as_array().expect("settlements");
         assert_eq!(sites.len(), world_gen.settlements().len(), "seed {seed}: settlement count");
@@ -185,7 +186,8 @@ fn terrain_matches_godot() {
     let bm = &golden["benchmark"];
     assert!(!bm.is_null(), "benchmark section missing in golden file");
     let bm_seed = bm["seed"].as_i64().expect("benchmark seed") as i32;
-    let bm_gen = WorldGenerator::with_configs(bm_seed, config, scatter_config, poi_config);
+    let mut bm_gen = WorldGenerator::with_configs(bm_seed, config, scatter_config, poi_config);
+    bm_gen.disable_cabin_pads(); // Godot has no cabin pads (R54)
     let spawn = Vec3::new(f(&bm["spawn"]["x"]), f(&bm["spawn"]["y"]), f(&bm["spawn"]["z"]));
     let chosen_chunk = bm_gen.densest_forest_near(spawn);
     let expected_chunk = IVec2::new(

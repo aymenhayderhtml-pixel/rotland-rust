@@ -4,7 +4,7 @@ Wave 2 (after R54-02 is merged: the crate height is the cabin floor on the pad).
 
 Test: cabin_crate
 
-Files: world/src/poi_loot.rs (NEW), world/src/lake/island_loot.rs, world/src/generator_contents.rs, data/poi_loot.json (NEW), world/tests/poi_loot_tests.rs (NEW), tasks/R54-03-cabin-crates.md
+Files: world/src/poi_loot.rs, world/src/lake/island_loot.rs, world/src/generator_contents.rs, data/poi_loot.json, world/tests/poi_loot_tests.rs, tasks/R54-03-cabin-crates.md
 
 ## Goal
 About half of the normal cabins hold the same three searchable crates as the island cabin (same table `cabin`, same model `crate_loot`, same spots inside the walls). The choice is deterministic from the seed. Door corridor free. No old crate id changes.

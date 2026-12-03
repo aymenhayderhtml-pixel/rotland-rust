@@ -16,6 +16,7 @@ pub mod math;
 pub mod metro;
 pub mod noise;
 pub mod poi;
+pub mod poi_pad;
 pub mod random;
 pub mod rivers;
 pub mod roads;

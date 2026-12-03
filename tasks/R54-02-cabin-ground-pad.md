@@ -4,7 +4,7 @@ Wave 1. Read first: `tasks/R54-common.md` (section C), `world/src/generator.rs` 
 
 Test: poi_pad
 
-Files: world/src/poi_pad.rs (NEW), data/poi_pad.json (NEW), world/src/poi.rs, world/src/generator.rs, world/src/scatter.rs, world/tests/poi_pad_tests.rs (NEW), tasks/R54-02-cabin-ground-pad.md
+Files: world/src/poi_pad.rs, data/poi_pad.json, world/src/poi.rs, world/src/generator.rs, world/src/scatter.rs, world/tests/poi_pad_tests.rs, tasks/R54-02-cabin-ground-pad.md
 
 ## Goal
 Every normal POI cabin stands on a flat pad. The green ground no longer comes up through its floor. Terrain outside the cabin blends back to the natural ground. Old saves load: POI positions, yaws and ids do NOT change.

@@ -76,6 +76,8 @@ pub struct WorldGenerator {
     pub(crate) metro: Option<MetroWorld>,
     /// R54-02: cabin pad rules (data/poi_pad.json).
     pub(crate) poi_pad: PoiPadConfig,
+    /// R54: true only in the Godot comparison test (Godot has no cabin pads).
+    pub(crate) cabin_pads_off: bool,
     /// R54-02: cabins placed in each chunk, filled on first use (pure, so safe to reuse).
     pub(crate) cabin_cache: Mutex<HashMap<IVec2, Arc<Vec<PoiInstance>>>>,
 }
@@ -206,6 +208,11 @@ impl WorldGenerator {
         }
     }
 
+    /// Turns the cabin pads off, to compare terrain with the Godot dump.
+    pub fn disable_cabin_pads(&mut self) {
+        self.cabin_pads_off = true;
+    }
+
     pub fn sample(&self, x: f32, z: f32) -> (f32, f32) {
         self.sample_with_pads(x, z, true)
     }
@@ -244,7 +251,7 @@ impl WorldGenerator {
         if self.has_outer && sample.outer > 0.0 {
             height = self.apply_outer_height(x, z, height);
         }
-        if pads {
+        if pads && !self.cabin_pads_off {
             height = self.cabin_pad(x, z, height);
         }
         let forest = if sample.outer <= 0.0 {

@@ -4,7 +4,7 @@ Wave 1. Read first: `tasks/R54-common.md` (section A), `rotland_ui/src/settings.
 
 Test: graphics_preset
 
-Files: data/graphics_presets.json, rotland_ui/src/graphics_presets.rs (NEW), rotland_ui/src/settings.rs, rotland_ui/src/menus/menus_draw/menus_draw_settings.rs, rotland_ui/src/menus/menus_tests.rs, rotland/src/streaming.rs, rotland/src/metro_render/parts.rs, world/src/ground_detail.rs, rotland/src/ground_detail.rs, rotland/src/app/render_frame.rs, rotland/src/app/startup.rs, rotland/src/app/test_flags/mod.rs, rotland/src/app/test_flags/graphics.rs (NEW), tasks/R54-01-graphics-presets.md
+Files: data/graphics_presets.json, rotland_ui/src/graphics_presets.rs, rotland_ui/src/settings.rs, rotland_ui/src/menus/menus_draw/menus_draw_settings.rs, rotland_ui/src/menus/menus_tests.rs, rotland/src/streaming.rs, rotland/src/metro_render/parts.rs, world/src/ground_detail.rs, rotland/src/ground_detail.rs, rotland/src/app/render_frame.rs, rotland/src/app/startup.rs, rotland/src/app/test_flags/mod.rs, rotland/src/app/test_flags/graphics.rs, tasks/R54-01-graphics-presets.md
 
 ## Goal
 The Graphics combobox changes the game. High is exactly today's look and the default. Low and Medium cut shadow distance, streaming radius, ground-clutter density and render scale. No city, road or ground colour changes on any preset.
