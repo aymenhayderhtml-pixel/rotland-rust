@@ -37,6 +37,24 @@ A normal cabin with its share: the search prompt in front of a crate, and one ca
 - Do not reuse an id: opened crates are saved by id.
 
 ## Worker notes
-(fill in: the share measured over N cabins, a golden for the island output, shared-file lines for the lead)
+- Built: `world/src/poi_loot.rs` (pure: `cabin_has_crates`, `cabin_crates`, `poi_loot_config`), `data/poi_loot.json` (`cabinCrateShare` 0.5), `cabin_crate_spots` moved into `world/src/lake/island_loot.rs` (island output unchanged, golden test `r54_03_island_cabin_output_is_unchanged`), one line in `world/src/generator_contents.rs` (`crates.extend(crate::poi_loot::cabin_crates(self, pois)); // R54-03`).
+- Only normal cabins get crates: id must start with `poi_` and building `cabin` (the island cabin `island_cabin`, city and lake village cabins are excluded).
+- Share: 207 normal cabins over seeds 42, 7, 11, 99 (range 20 chunks each). The share test passes at 40-60%. Failing case shown: with `cabinCrateShare` 0.0 the test fails with "0 of 207 cabins (0.000) get crates, expected 40-60%" (data file restored to 0.5).
+- The id test first failed because ids `poi_x_z` repeat across seeds (same cabin spot in another world). Fixed: uniqueness is checked per seed, as for all crate ids.
+- Crate test covering uniqueness, floor height, lot walls, door corridor, determinism: 11 tests in `world/tests/poi_loot_tests.rs`, all pass.
+- Full gate: clippy PASS, 2414 tests PASS. Gate result is `GATE: FAIL (checks)` only because of the scope line for `world/src/lib.rs` (shared line, see below).
+- Shared-file line for the lead (add to `world/src/lib.rs`, next to `pub mod poi_pad;`; it is NOT in this commit):
+  `pub mod poi_loot;`
+- Pictures (game run, seed 42, `--save-dir=/tmp/r54-saves`, `--graphics` default): `/tmp/r54-pics/cabin_crates_inside.png` (cabin poi_4_2 with 3 crates; crate at lower left, search prompt "Search crates and buildings for loot [E]" shows). `/tmp/r54-pics/cabin_crates_outside.png` (forest, cabin not visible). `/tmp/r54-pics/cabin_outside_b_1.5708.png` (cabin behind trees; a log wall and its base visible, grass up to the wall, no grass seen through a floor; the floor itself is not visible). Ground bank: not clearly visible in these pictures; could not frame the cabin from outside clearly.
+- Old save check: not done (no save format change in this task; the crate ids are new and cannot clash with old saved ids).
+- Open question: outside pictures need a better camera spot for the lead's review of the pad (R54-02 covers the floor).
 
 ## Gate report
+- date: 2026-12-03
+- base: main
+- files changed (7): data/poi_loot.json, tasks/R54-03-cabin-crates.md, world/src/generator_contents.rs, world/src/lake/island_loot.rs, world/src/lib.rs, world/src/poi_loot.rs, world/tests/poi_loot_tests.rs
+- tests passed: 2414
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

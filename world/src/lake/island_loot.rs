@@ -26,6 +26,29 @@ fn crate_spot(generator: &WorldGenerator, id: String, at: Vec3, yaw: f32, table:
     spot
 }
 
+/// The crates of one cabin: one per entry of `locals` (cabin frame: x across, z forward), at
+/// `floor_y`, turned with the cabin's `yaw`. Ids are `{id_prefix}_{i}`. Shared by the island cabin
+/// and the normal POI cabins (R54-03).
+pub fn cabin_crate_spots(
+    generator: &WorldGenerator,
+    origin: Vec2,
+    yaw: f32,
+    floor_y: f32,
+    locals: &[[f32; 2]],
+    table: &str,
+    id_prefix: &str,
+) -> Vec<LootSpot> {
+    locals
+        .iter()
+        .enumerate()
+        .map(|(i, local)| {
+            let p = local_to_world(origin, yaw, Vec2::from(*local));
+            let at = Vec3::new(p.x, floor_y, p.y);
+            crate_spot(generator, format!("{id_prefix}_{i}"), at, yaw, table)
+        })
+        .collect()
+}
+
 /// The cabin's containers (inside the cabin walls, one per entry of `cabinCrates`).
 /// They stand on the cabin floor top (ground under the cabin centre + `cabinFloorM`), like the
 /// POI's own floor, not on the ground under them.
@@ -35,16 +58,7 @@ pub fn island_cabin_loot(generator: &WorldGenerator, lake: &LakeLayout, content:
     };
     let (cabin, yaw) = cabin_placement(lake, island);
     let floor_y = generator.height(cabin.x, cabin.y) + content.cabin_floor_m;
-    content
-        .cabin_crates
-        .iter()
-        .enumerate()
-        .map(|(i, local)| {
-            let p = local_to_world(cabin, yaw, Vec2::from(*local));
-            let at = Vec3::new(p.x, floor_y, p.y);
-            crate_spot(generator, format!("island_cabin_{i}"), at, yaw, CABIN_TABLE)
-        })
-        .collect()
+    cabin_crate_spots(generator, cabin, yaw, floor_y, &content.cabin_crates, CABIN_TABLE, "island_cabin")
 }
 
 /// One loot crate per wreck, on dry ground by the nearest beach.

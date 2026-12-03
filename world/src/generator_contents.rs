@@ -409,6 +409,7 @@ impl WorldGenerator {
         if let Some(lake) = self.lake() {
             crates.extend(crate::lake::island_loot::island_loot_in_chunk(self, lake, coord)); // R50-05
         }
+        crates.extend(crate::poi_loot::cabin_crates(self, pois)); // R54-03
         if let Some(metro) = self.metro_world() {
             let chunk = (coord.x, coord.y);
             let hfn = &|x: f32, z: f32| self.height(x, z);
