@@ -1,0 +1,179 @@
+//! Tests of the owner's horse care (R52-08): the dealer, the E order, the whistle, the map marker
+//! and the save. Each one drives the real rule functions the game calls.
+
+use game::horse_herds::HerdStepConfig;
+use game::horses::care::{CareConfig, SADDLE_ITEM};
+use game::horses::{HorseCoat, HorseConfig, HorseMode, TamedHorse};
+use game::economy::Wallet;
+use game::Inventory;
+use glam::{Vec2, Vec3};
+
+use super::*;
+use crate::horse_view::HorseSim;
+
+fn sim() -> HorseSim {
+    HorseSim::new(HorseConfig::default(), HerdStepConfig::default())
+}
+
+fn horse(mode: HorseMode, at: Vec3) -> TamedHorse {
+    TamedHorse {
+        id: DEALER_HORSE_ID,
+        wild_uid: None,
+        coat: HorseCoat::Bay,
+        name: "Ash".to_string(),
+        mode,
+        position: at,
+        yaw: 0.5,
+        clip: "idle".to_string(),
+        speed: 0.0,
+    }
+}
+
+#[test]
+fn horse_care_play_prompt_names_the_next_buy() {
+    let cfg = CareConfig::default();
+    assert_eq!(dealer_prompt(false, false, &cfg), "[E] Horse dealer: horse $250");
+    assert_eq!(dealer_prompt(true, false, &cfg), "[E] Horse dealer: saddle $40");
+    assert_eq!(dealer_prompt(true, true, &cfg), "[E] Horse dealer (you have a horse and a saddle)");
+}
+
+#[test]
+fn horse_care_play_buy_horse_spends_the_price_and_refuses_a_second() {
+    let mut s = sim();
+    let mut wallet = Wallet::new(300);
+    let spot = Vec3::new(4.0, 1.0, -9.0);
+    let text = buy_dealer_horse(&mut s, &mut wallet, spot, 0.2, 3).expect("a horse for $250");
+    assert!(text.contains("You bought"), "{text}");
+    assert_eq!(wallet.dollars(), 50, "the horse costs $250");
+    let h = s.tamed.as_ref().expect("the bought horse is tamed");
+    assert_eq!(h.position, spot, "it appears where the player asked");
+    assert_eq!(h.mode, HorseMode::Follow);
+    assert!(!s.care.saddled, "a new horse has no saddle");
+    assert_eq!(s.care.fed, CareConfig::default().fed_start);
+    assert_eq!(s.care.name, h.name, "the name comes from the seed");
+    let second = buy_dealer_horse(&mut s, &mut wallet, spot, 0.2, 4);
+    assert_eq!(second.unwrap_err(), "You already have a horse.");
+    assert_eq!(wallet.dollars(), 50, "a refused horse costs nothing");
+}
+
+#[test]
+fn horse_care_play_buy_horse_refuses_when_poor() {
+    let mut s = sim();
+    let mut wallet = Wallet::new(100);
+    let err = buy_dealer_horse(&mut s, &mut wallet, Vec3::ZERO, 0.0, 0).unwrap_err();
+    assert!(err.contains("A horse costs $250"), "{err}");
+    assert!(s.tamed.is_none());
+    assert_eq!(wallet.dollars(), 100);
+}
+
+#[test]
+fn horse_care_play_buy_saddle_needs_a_horse_and_one_saddle() {
+    let mut s = sim();
+    let mut wallet = Wallet::new(100);
+    let mut bag = Inventory::default();
+    assert!(buy_dealer_saddle(&s, &mut wallet, &mut bag).is_err(), "no horse, no saddle");
+    s.tamed = Some(horse(HorseMode::Follow, Vec3::ZERO));
+    buy_dealer_saddle(&s, &mut wallet, &mut bag).expect("a saddle for $40");
+    assert!(bag.has(SADDLE_ITEM, 1));
+    assert_eq!(wallet.dollars(), 60);
+    let again = buy_dealer_saddle(&s, &mut wallet, &mut bag).unwrap_err();
+    assert_eq!(again, "You already have a saddle");
+    assert_eq!(wallet.dollars(), 60);
+}
+
+#[test]
+fn horse_care_play_e_order_feeds_then_saddles_then_mounts_then_toggles() {
+    let cfg = CareConfig::default();
+    let max = cfg.feed_max;
+    // (a) food in the bag, in reach, not full: feed, even with a saddle in the bag
+    assert_eq!(tamed_action(true, true, 70.0, max, true, false), TamedAction::Feed);
+    // (c) at fed 100 the feed is refused, so E falls through (here: the saddle)
+    assert_eq!(tamed_action(true, true, max, max, true, false), TamedAction::Saddle);
+    // (b) a saddle in the bag and no saddle on the horse: saddle
+    assert_eq!(tamed_action(true, false, 70.0, max, true, false), TamedAction::Saddle);
+    // saddled: mount
+    assert_eq!(tamed_action(true, false, 70.0, max, false, true), TamedAction::Mount);
+    // unsaddled, nothing in the bag: the R51 follow/stay toggle still works at fed 100
+    assert_eq!(tamed_action(true, false, max, max, false, false), TamedAction::Toggle);
+    // out of reach, food in the bag: no feed
+    assert_eq!(tamed_action(false, true, 70.0, max, false, false), TamedAction::Toggle);
+}
+
+#[test]
+fn horse_care_play_food_in_bag_counts_only_horse_food() {
+    let cfg = CareConfig::default();
+    let mut bag = Inventory::default();
+    bag.add(SADDLE_ITEM, 1);
+    assert!(!food_in_bag(&bag, &cfg), "a saddle is not food");
+    bag.add("apple", 1);
+    assert!(food_in_bag(&bag, &cfg));
+}
+
+#[test]
+fn horse_care_play_whistle_sets_follow_then_waits_out_the_cooldown() {
+    let mut s = sim();
+    assert_eq!(whistle(&mut s), "You have no horse to whistle for");
+    s.tamed = Some(horse(HorseMode::Stay, Vec3::ZERO));
+    assert_eq!(whistle(&mut s), "Your horse comes to you");
+    assert_eq!(s.tamed.as_ref().unwrap().mode, HorseMode::Follow, "a whistle while Stay sets Follow");
+    s.tamed.as_mut().unwrap().mode = HorseMode::Stay;
+    assert_eq!(whistle(&mut s), "Wait a moment before the next whistle");
+    assert_eq!(s.tamed.as_ref().unwrap().mode, HorseMode::Stay, "a second whistle inside 8 s does nothing");
+    s.tick_care(7.9, false);
+    assert_eq!(whistle(&mut s), "Wait a moment before the next whistle", "still cooling at 7.9 s");
+    s.tick_care(0.2, false);
+    assert_eq!(whistle(&mut s), "Your horse comes to you", "ready again after 8 s");
+    assert_eq!(s.tamed.as_ref().unwrap().mode, HorseMode::Follow);
+}
+
+#[test]
+fn horse_care_play_map_mark_is_the_horse_position() {
+    let mut s = sim();
+    assert!(horse_map_mark(&s).is_none(), "no horse, no mark");
+    s.tamed = Some(horse(HorseMode::Follow, Vec3::new(412.5, 3.0, -88.25)));
+    let (at, yaw) = horse_map_mark(&s).expect("the owned horse has a mark");
+    assert!(at.distance(Vec2::new(412.5, -88.25)) < 0.01, "the mark is the horse's x and z");
+    assert_eq!(yaw, 0.5);
+}
+
+#[test]
+fn horse_care_play_save_round_trip_keeps_fed_saddle_and_name() {
+    let mut a = sim();
+    a.tamed = Some(horse(HorseMode::Stay, Vec3::new(10.0, 1.0, -20.0)));
+    a.care.fed = 42.5;
+    a.care.saddled = true;
+    a.care.name = "Ash".to_string();
+    let value = crate::horse_save::to_extra(&a);
+    let mut b = sim();
+    crate::horse_save::restore(&mut b, Some(&value), &|_, _| 4.0);
+    assert_eq!(b.care.fed, 42.5);
+    assert!(b.care.saddled);
+    assert_eq!(b.care.name, "Ash");
+    assert_eq!(b.tamed.as_ref().map(|t| t.name.as_str()), Some("Ash"));
+}
+
+#[test]
+fn horse_care_play_old_save_loads_fed_70_and_no_saddle() {
+    // An R51 save record: no `fed` and no `saddled` field
+    let old = serde_json::json!({
+        "horses": [{ "id": 77, "x": 10.0, "y": 1.0, "z": -20.0, "yaw": 0.5, "name": "Ash" }],
+        "tamed_wild_ids": [77]
+    });
+    let mut b = sim();
+    crate::horse_save::restore(&mut b, Some(&old), &|_, _| 4.0);
+    assert!(b.tamed.is_some(), "the old horse loads");
+    assert_eq!(b.care.fed, 70.0, "an old save starts fed");
+    assert!(!b.care.saddled, "an old save has no saddle");
+}
+
+#[test]
+fn horse_care_play_dealer_in_front_needs_range_and_facing() {
+    let place = HorseDealerPlace { position: Vec3::new(0.0, 0.0, -5.0), yaw: 0.0 };
+    let places = [place.clone()];
+    let facing_it = Vec3::new(0.0, 0.0, -1.0);
+    let (found, dist) = dealer_in_front(&places, Vec3::ZERO, facing_it, 6.0).expect("in front and in range");
+    assert_eq!(found.position, place.position);
+    assert!((dist - 5.0).abs() < 1e-4);
+    assert!(dealer_in_front(&places, Vec3::ZERO, Vec3::new(0.0, 0.0, 1.0), 6.0).is_none(), "behind the player");
+    assert!(dealer_in_front(&places, Vec3::ZERO, facing_it, 4.0).is_none(), "out of range");
+}

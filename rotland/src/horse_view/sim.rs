@@ -62,6 +62,8 @@ pub struct HorseSim {
     pub tamed: Option<TamedHorse>,
     /// Fed, saddle and name of the tamed horse (R52-06). Saved with the horse.
     pub care: HorseCare,
+    /// Seconds until the H whistle can be used again (R52-08). Counts down in `tick_care`.
+    pub whistle_cooldown: f32,
     /// Care numbers (`data/horse_care.json`): hunger stops a gallop (R52-07a).
     pub care_cfg: CareConfig,
     /// Gait and stamina of the ridden horse, and the riding numbers (`data/horse_ride.json`) (R52-07a).
@@ -105,6 +107,7 @@ impl HorseSim {
             herds,
             tamed: None,
             care: HorseCare::default(),
+            whistle_cooldown: 0.0,
             care_cfg: CareConfig::default(),
             ride: RideState::default(),
             ride_cfg: RideConfig::default(),

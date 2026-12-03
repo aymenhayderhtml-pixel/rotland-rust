@@ -150,6 +150,13 @@
     "floor_y": 0.1,
     "yaw": 0.0
   },
+  "horseDealer": {
+    "_why": "R52-08: the horse dealer stands 7.5 m in front of the gun shop, outside its footprint (x right, y forward, lot-local).",
+    "x": 0.0,
+    "y": -7.5,
+    "floor_y": 0.0,
+    "yaw": 0.0
+  },
   "interiors": {
     "door_clear_m": 1.2,
     "footprint_margin_m": 0.3,

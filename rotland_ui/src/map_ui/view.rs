@@ -13,6 +13,8 @@ pub struct MapView<'a> {
     pub boats: &'a [(Vec2, f32)],
     /// The motor boat's (x, z) once the player has found it (R50-06a); None before.
     pub motor_marker: Option<Vec2>,
+    /// The owned horse: (x, z) position and yaw (R52-08). Shown even out of the loaded chunks.
+    pub horse: Option<(Vec2, f32)>,
     pub bounties: &'a [game::BountyDef],
 }
 
