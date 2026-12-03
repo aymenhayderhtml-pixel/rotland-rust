@@ -1,12 +1,14 @@
 //! `--hit-feel=fight|gun|horde20` test poses on flat plains outside camp (R55-01).
 
 use engine::Gpu;
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 
+use crate::app::metro_flags::yaw_facing;
 use crate::app::state::{ActorsState, PlaySide, RenderState, SessionState, UiState, WorldState};
 
 use super::gear::equip_test_weapon;
-use super::tp::apply_biome_tp;
+use super::horse::find_plains_anchor;
+use super::tp::{apply_biome_tp, teleport_player_and_stream};
 
 /// Every `--hit-feel=` pose name, as the warning and docs list them.
 pub const HIT_FEEL_FLAG_NAMES: &str = "fight|gun|horde20";
@@ -46,6 +48,17 @@ const GUN_PITCH_RAD: f32 = -0.08;
 const HORDE20_PITCH_RAD: f32 = -0.25;
 const SHOWCASE_IDLE_SEC: f32 = 2.0;
 
+/// Finds an open flat-plains spot well outside camp (`120..1200 m`), facing outward from camp.
+pub(super) fn hit_feel_plains_pose(wgen: &world::WorldGenerator) -> Option<(Vec2, f32)> {
+    let xz = find_plains_anchor(wgen)?;
+    let camp = wgen
+        .settlements()
+        .first()
+        .map_or(Vec2::ZERO, |s| Vec2::new(s.center.x, s.center.z));
+    let out = (xz - camp).normalize_or(Vec2::Y);
+    Some((xz, yaw_facing(out)))
+}
+
 /// Applies `--hit-feel=<pose>` on flat plains outside camp with clean zombies and equipped weapon.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn apply_hit_feel_flag(
@@ -58,7 +71,13 @@ pub(super) fn apply_hit_feel_flag(
     session: &SessionState,
     flag: HitFeelFlag,
 ) {
-    apply_biome_tp(gpu, render, world, actors, session, world::BiomeId::Plains);
+    if let Some(world_gen) = world.world_gen.clone()
+        && let Some((xz, yaw)) = hit_feel_plains_pose(&world_gen)
+    {
+        teleport_player_and_stream(gpu, render, world, actors, session, xz, yaw);
+    } else {
+        apply_biome_tp(gpu, render, world, actors, session, world::BiomeId::Plains);
+    }
     if let Some(z) = actors.zombies.as_mut() {
         z.list.clear();
     }
