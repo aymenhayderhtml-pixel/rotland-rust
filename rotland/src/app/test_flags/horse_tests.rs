@@ -7,7 +7,7 @@ use world::{BiomeId, WorldGenerator};
 
 use crate::dev_panel::horse_spots::HORSE_BUTTONS;
 
-use super::TestFlags;
+use super::{HorseWeapon, TestFlags};
 use super::horse::{
     HORSE_FLAG_NAMES, HorseCam, HorseFlag, HorseGait, find_plains_anchor, herd_anchor,
     horse_flag_pose, is_clear_plains_point,
@@ -24,7 +24,8 @@ fn world_with_seed(seed: i32) -> WorldGenerator {
 #[test]
 fn horse_flag_names_round_trip_and_unknown_returns_none() {
     let names: Vec<&str> = HORSE_FLAG_NAMES.split('|').collect();
-    assert_eq!(names.len(), 15);
+    assert_eq!(names.len(), 19);
+    assert!(names.ends_with(&["danger", "hurt", "dead", "fight"]));
     for name in names {
         let parsed = HorseFlag::parse(name).unwrap_or_else(|| panic!("parse {name}"));
         assert_eq!(parsed.key(), name);
@@ -34,6 +35,75 @@ fn horse_flag_names_round_trip_and_unknown_returns_none() {
     assert_eq!(HorseFlag::parse(""), None);
     assert_eq!(HorseFlag::parse("horse"), None);
     assert_eq!(HorseFlag::parse("ridd"), None);
+    assert_eq!(HorseFlag::parse("dangr"), None);
+}
+
+#[test]
+fn danger_flag_parse_and_key() {
+    assert_eq!(HorseFlag::parse("Danger"), Some(HorseFlag::Danger));
+    assert_eq!(HorseFlag::parse("HURT"), Some(HorseFlag::Hurt));
+    assert_eq!(HorseFlag::parse("dead"), Some(HorseFlag::Dead));
+    assert_eq!(HorseFlag::parse("fight"), Some(HorseFlag::Fight));
+    assert_eq!(HorseFlag::Danger.key(), "danger");
+    assert_eq!(HorseFlag::Fight.key(), "fight");
+}
+
+#[test]
+fn horse_weapon_parse() {
+    assert_eq!(HorseWeapon::parse("bat"), Some(HorseWeapon::Bat));
+    assert_eq!(HorseWeapon::parse("BAT"), Some(HorseWeapon::Bat));
+    assert_eq!(HorseWeapon::parse("pistol"), Some(HorseWeapon::Pistol));
+    assert_eq!(HorseWeapon::parse("knife"), Some(HorseWeapon::Knife));
+    assert_eq!(HorseWeapon::parse("spear"), Some(HorseWeapon::Spear));
+    assert_eq!(HorseWeapon::parse("axe"), None);
+}
+
+#[test]
+fn horse_hp_and_weapon_cli_flags() {
+    let out_of_range = TestFlags::from_args(&make_args(&["rotland", "--horse=hurt", "--horse-hp=150"]));
+    assert_eq!(out_of_range.horse_hp, None);
+    let ok = TestFlags::from_args(&make_args(&["rotland", "--horse=hurt", "--horse-hp=35"]));
+    assert_eq!(ok.horse_hp, Some(35.0));
+    let weapon = TestFlags::from_args(&make_args(&["rotland", "--horse=fight", "--horse-weapon=bat"]));
+    assert_eq!(weapon.horse_weapon, Some(HorseWeapon::Bat));
+    let bad_weapon = TestFlags::from_args(&make_args(&["rotland", "--horse=fight", "--horse-weapon=axe"]));
+    assert_eq!(bad_weapon.horse_weapon, None);
+    // Without --horse both are ignored (with a warning)
+    let no_spot = TestFlags::from_args(&make_args(&["rotland", "--horse-hp=35", "--horse-weapon=bat"]));
+    assert_eq!(no_spot.horse_hp, None);
+    assert_eq!(no_spot.horse_weapon, None);
+}
+
+/// R53 danger, hurt, dead and fight spots stand on open plains (seeds 42 and 7), 14 m back for
+/// danger and fight, 2 m for hurt and dead, facing the anchor. A town or water spot would fail.
+#[test]
+fn horse_r53_flag_poses_stand_on_plains_seeds_42_and_7() {
+    let expected = [
+        (HorseFlag::Danger, 14.0),
+        (HorseFlag::Hurt, 2.0),
+        (HorseFlag::Dead, 2.0),
+        (HorseFlag::Fight, 14.0),
+    ];
+    for seed in [42, 7] {
+        let wgen = world_with_seed(seed);
+        let ground = |x: f32, z: f32| wgen.height(x, z);
+        for (flag, want_dist) in expected {
+            let pose = horse_flag_pose(&wgen, flag, &ground)
+                .unwrap_or_else(|| panic!("seed {seed} {flag:?}: no pose"));
+            let stand_xz = Vec2::new(pose.pos.x, pose.pos.z);
+            assert_eq!(wgen.biome(stand_xz.x, stand_xz.y), BiomeId::Plains, "seed {seed} {flag:?}");
+            assert!(is_clear_plains_point(&wgen, stand_xz), "seed {seed} {flag:?}: not clear");
+            let dist = stand_xz.distance(pose.anchor_xz);
+            assert!(
+                (dist - want_dist).abs() < 1e-3,
+                "seed {seed} {flag:?}: dist={dist}, want {want_dist}"
+            );
+            let forward = game::yaw_forward(pose.yaw);
+            let forward_xz = Vec2::new(forward.x, forward.z).normalize();
+            let to_anchor = (pose.anchor_xz - stand_xz).normalize();
+            assert!(forward_xz.dot(to_anchor) > 0.99, "seed {seed} {flag:?}: not facing");
+        }
+    }
 }
 
 #[test]
@@ -148,6 +218,10 @@ fn horse_flag_dev_buttons_unique_and_parse() {
             ("Ride pose", "gaits"),
             ("Mount", "mount"),
             ("Solid", "solid"),
+            ("Zombies at horse", "danger"),
+            ("Badly hurt", "hurt"),
+            ("Dead horse", "dead"),
+            ("Fight from saddle", "fight"),
         ]
     );
     for (i, (label, key)) in HORSE_BUTTONS.iter().enumerate() {

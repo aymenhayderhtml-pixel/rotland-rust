@@ -14,6 +14,10 @@ pub const HORSE_BUTTONS: &[(&str, &str)] = &[
     ("Ride pose", "gaits"),
     ("Mount", "mount"),
     ("Solid", "solid"),
+    ("Zombies at horse", "danger"),
+    ("Badly hurt", "hurt"),
+    ("Dead horse", "dead"),
+    ("Fight from saddle", "fight"),
 ];
 
 /// One horse teleport target, ready for `DevAction::TeleportPose`.

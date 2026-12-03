@@ -9,7 +9,7 @@ use crate::app::metro_flags::yaw_facing;
 
 /// Every `--horse=` spot name, as the warning and docs list them.
 pub const HORSE_FLAG_NAMES: &str =
-    "herd|coats|clips|approach|feed|follow|stay|tame|home|scare|ride|mount|gaits|solid|care";
+    "herd|coats|clips|approach|feed|follow|stay|tame|home|scare|ride|mount|gaits|solid|care|danger|hurt|dead|fight";
 
 const RING_MIN_M: f32 = 120.0;
 const RING_MAX_M: f32 = 1200.0;
@@ -49,6 +49,14 @@ pub enum HorseFlag {
     Solid,
     /// R52: beside a horse with its care bar (fed, name, saddle) on show.
     Care,
+    /// R53: zombies around a saddled-or-not horse (R53-06 places the zombies).
+    Danger,
+    /// R53: a badly hurt horse beside the player (R53-07).
+    Hurt,
+    /// R53: a dead horse beside the player (R53-07).
+    Dead,
+    /// R53: the player riding and fighting from the saddle (R53-08).
+    Fight,
 }
 
 impl HorseFlag {
@@ -70,6 +78,10 @@ impl HorseFlag {
             "gaits" => Some(Self::Gaits),
             "solid" => Some(Self::Solid),
             "care" => Some(Self::Care),
+            "danger" => Some(Self::Danger),
+            "hurt" => Some(Self::Hurt),
+            "dead" => Some(Self::Dead),
+            "fight" => Some(Self::Fight),
             _ => None,
         }
     }
@@ -92,6 +104,10 @@ impl HorseFlag {
             Self::Gaits => "gaits",
             Self::Solid => "solid",
             Self::Care => "care",
+            Self::Danger => "danger",
+            Self::Hurt => "hurt",
+            Self::Dead => "dead",
+            Self::Fight => "fight",
         }
     }
 
@@ -105,6 +121,8 @@ impl HorseFlag {
             Self::Feed | Self::Follow | Self::Stay => DIST_CLOSE_M,
             Self::Ride | Self::Gaits | Self::Solid => DIST_WIDE_M,
             Self::Mount | Self::Care => DIST_CLOSE_M,
+            Self::Danger | Self::Fight => DIST_WIDE_M,
+            Self::Hurt | Self::Dead => DIST_CLOSE_M,
         }
     }
 }
@@ -148,6 +166,28 @@ impl HorseCam {
             "side" => Some(Self::Side),
             "front" => Some(Self::Front),
             "back" => Some(Self::Back),
+            _ => None,
+        }
+    }
+}
+
+/// The weapon the rider holds for `--horse-weapon=pistol|knife|bat|spear` (R53-01 parses only; R53-08 draws it).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HorseWeapon {
+    Pistol,
+    Knife,
+    Bat,
+    Spear,
+}
+
+impl HorseWeapon {
+    /// Parses a weapon name (case-insensitive). Anything else is `None`.
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "pistol" => Some(Self::Pistol),
+            "knife" => Some(Self::Knife),
+            "bat" => Some(Self::Bat),
+            "spear" => Some(Self::Spear),
             _ => None,
         }
     }
@@ -301,6 +341,8 @@ pub fn test_pose(flag: HorseFlag) -> Option<crate::horse_tame_play::TestPose> {
         HorseFlag::Herd | HorseFlag::Coats | HorseFlag::Clips => None,
         // R52: the riding code places these (R52-07/R52-08); until then they are plain spots
         HorseFlag::Ride | HorseFlag::Mount | HorseFlag::Gaits | HorseFlag::Solid | HorseFlag::Care => None,
+        // R53: the danger, hurt, dead and fight pictures are placed by R53-06/R53-07/R53-08
+        HorseFlag::Danger | HorseFlag::Hurt | HorseFlag::Dead | HorseFlag::Fight => None,
     }
 }
 
