@@ -178,7 +178,7 @@ fn dealer_block(
         return;
     };
     let yaw = place.yaw;
-    let has_horse = view.sim.tamed.is_some();
+    let has_horse = horse_care_play::has_living_horse(&view.sim);
     let has_saddle = view.sim.care.saddled || play_state.inventory.has(SADDLE_ITEM, 1);
     // A horse action (feed or saddle) next to the horse comes first: the dealer waits
     let horse_action = view.sim.tamed.as_ref().is_some_and(|t| {

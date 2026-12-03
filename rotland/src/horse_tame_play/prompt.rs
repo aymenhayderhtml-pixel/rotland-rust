@@ -27,6 +27,29 @@ pub fn trust_bar(sim: &HorseSim, player: Vec3) -> Option<TrustBar> {
     Some(TrustBar { trust: state.trust, feeds: state.feeds, feeds_needed: sim.config.feeds_needed })
 }
 
+/// The horse's health as a prompt line (R53-09), rounded: "Horse health: 45/100".
+pub fn health_line(hp: f32, max: f32) -> String {
+    format!("Horse health: {}/{}", hp.round() as i32, max.round() as i32)
+}
+
+/// The health text for the HUD strip and far prompts: the health line, or "Your horse is dead".
+pub fn health_text(sim: &HorseSim) -> String {
+    if sim.danger.is_dead() {
+        "Your horse is dead".to_string()
+    } else {
+        health_line(sim.danger.hp, sim.danger.max)
+    }
+}
+
+/// A prompt with the health line under it. A dead horse's prompt already says so, so it stays as is.
+pub fn with_health(prompt: String, sim: &HorseSim) -> String {
+    if sim.danger.is_dead() {
+        prompt
+    } else {
+        format!("{prompt}\n{}", health_line(sim.danger.hp, sim.danger.max))
+    }
+}
+
 /// Which horse, if any, the E key is for this frame.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HorseSlot {
@@ -157,6 +180,20 @@ mod tests {
         // E already used this frame by something else: one press never does two things
         assert_eq!(horse_slot(false, true, false, false, true, false), HorseSlot::None);
         assert_eq!(horse_slot(false, false, false, false, false, false), HorseSlot::None);
+    }
+
+    #[test]
+    fn horse_health_line_rounds_and_is_kept_under_the_prompt() {
+        assert_eq!(health_line(45.4, 100.0), "Horse health: 45/100");
+        assert_eq!(health_line(44.6, 100.0), "Horse health: 45/100");
+        let mut sim = HorseSim::new(HorseConfig::default(), game::horse_herds::HerdStepConfig::default());
+        sim.danger.hp = 45.0;
+        sim.danger.max = 100.0;
+        assert_eq!(with_health("[E] Horse: stay here".to_string(), &sim), "[E] Horse: stay here\nHorse health: 45/100");
+        assert_eq!(health_text(&sim), "Horse health: 45/100");
+        sim.danger.mood = game::horses::danger::HorseMood::Dead;
+        assert_eq!(health_text(&sim), "Your horse is dead");
+        assert_eq!(with_health("Your horse is dead".to_string(), &sim), "Your horse is dead");
     }
 
     #[test]

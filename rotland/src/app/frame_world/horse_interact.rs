@@ -72,7 +72,7 @@ pub(super) fn horse_block(
             let dist = flat_dist(t.position, player);
             // The one E rule (R52-10): feed, saddle (with its pause), mount, or follow/stay
             let (action, toast) = horse_care_play::tamed_e(&mut view.sim, &mut play_state.inventory, dist, feed_range, press);
-            play_state.set_prompt(horse_care_play::tamed_prompt_for(action, &view.sim));
+            play_state.set_prompt(prompt::with_health(horse_care_play::tamed_prompt_for(action, &view.sim), &view.sim));
             if press {
                 if let Some(msg) = toast {
                     play_state.show_toast(msg);
@@ -100,6 +100,16 @@ pub(super) fn horse_block(
             }
         }
     }
+    // Near enough to see it (hudShowRangeM) and nothing else showing: the horse's health alone (R53-09)
+    if slot == HorseSlot::None
+        && !other_prompt
+        && !busy
+        && !ui.e_used
+        && let Some(t) = view.sim.tamed.as_ref()
+        && flat_dist(t.position, player) <= view.sim.config.hud_show_range_m
+    {
+        play_state.set_prompt(prompt::health_text(&view.sim));
+    }
 }
 
 /// E while on the horse: get off, when the horse is slow enough (R52-07a). Nothing while climbing.
@@ -118,7 +128,7 @@ fn ride_block(play: &mut PlaySide, actors: &mut ActorsState, ui: &mut UiState, f
     if view.sim.ride_phase.is_busy() {
         return;
     }
-    play_state.set_prompt("[E] Get off the horse".to_string());
+    play_state.set_prompt(prompt::with_health("[E] Get off the horse".to_string(), &view.sim));
     if focus.pressed && !ui.e_used {
         if let Err(msg) = request_dismount(&mut view.sim) {
             play_state.show_toast(msg.to_string());

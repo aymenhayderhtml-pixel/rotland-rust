@@ -201,3 +201,92 @@ fn horse_care_play_dealer_in_front_needs_range_and_facing() {
     assert!(dealer_in_front(&places, Vec3::ZERO, Vec3::new(0.0, 0.0, 1.0), 6.0).is_none(), "behind the player");
     assert!(dealer_in_front(&places, Vec3::ZERO, facing_it, 4.0).is_none(), "out of range");
 }
+
+// R53-09: healing, the dead horse and the buy check. Names contain `horse_heal`.
+
+#[test]
+fn horse_heal_bandage_rule_refuses_full_or_empty_bag() {
+    assert_eq!(heal::try_bandage(true, true), Err("The horse is not hurt."), "full health: no bandage used");
+    assert_eq!(heal::try_bandage(false, false), Err("You have no bandage."));
+    assert_eq!(heal::try_bandage(false, true), Ok(()));
+}
+
+#[test]
+fn horse_heal_feed_allowed_when_fed_full_but_hurt() {
+    let mut s = sim();
+    s.tamed = Some(horse(HorseMode::Follow, Vec3::ZERO));
+    s.care.fed = s.care_cfg.feed_max;
+    s.danger.hp = 60.0;
+    let mut bag = Inventory::new();
+    bag.add("apple", 2);
+    let text = heal::feed(&mut s, &mut bag).expect("a hurt horse eats even when full");
+    assert!(text.contains("feels better"), "{text}");
+    assert_eq!(s.danger.hp, 60.0 + s.danger_cfg.feed_heal_hp, "feeding heals feedHealHp");
+    assert_eq!(bag.count("apple"), 1, "one food is used");
+    assert_eq!(s.care.fed, s.care_cfg.feed_max, "the fed value does not change");
+}
+
+#[test]
+fn horse_heal_feed_refused_when_fed_full_and_healthy() {
+    let mut s = sim();
+    s.tamed = Some(horse(HorseMode::Follow, Vec3::ZERO));
+    s.care.fed = s.care_cfg.feed_max;
+    s.danger.hp = s.danger.max;
+    let mut bag = Inventory::new();
+    bag.add("apple", 1);
+    assert_eq!(heal::feed(&mut s, &mut bag), Err("The horse is full".to_string()));
+    assert_eq!(bag.count("apple"), 1, "a refused feed uses no food");
+}
+
+#[test]
+fn horse_heal_dead_horse_refuses_feed_and_bandage() {
+    let mut s = sim();
+    s.tamed = Some(horse(HorseMode::Follow, Vec3::ZERO));
+    s.danger.mood = game::horses::danger::HorseMood::Dead;
+    let mut bag = Inventory::new();
+    bag.add("apple", 1);
+    bag.add("bandage", 1);
+    assert_eq!(heal::feed(&mut s, &mut bag), Err("The horse is dead".to_string()));
+    assert_eq!(heal::bandage(&mut s, &mut bag), Err("The horse is dead".to_string()));
+    assert_eq!(bag.count("bandage"), 1, "nothing is used");
+}
+
+#[test]
+fn horse_heal_e_order_puts_heal_first() {
+    // Hurt, food in reach: feed. Hurt with only a bandage: bandage. Healthy with a bandage: no heal.
+    assert_eq!(heal_action(true, true, true, true, false), Some(TamedAction::Feed));
+    assert_eq!(heal_action(true, false, true, true, false), Some(TamedAction::Bandage));
+    assert_eq!(heal_action(true, false, true, false, false), None, "a healthy horse is not bandaged");
+    assert_eq!(heal_action(false, true, true, true, true), None, "out of reach");
+    assert_eq!(tamed_action(true, false, 70.0, 100.0, true, false, false), TamedAction::Saddle, "R52 order kept");
+}
+
+#[test]
+fn horse_heal_e_on_a_dead_horse_is_dead_not_mount() {
+    let mut s = sim();
+    s.tamed = Some(horse(HorseMode::Follow, Vec3::ZERO));
+    s.care.saddled = true;
+    s.danger.mood = game::horses::danger::HorseMood::Dead;
+    let mut bag = Inventory::new();
+    let (action, toast) = tamed_e(&mut s, &mut bag, 0.5, 2.5, true);
+    assert_eq!(action, TamedAction::Dead);
+    assert_eq!(toast, None);
+    assert_eq!(tamed_prompt_for(action, &s), "Your horse is dead");
+}
+
+#[test]
+fn horse_heal_dead_body_is_not_a_horse_for_buying_or_whistling() {
+    let mut s = sim();
+    s.tamed = Some(horse(HorseMode::Follow, Vec3::ZERO));
+    assert!(has_living_horse(&s), "a live horse counts");
+    s.danger.mood = game::horses::danger::HorseMood::Dead;
+    assert!(!has_living_horse(&s), "after death the player can buy a new horse");
+    assert_eq!(whistle(&mut s), "The horse is dead");
+    let mut wallet = Wallet::new(300);
+    assert!(buy_horse_gate(&s, &mut wallet), "the dealer takes a new horse after a death");
+}
+
+/// The dealer's horse check and price, as `buy_dealer_horse` uses them (no ground needed).
+fn buy_horse_gate(s: &HorseSim, wallet: &mut Wallet) -> bool {
+    game::horses::care::buy_horse(wallet, has_living_horse(s), &CareConfig::default()).is_ok()
+}

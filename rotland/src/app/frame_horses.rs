@@ -57,6 +57,13 @@ pub(super) fn step_horses(dt: f32, render: &RenderState, play: &mut PlaySide, ac
     view.update(&frame);
     react::flee_move(&mut view.sim, &frame, &zombies);
     react::run(&mut view.sim, dt, &zombies);
+    // Health events become one toast each (R53-09); the list is emptied here
+    let notes = crate::horse_danger::notice::take_notices(&mut view.sim.danger_events);
+    if let Some(play_state) = play.play.as_mut() {
+        for text in notes {
+            play_state.show_toast(text);
+        }
+    }
     let thrown = if std::mem::take(&mut view.sim.throw_pending) { react::throw_off(&mut view.sim, &ground) } else { None };
     if thrown.is_some() {
         view.sim.getup_s = get_up_seconds(&view.sim.danger_cfg);
