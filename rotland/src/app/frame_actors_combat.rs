@@ -13,6 +13,7 @@ use crate::{shooting, wildlife};
 /// Returns any weapon swing that landed this frame for tree felling.
 pub(super) fn step_melee_and_respawn(
     dt: f32,
+    hit_paused: bool,
     attack: bool,
     downed: bool,
     world: &WorldState,
@@ -20,6 +21,9 @@ pub(super) fn step_melee_and_respawn(
     play: &mut PlaySide,
     audio: &mut Option<audio::Audio>,
 ) -> Option<(game::WeaponDef, Vec3)> {
+    if hit_paused {
+        return None;
+    }
     let (Some(p), Some(rig)) = (actors.player_ctrl.as_mut(), actors.camera_rig.as_ref()) else {
         return None;
     };
@@ -47,6 +51,12 @@ pub(super) fn step_melee_and_respawn(
             melee_mult,
         );
         swung = ev.swung.clone();
+        if c.hits > 0 {
+            actors.hit_pause.trigger(&actors.hit_feel_cfg);
+            if actors.riding.car_id().is_none() {
+                actors.melee_shake.trigger(&actors.hit_feel_cfg);
+            }
+        }
         if ev.swing_started.is_some() {
             actors.fp_sway.trigger_swing();
         }
@@ -456,5 +466,47 @@ pub(super) fn step_ranged_and_projectiles(
                 game::projectiles::ProjectileEvent::Expired => {}
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::combat::test_helpers::{flat_world, load_weapons, MockMeleeWorld, MockZombie};
+
+    #[test]
+    fn wire_hit_feel_hit_pause_does_not_retrigger() {
+        let bat = load_weapons().get("bat").expect("bat def").clone();
+        let physics = flat_world();
+        let mut player = Player::new(Vec3::ZERO);
+        let mut world = MockMeleeWorld {
+            zombies: vec![MockZombie {
+                id: 1,
+                position: Vec3::new(0.0, 0.0, -1.0),
+                health: game::Health::new(100.0),
+                knockback: Vec3::ZERO,
+            }],
+        };
+        let mut combat = crate::combat::Combat::new("bat");
+        combat.set_weapon(Some(bat));
+
+        let cfg = game::HitFeelConfig::default();
+        let mut hit_pause = game::HitPause::new();
+        let mut trigger_count = 0u32;
+
+        // Simulate 15 frames at 16ms: swing starts, hits once, pauses for ~45ms, never retriggers.
+        for frame in 0..15 {
+            let dt = 0.016;
+            let paused = hit_pause.tick(dt);
+            if !paused {
+                let _ = combat.update_with_wear(dt, frame == 0, &mut player, &mut world, &physics, 1.0);
+                if combat.hits > 0 {
+                    hit_pause.trigger(&cfg);
+                    trigger_count += 1;
+                }
+            }
+        }
+        assert_eq!(trigger_count, 1);
+        assert!(!hit_pause.is_paused());
     }
 }

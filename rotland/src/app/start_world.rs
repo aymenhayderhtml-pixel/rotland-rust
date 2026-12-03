@@ -62,6 +62,12 @@ pub fn start_world(
     actors.cars = None;
     actors.car_solids = car_solid::ParkedCarSolids::default();
     actors.zombie_voices = Some(game::ZombieVoices::new(session.seed));
+    let hf = game::HitFeelConfig::from_repo().unwrap_or_default();
+    actors.hit_feel_cfg = hf;
+    actors.hit_pause = game::HitPause::new();
+    actors.melee_shake = game::MeleeShake::new();
+    render.blood_pool = game::BloodPool::new(hf.blood_max_marks);
+    render.blood_scratch.clear();
     world.poi_zombies = Some(game::PoiZombies::new(session.seed));
     world.trees = game::TreeFelling::new();
     world.trees.set_seed(session.seed as u64);
@@ -119,7 +125,11 @@ pub fn start_world(
 
     if let Some(pack) = &render.pack {
         match game::zombie::ZombieDefs::load_default() {
-            Ok(defs) => actors.zombies = Some(zombies::Zombies::new(&gpu.device, pack, defs)),
+            Ok(defs) => {
+                let mut z = zombies::Zombies::new(&gpu.device, pack, defs);
+                z.hit_flash_duration = hf.flash_duration_sec;
+                actors.zombies = Some(z);
+            }
             Err(e) => log::warn!("data/zombies.json: {e}"),
         }
         if session.scene == "play" {

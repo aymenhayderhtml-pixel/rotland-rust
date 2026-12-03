@@ -274,5 +274,7 @@ pub fn get_stats(
     let in_park = world.world_gen.as_ref().and_then(|w| w.metro_layout()).and_then(world::metro::park::park_site)
         .is_some_and(|site| world::metro::park::park_contains(&site, glam::Vec2::new(actors.player.x, actors.player.z)));
     s.insert("inPark".into(), in_park.into());
+    s.insert("bloodMarks".into(), render.blood_pool.marks().len().into());
+    s.insert("hitPaused".into(), actors.hit_pause.is_paused().into());
     s
 }

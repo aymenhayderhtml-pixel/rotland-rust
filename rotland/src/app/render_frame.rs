@@ -246,6 +246,7 @@ pub fn render_frame(
         }
     } else if let Some((seat, clip)) = ride_pose::rider_seat(actors) {
         // On the owner's horse: seated on the saddle joint, playing the rider clip for the gait (R52-07b)
+        let hit_paused = actors.hit_pause.is_paused();
         let upper = ride_pose::upper_clip(actors, play, render.gun_feel.just_fired());
         if let (Some(pv), Some(pose)) = (actors.player_visual.as_mut(), player_pose)
             && !pose.first_person
@@ -258,8 +259,9 @@ pub fn render_frame(
                 crouching: false,
             };
             // The weapon is drawn in the rider's hand (R53-11: the saddle fight shows the pistol or knife)
+            let anim_dt = if hit_paused { 0.0 } else { session.last_dt };
             let (body, weapon) =
-                pv.pose_world(session.last_dt, seat, loco, &mut render.bones, true);
+                pv.pose_world(anim_dt, seat, loco, &mut render.bones, true);
             main.push(engine::render::SkinnedBatch {
                 mesh: body.mesh,
                 instances: body.instances.clone(),
@@ -317,7 +319,8 @@ pub fn render_frame(
             });
         }
         // The player's yaw already uses the model's facing (checked in a screenshot: no extra turn)
-        let anim_dt = if pose_frozen { 0.0 } else { session.last_dt };
+        let hit_paused = actors.hit_pause.is_paused();
+        let anim_dt = if pose_frozen || hit_paused { 0.0 } else { session.last_dt };
         let (base, weapon_world) = pv.update_pose(anim_dt, pose.position, pose.yaw, loco, &mut render.bones);
         let (body, weapon) = pv.build_pose(pose.position, pose.yaw, base, weapon_world);
         // A wall close behind the third-person camera would put the camera inside the body: the
@@ -489,6 +492,18 @@ pub fn render_frame(
     render.gun_feel.init(&gpu.device);
     render.gun_feel.draw_flash(&mut main);
     render.explosion_view.draw(&gpu.device, &mut main);
+    crate::blood_marks::fill_splat_instances(
+        render.blood_pool.marks(),
+        actors.hit_feel_cfg.blood_fade_sec,
+        &mut render.blood_scratch,
+    );
+    if let Some(batch) = render.blood_splat.build_batch(
+        &gpu.device,
+        &render.blood_scratch,
+        actors.hit_feel_cfg.blood_y_offset_m,
+    ) {
+        main.push(batch);
+    }
     if let Some(pack) = render.pack.as_ref() {
         render.metro_life.pose(&gpu.device, pack, actors.player, session.time, &mut main);
     }
