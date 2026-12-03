@@ -1,0 +1,15 @@
+{
+  "_source": "new: DECISIONS 2026-12-03 (R55 hit feel defaults)",
+  "hitPauseSec": 0.045,
+  "hitPauseCooldownSec": 0.08,
+  "flashDurationSec": 0.12,
+  "shakeAmplitudeM": 0.045,
+  "shakeDurationSec": 0.14,
+  "shakeFreqHz": 38.0,
+  "bloodMaxMarks": 48,
+  "bloodLifetimeSec": 25.0,
+  "bloodFadeSec": 4.0,
+  "bloodHitRadiusM": 0.38,
+  "bloodKillRadiusM": 0.62,
+  "bloodYOffsetM": 0.025
+}

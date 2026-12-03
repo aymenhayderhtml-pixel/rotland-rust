@@ -56,3 +56,31 @@ Put all hit feel numbers in `data/hit_feel.json` and implement pure, determinist
 
 ## Do not
 - Shared files (`game_player/src/lib.rs`, `game/src/lib.rs`, `game/tests/all/main.rs`): add lines ONLY to run `tools/gate.sh --task`, then `git checkout --` those 3 shared files before committing and copy the exact lines into `## Worker notes`.
+
+## Worker notes
+- What changed:
+  - `data/hit_feel.json`: added hit pause, white flash, melee camera shake, and ground blood mark parameters with `_source: "new: DECISIONS 2026-12-03 (R55 hit feel defaults)"`.
+  - `game_player/src/hit_feel.rs` (226 lines): added `HitFeelConfig` (`from_repo`, `Default` matching JSON with `// data: hit_feel.json <key>` tags), `HitPause` (`new`, `trigger`, `tick`, `is_paused`, non-stacking + cooldown), `MeleeShake` (`new`, `trigger`, `clear`, `update`, `offset`), `BloodMark`, and `BloodPool` (`new`, `spawn` reusing oldest mark at cap with earlier-index tie break, `update`, `clear`, `marks`, `scale_factor`).
+  - `game/tests/all/hit_feel_tests.rs`: added 4 `hit_feel_rules_*` tests covering JSON/default parity, non-stacking hit pause + cooldown, melee shake decay/alternating sign/driving suppression, and blood pool capacity reuse/expiration/fade scaling.
+- Gate verification with shared lines temporarily applied: `clippy: PASS`, `test: PASS (2418 passed)` (all workspace tests including the 4 `hit_feel_rules_*` tests), `numbers: PASS (0 checked)`, `unused: PASS`, `scope: FAIL` only on the 3 shared files (`game/src/lib.rs`, `game/tests/all/main.rs`, `game_player/src/lib.rs`). Those 3 shared files were reverted with `git checkout --` before the final gate run and commit.
+- Shared-file lines for the lead (NOT committed on this branch):
+  - `game_player/src/lib.rs`:
+    - after `pub mod guns;` add: `pub mod hit_feel;`
+    - after `pub use guns::*;` add: `pub use hit_feel::{BloodMark, BloodPool, HitFeelConfig, HitPause, MeleeShake};`
+  - `game/src/lib.rs`:
+    - in `pub use game_player::{ ... }`, add `hit_feel,` next to `guns, hit_react,`
+    - after `GunFeelConfig, GunFeelDef, GunFeelDefaults, GunFeelLoadError, GunFeelState, };` add: `pub use game_player::hit_feel::{BloodMark, BloodPool, HitFeelConfig, HitPause, MeleeShake};`
+  - `game/tests/all/main.rs`:
+    - before `mod hit_react_tests;` add: `mod hit_feel_tests;`
+- Wiring notes: `HitFeelConfig`, `HitPause`, `MeleeShake`, `BloodMark`, and `BloodPool` match the exact signatures in `tasks/R55-common.md`.
+- Known issues / open questions: none.
+
+## Gate report
+- date: 2026-12-03
+- base: main
+- files changed (4): data/hit_feel.json, game_player/src/hit_feel.rs, game/tests/all/hit_feel_tests.rs, tasks/R55-02-hit-feel-data-rules.md
+- tests passed: 2414
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
