@@ -103,6 +103,7 @@ mod riding_weapon_tests;
 mod subway_wall_tests;
 mod riding_tests;
 mod ride_clip_tests;
+mod ride_weapon_clip_tests;
 mod boats_tests;
 mod motor_boat_tests;
 mod motor_ride_tests;
