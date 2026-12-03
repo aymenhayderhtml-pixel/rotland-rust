@@ -4,8 +4,13 @@ Played on the Upper mask over the seated riding clip (ride_idle, ride_walk, ...)
 spine, chest, neck, head and both arms matter here. Legs and hips stay on the riding clip (unchanged).
 
 Clips (spec length; keys land on frame = round(t * 24), see build_characters.frame_for_time):
-- ride_aim_pistol (1.0 s, loop): the gun hand is raised to eye and chin height, the head sights along
-  it, the free hand supports the gun, a small breathing sway at 0.5 s.
+- ride_aim_pistol (1.0 s, loop): a two-handed pistol aim from the saddle. The gun hand sits on the
+  body centre line (about 1 cm right of it) at shoulder height, pointing straight forward; the free
+  hand meets it in front of the chest. Head slightly down along the sights. A small breath at 0.5 s.
+  The angles were solved in Blender (Nelder-Mead on the real rig's hand positions, not guessed),
+  targets: gun hand (0.01, shoulder_y + 0.52, shoulder_z - 0.04) m, free hand 2 cm left and 2 cm below
+  it. Measured at frame 0: gun hand 0.9 cm from its target, free hand 1.5 cm, hands 3.3 cm apart.
+  Hands sit at chest-top, under the shoulder joint, so they do not cover the face.
 - ride_swing_1h (0.6 s, one shot): a one-handed saddle chop with the weapon hand. Wind-up at 0.2 s: the
   hand raised above head height and behind the shoulder, torso twisted back. Impact at 0.3 s nominal
   (frame 7 of 24 = 0.292 s exported): the arm nearly straight, sweeping down and forward past the horse's
@@ -29,9 +34,9 @@ _REINS_L = {"upper_arm_L": (0, 0, -20), "forearm_L": (60, 0, 0), "hand_L": (0, 0
 
 CLIPS = {
     # -------------------------------------------------------------------------
-    # ride_aim_pistol: 1.0 s, loop. Gun arm level: upper arm forward 84, forearm 6 (both near horizontal, hand at shoulder height). Head turned right and tipped to sight along the
-    # arm (the rifle-aim head pose of poses_aim). Left arm reaches across to meet the gun in front of the body
-    # (upper 84, Z -48 inward, forearm 8).
+    # ride_aim_pistol: 1.0 s, loop. Two-handed aim, solved in Blender (see the module header).
+    # Gun arm: upper (116, -11, -76), forearm 13. Free arm: upper (49, 0, -31), forearm 64 (reaches across
+    # to meet the gun hand). Head turned right and tipped to sight along the arm (poses_aim rifle head).
     # -------------------------------------------------------------------------
     "ride_aim_pistol": {
         "length": 1.0,
@@ -40,18 +45,18 @@ CLIPS = {
         "frames": {
             0.0: {
                 "spine": (0, -8, 0), "chest": (-2, -10, 0), "neck": (-2, 8, 0), "head": (-7, 10, 0),
-                "upper_arm_R": (84, 0, 80), "forearm_R": (6, 0, 0), "hand_R": (0, 0, 0),
-                "upper_arm_L": (84, 0, -48), "forearm_L": (8, 0, 0), "hand_L": (0, 0, 0),
+                "upper_arm_R": (115.8, -11.0, -75.6), "forearm_R": (13.3, 0, 0), "hand_R": (0, 0, 0),
+                "upper_arm_L": (49.1, -0.4, -30.5), "forearm_L": (64.0, 0, 0), "hand_L": (0, 0, 0),
             },
-            0.5: {  # breathing: chest lifts and the gun rises about 1 deg
+            0.5: {  # breathing: chest lifts and the gun rises about 1 cm
                 "spine": (0, -8, 0), "chest": (-3, -10, 0), "neck": (-2, 8, 0), "head": (-7.5, 10, 0),
-                "upper_arm_R": (85, 0, 80), "forearm_R": (6, 0, 0), "hand_R": (0, 0, 0),
-                "upper_arm_L": (84, 0, -48), "forearm_L": (8, 0, 0), "hand_L": (0, 0, 0),
+                "upper_arm_R": (116.1, -9.6, -74.4), "forearm_R": (13.5, 0, 0), "hand_R": (0, 0, 0),
+                "upper_arm_L": (50.9, 0.7, -30.8), "forearm_L": (64.6, 0, 0), "hand_L": (0, 0, 0),
             },
             1.0: {
                 "spine": (0, -8, 0), "chest": (-2, -10, 0), "neck": (-2, 8, 0), "head": (-7, 10, 0),
-                "upper_arm_R": (84, 0, 80), "forearm_R": (6, 0, 0), "hand_R": (0, 0, 0),
-                "upper_arm_L": (84, 0, -48), "forearm_L": (8, 0, 0), "hand_L": (0, 0, 0),
+                "upper_arm_R": (115.8, -11.0, -75.6), "forearm_R": (13.3, 0, 0), "hand_R": (0, 0, 0),
+                "upper_arm_L": (49.1, -0.4, -30.5), "forearm_L": (64.0, 0, 0), "hand_L": (0, 0, 0),
             },
         },
     },
