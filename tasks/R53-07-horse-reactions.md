@@ -4,7 +4,7 @@ Wave 2 (needs wave 1 R53-02 `danger.rs`, and the lead's pre-wave-2 fields and st
 
 Test: horse_reactions
 
-Files: rotland/src/horse_danger/react.rs (new), rotland/src/horse_danger/react_tests.rs (new), rotland/src/horse_ride/mount.rs (`force_dismount` + refusal), rotland/src/horse_tame_play/follow.rs (flee branch, one call), rotland/src/horse_view/clips.rs and rotland/src/horse_view/tamed.rs (mood -> clip), rotland/src/app/frame_horses.rs (call `react::run`, apply the throw), tasks/R53-07-horse-reactions.md
+Files: rotland/src/horse_danger/react.rs, rotland/src/horse_danger/react_tests.rs, rotland/src/horse_ride/mount.rs (`force_dismount` + refusal), rotland/src/horse_tame_play/follow.rs (flee branch, one call), rotland/src/horse_view/clips.rs and rotland/src/horse_view/tamed.rs (mood -> clip), rotland/src/app/frame_horses.rs (call `react::run`, apply the throw), tasks/R53-07-horse-reactions.md
 
 `sim.getup_s` is a lead-added field (pre-wave-2 step in `tasks/R53-round.md`). Do not edit `horse_view/sim.rs`.
 

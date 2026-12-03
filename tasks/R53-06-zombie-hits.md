@@ -4,7 +4,7 @@ Wave 2 (needs wave 1: R53-02 `danger.rs`, R53-05 `horse_target.rs`; and the lead
 
 Test: horse_zombie_hits
 
-Files: rotland/src/horse_danger/zombie_pass.rs (new), rotland/src/horse_danger/zombie_pass_tests.rs (new), rotland/src/app/frame_sim_zombies.rs (one call line), game_zombie/src/zombie/ (only if needed, see step 1), tasks/R53-06-zombie-hits.md
+Files: rotland/src/horse_danger/zombie_pass.rs, rotland/src/horse_danger/zombie_pass_tests.rs, rotland/src/app/frame_sim_zombies.rs (one call line), game_zombie/src/zombie/ (only if needed, see step 1), tasks/R53-06-zombie-hits.md
 
 ## Goal
 When the owned horse (tamed, alive) is outside camp, zombies within `aggroRangeM` that are nearer to the horse than to the player go for it, and zombies within `hitRangeM` hurt it at their rate. Wild horses are never targets. Inside camp nothing targets it.

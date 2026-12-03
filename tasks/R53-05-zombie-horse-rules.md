@@ -4,7 +4,7 @@ Wave 1 (pure, compiles alone). Read first: `tasks/R53-common.md` (Lead defaults:
 
 Test: horse_target
 
-Files: game_zombie/src/horse_target.rs (new), game/tests/all/horse_target_tests.rs (new), data/horse_targeting.json (new), tasks/R53-05-zombie-horse-rules.md
+Files: game_zombie/src/horse_target.rs, game/tests/all/horse_target_tests.rs, data/horse_targeting.json, tasks/R53-05-zombie-horse-rules.md
 
 ## Goal
 Pure rules that decide whether a zombie goes for the player or for the owned horse, and how fast a zombie hurts a horse. No brain change, no game state. R53-06 calls these.

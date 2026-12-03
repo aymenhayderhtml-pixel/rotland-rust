@@ -4,7 +4,7 @@ Wave 3 (needs waves 1-2). Read first: `tasks/R53-common.md` (Lead defaults: Heal
 
 Test: horse_heal_save
 
-Files: game_world/src/horses/save.rs, rotland/src/horse_save.rs, rotland/src/horse_care_play.rs (E heal and bandage branch), rotland/src/horse_care_play/tests.rs, rotland/src/horse_tame_play/prompt.rs, rotland/src/horse_danger/notice.rs (new), rotland/src/horse_danger/notice_tests.rs (new), data/horse_danger.json (add a `notices` block only), game/tests/all/horse_danger_save_tests.rs (new), tasks/R53-09-heal-save-hud.md
+Files: game_world/src/horses/save.rs, rotland/src/horse_save.rs, rotland/src/horse_care_play.rs (E heal and bandage branch), rotland/src/horse_care_play/tests.rs, rotland/src/horse_tame_play/prompt.rs, rotland/src/horse_danger/notice.rs, rotland/src/horse_danger/notice_tests.rs, data/horse_danger.json (add a `notices` block only), game/tests/all/horse_danger_save_tests.rs, tasks/R53-09-heal-save-hud.md
 
 ## Goal
 Feeding and bandages heal the horse; the prompt shows its health; events become short notices; health, dead and flee state are saved; old saves load at full health; a dead horse is not a horse for buying or mounting.

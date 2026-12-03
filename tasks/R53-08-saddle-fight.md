@@ -4,7 +4,7 @@ Wave 2 (needs wave 1 R53-03 `riding_weapon.rs`, R53-04 `ride_anim.rs` names and 
 
 Test: saddle_fight
 
-Files: rotland/src/horse_ride/weapon.rs (new), rotland/src/horse_ride/weapon_tests.rs (new), rotland/src/app/frame_world/gun.rs, rotland/src/app/frame_actors.rs (ONLY the swing lock lines and the get-up input gate), rotland/src/app/render_frame/ride_pose.rs (upper-body layer), tasks/R53-08-saddle-fight.md
+Files: rotland/src/horse_ride/weapon.rs, rotland/src/horse_ride/weapon_tests.rs, rotland/src/app/frame_world/gun.rs, rotland/src/app/frame_actors.rs (ONLY the swing lock lines and the get-up input gate), rotland/src/app/render_frame/ride_pose.rs (upper-body layer), tasks/R53-08-saddle-fight.md
 
 ## Goal
 While riding: pistols fire and one-handed melee swings; two-handed weapons, bows and grenades are refused with the notice; the rider's arm is drawn on the upper body over the riding pose. While getting up after a throw: no move, no attack, no mount.
