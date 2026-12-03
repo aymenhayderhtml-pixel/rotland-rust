@@ -36,4 +36,23 @@ Pure rules that decide whether a zombie goes for the player or for the owned hor
 `game_zombie/src/lib.rs` (lead adds `pub mod horse_target;`), `game_zombie/src/zombie/*` (no brain change in R53-05), `rotland/`, `game_world/`, `game_player/`, `humanoid/`, `game/src/`, `docs/`, `*/src/lib.rs`, `.commandcode/`, `model`.
 
 ## Worker notes
-(filled by the helper: the file the zombie config is read from, the lines the lead adds, failing case, the value of MIN_ATTACK_COOLDOWN, what was not run)
+- Config file: `data/horse_targeting.json` (read by `TargetConfig::from_repo()` via `paths::repo_path`).
+- Shared lines the LEAD must add (I added them only to run the gate, then reverted):
+  - `game_zombie/src/lib.rs`: after `mod flowfield_scan;` add `pub mod horse_target;`
+  - `game/tests/all/main.rs`: after `mod shop_fixes_tests;` add `mod horse_target_tests;`
+- Gate: clippy PASS, test PASS (2289 passed). Scope FAIL only because of the two shared lines above (expected until the lead adds them). Numbers and unused PASS.
+- Gate needed `assets/models.pack` copied into the worktree (git-ignored). Without it three unrelated `horse_ride`/`horse_view` tests fail.
+- Failing case first: the 15.01 m test pins the inclusive 15.0 m edge, so a `<` instead of `<=` would fail it.
+- `MIN_ATTACK_COOLDOWN` value: 0.1 (`rotland/src/app/frame_team.rs:25`), copied to `minAttackCooldownSec`.
+- Zombie data test: reads `data/zombies.json` `types` and checks every type's `attackDamage`/`attackCooldown` gives a positive rate. Done, not skipped.
+- Not run: no game run, no pictures (none required).
+
+## Gate report
+- date: 2026-12-03
+- base: main
+- files changed (6): data/horse_targeting.json, game/tests/all/horse_target_tests.rs, game/tests/all/main.rs, game_zombie/src/horse_target.rs, game_zombie/src/lib.rs, tasks/R53-05-zombie-horse-rules.md
+- tests passed: 2289
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
