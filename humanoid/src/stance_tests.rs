@@ -277,3 +277,97 @@ fn dt_zero_and_non_finite_produce_no_nan() {
         assert!(ctrl.hold().rot_deg.is_finite());
     }
 }
+
+#[test]
+fn every_two_handed_weapon_has_an_off_hand_grip() {
+    // R53-11: army_rifle had no grip, so its left hand never reached the weapon
+    let table = load_real_table();
+    for id in crate::weapon::TWO_HANDED_WEAPONS {
+        let def = table.for_weapon(id).unwrap_or_else(|| panic!("no stance for {id}"));
+        assert!(def.off_hand_grip.is_some(), "{id} has no off-hand grip in data/stances.json");
+    }
+}
+
+fn saddle_skeleton() -> pack::Skeleton {
+    use glam::Mat4;
+    let joint = |name: &str, parent: Option<u16>| pack::Joint {
+        name: name.into(),
+        parent,
+        inverse_bind: Mat4::IDENTITY.to_cols_array(),
+        rest_translation: [0.0, 0.0, 0.0],
+        rest_rotation: [0.0, 0.0, 0.0, 1.0],
+        rest_scale: [1.0, 1.0, 1.0],
+    };
+    pack::Skeleton {
+        joints: vec![
+            joint("root", None),
+            joint("hips", Some(0)),
+            joint("spine", Some(1)),
+            joint("chest", Some(2)),
+            joint("neck", Some(3)),
+            joint("head", Some(4)),
+            joint("shoulder_L", Some(3)),
+            joint("upper_arm_L", Some(6)),
+            joint("forearm_L", Some(7)),
+            joint("hand_L", Some(8)),
+            joint("shoulder_R", Some(3)),
+            joint("upper_arm_R", Some(10)),
+            joint("forearm_R", Some(11)),
+            joint("hand_R", Some(12)),
+            joint("thigh_L", Some(1)),
+            joint("shin_L", Some(14)),
+            joint("foot_L", Some(15)),
+            joint("thigh_R", Some(1)),
+            joint("shin_R", Some(17)),
+            joint("foot_R", Some(18)),
+        ],
+    }
+}
+
+#[test]
+fn saddle_upper_clip_wins_over_the_weapon_aim_clip() {
+    // R53-11: a rifle's stance writes its own aim clip every tick, which hid the saddle aim pose
+    use crate::anim_config::AnimConfig;
+    use crate::animator::HumanoidAnimator;
+    use crate::blend::Locomotion;
+    use crate::layers::LayerId;
+    let clip = |name: &str| pack::Clip { name: name.into(), duration: 1.0, channels: vec![] };
+    let clips = [clip("ride_idle"), clip("ride_aim_pistol"), clip("aim_rifle_shoulder")];
+    let mut anim = HumanoidAnimator::with_config(&saddle_skeleton(), &clips, AnimConfig::default());
+    let stand = Locomotion { speed: 0.0, on_floor: true, crouching: false };
+    anim.set_weapon(Some("rifle"));
+    anim.set_aim_pose(Some("ride_aim_pistol"));
+    anim.update(0.1, stand);
+    let aim = anim.layers().get(LayerId::Aim);
+    assert_eq!(aim.clip.as_deref(), Some("ride_aim_pistol"));
+    assert!(aim.target > 0.9, "saddle aim target was {}", aim.target);
+    // Once the rider stops asking for a saddle pose, the rifle's own stance aim clip comes back
+    anim.set_aim_pose(None);
+    anim.update(0.1, stand);
+    assert!(anim.layers().get(LayerId::Aim).target < 0.1);
+    anim.update(0.1, stand);
+    assert_eq!(anim.layers().get(LayerId::Aim).clip.as_deref(), Some("aim_rifle_shoulder"));
+}
+
+#[test]
+fn saddle_aim_pose_survives_the_seated_riding_pose() {
+    // R53-11: the seated riding clip (set_car) zeroed the Aim layer every tick, so the saddle aim never showed
+    use crate::anim_config::AnimConfig;
+    use crate::animator::HumanoidAnimator;
+    use crate::blend::Locomotion;
+    use crate::layers::LayerId;
+    let clip = |name: &str| pack::Clip { name: name.into(), duration: 1.0, channels: vec![] };
+    let clips = [clip("ride_idle"), clip("ride_aim_pistol")];
+    let mut anim = HumanoidAnimator::with_config(&saddle_skeleton(), &clips, AnimConfig::default());
+    let stand = Locomotion { speed: 0.0, on_floor: true, crouching: false };
+    anim.set_weapon(Some("pistol"));
+    anim.set_car_sit_clip("ride_idle");
+    anim.set_car(true, 0.0, false);
+    for _ in 0..30 {
+        anim.set_aim_pose(Some("ride_aim_pistol"));
+        anim.update(0.1, stand);
+    }
+    let aim = anim.layers().get(LayerId::Aim);
+    assert!(aim.weight > 0.9, "saddle aim weight stayed at {}", aim.weight);
+    assert_eq!(aim.clip.as_deref(), Some("ride_aim_pistol"));
+}

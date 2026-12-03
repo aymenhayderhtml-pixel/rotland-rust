@@ -8,6 +8,8 @@ mod boat;
 mod boat_tests;
 mod gear;
 mod horse;
+mod horse_picture_cam;
+pub use horse_picture_cam::{default_horse_picture_cam, horse_picture_camera, uses_horse_picture_cam};
 #[cfg(test)]
 mod horse_tests;
 mod motor_flags;

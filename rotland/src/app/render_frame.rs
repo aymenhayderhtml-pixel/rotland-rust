@@ -244,7 +244,7 @@ pub fn render_frame(
         }
     } else if let Some((seat, clip)) = ride_pose::rider_seat(actors) {
         // On the owner's horse: seated on the saddle joint, playing the rider clip for the gait (R52-07b)
-        let upper = ride_pose::upper_clip(actors, render.gun_feel.just_fired());
+        let upper = ride_pose::upper_clip(actors, play, render.gun_feel.just_fired());
         if let (Some(pv), Some(pose)) = (actors.player_visual.as_mut(), player_pose)
             && !pose.first_person
         {
@@ -255,13 +255,21 @@ pub fn render_frame(
                 on_floor: true,
                 crouching: false,
             };
-            let (body, _weapon) =
-                pv.pose_world(session.last_dt, seat, loco, &mut render.bones, false);
+            // The weapon is drawn in the rider's hand (R53-11: the saddle fight shows the pistol or knife)
+            let (body, weapon) =
+                pv.pose_world(session.last_dt, seat, loco, &mut render.bones, true);
             main.push(engine::render::SkinnedBatch {
                 mesh: body.mesh,
                 instances: body.instances.clone(),
             });
             shadow.push(body);
+            if let Some(w) = weapon {
+                main.push(engine::render::SkinnedBatch {
+                    mesh: w.mesh,
+                    instances: w.instances.clone(),
+                });
+                shadow.push(w);
+            }
         }
     } else if let (Some(pv), Some(pose)) = (actors.player_visual.as_mut(), player_pose) {
         pv.animator.set_car(false, 0.0, false); // new: DECISIONS 2026-11-24

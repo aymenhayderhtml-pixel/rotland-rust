@@ -51,6 +51,8 @@ pub struct AnimShotState {
     pub pose_frozen: bool,
     pub weapon: Option<String>,
     pub cam_yaw_rad: Option<f32>,
+    /// `--cam-dist=<m>`: the spring length of the orbit camera (close pictures of a hold, R53-11).
+    pub cam_dist: Option<f32>,
     pub block: bool,
     pub sprint: bool,
 }
@@ -69,12 +71,17 @@ impl AnimShotState {
             .and_then(|s| s.trim().parse::<f32>().ok())
             .filter(|v| v.is_finite())
             .map(f32::to_radians);
+        let cam_dist = args
+            .value("--cam-dist")
+            .and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite() && *v > 0.0);
         Self {
             pose,
             pose_applied: false,
             pose_frozen: false,
             weapon,
             cam_yaw_rad,
+            cam_dist,
             block: args.flag("--block"),
             sprint: args.flag("--sprint"),
         }

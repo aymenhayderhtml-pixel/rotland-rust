@@ -356,6 +356,8 @@ const DANGER_TEST_HORSE_ID: u64 = 1 << 50;
 const DANGER_ZOMBIE_KIND: &str = "walker";
 /// Metres from the horse to the zombie in `--horse=danger` (picture spot).
 const DANGER_ZOMBIE_M: f32 = 8.0; // new: DECISIONS 2026-12-03 (R53-10 picture spot)
+/// The second zombie of `--horse=hurt`, on the same side as the first (picture spot).
+const HURT_SECOND_ZOMBIE_M: f32 = 9.5; // new: DECISIONS 2026-12-03 (R53-11 picture spot)
 /// Horse health for `--horse=hurt` when `--horse-hp` is not given (picture spot).
 const HURT_DEFAULT_HP: f32 = 25.0; // new: DECISIONS 2026-12-03 (R53-10 picture spot)
 
@@ -417,10 +419,16 @@ fn apply_danger_pictures(
     if matches!(flag, HorseFlag::Danger | HorseFlag::Hurt)
         && let Some(z) = actors.zombies.as_mut()
     {
-        // Two zombies, 8 m from the horse on either side (the player is 14 m back)
         let side = Vec2::new(-back.y, back.x);
-        for dir in [side, -side] {
-            let at = anchor + dir * DANGER_ZOMBIE_M;
+        // Danger: one zombie on each side. Hurt: both on one side, so the flee runs across the view
+        // (two zombies on opposite sides cancel out and the horse would not flee).
+        let spots = if flag == HorseFlag::Hurt {
+            [(side, DANGER_ZOMBIE_M), (side, HURT_SECOND_ZOMBIE_M)]
+        } else {
+            [(side, DANGER_ZOMBIE_M), (-side, DANGER_ZOMBIE_M)]
+        };
+        for (dir, metres) in spots {
+            let at = anchor + dir * metres;
             z.spawn_kind(DANGER_ZOMBIE_KIND, Vec3::new(at.x, ground(at.x, at.y), at.y));
         }
     }
@@ -448,6 +456,8 @@ fn ride_picture_for(flag: HorseFlag, gait: Option<HorseGait>, cam: Option<HorseC
         HorseFlag::Gaits => Some(RidePicture { gait, cam, mid_mount: false, solid: false }),
         HorseFlag::Mount => Some(RidePicture { gait: Gait::Idle, cam, mid_mount: true, solid: false }),
         HorseFlag::Solid => Some(RidePicture { gait, cam, mid_mount: false, solid: true }),
+        // The saddle fight picture (R53-11): the close camera from the side, the front or the back
+        HorseFlag::Fight => Some(RidePicture { gait, cam, mid_mount: false, solid: false }),
         _ => None,
     }
 }

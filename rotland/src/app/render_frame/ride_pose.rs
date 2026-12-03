@@ -8,7 +8,7 @@ use humanoid::LayerId;
 use humanoid::ride_anim::{RIDE_MOUNT, ride_clip_for, ride_upper_clip_for};
 use crate::horse_ride::RidePhase;
 
-use super::super::state::{ActorsState, RenderState};
+use super::super::state::{ActorsState, PlaySide, RenderState};
 
 /// The rider's body matrix and rider clip while the player is on the owner's horse, else `None`.
 /// The clip follows the horse's gait (walk, trot, gallop, or idle when it stands still).
@@ -26,12 +26,14 @@ pub(super) fn rider_seat(actors: &ActorsState) -> Option<(Mat4, &'static str)> {
 
 /// The upper-body clip for a shot or a swing from the saddle (R53-08), or `None`. The seated clip stays
 /// on the base layer. A gun counts as active while it is held; a melee weapon while the Action layer plays.
-pub(super) fn upper_clip(actors: &ActorsState, just_fired: bool) -> Option<&'static str> {
-    let def = actors.combat.as_ref().and_then(|c| c.weapon_def());
-    let is_gun = def.is_some_and(|w| w.kind == WeaponKind::Gun);
+pub(super) fn upper_clip(actors: &ActorsState, play: &PlaySide, just_fired: bool) -> Option<&'static str> {
+    // A gun is the one held in the play state (guns are not in the melee combat state, R53-11)
+    let gun = play.play.as_ref().and_then(|pl| pl.gun.as_ref());
+    let melee = actors.combat.as_ref().and_then(|c| c.weapon_def()).filter(|w| w.kind != WeaponKind::Gun);
+    let is_gun = gun.is_some();
     let kind = if is_gun {
         "gun"
-    } else if def.is_some() {
+    } else if melee.is_some() {
         "melee"
     } else {
         ""
