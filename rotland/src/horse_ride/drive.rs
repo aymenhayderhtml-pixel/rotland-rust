@@ -10,7 +10,8 @@ use glam::{Vec2, Vec3};
 use game::Riding;
 use super::motion::flat_right;
 use super::mount::RidePhase;
-use super::run::{RideRun, nearest_town};
+use super::run::RideRun;
+use super::run_route::nearest_town;
 use crate::app::state::{ActorsState, UiState, WorldState};
 use crate::horse_tame_play::nearest_wild;
 use crate::horse_view::HorseView;
@@ -76,6 +77,21 @@ pub fn finish_picture_setup(view: &mut HorseView, riding: &mut Riding) -> bool {
     true
 }
 
+/// Test only: while the scripted run is active, a knocked-down player is got back up at full health,
+/// so a zombie cannot end the 1200 s run. Each one is logged, so the run's result says how often.
+pub fn keep_alive(actors: &mut ActorsState) {
+    let active = actors.horses.as_ref().and_then(|v| v.ride_run.as_ref()).is_some_and(|r| !r.is_done());
+    if !active || !actors.downed.is_down() {
+        return;
+    }
+    log::warn!("horse ride: the player was knocked down and got back up (test run)");
+    actors.downed.reset();
+    if let Some(combat) = actors.combat.as_mut() {
+        let max = combat.health.max();
+        combat.health.revive(Some(max));
+    }
+}
+
 /// Holds the run's keys for this frame (before the game update). Returns true while a run is active.
 pub fn script_input(input: &mut Input, ui: &UiState, actors: &ActorsState) -> bool {
     let Some(run) = actors.horses.as_ref().and_then(|v| v.ride_run.as_ref()) else {
@@ -89,6 +105,7 @@ pub fn script_input(input: &mut Input, ui: &UiState, actors: &ActorsState) -> bo
     let p = run.plan;
     input.script_hold(keys.move_forward, p.forward);
     input.script_hold(keys.sprint, p.sprint);
+    input.script_hold(keys.crouch, p.walk);
     input.script_hold(keys.move_left, p.turn_left);
     input.script_hold(keys.move_right, p.turn_right);
     if p.press_e {

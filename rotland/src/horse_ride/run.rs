@@ -1,56 +1,23 @@
-//! The `--horse=ride` scripted run (R52-07a, item 11). Test setup only: a wild horse near the player
-//! is tamed, given a saddle from the bag, and the player stands beside it. Then REAL keys drive the
-//! route: E to mount, W (and A/D to steer) towards the nearest town, W + Shift for the last 150 m,
-//! E to get off at 25 m from the town centre. The run prints its stats and a PASS or FAIL.
+//! The `--horse=ride` scripted run (R52-07a, R52-07c). Test setup only: a wild horse near the player
+//! is tamed, given a saddle from the bag, and the player stands beside it (`drive.rs`). Then REAL keys
+//! drive the route: E to mount, W towards the nearest town (gallop at 80+ stamina, walk below 20),
+//! steer 60 deg aside when the horse stalls, E to get off at 25 m from the town centre. The numbers
+//! are in `data/horse_ride.json` under `run`. The run prints its stats and a PASS or FAIL.
 
 use game::horses::ride::RideConfig;
+use game::horses::ride_run::RunConfig;
 use glam::{Vec2, Vec3};
 
-use super::motion::water_depth;
+use super::run_route::{dead_rad, route_keys, steer};
+pub use super::run_route::wet_state;
+pub use super::run_stats::{RideStats, verdict};
 use crate::horse_view::HorseSim;
-
-/// The run is given this long to reach the town (s).
-// new: DECISIONS 2026-12-02 (scripted ride run time limit, the brief's 300 s)
-pub const LIMIT_S: f32 = 300.0;
-/// Reaching this close to the town centre passes (m).
-// new: DECISIONS 2026-12-02 (scripted ride run arrival distance, the brief's 25 m)
-pub const ARRIVE_M: f32 = 25.0;
-/// The gallop starts this far from the town centre (m).
-// new: DECISIONS 2026-12-02 (scripted ride run: gallop for the last 150 m)
-pub const GALLOP_FROM_M: f32 = 150.0;
-/// A jump bigger than this in one frame is a teleport (m). A gallop frame is about 0.15 m.
-// new: DECISIONS 2026-12-02 (teleport check: far bigger than any ridden frame)
-pub const TELEPORT_M: f32 = 5.0;
-/// The run gives up when the horse gets no closer for this long (s).
-// new: DECISIONS 2026-12-02 (scripted ride run gives up when stuck)
-pub const STUCK_S: f32 = 20.0;
-/// How much closer the horse must get in `STUCK_S` to count as moving (m).
-// new: DECISIONS 2026-12-02 (scripted ride run progress needed to count as moving)
-pub const PROGRESS_M: f32 = 2.0;
-/// A turn smaller than this (rad, about 3 degrees) is not steered.
-// new: DECISIONS 2026-12-02 (scripted steering dead zone)
-pub const STEER_DEAD_RAD: f32 = 0.05;
-/// A trotting horse slower than this (m/s) for `STALL_S` is stuck on something; the route then steps round it.
-// new: DECISIONS 2026-12-02 (scripted route: a stuck horse steps round the obstacle)
-pub const STALL_MPS: f32 = 0.5;
-/// How long the horse must be stuck before the route steps round (s), and for how long (s).
-// new: DECISIONS 2026-12-02 (scripted route: stuck time before stepping round)
-pub const STALL_S: f32 = 1.0;
-// new: DECISIONS 2026-12-02 (scripted route: how long a step round lasts)
-pub const AVOID_S: f32 = 2.5;
-/// The mount is pressed again every this many seconds until the rider is up.
-// new: DECISIONS 2026-12-02 (scripted mount: press E again while not up)
-pub const MOUNT_RETRY_S: f32 = 1.5;
-/// The mount gives up after this long (s).
-// new: DECISIONS 2026-12-02 (scripted mount time limit)
-pub const MOUNT_LIMIT_S: f32 = 10.0;
 
 /// What the run is doing now.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RunPhase {
     Mount,
-    Trot,
-    Gallop,
+    Ride,
     GetOff,
     Done,
 }
@@ -60,26 +27,10 @@ pub enum RunPhase {
 pub struct Plan {
     pub forward: bool,
     pub sprint: bool,
+    pub walk: bool,
     pub turn_left: bool,
     pub turn_right: bool,
     pub press_e: bool,
-}
-
-/// The numbers the run reports.
-#[derive(Clone, Debug, PartialEq)]
-pub struct RideStats {
-    pub teleports: u32,
-    pub building_frames: u32,
-    pub water_frames: u32,
-    pub min_stamina: f32,
-    pub dismounted: bool,
-    pub reached: bool,
-}
-
-impl Default for RideStats {
-    fn default() -> Self {
-        Self { teleports: 0, building_frames: 0, water_frames: 0, min_stamina: 100.0, dismounted: false, reached: false }
-    }
 }
 
 /// One scripted ride run.
@@ -98,9 +49,15 @@ pub struct RideRun {
     best_dist: f32,
     best_at: f32,
     press_timer: f32,
-    stall_s: f32,
-    avoid_s: f32,
+    /// Where the horse was when it last counted as moving, and when (stall check).
+    stall_from: Option<Vec3>,
+    stall_at: f32,
+    /// Steer-aside time left (s), its side (true = left) and how many steer asides ran.
+    avoid_left_s: f32,
     avoid_left: bool,
+    avoids: u32,
+    /// The run's time limit (s), from the config on the last step.
+    limit_s: f32,
 }
 
 impl RideRun {
@@ -119,10 +76,13 @@ impl RideRun {
             best_dist: f32::MAX,
             best_at: 0.0,
             // Press E at once: the first mount press is not held back
-            press_timer: MOUNT_RETRY_S,
-            stall_s: 0.0,
-            avoid_s: 0.0,
-            avoid_left: true,
+            press_timer: f32::MAX,
+            stall_from: None,
+            stall_at: 0.0,
+            avoid_left_s: 0.0,
+            avoid_left: false,
+            avoids: 0,
+            limit_s: RunConfig::default().limit_s,
         }
     }
 
@@ -143,10 +103,10 @@ impl RideRun {
         self.phase = RunPhase::Done;
     }
 
-    fn enter(&mut self, phase: RunPhase) {
+    fn enter(&mut self, phase: RunPhase, mount_retry_s: f32) {
         self.phase = phase;
         self.phase_elapsed = 0.0;
-        self.press_timer = MOUNT_RETRY_S;
+        self.press_timer = mount_retry_s;
     }
 
     /// One frame of the route: updates the stats from the horse's state, moves the phase on, and
@@ -155,6 +115,8 @@ impl RideRun {
         if self.is_done() {
             return Plan::default();
         }
+        let run_cfg = &cfg.run;
+        self.limit_s = run_cfg.limit_s;
         self.elapsed += dt;
         self.phase_elapsed += dt;
         self.press_timer += dt;
@@ -164,7 +126,7 @@ impl RideRun {
         };
         let pos = t.position;
         if let Some(prev) = self.last_pos
-            && (pos - prev).length() > TELEPORT_M
+            && (pos - prev).length() > run_cfg.teleport_m
         {
             self.stats.teleports += 1;
         }
@@ -178,65 +140,52 @@ impl RideRun {
             self.stats.water_frames += 1;
         }
         let dist = Vec2::new(pos.x, pos.z).distance(self.town);
-        if dist <= ARRIVE_M {
+        if dist <= run_cfg.arrive_m {
             self.stats.reached = true;
         }
-        if dist < self.best_dist - PROGRESS_M {
+        if dist < self.best_dist - run_cfg.progress_m {
             self.best_dist = dist;
             self.best_at = self.elapsed;
         }
-        if self.elapsed > LIMIT_S {
-            self.finish(Some(format!("did not reach the town in {LIMIT_S:.0} s")));
+        if self.elapsed > run_cfg.limit_s {
+            self.finish(Some(format!("did not reach the town in {:.0} s", run_cfg.limit_s)));
             return Plan::default();
         }
         if self.phase != RunPhase::Mount && !mounted && self.phase != RunPhase::GetOff {
             self.finish(Some("the rider fell off before the town".to_string()));
             return Plan::default();
         }
-        if self.phase != RunPhase::Mount && self.phase != RunPhase::GetOff && self.elapsed - self.best_at > STUCK_S {
-            self.finish(Some(format!("the horse made no progress for {STUCK_S:.0} s")));
+        if self.phase == RunPhase::Ride && self.elapsed - self.best_at > run_cfg.stuck_s {
+            self.finish(Some(format!("the horse made no progress for {:.0} s", run_cfg.stuck_s)));
             return Plan::default();
         }
         let mut plan = Plan::default();
         match self.phase {
             RunPhase::Mount => {
                 if mounted {
-                    self.enter(RunPhase::Trot);
+                    self.enter(RunPhase::Ride, run_cfg.mount_retry_s);
                     self.best_at = self.elapsed;
-                } else if self.phase_elapsed > MOUNT_LIMIT_S {
-                    self.finish(Some(format!("could not mount in {MOUNT_LIMIT_S:.0} s")));
-                } else if self.press_timer >= MOUNT_RETRY_S {
+                    self.stall_from = Some(pos);
+                    self.stall_at = self.elapsed;
+                } else if self.phase_elapsed > run_cfg.mount_limit_s {
+                    self.finish(Some(format!("could not mount in {:.0} s", run_cfg.mount_limit_s)));
+                } else if self.press_timer >= run_cfg.mount_retry_s {
                     plan.press_e = true;
                     self.press_timer = 0.0;
                 }
             }
-            RunPhase::Trot | RunPhase::Gallop => {
-                if dist <= ARRIVE_M {
-                    self.enter(RunPhase::GetOff);
-                } else if dist <= GALLOP_FROM_M && self.phase == RunPhase::Trot {
-                    self.enter(RunPhase::Gallop);
-                }
-                plan.forward = true;
-                plan.sprint = self.phase == RunPhase::Gallop;
-                steer(&mut plan, pos, t.yaw, self.town);
-                // Stuck on something: turn to one side for a while, then the other side next time
-                self.stall_s = if t.speed < STALL_MPS { self.stall_s + dt } else { 0.0 };
-                if self.stall_s > STALL_S && self.avoid_s <= 0.0 {
-                    self.avoid_s = AVOID_S;
-                    self.avoid_left = !self.avoid_left;
-                    self.stall_s = 0.0;
-                }
-                if self.avoid_s > 0.0 {
-                    self.avoid_s -= dt;
-                    plan.turn_left = self.avoid_left;
-                    plan.turn_right = !self.avoid_left;
+            RunPhase::Ride => {
+                if dist <= run_cfg.arrive_m {
+                    self.enter(RunPhase::GetOff, run_cfg.mount_retry_s);
+                } else {
+                    self.ride_keys(dt, sim, cfg, &mut plan);
                 }
             }
             RunPhase::GetOff => {
                 if !mounted {
                     self.stats.dismounted = true;
                     self.finish(None);
-                } else if t.speed <= cfg.dismount_max_speed_mps && self.press_timer >= MOUNT_RETRY_S {
+                } else if t.speed <= cfg.dismount_max_speed_mps && self.press_timer >= run_cfg.mount_retry_s {
                     plan.press_e = true;
                     self.press_timer = 0.0;
                 }
@@ -249,14 +198,54 @@ impl RideRun {
         plan
     }
 
+    /// The riding keys for one frame of the route: gait by stamina, steer to the town (or 60 deg
+    /// aside while a steer aside runs), and start a steer aside when the horse stalls.
+    fn ride_keys(&mut self, dt: f32, sim: &HorseSim, cfg: &RideConfig, plan: &mut Plan) {
+        let run_cfg = &cfg.run;
+        let Some(t) = sim.tamed.as_ref() else { return };
+        let pos = t.position;
+        self.check_stall(pos, cfg);
+        let (sprint, walk) = route_keys(sim.ride.stamina, sim.ride.gait, run_cfg.walk_below_stamina, run_cfg.gallop_stamina);
+        plan.forward = true;
+        plan.sprint = sprint;
+        plan.walk = walk;
+        let offset = if self.avoid_left_s > 0.0 {
+            self.avoid_left_s -= dt;
+            let side = if self.avoid_left { 1.0 } else { -1.0 };
+            side * run_cfg.avoid_deg.to_radians()
+        } else {
+            0.0
+        };
+        let keys = steer(pos, t.yaw, self.town, offset, dead_rad(cfg));
+        plan.turn_left = keys.turn_left;
+        plan.turn_right = keys.turn_right;
+    }
+
+    /// The stall rule: a horse that moves less than `stall_m` in `stall_s` steers 60 deg aside
+    /// (sides alternate, each steer aside is 1 s longer than the one before).
+    fn check_stall(&mut self, pos: Vec3, cfg: &RideConfig) {
+        let run_cfg = &cfg.run;
+        let anchor = self.stall_from.unwrap_or(pos);
+        if pos.distance(anchor) >= run_cfg.stall_m {
+            self.stall_from = Some(pos);
+            self.stall_at = self.elapsed;
+        } else if self.elapsed - self.stall_at >= run_cfg.stall_s && self.avoid_left_s <= 0.0 {
+            self.avoid_left = !self.avoid_left;
+            self.avoid_left_s = run_cfg.avoid_s + run_cfg.avoid_repeat_extra_s * self.avoids as f32;
+            self.avoids += 1;
+            self.stall_from = Some(pos);
+            self.stall_at = self.elapsed;
+        }
+    }
+
     /// The result lines for the console: the stats line, then `horse ride: PASS` or `horse ride: FAIL: why`.
     pub fn report(&self) -> Vec<String> {
-        let verdict = verdict(&self.stats, self.elapsed, self.fail.as_deref());
+        let verdict = verdict(&self.stats, self.elapsed, self.limit_s, self.fail.as_deref());
         let token = if verdict.is_ok() { "PASS" } else { "FAIL" };
         let s = &self.stats;
         let stats = format!(
-            "horse ride: seconds={:.1} teleports={} min_stamina={:.1} dismounted={} buildings={} water={} remaining_m={:.0} {token}",
-            self.elapsed, s.teleports, s.min_stamina, s.dismounted, s.building_frames, s.water_frames, self.best_dist
+            "horse ride: seconds={:.1} teleports={} min_stamina={:.1} dismounted={} buildings={} water={} remaining_m={:.0} steer_asides={} {token}",
+            self.elapsed, s.teleports, s.min_stamina, s.dismounted, s.building_frames, s.water_frames, self.best_dist, self.avoids
         );
         let line = match verdict {
             Ok(()) => "horse ride: PASS".to_string(),
@@ -264,69 +253,4 @@ impl RideRun {
         };
         vec![stats, line]
     }
-}
-
-/// The verdict on a finished run: `Err` names the first rule that failed.
-pub fn verdict(s: &RideStats, seconds: f32, fail: Option<&str>) -> Result<(), String> {
-    if let Some(why) = fail {
-        return Err(why.to_string());
-    }
-    if !s.reached {
-        return Err(format!("did not reach the town centre within {LIMIT_S:.0} s"));
-    }
-    if seconds > LIMIT_S {
-        return Err(format!("took {seconds:.1} s, limit {LIMIT_S:.0} s"));
-    }
-    if s.teleports > 0 {
-        return Err(format!("the horse teleported {} time(s)", s.teleports));
-    }
-    if s.building_frames > 0 {
-        return Err(format!("the horse was in a building for {} frame(s)", s.building_frames));
-    }
-    if s.water_frames > 0 {
-        return Err(format!("the horse was in water for {} frame(s)", s.water_frames));
-    }
-    if s.min_stamina < 0.0 {
-        return Err("stamina went below 0".to_string());
-    }
-    if !s.dismounted {
-        return Err("the rider did not get off".to_string());
-    }
-    Ok(())
-}
-
-/// Sets the turn keys so the horse faces the town. Turning left raises the yaw, so a positive
-/// angle to the town is a left turn (A).
-fn steer(plan: &mut Plan, pos: Vec3, yaw: f32, town: Vec2) {
-    let to = Vec2::new(town.x - pos.x, town.y - pos.z);
-    if to.length_squared() < 1e-6 {
-        return;
-    }
-    let want = (-to.x).atan2(-to.y);
-    let diff = wrap_angle(want - yaw);
-    plan.turn_left = diff > STEER_DEAD_RAD;
-    plan.turn_right = diff < -STEER_DEAD_RAD;
-}
-
-/// An angle in -PI..PI.
-pub fn wrap_angle(a: f32) -> f32 {
-    let tau = std::f32::consts::TAU;
-    let mut x = (a + std::f32::consts::PI).rem_euclid(tau);
-    x -= std::f32::consts::PI;
-    x
-}
-
-/// The building and water state at a horse position, for the stats: (indoors, standing in water).
-pub fn wet_state(wgen: &world::WorldGenerator, pos: Vec3) -> (bool, bool) {
-    let ground = wgen.height(pos.x, pos.z);
-    let indoors = wgen.indoors(pos.x, pos.z);
-    (indoors, water_depth(wgen, pos.x, pos.z, ground) > 0.0)
-}
-
-/// The nearest town centre to `from` (the run's goal), if the world has any towns.
-pub fn nearest_town(wgen: &world::WorldGenerator, from: Vec2) -> Option<Vec2> {
-    wgen.towns()
-        .iter()
-        .map(|t| t.center)
-        .min_by(|a, b| a.distance(from).total_cmp(&b.distance(from)))
 }

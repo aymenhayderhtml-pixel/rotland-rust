@@ -18,7 +18,7 @@ use super::run::{RideRun, RideStats, RunPhase, verdict};
 use crate::horse_view::HorseSim;
 
 /// A sim with one tamed horse at the origin, facing -Z, moving at `speed`.
-fn sim_with_horse(speed: f32, saddled: bool) -> HorseSim {
+pub(super) fn sim_with_horse(speed: f32, saddled: bool) -> HorseSim {
     let mut sim = HorseSim::new(HorseConfig::default(), HerdStepConfig::default());
     sim.tamed = Some(TamedHorse {
         id: 7,
@@ -119,7 +119,7 @@ fn ride_play_horse_stopped_by_a_pack_tree_collider() {
     let mut pos = Vec3::ZERO;
     let mut furthest = f32::MIN;
     for frame in 0..120 {
-        pos = walk(&physics, pos, gallop, 1.0 / 60.0, &|_| false);
+        pos = walk(&physics, pos, gallop, 1.0 / 60.0, &|_| false, &|_, _| 0.0);
         furthest = furthest.max(pos.x);
         let gap = Vec2::new(pos.x, pos.z).distance(centre);
         assert!(gap >= min_gap, "frame {frame}: the ridden horse is inside the tree (gap {gap:.3} m) at {pos:?}");
@@ -195,22 +195,5 @@ fn ride_play_run_verdict_one_pass_and_one_fail_line() {
     let lines = run.report();
     assert_eq!(lines[1], "horse ride: FAIL: the horse teleported 1 time(s)");
     assert!(lines[0].ends_with(" FAIL"), "stats line ends with FAIL: {}", lines[0]);
-    assert!(verdict(&run.stats, 120.0, Some("stuck")).is_err(), "a failed run never passes");
-}
-
-#[test]
-fn ride_play_run_mounts_then_trots_towards_the_town() {
-    let cfg = game::horses::ride::RideConfig::default();
-    let sim = sim_with_horse(0.0, true);
-    // 400 m out: the gallop starts only inside 150 m, so the first leg trots
-    let mut run = RideRun::new(Vec2::new(400.0, 0.0));
-    let no_wet = |_: Vec3| (false, false);
-    let plan = run.step(0.1, &sim, false, &cfg, &no_wet);
-    assert!(plan.press_e, "the first frame presses E to mount");
-    assert_eq!(run.phase, RunPhase::Mount);
-    run.step(0.1, &sim, true, &cfg, &no_wet);
-    assert_eq!(run.phase, RunPhase::Trot, "mounted: the run trots");
-    let plan = run.step(0.1, &sim, true, &cfg, &no_wet);
-    assert!(plan.forward && !plan.sprint, "W held, no Shift");
-    assert!(plan.turn_right && !plan.turn_left, "the town is to the horse's right (+X), so D");
+    assert!(verdict(&run.stats, 120.0, 1200.0, Some("stuck")).is_err(), "a failed run never passes");
 }

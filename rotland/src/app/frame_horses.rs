@@ -19,6 +19,7 @@ const POSE_SEARCH_M: f32 = 120.0;
 /// Steps the wild herds and the tamed horse. Does nothing until the world and the horse view exist.
 pub(super) fn step_horses(dt: f32, render: &RenderState, play: &mut PlaySide, actors: &mut ActorsState, world: &WorldState) {
     place_pending(dt, play, actors, world);
+    crate::horse_ride::drive::keep_alive(actors);
     let Some(wgen) = world.world_gen.as_deref() else { return };
     let Some(view) = actors.horses.as_mut() else { return };
     let player = actors.player;
@@ -36,19 +37,21 @@ pub(super) fn step_horses(dt: f32, render: &RenderState, play: &mut PlaySide, ac
         let in_boat = actors.riding.boat_id().is_some() || actors.climb.is_active();
         crate::horse_tame_play::follow::surface_ok(player.y, ground(player.x, player.z), indoors, in_boat)
     };
+    let ridden = actors.riding.horse_id().is_some() || view.sim.ride_phase.is_busy();
     let frame = HorseFrame {
         dt,
         player,
         pc,
         camera_forward,
         on_surface,
-        ridden: actors.riding.horse_id().is_some() || view.sim.ride_phase.is_busy(),
+        ridden,
         wgen,
         ground: &ground,
         physics: &world.physics,
         mover: crate::horse_tame_play::follow::horse_mover(),
     };
     view.update(&frame);
+    view.sim.tick_care(dt, ridden);
     view.sample_scare(wgen, dt);
 }
 

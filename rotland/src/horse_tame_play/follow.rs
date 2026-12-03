@@ -174,6 +174,7 @@ pub fn slide_xz(old: Vec2, wish: Vec2, blocked: &dyn Fn(Vec2) -> bool) -> Vec2 {
 /// it), the edges of water and buildings are slid along, and its feet are set to the terrain under
 /// it every frame (`f.ground`): never hovering, never sinking, on slopes and over steps.
 pub fn step_tamed(sim: &mut HorseSim, f: &HorseFrame) {
+    sim.tamed_steps += 1;
     let turn_rate = sim.herds.config.turn_rate_deg_per_sec.to_radians() * f.dt;
     let cfg = &sim.config;
     let Some(t) = sim.tamed.as_mut() else {

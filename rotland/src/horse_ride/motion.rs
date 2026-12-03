@@ -17,6 +17,10 @@ use crate::horse_view::HorseSim;
 /// Shortest move sub-step (m): a 0.15 m gallop frame is split so a thin fence is never skipped.
 // new: DECISIONS 2026-12-02 (ridden horse sub-step, the same as the wild herds' subStepM)
 const SUB_STEP_M: f32 = 0.25;
+/// How far above the height map the mover's feet sit (m). The physics ground is a few cm higher than the
+/// height function on the slopes, and a capsule that starts inside it is pushed back (R52-07c).
+// new: DECISIONS 2026-12-03 (R52-07c ridden horse feet skin for the mover)
+const FEET_SKIN_M: f32 = 0.05;
 /// How far ahead the slope under the horse is read (m).
 // new: DECISIONS 2026-12-02 (slope look-ahead for the ridden horse)
 const SLOPE_LOOK_M: f32 = 1.0;
@@ -127,8 +131,7 @@ fn ride_step(dt: f32, controls: RideControls, w: &RideWorld, sim: &mut HorseSim)
         _ => 0.0,
     };
     let blocked = |p: Vec2| ridden_blocked(w, p, cfg.shallow_max_depth_m);
-    let cur = walk(w.physics, start, fwd * speed, dt, &blocked);
-    let end = Vec3::new(cur.x, (w.ground)(cur.x, cur.z), cur.z);
+    let end = walk(w.physics, start, fwd * speed, dt, &blocked, w.ground);
     let measured = Vec2::new(end.x - start.x, end.z - start.z).length() / dt.max(1e-4);
     t.position = end;
     t.speed = measured;
@@ -139,16 +142,20 @@ fn ride_step(dt: f32, controls: RideControls, w: &RideWorld, sim: &mut HorseSim)
 
 /// Walks the horse by `velocity * dt` through the physics mover, in sub-steps of at most
 /// `SUB_STEP_M`, sliding along any blocked edge. Solids stop it (trees, fences, cars); the feet
-/// keep their height from the mover. Returns the new feet position.
-pub fn walk(physics: &PhysicsWorld, start: Vec3, velocity: Vec3, dt: f32, blocked: &dyn Fn(Vec2) -> bool) -> Vec3 {
+/// follow the ground after every sub-step, so the capsule never sinks into a slope it climbs
+/// (R52-07c: the feet used to stay at the start height, so the mover pushed back on any hill).
+/// Returns the new feet position.
+pub fn walk(physics: &PhysicsWorld, start: Vec3, velocity: Vec3, dt: f32, blocked: &dyn Fn(Vec2) -> bool, ground: &dyn Fn(f32, f32) -> f32) -> Vec3 {
     let steps = ((velocity.length() * dt / SUB_STEP_M).ceil() as u32).max(1);
     let sub_dt = dt / steps as f32;
     let mover = horse_mover();
     let mut cur = start;
     for _ in 0..steps {
-        let moved = mover.move_and_slide(physics, cur, velocity, sub_dt);
+        // The mover's feet sit a few cm above the height map: its collision ground is a little higher
+        let feet = Vec3::new(cur.x, ground(cur.x, cur.z) + FEET_SKIN_M, cur.z);
+        let moved = mover.move_and_slide(physics, feet, velocity, sub_dt);
         let xz = slide_xz(Vec2::new(cur.x, cur.z), Vec2::new(moved.position.x, moved.position.z), blocked);
-        cur = Vec3::new(xz.x, cur.y, xz.y);
+        cur = Vec3::new(xz.x, ground(xz.x, xz.y), xz.y);
     }
     cur
 }

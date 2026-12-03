@@ -4,6 +4,7 @@
 mod blend;
 mod blocked;
 mod clips;
+mod care_tick;
 mod clips_pose;
 mod coats;
 mod config;
@@ -75,6 +76,14 @@ pub struct HorseView {
     pub ride_run: Option<crate::horse_ride::run::RideRun>,
 }
 
+/// The tamed horse's walk step. It does not run while the owner rides the horse (R52-07a): the
+/// rider's seat moves the horse instead. Counted in `HorseSim::tamed_steps` (R52-07c tests).
+pub fn walk_tamed(sim: &mut HorseSim, f: &HorseFrame) {
+    if !f.ridden {
+        horse_tame_play::follow::step_tamed(sim, f);
+    }
+}
+
 impl HorseView {
     /// Loads the configs and the four coat models. A model missing from the pack is skipped (logged).
     pub fn new(device: &wgpu::Device, pack: &pack::ModelPack) -> Result<Self, String> {
@@ -123,9 +132,7 @@ impl HorseView {
         let blocked = |x: f32, z: f32| blocked_at(f.wgen, x, z);
         self.sim.step_in_world(f.dt, player, f.pc, f.ground, &blocked, f.physics, &f.mover);
         horse_tame_play::post_step(&mut self.sim, player);
-        if !f.ridden {
-            horse_tame_play::follow::step_tamed(&mut self.sim, f);
-        }
+        walk_tamed(&mut self.sim, f);
         self.sim.clear_frame_events();
         self.update_blends(f.dt);
     }
