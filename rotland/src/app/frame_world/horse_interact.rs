@@ -4,13 +4,12 @@
 
 use engine::Input;
 use game::Riding;
-use game::horses::care::{SADDLE_ITEM, try_feed, try_saddle};
 use winit::keyboard::KeyCode;
 
 use super::super::state::{ActorsState, PlaySide, UiState};
 use super::focus::Focus;
-use crate::horse_care_play::{self, TamedAction};
-use crate::horse_ride::{request_dismount, request_mount};
+use crate::horse_care_play;
+use crate::horse_ride::request_dismount;
 use crate::horse_tame_play::prompt::{self, HorseSlot};
 use crate::horse_tame_play::{feed_nearest, flat_dist, nearest_wild};
 
@@ -42,6 +41,10 @@ pub(super) fn horse_block(
         return;
     };
     let feed_range = view.sim.config.feed_range_m;
+    // While the rider is climbing on, the horse prompts and E wait (R52-10)
+    if view.sim.ride_phase.is_busy() {
+        return;
+    }
     // H whistles the tamed horse to the player (R52-08). Only on foot: a car's horn is H too.
     if input.pressed(KeyCode::KeyH) {
         let msg = horse_care_play::whistle(&mut view.sim);
@@ -66,66 +69,16 @@ pub(super) fn horse_block(
         HorseSlot::None => {}
         HorseSlot::Tamed => {
             let Some(t) = view.sim.tamed.as_ref() else { return };
-            let (mode, dist) = (t.mode, flat_dist(t.position, player));
-            let cfg = view.sim.care_cfg.clone();
-            let saddled = view.sim.care.saddled;
-            let food = horse_care_play::food_in_bag(&play_state.inventory, &cfg);
-            let saddle_item = play_state.inventory.has(SADDLE_ITEM, 1);
-            // (a) feed, (b) saddle, (c) mount when saddled, else follow/stay (R52-08 E order)
-            let action = horse_care_play::tamed_action(
-                dist <= feed_range,
-                food,
-                view.sim.care.fed,
-                cfg.feed_max,
-                saddle_item,
-                saddled,
-            );
-            match action {
-                TamedAction::Feed => {
-                    play_state.set_prompt("[E] Feed the horse".to_string());
-                    if press {
-                        let msg = try_feed(&mut view.sim.care, &mut play_state.inventory, &cfg)
-                            .unwrap_or_else(|e| e.to_string());
-                        play_state.hotbar.on_inventory_changed(&play_state.inventory);
-                        play_state.show_toast(msg);
-                        ui.e_used = true;
-                    }
+            let dist = flat_dist(t.position, player);
+            // The one E rule (R52-10): feed, saddle (with its pause), mount, or follow/stay
+            let (action, toast) = horse_care_play::tamed_e(&mut view.sim, &mut play_state.inventory, dist, feed_range, press);
+            play_state.set_prompt(horse_care_play::tamed_prompt_for(action, &view.sim));
+            if press {
+                if let Some(msg) = toast {
+                    play_state.show_toast(msg);
                 }
-                TamedAction::Saddle => {
-                    play_state.set_prompt("[E] Saddle the horse".to_string());
-                    if press {
-                        let msg = try_saddle(&mut view.sim.care, &mut play_state.inventory)
-                            .unwrap_or_else(|e| e.to_string());
-                        play_state.hotbar.on_inventory_changed(&play_state.inventory);
-                        play_state.show_toast(msg);
-                        ui.e_used = true;
-                    }
-                }
-                TamedAction::Mount => {
-                    // A saddled horse: E mounts it (R52-07a)
-                    play_state.set_prompt("[E] Mount the horse".to_string());
-                    if press {
-                        if let Err(msg) = request_mount(&mut view.sim, dist) {
-                            play_state.show_toast(msg.to_string());
-                        }
-                        ui.e_used = true;
-                    }
-                }
-                TamedAction::Toggle => {
-                    play_state.set_prompt(prompt::tamed_prompt(mode).to_string());
-                    if press {
-                        let next = if mode == game::horses::HorseMode::Follow {
-                            game::horses::HorseMode::Stay
-                        } else {
-                            game::horses::HorseMode::Follow
-                        };
-                        if let Some(t) = view.sim.tamed.as_mut() {
-                            t.mode = next;
-                        }
-                        play_state.show_toast(prompt::tamed_toggle_toast(next).to_string());
-                        ui.e_used = true;
-                    }
-                }
+                play_state.hotbar.on_inventory_changed(&play_state.inventory);
+                ui.e_used = true;
             }
         }
         HorseSlot::AlreadyHorse => {
@@ -150,10 +103,18 @@ pub(super) fn horse_block(
 }
 
 /// E while on the horse: get off, when the horse is slow enough (R52-07a). Nothing while climbing.
+/// Also shows the "hungry, no gallop" toast once per hungry spell (R52-10).
 fn ride_block(play: &mut PlaySide, actors: &mut ActorsState, ui: &mut UiState, focus: &mut Focus) {
     let (Some(view), Some(play_state)) = (actors.horses.as_mut(), play.play.as_mut()) else {
         return;
     };
+    if view.sim.hungry_gallop_refused {
+        view.sim.hungry_gallop_refused = false;
+        if !view.sim.hungry_toasted {
+            view.sim.hungry_toasted = true;
+            play_state.show_toast(horse_care_play::HUNGRY_TOAST.to_string());
+        }
+    }
     if view.sim.ride_phase.is_busy() {
         return;
     }

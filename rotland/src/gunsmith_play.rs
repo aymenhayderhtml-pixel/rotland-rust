@@ -1,5 +1,8 @@
 //! Gunsmith shop session, view-model construction, and action execution.
 
+mod scenery;
+#[cfg(test)]
+pub use scenery::{DealerProp, dealer_figure_shapes, dealer_prop_place, dealer_props};
 mod world;
 
 pub use world::GunsmithWorld;

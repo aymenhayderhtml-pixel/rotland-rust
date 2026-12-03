@@ -3,18 +3,23 @@
 
 use engine::Gpu;
 use glam::{Mat4, Vec3};
-use humanoid::ride_anim::ride_clip_for;
+use humanoid::ride_anim::{RIDE_MOUNT, ride_clip_for};
+use crate::horse_ride::RidePhase;
 
 use super::super::state::{ActorsState, RenderState};
 
 /// The rider's body matrix and rider clip while the player is on the owner's horse, else `None`.
 /// The clip follows the horse's gait (walk, trot, gallop, or idle when it stands still).
 pub(super) fn rider_seat(actors: &ActorsState) -> Option<(Mat4, &'static str)> {
-    actors.riding.horse_id()?;
     let view = actors.horses.as_ref()?;
     let saddle = view.saddle_world()?;
-    let clip = ride_clip_for(&view.sim.tamed_draw_clip);
-    Some((crate::horse_ride::rider_world(saddle, &view.sim.ride_cfg), clip))
+    let seat = crate::horse_ride::rider_world(saddle, &view.sim.ride_cfg);
+    // While climbing on (R52-10), the rider is on the saddle playing the mount clip
+    if let RidePhase::Mounting(_) = view.sim.ride_phase {
+        return Some((seat, RIDE_MOUNT));
+    }
+    actors.riding.horse_id()?;
+    Some((seat, ride_clip_for(&view.sim.tamed_draw_clip)))
 }
 
 /// Places the `horse_saddle` model on the tamed horse's `saddle` joint, while the horse is saddled.

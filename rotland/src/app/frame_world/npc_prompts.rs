@@ -5,7 +5,7 @@ use game::horses::care::SADDLE_ITEM;
 
 use super::super::state::{ActorsState, PlaySide, UiState, WorldState};
 use super::focus::Focus;
-use crate::horse_care_play;
+use crate::horse_care_play::{self, HorseGround};
 use crate::{camp_ui, hub_ui};
 
 /// The dog's menu, the camp people's and shopkeepers' prompts, and the nearest ladder end.
@@ -172,7 +172,8 @@ fn dealer_block(
     };
     let (ppos, facing) = (focus.ppos, focus.facing);
     let range = play_state.camp.gunsmith_config.interact_range;
-    let places = horse_care_play::dealer_places(wgen);
+    // The stands are read once at the world's start (GunsmithWorld::new), not every frame
+    let places = actors.gunsmith_world.dealers().to_vec();
     let Some((place, _dist)) = horse_care_play::dealer_in_front(&places, ppos, facing, range) else {
         return;
     };
@@ -199,7 +200,9 @@ fn dealer_block(
         let follow = view.sim.config.follow_distance_m;
         let (x, z) = (ppos.x + facing.x * follow, ppos.z + facing.z * follow);
         let at = glam::Vec3::new(x, world.height(x, z), z);
-        horse_care_play::buy_dealer_horse(&mut view.sim, &mut play_state.camp.wallet, at, yaw, play.clock.day as u64)
+        let ground = |x: f32, z: f32| world.height(x, z);
+        let solids = HorseGround { wgen, physics: &world.physics, ground: &ground };
+        horse_care_play::buy_dealer_horse(&mut view.sim, &mut play_state.camp.wallet, at, yaw, play.clock.day as u64, &solids)
     };
     play_state.show_toast(result.unwrap_or_else(|e| e));
 }

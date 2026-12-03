@@ -1,5 +1,5 @@
-//! Tests of the owner's horse care (R52-08): the dealer, the E order, the whistle, the map marker
-//! and the save. Each one drives the real rule functions the game calls.
+//! Tests of the owner's horse care (R52-08, R52-10): the dealer, the E order, the whistle, the map
+//! marker and the save. Each one drives the real rule functions the game calls.
 
 use game::horse_herds::HerdStepConfig;
 use game::horses::care::{CareConfig, SADDLE_ITEM};
@@ -7,6 +7,8 @@ use game::horses::{HorseCoat, HorseConfig, HorseMode, TamedHorse};
 use game::economy::Wallet;
 use game::Inventory;
 use glam::{Vec2, Vec3};
+use physics::PhysicsWorld;
+use world::WorldGenerator;
 
 use super::*;
 use crate::horse_view::HorseSim;
@@ -29,6 +31,22 @@ fn horse(mode: HorseMode, at: Vec3) -> TamedHorse {
     }
 }
 
+/// Runs `f` with the real world (seed 42) and no solids, the ground the dealer's horse lands on.
+fn with_ground<R>(f: impl FnOnce(&HorseGround) -> R) -> R {
+    let wgen = WorldGenerator::from_data_dir(42, paths::repo_path("data")).expect("world generator loads");
+    let physics = PhysicsWorld::new();
+    let ground = |x: f32, z: f32| wgen.height(x, z);
+    f(&HorseGround { wgen: &wgen, physics: &physics, ground: &ground })
+}
+
+/// A dry, open ground point with a free horse spot, found on a grid around the origin.
+fn open_spot(g: &HorseGround) -> Vec3 {
+    (0..40)
+        .flat_map(|i| (0..40).map(move |j| Vec3::new(-300.0 + i as f32 * 15.0, 0.0, -300.0 + j as f32 * 15.0)))
+        .find(|&p| purchase_spot(g.wgen, g.physics, g.ground, p).is_some())
+        .expect("the world has an open spot for a horse")
+}
+
 #[test]
 fn horse_care_play_prompt_names_the_next_buy() {
     let cfg = CareConfig::default();
@@ -39,31 +57,35 @@ fn horse_care_play_prompt_names_the_next_buy() {
 
 #[test]
 fn horse_care_play_buy_horse_spends_the_price_and_refuses_a_second() {
-    let mut s = sim();
-    let mut wallet = Wallet::new(300);
-    let spot = Vec3::new(4.0, 1.0, -9.0);
-    let text = buy_dealer_horse(&mut s, &mut wallet, spot, 0.2, 3).expect("a horse for $250");
-    assert!(text.contains("You bought"), "{text}");
-    assert_eq!(wallet.dollars(), 50, "the horse costs $250");
-    let h = s.tamed.as_ref().expect("the bought horse is tamed");
-    assert_eq!(h.position, spot, "it appears where the player asked");
-    assert_eq!(h.mode, HorseMode::Follow);
-    assert!(!s.care.saddled, "a new horse has no saddle");
-    assert_eq!(s.care.fed, CareConfig::default().fed_start);
-    assert_eq!(s.care.name, h.name, "the name comes from the seed");
-    let second = buy_dealer_horse(&mut s, &mut wallet, spot, 0.2, 4);
-    assert_eq!(second.unwrap_err(), "You already have a horse.");
-    assert_eq!(wallet.dollars(), 50, "a refused horse costs nothing");
+    with_ground(|g| {
+        let mut s = sim();
+        let mut wallet = Wallet::new(300);
+        let cand = open_spot(g);
+        let text = buy_dealer_horse(&mut s, &mut wallet, cand, 0.2, 3, g).expect("a horse for $250");
+        assert!(text.contains("You bought"), "{text}");
+        assert_eq!(wallet.dollars(), 50, "the horse costs $250");
+        let h = s.tamed.as_ref().expect("the bought horse is tamed");
+        assert!(h.position.with_y(0.0).distance(cand.with_y(0.0)) < 3.0, "it appears at the free spot near the player");
+        assert_eq!(h.mode, HorseMode::Follow);
+        assert!(!s.care.saddled, "a new horse has no saddle");
+        assert_eq!(s.care.fed, CareConfig::default().fed_start);
+        assert_eq!(s.care.name, h.name, "the name comes from the seed");
+        let second = buy_dealer_horse(&mut s, &mut wallet, cand, 0.2, 4, g);
+        assert_eq!(second.unwrap_err(), "You already have a horse.");
+        assert_eq!(wallet.dollars(), 50, "a refused horse costs nothing");
+    });
 }
 
 #[test]
 fn horse_care_play_buy_horse_refuses_when_poor() {
-    let mut s = sim();
-    let mut wallet = Wallet::new(100);
-    let err = buy_dealer_horse(&mut s, &mut wallet, Vec3::ZERO, 0.0, 0).unwrap_err();
-    assert!(err.contains("A horse costs $250"), "{err}");
-    assert!(s.tamed.is_none());
-    assert_eq!(wallet.dollars(), 100);
+    with_ground(|g| {
+        let mut s = sim();
+        let mut wallet = Wallet::new(100);
+        let err = buy_dealer_horse(&mut s, &mut wallet, open_spot(g), 0.0, 0, g).unwrap_err();
+        assert!(err.contains("A horse costs $250"), "{err}");
+        assert!(s.tamed.is_none());
+        assert_eq!(wallet.dollars(), 100);
+    });
 }
 
 #[test]
@@ -82,21 +104,23 @@ fn horse_care_play_buy_saddle_needs_a_horse_and_one_saddle() {
 }
 
 #[test]
-fn horse_care_play_e_order_feeds_then_saddles_then_mounts_then_toggles() {
+fn horse_care_play_e_rule_orders_feed_saddle_saddling_mount_toggle() {
     let cfg = CareConfig::default();
     let max = cfg.feed_max;
     // (a) food in the bag, in reach, not full: feed, even with a saddle in the bag
-    assert_eq!(tamed_action(true, true, 70.0, max, true, false), TamedAction::Feed);
-    // (c) at fed 100 the feed is refused, so E falls through (here: the saddle)
-    assert_eq!(tamed_action(true, true, max, max, true, false), TamedAction::Saddle);
+    assert_eq!(tamed_action(true, true, 70.0, max, true, false, false), TamedAction::Feed);
+    // at fed 100 the feed is refused, so E falls through (here: the saddle)
+    assert_eq!(tamed_action(true, true, max, max, true, false, false), TamedAction::Saddle);
     // (b) a saddle in the bag and no saddle on the horse: saddle
-    assert_eq!(tamed_action(true, false, 70.0, max, true, false), TamedAction::Saddle);
+    assert_eq!(tamed_action(true, false, 70.0, max, true, false, false), TamedAction::Saddle);
+    // the saddle is going on: nothing else, not even the follow/stay toggle
+    assert_eq!(tamed_action(true, false, 70.0, max, false, false, true), TamedAction::Saddling);
     // saddled: mount
-    assert_eq!(tamed_action(true, false, 70.0, max, false, true), TamedAction::Mount);
+    assert_eq!(tamed_action(true, false, 70.0, max, false, true, false), TamedAction::Mount);
     // unsaddled, nothing in the bag: the R51 follow/stay toggle still works at fed 100
-    assert_eq!(tamed_action(true, false, max, max, false, false), TamedAction::Toggle);
+    assert_eq!(tamed_action(true, false, max, max, false, false, false), TamedAction::Toggle);
     // out of reach, food in the bag: no feed
-    assert_eq!(tamed_action(false, true, 70.0, max, false, false), TamedAction::Toggle);
+    assert_eq!(tamed_action(false, true, 70.0, max, false, false, false), TamedAction::Toggle);
 }
 
 #[test]

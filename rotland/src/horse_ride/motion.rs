@@ -65,7 +65,8 @@ pub fn frame_ride(
     match sim.ride_phase {
         RidePhase::Mounting(s) => {
             hold_still(dt, sim);
-            let s = s + dt;
+            // A mount picture (R52-07b, R52-10) holds the rider in the middle of the mount
+            let s = if sim.ride_picture.is_some_and(|p| p.mid_mount) { s } else { s + dt };
             if s < sim.ride_cfg.mount_seconds {
                 sim.ride_phase = RidePhase::Mounting(s);
                 return RideEvent::None;
@@ -113,8 +114,14 @@ fn hold_still(dt: f32, sim: &mut HorseSim) {
 fn ride_step(dt: f32, controls: RideControls, w: &RideWorld, sim: &mut HorseSim) {
     let cfg = sim.ride_cfg.clone();
     let mut wanted = controls.wanted_gait();
-    if wanted == Gait::Gallop && is_hungry(&sim.care, &sim.care_cfg) {
+    let hungry = is_hungry(&sim.care, &sim.care_cfg);
+    if !hungry {
+        sim.hungry_toasted = false;
+    }
+    if wanted == Gait::Gallop && hungry {
+        // A hungry horse trots instead; the ride shows the toast once (R52-10)
         wanted = Gait::Trot;
+        sim.hungry_gallop_refused = true;
     }
     let gait = step_gait(&mut sim.ride, wanted, dt, &cfg);
     let Some(t) = sim.tamed.as_mut() else { return };

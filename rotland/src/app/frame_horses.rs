@@ -105,7 +105,15 @@ fn place_ride_setup(dt: f32, play: &mut PlaySide, actors: &mut ActorsState, worl
     let Some(inventory) = play.play.as_mut().map(|ps| &mut ps.inventory) else { return };
     let Some((pos, yaw)) = crate::horse_ride::drive::place_setup(dt, view, at, inventory, world) else { return };
     // A ride picture (R52-07b) rides or mounts at once, with no scripted run
+    let solid = view.sim.ride_picture.is_some_and(|p| p.solid);
     crate::horse_ride::drive::finish_picture_setup(view, &mut actors.riding);
+    // The solid picture (R52-10): a fence and a tree ahead of the horse, queued for the renderer
+    if let Some(t) = view.sim.tamed.as_ref().filter(|_| solid) {
+        let ground = |x: f32, z: f32| world.height(x, z);
+        for (model, at, scene_yaw) in crate::horse_ride::solid_scene::solid_scenery(t.position, t.yaw, &ground) {
+            actors.gunsmith_world.queue_scenery(model, at, scene_yaw);
+        }
+    }
     if let Some(p) = actors.player_ctrl.as_mut() {
         p.position = pos;
         p.yaw = yaw;

@@ -3,7 +3,7 @@
 //! drawn clip matched to how far the horse really moved.
 
 use game::horse_herds::turn_towards;
-use physics::CharacterMover;
+use physics::{CharacterMover, PhysicsWorld};
 use game::horses::{HorseConfig, follow_step};
 use glam::{Vec2, Vec3};
 use world::WorldGenerator;
@@ -54,17 +54,30 @@ fn in_view(point: Vec3, player: Vec3, forward: Vec3) -> bool {
 /// A ground point near `cand` where a 2.4 m horse fits: dry, outdoors, flat under its footprint,
 /// out of view, and with no solid thing (wall, prop, car) in the way. `None` when none fits.
 pub fn free_spot(f: &HorseFrame, cand: Vec3) -> Option<Vec3> {
+    let view = Some((f.player, f.camera_forward));
     SPOT_OFFSETS.iter().find_map(|&(dx, dz)| {
         let p = cand + Vec3::new(dx, 0.0, dz);
-        spot_fits(f, p).then(|| Vec3::new(p.x, (f.ground)(p.x, p.z), p.z))
+        spot_fits(f.wgen, f.physics, f.ground, p, view).then(|| Vec3::new(p.x, (f.ground)(p.x, p.z), p.z))
     })
 }
 
-fn spot_fits(f: &HorseFrame, p: Vec3) -> bool {
-    if tamed_blocked(f.wgen, p.x, p.z) || in_view(p, f.player, f.camera_forward) {
+/// A ground point near `cand` where a bought horse may appear (R52-10): the same rules as `free_spot`
+/// but without the out-of-view rule, because a horse bought at the dealer stands in front of the player.
+/// `None` when no offset fits (a wall, water, a building), so the purchase is refused.
+pub fn purchase_spot(wgen: &WorldGenerator, physics: &PhysicsWorld, ground: &dyn Fn(f32, f32) -> f32, cand: Vec3) -> Option<Vec3> {
+    SPOT_OFFSETS.iter().find_map(|&(dx, dz)| {
+        let p = cand + Vec3::new(dx, 0.0, dz);
+        spot_fits(wgen, physics, ground, p, None).then(|| Vec3::new(p.x, ground(p.x, p.z), p.z))
+    })
+}
+
+/// The spot test. `view` is the player's position and the camera's forward when the out-of-view rule
+/// applies (`free_spot`); `None` skips that rule (`purchase_spot`).
+fn spot_fits(wgen: &WorldGenerator, physics: &PhysicsWorld, ground: &dyn Fn(f32, f32) -> f32, p: Vec3, view: Option<(Vec3, Vec3)>) -> bool {
+    if tamed_blocked(wgen, p.x, p.z) || view.is_some_and(|(player, forward)| in_view(p, player, forward)) {
         return false;
     }
-    let g = (f.ground)(p.x, p.z);
+    let g = ground(p.x, p.z);
     let corners = [
         Vec2::new(HALF_LEN_M, HALF_WID_M),
         Vec2::new(HALF_LEN_M, -HALF_WID_M),
@@ -73,7 +86,7 @@ fn spot_fits(f: &HorseFrame, p: Vec3) -> bool {
     ];
     for c in corners {
         let (x, z) = (p.x + c.x, p.z + c.y);
-        if tamed_blocked(f.wgen, x, z) || ((f.ground)(x, z) - g).abs() > MAX_STEP_M {
+        if tamed_blocked(wgen, x, z) || (ground(x, z) - g).abs() > MAX_STEP_M {
             return false;
         }
     }
@@ -81,7 +94,7 @@ fn spot_fits(f: &HorseFrame, p: Vec3) -> bool {
     let origin = Vec3::new(p.x, g + CHECK_HEIGHT_M, p.z);
     (0..8).all(|i| {
         let a = i as f32 * std::f32::consts::FRAC_PI_4;
-        f.physics.raycast(origin, Vec3::new(a.cos(), 0.0, a.sin()), HALF_LEN_M + 0.6).is_none()
+        physics.raycast(origin, Vec3::new(a.cos(), 0.0, a.sin()), HALF_LEN_M + 0.6).is_none()
     })
 }
 
