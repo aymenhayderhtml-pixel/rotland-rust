@@ -189,3 +189,31 @@ fn one_handed_weapons_left_arm_pose_is_unchanged() {
         );
     }
 }
+
+/// weapon_rules: the pose list must equal the `twoHanded` ids in data/weapons.json.
+#[test]
+fn two_hand_list_weapon_rules_matches_weapons_json() {
+    let text = std::fs::read_to_string(paths::repo_path("data/weapons.json")).unwrap();
+    let json: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let obj = json.as_object().expect("weapons.json is an object");
+    let mut two_handed_ids = 0;
+    for (id, def) in obj {
+        let json_two = def.get("twoHanded").and_then(|t| t.as_bool()) == Some(true);
+        assert_eq!(
+            is_two_handed(id),
+            json_two,
+            "weapon {id}: pose list and weapons.json twoHanded disagree"
+        );
+        if json_two {
+            two_handed_ids += 1;
+        }
+    }
+    assert_eq!(two_handed_ids, 15, "weapons.json should have 15 two-handed weapons");
+
+    assert!(is_two_handed("spear"));
+    assert!(is_two_handed("hammer"));
+    assert!(is_two_handed("bow"));
+    assert!(!is_two_handed("pistol"));
+    assert!(!is_two_handed("knife"));
+    assert!(!is_two_handed("revolver"));
+}

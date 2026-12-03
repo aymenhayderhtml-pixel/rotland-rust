@@ -44,12 +44,27 @@ pub fn weapon_hold_for(weapon: &str) -> (Vec3, Vec3) {
     }
 }
 
-/// Two-handed weapon identifiers from Godot's `WeaponGripConvention.cs:19`.
+/// Two-handed weapon identifiers. Must equal the `twoHanded` ids in data/weapons.json;
+/// a test checks it (`humanoid/tests/two_hand_swing_tests.rs`).
 pub const TWO_HANDED_WEAPONS: &[&str] = &[
-    "bat", "axe", "crowbar", "katana", "shotgun", "rifle", "ak47", "smg",
+    "ak47",
+    "army_rifle",
+    "axe",
+    "bat",
+    "bow",
+    "crossbow",
+    "crowbar",
+    "fire_axe",
+    "hammer",
+    "hunting_rifle",
+    "katana",
+    "rifle",
+    "shotgun",
+    "smg",
+    "spear",
 ];
 
-/// Returns true if the weapon is two-handed according to Godot `WeaponGripConvention.cs:19`.
+/// Returns true if the weapon is two-handed (same list as data/weapons.json `twoHanded`).
 pub fn is_two_handed(weapon: &str) -> bool {
     TWO_HANDED_WEAPONS.contains(&weapon)
 }

@@ -1,0 +1,5 @@
+{
+  "_why": "Source: DECISIONS 2026-12-03 (R53 saddle fighting). Owner: pistol and one-handed melee work from the saddle; two-handed weapons need a get-off.",
+  "blockedNotice": "Get off to use a two-handed weapon.",
+  "mustBeOnFootNotice": "Get off to throw or shoot that."
+}
