@@ -29,7 +29,7 @@ mod tests;
 pub use apply::apply_startup;
 pub use tick::tick_timers;
 pub(crate) use boat::{boat_flag_pose, BoatFlag, BOAT_FLAG_NAMES};
-pub(crate) use horse::{horse_flag_pose, HorseCam, HorseFlag, HorseGait, HORSE_FLAG_NAMES};
+pub(crate) use horse::{horse_flag_pose, HorseCam, HorseFlag, HorseGait, HorseWeapon, HORSE_FLAG_NAMES};
 
 use engine::EngineArgs;
 use rotland_ui::gunsmith_ui::GunsmithTab;
@@ -64,6 +64,12 @@ pub struct TestFlags {
     /// `--horse-cam=side|front|back`: the camera side for the ride pictures (R52-01).
     /// Ignored (with a warning) when no `--horse=<spot>` is given.
     pub horse_cam: Option<HorseCam>,
+    /// `--horse-hp=<0-100>`: the horse's health for the danger pictures (R53-01 parses only).
+    /// Ignored (with a warning) when no `--horse=<spot>` is given, or when outside 0-100.
+    pub horse_hp: Option<f32>,
+    /// `--horse-weapon=pistol|knife|bat|spear`: the rider's weapon for the fight pictures (R53-01 parses only).
+    /// Ignored (with a warning) when no `--horse=<spot>` is given.
+    pub horse_weapon: Option<HorseWeapon>,
     /// `--tower-style=<key>`: with `--metro=core`, view the nearest tower of that style (R39-08).
     pub tower_style: Option<TowerStyle>,
     /// `--map`: open the big map hub screen on startup (R39-08).
@@ -157,6 +163,28 @@ impl TestFlags {
             }
             None
         };
+        let horse_hp = args.value("--horse-hp").and_then(|raw| {
+            let parsed = raw.trim().parse::<f32>().ok().filter(|hp| (0.0..=100.0).contains(hp));
+            if parsed.is_none() {
+                log::warn!("--horse-hp: '{raw}' is not a health from 0 to 100, ignored");
+            }
+            parsed
+        });
+        let horse_weapon = args.value("--horse-weapon").and_then(|raw| {
+            let parsed = HorseWeapon::parse(raw);
+            if parsed.is_none() {
+                log::warn!("--horse-weapon: unknown weapon '{raw}' (expected pistol|knife|bat|spear)");
+            }
+            parsed
+        });
+        let (horse_hp, horse_weapon) = if horse.is_some() {
+            (horse_hp, horse_weapon)
+        } else {
+            if horse_hp.is_some() || horse_weapon.is_some() {
+                log::warn!("--horse-hp and --horse-weapon are ignored without a --horse=<spot> flag");
+            }
+            (None, None)
+        };
         Self {
             down_at: args.value("--down-at").and_then(parse_non_negative_f32),
             team: args
@@ -187,6 +215,8 @@ impl TestFlags {
             horse,
             horse_gait,
             horse_cam,
+            horse_hp,
+            horse_weapon,
             tower_style,
             map: args.flag("--map"),
             trailhead: args
