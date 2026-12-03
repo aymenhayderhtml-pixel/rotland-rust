@@ -103,6 +103,14 @@ Files present now: `action_anim`, `aim`, `airborne`, `animals`, `animation`, `ar
 - `rotland/src/app/test_flags/horse.rs` (+ `horse_tests.rs`) — the `--horse=` spot finder and flag names.
 - `assets/models/animals/horse_{bay,chestnut,black,dapple}.glb`, `tools/blender/animals/build_horse.py`, `horse_mesh.py`, `horse_rig.py`, `horse_gaits.py`, `horse_ik.py`, `horse_poses.py`, `horse_clip_keys.py` (model, rig, clips).
 
+### Danger and saddle fight (R53)
+- `game_world/src/horses/danger.rs` — horse health (`HorseHealth`), hits, badly hurt, flee timer, throw, death, body timer, feed and bandage heals; numbers in `data/horse_danger.json`.
+- `game_zombie/src/horse_target.rs` — pure zombie targeting for the owned horse (aggro 15 m, hit reach 2 m, never inside camp); numbers in `data/horse_targeting.json`.
+- `game_player/src/riding_weapon.rs` — which weapons the rider may use from the saddle (not two-handed; no bows or grenades); notice texts in `data/riding_weapons.json`.
+- `rotland/src/horse_danger/` — `zombie_pass.rs` (zombies hit the horse outside camp), `react.rs` (flee, throw the rider, death), `notice.rs` (health notices and prompt text).
+- `rotland/src/horse_ride/weapon.rs` — the saddle weapon rule and the upper-body action (aim only while aimed or just fired; swing only while swinging).
+- `humanoid/src/ride_anim.rs` — the upper-body riding clips `ride_aim_pistol` and `ride_swing_1h`; `tools/blender/characters/poses_ride_weapon.py` builds them.
+
 ### Riding (R52)
 - `rotland/src/horse_ride/` — riding in the game: `mod.rs` (`is_busy`, the ride phases), `mount.rs` (E to mount and dismount, the 1.0 s and 1.2 s clips), `controls.rs` (W, Shift, C gaits via `keys.movement.*`), `motion.rs` and `drive.rs` (the ridden horse's movement and solids), `rider.rs` (the rider's pose and seat), `camera.rs` (chase camera, `--horse-cam`), `frame.rs` (per-frame step), `picture.rs` (`--horse=ride|mount|gaits|solid` pictures), `run.rs`, `run_route.rs`, `run_stats.rs` (the scripted `--horse=ride` run and its `horse ride:` line), tests in `tests*.rs`.
 - `rotland/src/horse_care_play.rs` (+ `horse_care_play/tests.rs`) — the care in the game: feeding, saddling, the whistle (H), naming, the `--horse=care` pictures.

@@ -26,7 +26,7 @@ pub(super) fn rider_seat(actors: &ActorsState) -> Option<(Mat4, &'static str)> {
 
 /// The upper-body clip for a shot or a swing from the saddle (R53-08), or `None`. The seated clip stays
 /// on the base layer. A gun counts as active while it is held; a melee weapon while the Action layer plays.
-pub(super) fn upper_clip(actors: &ActorsState) -> Option<&'static str> {
+pub(super) fn upper_clip(actors: &ActorsState, just_fired: bool) -> Option<&'static str> {
     let def = actors.combat.as_ref().and_then(|c| c.weapon_def());
     let is_gun = def.is_some_and(|w| w.kind == WeaponKind::Gun);
     let kind = if is_gun {
@@ -36,11 +36,13 @@ pub(super) fn upper_clip(actors: &ActorsState) -> Option<&'static str> {
     } else {
         ""
     };
-    let swinging = actors
-        .player_visual
-        .as_ref()
-        .is_some_and(|v| v.animator.layers().get(LayerId::Action).weight > 0.0);
-    let active = is_gun || swinging;
+    // A procedural swing (melee_2h) runs on the action, not on the Action layer, so check both
+    let (aimed, swinging) = actors.player_visual.as_ref().map_or((false, false), |v| {
+        let swinging = v.animator.is_action_active()
+            || v.animator.layers().get(LayerId::Action).weight > 0.0;
+        (v.animator.is_aiming(), swinging)
+    });
+    let active = crate::horse_ride::weapon::upper_active(is_gun, aimed, just_fired, swinging);
     ride_upper_clip_for(crate::horse_ride::weapon::upper_action(kind, is_gun, active))
 }
 

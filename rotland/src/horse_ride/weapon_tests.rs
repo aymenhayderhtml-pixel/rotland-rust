@@ -68,3 +68,26 @@ fn saddle_fight_upper_action_gun_not_aiming_is_none() {
 fn saddle_fight_upper_action_bow_is_none() {
     assert_eq!(upper_action("bow", false, true), RideUpperAction::None);
 }
+
+#[test]
+fn saddle_fight_held_pistol_not_aimed_or_fired_is_not_active() {
+    use super::weapon::upper_active;
+    assert!(!upper_active(true, false, false, false));
+    // A melee swing never makes a held gun active
+    assert!(!upper_active(true, false, false, true));
+}
+
+#[test]
+fn saddle_fight_pistol_active_while_aimed_or_just_fired() {
+    use super::weapon::upper_active;
+    assert!(upper_active(true, true, false, false));
+    assert!(upper_active(true, false, true, false));
+}
+
+#[test]
+fn saddle_fight_knife_active_only_while_swinging() {
+    use super::weapon::upper_active;
+    assert!(!upper_active(false, false, false, false));
+    assert!(!upper_active(false, true, true, false));
+    assert!(upper_active(false, false, false, true));
+}

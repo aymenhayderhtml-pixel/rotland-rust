@@ -364,6 +364,8 @@ pub fn horse_flag_pose(
         | HorseFlag::Ride
         | HorseFlag::Gaits
         | HorseFlag::Mount
+        // The saddle fight (R53-08) mounts a real horse too, so it stands at a herd like the ride
+        | HorseFlag::Fight
         | HorseFlag::Solid => herd_anchor(wgen, camp_xz(wgen))?,
         _ => find_plains_anchor(wgen)?,
     };

@@ -295,3 +295,23 @@ fn horse_world_herd_flag_points_at_a_real_herd_on_seeds_42_and_7() {
         assert_eq!(pose.anchor_xz, herd_anchor(&wgen, camp).expect("herd anchor"));
     }
 }
+
+/// R53-10: the danger, hurt, dead and fight pictures parse, and the fight picture holds the weapon asked for.
+#[test]
+fn danger_checks() {
+    use super::apply::fight_weapon_id;
+    assert_eq!(HorseFlag::parse("danger"), Some(HorseFlag::Danger));
+    assert_eq!(HorseFlag::parse("hurt"), Some(HorseFlag::Hurt));
+    assert_eq!(HorseFlag::parse("dead"), Some(HorseFlag::Dead));
+    assert_eq!(HorseFlag::parse("fight"), Some(HorseFlag::Fight));
+    assert_eq!(fight_weapon_id(None), "pistol");
+    assert_eq!(fight_weapon_id(Some(HorseWeapon::Knife)), "knife");
+    assert_eq!(fight_weapon_id(Some(HorseWeapon::Bat)), "bat");
+    assert_eq!(fight_weapon_id(Some(HorseWeapon::Spear)), "spear");
+    // The hurt picture: a 25 hp horse is badly hurt and fleeing from its first second (flee timer at 0)
+    let cfg = game::horses::danger::DangerConfig::from_repo().expect("data/horse_danger.json");
+    let mut health = game::horses::danger::HorseHealth::new(&cfg);
+    let _ = health.take_hit(cfg.max_health - 25.0, false, &cfg);
+    assert!(health.is_fleeing());
+    assert_eq!(health.flee_s, 0.0);
+}
