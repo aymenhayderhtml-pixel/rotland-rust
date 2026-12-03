@@ -32,4 +32,25 @@ Files: humanoid/src/weapon.rs, humanoid/tests/two_hand_swing_tests.rs, game_play
 `humanoid/src/lib.rs`, `game_player/src/lib.rs` (lead adds `pub mod riding_weapon;` and a re-export if the test needs one), `game_core/`, `data/weapons.json` (READ ONLY), `rotland/`, `game/src/`, `humanoid/src/ride_anim.rs` (R53-04 owns it), `docs/`, `*/src/lib.rs`, `.commandcode/`, `model`.
 
 ## Worker notes
-(filled by the helper: the 7 weapons whose hold is missing (if any), how the test reads the JSON, lines for lead, failing case, what was not run)
+- Done: `TWO_HANDED_WEAPONS` = the 15 ids of `data/weapons.json` `twoHanded` (sorted). No other pose number changed.
+- Holds: `weapon_hold_for` has NO entry for `army_rifle`, `crossbow`, `fire_axe`, `hammer`, `hunting_rifle`, `spear` (default hold kept, nothing invented). `bow` already has an entry.
+- The humanoid test reads `data/weapons.json` with `paths::repo_path` + `serde_json` (both already humanoid deps). No new dependency.
+- `RidingWeaponText` has a second field `must_be_on_foot_notice` (so "loads both notices" can be tested). Pure fns: `weapon_allowed_on_horse`, `saddle_refusal`, `RidingWeaponText::{from_json, from_repo, Default}`.
+- Tests (names contain `weapon_rules`): humanoid `two_hand_list_weapon_rules_matches_weapons_json`; game `riding_weapon_rules_*` (4 tests, real registry loop included). Gate test filter: 5 passed.
+- Failing case: the humanoid test fails on the old 8-id list (7 ids from the JSON missing). Not run against the old code; reasoned from the list.
+- Shared lines (lead, NOT committed; reverted before commit):
+  - `game_player/src/lib.rs`: after `pub mod riding;` add `pub mod riding_weapon;`
+  - `game/tests/all/main.rs`: after `mod camera_wall_tests;` add `mod riding_weapon_tests;`
+- Gate result: clippy PASS, test PASS (2283 passed), numbers PASS (0 checked), unused PASS. **scope FAIL**: the scope checker (`tools/gate_checks.py` `base_files`) does not strip the ` (new)` suffix in the Files line, so `data/riding_weapons.json`, `game_player/src/riding_weapon.rs` and `game/tests/all/riding_weapon_tests.rs` show as outside scope. The two shared lines also show (they are reverted before commit). Lead: drop the `(new)` suffixes in the Files line or fix the parser. Full gate is NOT PASS from this branch as it stands.
+- Gate needs `assets/models.pack` in the worktree (copied from main, not committed, git-ignored).
+- Not run: no game run, no pictures (none asked in this task).
+
+## Gate report
+- date: 2026-12-03
+- base: main
+- files changed (8): data/riding_weapons.json, game_player/src/lib.rs, game_player/src/riding_weapon.rs, game/tests/all/main.rs, game/tests/all/riding_weapon_tests.rs, humanoid/src/weapon.rs, humanoid/tests/two_hand_swing_tests.rs, tasks/R53-03-weapon-rules.md
+- tests passed: 2283
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
