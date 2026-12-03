@@ -26,7 +26,7 @@ import palette  # noqa: E402
 import poses_ride  # noqa: E402
 import poses_ride_weapon  # noqa: E402
 
-OUT_DIR = "/tmp/r53-pics/poses"
+OUT_DIR = "/tmp/r53-pics/aim"
 BARREL_RADIUS_M = 0.25  # new: DECISIONS 2026-12-02 (R52-04: horse barrel half-width at knee height, preview only)
 SIZE = 420
 HIPS_Z = 0.45  # new: DECISIONS 2026-12-02 (preview: seated hips joint height above the feet, R52-04 notes)

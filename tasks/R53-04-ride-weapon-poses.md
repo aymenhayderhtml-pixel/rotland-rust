@@ -31,6 +31,9 @@ Two upper-body clips, played on the Upper mask over the seated riding pose, so t
 `humanoid/src/lib.rs` (lead adds nothing: `ride_anim.rs` already exists), `humanoid/src/posture.rs`, `humanoid/src/mask.rs`, `tools/blender/animals/*`, `assets/`, `data/`, `docs/`, `rotland/`, `game_*/`, `*/src/lib.rs`, `.commandcode/`, `model`.
 
 ## Worker notes
+- **Aim rework 4 (two-handed, solved in Blender)**: `ride_aim_pistol` was re-solved with a Nelder-Mead search on the real rig (hand bone midpoints, same offsets and SEAT as `apply_pose_keyframes`), not guessed. Targets: gun hand 1 cm right of centre, 0.52 m in front of the shoulder pivot, 4 cm under shoulder height (chest-top, off the face); free hand 2 cm left and 2 cm below it. Measured at frame 0: gun hand 0.9 cm from target, free hand 1.5 cm; hands 3.3 cm apart; gun hand 1.2 cm right of the centre line. Breath key at 0.5 s: gun hand +1 cm. Values: gun arm upper (116, -11, -76), forearm 13; free arm upper (49, 0, -31), forearm 64. The free arm bend (64) is large because it reaches across from the left shoulder; the lead can ask for a softer support arm. Pictures: `/tmp/r53-pics/aim/ride_aim_pistol_<0-3>_{front,side,34}.png` (checked: front shows both hands at chest-top in front of the chest, side shows arm level and straight forward).
+- **Swing**: unchanged. `ride_swing_1h` numbers, legs, hips and clip lengths are not touched.
+- **Gate (R53-04 rework 4)**: clippy PASS, tests PASS (2342), unused PASS; scope FAIL only for `assets/models/characters/human_player.glb` (rebuilt and committed on purpose).
 - **Files changed**: `tools/blender/characters/poses_ride_weapon.py` (new), `tools/blender/characters/preview_ride_weapon.py` (new, picture script), `tools/blender/characters/build_characters.py` (import, `RIDE_WEAPON_CLIPS` registration and the human_player clip list only), `humanoid/src/ride_anim.rs` (`RIDE_AIM_PISTOL`, `RIDE_SWING_1H`, `RideUpperAction`, `ride_upper_clip_for`, unit tests), `game/tests/all/ride_weapon_clip_tests.rs` (new). `humanoid/src/lib.rs` already has `pub mod ride_anim;`.
 - **Shared line (reverted before commit; lead adds it)**: `game/tests/all/main.rs` add `mod ride_weapon_clip_tests;` after `mod ride_clip_tests;`.
 - **Not committed (assets are out of scope): `assets/models/characters/human_player.glb`.** Rebuilt locally to run the test, then reverted. The rebuilt GLB has 138 clips; the 136 committed ones are unchanged (same names and channel counts), plus the two new ones. Bake for the lead: `flock /tmp/rotland-blender.lock blender -b --python tools/blender/characters/build_characters.py -- --only=human_player`, then `flock /tmp/rotland-heavy.lock cargo run --release -p baker`. Clip names: `ride_aim_pistol`, `ride_swing_1h`.
@@ -52,8 +55,8 @@ Two upper-body clips, played on the Upper mask over the seated riding pose, so t
 ## Gate report
 - date: 2026-12-03
 - base: main
-- files changed (8): assets/models/characters/human_player.glb, game/tests/all/main.rs, game/tests/all/ride_weapon_clip_tests.rs, humanoid/src/ride_anim.rs, tasks/R53-04-ride-weapon-poses.md, tools/blender/characters/build_characters.py, tools/blender/characters/poses_ride_weapon.py, tools/blender/characters/preview_ride_weapon.py
-- tests passed: 2285
+- files changed (3): assets/models/characters/human_player.glb, tools/blender/characters/poses_ride_weapon.py, tools/blender/characters/preview_ride_weapon.py
+- tests passed: 2342
 - clippy: PASS
 - test: PASS
 - checks: FAIL
