@@ -12,6 +12,9 @@ pub mod picture;
 pub mod rider;
 pub mod solid_scene;
 pub mod run;
+pub mod weapon;
+#[cfg(test)]
+mod weapon_tests;
 mod run_route;
 mod run_stats;
 mod route_plan;
