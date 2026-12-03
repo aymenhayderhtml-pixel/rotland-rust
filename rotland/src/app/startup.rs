@@ -164,6 +164,7 @@ pub fn init(
         .map(f32::to_radians);
     session.anim_shot = super::anim_shot::AnimShotState::from_args(args);
     session.test_flags = super::test_flags::TestFlags::from_args(args);
+    session.autoattack = session.autoattack || session.test_flags.hit_feel.is_some();
     session.near_animals = args
         .value("--animals")
         .map(|s| {
