@@ -26,6 +26,16 @@ pub fn request_mount(sim: &mut HorseSim, dist_m: f32) -> Result<(), &'static str
     let Some(t) = sim.tamed.as_ref() else {
         return Err("No horse here");
     };
+    // R53-07: a dead horse is gone; a fleeing one runs off; a thrown rider gets up first
+    if sim.danger.is_dead() {
+        return Err("No horse here");
+    }
+    if sim.danger.is_fleeing() {
+        return Err("The horse is running away");
+    }
+    if sim.getup_s > 0.0 {
+        return Err("Getting up");
+    }
     mount_check(t.speed, dist_m, sim.care.saddled, &sim.ride_cfg)?;
     sim.ride_phase = RidePhase::Mounting(0.0);
     Ok(())

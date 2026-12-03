@@ -91,4 +91,13 @@ impl HorseSim {
     pub fn wild_uid_alive(&self, wild_uid: u64) -> bool {
         self.herds.horses().any(|h| h.wild_uid == wild_uid && !h.is_dead())
     }
+
+    /// Shows the clip the tamed horse's health asks for (R53-07): die, rear, hurt or gallop away.
+    /// A healthy horse keeps the gait clip the follow step chose.
+    pub fn apply_danger_clip(&mut self) {
+        let d = &self.danger;
+        if let Some(clip) = super::clips::danger_clip(d.is_dead(), d.is_fleeing(), d.flee_s, d.hurt_clip_cd) {
+            self.tamed_draw_clip = clip.to_string();
+        }
+    }
 }

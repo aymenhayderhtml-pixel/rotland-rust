@@ -2,9 +2,12 @@
 //! the ground and the physics, places the `--horse=` test poses once the herds exist, and the
 //! renderer draws `HorseView` (render_frame).
 
+use game::DamageInfo;
+use game::horses::danger::{get_up_seconds, throw_damage};
 use glam::Vec3;
 
 use super::state::{ActorsState, PlaySide, RenderState, WorldState};
+use crate::horse_danger::react;
 use crate::horse_tame_play::run::{self, TameRun};
 use crate::horse_tame_play::{TestPose, nearest_wild};
 use crate::horse_view::{HorseFrame, PlayerHorseState};
@@ -21,6 +24,7 @@ pub(super) fn step_horses(dt: f32, render: &RenderState, play: &mut PlaySide, ac
     place_pending(dt, play, actors, world);
     crate::horse_ride::drive::keep_alive(actors);
     let Some(wgen) = world.world_gen.as_deref() else { return };
+    let zombies = zombie_positions(actors);
     let Some(view) = actors.horses.as_mut() else { return };
     let player = actors.player;
     let pc = actors.player_ctrl.as_ref().map_or_else(PlayerHorseState::default, |p| PlayerHorseState {
@@ -51,8 +55,39 @@ pub(super) fn step_horses(dt: f32, render: &RenderState, play: &mut PlaySide, ac
         mover: crate::horse_tame_play::follow::horse_mover(),
     };
     view.update(&frame);
+    react::flee_move(&mut view.sim, &frame, &zombies);
+    react::run(&mut view.sim, dt, &zombies);
+    let thrown = if std::mem::take(&mut view.sim.throw_pending) { react::throw_off(&mut view.sim, &ground) } else { None };
+    if thrown.is_some() {
+        view.sim.getup_s = get_up_seconds(&view.sim.danger_cfg);
+    }
+    let damage = throw_damage(&view.sim.danger_cfg);
     view.sim.tick_care(dt, ridden);
     view.sample_scare(wgen, dt);
+    if let Some(spot) = thrown {
+        throw_rider(actors, spot, damage);
+    }
+}
+
+/// The flat positions (x, z) of the live zombies: what a hurt horse runs away from.
+fn zombie_positions(actors: &ActorsState) -> Vec<[f32; 2]> {
+    actors.zombies.as_ref().map_or_else(Vec::new, |zs| {
+        zs.list.iter().filter(|z| !z.health.is_dead()).map(|z| [z.position.x, z.position.z]).collect()
+    })
+}
+
+/// The rider lands at the spot the horse threw them to (R53-07): not riding any more, and takes the
+/// throw damage (the get-up timer is set by the caller).
+fn throw_rider(actors: &mut ActorsState, spot: Vec3, damage: f32) {
+    actors.riding = game::Riding::None;
+    actors.player = spot;
+    if let Some(p) = actors.player_ctrl.as_mut() {
+        p.position = spot;
+        p.velocity = Vec3::ZERO;
+    }
+    if let Some(c) = actors.combat.as_mut() {
+        c.health.take_damage(DamageInfo::new(damage));
+    }
 }
 
 /// Places the `--horse=` test pose (once). Only the tame pose starts a scripted run; the other

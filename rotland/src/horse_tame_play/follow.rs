@@ -188,6 +188,10 @@ pub fn slide_xz(old: Vec2, wish: Vec2, blocked: &dyn Fn(Vec2) -> bool) -> Vec2 {
 /// it every frame (`f.ground`): never hovering, never sinking, on slopes and over steps.
 pub fn step_tamed(sim: &mut HorseSim, f: &HorseFrame) {
     sim.tamed_steps += 1;
+    // R53-07: a fleeing or dead horse is moved by `react::flee_move` (no follow wish)
+    if sim.danger.is_fleeing() || sim.danger.is_dead() {
+        return;
+    }
     let turn_rate = sim.herds.config.turn_rate_deg_per_sec.to_radians() * f.dt;
     let cfg = &sim.config;
     let Some(t) = sim.tamed.as_mut() else {
@@ -211,6 +215,15 @@ pub fn step_tamed(sim: &mut HorseSim, f: &HorseFrame) {
         return;
     }
     t.yaw = turn_towards(old_yaw, t.yaw, turn_rate);
+    move_tamed(sim, f, old_pos, wish);
+}
+
+/// Walks the tamed horse from `old_pos` by the wish (m/s): the mover stops at solids, the edges of
+/// water and buildings are slid along, and the feet are set to the terrain. Sets its speed and clip.
+pub fn move_tamed(sim: &mut HorseSim, f: &HorseFrame, old_pos: Vec3, wish: Vec3) {
+    let Some(t) = sim.tamed.as_mut() else {
+        return;
+    };
     let moved = f.mover.move_and_slide(f.physics, old_pos, wish, f.dt);
     let wished = Vec2::new(moved.position.x, moved.position.z);
     let old_xz = Vec2::new(old_pos.x, old_pos.z);
@@ -220,7 +233,7 @@ pub fn step_tamed(sim: &mut HorseSim, f: &HorseFrame) {
     let measured = flat_len(next - old_pos) / f.dt.max(1e-4);
     t.position = next;
     t.speed = measured;
-    sim.tamed_draw_clip = drawn_clip(&t.clip, measured, cfg).to_string();
+    sim.tamed_draw_clip = drawn_clip(&t.clip, measured, &sim.config).to_string();
 }
 
 #[cfg(test)]
