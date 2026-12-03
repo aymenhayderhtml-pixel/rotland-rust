@@ -30,6 +30,41 @@ pub(super) fn apply_team(actors: &ActorsState, play: &mut PlaySide, count: usize
     }
 }
 
+/// Puts the weapon item `weapon_id` in the hotbar and holds it (R53-08 `--horse=fight`). Logs and does
+/// nothing when the item is unknown.
+pub(super) fn equip_test_weapon(
+    render: &mut RenderState,
+    world: &WorldState,
+    actors: &mut ActorsState,
+    play: &mut PlaySide,
+    weapon_id: &str,
+) {
+    let Some(play_state) = play.play.as_mut() else {
+        return;
+    };
+    let Some(mut slot_idx) = ensure_weapon_slot(play_state, weapon_id) else {
+        log::warn!("--horse-weapon: unknown weapon '{weapon_id}'");
+        return;
+    };
+    let hb_cap = play_state.hotbar.slot_count();
+    if slot_idx >= hb_cap && hb_cap > 0 {
+        let dst = hb_cap - 1;
+        play_state.inventory.swap_slots(slot_idx, dst);
+        play_state.hotbar.on_inventory_changed(&play_state.inventory);
+        slot_idx = dst;
+    }
+    let target_item = play_state.inventory.slot(slot_idx).map(|s| s.item_id.clone());
+    if slot_idx < hb_cap
+        && play_state.hotbar.equipped_item_id() != target_item.as_deref()
+        && let Some(change) = play_state.press(slot_idx + 1)
+    {
+        crate::app::frame_input::apply_hand(change, render, play, actors, world);
+    }
+    if let Some(ps) = play.play.as_mut() {
+        ps.refresh_equipped_stats(actors.combat.as_mut());
+    }
+}
+
 fn ensure_weapon_slot(play_state: &mut crate::play::PlayState, weapon_id: &str) -> Option<usize> {
     let find_slot = |ps: &crate::play::PlayState| {
         ps.inventory.slots().iter().position(|slot| {

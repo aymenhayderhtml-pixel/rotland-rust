@@ -244,7 +244,7 @@ pub fn render_frame(
         }
     } else if let Some((seat, clip)) = ride_pose::rider_seat(actors) {
         // On the owner's horse: seated on the saddle joint, playing the rider clip for the gait (R52-07b)
-        let upper = ride_pose::upper_clip(actors);
+        let upper = ride_pose::upper_clip(actors, render.gun_feel.just_fired());
         if let (Some(pv), Some(pose)) = (actors.player_visual.as_mut(), player_pose)
             && !pose.first_person
         {

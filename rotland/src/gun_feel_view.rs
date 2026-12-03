@@ -102,6 +102,11 @@ impl GunFeelView {
         self.flash_timer = (self.flash_timer - dt).max(0.0);
     }
 
+    /// True for the short time after a shot while the muzzle flash shows (R53-08 saddle pose).
+    pub fn just_fired(&self) -> bool {
+        self.flash_timer > 0.0
+    }
+
     /// Current camera recoil offset `(pitch_deg, yaw_deg)`.
     pub fn view_kick_deg(&self) -> (f32, f32) {
         self.state.view_kick_deg()

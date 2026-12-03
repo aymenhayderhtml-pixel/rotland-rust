@@ -710,6 +710,8 @@ impl HumanoidAnimator {
 
     pub fn update_interval(&self) -> f32 { self.update_interval }
     pub fn is_action_active(&self) -> bool { self.action.as_ref().is_some_and(|a| !a.is_finished()) }
+    /// True while the character is aiming the equipped weapon (set by `set_aiming`).
+    pub fn is_aiming(&self) -> bool { self.stance.is_aiming() }
     pub fn current_action(&self) -> Option<&str> { self.action.as_ref().map(|a| a.clip_name.as_str()) }
     pub fn action_state(&self) -> Option<&ActionState> { self.action.as_ref() }
     pub fn is_dying(&self) -> bool { self.dying }

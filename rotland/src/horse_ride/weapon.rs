@@ -50,3 +50,10 @@ pub fn upper_action(kind: &str, is_gun: bool, fired_or_swing: bool) -> RideUpper
         RideUpperAction::None
     }
 }
+
+/// Whether the upper-body action is active this frame (R53-08 fix). A gun counts only while it is aimed
+/// or just fired (`just_fired`: the muzzle flash timer runs); a melee weapon only while its swing plays.
+/// A gun that is merely held while riding shows the normal riding arms.
+pub fn upper_active(is_gun: bool, aimed: bool, just_fired: bool, swinging: bool) -> bool {
+    if is_gun { aimed || just_fired } else { swinging }
+}

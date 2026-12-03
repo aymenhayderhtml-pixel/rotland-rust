@@ -2,13 +2,17 @@
 
 use engine::Gpu;
 
+use crate::app::metro_flags::yaw_facing;
 use crate::app::state::{ActorsState, PlaySide, RenderState, SessionState, UiState, WorldState};
 use crate::horse_ride::picture::{CamSide, RidePicture};
+use game::horses::danger::HorseHealth;
+use game::horses::{HorseCoat, HorseMode, TamedHorse};
 use game::horses::ride::Gait;
+use glam::{Vec2, Vec3};
 
 use super::boat::{boat_flag_pose, BoatFlag};
-use super::gear::{apply_gunsmith_town, apply_team, apply_wear_and_mods};
-use super::horse::{horse_flag_pose, test_pose, HorseCam, HorseFlag, HorseGait};
+use super::gear::{apply_gunsmith_town, apply_team, apply_wear_and_mods, equip_test_weapon};
+use super::horse::{horse_flag_pose, test_pose, HorseCam, HorseFlag, HorseFlagPose, HorseGait, HorseWeapon};
 use super::metro_tp::apply_metro_tp;
 use super::subway::apply_subway_flags;
 use super::tunnel::apply_tunnel_flags;
@@ -44,6 +48,10 @@ pub fn apply_startup(
             apply_care_scene(gpu, render, world, actors, play, session);
         } else {
             apply_horse_tp(gpu, render, world, actors, session, flag);
+            // R53-08 picture: the weapon in hand for the saddle fight (pistol unless --horse-weapon says)
+            if flag == HorseFlag::Fight {
+                equip_test_weapon(render, world, actors, play, fight_weapon_id(session.test_flags.horse_weapon));
+            }
         }
     }
     super::safehouse::apply_safehouse_flags(play, ui, session);
@@ -320,20 +328,100 @@ fn apply_horse_tp(
         h.spawn_pose_clips(pose.anchor_xz, pose.anchor_xz - xz, &ground);
     }
     teleport_player_and_stream(gpu, render, world, actors, session, xz, pose.yaw);
-    // R53-06/R53-07/R53-08 hook: danger, hurt, dead, fight (the plain spot until the danger code lands)
+    let ground_after = |x: f32, z: f32| world.height(x, z);
+    // R53 hook: danger, hurt, dead (the tamed horse at the anchor, its health, the zombie)
+    if matches!(flag, HorseFlag::Danger | HorseFlag::Hurt | HorseFlag::Dead) {
+        apply_danger_pictures(flag, session.test_flags.horse_hp, &pose, actors, &ground_after);
+    }
     // R52-07/R52-08 hook: ride, mount, gaits, solid, care (the plain spot until the riding code lands)
     if let Some(h) = actors.horses.as_mut() {
         h.reset_spots();
         // The pose is placed once the herds exist (R51-06b): the run starts on a real horse
         h.sim.tame.pending_pose = test_pose(flag);
-        // --horse=ride: the scripted run's setup (R52-07a)
-        if flag == HorseFlag::Ride {
+        // --horse=ride: the scripted run's setup (R52-07a); fight (R53-08) rides too, with a weapon
+        if matches!(flag, HorseFlag::Ride | HorseFlag::Fight) {
             h.ride_pending = Some(0.0);
         }
         // The ride pictures (R52-07b): the same setup, then a held gait or the middle of the mount
         if let Some(picture) = ride_picture_for(flag, session.test_flags.horse_gait, session.test_flags.horse_cam) {
             h.sim.ride_picture = Some(picture);
             h.ride_pending = Some(0.0);
+        }
+    }
+}
+
+/// Id of the tamed test horse in the R53 pictures (the offset the tame test uses for its test horse).
+const DANGER_TEST_HORSE_ID: u64 = 1 << 50;
+/// The zombie kind the `--horse=danger` picture spawns.
+const DANGER_ZOMBIE_KIND: &str = "walker";
+/// Metres from the horse to the zombie in `--horse=danger` (picture spot).
+const DANGER_ZOMBIE_M: f32 = 8.0; // new: DECISIONS 2026-12-03 (R53-10 picture spot)
+/// Horse health for `--horse=hurt` when `--horse-hp` is not given (picture spot).
+const HURT_DEFAULT_HP: f32 = 25.0; // new: DECISIONS 2026-12-03 (R53-10 picture spot)
+
+/// The item the `--horse=fight` picture holds: `--horse-weapon` (pistol by default).
+pub(super) fn fight_weapon_id(weapon: Option<HorseWeapon>) -> &'static str {
+    match weapon.unwrap_or(HorseWeapon::Pistol) {
+        HorseWeapon::Pistol => "pistol",
+        HorseWeapon::Knife => "knife",
+        HorseWeapon::Bat => "bat",
+        HorseWeapon::Spear => "spear",
+    }
+}
+
+/// Sets up the R53 danger pictures: a waiting tamed horse at the plains anchor, with the health that
+/// `hurt` or `dead` asks for (through the real rules), and one zombie 8 m from it for `danger`.
+fn apply_danger_pictures(
+    flag: HorseFlag,
+    horse_hp: Option<f32>,
+    pose: &HorseFlagPose,
+    actors: &mut ActorsState,
+    ground: &dyn Fn(f32, f32) -> f32,
+) {
+    let Some(h) = actors.horses.as_mut() else {
+        return;
+    };
+    let anchor = pose.anchor_xz;
+    let player = Vec2::new(pose.pos.x, pose.pos.z);
+    // The player stands `back` from the anchor, and the horse faces the player
+    let back = (player - anchor).normalize_or(Vec2::X);
+    let sim = &mut h.sim;
+    sim.tamed = Some(TamedHorse {
+        id: DANGER_TEST_HORSE_ID,
+        wild_uid: None,
+        coat: HorseCoat::Bay,
+        name: "Bay horse".to_string(),
+        mode: HorseMode::Stay,
+        position: Vec3::new(anchor.x, ground(anchor.x, anchor.y), anchor.y),
+        yaw: yaw_facing(back),
+        clip: "idle".to_string(),
+        speed: 0.0,
+    });
+    sim.tamed_draw_clip = "idle".to_string();
+    match flag {
+        // The hit that takes the horse to its hp: the real rule starts the flee (the flee timer counts up)
+        HorseFlag::Hurt => {
+            let hp = horse_hp.unwrap_or(HURT_DEFAULT_HP);
+            sim.danger = HorseHealth::new(&sim.danger_cfg);
+            let _ = sim.danger.take_hit(sim.danger_cfg.max_health - hp, false, &sim.danger_cfg);
+            sim.zombie_clear = false;
+        }
+        HorseFlag::Dead => {
+            sim.danger = HorseHealth::new(&sim.danger_cfg);
+            let max = sim.danger_cfg.max_health;
+            let _ = sim.danger.take_hit(max, false, &sim.danger_cfg);
+        }
+        _ => {}
+    }
+    // Danger and hurt both have the zombies 8 m off (the hurt horse flees from them)
+    if matches!(flag, HorseFlag::Danger | HorseFlag::Hurt)
+        && let Some(z) = actors.zombies.as_mut()
+    {
+        // Two zombies, 8 m from the horse on either side (the player is 14 m back)
+        let side = Vec2::new(-back.y, back.x);
+        for dir in [side, -side] {
+            let at = anchor + dir * DANGER_ZOMBIE_M;
+            z.spawn_kind(DANGER_ZOMBIE_KIND, Vec3::new(at.x, ground(at.x, at.y), at.y));
         }
     }
 }
