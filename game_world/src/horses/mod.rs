@@ -12,6 +12,6 @@ mod taming;
 
 pub use config::HorseConfig;
 pub use follow::follow_step;
-pub use save::{from_save, to_save, to_save_with_care, HorseRecord, HorseSaveData, HORSE_SAVE_ID};
+pub use save::{from_save, to_save, to_save_with_care, to_save_with_health, HorseRecord, HorseSaveData, HORSE_SAVE_ID};
 pub use state::{HorseCoat, HorseMode, TameOutcome, TamedHorse, WildTameState};
 pub use taming::{apply_shot_scare, scare, tame_tick, try_feed};
