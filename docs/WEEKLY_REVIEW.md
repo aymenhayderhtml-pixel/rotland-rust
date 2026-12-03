@@ -6,6 +6,45 @@ then add a new week at the top. Same categories every week, so changes are easy 
 
 ---
 
+## Week 3 — 2026-12-03 (R49-R54, after v1.2)
+
+### Models and tokens
+- **Owner:** "plenty left" of the weekly limit per round; no change to who does what.
+- **Tried:** Neon (browser, no repo access) as an outside game designer. Claude wrote the game description and a strict prompt; the owner pasted it in and brought the answer back. Two passes gave a strong plan (`docs/PLAN_1.3.md`).
+- **Found:** Claude's first description left out half the game (bounties, guild, camp upgrades, build mode, hordes, weather...), so Neon's first pass planned things that already exist (JESTER 2026-12-03). The second pass used an 18-feature Haiku audit.
+
+### Workflow
+- **Found (git times, task files to the end):** R50 about 11 h (3 fix passes), R51 about 4 h 20 min, R52 over a day (hours of 20-minute runs into a river), R53 about 2 h (1 fix pass), R54 about 50 min (no fix pass).
+- **Changed:** no scripted run over ~3 minutes; the owner tests by playing (memory rule since R52).
+- **Changed:** the gate now accepts `(new)`/`(NEW)` after a path on the `Files:` line. Scouts added it in R53 and R54 and 4 tasks failed the gate (`tools/gate_checks.py` `clean_item`).
+- **Checked (bug rule from Week 2):** no wrong cause reached the owner this week. Helpers still guessed causes in notes (R51 gallop, legs); the lead caught them, and each guess cost a fix pass.
+
+### Builds and tests
+- **Tests:** 1768 -> 2414.
+- **Not measured:** helper build time per edit in a worktree.
+
+### FPS
+- **Measured (owner):** R50 61.5, R53 52.9 (Week 2: 57.3). About 9 FPS lost with boats and horses; still more than 2.5x the 20 floor. R54 (graphics setting) not measured.
+
+### Game quality
+- **Owner's play:** v1.2 "all good"; the horse is good.
+- **Audit (2026-12-03, code only):** WIRED: guild, siege of built parts, night horde to the camp gate, weather and cold, rescue and teammates, radio mast and safe house, fog-of-war map. PARTLY: bounties (deliver can't finish), camp upgrades (mostly text, walls never damaged), thirst (no dirty water), hit feel (no hit pause, flash, blood or melee shake), vehicle storage (car trunk only), map pins (no death spot or parked car), POI cars, magazine restore, dog go-home. MISSING: long goal or ending, difficulty at New Game, changing prices.
+- **Decided (owner):** v1.3 = "Make it all count + Signal Fire", one big version (~15 rounds): camp nights with sieges every 5th night, a long goal with an ending, harsher biomes. See `docs/DECISIONS.md` 2026-12-03.
+
+### Code health
+- **Changed:** `docs/PARITY_OPEN.md`: removed graphics presets (done R54) and the guild row (the guild exists); difficulty screen and dog go-home stay (R55, R69).
+- **Open:** see the CODEMAP helper result below (long files, dead code).
+
+### To check next week
+- [ ] Owner FPS for v1.2/R55 (graphics High) vs 52.9; a siege scene (R58) >= 20 average.
+- [ ] Did hit feel (R55) make fights better? Owner's play.
+- [ ] Old save still loads after each v1.3 round (bounties, guild, rescue data kept).
+- [ ] Helper build time per edit in a worktree (still not timed).
+- [ ] Is there a test that subway tunnel walls are solid where drawn? (still not checked)
+- [ ] Neon as a designer: use it again for the Signal Fire details (R67) with an audited description?
+
+---
+
 ## Week 2 — 2026-11-29 (R48, after v1.1)
 
 Held one day after Week 1, because v1.1 was finished.

@@ -1,6 +1,7 @@
 # Rust parity: open items only
 
 Full audit (done rows too): docs/archive/RUST_PARITY_FULL.md. Godot reference repo: ../zombi servival.
+Week 3 review (2026-12-03): graphics presets (R54) and guild rows removed; the guild exists (`data/guild.json`, ranks, 16 tasks, recruits, shop). Settlement watcher respawn is done (`game_camp/src/camp/watcher.rs`), dog naming is done (`rotland/src/app/frame_ui/hub.rs:177`). Most other rows are planned in `docs/PLAN_1.3.md`.
 Rows found done in the R48 review (2026-11-29) were removed. Older rows: audited before R10 (2026-11-18). R10 (zombie behaviours, saves, data sounds) may have closed more rows: grep the code before making a task from a row.
 
 - [logic only] Combat: AK-47 magazine swap submesh hide (hiding `mag` node during reload window) (`scripts/Combat/WeaponVisuals.cs:SetMagHidden`, `scripts/Combat/GunHandler.cs:MagHidden`). `mag_swap` timing intervals are parsed from `weapons.json`, but renderer cannot hide individual sub-mesh nodes.
@@ -8,7 +9,6 @@ Rows found done in the R48 review (2026-11-29) were removed. Older rows: audited
 - [logic only] Zombies: Night horde shared wander target (night group wandering together) (`scripts/Enemies/ZombieHorde.cs`). `ZombieHorde` struct exists in `game` crate, but is never assigned to zombie brains in `rotland`.
 - [missing] World: POI occlusion culling boxes (BoxOccluder3D for building walls and camp palisades) (`scripts/World/PoiOccluders.cs`). Custom engine relies on frustum culling on worker threads; box occluders are not implemented.
 - [logic only] Camp: Settlement safe zone tracking (`SettlementWatcher.cs` tracking visits, respawn camp selection) (`scripts/Settlement/SettlementWatcher.cs`). Struct exists in `game` crate, but `main.rs` never invokes it (respawn always uses camp index 0).
-- [missing] Camp: Guild / faction system (reputation, guild hall, ranks, guild contracts) (GitHub #6) (None). **new (not in Godot)**. Owner requested guild/faction system on GitHub (#6); neither Godot nor Rust has guild mechanics.
 - [logic only] Farming: Watering can refill at water (using water bottles in bag to refill empty watering can charges) (`scripts/Farming/FarmManager.cs:RefillCan`). Refill logic exists in `game` crate, but is not exposed or triggered in `rotland`.
 - [logic only] Dogs: Shift+G Go Home command (sending dog back to camp safe zone) (`scripts/Dogs/DogManager.cs:GoHome`). Godot allows Shift+G to send the dog home to camp; `DogManager::go_home` and `DogMode::Home` exist in `game` crate, but `main.rs` only handles G key toggle stay.
 - [logic only] Dogs: Dog naming dialog (popup to enter custom dog name on puppy purchase) (`scripts/Dogs/DogNameDialog.cs`). Naming popup UI and validation exist in `hub_ui`, but `main.rs:1349` immediately purchases puppy with default name "Rex" without opening dialog.
@@ -17,4 +17,3 @@ Rows found done in the R48 review (2026-11-29) were removed. Older rows: audited
 - [logic only] UI: Profile character portrait (3D player avatar rendering / customizable portraits) (GitHub #8) (`scripts/UI/HubPortrait.cs`). **new (not in Godot)** feature requested on GitHub #8. Currently draws a 2D geometric silhouette placeholder instead of an interactive 3D model preview or selectable portrait.
 - [missing] Audio: UI click sounds (playing `ui_click` on button clicks) (`scripts/Audio/UiClickSounds.cs`). egui button clicks are silent.
 - [missing] Saves: Weapons equipped & magazine ammo persistence (`weapons` save system) (`scripts/Combat/WeaponHolder.cs`). Loaded magazine rounds and equipped weapon selection are not saved (start bat re-equipped on load).
-- [logic only] Settings: Graphics presets (Low, Medium, High controlling shadow blur, shadow distance, chunk load radius) (`scripts/Core/GraphicsPresets.cs`, `scripts/World/GraphicsApplier.cs`). Dropdown exists in settings menu, but presets are not applied to renderer shadow parameters or chunk streaming distance.

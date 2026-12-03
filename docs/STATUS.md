@@ -1,10 +1,11 @@
 # STATUS (read this first; keep it under ~80 lines)
 
-Updated: 2026-12-03 by Claude (R54 merged, v1.2 tagged).
+Updated: 2026-12-03 by Claude (Week 3 review: v1.3 plan).
 
 ## Where we are
 - **v1.1 tagged (New Halden, R38-R47, `docs/PLAN_1.1.md`). v1.2 tagged = boats + horse**, R49-R54: `docs/PLAN_1.2.md`.
 - **New speed rule (2026-11-26): detail first, minimum 20 FPS** (average of the changed scene), not 30. No speed passes unless the owner asks.
+- Weekly reviews: `docs/WEEKLY_REVIEW.md` (Week 3, 2026-12-03: v1.3 plan).
 - Version 0.1 = Godot parity in Rust, done (R0-R10). History: `docs/archive/RUST_QUEUE.md`.
 - Locked choices: `docs/DECISIONS.md`.
 - Open Godot gaps (short list): `docs/PARITY_OPEN.md`. Worker mistakes: `docs/JESTER.md`.
@@ -23,8 +24,8 @@ Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_ca
 - 2026-12-03: R54 MERGED, **v1.2 tagged** (Sonnet lead, Haiku helpers). Owner tested the horse and said it is good; owner skipped the horse leftovers, the unproven checks and the big final picture/FPS round. Graphics Low/Medium/High now work (High = old look, default; `--graphics=`). Flat ground pad under POI cabins (ISSUES 009; cuts up to 1.8 m; POI places unchanged). Loot crates in about half of normal cabins (`data/poi_loot.json`). Split `humanoid/src/animator.rs` and the horse Blender files (models byte-identical). 2414 tests, 0 clippy warnings; one High/Medium/Low picture set and one cabin inside picture looked at. NOT checked: FPS this round, old save load on the new ground, cabins on roads or water, the cabin from outside (trees hid it), the crate search prompt in a picture. LEFT: R52/R53 leftovers (rider knees, wild horses do not wade); `rotland/src/streaming.rs` about 320 lines.
 
 ## Next
-1. **Owner plays v1.2** (`target/play/rotland`): try the graphics setting and walk into some cabins. Report problems with `report-issue`. Then run `tools/owner_fps.sh`.
-2. **Weekly review** to pick what comes after v1.2 (model: Opus, high thinking).
+1. **v1.3 "Make it all count + Signal Fire"** (`docs/PLAN_1.3.md`, ~15 rounds R55-R69, agreed in the Week 3 review 2026-12-03). Start with **R55 Hit feel** (Sonnet, medium).
+2. Owner: run `tools/owner_fps.sh` once for v1.2 (graphics High) when convenient.
 
 ## How rounds run (since 2026-11-28 weekly review)
 - `round` skill (`.claude/skills/round/SKILL.md`): Sonnet leads rounds (medium thinking), Opus for weekly review / big plans / hard bugs (high), Haiku helpers do the reading and the work. One new session per round; the skill ends with the next model + thinking.

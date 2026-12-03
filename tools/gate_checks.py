@@ -56,11 +56,17 @@ def task_field(task, name):
         pass
     return None
 
+def clean_item(p):
+    """A `Files:` entry without backticks or a trailing (new)/(NEW) marker (R53, R54 scouts added them)."""
+    p = p.strip().strip("`").strip()
+    p = re.sub(r"\s*\((?:new|NEW|New)\)\s*$", "", p)
+    return p.strip().strip("`").strip()
+
 def list_field(task, name):
     raw = task_field(task, name)
     if raw is None:
         return None
-    items = [p.strip().strip("`").strip() for p in raw.split(",")]
+    items = [clean_item(p) for p in raw.split(",")]
     return [p for p in items if p]
 
 def path_matches(path, pattern):
@@ -101,7 +107,7 @@ def base_files(task, mb):
     for line in r.stdout.splitlines():
         m = re.match(r"^\s*Files:\s*(.*)$", line, re.I)
         if m:
-            return [p.strip().strip("`").strip() for p in m.group(1).split(",") if p.strip()]
+            return [c for c in (clean_item(p) for p in m.group(1).split(",")) if c]
     return None
 
 def check_scope(task, paths, mb=None):

@@ -20,7 +20,7 @@ The owner is not a programmer: talk in short, simple English, no jargon. Read `d
 ## 2. Normal rounds: Haiku helpers write the code (Neon stopped by the owner 2026-11-30)
 
 **Plan (only if `tasks/R<N>-*.md` don't exist yet)**
-1. Take the round's row in `docs/PLAN_1.2.md` (or the owner's words) and decide the design defaults in 5-10 lines. Ask the owner ONLY about choices that change how the game feels.
+1. Take the round's row in `docs/PLAN_1.3.md` (or the owner's words) and decide the design defaults in 5-10 lines. Ask the owner ONLY about choices that change how the game feels.
 2. One Haiku **scout** (foreground) reads the code and writes `tasks/R<N>-common.md`, 4-5 parallel task files `R<N>-01..` (one of them in wave 1 = the test flags/poses + map labels, so every helper can take pictures of its own work early), one wiring task, one docs+ALL-checks task, `tasks/R<N>-round.md`, and a `docs/DECISIONS.md` row. Tell it: copy the style of the last round's files, only checked facts, each file under ~120 lines, don't commit. Do NOT read the code yourself to write prompts.
 3. Skim only what the scout flagged as risky; patch the task files if needed. Commit them AND `git push` (helper worktrees start from origin/main).
 
@@ -59,6 +59,7 @@ Stop rounds, analyse, change rules/skills, make big decisions. Start by reading 
 - The owner runs `tools/owner_fps.sh`; read `docs/OWNER_FPS.md`.
 - Move `docs/STATUS.md` round rows older than the last 3 rounds to `docs/archive/STATUS_HISTORY.md` (STATUS stays under ~80 lines).
 - One Haiku helper: refresh `docs/CODEMAP.md`, list files over ~400 lines and dead code (unused pub items, unused data keys). It only reports; Claude decides. Long files go into a cheap Haiku split job between rounds.
+- Outside designer (Neon in the browser, no repo access): before writing it a game description, run a Haiku audit of what is WIRED/PARTLY/MISSING (list `data/*.json`); never describe the game from STATUS alone (Week 3 lesson). Ask it for a strict review in fixed parts, then check every idea against the audit.
 - Big rounds: split them so each Haiku task stays small (e.g. R46 -> R46a stations, R46b tunnels).
 
 ## 5. Safety (every helper brief)
