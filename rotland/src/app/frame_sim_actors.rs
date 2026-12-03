@@ -263,6 +263,15 @@ pub(super) fn step_dogs(
             world_seed: session_seed,
         };
         let f = d.update(dt, &ctx, &world.physics);
+        if let Some(pos) = d
+            .sim
+            .dog()
+            .filter(|g| !g.is_dead() && g.mode() == game::DogMode::Home)
+            .map(|g| g.position())
+            && world.physics.ground_height(pos.x, pos.z).is_none()
+        {
+            d.sim.snap_home_ground_y(world.height(pos.x, pos.z));
+        }
         for bite in f.bites {
             match wildlife_opt.as_deref_mut() {
                 Some(w) if bite.target_id >= wildlife::FIRST_ANIMAL_ID => {

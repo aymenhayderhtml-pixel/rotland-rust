@@ -27,6 +27,12 @@ pub enum InputOutcome {
     },
 }
 
+/// True when `binding`'s key was pressed this frame and Shift state matches `binding.1`.
+pub(crate) fn binding_pressed(input: &Input, binding: (KeyCode, bool)) -> bool {
+    let shift = input.held(KeyCode::ShiftLeft) || input.held(KeyCode::ShiftRight);
+    input.pressed(binding.0) && shift == binding.1
+}
+
 /// Puts a weapon in hand (or empties it): the swing uses its numbers, the model shows in the hand.
 pub fn apply_hand(
     change: play::HandChange,
@@ -339,21 +345,27 @@ pub fn process_input(
     if dead {
         actions = Actions::default();
     }
-    // G: the dog stays or follows again (Godot dog_stay)
+    // Shift+G: send dog home to camp (dog_home); G: stay / follow (dog_stay)
     if !dev_typing
-        && input.pressed(keys.dog_stay)
         && !ui.screen_open()
         && let Some(d) = actors.dogs.as_mut()
         && d.sim.has_dog()
     {
-        d.sim.toggle_stay();
-        let mode = d.sim.dog().map(|g| format!("{:?}", g.mode())).unwrap_or_default();
-        if let Some(play_state) = play.play.as_mut() {
-            play_state.show_toast(if mode == "Stay" {
-                "Dog: stay".into()
-            } else {
-                "Dog: follow".into()
-            });
+        if binding_pressed(input, keys.dog_home) {
+            d.sim.go_home();
+            if let Some(play_state) = play.play.as_mut() {
+                play_state.show_toast("Dog: going home".into());
+            }
+        } else if binding_pressed(input, keys.dog_stay) {
+            d.sim.toggle_stay();
+            let mode = d.sim.dog().map(|g| format!("{:?}", g.mode())).unwrap_or_default();
+            if let Some(play_state) = play.play.as_mut() {
+                play_state.show_toast(if mode == "Stay" {
+                    "Dog: stay".into()
+                } else {
+                    "Dog: follow".into()
+                });
+            }
         }
     }
     if play.build_mode.active && !ui.screen_open() && !ui.menus.as_ref().is_some_and(|m| m.is_open()) {
@@ -446,5 +458,33 @@ pub fn process_input(
         actions,
         attack,
         dead,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dog_home_binding_pressed_distinguishes_shift_g_from_g() {
+        let stay = (KeyCode::KeyG, false);
+        let home = (KeyCode::KeyG, true);
+
+        let mut plain_g = Input::default();
+        plain_g.script_press(KeyCode::KeyG);
+        assert!(binding_pressed(&plain_g, stay));
+        assert!(!binding_pressed(&plain_g, home));
+
+        let mut shift_g = Input::default();
+        shift_g.script_hold(KeyCode::ShiftLeft, true);
+        shift_g.script_press(KeyCode::KeyG);
+        assert!(binding_pressed(&shift_g, home));
+        assert!(!binding_pressed(&shift_g, stay));
+
+        let mut right_shift_g = Input::default();
+        right_shift_g.script_hold(KeyCode::ShiftRight, true);
+        right_shift_g.script_press(KeyCode::KeyG);
+        assert!(binding_pressed(&right_shift_g, home));
+        assert!(!binding_pressed(&right_shift_g, stay));
     }
 }

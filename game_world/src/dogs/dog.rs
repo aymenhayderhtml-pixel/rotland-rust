@@ -142,6 +142,13 @@ impl Dog {
         self.motion.place_at();
     }
 
+    /// Snaps vertical position to terrain height without resetting locomotion timers.
+    pub fn snap_ground_y(&mut self, y: f32) {
+        self.position.y = y;
+        self.velocity.y = 0.0;
+        self.on_floor = true;
+    }
+
     /// Feeds one food item from the bag (heals feedHeal). False when dead or no food.
     // Godot: Dog.cs FeedFromBag
     pub fn feed_from_bag(&mut self, bag: &mut Inventory, cfg: &DogConfigData) -> bool {

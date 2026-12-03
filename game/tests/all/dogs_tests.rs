@@ -332,3 +332,117 @@ fn test_stray_spawner_and_adopt() {
     assert_eq!(dog.position(), at);
     assert_eq!(dog.growth_start, DogGrowth::NO_START, "Adopted stray starts as full size adult");
 }
+
+#[test]
+fn dog_home_sets_mode_and_dead_ignores() {
+    let mut dogs = Dogs::new(DogConfigData::default());
+    dogs.spawn_dog(Vec3::ZERO, 80.0, DogMode::Follow, "Rex", 1, DogGrowth::NO_START);
+
+    // Follow dog ignores snap_home_ground_y().
+    dogs.snap_home_ground_y(5.5);
+    assert_eq!(dogs.dog().unwrap().position().y, 0.0);
+
+    dogs.go_home();
+    assert_eq!(dogs.dog().unwrap().mode(), DogMode::Home);
+    dogs.snap_home_ground_y(7.5);
+    assert_eq!(dogs.dog().unwrap().position().y, 7.5);
+
+    // Dead dog ignores go_home() and snap_home_ground_y().
+    let mut dead_dogs = Dogs::new(DogConfigData::default());
+    dead_dogs.spawn_dog(Vec3::new(0.0, 2.0, 0.0), 80.0, DogMode::Follow, "Ghost", 1, DogGrowth::NO_START);
+    dead_dogs.dog_mut().unwrap().health_mut().take_damage(DamageInfo::new(200.0));
+    assert!(dead_dogs.dog().unwrap().is_dead());
+    dead_dogs.go_home();
+    assert_eq!(dead_dogs.dog().unwrap().mode(), DogMode::Follow);
+    dead_dogs.snap_home_ground_y(12.0);
+    assert_eq!(dead_dogs.dog().unwrap().position().y, 2.0);
+}
+
+#[test]
+fn dog_home_walks_to_camp_and_arrives_as_stay() {
+    let world = flat_world();
+    let cfg = DogConfigData::default();
+    let mut dogs = Dogs::new(cfg.clone());
+    let camp = Vec3::ZERO;
+    dogs.spawn_dog(Vec3::new(25.0, 0.0, 0.0), 80.0, DogMode::Follow, "Rex", 1, DogGrowth::NO_START);
+
+    dogs.go_home();
+    assert_eq!(dogs.dog().unwrap().mode(), DogMode::Home);
+
+    let mut ctx = DogUpdateContext::new(Vec3::new(40.0, 0.0, 0.0));
+    ctx.camp_position = Some(camp);
+
+    dogs.update(0.2, &ctx, &world);
+    let after_step = dogs.dog().unwrap();
+    assert!(after_step.position().x < 25.0, "Home dog must move toward camp");
+    assert_eq!(after_step.mode(), DogMode::Home);
+
+    for _ in 0..120 {
+        dogs.update(0.1, &ctx, &world);
+        if dogs.dog().unwrap().mode() == DogMode::Stay {
+            break;
+        }
+    }
+
+    let arrived = dogs.dog().unwrap();
+    assert_eq!(arrived.mode(), DogMode::Stay);
+    assert!(arrived.position().distance(camp) <= cfg.home_arrive_distance + 0.1);
+}
+
+#[test]
+fn dog_home_old_save_loads_cleanly() {
+    // 1. Old save missing "dog" key.
+    let mut no_dog = Dogs::new(DogConfigData::default());
+    no_dog.from_save(&serde_json::json!({
+        "dead_count": 1,
+        "tamed": ["cabin_1"]
+    }));
+    assert!(!no_dog.has_dog());
+    assert_eq!(no_dog.dead_count(), 1);
+    assert!(no_dog.is_tamed("cabin_1"));
+
+    // 2. Old save with "mode": "Follow" and no new fields.
+    let mut follow_dogs = Dogs::new(DogConfigData::default());
+    follow_dogs.from_save(&serde_json::json!({
+        "dog": {
+            "name": "Rex",
+            "health": 70.0,
+            "mode": "Follow",
+            "x": 3.0,
+            "y": 0.0,
+            "z": -4.0
+        }
+    }));
+    let follow_dog = follow_dogs.dog().expect("Follow old save must load");
+    assert_eq!(follow_dog.mode(), DogMode::Follow);
+    assert_eq!(follow_dog.bought_day, 1);
+    assert_eq!(follow_dog.growth_start, DogGrowth::NO_START);
+
+    // 3. Old save with "mode": "Stay" and no new fields.
+    let mut stay_dogs = Dogs::new(DogConfigData::default());
+    stay_dogs.from_save(&serde_json::json!({
+        "dog": {
+            "name": "Spot",
+            "health": 60.0,
+            "mode": "Stay",
+            "x": 1.0,
+            "y": 0.0,
+            "z": 2.0
+        }
+    }));
+    let stay_dog = stay_dogs.dog().expect("Stay old save must load");
+    assert_eq!(stay_dog.mode(), DogMode::Stay);
+
+    // 4. "mode": "Home" round-trip.
+    let mut home_dogs = Dogs::new(DogConfigData::default());
+    home_dogs.spawn_dog(Vec3::new(12.0, 1.5, -8.0), 65.0, DogMode::Home, "Scout", 4, 24.0);
+    let saved = home_dogs.to_save();
+    assert_eq!(saved["dog"]["mode"], "Home");
+
+    let mut reloaded = Dogs::new(DogConfigData::default());
+    reloaded.from_save(&saved);
+    let reloaded_dog = reloaded.dog().expect("Home dog must reload");
+    assert_eq!(reloaded_dog.mode(), DogMode::Home);
+    assert_eq!(reloaded_dog.name(), "Scout");
+    assert_eq!(reloaded_dog.position(), Vec3::new(12.0, 1.5, -8.0));
+}
