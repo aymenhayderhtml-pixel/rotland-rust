@@ -1,0 +1,7 @@
+{
+  "_why": "R53 (danger): zombies hurt the owned horse when nobody rides it, but only outside camp (owner, 2026-12-03). A zombie goes for the horse when it is within aggroRangeM (new: DECISIONS 2026-12-03, Claude default) and nearer to the zombie than the player. hitRangeM (new: DECISIONS 2026-12-03) is the reach of a horse hit. minAttackCooldownSec 0.1 is the value of MIN_ATTACK_COOLDOWN in rotland/src/app/frame_team.rs (new: DECISIONS 2026-11-23, same floor the teammate pass uses). wildHorsesIgnored true: owner default, zombies ignore wild horses (flag only in R53).",
+  "aggroRangeM": 15.0,
+  "hitRangeM": 2.0,
+  "minAttackCooldownSec": 0.1,
+  "wildHorsesIgnored": true
+}
