@@ -1,18 +1,22 @@
-"""Upper-body clips for the player shooting or swinging from the saddle (R53-04).
+"""Upper-body clips for the player shooting or swinging from the saddle (R53-04, reworked after review).
 
 Played on the Upper mask over the seated riding clip (ride_idle, ride_walk, ...), so only the
-spine, chest, neck, head and both arms matter here. Legs, hips and the reins' seat stay on the riding clip.
+spine, chest, neck, head and both arms matter here. Legs and hips stay on the riding clip (unchanged).
 
 Clips (spec length; keys land on frame = round(t * 24), see build_characters.frame_for_time):
-- ride_aim_pistol (1.0 s, loop): right arm raised forward to a one-hand pistol aim, left arm forward-low
-  as a steady support, a small breathing sway at 0.5 s.
-- ride_swing_1h (0.6 s, one shot): one-handed right-arm swing. Windup 0.0-0.2 s (arm back), strike
-  0.2-0.4 s (forward), impact at 0.3 s nominal (frame 7 of 24 = 0.292 s exported), recover 0.4-0.6 s to rest.
-  Left arm keeps holding the reins the whole time.
+- ride_aim_pistol (1.0 s, loop): the gun hand is raised to eye and chin height, the head sights along
+  it, the free hand supports the gun, a small breathing sway at 0.5 s.
+- ride_swing_1h (0.6 s, one shot): a one-handed saddle chop with the weapon hand. Wind-up at 0.2 s: the
+  hand raised above head height and behind the shoulder, torso twisted back. Impact at 0.3 s nominal
+  (frame 7 of 24 = 0.292 s exported): the arm nearly straight, sweeping down and forward past the horse's
+  right side, torso twisted and leaning into it. Follow-through at 0.4 s: low, behind the knee. Recover to
+  rest at 0.6 s. The free (left) hand stays on the reins the whole time.
 
-Degrees (signed, same conventions as poses_car.py): upper arm X positive = arm swings forward,
-forearm X positive = elbow bends forward, spine/chest X negative = lean forward, Y = torso twist.
-Arm Z values are relative to ARM_DOWN_OFFSET (poses_shared), which build_characters adds to every clip.
+Degrees (signed): upper arm X positive = arm swings forward (X 90 horizontal forward, X -90 horizontal
+back, X 180 straight up), forearm X positive = elbow bends forward, spine/chest X negative = lean forward,
+Y = torso twist (negative = turn to the rider's right, as in poses_aim). Upper arm Z negative = right arm
+out to the side. Arm Z values are relative to ARM_DOWN_OFFSET (poses_shared), which build_characters
+adds to every clip.
 """
 
 BONES = [
@@ -20,14 +24,15 @@ BONES = [
     "upper_arm_R", "forearm_R", "hand_R", "upper_arm_L", "forearm_L", "hand_L",
 ]
 
-# The left arm holds the reins in the riding pose (same values as poses_ride._SEAT_BONES).
+# The free (left) arm holds the reins in the riding pose (same values as poses_ride._SEAT_BONES).
 _REINS_L = {"upper_arm_L": (0, 0, -20), "forearm_L": (60, 0, 0), "hand_L": (0, 0, 0)}
 
 CLIPS = {
     # -------------------------------------------------------------------------
-    # ride_aim_pistol: 1.0 s, loop. Right upper arm forward 60 deg, elbow 20 deg bent, hand
-    # cancels the bend so the wrist reads level. Left arm forward-low (upper 45, elbow 45) as support.
-    # Breathing: at 0.5 s the chest lifts 1 deg and the right arm rises 1 deg.
+    # ride_aim_pistol: 1.0 s, loop. Gun arm raised so the hand is at eye and chin height: upper arm
+    # forward 98 (about shoulder height), elbow 12 bent. Head turned right and tipped to sight along the
+    # arm (the rifle-aim head pose of poses_aim). Left arm reaches across to the gun (upper 88, Z -30
+    # inward, elbow 35 bent).
     # -------------------------------------------------------------------------
     "ride_aim_pistol": {
         "length": 1.0,
@@ -35,25 +40,28 @@ CLIPS = {
         "export_fps": 24,
         "frames": {
             0.0: {
-                "spine": (1, -3, 0), "chest": (-1, -4, 0), "neck": (0, 3, 0), "head": (0, 3, 0),
-                "upper_arm_R": (60, 0, 0), "forearm_R": (20, 0, 0), "hand_R": (10, 0, 0),
-                "upper_arm_L": (45, 0, -25), "forearm_L": (45, 0, 0), "hand_L": (0, 0, 0),
+                "spine": (0, -8, 0), "chest": (-2, -10, 0), "neck": (0, 8, 0), "head": (-4, 10, 0),
+                "upper_arm_R": (98, 0, 0), "forearm_R": (12, 0, 0), "hand_R": (0, 0, 0),
+                "upper_arm_L": (88, 0, -30), "forearm_L": (35, 0, 0), "hand_L": (0, 0, 0),
             },
-            0.5: {
-                "spine": (1, -3, 0), "chest": (-2, -4, 0), "neck": (0, 3, 0), "head": (0, 3, 0),
-                "upper_arm_R": (61, 0, 0), "forearm_R": (20, 0, 0), "hand_R": (9, 0, 0),
-                "upper_arm_L": (45, 0, -25), "forearm_L": (45, 0, 0), "hand_L": (0, 0, 0),
+            0.5: {  # breathing: chest lifts and the gun rises about 1 deg
+                "spine": (0, -8, 0), "chest": (-3, -10, 0), "neck": (0, 8, 0), "head": (-4.5, 10, 0),
+                "upper_arm_R": (99, 0, 0), "forearm_R": (12, 0, 0), "hand_R": (0, 0, 0),
+                "upper_arm_L": (88, 0, -30), "forearm_L": (35, 0, 0), "hand_L": (0, 0, 0),
             },
             1.0: {
-                "spine": (1, -3, 0), "chest": (-1, -4, 0), "neck": (0, 3, 0), "head": (0, 3, 0),
-                "upper_arm_R": (60, 0, 0), "forearm_R": (20, 0, 0), "hand_R": (10, 0, 0),
-                "upper_arm_L": (45, 0, -25), "forearm_L": (45, 0, 0), "hand_L": (0, 0, 0),
+                "spine": (0, -8, 0), "chest": (-2, -10, 0), "neck": (0, 8, 0), "head": (-4, 10, 0),
+                "upper_arm_R": (98, 0, 0), "forearm_R": (12, 0, 0), "hand_R": (0, 0, 0),
+                "upper_arm_L": (88, 0, -30), "forearm_L": (35, 0, 0), "hand_L": (0, 0, 0),
             },
         },
     },
     # -------------------------------------------------------------------------
-    # ride_swing_1h: 0.6 s, one shot. Right arm: back 50 (windup), forward 40 (strike), rest.
-    # Torso twists back on the windup and into the swing at impact.
+    # ride_swing_1h: 0.6 s, one shot. Saddle chop with the weapon hand.
+    # Wind-up 0.2 s: arm up above the head and behind the shoulder (upper -155, elbow 40), torso twisted back.
+    # Impact 0.3 s (frame 7): arm nearly straight (elbow 5), down and forward past the right side (upper 75,
+    # Z -18), torso twisted and leaning in (spine -10, chest -12, twist +25/+30).
+    # Follow-through 0.4 s: low, back behind the knee (upper -25, Z -15). Rest at 0.6 s.
     # -------------------------------------------------------------------------
     "ride_swing_1h": {
         "length": 0.6,
@@ -65,19 +73,19 @@ CLIPS = {
                 "upper_arm_R": (0, 0, 0), "forearm_R": (0, 0, 0), "hand_R": (0, 0, 0),
                 **_REINS_L,
             },
-            0.2: {  # windup: arm back 50 deg, elbow bent so the weapon sits behind the shoulder
-                "spine": (0, -6, 0), "chest": (0, -6, 0), "neck": (0, -2, 0), "head": (0, -4, 0),
-                "upper_arm_R": (-50, 0, 0), "forearm_R": (60, 0, 0), "hand_R": (0, 0, 0),
+            0.2: {  # wind-up: hand above head, behind the shoulder, torso twisted back
+                "spine": (-4, -20, 0), "chest": (-4, -25, 0), "neck": (0, -10, 0), "head": (-6, -8, 0),
+                "upper_arm_R": (-155, 0, 0), "forearm_R": (40, 0, 0), "hand_R": (0, 0, 0),
                 **_REINS_L,
             },
-            0.3: {  # impact (nominal 0.3 s; exported at frame 7 = 0.292 s): arm nearly through
-                "spine": (0, 6, 0), "chest": (0, 8, 0), "neck": (0, 2, 0), "head": (0, 4, 0),
-                "upper_arm_R": (15, 0, 0), "forearm_R": (20, 0, 0), "hand_R": (0, 0, 0),
+            0.3: {  # impact (nominal 0.3 s, exported at frame 7 = 0.292 s): arm nearly straight, leaning in
+                "spine": (-10, 25, 0), "chest": (-12, 30, 0), "neck": (0, 12, 0), "head": (-6, 15, 0),
+                "upper_arm_R": (75, 0, -18), "forearm_R": (5, 0, 0), "hand_R": (0, 0, 0),
                 **_REINS_L,
             },
-            0.4: {  # strike end: arm forward 40 deg, follow-through
-                "spine": (0, 6, 0), "chest": (0, 6, 0), "neck": (0, 2, 0), "head": (0, 2, 0),
-                "upper_arm_R": (40, 0, 0), "forearm_R": (10, 0, 0), "hand_R": (0, 0, 0),
+            0.4: {  # follow-through: low, back behind the knee
+                "spine": (-6, 18, 0), "chest": (-8, 20, 0), "neck": (0, 8, 0), "head": (-4, 8, 0),
+                "upper_arm_R": (-25, 0, -15), "forearm_R": (10, 0, 0), "hand_R": (0, 0, 0),
                 **_REINS_L,
             },
             0.6: {  # recover to rest
