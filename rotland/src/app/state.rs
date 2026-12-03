@@ -119,11 +119,8 @@ pub struct RenderState {
     /// Crows and flapping flags/plastic in New Halden (R41-05).
     pub metro_life: crate::metro_life::MetroLife,
     /// Pooled ground blood marks and their one-batch renderer (R55).
-    #[allow(dead_code)] // wired in R55-06
     pub blood_pool: game::BloodPool,
-    #[allow(dead_code)] // wired in R55-06
     pub blood_splat: crate::blood_marks::BloodSplatRenderer,
-    #[allow(dead_code)] // wired in R55-06
     pub blood_scratch: Vec<crate::blood_marks::BloodSplatInstance>,
 }
 
@@ -212,11 +209,8 @@ pub struct ActorsState {
     pub car_targets_scratch: Vec<(u64, Vec3)>,
     pub car_gone_scratch: Vec<glam::IVec2>,
     /// Melee hit pause, camera shake and their numbers (R55).
-    #[allow(dead_code)] // wired in R55-06
     pub hit_pause: game::HitPause,
-    #[allow(dead_code)] // wired in R55-06
     pub melee_shake: game::MeleeShake,
-    #[allow(dead_code)] // wired in R55-06
     pub hit_feel_cfg: game::HitFeelConfig,
 }
 
