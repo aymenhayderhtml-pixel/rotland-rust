@@ -179,6 +179,15 @@ fn dealer_block(
     let yaw = place.yaw;
     let has_horse = view.sim.tamed.is_some();
     let has_saddle = view.sim.care.saddled || play_state.inventory.has(SADDLE_ITEM, 1);
+    // A horse action (feed or saddle) next to the horse comes first: the dealer waits
+    let horse_action = view.sim.tamed.as_ref().is_some_and(|t| {
+        let near = (t.position - ppos).with_y(0.0).length() <= view.sim.config.feed_range_m;
+        near && (horse_care_play::food_in_bag(&play_state.inventory, &view.sim.care_cfg)
+            || (play_state.inventory.has(SADDLE_ITEM, 1) && !view.sim.care.saddled))
+    });
+    if horse_action {
+        return;
+    }
     play_state.set_prompt(horse_care_play::dealer_prompt(has_horse, has_saddle, &view.sim.care_cfg));
     if !(focus.pressed && !ui.e_used) {
         return;

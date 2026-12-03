@@ -220,7 +220,6 @@ fn draw_minimap_overlay(
                 scale,
                 &state.streets_cfg,
             );
-            draw_horse_mark(painter, centre, horse, player_xz, cfg.radius_metres, radius, disk_r - 1.0 * scale);
 
             let rim = (radius - 7.5 * scale).max(radius * 0.75);
             let markers = game::collect_minimap_markers(
@@ -260,6 +259,8 @@ fn draw_minimap_overlay(
                 cfg.player_arrow_size_px * scale,
                 scale,
             );
+            // The horse goes over the player arrow: it stands 2 m away and would hide under it (R52-08)
+            draw_horse_mark(painter, centre, horse, player_xz, cfg.radius_metres, radius, disk_r - 1.0 * scale);
             painter.circle_stroke(
                 centre,
                 radius + 0.5 * scale,

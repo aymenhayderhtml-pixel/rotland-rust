@@ -188,6 +188,20 @@ pub fn draw_map(
             draw_player_icon(&painter, at, view.player_yaw);
         }
 
+        // The owned horse (R52-08): a brown dot with its label, drawn over the arrow (it stands near)
+        if let Some((pos, _yaw)) = view.horse {
+            let at = to_screen_pos(pos);
+            // new: DECISIONS 2026-12-03 (R52-08 horse mark on the big map: size and colour, as the mini-map)
+            painter.circle(at, 5.0, Color32::from_rgb(150, 90, 40), egui::Stroke::new(1.0, Color32::from_black_alpha(220)));
+            painter.text(
+                at + egui::vec2(0.0, -8.0),
+                egui::Align2::CENTER_BOTTOM,
+                "Your horse",
+                FontId::proportional(12.0),
+                Color32::WHITE,
+            );
+        }
+
         ui.add_space(4.0);
 
         // 5. Legend
