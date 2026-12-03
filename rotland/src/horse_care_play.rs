@@ -3,44 +3,126 @@
 //! on the maps. The rules are in `game_world::horses::care`; this file wires them to the dealer, the
 //! bag, the wallet and the tamed horse.
 
-use game::horses::care::{CareConfig, HorseCare, SADDLE_ITEM, buy_horse, pick_name, whistle_ready};
+use game::horses::care::{CareConfig, HorseCare, SADDLE_ITEM, buy_horse, pick_name, try_feed, try_saddle, whistle_ready};
 use game::horses::{HorseCoat, HorseMode, TamedHorse};
 use game::economy::Wallet;
 use game::Inventory;
 use glam::{Vec2, Vec3};
+use physics::PhysicsWorld;
 use std::sync::OnceLock;
 
 use world::towns::horse_dealer::{HorseDealerPlace, horse_dealer_spawn};
 use world::towns::TownsData;
 use world::WorldGenerator;
 
+use crate::horse_ride::request_mount;
+use crate::horse_tame_play::follow::purchase_spot;
+use crate::horse_tame_play::prompt;
 use crate::horse_view::{FIRST_HORSE_ID, HorseSim};
+
+/// The toast when a gallop is refused for hunger (R52-10). Shown once per hungry spell.
+pub const HUNGRY_TOAST: &str = "Your horse is hungry. It will not gallop until you feed it.";
+
+/// The ground and the solids a bought horse must fit on (`purchase_spot`).
+pub struct HorseGround<'a> {
+    pub wgen: &'a WorldGenerator,
+    pub physics: &'a PhysicsWorld,
+    pub ground: &'a dyn Fn(f32, f32) -> f32,
+}
 
 /// The bought horse's id: one below the wild horse ids, so it never meets a wild herd horse.
 // new: DECISIONS 2026-12-03 (the bought horse has no wild twin: its id sits just below FIRST_HORSE_ID)
 pub const DEALER_HORSE_ID: u64 = FIRST_HORSE_ID - 1;
 
-/// What E does next to the tamed horse (R52-08 order: feed, saddle, mount, then follow/stay).
+/// What E does next to the tamed horse (R52-08 order: feed, saddle, mount, then follow/stay; R52-10
+/// adds the saddling pause, during which E does nothing else).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TamedAction {
     Feed,
     Saddle,
+    Saddling,
     Mount,
     Toggle,
 }
 
 /// The E choice next to the tamed horse. (a) feed when food is in the bag, the horse is in reach
-/// and not full; (b) saddle when a saddle is in the bag and the horse has none; (c) otherwise a
-/// saddled horse is mounted, and any other horse toggles follow/stay.
-pub fn tamed_action(in_reach: bool, food_in_bag: bool, fed: f32, feed_max: f32, saddle_in_bag: bool, saddled: bool) -> TamedAction {
+/// and not full; (b) saddle when a saddle is in the bag and the horse has none; (while the saddle is
+/// going on, `Saddling`); (c) otherwise a saddled horse is mounted, and any other horse toggles
+/// follow/stay.
+pub fn tamed_action(in_reach: bool, food_in_bag: bool, fed: f32, feed_max: f32, saddle_in_bag: bool, saddled: bool, saddling: bool) -> TamedAction {
     if in_reach && food_in_bag && fed < feed_max {
         TamedAction::Feed
+    } else if saddling {
+        TamedAction::Saddling
     } else if saddle_in_bag && !saddled {
         TamedAction::Saddle
     } else if saddled {
         TamedAction::Mount
     } else {
         TamedAction::Toggle
+    }
+}
+
+/// The E press next to the tamed horse (R52-10): the one function the game calls for E (feed,
+/// saddle, mount, or follow/stay). `dist` is the flat distance to the horse, `feed_range` the feed
+/// reach. Without `press` it only says what E would do. Returns the action and the toast, if any.
+pub fn tamed_e(sim: &mut HorseSim, inventory: &mut Inventory, dist: f32, feed_range: f32, press: bool) -> (TamedAction, Option<String>) {
+    let cfg = sim.care_cfg.clone();
+    let food = food_in_bag(inventory, &cfg);
+    let saddle_item = inventory.has(SADDLE_ITEM, 1);
+    let action = tamed_action(
+        dist <= feed_range,
+        food,
+        sim.care.fed,
+        cfg.feed_max,
+        saddle_item,
+        sim.care.saddled,
+        sim.saddling.is_some(),
+    );
+    if !press {
+        return (action, None);
+    }
+    let toast = match action {
+        TamedAction::Feed => Some(try_feed(&mut sim.care, inventory, &cfg).unwrap_or_else(|e| e.to_string())),
+        TamedAction::Saddle => Some(start_saddling(sim, inventory)),
+        TamedAction::Saddling => Some("The saddle is going on. Wait a moment.".to_string()),
+        TamedAction::Mount => request_mount(sim, dist).err().map(str::to_string),
+        TamedAction::Toggle => {
+            let next = match sim.tamed.as_ref().map(|t| t.mode) {
+                Some(HorseMode::Follow) => HorseMode::Stay,
+                _ => HorseMode::Follow,
+            };
+            if let Some(t) = sim.tamed.as_mut() {
+                t.mode = next;
+            }
+            Some(prompt::tamed_toggle_toast(next).to_string())
+        }
+    };
+    (action, toast)
+}
+
+/// Takes the saddle from the bag and starts the saddling pause (`saddleSeconds`). The horse is
+/// saddled when the pause ends (`tick_care`), so mounting waits for it.
+fn start_saddling(sim: &mut HorseSim, inventory: &mut Inventory) -> String {
+    match try_saddle(&mut sim.care, inventory) {
+        Ok(_) => {
+            // try_saddle saddles at once; the pause puts the saddle on instead (R52-10)
+            sim.care.saddled = false;
+            sim.saddling = Some(0.0);
+            "You start to saddle the horse".to_string()
+        }
+        Err(e) => e.to_string(),
+    }
+}
+
+/// The prompt for what E does next to the tamed horse.
+pub fn tamed_prompt_for(action: TamedAction, sim: &HorseSim) -> String {
+    match action {
+        TamedAction::Feed => "[E] Feed the horse".to_string(),
+        TamedAction::Saddle => "[E] Saddle the horse".to_string(),
+        TamedAction::Saddling => "[E] Saddling the horse...".to_string(),
+        TamedAction::Mount => "[E] Mount the horse".to_string(),
+        TamedAction::Toggle => sim.tamed.as_ref().map_or(String::new(), |t| prompt::tamed_prompt(t.mode).to_string()),
     }
 }
 
@@ -66,10 +148,13 @@ pub fn dealer_prompt(has_horse: bool, has_saddle: bool, cfg: &CareConfig) -> Str
     }
 }
 
-/// Buys a horse at the dealer. It appears at `spot` (3.5 m from the player), tamed, not saddled,
-/// with a name picked by `seed`. Refusals come back as the toast text.
-pub fn buy_dealer_horse(sim: &mut HorseSim, wallet: &mut Wallet, spot: Vec3, yaw: f32, seed: u64) -> Result<String, String> {
+/// Buys a horse at the dealer (R52-10). The spot is the first free one near `cand` (`purchase_spot`:
+/// no wall, water or building in the way). With no free spot the purchase is refused and no money
+/// is taken. The horse is tamed, not saddled, with a name picked by `seed`. Refusals come back as text.
+pub fn buy_dealer_horse(sim: &mut HorseSim, wallet: &mut Wallet, cand: Vec3, yaw: f32, seed: u64, ground: &HorseGround) -> Result<String, String> {
     let cfg = sim.care_cfg.clone();
+    let spot = purchase_spot(ground.wgen, ground.physics, ground.ground, cand)
+        .ok_or_else(|| "No room for a horse here. Step aside and try again.".to_string())?;
     buy_horse(wallet, sim.tamed.is_some(), &cfg)?;
     let name = pick_name(seed, &cfg);
     let coats = HorseCoat::all();

@@ -245,7 +245,9 @@ fn apply_care_scene(
     let right = glam::Vec2::new(-fwd.y, fwd.x);
     let at = stand + right * 2.0;
     let spot = glam::Vec3::new(at.x, world.height(at.x, at.y), at.y);
-    match crate::horse_care_play::buy_dealer_horse(&mut view.sim, &mut ps.camp.wallet, spot, yaw, 0) {
+    let ground = |x: f32, z: f32| world.height(x, z);
+    let solids = crate::horse_care_play::HorseGround { wgen: &wgen, physics: &world.physics, ground: &ground };
+    match crate::horse_care_play::buy_dealer_horse(&mut view.sim, &mut ps.camp.wallet, spot, yaw, 0, &solids) {
         Ok(text) => log::info!("--horse=care: {text}"),
         Err(e) => log::warn!("--horse=care: {e}"),
     }
@@ -343,15 +345,20 @@ fn ride_picture_for(flag: HorseFlag, gait: Option<HorseGait>, cam: Option<HorseC
         HorseCam::Front => CamSide::Front,
         HorseCam::Back => CamSide::Back,
     };
-    let gait = match gait.unwrap_or_default() {
-        HorseGait::Idle => Gait::Idle,
-        HorseGait::Walk => Gait::Walk,
-        HorseGait::Trot => Gait::Trot,
-        HorseGait::Gallop => Gait::Gallop,
+    // The solid picture trots at the fence unless a gait is asked for (R52-10)
+    let gait = match (gait, flag) {
+        (None, HorseFlag::Solid) => Gait::Trot,
+        (gait, _) => match gait.unwrap_or_default() {
+            HorseGait::Idle => Gait::Idle,
+            HorseGait::Walk => Gait::Walk,
+            HorseGait::Trot => Gait::Trot,
+            HorseGait::Gallop => Gait::Gallop,
+        },
     };
     match flag {
-        HorseFlag::Gaits => Some(RidePicture { gait, cam, mid_mount: false }),
-        HorseFlag::Mount => Some(RidePicture { gait: Gait::Idle, cam, mid_mount: true }),
+        HorseFlag::Gaits => Some(RidePicture { gait, cam, mid_mount: false, solid: false }),
+        HorseFlag::Mount => Some(RidePicture { gait: Gait::Idle, cam, mid_mount: true, solid: false }),
+        HorseFlag::Solid => Some(RidePicture { gait, cam, mid_mount: false, solid: true }),
         _ => None,
     }
 }

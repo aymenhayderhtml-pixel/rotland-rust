@@ -89,6 +89,10 @@ pub fn render_frame(
         actors
             .gunsmith_world
             .ensure_bench_placed(&gpu.device, pack, &mut render.library);
+        // Dealer props and test scenes get their colliders and drawn instances (R52-10)
+        actors
+            .gunsmith_world
+            .flush_scenery(&gpu.device, pack, &mut render.library, &mut world.physics);
     }
     let gunsmith_bench = actors.gunsmith_world.bench_placed();
     let placed = streamer
@@ -99,6 +103,7 @@ pub fn render_frame(
         .chain(upgrade_placed.iter())
         .chain(bench_placed.iter())
         .chain(gunsmith_bench)
+        .chain(actors.gunsmith_world.scenery_placed().iter())
         .chain(render.ground_detail.placed().iter());
     if let Some(rig) = actors.camera_rig.as_ref()
         && session.anim_shot.pose.is_none()

@@ -4,9 +4,11 @@ use engine::anim::Rig;
 use engine::render::{GpuMesh, SkinInstance, SkinnedBatch};
 use glam::{Mat4, Vec3};
 use physics::{ColliderHandle, PhysicsWorld};
+use world::towns::horse_dealer::HorseDealerPlace;
 use world::towns::{TownShopkeeper, TownsData};
 use world::{CampLayoutConfigData, WorldGenerator};
 
+use super::scenery::{Scenery, dealer_figure_shapes, dealer_prop_place, dealer_props};
 use crate::props::{Placed, PropLibrary};
 
 const SHOPKEEPER_VIEW_DIST: f32 = 60.0; // data: camp_life.json farRange
@@ -25,6 +27,10 @@ pub struct GunsmithWorld {
     bench_placed: Option<Placed>,
     bench_collider: Option<ColliderHandle>,
     shopkeepers: Vec<TownShopkeeper>,
+    /// The horse dealers' stands (R52-10): a figure like the shopkeepers, with a collider.
+    dealers: Vec<HorseDealerPlace>,
+    /// Props around the dealers and the test scenes (R52-10).
+    scenery: Scenery,
     keeper_look: Option<KeeperLook>,
     keeper_time: f32,
 }
@@ -65,23 +71,35 @@ impl GunsmithWorld {
             })
             .collect();
 
-        let keeper_look = pack
-            .find("npc_mechanic")
-            .or_else(|| pack.find("npc_trader"))
-            .and_then(|m| {
-                let skel = m.skeleton.as_ref()?;
-                Some(KeeperLook {
-                    mesh: GpuMesh::new(device, &m.name, &m.vertices),
-                    rig: Rig::new(skel),
-                    clips: m.clips.clone(),
-                })
-            });
+        let figure = pack.find("npc_mechanic").or_else(|| pack.find("npc_trader"));
+        let keeper_look = figure.and_then(|m| {
+            let skel = m.skeleton.as_ref()?;
+            Some(KeeperLook {
+                mesh: GpuMesh::new(device, &m.name, &m.vertices),
+                rig: Rig::new(skel),
+                clips: m.clips.clone(),
+            })
+        });
+        // The dealer figure is solid: its model's colliders, or a person-sized box when the model has none
+        let figure_shapes = dealer_figure_shapes(figure);
+        let dealers = crate::horse_care_play::dealer_places(world_gen);
+        let mut scenery = Scenery::default();
+        for dealer in &dealers {
+            physics.add_static(&figure_shapes, dealer.position, dealer.yaw, 1.0);
+            for prop in dealer_props() {
+                let (pos, yaw) = dealer_prop_place(dealer, prop);
+                scenery.queue(&prop.model, pos, yaw);
+            }
+        }
+        physics.update_broad_phase();
 
         Self {
             bench_pos,
             bench_placed: None,
             bench_collider,
             shopkeepers,
+            dealers,
+            scenery,
             keeper_look,
             keeper_time: 0.0,
         }
@@ -112,7 +130,27 @@ impl GunsmithWorld {
         self.keeper_time += dt;
     }
 
-    /// Poses town gun shopkeepers within `SHOPKEEPER_VIEW_DIST` of `player`.
+    /// Queues a prop of the pack model `model` at `pos` (test scenes and the dealer, R52-10).
+    pub fn queue_scenery(&mut self, model: &str, pos: Vec3, yaw: f32) {
+        self.scenery.queue(model, pos, yaw);
+    }
+
+    /// Gives the queued props their colliders and drawn instances (called once a frame by the renderer).
+    pub fn flush_scenery(&mut self, device: &wgpu::Device, pack: &pack::ModelPack, library: &mut PropLibrary, physics: &mut PhysicsWorld) {
+        self.scenery.flush(device, pack, library, physics);
+    }
+
+    /// The drawn props of the dealers and the test scenes.
+    pub fn scenery_placed(&self) -> &[Placed] {
+        self.scenery.placed()
+    }
+
+    /// The horse dealers' stands in the world (R52-10).
+    pub fn dealers(&self) -> &[HorseDealerPlace] {
+        &self.dealers
+    }
+
+    /// Poses town gun shopkeepers and horse dealers within `SHOPKEEPER_VIEW_DIST` of `player`.
     pub fn pose_shopkeepers(&self, player: Vec3, bones: &mut Vec<Mat4>) -> Vec<SkinnedBatch<'_>> {
         let Some(look) = &self.keeper_look else {
             return Vec::new();
@@ -122,9 +160,14 @@ impl GunsmithWorld {
         };
         let max_sq = SHOPKEEPER_VIEW_DIST * SHOPKEEPER_VIEW_DIST;
         let mut instances = Vec::new();
-        for (i, keeper) in self.shopkeepers.iter().enumerate() {
-            let dx = player.x - keeper.position.x;
-            let dz = player.z - keeper.position.z;
+        let figures = self
+            .shopkeepers
+            .iter()
+            .map(|k| (k.position, k.yaw))
+            .chain(self.dealers.iter().map(|d| (d.position, d.yaw)));
+        for (i, (pos, yaw)) in figures.enumerate() {
+            let dx = player.x - pos.x;
+            let dz = player.z - pos.z;
             if dx * dx + dz * dz > max_sq {
                 continue;
             }
@@ -132,7 +175,7 @@ impl GunsmithWorld {
             let base = bones.len();
             bones.resize(base + look.rig.joint_count(), Mat4::IDENTITY);
             look.rig.sample(clip, self.keeper_time + phase, &mut bones[base..]);
-            let model = Mat4::from_translation(keeper.position) * Mat4::from_rotation_y(keeper.yaw);
+            let model = Mat4::from_translation(pos) * Mat4::from_rotation_y(yaw);
             instances.push(SkinInstance::new(model, base as u32));
         }
         if instances.is_empty() {

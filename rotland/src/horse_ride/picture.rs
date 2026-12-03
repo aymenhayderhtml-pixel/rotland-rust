@@ -20,6 +20,8 @@ pub struct RidePicture {
     pub gait: Gait,
     pub cam: CamSide,
     pub mid_mount: bool,
+    /// The solid scene (R52-10): a fence and a tree stand ahead of the horse (solid_scene.rs).
+    pub solid: bool,
 }
 
 /// The keys a gait is ridden with (W, W + Shift, W + C), as the real controls would read them.

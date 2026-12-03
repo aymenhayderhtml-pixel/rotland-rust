@@ -10,6 +10,7 @@ mod motion;
 mod mount;
 pub mod picture;
 pub mod rider;
+pub mod solid_scene;
 pub mod run;
 mod run_route;
 mod run_stats;
@@ -19,6 +20,8 @@ mod look_tests;
 mod tests;
 #[cfg(test)]
 mod tests_care;
+#[cfg(test)]
+mod fix_tests;
 #[cfg(test)]
 mod tests_run;
 #[cfg(test)]

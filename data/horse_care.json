@@ -11,7 +11,8 @@
     "feedMax": "A horse at or above this fed value is full and is not fed.",
     "feedRestore": "Food the horse eats from the bag: fed gained per item, and the words for the toast.",
     "whistleCooldownSec": "Seconds between two whistles (the whistle is H, R52-08).",
-    "saddleSeconds": "Time to put on the saddle (R52-08 runs the timer)."
+    "saddleSeconds": "Time to put on the saddle (R52-08 runs the timer; R52-10: the pause, the saddle goes on at its end).",
+    "dealerProps": "Existing props around the horse dealer (R52-10): model, right and forward from the dealer's spot in metres, yaw added to the dealer's yaw. The dealer figure is the npc_mechanic model with its own colliders."
   },
   "names": ["Bramble", "Hollow", "Ash", "Juniper", "Copper", "Nell", "Rook", "Sorrel"],
   "horsePrice": 250,
@@ -27,5 +28,12 @@
     "wheat": { "restore": 15.0, "says": "some wheat" }
   },
   "whistleCooldownSec": 8.0,
-  "saddleSeconds": 1.0
+  "saddleSeconds": 1.0,
+  "dealerProps": [
+    { "model": "woodpile", "right": -2.2, "forward": 1.2, "yaw": 0.0 },
+    { "model": "woodpile", "right": -2.0, "forward": 2.7, "yaw": 0.1 },
+    { "model": "water_barrel", "right": 2.4, "forward": 1.5, "yaw": -0.2 },
+    { "model": "fence_wood_section", "right": -3.2, "forward": -1.0, "yaw": 0.0 },
+    { "model": "fence_wood_section", "right": 3.2, "forward": -1.0, "yaw": 0.0 }
+  ]
 }

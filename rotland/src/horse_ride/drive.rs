@@ -67,7 +67,8 @@ pub fn finish_picture_setup(view: &mut HorseView, riding: &mut Riding) -> bool {
     let Some(picture) = view.sim.ride_picture else { return false };
     view.ride_run = None;
     if picture.mid_mount {
-        view.sim.ride_phase = RidePhase::Mounting(0.0);
+        // Held half way up the mount (R52-10): frame_ride does not move the timer on
+        view.sim.ride_phase = RidePhase::Mounting(view.sim.ride_cfg.mount_seconds * 0.5);
         return true;
     }
     if let Some(id) = view.sim.tamed.as_ref().map(|t| t.id.to_string()) {

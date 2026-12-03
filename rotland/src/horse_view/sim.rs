@@ -64,6 +64,12 @@ pub struct HorseSim {
     pub care: HorseCare,
     /// Seconds until the H whistle can be used again (R52-08). Counts down in `tick_care`.
     pub whistle_cooldown: f32,
+    /// Seconds into saddling the horse (R52-10). The saddle goes on when it reaches `saddleSeconds`.
+    pub saddling: Option<f32>,
+    /// A gallop was refused for hunger this frame (R52-10). The ride shows its toast, then clears it.
+    pub hungry_gallop_refused: bool,
+    /// The "hungry, no gallop" toast was shown in this hungry spell (R52-10). Resets when fed is back up.
+    pub hungry_toasted: bool,
     /// Care numbers (`data/horse_care.json`): hunger stops a gallop (R52-07a).
     pub care_cfg: CareConfig,
     /// Gait and stamina of the ridden horse, and the riding numbers (`data/horse_ride.json`) (R52-07a).
@@ -108,6 +114,9 @@ impl HorseSim {
             tamed: None,
             care: HorseCare::default(),
             whistle_cooldown: 0.0,
+            saddling: None,
+            hungry_gallop_refused: false,
+            hungry_toasted: false,
             care_cfg: CareConfig::default(),
             ride: RideState::default(),
             ride_cfg: RideConfig::default(),
