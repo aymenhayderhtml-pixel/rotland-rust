@@ -4,7 +4,7 @@ Wave 1 (pure, compiles alone). Read first: `tasks/R53-common.md` (Shared names, 
 
 Test: horse_danger
 
-Files: game_world/src/horses/danger.rs, game_world/src/horses/danger_tests.rs (only if danger.rs would pass about 250 lines), data/horse_danger.json, game/tests/all/horse_danger_tests.rs, tasks/R53-02-health-rules.md
+Files: game_world/src/horses/danger.rs, data/horse_danger.json, game/tests/all/horse_danger_tests.rs, tasks/R53-02-health-rules.md
 
 ## Goal
 A pure state machine for one horse's health and mood, with no game code. Every later R53 task calls it. It returns `HorseEvent`s; it never builds text.
@@ -42,4 +42,30 @@ A pure state machine for one horse's health and mood, with no game code. Every l
 `game_world/src/horses/mod.rs` (lead adds `pub mod danger;`), `game_world/src/horses/save.rs` (R53-09), `game_world/src/horses/config.rs`, `game_world/src/horses/state.rs`, `rotland/`, `game/src/`, `game_core/`, `data/horse.json`, `docs/`, `*/src/lib.rs`, `.commandcode/`, `model`.
 
 ## Worker notes
-(filled by the helper: names, the lead line for horses/mod.rs, failing case, what was not run)
+- Built: `game_world/src/horses/danger.rs` (DangerConfig, HorseMood, HorseEvent, HorseHealth, take_hit, tick, heal_feed, heal_bandage, throw_damage, get_up_seconds, from_saved, to_saved) and `data/horse_danger.json`. Tests: `game/tests/all/horse_danger_tests.rs` (15 tests, all named `horse_danger_*`).
+- Shared lines the lead must add (I added them only to run the gate, then reverted them):
+  - `game_world/src/horses/mod.rs`: add `pub mod danger;`
+  - `game/tests/all/main.rs`: add `mod horse_danger_tests;`
+- Signature changes from the common brief (lead please note):
+  - `HorseHealth::from_saved(hp, dead, flee_s, cfg: &DangerConfig)` takes `cfg` too (it needs max). The common brief listed only three args.
+  - `throw_damage(cfg)` and `get_up_seconds(cfg)` are free functions (as in the shared names), not methods.
+  - `to_saved(&self) -> (f32, bool, f32)` returns (hp, dead, flee_s).
+  - `DangerConfig::from_repo()` reads `fleeSeconds` and `maxHealth` from `HorseConfig::from_repo()` (`data/horse.json`), not from the danger file.
+- Rules I chose (not in the brief):
+  - A hit that brings hp to 0 gives only `Hit` + `Died` (no `BadlyHurt`, `Thrown`, `FleeStart`). A dead horse does not flee and is not thrown from.
+  - A saved horse is Fleeing only if `flee_s > 0`. A horse that was fleeing with 0 s saved loads as Calm.
+  - `BodyGone` needs `body_s > 0` before the tick, so `deadBodySeconds` must be > 0 (validated).
+- Failing case seen first: `from_saved` test wanted a mutable binding (clippy error); fixed. The `hp_fraction` unused warning was fixed by a test that calls it.
+- Gate: clippy PASS, test PASS (2293 passed, filter horse_danger 15 passed), numbers PASS, unused PASS. scope FAIL only on the two shared lines above (expected; they must be added by the lead). Final line: `GATE: FAIL (checks)`.
+- Needed `assets/models.pack` copied into this worktree for the full suite (it is gitignored, not committed).
+- Not run: no pictures, no game run (none asked).
+
+## Gate report
+- date: 2026-12-03
+- base: main
+- files changed (6): data/horse_danger.json, game/tests/all/horse_danger_tests.rs, game/tests/all/main.rs, game_world/src/horses/danger.rs, game_world/src/horses/mod.rs, tasks/R53-02-health-rules.md
+- tests passed: 2293
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
