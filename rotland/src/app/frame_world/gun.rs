@@ -27,10 +27,23 @@ pub(super) fn gun_block(
             .as_ref()
             .and_then(|c| c.weapon_def())
             .is_some_and(|w| w.two_handed);
-        // On the owner's horse: no shot, no aim (R52-07a)
+        // On the owner's horse (R53-08): a pistol shoots, a two-handed gun is refused with a notice;
+        // no shot while climbing on or off, or while getting up after a throw
         let horse_phase = actors.horses.as_ref().map_or(Default::default(), |v| v.sim.ride_phase);
-        let horse_busy = crate::horse_ride::is_busy(&actors.riding, horse_phase);
-        let blocked = crate::boat_ride::weapon_blocks_in_boat(&actors.riding, two_handed) || horse_busy;
+        let getting_up = actors.horses.as_ref().is_some_and(|v| v.sim.getup_s > 0.0);
+        let def = actors.combat.as_ref().and_then(|c| c.weapon_def());
+        let saddle = crate::horse_ride::weapon::saddle_notice(actors.riding.horse_id().is_some(), def);
+        if let Some(text) = saddle.as_ref()
+            && def.is_some_and(|w| w.kind == game::WeaponKind::Gun)
+            && ui.cursor_captured
+            && input.mouse_pressed(MouseButton::Left)
+        {
+            play_state.show_toast(text.clone());
+        }
+        let blocked = crate::boat_ride::weapon_blocks_in_boat(&actors.riding, two_handed)
+            || horse_phase.is_busy()
+            || getting_up
+            || saddle.is_some();
         let shoot = shooting::ShootInput {
             // --autoattack clicks every other frame, so semi-automatic guns see a fresh press each time
             fire_pressed: !blocked

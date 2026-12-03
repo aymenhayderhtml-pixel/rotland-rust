@@ -3,7 +3,9 @@
 
 use engine::Gpu;
 use glam::{Mat4, Vec3};
-use humanoid::ride_anim::{RIDE_MOUNT, ride_clip_for};
+use game::WeaponKind;
+use humanoid::LayerId;
+use humanoid::ride_anim::{RIDE_MOUNT, ride_clip_for, ride_upper_clip_for};
 use crate::horse_ride::RidePhase;
 
 use super::super::state::{ActorsState, RenderState};
@@ -20,6 +22,26 @@ pub(super) fn rider_seat(actors: &ActorsState) -> Option<(Mat4, &'static str)> {
     }
     actors.riding.horse_id()?;
     Some((seat, ride_clip_for(&view.sim.tamed_draw_clip)))
+}
+
+/// The upper-body clip for a shot or a swing from the saddle (R53-08), or `None`. The seated clip stays
+/// on the base layer. A gun counts as active while it is held; a melee weapon while the Action layer plays.
+pub(super) fn upper_clip(actors: &ActorsState) -> Option<&'static str> {
+    let def = actors.combat.as_ref().and_then(|c| c.weapon_def());
+    let is_gun = def.is_some_and(|w| w.kind == WeaponKind::Gun);
+    let kind = if is_gun {
+        "gun"
+    } else if def.is_some() {
+        "melee"
+    } else {
+        ""
+    };
+    let swinging = actors
+        .player_visual
+        .as_ref()
+        .is_some_and(|v| v.animator.layers().get(LayerId::Action).weight > 0.0);
+    let active = is_gun || swinging;
+    ride_upper_clip_for(crate::horse_ride::weapon::upper_action(kind, is_gun, active))
 }
 
 /// Places the `horse_saddle` model on the tamed horse's `saddle` joint, while the horse is saddled.
