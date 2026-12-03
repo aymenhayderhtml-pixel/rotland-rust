@@ -93,6 +93,13 @@ impl Dogs {
         }
     }
 
+    /// Keeps a living `Home` dog on terrain height when outside loaded physics chunks.
+    pub fn snap_home_ground_y(&mut self, y: f32) {
+        if let Some(dog) = self.dog.as_mut() && !dog.is_dead() && dog.mode == DogMode::Home {
+            dog.snap_ground_y(y);
+        }
+    }
+
     /// Sets order mode on the active pet dog.
     // Godot: Dog.cs SetMode
     pub fn set_mode(&mut self, mode: DogMode) {
