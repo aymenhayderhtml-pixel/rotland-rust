@@ -58,7 +58,7 @@ The remaining `.py` files in these folders are helpers that the scripts above im
 - `cargo build --profile play` — fast incremental play build (`target/play/rotland`), recommended for daily playtesting.
 - `cargo build --profile dist` — full LTO shipping/benchmark build (`target/dist/rotland`).
 - `tools/build_speed.sh [--release] [--out <file>]` — measures 1-line incremental build, test, clippy, and release/play build times.
-- `tools/perf_scenes.sh [--bin <path>] [--seconds <n>] [--out <file>] [--scale <f>] [--set <default|biomes|metro|island|river|plains|ride|all>]` — benchmarks scenes and prints avg FPS, 1% low, worst frame ms, and draw calls. `default` runs the original 5 (`camp`, `forest`, `city`, `night`, `zombies`), `biomes` runs the 4 outer biomes (`desert`, `snow`, `swamp`, `mountains`), and `all` runs all 9. `island` runs `lake` (the island beach looking over the lake, `--boat=motorwreck`) and `island` (the island cabin, `--boat=island`); `river` runs `river` (seated in the river boat, `--boat=riverrow`). `plains` runs `plains` (a real wild horse herd in view, 25 m off, `--horse=herd --hour=12`; R51-07, the owner's FPS check for the horse). `ride` runs `ride` (the player riding the tamed horse, `--horse=ride --hour=12`; R52-09, the same scene as the ride run; the average must be at least 20 FPS). `danger` runs `danger` (`--horse=danger --hour=12`; R53-10, the horse and two zombies on the plains).
+- `tools/perf_scenes.sh [--bin <path>] [--seconds <n>] [--out <file>] [--scale <f>] [--set <default|biomes|metro|island|river|plains|ride|danger|horde20|all>]` — benchmarks scenes and prints avg FPS, 1% low, worst frame ms, and draw calls. `default` runs the original 5 (`camp`, `forest`, `city`, `night`, `zombies`), `biomes` runs the 4 outer biomes (`desert`, `snow`, `swamp`, `mountains`), and `all` runs all 9. `island` runs `lake` (the island beach looking over the lake, `--boat=motorwreck`) and `island` (the island cabin, `--boat=island`); `river` runs `river` (seated in the river boat, `--boat=riverrow`). `plains` runs `plains` (a real wild horse herd in view, 25 m off, `--horse=herd --hour=12`; R51-07, the owner's FPS check for the horse). `ride` runs `ride` (the player riding the tamed horse, `--horse=ride --hour=12`; R52-09, the same scene as the ride run; the average must be at least 20 FPS). `danger` runs `danger` (`--horse=danger --hour=12`; R53-10, the horse and two zombies on the plains). `horde20` runs `horde20` (`--hit-feel=horde20 --hour=12`; R55-07, 20-zombie melee fight on open plains).
 
 ## World & biome tools
 
@@ -204,3 +204,11 @@ Each spot teleports the player to a plains spot and sets up a picture or a scrip
 * `--give=<item>[:count]` — adds items (comma-separated) into the starting inventory (e.g. `--give=scrap_metal:60,rifle_ammo:30`).
 * `--wear=<weapon>:<0..1>` — sets starting condition on `<weapon>` in the bag (adding one if missing, e.g. `--wear=pistol:0.25`).
 * `--mods=<weapon>:<id,id>` — fits comma-separated attachments onto `<weapon>` (adding one if missing) and refreshes held stats/models (e.g. `--weapon=rifle --mods=rifle:scope_4x,suppressor`).
+
+## Hit-feel combat screenshot & benchmark flags (`--hit-feel=<pose>`)
+
+Teleports the player to open flat plains well outside camp (`120..1200 m`), equips a test weapon, enables `--autoattack`, and spawns clean zombies (`rotland/src/app/test_flags/hit_feel.rs`):
+
+- `--hit-feel=fight` — equips `bat` and spawns 2 idle showcase walkers close ahead (`1.6 m` and `2.1 m`) for melee hit-pause, white-flash, shake, and ground blood shots.
+- `--hit-feel=gun` — equips `pistol` with `36` rounds and spawns 2 idle showcase walkers downrange (`8 m` ahead of camera) for gun white-flash and ground blood shots.
+- `--hit-feel=horde20` — equips `bat`, enables god mode, and spawns a `20`-zombie walker ring (`6..16 m`) for the 20-zombie fight picture and `perf_scenes.sh --set horde20` benchmark.
