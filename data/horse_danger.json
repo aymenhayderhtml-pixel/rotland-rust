@@ -1,0 +1,23 @@
+{
+  "_why": {
+    "source": "DECISIONS 2026-12-03 (R53 danger); owner choices in tasks/R53-common.md",
+    "badlyHurtBelow": "A horse at or below this health is badly hurt: a rider is thrown and the horse flees.",
+    "throwDamage": "Owner: a thrown rider takes about 10 health.",
+    "getUpSeconds": "Owner: a thrown rider needs about 1 second to get up.",
+    "fleeClearM": "Flee ends only when no zombie is within this distance.",
+    "feedHealHp": "Feeding heals a little.",
+    "bandageHealHp": "A bandage heals a lot (existing item).",
+    "bandageItem": "Existing item id in data/items.json.",
+    "deadBodySeconds": "The dead horse body stays this long, then it is removed.",
+    "hurtClipCooldownSec": "Minimum time between two hurt clips."
+  },
+  "badlyHurtBelow": 30,
+  "throwDamage": 10,
+  "getUpSeconds": 1.0,
+  "fleeClearM": 40,
+  "feedHealHp": 10,
+  "bandageHealHp": 60,
+  "bandageItem": "bandage",
+  "deadBodySeconds": 60,
+  "hurtClipCooldownSec": 1.0
+}
