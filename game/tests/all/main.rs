@@ -99,6 +99,7 @@ mod subway_tunnel_walk;
 mod camera_wall_tests;
 mod horse_danger_tests;
 mod horse_target_tests;
+mod horse_zombie_hits_tests; // R53-06 (shared line)
 mod riding_weapon_tests;
 mod subway_wall_tests;
 mod riding_tests;
