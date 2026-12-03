@@ -101,6 +101,8 @@ fn place_ride_setup(dt: f32, play: &mut PlaySide, actors: &mut ActorsState, worl
     let Some(at) = actors.player_ctrl.as_ref().map(|p| p.position) else { return };
     let Some(inventory) = play.play.as_mut().map(|ps| &mut ps.inventory) else { return };
     let Some((pos, yaw)) = crate::horse_ride::drive::place_setup(dt, view, at, inventory, world) else { return };
+    // A ride picture (R52-07b) rides or mounts at once, with no scripted run
+    crate::horse_ride::drive::finish_picture_setup(view, &mut actors.riding);
     if let Some(p) = actors.player_ctrl.as_mut() {
         p.position = pos;
         p.yaw = yaw;

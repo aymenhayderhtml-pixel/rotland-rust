@@ -7,7 +7,9 @@ use game::horses::care::{SADDLE_ITEM, pick_name, try_saddle};
 use game::Inventory;
 use glam::{Vec2, Vec3};
 
+use game::Riding;
 use super::motion::flat_right;
+use super::mount::RidePhase;
 use super::run::{RideRun, nearest_town};
 use crate::app::state::{ActorsState, UiState, WorldState};
 use crate::horse_tame_play::nearest_wild;
@@ -56,6 +58,22 @@ pub fn place_setup(dt: f32, view: &mut HorseView, player: Vec3, inventory: &mut 
     });
     let to_horse = horse - at;
     Some((at, (-to_horse.x).atan2(-to_horse.z)))
+}
+
+/// After the setup of a ride picture (R52-07b): no scripted run; the rider is on the horse (gaits),
+/// or stops in the middle of the mount (mount). Returns true when a picture setup was finished.
+pub fn finish_picture_setup(view: &mut HorseView, riding: &mut Riding) -> bool {
+    let Some(picture) = view.sim.ride_picture else { return false };
+    view.ride_run = None;
+    if picture.mid_mount {
+        view.sim.ride_phase = RidePhase::Mounting(0.0);
+        return true;
+    }
+    if let Some(id) = view.sim.tamed.as_ref().map(|t| t.id.to_string()) {
+        *riding = Riding::Horse(id);
+    }
+    view.sim.ride_phase = RidePhase::Off;
+    true
 }
 
 /// Holds the run's keys for this frame (before the game update). Returns true while a run is active.

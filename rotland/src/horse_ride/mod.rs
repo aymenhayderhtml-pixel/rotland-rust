@@ -8,9 +8,15 @@ pub mod drive;
 mod frame;
 mod motion;
 mod mount;
+pub mod picture;
+pub mod rider;
 pub mod run;
 #[cfg(test)]
+mod look_tests;
+#[cfg(test)]
 mod tests;
+
+pub use rider::rider_world;
 
 pub use camera::chase_camera;
 pub use frame::step_frame;

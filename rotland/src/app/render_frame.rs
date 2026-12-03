@@ -11,6 +11,7 @@ use crate::{car_lights, fp_weapon, light};
 mod beds;
 mod boat_pose;
 mod boats;
+mod ride_pose;
 mod campfire;
 mod cars;
 mod emissive;
@@ -40,6 +41,7 @@ pub fn render_frame(
     let car_draw_states = cars::car_parts(gpu, render, actors, &mut beds);
     boats::boat_parts(gpu, render, actors, world, &mut beds);
     boat_pose::oar_parts(gpu, render, actors, world, session.play_time, &mut beds);
+    ride_pose::saddle_parts(gpu, render, actors, &mut beds);
     beds::toxic_puffs(gpu, render, &mut beds);
     beds::base_parts(gpu, render, play, actors, world, &mut beds);
     let (Some(renderer), Some(streamer)) = (render.renderer.as_mut(), world.streamer.as_ref()) else {
@@ -229,6 +231,25 @@ pub fn render_frame(
             };
             let (body, _weapon) =
                 pv.pose_world(session.last_dt, seat.world, loco, &mut render.bones, false);
+            main.push(engine::render::SkinnedBatch {
+                mesh: body.mesh,
+                instances: body.instances.clone(),
+            });
+            shadow.push(body);
+        }
+    } else if let Some((seat, clip)) = ride_pose::rider_seat(actors) {
+        // On the owner's horse: seated on the saddle joint, playing the rider clip for the gait (R52-07b)
+        if let (Some(pv), Some(pose)) = (actors.player_visual.as_mut(), player_pose)
+            && !pose.first_person
+        {
+            boat_pose::drive_seat_clip(&mut pv.animator, clip);
+            let loco = humanoid::Locomotion {
+                speed: 0.0,
+                on_floor: true,
+                crouching: false,
+            };
+            let (body, _weapon) =
+                pv.pose_world(session.last_dt, seat, loco, &mut render.bones, false);
             main.push(engine::render::SkinnedBatch {
                 mesh: body.mesh,
                 instances: body.instances.clone(),
