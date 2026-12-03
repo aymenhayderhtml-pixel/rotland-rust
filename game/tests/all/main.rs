@@ -37,6 +37,7 @@ mod horse_ride_tests;
 mod horse_saddle_fit_tests;
 mod horse_saddle_tests;
 mod horse_save_tests;
+mod horse_save_ride_tests;
 mod horse_taming_tests;
 mod hud_math_tests;
 mod input_look_tests;
