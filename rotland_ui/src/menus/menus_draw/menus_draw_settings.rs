@@ -5,6 +5,7 @@ use engine::egui::{
 };
 
 use super::theme::{self, ButtonTone};
+use crate::graphics_presets::{self, Preset};
 use crate::menus::{MenuAction, Menus};
 use crate::settings::{
     MAX_FOV, MAX_RENDER_SCALE, MAX_SENSITIVITY, MIN_FOV, MIN_RENDER_SCALE, MIN_SENSITIVITY,
@@ -180,10 +181,11 @@ fn draw_video_tab(menus: &mut Menus, ui: &mut egui::Ui, row_w: f32, scale: f32) 
         Some("Balances shadow, foliage, and draw-distance detail."),
         |ui| {
             let presets = ["Low", "Medium", "High"];
-            let mut cur_idx = match menus.settings.graphics_preset.to_ascii_lowercase().as_str() {
-                "low" => 0,
-                "high" => 2,
-                _ => 1,
+            let order = [Preset::Low, Preset::Medium, Preset::High];
+            let mut cur_idx = match Preset::parse(&menus.settings.graphics_preset) {
+                Some(Preset::Low) => 0,
+                Some(Preset::Medium) => 1,
+                Some(Preset::High) | None => 2,
             };
             let prev_idx = cur_idx;
             egui::ComboBox::from_id_salt("graphics_preset")
@@ -195,11 +197,9 @@ fn draw_video_tab(menus: &mut Menus, ui: &mut egui::Ui, row_w: f32, scale: f32) 
                     }
                 });
             if cur_idx != prev_idx {
-                menus.settings.graphics_preset = match cur_idx {
-                    0 => "low".to_string(),
-                    2 => "high".to_string(),
-                    _ => "medium".to_string(),
-                };
+                let picked = order[cur_idx];
+                menus.settings.graphics_preset = picked.key().to_string();
+                menus.settings.apply_preset(picked, graphics_presets::cached());
                 changed = true;
             }
         },

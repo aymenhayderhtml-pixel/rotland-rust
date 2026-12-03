@@ -1,35 +1,27 @@
 {
+  "_source": "new: DECISIONS 2026-12-03 (High = today's values; Low and Medium are Claude defaults)",
   "low": {
     "shadows": false,
-    "shadowBlur": 1.0,
     "shadowDistance": 30.0,
-    "shadowSplits": 0,
     "loadRadius": 2,
     "unloadRadius": 3,
-    "glow": false,
-    "fog": true,
-    "renderScale": 0.6
+    "renderScale": 0.6,
+    "groundDensity": 0.5
   },
   "medium": {
     "shadows": true,
-    "shadowBlur": 1.0,
-    "shadowDistance": 50.0,
-    "shadowSplits": 1,
+    "shadowDistance": 35.0,
     "loadRadius": 3,
     "unloadRadius": 4,
-    "glow": false,
-    "fog": true,
-    "renderScale": 0.75
+    "renderScale": 0.75,
+    "groundDensity": 0.75
   },
   "high": {
     "shadows": true,
-    "shadowBlur": 1.4,
-    "shadowDistance": 65.0,
-    "shadowSplits": 2,
-    "loadRadius": 4,
-    "unloadRadius": 5,
-    "glow": true,
-    "fog": true,
-    "renderScale": 1.0
+    "shadowDistance": 50.0,
+    "loadRadius": 3,
+    "unloadRadius": 4,
+    "renderScale": 1.0,
+    "groundDensity": 1.0
   }
 }

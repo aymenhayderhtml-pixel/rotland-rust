@@ -7,6 +7,7 @@ mod boat;
 #[cfg(test)]
 mod boat_tests;
 mod gear;
+mod graphics;
 mod horse;
 mod horse_picture_cam;
 pub use horse_picture_cam::{default_horse_picture_cam, horse_picture_camera, uses_horse_picture_cam};
@@ -29,6 +30,7 @@ mod tp;
 mod tests;
 
 pub use apply::apply_startup;
+pub use graphics::apply_graphics_flag;
 pub use tick::tick_timers;
 pub(crate) use boat::{boat_flag_pose, BoatFlag, BOAT_FLAG_NAMES};
 pub(crate) use horse::{horse_flag_pose, HorseCam, HorseFlag, HorseGait, HorseWeapon, HORSE_FLAG_NAMES};
@@ -36,6 +38,7 @@ pub(crate) use horse::{horse_flag_pose, HorseCam, HorseFlag, HorseGait, HorseWea
 use engine::EngineArgs;
 use rotland_ui::gunsmith_ui::GunsmithTab;
 use world::weather::WeatherKind;
+use rotland_ui::graphics_presets::Preset;
 use world::{BiomeId, TowerStyle};
 
 use self::parse::{parse_mods_flag, parse_non_negative_f32, parse_wear_flag};
@@ -92,6 +95,8 @@ pub struct TestFlags {
     pub mods: Option<(String, Vec<String>)>,
     /// `--nvg`: start with night vision on and 2 batteries in the bag (R41-09).
     pub nvg: bool,
+    /// `--graphics=low|medium|high`: the Graphics preset for this run only (R54-01).
+    pub graphics: Option<Preset>,
 }
 
 impl TestFlags {
@@ -238,6 +243,7 @@ impl TestFlags {
             wear: args.value("--wear").and_then(parse_wear_flag),
             mods: args.value("--mods").and_then(parse_mods_flag),
             nvg: args.flag("--nvg"),
+            graphics: graphics::parse_graphics_flag(args.value("--graphics")),
         }
     }
 }

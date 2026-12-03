@@ -4,6 +4,8 @@
 use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
+use crate::graphics_presets::{preset_values, GraphicsPresetsData, Preset};
+
 pub const MIN_SENSITIVITY: f32 = 0.2;
 pub const MAX_SENSITIVITY: f32 = 3.0;
 pub const MIN_FOV: f32 = 60.0;
@@ -64,7 +66,7 @@ impl Default for Settings {
             sfx_volume: 1.0,
             show_fps: true,
             show_minimap: true,
-            graphics_preset: "medium".to_string(),
+            graphics_preset: "high".to_string(), // new: DECISIONS 2026-12-03 (High = today's look)
             key_bindings: std::collections::HashMap::new(),
         }
     }
@@ -81,8 +83,13 @@ impl Settings {
         self.sfx_volume = self.sfx_volume.clamp(0.0, 1.0);
         let p = self.graphics_preset.to_ascii_lowercase();
         if p != "low" && p != "medium" && p != "high" {
-            self.graphics_preset = "medium".to_string();
+            self.graphics_preset = "high".to_string();
         }
+    }
+
+    /// Writes the render scale of `p` into the settings (R54-01). Nothing else changes.
+    pub fn apply_preset(&mut self, p: Preset, cfg: &GraphicsPresetsData) {
+        self.render_scale = preset_values(p, cfg).render_scale;
     }
 
     /// Loads settings from `path`. Missing or invalid JSON falls back to default settings without panicking.

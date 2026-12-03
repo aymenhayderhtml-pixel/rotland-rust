@@ -41,9 +41,20 @@ pub struct GroundDetailLayer {
     /// Floor outlines of the loaded POI buildings, rebuilt when the loaded chunks change (R50-12).
     buildings: Vec<BuildingFootprint>,
     buildings_generation: Option<u64>,
+    /// Clutter density from the graphics preset (R54-01). None = 1.0 (today) until a preset sets it.
+    density_scale: Option<f32>,
 }
 
 impl GroundDetailLayer {
+    /// Sets the clutter density from the graphics preset (R54-01). A change drops the made cells.
+    pub fn set_density_scale(&mut self, scale: f32) {
+        if self.density_scale == Some(scale) {
+            return;
+        }
+        self.density_scale = Some(scale);
+        self.cells.clear();
+    }
+
     pub fn update(
         &mut self,
         device: &wgpu::Device,
@@ -60,9 +71,14 @@ impl GroundDetailLayer {
                 Err(e) => log::warn!("ground_detail: failed to load config: {e}"),
             }
         }
-        let Some(cfg) = self.config.as_ref() else {
+        let scale = self.density_scale;
+        let Some(cfg) = self.config.as_mut() else {
             return;
         };
+        if let Some(s) = scale {
+            cfg.density_scale = s;
+        }
+        let cfg = &*cfg;
 
         let cell_m = cfg.cell_m.max(1.0); // new: DECISIONS 2026-11-25
         let radius_m = cfg.radius_m.max(cell_m);

@@ -35,6 +35,13 @@ pub struct GroundDetailConfigData {
     pub ground_sink: f32,
     #[serde(default)]
     pub biomes: HashMap<String, Vec<DetailRule>>,
+    /// Multiplies every rule's density (graphics presets, R54-01). Not in the JSON; 1.0 = the data as written.
+    #[serde(skip, default = "default_density_scale")]
+    pub density_scale: f32,
+}
+
+fn default_density_scale() -> f32 {
+    1.0 // new: DECISIONS 2026-12-03 (identity multiplier: 1.0 = today's clutter)
 }
 
 fn default_cell_m() -> f32 {
@@ -66,6 +73,7 @@ impl Default for GroundDetailConfigData {
             max_slope: default_max_slope(),
             ground_sink: default_ground_sink(),
             biomes: HashMap::new(),
+            density_scale: default_density_scale(),
         }
     }
 }
@@ -128,7 +136,7 @@ pub fn place(
         if rule.density_per_100m2 <= 0.0 {
             continue;
         }
-        let expected = rule.density_per_100m2 * cell_area_100m2;
+        let expected = rule.density_per_100m2 * config.density_scale * cell_area_100m2;
         let n_side = (expected.ceil() as u32).max(1);
         let grid_n = (n_side as f32).sqrt().ceil() as u32;
         let sub = cell_m / grid_n as f32;
@@ -246,6 +254,43 @@ mod tests {
         );
         assert_eq!(a, b);
         assert!(!a.is_empty());
+    }
+
+    fn count_in_cells(cfg: &GroundDetailConfigData) -> usize {
+        let mut total = 0usize;
+        for cz in 0..5 {
+            for cx in 0..5 {
+                total += place(
+                    IVec2::new(cx, cz),
+                    cfg,
+                    &|_| BiomeId::Plains,
+                    &|_| 0.0,
+                    &|_| false,
+                    123,
+                )
+                .len();
+            }
+        }
+        total
+    }
+
+    #[test]
+    fn graphics_preset_density_scale_halves_clutter() {
+        let full = count_in_cells(&test_config(80.0));
+        let mut half_cfg = test_config(80.0);
+        half_cfg.density_scale = 0.5; // data: graphics_presets.json low.groundDensity
+        let half = count_in_cells(&half_cfg);
+        let ratio = half as f32 / full as f32;
+        assert!((0.4..=0.6).contains(&ratio), "full {full}, half {half} (ratio {ratio})");
+    }
+
+    #[test]
+    fn graphics_preset_density_one_is_unchanged() {
+        let cfg = test_config(80.0);
+        let mut explicit = test_config(80.0);
+        explicit.density_scale = 1.0;
+        assert_eq!(count_in_cells(&cfg), count_in_cells(&explicit));
+        assert!(count_in_cells(&cfg) > 0);
     }
 
     #[test]

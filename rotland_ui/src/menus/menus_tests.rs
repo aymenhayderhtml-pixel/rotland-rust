@@ -244,7 +244,7 @@ fn test_settings_clamping() {
     assert_eq!(s.master_volume, 0.0);
     assert_eq!(s.music_volume, 1.0);
     assert_eq!(s.sfx_volume, 0.5);
-    assert_eq!(s.graphics_preset, "medium");
+    assert_eq!(s.graphics_preset, "high");
 
     // Test lower bounds
     let mut low = Settings {
@@ -297,4 +297,21 @@ fn test_slot_formatting_helpers() {
         menus_draw::format_saved_at("2026-11-16T08:15:00Z"),
         " · saved 2026-11-16 08:15"
     );
+}
+
+#[test]
+fn graphics_preset_default_is_high() {
+    assert_eq!(Settings::default().graphics_preset, "high");
+}
+
+#[test]
+fn graphics_preset_apply_changes_only_render_scale() {
+    let cfg = crate::graphics_presets::GraphicsPresetsData::from_repo().expect("preset data loads");
+    let before = Settings { graphics_preset: "high".to_string(), ..Settings::default() };
+    let mut after = before.clone();
+    after.apply_preset(crate::graphics_presets::Preset::Low, &cfg);
+    assert_eq!(after.render_scale, cfg.low.render_scale);
+    assert_ne!(after.render_scale, before.render_scale);
+    after.render_scale = before.render_scale;
+    assert_eq!(after, before, "apply_preset must change render_scale only");
 }
