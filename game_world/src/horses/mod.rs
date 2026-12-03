@@ -3,6 +3,7 @@
 mod config;
 pub mod care;
 pub mod ride;
+pub mod ride_run;
 mod follow;
 mod save;
 mod state;

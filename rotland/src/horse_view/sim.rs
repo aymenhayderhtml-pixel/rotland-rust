@@ -83,6 +83,8 @@ pub struct HorseSim {
     pub tamed_draw_clip: String,
     /// Catch-up teleports of the tamed horse so far (the coming-home test counts them).
     pub tame_teleports: u32,
+    /// Calls of the tamed horse's walk step (`follow::step_tamed`), so the ride test can count 0 while mounted.
+    pub tamed_steps: u32,
     pub(crate) noises: Vec<(Vec3, f32)>,
     pub(crate) clocks: HashMap<u64, (String, f32)>,
     pub(crate) tamed_clock: (String, f32),
@@ -112,6 +114,7 @@ impl HorseSim {
             clip_override: HashMap::new(),
             tamed_draw_clip: "idle".to_string(),
             tame_teleports: 0,
+            tamed_steps: 0,
             noises: Vec::new(),
             clocks: HashMap::new(),
             tamed_clock: (String::new(), 0.0),

@@ -9,8 +9,16 @@ mod frame;
 mod motion;
 mod mount;
 pub mod run;
+mod run_route;
+mod run_stats;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_care;
+#[cfg(test)]
+mod tests_run;
+#[cfg(test)]
+mod tests_solid;
 
 pub use camera::chase_camera;
 pub use frame::step_frame;

@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::config::HorseConfig;
+use super::ride_run::RunConfig;
 
 /// Gait the ridden horse is using. `clip()` names the matching animation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -56,6 +57,9 @@ pub struct RideConfig {
     /// Lift above the ground when the rider lands after getting off.
     pub dismount_lift_m: f32,
     pub turn_deg_per_sec: f32,
+    /// The scripted test run's numbers (R52-07c), under `run` in `data/horse_ride.json`.
+    #[serde(default)]
+    pub run: RunConfig,
     /// Not in `horse_ride.json`: filled from `data/horse.json` by `set_speeds`.
     #[serde(skip)]
     pub walk_speed_mps: f32,
@@ -122,6 +126,7 @@ impl Default for RideConfig {
             trot_speed_mps: 4.0,
             // data: horse.json gallopSpeedMps
             gallop_speed_mps: 9.0,
+            run: RunConfig::default(),
         }
     }
 }

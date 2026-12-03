@@ -10,7 +10,8 @@
     "turn": "A/D turn rate of the ridden horse (new: DECISIONS 2026-12-02).",
     "seat": "seatHeightM is a placeholder: the rider's seat height above the horse's feet until R52-07b puts the rider on the saddle joint (new: DECISIONS 2026-12-02).",
     "camera": "Chase camera while riding (R52-07a): 4.5 m back, 2.4 m up, aimed 1.6 m above the horse's back (seatHeightM is taken as the back height). Same pattern as the rowing boat camera.",
-    "dismount_lift": "Lift above the ground when the rider lands after getting off (same lift as the boat exit, new: DECISIONS 2026-11-29)."
+    "dismount_lift": "Lift above the ground when the rider lands after getting off (same lift as the boat exit, new: DECISIONS 2026-11-29).",
+    "run": "R52-07c scripted camp -> town run (test only, --horse=ride): 1200 s limit, fail after 60 s without the best remaining distance improving; a horse moving under 2 m in 2 s steers 60 deg aside (sides alternate, 1 s longer each repeat) for 2 s, then re-aims. Gallop at 80+ stamina, walk below 20, trot otherwise. new: DECISIONS 2026-12-03 (R52-07c, the owner's brief)."
   },
   "mountRangeM": 2.5,
   "mountSeconds": 1.0,
@@ -38,5 +39,22 @@
   "chaseUpM": 2.4,
   "chaseAimAboveBackM": 1.6,
   "dismountLiftM": 0.1,
-  "turnDegPerSec": 90.0
+  "turnDegPerSec": 90.0,
+  "run": {
+    "limitS": 1200.0,
+    "stuckS": 60.0,
+    "progressM": 2.0,
+    "arriveM": 25.0,
+    "teleportM": 5.0,
+    "mountRetryS": 1.5,
+    "mountLimitS": 10.0,
+    "stallM": 2.0,
+    "stallS": 2.0,
+    "avoidDeg": 60.0,
+    "avoidS": 2.0,
+    "avoidRepeatExtraS": 1.0,
+    "gallopStamina": 80.0,
+    "walkBelowStamina": 20.0,
+    "steerDeadDeg": 3.0
+  }
 }
