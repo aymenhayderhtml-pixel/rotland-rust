@@ -1,9 +1,11 @@
 //! Dog, camp person, shopkeeper and ladder prompts for one frame.
 
 use engine::Input;
+use game::horses::care::SADDLE_ITEM;
 
 use super::super::state::{ActorsState, PlaySide, UiState, WorldState};
 use super::focus::Focus;
+use crate::horse_care_play;
 use crate::{camp_ui, hub_ui};
 
 /// The dog's menu, the camp people's and shopkeepers' prompts, and the nearest ladder end.
@@ -151,4 +153,44 @@ pub(super) fn npc_block(
         }
         focus.other_dist = other_dist;
     }
+    dealer_block(play, actors, world, ui, focus);
+}
+
+/// The horse dealer's stand by the gun shop (R52-08). E buys a horse first, then a saddle. The
+/// horse appears 3.5 m in front of the player (the follow distance).
+fn dealer_block(
+    play: &mut PlaySide,
+    actors: &mut ActorsState,
+    world: &WorldState,
+    ui: &mut UiState,
+    focus: &mut Focus,
+) {
+    let (Some(wgen), Some(view), Some(play_state)) =
+        (world.world_gen.as_deref(), actors.horses.as_mut(), play.play.as_mut())
+    else {
+        return;
+    };
+    let (ppos, facing) = (focus.ppos, focus.facing);
+    let range = play_state.camp.gunsmith_config.interact_range;
+    let places = horse_care_play::dealer_places(wgen);
+    let Some((place, _dist)) = horse_care_play::dealer_in_front(&places, ppos, facing, range) else {
+        return;
+    };
+    let yaw = place.yaw;
+    let has_horse = view.sim.tamed.is_some();
+    let has_saddle = view.sim.care.saddled || play_state.inventory.has(SADDLE_ITEM, 1);
+    play_state.set_prompt(horse_care_play::dealer_prompt(has_horse, has_saddle, &view.sim.care_cfg));
+    if !(focus.pressed && !ui.e_used) {
+        return;
+    }
+    ui.e_used = true;
+    let result = if has_horse {
+        horse_care_play::buy_dealer_saddle(&view.sim, &mut play_state.camp.wallet, &mut play_state.inventory)
+    } else {
+        let follow = view.sim.config.follow_distance_m;
+        let (x, z) = (ppos.x + facing.x * follow, ppos.z + facing.z * follow);
+        let at = glam::Vec3::new(x, world.height(x, z), z);
+        horse_care_play::buy_dealer_horse(&mut view.sim, &mut play_state.camp.wallet, at, yaw, play.clock.day as u64)
+    };
+    play_state.show_toast(result.unwrap_or_else(|e| e));
 }

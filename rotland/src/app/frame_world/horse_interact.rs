@@ -2,10 +2,14 @@
 //! prompt is showing and E is unused. Feeding goes through `feed_nearest` (the real rules), and the
 //! scripted `--horse=tame` run presses E through this same code.
 
+use engine::Input;
 use game::Riding;
+use game::horses::care::{SADDLE_ITEM, try_feed, try_saddle};
+use winit::keyboard::KeyCode;
 
 use super::super::state::{ActorsState, PlaySide, UiState};
 use super::focus::Focus;
+use crate::horse_care_play::{self, TamedAction};
 use crate::horse_ride::{request_dismount, request_mount};
 use crate::horse_tame_play::prompt::{self, HorseSlot};
 use crate::horse_tame_play::{feed_nearest, flat_dist, nearest_wild};
@@ -16,6 +20,7 @@ const TAMED_REACH_M: f32 = 2.5;
 
 /// The horse prompt and E for this frame. Menus are handled by focus.
 pub(super) fn horse_block(
+    input: &Input,
     play: &mut PlaySide,
     actors: &mut ActorsState,
     ui: &mut UiState,
@@ -37,6 +42,11 @@ pub(super) fn horse_block(
         return;
     };
     let feed_range = view.sim.config.feed_range_m;
+    // H whistles the tamed horse to the player (R52-08). Only on foot: a car's horn is H too.
+    if input.pressed(KeyCode::KeyH) {
+        let msg = horse_care_play::whistle(&mut view.sim);
+        play_state.show_toast(msg);
+    }
     // E is busy elsewhere: a pickup this frame, build mode's door, or a ladder or rope
     let busy = play_state.picked_up || build_active || actors.climb.is_active();
 
@@ -55,31 +65,67 @@ pub(super) fn horse_block(
     match slot {
         HorseSlot::None => {}
         HorseSlot::Tamed => {
-            let Some(mode) = view.sim.tamed.as_ref().map(|t| t.mode) else { return };
-            if view.sim.care.saddled {
-                // A saddled horse: E mounts it (R52-07a); the follow toggle is for an unsaddled horse
-                play_state.set_prompt("[E] Mount the horse".to_string());
-                if press {
-                    let dist = view.sim.tamed.as_ref().map_or(f32::MAX, |t| flat_dist(t.position, player));
-                    if let Err(msg) = request_mount(&mut view.sim, dist) {
-                        play_state.show_toast(msg.to_string());
+            let Some(t) = view.sim.tamed.as_ref() else { return };
+            let (mode, dist) = (t.mode, flat_dist(t.position, player));
+            let cfg = view.sim.care_cfg.clone();
+            let saddled = view.sim.care.saddled;
+            let food = horse_care_play::food_in_bag(&play_state.inventory, &cfg);
+            let saddle_item = play_state.inventory.has(SADDLE_ITEM, 1);
+            // (a) feed, (b) saddle, (c) mount when saddled, else follow/stay (R52-08 E order)
+            let action = horse_care_play::tamed_action(
+                dist <= feed_range,
+                food,
+                view.sim.care.fed,
+                cfg.feed_max,
+                saddle_item,
+                saddled,
+            );
+            match action {
+                TamedAction::Feed => {
+                    play_state.set_prompt("[E] Feed the horse".to_string());
+                    if press {
+                        let msg = try_feed(&mut view.sim.care, &mut play_state.inventory, &cfg)
+                            .unwrap_or_else(|e| e.to_string());
+                        play_state.hotbar.on_inventory_changed(&play_state.inventory);
+                        play_state.show_toast(msg);
+                        ui.e_used = true;
                     }
-                    ui.e_used = true;
                 }
-                return;
-            }
-            play_state.set_prompt(prompt::tamed_prompt(mode).to_string());
-            if press {
-                let next = if mode == game::horses::HorseMode::Follow {
-                    game::horses::HorseMode::Stay
-                } else {
-                    game::horses::HorseMode::Follow
-                };
-                if let Some(t) = view.sim.tamed.as_mut() {
-                    t.mode = next;
+                TamedAction::Saddle => {
+                    play_state.set_prompt("[E] Saddle the horse".to_string());
+                    if press {
+                        let msg = try_saddle(&mut view.sim.care, &mut play_state.inventory)
+                            .unwrap_or_else(|e| e.to_string());
+                        play_state.hotbar.on_inventory_changed(&play_state.inventory);
+                        play_state.show_toast(msg);
+                        ui.e_used = true;
+                    }
                 }
-                play_state.show_toast(prompt::tamed_toggle_toast(next).to_string());
-                ui.e_used = true;
+                TamedAction::Mount => {
+                    // A saddled horse: E mounts it (R52-07a)
+                    play_state.set_prompt("[E] Mount the horse".to_string());
+                    if press {
+                        if let Err(msg) = request_mount(&mut view.sim, dist) {
+                            play_state.show_toast(msg.to_string());
+                        }
+                        ui.e_used = true;
+                    }
+                }
+                TamedAction::Toggle => {
+                    play_state.set_prompt(prompt::tamed_prompt(mode).to_string());
+                    if press {
+                        let next = if mode == game::horses::HorseMode::Follow {
+                            game::horses::HorseMode::Stay
+                        } else {
+                            game::horses::HorseMode::Follow
+                        };
+                        if let Some(t) = view.sim.tamed.as_mut() {
+                            t.mode = next;
+                        }
+                        play_state.show_toast(prompt::tamed_toggle_toast(next).to_string());
+                        ui.e_used = true;
+                    }
+                }
             }
         }
         HorseSlot::AlreadyHorse => {

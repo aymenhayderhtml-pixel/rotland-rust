@@ -10,6 +10,7 @@ impl HorseSim {
     /// Ticks the tamed horse's fed. `ridden` is true while the rider is on it, and a gallop
     /// then drains faster. Does nothing without a tamed horse.
     pub fn tick_care(&mut self, dt: f32, ridden: bool) {
+        self.whistle_cooldown = (self.whistle_cooldown - dt).max(0.0);
         if self.tamed.is_none() {
             return;
         }

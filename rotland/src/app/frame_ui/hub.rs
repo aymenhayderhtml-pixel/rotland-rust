@@ -97,6 +97,7 @@ pub(super) fn hub_panel(
                     camps,
                     boats: &boat_marks,
                     motor_marker: actors.boats.as_ref().and_then(|b| b.motor_marker()),
+                    horse: actors.horses.as_ref().and_then(|v| crate::horse_care_play::horse_map_mark(&v.sim)),
                     bounties: play_state.camp.bounties.active(),
                 }),
                 health: actors

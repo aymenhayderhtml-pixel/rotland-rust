@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::biome::BiomeId;
 
 pub mod clutter;
+pub mod horse_dealer;
 pub mod interior;
 pub mod lots;
 pub mod place;
@@ -62,6 +63,9 @@ pub struct TownsData {
     pub towns: Vec<TownDef>,
     #[serde(default)]
     pub shopkeeper: ShopkeeperSpot,
+    /// Horse dealer's stand by the gun shop (R52-08, `data/towns.json` `horseDealer`).
+    #[serde(rename = "horseDealer", default)]
+    pub horse_dealer: horse_dealer::HorseDealerSpot,
     #[serde(default)]
     pub interiors: interior::InteriorsConfig,
 }

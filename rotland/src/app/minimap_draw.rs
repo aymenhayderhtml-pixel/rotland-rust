@@ -349,6 +349,28 @@ pub(super) fn draw_lake_features(
     }
 }
 
+/// The owned horse on the mini-map: a brown dot at its position (R52-08). Nothing when the horse is
+/// off the edge of the circle, or the player has no horse.
+pub(super) fn draw_horse_mark(
+    painter: &egui::Painter,
+    centre: Pos2,
+    horse: Option<(Vec2, f32)>,
+    player_xz: Vec2,
+    radius_metres: f32,
+    radius_px: f32,
+    disk_r: f32,
+) {
+    let Some((pos, _yaw)) = horse else {
+        return;
+    };
+    let off = game::world_to_minimap_offset(pos, player_xz, radius_metres, radius_px);
+    if off.length() <= disk_r {
+        // new: DECISIONS 2026-12-03 (R52-08 horse mark colour and size)
+        let colour = Color32::from_rgb(150, 90, 40);
+        painter.circle_filled(Pos2::new(centre.x + off.x, centre.y + off.y), 4.0, colour);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

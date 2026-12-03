@@ -175,6 +175,9 @@ fn parse_color(v: &serde_json::Value) -> Option<Color32> {
 // new: DECISIONS 2026-11-30 (R50-06a motor marker size and colour, readable at map zoom)
 const MOTOR_MARKER_RADIUS: f32 = 5.0;
 const MOTOR_MARKER_COLOR: Color32 = Color32::from_rgb(220, 40, 40);
+// new: DECISIONS 2026-12-03 (R52-08 horse mark on the big map: size and colour, as the mini-map)
+const HORSE_MARKER_RADIUS: f32 = 4.5;
+const HORSE_MARKER_COLOR: Color32 = Color32::from_rgb(150, 90, 40);
 
 /// Land colour of the island on the big map (grass-green, like the island ground).
 // new: DECISIONS 2026-11-30 (R50-06a island land colour on the map)
@@ -326,6 +329,19 @@ pub fn draw_lake(
         let fwd = Vec2::new(-yaw.sin(), -yaw.cos());
         let half = fwd * BOAT_HALF_LENGTH_M; // data: boats.json hullHalfLengthM
         painter.line_segment([to_screen_pos(pos - half), to_screen_pos(pos + half)], boat_stroke);
+    }
+
+    // 3d. The owned horse (R52-08): a brown dot with a label
+    if let Some((pos, _yaw)) = view.horse {
+        let p = to_screen_pos(pos);
+        painter.circle(p, HORSE_MARKER_RADIUS, HORSE_MARKER_COLOR, Stroke::new(1.0, Color32::from_black_alpha(220)));
+        painter.text(
+            p + vec2(0.0, -HORSE_MARKER_RADIUS - 2.0),
+            Align2::CENTER_BOTTOM,
+            "Your horse",
+            FontId::proportional(12.0),
+            cfg.label_color,
+        );
     }
 
     // 3c. The motor boat, once found: a red dot with a label (R50-06a)
