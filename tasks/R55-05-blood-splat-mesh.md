@@ -32,3 +32,26 @@ Create the GPU low-poly dark-red blood splat mesh and single-batch `SkinnedBatch
 ## Do not
 - Shared file `rotland/src/main.rs`: add `mod blood_marks;` ONLY to run `tools/gate.sh --task`, then `git checkout -- rotland/src/main.rs` before committing and write `mod blood_marks;` in `## Worker notes`.
 - No changes to terrain, ground grass, or save files. No sounds.
+
+## Worker notes
+- Files changed: `rotland/src/blood_marks.rs` (new, 159 lines), `tasks/R55-05-blood-splat-mesh.md`.
+- Shared lines (reverted from `rotland/src/main.rs`, for Wave 2 / lead to add):
+  - In `rotland/src/main.rs` module declarations (e.g. after `mod bench;`):
+    ```rust
+    mod blood_marks;
+    ```
+- Notes for Wave 2 (`R55-06`):
+  - `BloodSplatInstance`, `BloodSplatRenderer`, `build_splat_vertices`, and `splat_matrix` carry `#[allow(dead_code)] // wired in R55-06` so `rotland` compiles cleanly with `-D warnings` before Wave 2 wiring.
+  - Pre-revert check with `mod blood_marks;` in `rotland/src/main.rs` (`tools/gate.sh --task tasks/R55-05-blood-splat-mesh.md --quick`) ran `clippy: PASS`, `test: PASS (2 passed, filter blood_splat)`, `numbers: PASS`, `unused: PASS`.
+- How to test: after adding `mod blood_marks;` to `rotland/src/main.rs`, run `cargo test blood_splat`.
+- Known issues / open questions: none.
+
+## Gate report
+- date: 2026-12-03
+- base: main
+- files changed (2): rotland/src/blood_marks.rs, tasks/R55-05-blood-splat-mesh.md
+- tests passed: 2414
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
