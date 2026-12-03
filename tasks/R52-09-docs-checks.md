@@ -34,6 +34,25 @@ Any gameplay or model code, `docs/{STATUS,DECISIONS,PLAN_1.2}.md`, `tasks/LEAD.m
 - The owner's real FPS check is `tools/owner_fps.sh` (logged in `docs/OWNER_FPS.md`): NOT this task. Write in Worker notes that it is still needed.
 
 ## Worker notes
-(one line per item 1-8 with the numbers; the rider verdicts; the tree-check count; what you did not run)
+1. Save tests: `game/tests/all/horse_save_ride_tests.rs` (3 tests, all PASS). Show-first failure: `saddled_fed_named_horse_round_trips` with a deliberate `assert_eq!(FED_START, 0.0)` failed (left 70.0, right 0.0); then removed. Round trip (saddled, fed 42.5, name Ash), R51-shaped record (fed 70, not saddled), malformed `fed: "lots"` (falls back to 70, no panic).
+2. FPS (`--set ride --seconds 20`, play build): `ride | 104.5 | 1% low 35.6 | worst 118.7 ms | p95 13.1 | draws 65 (27 shadow)`. Average >= 20. Caveat: the 20 s run only places the player at the ride spot; it does not prove a long ride's FPS.
+3. Ride run, play build, `--horse=ride --hour=12 --save-dir=/tmp/r52-saves/ride` (log `/tmp/r52-saves/ride/ride_run1.log`). FAILED. Stats line: `horse ride: seconds=996.5 teleports=0 min_stamina=19.9 dismounted=false buildings=0 water=4903 remaining_m=548 steer_asides=19 FAIL` and `horse ride: FAIL: the horse made no progress for 60 s`. The player was knocked down and got back up twice. `water=4903` suggests the horse spent the run in water. Not re-run (the rule says a failed check is reported, not fixed here). The first run (before the session restart) was cancelled, so there is no second result. The second run is NOT done.
+4. Save/load in the running game (`--save-at` + `--load`): NOT RUN. Time was spent on the ride run. The round trip is covered by item 1 only.
+5. Old save: `/home/aymen/.local/share/rotland-rust/saves/slot1.json` copied to `/tmp/r52-saves/old/slot1.json` only (the save dir is the folder holding slotN.json). `--save-dir=/tmp/r52-saves/old --load=1 --seconds=20`: ROTLAND DONE frames=2132 avgFps=110.3; no error; tamedHorses 0. Real-folder md5 before and after match (settings.json 317b8e42..., saves/slot1.json 32ac1162...). The earlier wrong-layout run was discarded (its slot was not found, so it did not load).
+6. Pictures sheet: NOT DONE. No R52 pictures exist under /tmp/r52-pics (the folder does not exist). Rider verdicts: none.
+7. Docs: `docs/CODEMAP.md` Riding (R52) section, `tools/README_TOOLS.md` (perf `ride` set, `--horse=ride|mount|gaits|solid|care`, `--horse-gait`, `--horse-cam`), `docs/ANIMAL_CONTRACT.md` saddle note. Lead-name correction: there is no `horse_view/saddle_draw`; the saddle draw is `rotland/src/app/render_frame/ride_pose.rs`. Commit 78205c1.
+8. Tree check: NOT RUN. No existing flag gives a 60 s plains run with the physics query; it needs code.
+Shared lines (for the gate only, reverted): `game/tests/all/main.rs` add `mod horse_save_ride_tests;` after `mod horse_save_tests;`. The lead must add it.
+Gate (full, with that line added): clippy PASS, test PASS (2260 passed), numbers PASS, unused PASS, scope FAIL only on `game/tests/all/main.rs` (the shared line, expected).
+Owner FPS check (`tools/owner_fps.sh`, logged in `docs/OWNER_FPS.md`) is still needed. It is not this task.
+Not run: items 4, 6, 8 and the second ride run. Item 3 FAILED.
 
 ## Gate report
+- date: 2026-12-03
+- base: main
+- files changed (6): docs/ANIMAL_CONTRACT.md, docs/CODEMAP.md, game/tests/all/horse_save_ride_tests.rs, game/tests/all/main.rs, tools/perf_scenes.sh, tools/README_TOOLS.md
+- tests passed: 2260
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
