@@ -1,4 +1,4 @@
-/// The one answer to what the player rides. Horse is unused until R51.
+/// The one answer to what the player rides (a car, a boat or the owner's horse).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum Riding {
     #[default]
@@ -21,6 +21,14 @@ impl Riding {
     pub fn boat_id(&self) -> Option<&str> {
         match self {
             Riding::Boat(id) => Some(id.as_str()),
+            _ => None,
+        }
+    }
+
+    /// The tamed horse's id when the player rides a horse (R52-07a).
+    pub fn horse_id(&self) -> Option<&str> {
+        match self {
+            Riding::Horse(id) => Some(id.as_str()),
             _ => None,
         }
     }

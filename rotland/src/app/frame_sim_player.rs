@@ -126,7 +126,8 @@ pub(super) fn step_water(
             (r_zone, river_y.unwrap_or(0.0), false)
         };
         // Seated in a boat: the player is dry (no swim, no drown, no stamina loss) (R49-06b, R50-06b2)
-        let seated = actors.riding.boat_id().is_some();
+        // Seated in a boat or on the owner's horse: dry (R52-07a)
+        let seated = actors.riding.boat_id().is_some() || actors.riding.horse_id().is_some();
         let water_res = crate::boat_world::seated_water::water_for_player(
             zone,
             seated,

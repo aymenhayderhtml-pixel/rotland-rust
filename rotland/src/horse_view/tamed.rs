@@ -8,7 +8,9 @@ use game::horses::{HorseCoat, HorseMode, TamedHorse};
 
 use super::FIRST_HORSE_ID;
 use super::sim::HorseSim;
+use crate::horse_ride::RidePhase;
 use crate::horse_tame_play::TameSession;
+use game::horses::ride::RideState;
 
 /// Most gunshots kept per frame (a shotgun blast is one shot; this only guards a runaway list).
 // new: DECISIONS 2026-12-01 (shot list cap, a guard against a runaway frame list)
@@ -52,6 +54,8 @@ impl HorseSim {
         self.herds.set_first_id(FIRST_HORSE_ID);
         self.tamed = None;
         self.care = Default::default();
+        self.ride = RideState::default();
+        self.ride_phase = RidePhase::Off;
         self.tamed_wild_ids.clear();
         self.tame = TameSession::default();
         self.last_scared.clear();

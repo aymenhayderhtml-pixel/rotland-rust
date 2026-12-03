@@ -47,6 +47,14 @@ pub struct RideConfig {
     pub shallow_speed_factor: f32,
     pub rider_seat_offset_m: [f32; 3],
     pub rider_side_offset_m: f32,
+    /// Height of the rider's seat above the horse's feet (placeholder until the saddle joint is wired in R52-07b).
+    pub seat_height_m: f32,
+    /// Chase camera: metres behind the horse, metres up, and metres above the back to aim at.
+    pub chase_back_m: f32,
+    pub chase_up_m: f32,
+    pub chase_aim_above_back_m: f32,
+    /// Lift above the ground when the rider lands after getting off.
+    pub dismount_lift_m: f32,
     pub turn_deg_per_sec: f32,
     /// Not in `horse_ride.json`: filled from `data/horse.json` by `set_speeds`.
     #[serde(skip)]
@@ -96,6 +104,16 @@ impl Default for RideConfig {
             rider_seat_offset_m: [0.0, 0.0, 0.0],
             // data: horse_ride.json riderSideOffsetM
             rider_side_offset_m: 1.0,
+            // data: horse_ride.json seatHeightM
+            seat_height_m: 1.5,
+            // data: horse_ride.json chaseBackM
+            chase_back_m: 4.5,
+            // data: horse_ride.json chaseUpM
+            chase_up_m: 2.4,
+            // data: horse_ride.json chaseAimAboveBackM
+            chase_aim_above_back_m: 1.6,
+            // data: horse_ride.json dismountLiftM
+            dismount_lift_m: 0.1,
             // data: horse_ride.json turnDegPerSec
             turn_deg_per_sec: 90.0,
             // data: horse.json walkSpeedMps

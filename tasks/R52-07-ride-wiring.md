@@ -43,6 +43,36 @@ The owner can mount a saddled horse, ride it with W / W+Shift / W+C and A/D, see
 - If a picture looks wrong (sunk saddle, knee bent the wrong way, hands off the reins) it is a FAIL, not a note. Fix it or report it as open.
 
 ## Worker notes
-(each item 1-13 with DONE / NOT DONE, the files, the stats line, the picture descriptions, the team and dog distances, the FPS line)
+PART 07a (Haiku helper; items 1-6, 9, 10, 11 and their tests). 07b (items 7, 8, 12: the rider pose, saddle draw, pictures) is NOT done. The rider sits at a placeholder seat height above the horse's feet (seatHeightM 1.5 in data/horse_ride.json). The hook for 07b is horse_ride/motion.rs seat() and horse_ride/camera.rs.
+
+- 1 State: DONE. Riding::Horse(id) is the only riding flag. game_player/src/riding.rs has horse_id(). HorseSim has ride (RideState), ride_cfg, care_cfg, ride_phase (reset in reset_horses).
+- 2 Mount and dismount: DONE. horse_interact.rs: while riding, E is get-off only (ride_block). A saddled horse: E mounts (request_mount); an unsaddled horse keeps the R51 follow/stay toggle. Mount 1.0 s, dismount 1.2 s, land 1.0 m to the horse's left.
+- 3 Controls: DONE. controls.rs reads keys.movement (game::InputBindings) through Input::held; gait_from_keys from R52-02. Gallop is refused while hungry (is_hungry). Nothing ticks care.fed yet (no caller of tick_fed in rotland), so hunger never changes in play. Open question for the lead.
+- 4 Motion: DONE. motion.rs walk() uses horse_mover() and move_and_slide in sub-steps of 0.25 m. Trees and props stop it. Shallow water (up to shallowMaxDepthM) is allowed at 0.6x. Indoors and deep water block it. Towns are NOT blocked for the rider (the camp clear zone is not blocked either), so the owner can ride through a town street. step_tamed is skipped while ridden (HorseFrame.ridden, horse_view.rs). Test ride_play_horse_stopped_by_a_pack_tree_collider uses the real tree_pine_01 collider from assets/models.pack: the horse stops at the trunk and slides round it, never inside it.
+- 5 Water: DONE. riding_water::swim_zone_for_seated and seated_water_result take seated: bool. Called with boat OR horse in frame_sim_player.rs and frame_water.rs (no fishing while on a horse). Test ride_play_seated_on_a_horse_over_deep_water_is_dry.
+- 6 Camera: DONE. horse_ride/camera.rs: 4.5 m back, 2.4 m up, aim 1.6 m above the back (numbers in data/horse_ride.json). Hooked after the boat camera in frame_actors_move.rs. Test ride_play_camera_eye_is_behind_and_above_the_saddle.
+- 9 Weapons: DONE. Locked while riding or climbing on/off (horse_ride::is_busy): frame_world/gun.rs (fire, aim, reload through blocked), frame_actors.rs (melee swing_blocked; guard, ranged, grenades and locomotion get in_car || horse_busy). Test ride_play_weapons_locked_while_on_or_climbing_on_the_horse. Items are not changed.
+- 10 Team and dog: NOT DONE. No measurement written. The route cannot be run to the end (see 11), so the teleport question is not answered yet.
+- 11 Scripted run --horse=ride: BUILT, FAILS. Setup (test only): the nearest wild horse within 120 m is tamed, a saddle is put in the bag and taken with try_saddle, the player stands 2 m to the horse's right, facing it (drive.rs). Route (run.rs, real keys through script_hold and script_press): E to mount, W and A/D to the nearest town centre, W + Shift within 150 m, E to get off at 25 m. Stuck for 1 s steps round the obstacle for 2.5 s (alternating sides). Stats: a teleport is more than 5 m in one frame; buildings and water are counted per frame.
+  - Last run (debug build, this worktree): horse ride: seconds=122.9 teleports=0 min_stamina=100.0 dismounted=false buildings=0 water=0 remaining_m=3117 FAIL, then horse ride: FAIL: the horse made no progress for 20 s
+  - Why it fails: the nearest town (Blackwater, centre (3384, 833)) is about 3.5 km from the camp. At trot (4 m/s) the horse covers about 1200 m in 300 s, and trotting does not refill stamina, so a gallop cannot be used again. The run cannot reach the town in 300 s with the locked numbers. The lead must choose: a nearer goal, a longer limit, or another start. The horse also stalled at about (381, 0) on the way: an obstacle the checks do not name (not indoors, water or metro; probably a fence or a prop). The step-round did not free it.
+  - Test-only hooks: test_flags/horse.rs adds HorseFlag::Ride to the herd-anchor arm (so the player starts near wild horses); test_flags/apply.rs sets ride_pending for --horse=ride; test_flags/tick.rs prints the two lines and quits; horse_tame_play/run.rs calls drive::script_input first.
+- Tests (names contain ride_play; 12 pass in the gate): mount refusals, dismount at gallop, real key mapping, D turns right, tree collider, water wade limit, camera, weapons lock, seated water, landing side, run verdict (one PASS line and one FAIL line), run mount then trot.
+- NOT written: the "no tamed step while mounted" counter test (the step is skipped by HorseFrame.ridden, but no test counts it); the 0.1 m fence test (only the tree).
+- Speed: the ride run ran at avgFps=65.3 on the debug build (a guide only; the real FPS check is for the lead on a release build).
+
+Shared-file lines (for the lead; reverted before the commit): rotland/src/main.rs adds "mod horse_ride;" (before "mod horse_save;"). Without it the new module is not compiled and the commit does not build on its own.
+
+Scope: the committed Files: line does not list the files this part needed. The gate scope check flags 12 files: data/horse_ride.json, game_world/src/horses/ride.rs, test_flags/horse.rs, test_flags/tick.rs, horse_ride/drive.rs, horse_ride/frame.rs, horse_ride/motion.rs, horse_tame_play/run.rs, horse_tame_play/tests.rs, horse_view/sim.rs, horse_view/tamed.rs, and main.rs. The lead should widen the Files line, or accept those edits.
+
+Pictures: none in 07a (07b takes them).
 
 ## Gate report
+- date: 2026-12-02
+- base: main
+- files changed (29): data/horse_ride.json, game_player/src/riding.rs, game_player/src/riding_water.rs, game_world/src/horses/ride.rs, rotland/src/app/frame_actors_move.rs, rotland/src/app/frame_actors.rs, rotland/src/app/frame_horses.rs, rotland/src/app/frame_sim_player.rs, rotland/src/app/frame_water.rs, rotland/src/app/frame_world/gun.rs, rotland/src/app/frame_world/horse_interact.rs, rotland/src/app/test_flags/apply.rs, rotland/src/app/test_flags/horse.rs, rotland/src/app/test_flags/tick.rs, rotland/src/horse_ride/camera.rs, rotland/src/horse_ride/controls.rs, rotland/src/horse_ride/drive.rs, rotland/src/horse_ride/frame.rs, rotland/src/horse_ride/mod.rs, rotland/src/horse_ride/motion.rs, rotland/src/horse_ride/mount.rs, rotland/src/horse_ride/run.rs, rotland/src/horse_ride/tests.rs, rotland/src/horse_tame_play/run.rs, rotland/src/horse_tame_play/tests.rs, rotland/src/horse_view.rs, rotland/src/horse_view/sim.rs, rotland/src/horse_view/tamed.rs, rotland/src/main.rs
+- tests passed: 2227
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

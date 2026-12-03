@@ -64,6 +64,19 @@ pub fn tick_timers(
         session.quit = true;
     }
 
+    // The scripted `--horse=ride` run prints its result once and ends the session (R52-07a)
+    if let Some(h) = actors.horses.as_mut()
+        && let Some(run) = h.ride_run.as_mut()
+        && run.is_done()
+        && !run.reported
+    {
+        run.reported = true;
+        for line in run.report() {
+            println!("{line}");
+        }
+        session.quit = true;
+    }
+
     if session.test_flags.hold_e && actors.downed.is_down() {
         actors.downed.set_frame_input(true, session.play_time);
     }

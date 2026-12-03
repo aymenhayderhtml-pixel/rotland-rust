@@ -1,0 +1,25 @@
+//! Riding the owner's saddled horse (R52-07a): mount and get off with E, ride with W / W + Shift /
+//! W + C and A / D, the chase camera, the rider's seat, and the weapon lock. The rules are pure
+//! (`game_world::horses::ride`); this module wires them into the frame.
+
+mod camera;
+pub mod controls;
+pub mod drive;
+mod frame;
+mod motion;
+mod mount;
+pub mod run;
+#[cfg(test)]
+mod tests;
+
+pub use camera::chase_camera;
+pub use frame::step_frame;
+pub use mount::{RidePhase, request_dismount, request_mount};
+
+use game::Riding;
+
+/// True while the player is on the horse or climbing on or off it. Weapons are locked and the
+/// player's own walking is not run (R52-07a).
+pub fn is_busy(riding: &Riding, phase: RidePhase) -> bool {
+    riding.horse_id().is_some() || phase.is_busy()
+}

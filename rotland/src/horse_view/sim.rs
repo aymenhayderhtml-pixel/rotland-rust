@@ -5,8 +5,10 @@ use std::collections::{HashMap, HashSet};
 
 use game::guns_fire::GunTarget;
 use game::horse_herds::{HerdStepConfig, HorseHerds};
-use game::horses::care::HorseCare;
+use game::horses::care::{CareConfig, HorseCare};
+use game::horses::ride::{RideConfig, RideState};
 use game::horses::{HorseCoat, HorseConfig, TamedHorse};
+use crate::horse_ride::RidePhase;
 use crate::horse_tame_play::TameSession;
 use game::melee::MeleeTarget;
 use game::zombie::Noise;
@@ -59,6 +61,13 @@ pub struct HorseSim {
     pub tamed: Option<TamedHorse>,
     /// Fed, saddle and name of the tamed horse (R52-06). Saved with the horse.
     pub care: HorseCare,
+    /// Care numbers (`data/horse_care.json`): hunger stops a gallop (R52-07a).
+    pub care_cfg: CareConfig,
+    /// Gait and stamina of the ridden horse, and the riding numbers (`data/horse_ride.json`) (R52-07a).
+    pub ride: RideState,
+    pub ride_cfg: RideConfig,
+    /// The mount or dismount in progress (`Off` when the rider is steady).
+    pub ride_phase: RidePhase,
     /// Wild uids of tamed horses: never spawned wild again.
     pub tamed_wild_ids: HashSet<u64>,
     /// The `herd_uid`s scared by the last `step` (06b calls `scare` for their horses).
@@ -91,6 +100,10 @@ impl HorseSim {
             herds,
             tamed: None,
             care: HorseCare::default(),
+            care_cfg: CareConfig::default(),
+            ride: RideState::default(),
+            ride_cfg: RideConfig::default(),
+            ride_phase: RidePhase::Off,
             tamed_wild_ids: HashSet::new(),
             last_scared: Vec::new(),
             tame: TameSession::default(),

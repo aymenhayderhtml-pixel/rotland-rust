@@ -12,10 +12,10 @@ use crate::swimming::WaterMovementResult;
 /// Not seated: `base` is returned unchanged.
 pub fn seated_water_result(
     zone: LakeZone,
-    seated_in_boat: bool,
+    seated: bool,
     base: WaterMovementResult,
 ) -> WaterMovementResult {
-    if !seated_in_boat {
+    if !seated {
         return base;
     }
     WaterMovementResult {
@@ -34,9 +34,9 @@ pub fn seated_water_result(
     }
 }
 
-/// Zone the fishing and in-deep checks should use. Seated: always dry land.
-pub fn swim_zone_for_seated(zone: LakeZone, seated_in_boat: bool) -> LakeZone {
-    if seated_in_boat {
+/// Zone the fishing and in-deep checks should use. Seated (in a boat or on a mounted horse): always dry land.
+pub fn swim_zone_for_seated(zone: LakeZone, seated: bool) -> LakeZone {
+    if seated {
         LakeZone::Land
     } else {
         zone
