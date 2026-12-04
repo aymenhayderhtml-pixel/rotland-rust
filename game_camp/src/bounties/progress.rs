@@ -45,6 +45,26 @@ impl BountyManager {
         changed
     }
 
+    /// Sets every active deliver bounty to what the bag holds (capped at its target).
+    /// `count` gives the bag count for an item id. Returns how many bounties changed.
+    // Godot: BountyManager.cs UpdateProgress (bag.Count per deliver bounty)
+    pub fn sync_bag_progress(&mut self, count: &dyn Fn(&str) -> u32) -> usize {
+        let mut changed = 0;
+        for bounty in &mut self.active {
+            if bounty.bounty_type != DELIVER_ITEMS {
+                continue;
+            }
+            let Some(item) = bounty.item.as_deref() else {
+                continue;
+            };
+            let have = count(item).min(i32::MAX as u32) as i32;
+            if Self::set_bounty_progress(bounty, have) {
+                changed += 1;
+            }
+        }
+        changed
+    }
+
     /// Plain call when a wild animal is killed.
     // Godot: BountyManager.cs OnAnimalKilled
     pub fn on_animal_killed(&mut self, species: &str) -> usize {

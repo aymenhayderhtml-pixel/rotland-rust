@@ -1,5 +1,6 @@
 use game::bounties::{
     BountyBoard, BountyClaimError, BountyConfig, BountyDef, BountyManager, BountyRoller,
+    DELIVER_ITEMS, turn_in_deliver,
 };
 
 fn assert_bounty(
@@ -277,4 +278,96 @@ fn bounties_save_round_trip() {
 
     // Round-trip re-serialization match
     assert_eq!(restored.to_save(), save_value);
+}
+
+fn deliver_def(item: &str, target: i32) -> BountyDef {
+    BountyDef {
+        id: "deliver_test".into(),
+        bounty_type: DELIVER_ITEMS.into(),
+        text: format!("Bring {target} {item}"),
+        target,
+        dollars: 12,
+        xp: 20,
+        skill: "farming".into(),
+        item: Some(item.into()),
+        expires_on: 99,
+        ..BountyDef::default()
+    }
+}
+
+#[test]
+fn bounty_deliver_sync_counts_bag() {
+    let mut mgr = BountyManager::default();
+    mgr.add_active_for_test(deliver_def("wood", 3));
+
+    let mut bag = game::items::Inventory::new();
+    bag.add("wood", 5);
+    assert_eq!(mgr.sync_bag_progress(&|id| bag.count(id)), 1);
+    assert_eq!(mgr.active()[0].progress, 3);
+    assert!(mgr.active()[0].is_done());
+
+    let mut short = game::items::Inventory::new();
+    short.add("wood", 2);
+    assert_eq!(mgr.sync_bag_progress(&|id| short.count(id)), 1);
+    assert_eq!(mgr.active()[0].progress, 2);
+    assert!(!mgr.active()[0].is_done());
+
+    // Nothing moved: no change reported
+    assert_eq!(mgr.sync_bag_progress(&|id| short.count(id)), 0);
+}
+
+#[test]
+fn bounty_deliver_turn_in_takes_items() {
+    let mut mgr = BountyManager::default();
+    mgr.add_active_for_test(deliver_def("wood", 3));
+    let mut bag = game::items::Inventory::new();
+    bag.add("wood", 5);
+
+    mgr.sync_bag_progress(&|id| bag.count(id));
+    let def = mgr.active()[0].clone();
+    turn_in_deliver(&def, &mut bag).expect("turn in ready bounty");
+    assert_eq!(bag.count("wood"), 2);
+
+    let reward = mgr.claim(&def.id).expect("claim after turn in");
+    assert_eq!(reward.dollars, 12);
+    assert!(mgr.active().is_empty());
+}
+
+#[test]
+fn bounty_deliver_turn_in_refuses_when_short() {
+    let mut mgr = BountyManager::default();
+    mgr.add_active_for_test(deliver_def("wood", 3));
+    let mut bag = game::items::Inventory::new();
+    bag.add("wood", 2);
+
+    mgr.sync_bag_progress(&|id| bag.count(id));
+    let def = mgr.active()[0].clone();
+    assert_eq!(
+        turn_in_deliver(&def, &mut bag),
+        Err("Not done yet: bring 1 wood".to_string())
+    );
+    assert_eq!(bag.count("wood"), 2);
+    assert_eq!(mgr.active().len(), 1);
+}
+
+#[test]
+fn bounty_deliver_turn_in_ignores_other_kinds() {
+    let mut bag = game::items::Inventory::new();
+    let mut def = deliver_def("wood", 3);
+    def.bounty_type = "kill_zombies".into();
+    assert_eq!(turn_in_deliver(&def, &mut bag), Ok(()));
+}
+
+#[test]
+fn bounty_deliver_items_exist() {
+    let items = game::items::ItemRegistry::from_repo().expect("data/items.json loads");
+    let mgr = BountyManager::from_repo(1).expect("data/bounties.json loads");
+    let templates = mgr.config().daily.iter().chain(mgr.config().weekly.iter());
+    let mut checked = 0;
+    for t in templates.filter(|t| t.bounty_type == DELIVER_ITEMS) {
+        let item = t.item.as_deref().expect("deliver bounty names an item");
+        assert!(items.contains(item), "bounty {} wants unknown item {item}", t.id);
+        checked += 1;
+    }
+    assert!(checked > 0, "data/bounties.json has deliver bounties");
 }

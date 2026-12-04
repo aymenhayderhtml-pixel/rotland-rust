@@ -54,6 +54,8 @@ pub(super) fn hub_panel(
             .open_trunk
             .as_deref()
             .and_then(|id| actors.cars.as_ref()?.get(id));
+        // Live board: deliver progress follows the bag
+        play_state.camp.bounties.sync_bag_progress(&|id| play_state.inventory.count(id));
         let action = {
             let view = hub_ui::HubView {
                 inventory: Some(&play_state.inventory),

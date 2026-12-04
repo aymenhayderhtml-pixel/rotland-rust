@@ -21,6 +21,8 @@ pub(super) fn camp_screens(
     let roof_stock = play.safe_house.rooftop_stock.as_ref().filter(|_| roof_shop);
     if let (Some(play_state), false) = (play.play.as_mut(), on_main) {
         let dead = actors.combat.as_ref().is_some_and(|c| c.is_dead());
+        // Live board: deliver progress follows the bag
+        play_state.camp.bounties.sync_bag_progress(&|id| play_state.inventory.count(id));
         let action = {
             let view = camp_ui::CampView {
                 wallet: Some(&play_state.camp.wallet),

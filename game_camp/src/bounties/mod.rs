@@ -5,6 +5,7 @@ mod manager;
 mod progress;
 mod roller;
 mod save;
+mod turn_in;
 
 pub use board::BountyBoard;
 pub use config::{
@@ -14,3 +15,4 @@ pub use config::{
 pub use def::{BountyAcceptError, BountyClaimError, BountyDef, BountyReward, BountySaveError};
 pub use manager::BountyManager;
 pub use roller::BountyRoller;
+pub use turn_in::turn_in_deliver;
