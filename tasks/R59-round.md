@@ -10,6 +10,7 @@ Rules: `tasks/LEAD.md`, `tasks/R59-common.md`. Decisions: `docs/DECISIONS.md` (t
 | 1 | R59-03 | Squad: Hold + StayBack orders and states, behaviour, revive by recruit, order keys (pure) | `game_camp/src/guild/recruits.rs`, `companion/{squad,tick,config}.rs`, `companion/{order_hold,order_keys}.rs` (new), `data/companions.json`, `game/tests/all/squad_order_tests.rs` | 3 |
 | 1 | R59-04 | Test flags: HP, downed recruit, stable/kennel poses, pen run judge | `rotland/src/app/test_flags/{pen_run,pen_run_tests,squad_flags,squad_flags_tests,mod,apply,tick,camp_pose,camp_pen_pose}.rs` | 4 |
 | 2 | R59-05 | Wiring: pen props, animals go in, pen feed, squad key, revive both ways, map labels, order buttons | 20+ files, see task (largest task; `frame_input.rs`, `frame_sim.rs`, `frame_team.rs`, `recruits_ui.rs` get one line each) | alone |
+| 2 | R59-07 | Split from 05 by the lead: squad key, order buttons, revive both ways (05 keeps pens + map labels) | see task | parallel with 05 |
 | 3 | R59-06 | Docs, 5 pictures + sheet, 2 scripted pen runs, camp FPS, old save COPY | `tools/perf_scenes.sh`, `tools/README_TOOLS.md`, `docs/CODEMAP.md` | alone |
 
 Wave 1 has 4 tasks, not 5: the owner's "map labels" moved to R59-05 (they need the pen centres from 01), and the poses in 04 read `stableOffset`/`kennelOffset` as JSON, so 04 compiles before 01 merges.
