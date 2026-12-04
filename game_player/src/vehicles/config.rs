@@ -95,6 +95,10 @@ pub struct VehicleConfigData {
     pub car_half_height: f32,
     #[serde(default = "default_car_half_length")]
     pub car_half_length: f32,
+    /// Largest height gap (metres) across a parked car's footprint.
+    /// // data: vehicles.json maxGroundSpreadM
+    #[serde(default = "default_max_ground_spread_m")]
+    pub max_ground_spread_m: f32,
 }
 
 fn default_mass() -> f32 { 1100.0 }
@@ -144,6 +148,7 @@ fn default_car_half_width() -> f32 { 0.8 }
 fn default_car_half_height() -> f32 { 1.2 }
 // data: vehicles.json carHalfLength
 fn default_car_half_length() -> f32 { 1.9 }
+fn default_max_ground_spread_m() -> f32 { 0.6 }
 
 impl Default for VehicleConfigData {
     fn default() -> Self {
@@ -193,6 +198,7 @@ impl Default for VehicleConfigData {
             car_half_width: default_car_half_width(),
             car_half_height: default_car_half_height(),
             car_half_length: default_car_half_length(),
+            max_ground_spread_m: default_max_ground_spread_m(),
         }
     }
 }

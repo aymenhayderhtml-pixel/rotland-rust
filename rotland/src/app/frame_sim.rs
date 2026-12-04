@@ -203,6 +203,15 @@ pub fn update_sim(
             &mut bites,
         );
 
+        // Parked cars beside gas stations and houses, once per newly loaded chunk (R56-03)
+        if let (Some(cars), Some(st), Some(g)) = (
+            actors.cars.as_mut(),
+            world.streamer.as_ref(),
+            world.world_gen.as_ref(),
+        ) {
+            super::frame_cars::spawn_poi_cars(cars, st, g);
+        }
+
         step_cars(
             dt,
             z,

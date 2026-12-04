@@ -1,7 +1,9 @@
 //! Vehicle simulation and collision ramming against zombies and wildlife.
 
-use glam::{Mat4, Vec3};
-use world::WorldGenerator;
+use glam::{IVec2, Mat4, Vec2, Vec3};
+use world::{LakeZone, PoiInstance, WorldGenerator};
+
+use game::poi_cars::{self, SpotSamples};
 
 // TODO(R11): move to game/ with tests
 pub fn car_ramming(
@@ -138,4 +140,118 @@ pub fn car_ramming(
             play_state.show_toast("Righted the 4x4".into());
         }
     }
+}
+
+/// Parked cars beside gas stations and houses (R56-03). Each loaded chunk is looked at once.
+pub(super) fn spawn_poi_cars(
+    cars: &mut game::Cars,
+    streamer: &crate::streaming::Streamer,
+    world_gen: &WorldGenerator,
+) {
+    let fresh: Vec<IVec2> = streamer
+        .chunks
+        .keys()
+        .copied()
+        .filter(|c| !cars.checked_poi_chunks.contains(c))
+        .collect();
+    for coord in fresh {
+        cars.checked_poi_chunks.insert(coord);
+        let Some(chunk) = streamer.chunks.get(&coord) else { continue };
+        for poi in &chunk.pois {
+            try_poi_car(cars, streamer, world_gen, poi);
+        }
+    }
+}
+
+fn try_poi_car(
+    cars: &mut game::Cars,
+    streamer: &crate::streaming::Streamer,
+    world_gen: &WorldGenerator,
+    poi: &PoiInstance,
+) {
+    let seed = cars.seed;
+    let car_id = game::poi_car_id(&poi.id);
+    if cars.has_record(&car_id)
+        || !cars.config.spawn_buildings.iter().any(|b| b == &poi.building_id)
+        || !game::wants_car(seed, &poi.id, &poi.building_id, &cars.config)
+    {
+        return;
+    }
+    let Some(def) = world_gen.poi_config().get(&poi.building_id) else { return };
+    let (hw, hl) = (cars.config.car_half_width, cars.config.car_half_length);
+    let car_yaw = poi_cars::parked_car_yaw(poi.yaw);
+    let xz = Vec2::new(poi.position.x, poi.position.z);
+    let spots = poi_cars::candidate_parking_spots(
+        xz,
+        poi.yaw,
+        def.half_width(),
+        def.half_depth(),
+        game::PARKING_GAP,
+    );
+    // Every loaded building's exact lot rectangle (no margin), including this one.
+    let lots: Vec<[Vec2; 4]> = streamer
+        .chunks
+        .values()
+        .flat_map(|c| c.pois.iter())
+        .filter_map(|p| {
+            let d = world_gen.poi_config().get(&p.building_id)?;
+            let centre = Vec2::new(p.position.x, p.position.z);
+            Some(poi_cars::lot_corners(centre, p.yaw, d.half_width(), d.half_depth()))
+        })
+        .collect();
+    let spread = cars.config.max_ground_spread_m;
+    let spot = poi_cars::first_clear_spot(&spots, spread, |s| {
+        spot_samples(streamer, world_gen, &lots, s, car_yaw, hw, hl)
+    });
+    if let Some(spot) = spot {
+        let ground = world_gen.height(spot.x, spot.y);
+        cars.ensure_poi_car(&poi.id, &poi.building_id, spot, ground, poi.yaw, seed);
+    }
+}
+
+/// Reads the world under one candidate car footprint.
+fn spot_samples(
+    streamer: &crate::streaming::Streamer,
+    world_gen: &WorldGenerator,
+    lots: &[[Vec2; 4]],
+    spot: Vec2,
+    car_yaw: f32,
+    hw: f32,
+    hl: f32,
+) -> SpotSamples {
+    let pts = poi_cars::footprint_samples(spot, car_yaw, hw, hl);
+    let water = pts.iter().any(|p| is_water(world_gen, *p));
+    let car = poi_cars::car_footprint_corners(spot, car_yaw, hw, hl);
+    let in_lot = lots.iter().any(|lot| poi_cars::convex_overlap(&car, lot));
+    let tree = streamer.chunks.iter().any(|(coord, c)| {
+        c.trees.iter().any(|t| {
+            !streamer.felled.contains(&(*coord, t.index))
+                && poi_cars::point_in_footprint(
+                    Vec2::new(t.position.x, t.position.z),
+                    spot,
+                    car_yaw,
+                    hw,
+                    hl,
+                )
+        })
+    });
+    let corners = &pts[..4];
+    let heights: Vec<f32> = corners.iter().map(|p| world_gen.height(p.x, p.y)).collect();
+    let max = heights.iter().copied().fold(f32::MIN, f32::max);
+    let min = heights.iter().copied().fold(f32::MAX, f32::min);
+    SpotSamples {
+        water_in_footprint: water,
+        in_poi_lot: in_lot,
+        tree_in_footprint: tree,
+        ground_spread_m: max - min,
+    }
+}
+
+fn is_water(world_gen: &WorldGenerator, p: Vec2) -> bool {
+    if world_gen.rivers().water_at(p.x, p.y).is_some() {
+        return true;
+    }
+    world_gen.lake().is_some_and(|lake| {
+        lake.contains_region(p) && matches!(lake.zone_at(p), LakeZone::Shallow | LakeZone::Deep)
+    })
 }
