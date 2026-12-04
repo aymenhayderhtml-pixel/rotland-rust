@@ -199,6 +199,7 @@ Each spot teleports the player to a plains spot and sets up a picture or a scrip
 
 * `--camp-levels=max` — every camp upgrade at its top level (walls 3, guards 3, workshop 3, traders 4, gunsmith 3, from `data/camp_upgrades.json`). Also accepts `W,G,K,T[,S]` numbers. Parsed in `rotland/src/camp_upgrade_view.rs`.
 * `--camp-pose=north|east|south|west|inside|overview` — moves the camera to a fixed spot for the camp pictures (four sides outside the wall, inside the ring, or a high overview). The HUD shows the label `Camp pose <side>, levels W<w> G<g> K<k> T<t> S<s>` (K = workshop, S = gunsmith), so a picture can be checked against its levels. Parsed in `rotland/src/app/test_flags/camp_pose.rs`.
+* Close-ups (R57-07): `--camp-pose=stall|stall2|gunsmith|floodlight|tower`. Each stands 7 m from one part, facing it (positions from `data/camp_layout.json`): `stall`, `stall2`, `gunsmith` and `floodlight` on the camp-centre side (inside the wall); `tower` outside the wall, so the buildings inside do not hide it. `stall` = first trader stall, `stall2` = second stall (L4), `gunsmith` = the bench, `floodlight` = the last floodlight mast (corner 2, aims at the lamps; the glass faces the camp centre, so the night glow shows from this spot), `tower` = the first guard tower of the level (aims at a guard's head on its platform; metal at guards L3, wood at L1-2; no tower at L0 gives no spot). Use with `--camp-levels=max` to see every part. The camera tilts up or down to the part.
 
 ## Gunsmith, wear & attachment screenshot flags (used with `--shot=<png>`)
 

@@ -79,6 +79,10 @@ fn default_gunsmith_rack_offset() -> [f32; 2] {
     DEFAULT_GUNSMITH_RACK_OFFSET
 }
 
+fn default_gunsmith_rack_yaw() -> f32 {
+    DEFAULT_GUNSMITH_RACK_YAW
+}
+
 fn default_gunsmith_canopy_offset() -> [f32; 2] {
     DEFAULT_GUNSMITH_CANOPY_OFFSET
 }
@@ -112,9 +116,11 @@ const DEFAULT_SECOND_STALL_OFFSET: [f32; 2] = [9.5, 11.5];
 // data: camp_layout.json gunsmithPressOffset
 const DEFAULT_GUNSMITH_PRESS_OFFSET: [f32; 2] = [-17.0, -7.5];
 // data: camp_layout.json gunsmithRackOffset
-const DEFAULT_GUNSMITH_RACK_OFFSET: [f32; 2] = [-18.0, -10.5];
+const DEFAULT_GUNSMITH_RACK_OFFSET: [f32; 2] = [-19.2, -10.5];
+// data: camp_layout.json gunsmithRackYaw
+const DEFAULT_GUNSMITH_RACK_YAW: f32 = -std::f32::consts::FRAC_PI_2;
 // data: camp_layout.json gunsmithCanopyOffset
-const DEFAULT_GUNSMITH_CANOPY_OFFSET: [f32; 2] = [-17.0, -3.5];
+const DEFAULT_GUNSMITH_CANOPY_OFFSET: [f32; 2] = [-15.5, -7.5];
 
 /// Configuration layout data loaded from `data/camp_layout.json`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -169,7 +175,7 @@ pub struct CampLayoutConfigData {
     pub gunsmith_press_yaw: f32,
     #[serde(default = "default_gunsmith_rack_offset")]
     pub gunsmith_rack_offset: [f32; 2],
-    #[serde(default = "default_facing_camp")]
+    #[serde(default = "default_gunsmith_rack_yaw")]
     pub gunsmith_rack_yaw: f32,
     #[serde(default = "default_gunsmith_canopy_offset")]
     pub gunsmith_canopy_offset: [f32; 2],
@@ -217,7 +223,7 @@ impl Default for CampLayoutConfigData {
             gunsmith_press_offset: DEFAULT_GUNSMITH_PRESS_OFFSET,
             gunsmith_press_yaw: std::f32::consts::PI,
             gunsmith_rack_offset: DEFAULT_GUNSMITH_RACK_OFFSET,
-            gunsmith_rack_yaw: std::f32::consts::PI,
+            gunsmith_rack_yaw: DEFAULT_GUNSMITH_RACK_YAW,
             gunsmith_canopy_offset: DEFAULT_GUNSMITH_CANOPY_OFFSET,
             gunsmith_canopy_yaw: std::f32::consts::PI,
         }
