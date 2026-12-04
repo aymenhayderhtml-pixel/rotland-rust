@@ -4,7 +4,7 @@ Bug (measured by reading `rotland/src/app/frame_pens.rs`): `horse_pen_mode(false
 
 Test: pen_
 
-Files: rotland/src/app/frame_pens.rs, rotland/src/app/frame_pens_tests.rs, game_world/src/horses/manager.rs, game_world/src/horses/types.rs, game_world/src/dogs/manager.rs, game_world/src/dogs/mode.rs, tasks/R59-10-pen-restore.md
+Files: rotland/src/app/frame_pens.rs, rotland/src/app/frame_pens_tests.rs, game_world/src/horses/state.rs, game_world/src/horses/mod.rs, game_world/src/horses/follow.rs, game_world/src/horses/ride.rs, game_world/src/horses/taming.rs, game_world/src/horses/save.rs, game_world/src/dogs/manager.rs, game_world/src/dogs/mode.rs, tasks/R59-10-pen-restore.md
 
 ## Do
 1. First a failing test showing the bug.
