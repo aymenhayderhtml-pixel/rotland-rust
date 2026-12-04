@@ -34,11 +34,13 @@ impl Dogs {
         let mut dog_name = String::new();
         if let Some(dog) = self.dog.as_mut() {
             let was_alive = !dog.is_dead();
+            // R59-05: a Kennel dog walks to the kennel point instead of the camp
+            let walk_to = if dog.mode() == DogMode::Kennel { self.kennel_centre } else { ctx.camp_position };
             dog.tick(
                 dt,
                 ctx.player_position,
                 ctx.player_forward,
-                ctx.camp_position,
+                walk_to,
                 &self.config,
                 &self.mover,
                 physics,

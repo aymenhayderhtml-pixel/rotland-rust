@@ -30,6 +30,8 @@ pub struct Dogs {
     pub(super) stray_timer: f32,
     pub(super) spawner_enabled: bool,
     pub(super) mover: CharacterMover,
+    /// R59-05: the camp kennel point, set each frame by the pen wiring (runtime only, not saved).
+    pub(super) kennel_centre: Option<Vec3>,
 }
 
 impl Dogs {
@@ -44,7 +46,13 @@ impl Dogs {
             stray_timer: 0.0,
             spawner_enabled: true,
             mover: CharacterMover::new(0.3, 0.8),
+            kennel_centre: None,
         }
+    }
+
+    /// R59-05: where a dog in `Kennel` mode walks. Set each frame by the pen wiring.
+    pub fn set_kennel_centre(&mut self, centre: Option<Vec3>) {
+        self.kennel_centre = centre;
     }
 
     pub fn from_repo() -> Result<Self, String> {
