@@ -160,6 +160,11 @@ pub fn update_camp_and_stats(
             g.config.guard_range = eff.guard_range;
             g.config.guard_fire_interval = eff.guard_fire_interval;
         }
+        // Tower guards follow the guards level (R57-05); a loaded save applies on its first frame
+        let guards_level = play_state.camp.levels().guards;
+        if let Some((layout, cfg)) = play_state.camp.upgrade_view.guard_inputs() {
+            super::frame_camp_guards::sync_tower_guards(actors.camp_npcs.as_mut(), guards_level, layout, cfg);
+        }
 
         // XP gains show as toasts, level-ups as a banner (Godot XpToastStack / LevelUpBanner)
         let overlays = ui

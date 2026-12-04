@@ -8,9 +8,15 @@ use std::sync::RwLock;
 
 #[cfg(test)]
 use engine::EngineArgs;
+use engine::render::GpuMesh;
 use pack::ModelPack;
 use physics::{ColliderHandle, PhysicsWorld};
-use world::{camp_upgrade_props, CampLevels, PropInstance, SettlementSite};
+use world::{
+    camp_upgrade_props, CampLayoutConfigData, CampLevels, PropInstance, SettlementConfig, SettlementConfigData,
+    SettlementSite,
+};
+
+use crate::floodlight_glow;
 
 use crate::props::{Placed, PropLibrary};
 
@@ -96,11 +102,41 @@ pub struct CampUpgradeView {
     props: Vec<PropInstance>,
     placed: Vec<Placed>,
     colliders: Vec<ColliderHandle>,
+    /// Camp layout and settlement data for the guard posts and lamp glow, loaded once (not saved).
+    layout: Option<CampLayoutConfigData>,
+    settlement: Option<SettlementConfigData>,
+    /// The self-lit floodlight lens mesh, built on first update.
+    glow: Option<GpuMesh>,
 }
 
 impl CampUpgradeView {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Layout and settlement data, loaded on first use and reused after that.
+    pub fn guard_inputs(&mut self) -> Option<(&CampLayoutConfigData, &SettlementConfigData)> {
+        if self.layout.is_none() {
+            self.layout = Some(CampLayoutConfigData::load_default());
+        }
+        if self.settlement.is_none() {
+            let path = paths::repo_path("data/settlements.json");
+            match SettlementConfig::load_from_file(&path) {
+                Ok(cfg) => self.settlement = Some(cfg),
+                Err(e) => log::warn!("camp guards: {}: {e}", path.display()),
+            }
+        }
+        Some((self.layout.as_ref()?, self.settlement.as_ref()?))
+    }
+
+    /// The cached layout, once `guard_inputs` has loaded it.
+    pub fn layout_ref(&self) -> Option<&CampLayoutConfigData> {
+        self.layout.as_ref()
+    }
+
+    /// The floodlight lens mesh, once an update has built it.
+    pub fn floodlight_glow(&self) -> Option<&GpuMesh> {
+        self.glow.as_ref()
     }
 
     pub fn props(&self) -> &[PropInstance] {
@@ -167,6 +203,7 @@ impl CampUpgradeView {
         site: &SettlementSite,
         levels: CampLevels,
     ) -> bool {
+        self.glow.get_or_insert_with(|| floodlight_glow::lens_mesh(device));
         if !self.sync_props(site, levels) {
             return false;
         }
