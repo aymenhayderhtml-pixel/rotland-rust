@@ -49,6 +49,7 @@ mod places_loot;
 mod climb_loot;
 mod map_buildings_tests;
 mod map_city_tests;
+mod map_pins_tests;
 mod map_lake_tests;
 mod map_tests;
 mod melee_tests;
