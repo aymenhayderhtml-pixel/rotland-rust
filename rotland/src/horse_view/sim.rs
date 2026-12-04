@@ -8,7 +8,7 @@ use game::horse_herds::{HerdStepConfig, HorseHerds};
 use game::horses::care::{CareConfig, HorseCare};
 use game::horses::danger::{DangerConfig, HorseEvent, HorseHealth};
 use game::horses::ride::{RideConfig, RideState};
-use game::horses::{HorseCoat, HorseConfig, TamedHorse};
+use game::horses::{HorseCoat, HorseConfig, HorseMode, TamedHorse};
 use crate::horse_ride::RidePhase;
 use crate::horse_ride::picture::RidePicture;
 use crate::horse_tame_play::TameSession;
@@ -83,6 +83,8 @@ pub struct HorseSim {
     /// Health, flee and death of the tamed horse, and its numbers (`data/horse_danger.json`) (R53).
     pub danger: HorseHealth,
     pub danger_cfg: DangerConfig,
+    /// R59-10: the mode the tamed horse had when the pen wiring sent it to the stable (runtime only, not saved).
+    pub pen_return: Option<HorseMode>,
     /// Health events of this frame; the notice code reads and clears them (R53).
     pub danger_events: Vec<HorseEvent>,
     /// The horse threw its rider and the game has not handled it yet (R53).
@@ -136,6 +138,7 @@ impl HorseSim {
             ride_picture: None,
             danger: HorseHealth::new(&DangerConfig::default()),
             danger_cfg: DangerConfig::default(),
+            pen_return: None,
             danger_events: Vec::new(),
             throw_pending: false,
             zombie_clear: true,

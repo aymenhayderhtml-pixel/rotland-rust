@@ -32,6 +32,9 @@ pub struct Dogs {
     pub(super) mover: CharacterMover,
     /// R59-05: the camp kennel point, set each frame by the pen wiring (runtime only, not saved).
     pub(super) kennel_centre: Option<Vec3>,
+    /// R59-10: the mode the dog had when the pen wiring sent it to the kennel (runtime only, not saved).
+    /// None when the pen did not send it. The attack end puts it back.
+    pub pen_return: Option<DogMode>,
 }
 
 impl Dogs {
@@ -47,6 +50,7 @@ impl Dogs {
             spawner_enabled: true,
             mover: CharacterMover::new(0.3, 0.8),
             kennel_centre: None,
+            pen_return: None,
         }
     }
 
