@@ -325,7 +325,7 @@ fn bounty_deliver_turn_in_takes_items() {
 
     mgr.sync_bag_progress(&|id| bag.count(id));
     let def = mgr.active()[0].clone();
-    turn_in_deliver(&def, &mut bag).expect("turn in ready bounty");
+    turn_in_deliver(&def, &mut bag, "Wood").expect("turn in ready bounty");
     assert_eq!(bag.count("wood"), 2);
 
     let reward = mgr.claim(&def.id).expect("claim after turn in");
@@ -343,8 +343,8 @@ fn bounty_deliver_turn_in_refuses_when_short() {
     mgr.sync_bag_progress(&|id| bag.count(id));
     let def = mgr.active()[0].clone();
     assert_eq!(
-        turn_in_deliver(&def, &mut bag),
-        Err("Not done yet: bring 1 wood".to_string())
+        turn_in_deliver(&def, &mut bag, "Wood"),
+        Err("Not done yet: bring 1 Wood".to_string())
     );
     assert_eq!(bag.count("wood"), 2);
     assert_eq!(mgr.active().len(), 1);
@@ -355,7 +355,7 @@ fn bounty_deliver_turn_in_ignores_other_kinds() {
     let mut bag = game::items::Inventory::new();
     let mut def = deliver_def("wood", 3);
     def.bounty_type = "kill_zombies".into();
-    assert_eq!(turn_in_deliver(&def, &mut bag), Ok(()));
+    assert_eq!(turn_in_deliver(&def, &mut bag, "Wood"), Ok(()));
 }
 
 #[test]
@@ -370,4 +370,16 @@ fn bounty_deliver_items_exist() {
         checked += 1;
     }
     assert!(checked > 0, "data/bounties.json has deliver bounties");
+}
+
+#[test]
+fn bounty_deliver_message_uses_display_name() {
+    let mut def = deliver_def("wood", 3);
+    def.progress = 3;
+    let mut bag = game::items::Inventory::new();
+    bag.add("wood", 2);
+    assert_eq!(
+        turn_in_deliver(&def, &mut bag, "Wood"),
+        Err("You need 3 Wood in the bag".to_string())
+    );
 }

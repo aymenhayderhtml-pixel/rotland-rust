@@ -42,7 +42,8 @@ impl Camp {
                 // Progress reads the bag; a deliver bounty takes its items out before it pays
                 self.bounties.sync_bag_progress(&|id| bag.count(id));
                 let def = self.bounties.active().iter().find(|b| b.id == bounty).cloned();
-                if let Some(Err(msg)) = def.map(|def| turn_in_deliver(&def, bag)) {
+                let name = def.as_ref().and_then(|d| d.item.as_deref()).map(|id| label(items, id)).unwrap_or_default();
+                if let Some(Err(msg)) = def.map(|def| turn_in_deliver(&def, bag, &name)) {
                     return Some(msg);
                 }
                 Some(match self.bounties.claim(&bounty) {

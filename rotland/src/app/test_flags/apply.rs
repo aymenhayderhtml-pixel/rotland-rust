@@ -115,6 +115,11 @@ pub fn apply_startup(
     }
     if let Some(flag) = session.test_flags.broken_loop {
         super::broken_loops::apply_broken_loop_flag(gpu, render, world, actors, play, session, flag);
+        if flag == super::BrokenLoopFlag::Pins
+            && let Some(hub) = ui.hub.as_mut()
+        {
+            hub.map_ui.zoom_index = super::broken_loops::PINS_MAP_ZOOM;
+        }
     }
 }
 

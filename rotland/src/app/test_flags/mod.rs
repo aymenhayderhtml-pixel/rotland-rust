@@ -109,6 +109,8 @@ pub struct TestFlags {
     pub hit_feel: Option<HitFeelFlag>,
     /// `--broken-loops=bounty|water|cars|ammo|pins`: test pose for one R56 loop (R56-01).
     pub broken_loop: Option<BrokenLoopFlag>,
+    /// `--broken-loops-wood=<n>`: wood in the bag for the bounty pose (default 2) (R56-08).
+    pub broken_loop_wood: Option<u32>,
 }
 
 impl TestFlags {
@@ -218,8 +220,10 @@ impl TestFlags {
             }
             parsed
         });
+        let broken_loop_wood = args.value("--broken-loops-wood").and_then(|raw| raw.trim().parse::<u32>().ok());
         Self {
             broken_loop,
+            broken_loop_wood,
             down_at: args.value("--down-at").and_then(parse_non_negative_f32),
             team: args
                 .value("--team")
