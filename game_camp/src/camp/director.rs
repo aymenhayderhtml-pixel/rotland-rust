@@ -2,11 +2,12 @@
 
 use std::path::Path;
 use glam::Vec3;
-use world::{DotnetRandom, SettlementConfig, SettlementConfigData, SettlementSite};
+use world::{CampLayoutConfigData, DotnetRandom, SettlementConfig, SettlementConfigData, SettlementSite};
 
 use crate::camp::chat::CampChat;
 use crate::camp::config::{CampLifeConfig, CampLifeData};
 use crate::camp::guard::SettlementGuard;
+use crate::camp::guard_posts::{is_tower_guard_id, tower_guard_positions, TOWER_GUARD_PREFIX};
 use crate::camp::math::CampMath;
 use crate::camp::npc::SettlementNpc;
 use crate::camp::planner::CampPlanner;
@@ -196,6 +197,43 @@ impl CampLifeDirector {
             }
         }
         best
+    }
+
+    /// Sets the guard towers for a guard level: one tower guard per tower of that level.
+    /// Returns true only when the tower guard list (ids or positions) changed.
+    // new: DECISIONS 2026-12-04 (guard count = ground guards + one per guard tower)
+    pub fn set_guard_level(
+        &mut self,
+        guards_level: u8,
+        layout: &CampLayoutConfigData,
+        cfg: &SettlementConfigData,
+        wood_y: f32,
+        metal_y: f32,
+    ) -> bool {
+        let posts = tower_guard_positions(&self.site, layout, guards_level, wood_y, metal_y);
+        let current: Vec<(String, Vec3)> = self
+            .fixed_npcs
+            .iter()
+            .filter(|n| is_tower_guard_id(&n.id))
+            .map(|n| (n.id.clone(), n.position))
+            .collect();
+        let wanted: Vec<(String, Vec3)> = posts
+            .iter()
+            .enumerate()
+            .map(|(i, (pos, _))| (format!("{TOWER_GUARD_PREFIX}{}", i + 1), *pos))
+            .collect();
+        if current == wanted {
+            return false;
+        }
+
+        let model = cfg.npc_models.get("npc_guard").cloned().unwrap_or_else(|| "npc_guard".to_string());
+        self.fixed_npcs.retain(|n| !is_tower_guard_id(&n.id));
+        self.guards.retain(|g| !is_tower_guard_id(&g.id));
+        for ((id, pos), (_, yaw)) in wanted.into_iter().zip(posts) {
+            self.fixed_npcs.push(SettlementNpc::tower_guard(id.clone(), pos, yaw, model.clone()));
+            self.guards.push(SettlementGuard::new(id, pos, yaw, cfg));
+        }
+        true
     }
 
     fn spawn(&mut self) {

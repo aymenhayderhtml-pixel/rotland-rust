@@ -42,4 +42,25 @@ The guard count in the upgrade text is true: level L has `guardCount(L)` guards.
 If `game_camp` needs `world` types you cannot import, STOP and write the exact missing `use` in Worker notes instead of editing another crate.
 
 ## Worker notes
-(fill: changed files, shared lines for the lead, the exact public API, how the wiring (R57-05) must call `set_guard_level`, open questions)
+- Changed files: `game_camp/src/camp/guard_posts.rs` (new, 53 lines), `game_camp/src/camp/mod.rs` (`pub mod guard_posts;`), `game_camp/src/camp/npc.rs` (new `SettlementNpc::tower_guard`), `game_camp/src/camp/director.rs` (new `set_guard_level`), `game/tests/all/camp_guard_posts_tests.rs` (new, 11 tests, all named `camp_guard_posts_*`).
+- Shared line for the lead (add at merge, after `mod camp_guards_tests;` is NOT needed; place it before `mod camp_guards_tests;` in alphabetical order): `game/tests/all/main.rs` gets `mod camp_guard_posts_tests;`. I added it for the gate and reverted it.
+- Gate result: full gate run with the line present: clippy PASS, test PASS (2491 passed), numbers PASS, unused PASS. The only failure is `scope` (the shared `main.rs` line), which is expected until the lead adds it. Note: `assets/models.pack` was copied into this worktree (gitignored) so the horse tests could load it.
+- Public API:
+  - `game::camp::guard_posts::{tower_indices_for_level(layout, level) -> Vec<usize>, tower_guard_positions(site, layout, level, wood_y, metal_y) -> Vec<(Vec3, f32)>, is_tower_guard_id(id) -> bool, TOWER_GUARD_PREFIX = "npc_guard_tower_"}`.
+  - `CampLifeDirector::set_guard_level(&mut self, guards_level: u8, layout: &CampLayoutConfigData, cfg: &SettlementConfigData, wood_y: f32, metal_y: f32) -> bool`.
+  - `SettlementNpc::tower_guard(id: String, position: Vec3, yaw: f32, model_id: String) -> Self`.
+- Wiring for R57-05: call `director.set_guard_level(camp_levels.guards, &layout, &settlement_cfg, wood_y, metal_y)` each time the guards level changes (or once after start and after an upgrade finishes). Pass `wood_y = 6.0` and `metal_y = 7.0` for now (R57-05 replaces them with the real values from data). The return value is true when the guard list changed, so the caller can rebuild any guard state it keeps.
+- Deviation from the spec: "changed" compares the tower guard ids AND positions (not ids only), so a same-id move in height (wood to metal) is also reported. Same-level calls still return false.
+- Director file is 318 lines (spec said ~300). Left as is; splitting would move the spec's `director.rs` change.
+- Open question: `tower_indices_for_level` copies the world rule (`world/src/camp_layout/buildings.rs`) rather than sharing it. If R57-04 changes the corner rule, update both.
+- The test `camp_guard_posts_positions_helper_skips_bad_index` also checks that a bad corner index is skipped; the spec did not list it, so it is an extra test.
+
+## Gate report
+- date: 2026-12-04
+- base: main
+- files changed (7): game_camp/src/camp/director.rs, game_camp/src/camp/guard_posts.rs, game_camp/src/camp/mod.rs, game_camp/src/camp/npc.rs, game/tests/all/camp_guard_posts_tests.rs, game/tests/all/main.rs, tasks/R57-02-guard-count.md
+- tests passed: 2491
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

@@ -3,6 +3,7 @@
 mod chat;
 mod config;
 mod director;
+pub mod guard_posts;
 mod guard;
 mod math;
 mod npc;
