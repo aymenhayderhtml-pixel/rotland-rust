@@ -5,8 +5,8 @@ use glam::{Vec2, Vec3};
 use super::config::CampNightsConfig;
 use super::messages::{build_hud, build_map_warning};
 use super::rules::{
-    away_siege_damage, first_siege_day, guard_anchor_point, hours_until_siege, inside_ring,
-    is_night_hour, night_day, ring_distance, wall_attack_spot,
+    away_siege_damage, bang_wall_damage, first_siege_day, guard_anchor_point, hours_until_siege,
+    inside_ring, is_night_hour, night_day, wall_attack_spot,
 };
 use super::state::{
     AttackerOrder, CampNightEvent, CampNightHud, CampNightInput, CampNightOut, CampNightsSave,
@@ -22,6 +22,8 @@ pub struct CampNights {
     attack: Option<(NightKind, bool)>,
     timer: f32,
     attackers: Vec<u64>,
+    /// Probe attackers that have started their one bang (`probeBangsOnce`); cleared per night.
+    banged: Vec<u64>,
     spawned: bool,
     breach: bool,
     warned: bool,
@@ -36,7 +38,7 @@ impl CampNights {
     pub fn new(cfg: CampNightsConfig) -> Self {
         Self {
             cfg, save: CampNightsSave::default(), test_mode: false, attack: None, timer: 0.0,
-            attackers: Vec::new(), spawned: false, breach: false, warned: false,
+            attackers: Vec::new(), banged: Vec::new(), spawned: false, breach: false, warned: false,
             hud: None, map: None, smoke: false, anchor: None,
         }
     }
@@ -56,6 +58,7 @@ impl CampNights {
     /// Registers the spawned attacker zombie IDs for the current started attack.
     pub fn set_attackers(&mut self, ids: Vec<u64>) {
         self.attackers = ids;
+        self.banged.clear();
         self.spawned = true;
     }
 
@@ -204,25 +207,36 @@ impl CampNights {
             (true, NightKind::Siege) => self.cfg.test_mode.wall_damage_mult,
             (true, NightKind::Probe) => self.cfg.test_mode.probe_wall_damage_mult,
         };
+        let once = self.cfg.probe_bangs_once && kind == NightKind::Probe;
         let mut bangers = 0usize;
+        let mut started: Vec<u64> = Vec::new();
+        let mut finished: Vec<u64> = Vec::new();
 
         for &id in &self.attackers {
             let Some(z): Option<&NightZombie<'_>> = input.zombies.iter().find(|z| z.id == id) else { continue };
+            if once && self.banged.contains(&id) {
+                // The one bang is running (or just ended): damage only, never ordered again.
+                if walls_up {
+                    out.wall_damage += bang_wall_damage(&self.cfg, input, z, dt, mult, &mut bangers);
+                }
+                if !z.banging {
+                    finished.push(id);
+                }
+                continue;
+            }
             if !walls_up {
                 out.orders.push((id, AttackerOrder::EnterYard(input.camp_center)));
                 continue;
             }
             let spot = wall_attack_spot(input.camp_center, input.camp_yaw, input.wall_radius, z.position, self.cfg.attack_spot_out_m);
             out.orders.push((id, AttackerOrder::BangAt(spot)));
-            if z.banging
-                && bangers < self.cfg.max_wall_attackers
-                && !inside_ring(input.camp_center, input.camp_yaw, input.wall_radius, z.position)
-                && ring_distance(input.camp_center, input.camp_yaw, input.wall_radius, z.position) <= self.cfg.wall_reach_m
-            {
-                bangers += 1;
-                out.wall_damage += self.cfg.wall_dps_for(z.kind) * dt * mult;
+            out.wall_damage += bang_wall_damage(&self.cfg, input, z, dt, mult, &mut bangers);
+            if once && z.banging {
+                started.push(id);
             }
         }
+        self.banged.extend(started);
+        self.attackers.retain(|id| !finished.contains(id));
 
         if (self.spawned && self.attackers.is_empty()) || !is_night {
             out.events.push(CampNightEvent::AttackOver { kind });
@@ -245,6 +259,7 @@ impl CampNights {
         self.attack = None;
         self.timer = 0.0;
         self.attackers.clear();
+        self.banged.clear();
         self.spawned = false;
     }
 

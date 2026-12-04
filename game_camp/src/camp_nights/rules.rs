@@ -4,6 +4,9 @@ use std::collections::HashMap;
 
 use glam::{Vec2, Vec3};
 
+use super::config::CampNightsConfig;
+use super::state::{CampNightInput, NightZombie};
+
 /// True during camp-night hours (20:00..06:00), matching `frame_world.rs`.
 pub fn is_night_hour(hour: f32) -> bool {
     // new: DECISIONS 2026-12-04 (night is 20:00-06:00, matches frame_world.rs)
@@ -125,4 +128,23 @@ pub fn repair_take(
         }
     }
     out
+}
+
+/// Wall HP per second from one attacker this frame. 0 unless it is banging within reach of the
+/// outside of the wall. `bangers` counts the banging attackers so far (capped at `max_wall_attackers`).
+pub fn bang_wall_damage(
+    cfg: &CampNightsConfig,
+    input: &CampNightInput<'_>,
+    z: &NightZombie<'_>,
+    dt: f32,
+    mult: f32,
+    bangers: &mut usize,
+) -> f32 {
+    let near = !inside_ring(input.camp_center, input.camp_yaw, input.wall_radius, z.position)
+        && ring_distance(input.camp_center, input.camp_yaw, input.wall_radius, z.position) <= cfg.wall_reach_m;
+    if !z.banging || *bangers >= cfg.max_wall_attackers || !near {
+        return 0.0;
+    }
+    *bangers += 1;
+    cfg.wall_dps_for(z.kind) * dt * mult
 }

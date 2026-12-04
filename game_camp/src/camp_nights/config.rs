@@ -49,6 +49,8 @@ pub struct CampNightsConfig {
     pub repair_reach_m: f32,
     pub repair_order: Vec<String>,
     pub damaged_below_frac: f32,
+    /// Probes: each attacker bangs the wall once (one Bang), then gives up for the night.
+    pub probe_bangs_once: bool,
     pub test_mode: CampNightsTestMode,
 }
 
@@ -87,6 +89,7 @@ impl Default for CampNightsConfig {
                 "scrap_metal".to_string(),   // data: camp_nights.json repairOrder
             ],
             damaged_below_frac: 0.5,         // data: camp_nights.json damagedBelowFrac
+            probe_bangs_once: true,          // data: camp_nights.json probeBangsOnce
             test_mode: CampNightsTestMode::default(),
         }
     }
