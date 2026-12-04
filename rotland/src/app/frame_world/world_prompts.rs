@@ -4,6 +4,7 @@
 use glam::Vec3;
 
 use super::super::state::{ActorsState, PlaySide, SessionState, UiState, WorldState};
+use super::super::water_fill;
 use super::focus::Focus;
 use crate::camp_ui;
 
@@ -125,6 +126,27 @@ pub(super) fn world_block(
         // A bed in front comes before crates; tilling with a hoe only when nothing else is offered
         let bed = free_world && play_state.camp.bed_in_front(ppos, facing).is_some();
         play_state.interact_tick(dt, pressed && free_world && !bed, ppos, facing, &world.near_crates_scratch);
+        // Dirty water (R56-02): E at shallow river water or the lake shore, when no crate or world item is in reach
+        let in_reach = crate::crates::find_target(ppos, facing, &world.near_crates_scratch, &play_state.world_items).is_some();
+        let fill_source = free_world
+            && !bed
+            && !in_reach
+            && water_fill::fill_spot(world, actors, &play.water.swim_cfg, play.water.fishing_cfg.max_water_distance);
+        if fill_source && !play_state.has_prompt() {
+            play_state.set_prompt(water_fill::FILL_PROMPT.to_string());
+        }
+        let fill_cooldown_sec = play.water.swim_cfg.dirty_water_cooldown_sec;
+        if let Some(text) = water_fill::fill_dirty_water(
+            play_state,
+            &mut play.water.dirty_water_cooldown,
+            fill_cooldown_sec,
+            fill_source,
+            pressed,
+            dt,
+        ) {
+            play_state.show_toast(text);
+            focus.pressed = false;
+        }
         // The safe house prompt (R44 fix) goes after the crate prompt, which overwrites the prompt each frame
         if let Some(r) = &safe_interact
             && let Some(text) = &r.prompt

@@ -241,3 +241,9 @@ pub fn try_gather_dirty_water(
         false
     }
 }
+
+/// Whether E may fill dirty water here: standing in shallow water, or with lake water in reach (`lake_ok`).
+/// Deep water never fills (the player is swimming). The caller checks driving.
+pub fn dirty_water_source_here(zone: LakeZone, lake_ok: bool) -> bool {
+    zone != LakeZone::Deep && (zone == LakeZone::Shallow || lake_ok)
+}
