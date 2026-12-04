@@ -19,6 +19,7 @@ pub mod frame_guild;
 mod frame_horses;
 pub mod frame_input;
 pub mod frame_water;
+mod water_fill;
 pub mod frame_sim;
 mod frame_sim_actors;
 mod frame_sim_player;
