@@ -147,6 +147,7 @@ impl Dog {
                 }
             }
             DogMode::Home => self.go_home(camp_pos, dt, cfg, mover, physics),
+            DogMode::Kennel => self.go_kennel(camp_pos, dt, cfg, mover, physics),
             DogMode::Stay => {
                 self.motion.idle(dt);
                 self.speed = 0.0;
@@ -209,6 +210,30 @@ impl Dog {
             cfg.walk_speed
         };
         self.walk_toward(camp, speed, dt, cfg, mover, physics)
+    }
+
+    /// R59-05: walks to the kennel point (passed in as `camp_pos`) and sits there. Keeps the Kennel mode.
+    fn go_kennel(
+        &mut self,
+        kennel_pos: Option<Vec3>,
+        dt: f32,
+        cfg: &DogConfigData,
+        mover: &CharacterMover,
+        physics: &PhysicsWorld,
+    ) -> Vec3 {
+        let Some(kennel) = kennel_pos else {
+            self.motion.idle(dt);
+            self.speed = 0.0;
+            return Vec3::ZERO;
+        };
+        let dist = DogMotion::flat(kennel - self.position).length();
+        if dist <= cfg.home_arrive_distance {
+            self.motion.idle(dt);
+            self.speed = 0.0;
+            return Vec3::ZERO;
+        }
+        let speed = if dist > cfg.catch_up_distance { cfg.run_speed } else { cfg.walk_speed };
+        self.walk_toward(kennel, speed, dt, cfg, mover, physics)
     }
 
     pub fn behind_player(player_pos: Vec3, player_forward: Vec3, follow_dist: f32) -> Vec3 {

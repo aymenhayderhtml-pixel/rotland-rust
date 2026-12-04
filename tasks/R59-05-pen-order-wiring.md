@@ -30,4 +30,35 @@ Then the two scripted pen runs (each under 3 min): `flock /tmp/rotland-heavy.loc
 Stable pose: `--camp-pose=stable --hour=12 --horse-hp-frac=0.4`. Kennel: `--camp-pose=kennel`. Revive prompt: `--downed-recruit --camp-pose=inside`. Order key: press N with recruits in camp.
 
 ## Worker notes
-(fill: every shared line the lead must add (mod lines in `rotland/src/app/mod.rs`, `game_world/src/lib.rs` if needed), the `pen run:` lines of the 2 runs, the FAULT list, what could not be checked live (horse walk API used, ridden horse case, E-hold timing), line counts of frame_input.rs, frame_sim.rs, recruits_ui.rs, frame_team.rs before and after)
+**Status: PARTIAL. Pen wiring and DogMode::Kennel are in; props, pen-run feed, map labels are NOT done (see blockers).**
+
+Lead must add (shared lines, reverted by me):
+- `rotland/src/app/mod.rs`: `mod frame_pens;` (frame_sim.rs calls `super::frame_pens::update`; the build fails without it).
+
+Scope exception (please accept or revert):
+- `game_world/src/dogs/manager_update.rs`: one line. A Kennel dog gets the kennel point as its walk target (`walk_to`), not the camp. Without it a Kennel dog walks to camp centre, not the kennel.
+
+Blockers (need the lead, outside my Files):
+1. Pen props not placed. Appending `camp_pen_props` to `camp_upgrade_props_night` (world/src/camp_layout/mod.rs) breaks 8 existing tests that assert level 0 has no props (`rotland/src/camp_upgrade_view.rs` tests, `world/src/camp_layout/tests.rs`, `night_tests.rs`). Reverted. Decide where the stable/kennel props go (or update those tests), then add the call.
+2. Pen-run feed not wired. `camp_night_run` is stepped in `rotland/src/app/test_flags/tick.rs` (`tick_timers`, has `&mut session`), not in frame_camp_nights (which only gets `&SessionState`). Needs one call there: `pen_run_state` step with `(dt, attack, inside, hp dropped while inside, hp, max)` for `run.animal`. `pen_run_feed.rs` was not written.
+3. Map labels "Stable" / "Kennel" not done: needs `rotland_ui/src/map_ui/draw.rs` (draw call) and `hub.rs`. view.rs and draw_icons.rs alone would be dead code.
+
+Notes:
+- `game` facade does not re-export `game_world::pens`, and rotland has no game_world dep. So `frame_pens.rs` has local copies: `pen_contains` (same rule as `PenBox::contains`) and `heal_in_pen` (same rule as `pen_heal`). Fix: add `pub use game_world::pens;` in game/src/lib.rs, then use `game::pens::{PenBox, pen_heal}`.
+- Pen places are rebuilt each frame from a `OnceLock` copy of `data/camp_layout.json` (no new numbers). Not cached in play state.
+- Horse walk: no reuse of the follow code (horse_tame_play/follow.rs is outside Files). `frame_pens.rs` steps the position toward the stable at `walk_speed_mps` and sets mode Stay during the attack. Edge: a horse that was on Stay before an attack and is in the stable when it ends goes back to Follow.
+- Dog: zombie bites inside the kennel are already blocked by wave 1 (`combat.rs` in_kennel). Dog heal uses `data/dog.json` `penHealPerSecond` (via DogConfigData). Horse heal uses `stable_heal_tick` (`data/horse_danger.json` `stableHealPerSecond`).
+- Not checked live: no tamed horse at camp in the test start (`--horse-hp-frac` warns "no tamed horse"), no dog. So no walk-in was seen; no `pen run:` lines were printed.
+- Pictures (scratchpad): `r59-05-stable.png` (stable fence yard visible inside camp walls), `r59-05-kennel.png` (kennel pen visible inside camp walls).
+- Line counts: frame_pens.rs 153 (new), frame_pens_tests.rs 83 (new), frame_sim.rs 342 -> 344, frame_input.rs and recruits_ui.rs not touched.
+- Gate: full run has 2655 tests passing, clippy PASS, checks FAIL only on the two scope lines above (manager_update.rs exception, mod.rs gate line).
+
+## Gate report
+- date: 2026-12-04
+- base: main
+- files changed (9): game_world/src/dogs/dog_update.rs, game_world/src/dogs/manager.rs, game_world/src/dogs/manager_update.rs, game_world/src/dogs/mode.rs, rotland/src/app/frame_pens.rs, rotland/src/app/frame_pens_tests.rs, rotland/src/app/frame_sim.rs, rotland/src/app/mod.rs, tasks/R59-05-pen-order-wiring.md
+- tests passed: 2655
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

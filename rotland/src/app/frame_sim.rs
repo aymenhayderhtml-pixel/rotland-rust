@@ -336,6 +336,8 @@ pub fn update_sim(
     }
     render.explosion_view.update(dt, actors.player);
 
+    // R59-05: camp pens (animals go in on a night attack, heal there, come out after)
+    super::frame_pens::update(dt, world, actors, play);
     super::frame_horses::step_horses(dt, render, play, actors, world);
     step_boats(dt, world, actors);
     step_water(dt, alive, world, actors, play, session, audio);

@@ -16,6 +16,9 @@ pub enum DogMode {
     Stay,
     /// Walks to the camp and waits there. Becomes Stay on arrival.
     Home,
+    /// R59-05: walks into the camp kennel during a night attack and sits there. Set and cleared by the pen wiring.
+    #[serde(rename = "kennel")]
+    Kennel,
 }
 
 impl DogMode {
@@ -24,6 +27,7 @@ impl DogMode {
         match s.trim().to_ascii_lowercase().as_str() {
             "stay" => Self::Stay,
             "home" => Self::Home,
+            "kennel" => Self::Kennel,
             _ => Self::Follow,
         }
     }
@@ -35,6 +39,7 @@ impl fmt::Display for DogMode {
             Self::Follow => write!(f, "Follow"),
             Self::Stay => write!(f, "Stay"),
             Self::Home => write!(f, "Home"),
+            Self::Kennel => write!(f, "Kennel"),
         }
     }
 }
