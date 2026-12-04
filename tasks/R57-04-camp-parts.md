@@ -4,7 +4,7 @@ Wave 1. Read first: `tasks/R57-common.md` (facts: "What works today", design 2 a
 
 Test: camp_parts
 
-Files: world/src/camp_layout/types.rs, world/src/camp_layout/buildings.rs, world/src/camp_layout/mod.rs, world/src/camp_layout/tests.rs, data/camp_layout.json, tools/blender/buildings/camp_floodlight.py, tools/blender/buildings/camp_trader_stall.py, tools/blender/buildings/camp_gunsmith_press.py, tools/blender/buildings/camp_gunsmith_rack.py, tools/blender/buildings/camp_gunsmith_canopy.py, tasks/R57-04-camp-parts.md
+Files: world/src/camp_layout/types.rs, world/src/camp_layout/buildings.rs, world/src/camp_layout/mod.rs, world/src/camp_layout/tests.rs, data/camp_layout.json, tools/blender/buildings/camp_floodlight.py, tools/blender/buildings/camp_trader_stall.py, tools/blender/buildings/camp_gunsmith_press.py, tools/blender/buildings/camp_gunsmith_rack.py, tools/blender/buildings/camp_gunsmith_canopy.py, tasks/R57-04-camp-parts.md, assets/models/buildings/camp_floodlight.glb, assets/models/buildings/camp_trader_stall.glb, assets/models/buildings/camp_gunsmith_press.glb, assets/models/buildings/camp_gunsmith_rack.glb, assets/models/buildings/camp_gunsmith_canopy.glb
 
 ## Goal
 Every upgrade level shows its part, as a detailed model placed by the same prop list (so it gets its collider too). Also the tower platform heights move to data for the guard wiring (R57-05).
