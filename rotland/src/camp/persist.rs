@@ -22,6 +22,7 @@ impl Camp {
         if let Ok(v) = serde_json::to_value(self.guild.to_state()) {
             sys.extra.insert("guild".into(), v);
         }
+        sys.extra.insert("camp_nights".into(), self.nights.to_save());
         let mut visited: Vec<String> = self.settlements.visited().iter().cloned().collect();
         visited.sort();
         sys.settlements = Some(save::SettlementsSaveData {
@@ -82,6 +83,12 @@ impl Camp {
                 Ok(st) => self.guild.apply_state(st),
                 Err(e) => log::warn!("guild not loaded: {e}"),
             }
+        }
+        if let Some(v) = sys.extra.get("camp_nights")
+            && !self.nights.load_save(v)
+        {
+            log::warn!("camp_nights not loaded: damaged data");
+            warnings.push("Camp night data was damaged and was reset".to_string());
         }
         if let Some(st) = &sys.settlements {
             self.load_upgrades_from_save(&st.camp_upgrades);

@@ -21,6 +21,7 @@ pub mod camp_upgrade_view;
 pub use camp_upgrade_view::CampUpgradeView;
 
 mod actions;
+mod nights;
 mod persist;
 mod upgrades;
 
@@ -49,6 +50,8 @@ pub struct Camp {
     pub upgrades_config: CampUpgradesConfig,
     /// Visual and collider representation of camp upgrades in the 3D world.
     pub upgrade_view: CampUpgradeView,
+    /// Camp nights: probes, sieges, warning, breach (R58).
+    pub nights: game::camp_nights::CampNights,
     /// The guild: task board, recruits and guild shop (camp board Guild tab).
     pub guild: GuildPlay,
     /// Where the player stands (set each frame): campfire recipes need a lit fire near.
@@ -63,6 +66,7 @@ impl Camp {
         let gunsmith = game::GunsmithStock::new(&gunsmith_config);
         let difficulty_config = DifficultyConfigData::from_repo().map_err(|e| format!("data/difficulty.json: {e}"))?;
         let upgrades_config = CampUpgradesConfig::load_default().map_err(|e| format!("data/camp_upgrades.json: {e}"))?;
+        let nights_config = game::camp_nights::CampNightsConfig::from_repo().map_err(|e| format!("data/camp_nights.json: {e}"))?;
         let mut upgrades = CampUpgradeState::default();
         if let Some(levels) = camp_upgrade_view::override_levels() {
             upgrades.walls_level = levels.walls;
@@ -89,6 +93,7 @@ impl Camp {
             upgrades,
             upgrades_config,
             upgrade_view: CampUpgradeView::default(),
+            nights: game::camp_nights::CampNights::new(nights_config),
             guild: GuildPlay::new(seed),
             player_at: Vec3::ZERO,
             difficulty_config,

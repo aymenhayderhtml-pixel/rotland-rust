@@ -126,3 +126,88 @@ fn camp_night_flag_override_fills_wall_hp() {
     fill_override_walls(&mut damaged, &cfg);
     assert_eq!(damaged.wall_hp, 300.0);
 }
+
+#[test]
+fn night_wiring_save_round_trip_and_warnings() {
+    let items = Arc::new(ItemRegistry::from_repo().unwrap());
+    let mut camp = Camp::new(7, items.clone()).unwrap();
+    camp.nights
+        .force_tonight(game::camp_nights::NightKind::Siege, 7, 12.0);
+    let expected = camp.nights.to_save();
+
+    let mut sys = save::Systems::default();
+    camp.save_into(&mut sys);
+
+    let mut loaded = Camp::new(7, items.clone()).unwrap();
+    let warnings = loaded.load_from(&sys);
+    assert!(warnings.is_empty());
+    assert_eq!(loaded.nights.to_save(), expected);
+
+    // Old save without "camp_nights" key loads cleanly with no warning.
+    let mut old_camp = Camp::new(7, items.clone()).unwrap();
+    assert!(old_camp.load_from(&save::Systems::default()).is_empty());
+
+    // Damaged "camp_nights" JSON produces the warning.
+    sys.extra
+        .insert("camp_nights".into(), serde_json::json!("corrupt"));
+    let mut bad_camp = Camp::new(7, items).unwrap();
+    let bad_warnings = bad_camp.load_from(&sys);
+    assert!(bad_warnings
+        .iter()
+        .any(|w| w == "Camp night data was damaged and was reset"));
+}
+
+#[test]
+fn night_wiring_repair_walls_from_bag_cases() {
+    let items = Arc::new(ItemRegistry::from_repo().unwrap());
+    let mut camp = Camp::new(7, items.clone()).unwrap();
+    let mut bag = Inventory::with_registry(items);
+
+    // Walls level 0 -> None.
+    bag.add("wood", 10);
+    assert!(camp.repair_walls_from_bag(&mut bag).is_none());
+
+    // Level 1, full walls -> None.
+    camp.upgrades.walls_level = 1;
+    camp.upgrades.wall_hp = camp.effects().wall_hp_max;
+    assert!(camp.repair_walls_from_bag(&mut bag).is_none());
+
+    // Level 1, hp 100, bag wood 10 -> +125 HP, 5 wood left, hp 225.
+    camp.upgrades.wall_hp = 100.0;
+    let res = camp.repair_walls_from_bag(&mut bag).unwrap();
+    assert_eq!(res.0, 125.0);
+    assert_eq!(res.1, vec![("wood".to_string(), 5)]);
+    assert_eq!(bag.count("wood"), 5);
+    assert_eq!(camp.upgrades.wall_hp, 225.0);
+
+    // Empty bag -> None.
+    bag.remove("wood", 5);
+    assert!(camp.repair_walls_from_bag(&mut bag).is_none());
+
+    // Scrap used when no wood.
+    bag.add("scrap_metal", 3);
+    camp.upgrades.wall_hp = 400.0;
+    let scrap_res = camp.repair_walls_from_bag(&mut bag).unwrap();
+    assert_eq!(scrap_res.0, 100.0);
+    assert_eq!(scrap_res.1, vec![("scrap_metal".to_string(), 2)]);
+    assert_eq!(bag.count("scrap_metal"), 1);
+    assert_eq!(camp.upgrades.wall_hp, 500.0);
+}
+
+#[test]
+fn night_wiring_night_look_cases() {
+    let items = Arc::new(ItemRegistry::from_repo().unwrap());
+    let mut camp = Camp::new(7, items).unwrap();
+    camp.upgrades.walls_level = 1;
+
+    camp.upgrades.wall_hp = 500.0;
+    let whole = camp.night_look();
+    assert_eq!(whole.wall, world::WallLook::Whole);
+    assert!(!whole.red_smoke);
+
+    camp.upgrades.wall_hp = 200.0;
+    assert_eq!(camp.night_look().wall, world::WallLook::Damaged);
+
+    camp.upgrades.wall_hp = 0.0;
+    assert_eq!(camp.night_look().wall, world::WallLook::Breached);
+}

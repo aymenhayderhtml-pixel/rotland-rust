@@ -235,4 +235,48 @@ impl PlayState {
             }
         }
     }
+
+    /// Spawns camp-night attackers around `camp_center` at distance `spawn_dist`, returning their IDs.
+    pub fn spawn_camp_night_attack(
+        &mut self,
+        size: usize,
+        brutes: usize,
+        spawn_dist: f32,
+        camp_center: Vec3,
+        zombies: &mut Zombies,
+        physics: &PhysicsWorld,
+    ) -> Vec<u64> {
+        let count = (size + brutes).min(self.spawner_hard_cap().saturating_sub(zombies.alive()));
+        if count == 0 {
+            return Vec::new();
+        }
+        let a = self.spawner.rng.range(0.0, std::f32::consts::TAU);
+        let center = camp_center + Vec3::new(a.cos(), 0.0, a.sin()) * spawn_dist;
+        let mut spawned_ids = Vec::with_capacity(count);
+        for i in 0..count {
+            let offset_angle = i as f32 * 2.4;
+            let offset_dist = (i as f32).sqrt() * 1.5;
+            let pt = center
+                + Vec3::new(
+                    offset_angle.cos() * offset_dist,
+                    0.0,
+                    offset_angle.sin() * offset_dist,
+                );
+            let ground_pt = physics
+                .ground_height(pt.x, pt.z)
+                .map(|y| Vec3::new(pt.x, y + 0.1, pt.z))
+                .unwrap_or(pt);
+            let kind = if i < brutes {
+                "brute"
+            } else {
+                self.spawner
+                    .config
+                    .pick_type_id_core(&mut self.spawner.rng, true, false)
+            };
+            if let Some(id) = zombies.spawn_kind(kind, ground_pt) {
+                spawned_ids.push(id);
+            }
+        }
+        spawned_ids
+    }
 }

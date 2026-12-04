@@ -40,4 +40,36 @@ Save round trip (`force_tonight(Siege, 7, 12.0)`, save, load into a new `Camp`, 
 - No HUD/map/look/prompt work (R58-07). Do not touch `state.rs`, `main.rs`, `game_camp/`, `world/`. No sounds.
 
 ## Worker notes
-(fill: files, shared line, test names, the run output, deviations, open questions)
+- Files changed (10):
+  - `rotland/src/camp.rs`: added `mod nights;` and `pub nights: game::camp_nights::CampNights` initialized from `CampNightsConfig::from_repo()` in `Camp::new`.
+  - `rotland/src/camp/nights.rs` (new, 48 lines): `Camp::repair_walls_from_bag` and `Camp::night_look`.
+  - `rotland/src/camp/persist.rs`: saves and loads `"camp_nights"` in `sys.extra`, pushing `"Camp night data was damaged and was reset"` on corrupt data.
+  - `rotland/src/play/spawn.rs`: added `PlayState::spawn_camp_night_attack`.
+  - `rotland/src/app/frame_camp_nights.rs` (new, 189 lines): `update_camp_nights`, `should_reissue`, `SpawnAttack` / `SpawnYard` spawning, HUD notifications, wall damage, and attacker orders.
+  - `rotland/src/app/frame_camp.rs`: renamed `_session` to `session` and called `super::frame_camp_nights::update_camp_nights(dt, world, actors, play, ui, session)`.
+  - `rotland/src/app/frame_sim.rs`: gated `player_in_safe_zone` on `play.play.as_ref().is_none_or(|p| p.camp.nights.camp_safe())`.
+  - `rotland/src/app/test_flags/tick.rs`: feeds `camp_night_run.step(...)` and performs scripted repair (`repair_walls_from_bag`, `hotbar.on_inventory_changed`, `note_repair`) before the print block.
+  - `rotland/src/camp/tests.rs` & `tasks/R58-06-night-wiring.md`.
+- Shared line (added temporarily for gate and scripted run, then reverted before commit):
+  - `rotland/src/app/mod.rs`: `mod frame_camp_nights;` right after `mod frame_camp_guards;`
+- Test names (4 `night_wiring_*`):
+  - `night_wiring_save_round_trip_and_warnings` (`rotland/src/camp/tests.rs`)
+  - `night_wiring_repair_walls_from_bag_cases` (`rotland/src/camp/tests.rs`)
+  - `night_wiring_night_look_cases` (`rotland/src/camp/tests.rs`)
+  - `night_wiring_reissue_allows_idle_wander_eat_only` (`rotland/src/app/frame_camp_nights.rs`)
+- Scripted run output (`ROTLAND_REPO=$PWD flock /tmp/rotland-heavy.lock target/debug/rotland --save-dir=/tmp/r58-06-saves --camp-levels=1,0,0,0,0 --camp-night=siege --hour=21 --camp-pose=inside --give=wood:20 --seconds=170`):
+  - `camp night: mode=siege t=5.3 attackers=22 hp_start=500 hp_min=450 repair=450->500 breached=false traders_closed=false`
+  - `camp night: PASS`
+  - Also verified `--camp-night=breach`: `camp night: mode=breach t=4.9 attackers=22 hp_start=25 hp_min=0 repair=0->0 breached=true traders_closed=true` / `camp night: PASS`.
+- Deviations: none. (`assets/models.pack`, gitignored, was copied from `/home/aymen/Documents/rotland-rust/assets/models.pack` into the worktree for full tests and scripted runs.)
+- Open questions: none.
+
+## Gate report
+- date: 2026-12-04
+- base: main
+- files changed (11): rotland/src/app/frame_camp_nights.rs, rotland/src/app/frame_camp.rs, rotland/src/app/frame_sim.rs, rotland/src/app/mod.rs, rotland/src/app/test_flags/tick.rs, rotland/src/camp/nights.rs, rotland/src/camp/persist.rs, rotland/src/camp.rs, rotland/src/camp/tests.rs, rotland/src/play/spawn.rs, tasks/R58-06-night-wiring.md
+- tests passed: 2594
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

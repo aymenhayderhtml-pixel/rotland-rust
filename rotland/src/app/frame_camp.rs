@@ -14,7 +14,7 @@ pub fn update_camp_and_stats(
     actors: &mut ActorsState,
     play: &mut PlaySide,
     ui: &mut UiState,
-    _session: &SessionState,
+    session: &SessionState,
     audio: &mut AudioState,
 ) {
     let _phase = engine::timing::PhaseScope::new("camp");
@@ -210,6 +210,8 @@ pub fn update_camp_and_stats(
             play_state.show_toast("A zombie trampled a crop".into());
         }
     }
+
+    super::frame_camp_nights::update_camp_nights(dt, world, actors, play, ui, session);
 
     if dt > 0.0 {
         render.fps += (1.0 / dt - render.fps) * (dt * 2.0).min(1.0);
