@@ -5,6 +5,7 @@
 mod app;
 mod attachment_view;
 mod backpack_view;
+mod floodlight_glow;
 mod bench;
 mod blood_marks;
 mod bubbles;
