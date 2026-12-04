@@ -11,6 +11,7 @@ mod focus;
 mod gun;
 mod horse_interact;
 mod npc_prompts;
+mod wall_repair_prompt;
 mod world_prompts;
 
 /// Ticks survival needs (hunger, thirst) and active crafting timers.
@@ -112,6 +113,7 @@ pub fn update_world_interactions(
         corpse_fire::fire_block(play, ui, &mut focus);
         world_prompts::world_block(dt, session, audio, play, actors, world, ui, &mut focus);
         npc_prompts::npc_block(input, play, actors, world, ui, &mut focus);
+        wall_repair_prompt::repair_block(play, actors, world, ui, &mut focus);
         // Horses come last: only when no other prompt is showing and E is unused (R51-06b)
         horse_interact::horse_block(input, play, actors, ui, &mut focus);
         // Dirty water is last of all: E fills only when no other prompt took the press (R57-08)

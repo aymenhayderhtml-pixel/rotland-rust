@@ -41,4 +41,37 @@ All new test fns start `night_look_wiring_` (view sync cases above, prompt text 
 - Do not change the bank, the doctor or the board. No sounds, no light sources.
 
 ## Worker notes
-(fill: files, borrow fixes, test names, picture path, deviations, open questions)
+- **Files changed (9 code + task):**
+  - `rotland/src/camp_upgrade_view.rs`: added `current_look: Option<CampNightLook>`, `pub fn sync_props_night(...) -> bool`, delegated `sync_props` to `sync_props_night(..., CampNightLook::default())`, updated `update(..., look: CampNightLook)` (with `#[allow(clippy::too_many_arguments)]`) to call `sync_props_night` and pass `!prop.model.starts_with("camp_red_smoke")` for `building` in `library.get`, plus 3 `night_look_wiring_*` tests.
+  - `rotland/src/app/render_frame/stream.rs`: passes `play_state.camp.night_look()` to `upgrade_view.update(...)`.
+  - `rotland/src/props/rules.rs`: added `"camp_red_smoke", // new: R58 red smoke (no shadow)` to `is_no_shadow_metro_prop`.
+  - `rotland/src/app/frame_ui/hud.rs`: draws `crate::camp_night_view::draw_camp_night_panel` when `play_state.camp.nights.hud()` is `Some` inside `!c.is_dead()`.
+  - `rotland/src/app/frame_ui/hub.rs`: passes `play_state.camp.nights.map_warning()` into `MapView.camp_warning`.
+  - `rotland/src/app/frame_world/npc_prompts.rs`: gates `gunsmith` and `trader` prompts/E actions on `play_state.camp.nights.traders_open()`, keeping `[B] Camp Board`, `banker`, `board`, `guild`, and `bounty*` open.
+  - `rotland/src/app/frame_world/wall_repair_prompt.rs` (new, 116 lines): `repair_block`, `repair_prompt`, `format_taken`, and 3 `night_look_wiring_prompt_*` tests.
+  - `rotland/src/app/frame_world.rs`: declared `mod wall_repair_prompt;` and called `wall_repair_prompt::repair_block(play, actors, world, ui, &mut focus);` between `npc_block` and `horse_block`.
+  - `rotland/src/app/frame_team.rs`: added `squad.set_guard_anchor(pl.camp.nights.guard_anchor());` after `team.sync_if_changed(squad, hired, camp);`.
+- **Shared lines:** none (all Wave 1/2 shared lines already present).
+- **Borrow fixes:** in `wall_repair_prompt.rs`, destructured `crate::play::PlayState { camp, inventory, hotbar, .. } = play_state;` so `camp.repair_walls_from_bag(inventory)` and `hotbar.on_inventory_changed(inventory)` borrow disjoint fields before calling `play_state.show_toast(...)`.
+- **Test names (6 `night_look_wiring_*`):**
+  - `camp_upgrade_view::tests::night_look_wiring_sync_caches_levels_and_look`
+  - `camp_upgrade_view::tests::night_look_wiring_breached_has_fewer_props_than_whole`
+  - `camp_upgrade_view::tests::night_look_wiring_red_smoke_adds_one_prop`
+  - `app::frame_world::wall_repair_prompt::tests::night_look_wiring_prompt_shows_materials_when_present`
+  - `app::frame_world::wall_repair_prompt::tests::night_look_wiring_prompt_asks_for_materials_when_empty`
+  - `app::frame_world::wall_repair_prompt::tests::night_look_wiring_prompt_formats_taken_toast_list`
+- **Pictures inspected (with `ROTLAND_REPO=$PWD`, `assets/models.pack` copied, `--save-dir=/tmp/r58-07-saves`):**
+  - `/tmp/r58-07-pics/damaged.png` (`--camp-levels=2,0,0,0,0 --wall-hp=0.4 --camp-pose=north --hour=12`): shows alternating damaged and whole metal wall sections and green terrain.
+  - `/tmp/r58-07-pics/warn.png` (`--camp-levels=2,0,0,0,0 --camp-night=warn --camp-pose=overview --hour=12`): shows red smoke rising over the north wall and `"Siege at nightfall in 8 h"` HUD banner with `"Walls"` bar.
+- **Deviations:** added `#[allow(clippy::too_many_arguments)]` on `CampUpgradeView::update` to keep the 8-argument signature specified by the task.
+- **Open questions:** none (note: in `warn.png`, the HUD panel at `PANEL_OFFSET_Y = 118.0` overlaps a transient HUD toast pill while the toast is visible; `camp_night_view.rs` was left untouched as out of scope).
+
+## Gate report
+- date: 2026-12-04
+- base: main
+- files changed (10): rotland/src/app/frame_team.rs, rotland/src/app/frame_ui/hub.rs, rotland/src/app/frame_ui/hud.rs, rotland/src/app/frame_world/npc_prompts.rs, rotland/src/app/frame_world.rs, rotland/src/app/frame_world/wall_repair_prompt.rs, rotland/src/app/render_frame/stream.rs, rotland/src/camp_upgrade_view.rs, rotland/src/props/rules.rs, tasks/R58-07-look-ui-wiring.md
+- tests passed: 2600
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

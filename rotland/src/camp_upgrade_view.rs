@@ -12,8 +12,8 @@ use engine::render::GpuMesh;
 use pack::ModelPack;
 use physics::{ColliderHandle, PhysicsWorld};
 use world::{
-    camp_upgrade_props, CampLayoutConfigData, CampLevels, PropInstance, SettlementConfig, SettlementConfigData,
-    SettlementSite,
+    camp_upgrade_props_night, CampLayoutConfigData, CampLevels, CampNightLook, PropInstance,
+    SettlementConfig, SettlementConfigData, SettlementSite,
 };
 
 use crate::floodlight_glow;
@@ -99,6 +99,7 @@ pub fn init(args: &EngineArgs) {
 #[derive(Default)]
 pub struct CampUpgradeView {
     current_levels: Option<CampLevels>,
+    current_look: Option<CampNightLook>,
     props: Vec<PropInstance>,
     placed: Vec<Placed>,
     colliders: Vec<ColliderHandle>,
@@ -158,11 +159,23 @@ impl CampUpgradeView {
     /// Pure prop synchronization: rebuilds prop list only if levels changed.
     /// Returns true if rebuilt, false if unchanged.
     pub fn sync_props(&mut self, site: &SettlementSite, levels: CampLevels) -> bool {
-        if self.current_levels == Some(levels) {
+        self.sync_props_night(site, levels, CampNightLook::default())
+    }
+
+    /// Pure prop synchronization with camp-night wall look and red smoke.
+    /// Returns true if rebuilt, false if neither levels nor look changed.
+    pub fn sync_props_night(
+        &mut self,
+        site: &SettlementSite,
+        levels: CampLevels,
+        look: CampNightLook,
+    ) -> bool {
+        if self.current_levels == Some(levels) && self.current_look == Some(look) {
             return false;
         }
         self.current_levels = Some(levels);
-        self.props = camp_upgrade_props(site, levels);
+        self.current_look = Some(look);
+        self.props = camp_upgrade_props_night(site, levels, look, &CampLayoutConfigData::load_default());
         true
     }
 
@@ -193,7 +206,8 @@ impl CampUpgradeView {
         physics.update_broad_phase();
     }
 
-    /// Updates prop list, colliders, and visual placed instances when levels change.
+    /// Updates prop list, colliders, and visual placed instances when levels or night look change.
+    #[allow(clippy::too_many_arguments)]
     pub fn update(
         &mut self,
         device: &wgpu::Device,
@@ -202,9 +216,10 @@ impl CampUpgradeView {
         physics: &mut PhysicsWorld,
         site: &SettlementSite,
         levels: CampLevels,
+        look: CampNightLook,
     ) -> bool {
         self.glow.get_or_insert_with(|| floodlight_glow::lens_mesh(device));
-        if !self.sync_props(site, levels) {
+        if !self.sync_props_night(site, levels, look) {
             return false;
         }
 
@@ -216,8 +231,8 @@ impl CampUpgradeView {
 
         self.placed.clear();
         for prop in &self.props {
-            // building = true gives LOD and shadow rules like other settlement buildings
-            if let Some(slot) = library.get(device, pack, &prop.model, true) {
+            // building = true gives LOD and shadow rules like other settlement buildings; smoke is not a building
+            if let Some(slot) = library.get(device, pack, &prop.model, !prop.model.starts_with("camp_red_smoke")) {
                 self.placed.push(library.place(slot, prop.position, prop.yaw, prop.scale));
             }
         }
@@ -393,5 +408,39 @@ mod tests {
             })
         );
         set_override_levels(None);
+    }
+
+    #[test]
+    fn night_look_wiring_sync_caches_levels_and_look() {
+        let site = dummy_site();
+        let mut view = CampUpgradeView::new();
+        let lvl = CampLevels { walls: 1, ..Default::default() };
+        let damaged = CampNightLook { wall: world::WallLook::Damaged, red_smoke: false };
+        assert!(view.sync_props_night(&site, lvl, damaged));
+        assert!(!view.sync_props_night(&site, lvl, damaged));
+        let breached = CampNightLook { wall: world::WallLook::Breached, red_smoke: false };
+        assert!(view.sync_props_night(&site, lvl, breached));
+    }
+
+    #[test]
+    fn night_look_wiring_breached_has_fewer_props_than_whole() {
+        let site = dummy_site();
+        let lvl = CampLevels { walls: 1, ..Default::default() };
+        let mut view = CampUpgradeView::new();
+        view.sync_props_night(&site, lvl, CampNightLook::default());
+        let whole_count = view.props().len();
+        view.sync_props_night(&site, lvl, CampNightLook { wall: world::WallLook::Breached, red_smoke: false });
+        assert!(view.props().len() < whole_count);
+    }
+
+    #[test]
+    fn night_look_wiring_red_smoke_adds_one_prop() {
+        let site = dummy_site();
+        let lvl = CampLevels { walls: 1, ..Default::default() };
+        let mut view = CampUpgradeView::new();
+        view.sync_props_night(&site, lvl, CampNightLook { wall: world::WallLook::Whole, red_smoke: false });
+        assert_eq!(view.props().iter().filter(|p| p.model == "camp_red_smoke").count(), 0);
+        view.sync_props_night(&site, lvl, CampNightLook { wall: world::WallLook::Whole, red_smoke: true });
+        assert_eq!(view.props().iter().filter(|p| p.model == "camp_red_smoke").count(), 1);
     }
 }

@@ -62,8 +62,13 @@ pub(super) fn npc_block(
                 play_state.show_toast(text);
             }
         } else if let Some((id, role, mut prompt)) = npc {
+            let open = play_state.camp.nights.traders_open();
             if role == "gunsmith" {
-                play_state.set_prompt(prompt);
+                play_state.set_prompt(if open {
+                    prompt
+                } else {
+                    "Gunsmith closed: zombies in the camp".to_string()
+                });
                 let npc_d = actors
                     .camp_npcs
                     .as_ref()
@@ -76,7 +81,7 @@ pub(super) fn npc_block(
                     })
                     .unwrap_or(2.5);
                 other_dist = other_dist.min(npc_d);
-                if pressed {
+                if pressed && open {
                     let tier = play_state.camp.upgrades.level(game::UpgradeLine::Gunsmith);
                     let anchor = actors.camp_npcs.as_ref().and_then(|c| {
                         c.director
@@ -102,7 +107,12 @@ pub(super) fn npc_block(
                     _ => None,
                 };
                 if role == "trader" {
-                    prompt = "[E] Trader   [B] Camp Board".to_string();
+                    if open {
+                        prompt = "[E] Trader   [B] Camp Board".to_string();
+                    } else {
+                        prompt = "Trader closed: zombies in the camp   [B] Camp Board".to_string();
+                        screen = None;
+                    }
                     if input.pressed(winit::keyboard::KeyCode::KeyB) && !ui.screen_open() {
                         screen = Some(camp_ui::CampScreen::Upgrades);
                         ui.camp_ui = Some(camp_ui::CampUiState::new(camp_ui::CampScreen::Upgrades));
