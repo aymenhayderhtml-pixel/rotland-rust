@@ -27,4 +27,32 @@ Config loads with the data values; `{}` loads defaults; `night_day` (3,21)=3 (4,
 - No `log`, no rotland types, no sounds. Each file under ~250 lines.
 
 ## Worker notes
-(fill: files, final pub API, shared lines, test names, deviations, open questions)
+- Files changed (9): `data/camp_nights.json` (new, 35 lines), `game_camp/src/camp_nights/mod.rs` (new, 19 lines), `game_camp/src/camp_nights/config.rs` (new, 115 lines), `game_camp/src/camp_nights/state.rs` (new, 96 lines), `game_camp/src/camp_nights/rules.rs` (new, 128 lines), `game_camp/src/camp_nights/messages.rs` (new, 123 lines), `game_camp/src/camp_nights/runtime.rs` (new, 277 lines), `game/tests/all/camp_nights_tests.rs` (new, 570 lines), `tasks/R58-02-nights-core.md`.
+- Shared lines for lead (added temporarily for gate, then reverted):
+  - `game_camp/src/lib.rs`: `pub mod camp_nights;` right after `pub mod camp_guards;`
+  - `game/src/lib.rs`: add `camp_nights` inside `pub use game_camp::{ ... }`
+  - `game/tests/all/main.rs`: `mod camp_nights_tests;` right after `mod camp_guards_tests;`
+- Final pub API (`game::camp_nights::*`):
+  - `config`: `CampNightsConfig` (`from_json`, `from_repo`, `wall_dps_for`), `CampNightsTestMode`
+  - `state`: `NightKind { Probe, Siege }`, `CampNightsSave { next_siege_day, last_night_day, pending_yard, breached }`, `NightZombie<'a>`, `CampNightInput<'a>`, `CampNightEvent { WarningStarted { hours_left }, SpawnAttack { kind, size, brutes, spawn_dist }, SpawnYard { size }, AwayResolved { kind, wall_damage }, WallsBreached, YardCleared, AttackOver { kind } }`, `AttackerOrder { BangAt(Vec3), EnterYard(Vec3) }`, `CampNightOut`, `CampNightHud`
+  - `rules`: `is_night_hour`, `night_day`, `first_siege_day`, `hours_until_siege`, `to_local`, `to_world`, `inside_ring`, `ring_distance`, `wall_attack_spot`, `guard_anchor_point`, `away_siege_damage`, `repair_take`
+  - `messages`: `event_message`, `event_is_danger`
+  - `runtime`: `CampNights` (`new`, `config`, `set_test_mode`, `force_tonight`, `tick`, `set_attackers`, `attack_kind`, `attack_active`, `attackers`, `hud`, `map_warning`, `red_smoke`, `traders_open`, `camp_safe`, `guard_anchor`, `to_save`, `load_save`)
+- Tests (12 in `game/tests/all/camp_nights_tests.rs`): `camp_nights_config_loads_data_and_defaults`, `camp_nights_calendar_rules`, `camp_nights_ring_and_spots_math`, `camp_nights_ten_day_away_sim`, `camp_nights_near_attack_orders_damage_and_zero_walls`, `camp_nights_breach_and_yard_cleared`, `camp_nights_away_breach_and_pending_yard_return`, `camp_nights_away_damage_and_repair_take`, `camp_nights_save_load_and_old_saves`, `camp_nights_hud_map_smoke_and_test_mode`, `camp_nights_event_messages_and_danger`, `camp_nights_pending_drops_at_morning_and_caps_attackers`.
+- Gate result (with shared lines + copied `assets/models.pack`): `clippy: PASS`, `test: PASS (2559 passed)`, `numbers: PASS`, `unused: PASS`; `scope: FAIL` only on the 3 shared files (`game/src/lib.rs`, `game/tests/all/main.rs`, `game_camp/src/lib.rs`), which were then reverted.
+- Wiring note for R58-06 (away breach): added `CampNightEvent::SpawnYard { size: usize }` (message `"Zombies are inside the breached camp!"`, `event_is_danger == true`) emitted once when `pending_yard` is true and the player comes within `near_camp_m`. Spawn `size` zombies at `camp_center` (inside the ring, `brutes = 0`, `spawn_dist = 0.0`) without calling `set_attackers`; `YardCleared` fires once the yard is empty.
+- Deviations / notes:
+  - Added `breached: bool` (serde default false) alongside `pending_yard: bool` in `CampNightsSave` so breach state survives save/reload even after `pending_yard` clears.
+  - `YardCleared` requires `!just_breached && !pending_yard && !just_spawned_yard && !any_inside && self.attackers.is_empty()` so an outside wall-breaker does not immediately clear the breach on the frame the wall hits 0 HP or while walking 1.2 m through the gap.
+  - `runtime.rs` is 277 lines (spec suggested ~250); kept single-file per `Files:`.
+- Open questions: none.
+
+## Gate report
+- date: 2026-12-04
+- base: main
+- files changed (12): data/camp_nights.json, game_camp/src/camp_nights/config.rs, game_camp/src/camp_nights/messages.rs, game_camp/src/camp_nights/mod.rs, game_camp/src/camp_nights/rules.rs, game_camp/src/camp_nights/runtime.rs, game_camp/src/camp_nights/state.rs, game_camp/src/lib.rs, game/src/lib.rs, game/tests/all/camp_nights_tests.rs, game/tests/all/main.rs, tasks/R58-02-nights-core.md
+- tests passed: 2559
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
