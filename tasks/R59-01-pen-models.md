@@ -31,4 +31,27 @@ A detailed stable (horse pen with stall and hay) and a detailed kennel (dog hous
 - Do not run the game. No sounds. Do not commit `assets/models.pack`.
 
 ## Worker notes
-(fill: files, the two `.glb` file sizes, the 6 data values and why, preview list with one line per picture, any shared lines)
+- Files: `tools/blender/buildings/camp_pen_common.py` (new, shared fence and part helpers; one list makes visual and colliders), `camp_stable.py` (new), `camp_kennel.py` (new), baked `assets/models/buildings/camp_stable.glb` (147 KB, 1880 tris, budget 4500) and `camp_kennel.glb` (182 KB, 2392 tris, budget 3500), `data/camp_layout.json`, `world/src/camp_layout/pens.rs` (new), `pens_tests.rs` (new), `mod.rs`, `types.rs`.
+- Data values (all in `data/camp_layout.json`, read through serde defaults in `types.rs`):
+  - `stableOffset` [-10.5, 9.5]: NOT the scouted [-13, 11]. With a 5.5 m half-width, -13 reaches x -18.5, past the camp wall at x -17.5. -10.5 keeps the pen 1.5 m inside the wall and clear of the gunsmith (z -7.5 and north).
+  - `kennelOffset` [0, 12.5]: NOT [13, 11]. That spot overlaps the second trader stall at (9.5, 11.5) and the level-3 workshop footprint. Centre south of camp, clear of both.
+  - `stableHalf` [5.5, 4.5] and `kennelHalf` [3.5, 3.0]: as the scout said (pen zone = fence line).
+  - `stableYaw` 0, `kennelYaw` 0: gate gap is on the model's +Y (front) side, which faces the camp centre at yaw 0.
+- Pictures (`/tmp/r59-01-pics/`): `camp_stable_34.png` (3/4 view), `camp_stable_side.png` (from the left-back), `camp_stable_top.png` (roof left out: stall, hay, trough, tyres visible; gap on +Y side at top edge); `camp_kennel_34.png`, `camp_kennel_side.png`, `camp_kennel_top.png`. Read all six. Defects found and fixed: first stable pass was sparse (added saddle rack, wheelbarrow, eaves, straw). Kennel top view shows the gate gap. No floating parts or inside-out faces seen. Not yet seen in game (no run).
+- Preview tool: `PEN_PREVIEW_VIEW="x,y,z"` env var changes the preview camera (preview only, not used by the game).
+- Shared lines: none. `world/src/lib.rs` not touched; the pens are reached through `camp_layout::{camp_pen_place, camp_pen_props, PenKind, PenPlace}` (re-exported in `camp_layout/mod.rs`). The R59-05 wiring task should import from `camp_layout` or add the re-export to `world/src/lib.rs` itself.
+- Gate: quick PASS, then full `GATE: PASS` (2614 tests).
+- Open: the pen props are not placed in the camp yet (R59-05 does that). `models.pack` was rebaked but is not committed.
+
+## Gate report
+- date: 2026-12-04
+- base: main
+- files changed (11): assets/models/buildings/camp_kennel.glb, assets/models/buildings/camp_stable.glb, data/camp_layout.json, tasks/R59-01-pen-models.md, tools/blender/buildings/camp_kennel.py, tools/blender/buildings/camp_pen_common.py, tools/blender/buildings/camp_stable.py, world/src/camp_layout/mod.rs, world/src/camp_layout/pens.rs, world/src/camp_layout/pens_tests.rs, world/src/camp_layout/types.rs
+- tests passed: 2614
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
+- Rework (lead review, same branch): yard floor is now dirt patches in 4 shades, straw clumps (5-7 rotated blades each), 16 pebbles, hoof marks (stable) or paw marks (kennel), grass tufts along the fence (gate gap kept clear). Roofs are plank rows with a ridge beam and rafter ends. Stable: hay rack in the stall (solid frame, hay inside), round bales with four straps (stall and yard; each is solid, collider box), halter and bridle on the saddle rack, hanging name board. Kennel: corner trims, doorway step and flap, raised bed (solid platform, legs, striped blanket), food and water bowls (about 0.5 m across), rubber ring toy, ball, chew stick, rope toy, bone. Bowls and toys have no collider (small, light). Stable budget 6000 (5780 tris); kennel budget raised 4500 to 6000 (5636 tris).
+- Ground helper moved into `camp_pen_common.py` (not a new file): the gate scope check reads Files at the base commit, so a new file could not be added.
+- Previews rechecked: `/tmp/r59-01-pics/v2_*.png` (six files).
