@@ -194,8 +194,9 @@ pub(super) fn hud_panel(
             if let Some(siege) = play.siege.as_ref() {
                 crate::siege_view::draw_base_alert(ctx, siege.alert_fraction());
             }
+            let mut night_bottom = None;
             if let Some(h) = play_state.camp.nights.hud() {
-                crate::camp_night_view::draw_camp_night_panel(ctx, &h.text, h.wall_fraction, h.danger);
+                night_bottom = crate::camp_night_view::draw_camp_night_panel(ctx, &h.text, h.wall_fraction, h.danger);
             }
             if !super::super::frame_siege::menu_open(ui) && !on_main
                 && let Some((name, fraction)) = super::super::frame_siege::aimed_damaged_part(&play.build_mode.base, &play.build_mode.config, &render.camera)
@@ -215,7 +216,7 @@ pub(super) fn hud_panel(
                 && ui.hub.is_none()
                 && ui.gunsmith.is_none()
             {
-                crate::guild_task_view::draw_task_tracker(ctx, &play.guild_panel.rows);
+                crate::guild_task_view::draw_task_tracker(ctx, &play.guild_panel.rows, night_bottom);
             }
         }
         super::super::minimap::draw_minimap_hud(ctx, world, actors, play_state, ui);

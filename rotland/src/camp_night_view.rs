@@ -58,16 +58,18 @@ pub fn panel_top_right_offset(scale: f32) -> egui::Vec2 {
 }
 
 /// Draws the camp-night panel top right, under the clock. Draws nothing when `text` is empty.
-pub fn draw_camp_night_panel(ctx: &egui::Context, text: &str, wall_fraction: Option<f32>, danger: bool) {
+/// Returns the panel's bottom edge in screen points (`None` when nothing was drawn), so the
+/// guild task tracker can sit under it.
+pub fn draw_camp_night_panel(ctx: &egui::Context, text: &str, wall_fraction: Option<f32>, danger: bool) -> Option<f32> {
     if text.is_empty() {
-        return;
+        return None;
     }
 
     let scale = theme::ui_scale(ctx.content_rect().height());
     let edge = panel_edge(danger);
     let bar = bar_fraction(wall_fraction);
 
-    egui::Area::new(egui::Id::unique("rotland_camp_night_panel"))
+    let area = egui::Area::new(egui::Id::unique("rotland_camp_night_panel"))
         .order(egui::Order::Foreground)
         .anchor(Align2::RIGHT_TOP, panel_top_right_offset(scale))
         .interactable(false)
@@ -94,6 +96,7 @@ pub fn draw_camp_night_panel(ctx: &egui::Context, text: &str, wall_fraction: Opt
 
             theme::paint_top_accent(ui, inner.response.rect, edge, scale);
         });
+    Some(area.response.rect.bottom())
 }
 
 fn draw_thin_wall_bar(ui: &mut egui::Ui, fraction: f32, fill_color: Color32, scale: f32) {

@@ -13,8 +13,18 @@ const ROW_GAP: f32 = 4.0; // new: DECISIONS 2026-11-23
 const BORDER_WIDTH: f32 = 1.0; // new: DECISIONS 2026-11-23
 const MAX_ROWS: usize = 3; // data: guild.json max_active
 
+/// Top edge (screen points) of the tracker: under the clock, or under the camp-night panel when it is
+/// shown (`below` = that panel's bottom edge), so the two never overlap.
+pub fn tracker_top_y(below: Option<f32>, scale: f32) -> f32 {
+    match below {
+        Some(bottom) => bottom + ROW_GAP * scale,
+        None => TRACKER_TOP * scale,
+    }
+}
+
 /// Draws the active guild task tracker. Draws nothing when `rows` is empty.
-pub fn draw_task_tracker(ctx: &egui::Context, rows: &[TaskRow]) {
+/// `below` is the camp-night panel's bottom edge when that panel is shown (see `tracker_top_y`).
+pub fn draw_task_tracker(ctx: &egui::Context, rows: &[TaskRow], below: Option<f32>) {
     if rows.is_empty() {
         return;
     }
@@ -27,7 +37,7 @@ pub fn draw_task_tracker(ctx: &egui::Context, rows: &[TaskRow]) {
         .order(egui::Order::Foreground)
         .anchor(
             Align2::RIGHT_TOP,
-            vec2(-TRACKER_RIGHT * scale, TRACKER_TOP * scale),
+            vec2(-TRACKER_RIGHT * scale, tracker_top_y(below, scale)),
         )
         .interactable(false)
         .show(ctx, |ui| {
@@ -122,9 +132,21 @@ mod tests {
         ];
 
         for slice in [&[][..], &rows[..1], &rows[..]] {
-            ctx.run_pass(Default::default(), |c| draw_task_tracker(c, slice))
+            ctx.run_pass(Default::default(), |c| draw_task_tracker(c, slice, None))
+                .textures_delta
+                .clear();
+            ctx.run_pass(Default::default(), |c| draw_task_tracker(c, slice, Some(90.0)))
                 .textures_delta
                 .clear();
         }
+    }
+
+    #[test]
+    fn night_probe_tracker_sits_under_night_panel() {
+        // Without the night panel: under the clock, as before.
+        assert_eq!(tracker_top_y(None, 1.0), TRACKER_TOP);
+        // With the panel: just under its bottom edge (same gap as the rows).
+        assert_eq!(tracker_top_y(Some(70.0), 1.0), 70.0 + ROW_GAP);
+        assert_eq!(tracker_top_y(Some(70.0), 2.0), 70.0 + 2.0 * ROW_GAP);
     }
 }

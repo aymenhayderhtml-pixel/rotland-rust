@@ -27,6 +27,7 @@
   "repairReachM": 3.0,
   "repairOrder": ["wood", "scrap_metal"],
   "damagedBelowFrac": 0.5,
+  "probeBangsOnce": true,
   "testMode": {
     "attackDelaySec": 3.0,
     "spawnDistM": 30.0,
