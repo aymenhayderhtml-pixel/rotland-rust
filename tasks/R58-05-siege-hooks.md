@@ -33,4 +33,41 @@ Three small hooks the camp-night wiring needs. Nothing changes in the game until
 - `tick.rs` is already ~364 lines: add only the lines above. No sounds.
 
 ## Worker notes
-(fill: files, pub names, shared line, test names, deviations, open questions)
+- Files changed:
+  - `game_zombie/src/director/config.rs`, `game_zombie/src/director/system.rs`, `data/director.json`, `game/tests/all/director_tests.rs`
+  - `game_zombie/src/zombie/brain_extras.rs`
+  - `game_camp/src/guild/companion/mod.rs`, `game_camp/src/guild/companion/squad.rs`, `game_camp/src/guild/companion/tick.rs`, `game_camp/src/guild/companion/guard_post.rs`
+  - `game/tests/all/siege_hooks_tests.rs`, `tasks/R58-05-siege-hooks.md`
+- Pub names added:
+  - `DirectorRulesConfig.night_horde_enabled: bool` (`#[serde(default)]`, default `false`)
+  - `ZombieBrain::bang_at(&mut self, spot: Vec3)`
+  - `CompanionSquad::set_guard_anchor(&mut self, anchor: Option<Vec3>)`
+  - `CompanionSquad::guard_anchor(&self) -> Option<Vec3>`
+- Shared line (reverted before commit; add at merge):
+  - `game/tests/all/main.rs`: `mod siege_hooks_tests;`
+- Test names (`game/tests/all/siege_hooks_tests.rs`, all 9 passed when `mod siege_hooks_tests;` was active in `game/tests/all/main.rs` during the full 2556-test run):
+  - `siege_hooks_director_default_disables_night_horde`
+  - `siege_hooks_director_missing_key_defaults_false`
+  - `siege_hooks_director_enabled_emits_one_night_horde`
+  - `siege_hooks_bang_at_sets_investigate_and_reaches_bang`
+  - `siege_hooks_bang_at_ignores_visible_player_en_route`
+  - `siege_hooks_bang_at_dead_brain_stays_dead`
+  - `siege_hooks_guard_anchor_default_and_setter`
+  - `siege_hooks_guard_holds_anchor_and_returns_when_cleared`
+  - `siege_hooks_follow_and_stay_ignore_guard_anchor`
+- Wiring notes:
+  - `Director::update` no longer emits `CampAttack` / `HordeEvent::CampAttack` unless `rules.night_horde_enabled` is `true` (`data/director.json` sets `"nightHordeEnabled": false`).
+  - `ZombieBrain::bang_at(spot)` calls `enter_investigate(spot, true)`; `think_investigate` skips player-spotting while walking and transitions to `ZombieState::Bang` within 1.5 m of `spot`.
+  - `CompanionSquad::set_guard_anchor(Some(gate))` holds non-combat `RecruitOrder::Guard` teammates at `xz(anchor) + camp_slot_offset(slot)` clamped by `guard_leash`, while combat targeting still runs first.
+- Deviations / open questions:
+  - None. Note: `assets/models.pack` (gitignored) was hard-linked from `/home/aymen/Documents/rotland-rust/assets/models.pack` in the worktree so the full `cargo test` suite's `horse_ride` pack tests run.
+
+## Gate report
+- date: 2026-12-04
+- base: main
+- files changed (11): data/director.json, game_camp/src/guild/companion/guard_post.rs, game_camp/src/guild/companion/mod.rs, game_camp/src/guild/companion/squad.rs, game_camp/src/guild/companion/tick.rs, game/tests/all/director_tests.rs, game/tests/all/siege_hooks_tests.rs, game_zombie/src/director/config.rs, game_zombie/src/director/system.rs, game_zombie/src/zombie/brain_extras.rs, tasks/R58-05-siege-hooks.md
+- tests passed: 2547
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

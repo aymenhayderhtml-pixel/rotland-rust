@@ -37,6 +37,7 @@
     "lowHealthThreshold": 0.3,
     "nightHordeDelay": 30.0,
     "nightHordeSize": 20,
+    "nightHordeEnabled": false,
     "waveSizeDay": 6,
     "waveSizeNight": 10,
     "waveSizeCity": 14,

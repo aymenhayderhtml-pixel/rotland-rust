@@ -121,6 +121,14 @@ impl ZombieBrain {
         self.goal = spot;
     }
 
+    /// R58: walk to spot (ignoring the player on the way), then bang there (camp wall attacks).
+    pub fn bang_at(&mut self, spot: Vec3) {
+        if self.state == ZombieState::Dead {
+            return;
+        }
+        self.enter_investigate(spot, true);
+    }
+
     pub(super) fn enter_idle(&mut self) {
         self.enter(ZombieState::Idle);
         self.timer = self.rng.range(IDLE_MIN, IDLE_MAX);

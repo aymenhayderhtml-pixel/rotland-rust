@@ -25,6 +25,9 @@ pub struct DirectorRulesConfig {
     pub low_health_threshold: f32,
     pub night_horde_delay: f32,
     pub night_horde_size: usize,
+    /// R58: false = camp nights (`data/camp_nights.json`) run the camp attacks, not the director.
+    #[serde(default)]
+    pub night_horde_enabled: bool,
     pub wave_size_day: usize,
     pub wave_size_night: usize,
     pub wave_size_city: usize,
@@ -118,6 +121,7 @@ impl Default for DirectorConfig {
             low_health_threshold: 0.3, // data: director.json lowHealthThreshold
             night_horde_delay: 30.0, // data: director.json nightHordeDelay
             night_horde_size: 20, // data: director.json nightHordeSize
+            night_horde_enabled: false, // data: director.json nightHordeEnabled
             wave_size_day: 6, // data: director.json waveSizeDay
             wave_size_night: 10,
             wave_size_city: 14, // data: director.json waveSizeCity

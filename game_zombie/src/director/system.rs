@@ -121,7 +121,7 @@ impl Director {
 
         // Big night horde logic: about once per night, targets camp.
         // Triggers even if player is at low health or inside camp safe zone.
-        if input.is_night {
+        if input.is_night && self.config.rules.night_horde_enabled {
             self.night_timer += input.dt;
             if !self.night_horde_triggered
                 && self.night_timer >= self.config.rules.night_horde_delay
