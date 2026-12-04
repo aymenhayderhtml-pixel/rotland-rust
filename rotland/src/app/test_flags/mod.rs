@@ -17,8 +17,10 @@ mod camp_pose;
 #[cfg(test)]
 mod camp_pose_tests;
 mod pen_run;
+mod pen_run_feed;
 #[cfg(test)]
 mod pen_run_tests;
+mod pen_setup;
 mod squad_flags;
 #[cfg(test)]
 mod squad_flags_tests;

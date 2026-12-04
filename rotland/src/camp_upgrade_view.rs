@@ -11,6 +11,7 @@ use engine::EngineArgs;
 use engine::render::GpuMesh;
 use pack::ModelPack;
 use physics::{ColliderHandle, PhysicsWorld};
+use world::camp_layout::camp_pen_props;
 use world::{
     camp_upgrade_props_night, CampLayoutConfigData, CampLevels, CampNightLook, PropInstance,
     SettlementConfig, SettlementConfigData, SettlementSite,
@@ -175,7 +176,10 @@ impl CampUpgradeView {
         }
         self.current_levels = Some(levels);
         self.current_look = Some(look);
-        self.props = camp_upgrade_props_night(site, levels, look, &CampLayoutConfigData::load_default());
+        let cfg = CampLayoutConfigData::load_default();
+        // The stable and kennel stand at every level, not only when upgraded (R59-08)
+        self.props = camp_upgrade_props_night(site, levels, look, &cfg);
+        self.props.extend(camp_pen_props(site, &cfg));
         true
     }
 
@@ -256,7 +260,11 @@ mod tests {
         let mut view = CampUpgradeView::new();
         let changed = view.sync_props(&site, CampLevels::default());
         assert!(changed);
-        assert!(view.props().is_empty(), "level 0 must have no props");
+        // Level 0 has no upgrade props; only the two pens stand there (R59-08)
+        assert!(
+            view.props().iter().all(|p| p.model == "camp_stable" || p.model == "camp_kennel"),
+            "level 0 must have no upgrade props"
+        );
         assert_eq!(view.current_levels(), Some(CampLevels::default()));
     }
 
@@ -265,9 +273,9 @@ mod tests {
         let site = dummy_site();
         let mut view = CampUpgradeView::new();
 
-        // Level 0 -> empty
+        // Level 0 -> only the two pens (R59-08)
         view.sync_props(&site, CampLevels::default());
-        assert_eq!(view.props().len(), 0);
+        assert_eq!(view.props().len(), 2);
 
         // Level 1 walls -> generates walls + gate
         let lvl1 = CampLevels {
@@ -431,6 +439,29 @@ mod tests {
         let whole_count = view.props().len();
         view.sync_props_night(&site, lvl, CampNightLook { wall: world::WallLook::Breached, red_smoke: false });
         assert!(view.props().len() < whole_count);
+    }
+
+    #[test]
+    fn pen_wiring_level_zero_has_both_pens_with_colliders() {
+        let site = dummy_site();
+        let mut view = CampUpgradeView::new();
+        view.sync_props(&site, CampLevels::default());
+        for model in ["camp_stable", "camp_kennel"] {
+            assert_eq!(view.props().iter().filter(|p| p.model == model).count(), 1, "{model} at level 0");
+        }
+        let cube = vec![
+            [-1.0, 0.0, -1.0],
+            [1.0, 0.0, -1.0],
+            [1.0, 2.0, -1.0],
+            [-1.0, 2.0, -1.0],
+            [-1.0, 0.0, 1.0],
+            [1.0, 0.0, 1.0],
+            [1.0, 2.0, 1.0],
+            [-1.0, 2.0, 1.0],
+        ];
+        let mut physics = PhysicsWorld::new();
+        view.sync_colliders(&mut physics, |_| vec![cube.clone()]);
+        assert_eq!(view.colliders().len(), view.props().len(), "the pens collide like the walls");
     }
 
     #[test]

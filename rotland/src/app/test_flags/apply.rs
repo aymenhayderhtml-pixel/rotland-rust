@@ -55,7 +55,6 @@ pub fn apply_startup(
             }
         }
     }
-    apply_squad_hp_flags(actors, session);
     super::safehouse::apply_safehouse_flags(play, ui, session);
     apply_subway_flags(play, render, session);
     apply_tunnel_flags(play, render, session);
@@ -100,6 +99,8 @@ pub fn apply_startup(
     if let Some(pose) = session.test_flags.camp_pose {
         apply_camp_pose(gpu, render, world, actors, play, ui, session, pose);
     }
+    // After the camp pose, so a test animal starts next to the player inside camp (R59-08)
+    super::pen_setup::apply_pen_test_animals(world, actors, session);
     if let Some(frac) = session.test_flags.wall_hp_frac
         && let Some(p) = play.play.as_mut()
     {
@@ -390,30 +391,6 @@ pub(super) fn fight_weapon_id(weapon: Option<HorseWeapon>) -> &'static str {
         HorseWeapon::Knife => "knife",
         HorseWeapon::Bat => "bat",
         HorseWeapon::Spear => "spear",
-    }
-}
-
-/// `--horse-hp-frac` and `--dog-hp-frac` (R59-04): sets a tamed horse's or a dog's health to that
-/// fraction of its max. Warns once when there is no such animal yet.
-fn apply_squad_hp_flags(actors: &mut ActorsState, session: &SessionState) {
-    if let Some(frac) = session.test_flags.horse_hp_frac {
-        match actors.horses.as_mut().map(|h| &mut h.sim).filter(|s| s.tamed.is_some()) {
-            Some(sim) => {
-                let max = sim.danger_cfg.max_health;
-                sim.danger = HorseHealth::new(&sim.danger_cfg);
-                let _ = sim.danger.take_hit(max * (1.0 - frac), false, &sim.danger_cfg);
-            }
-            None => log::warn!("--horse-hp-frac: no tamed horse to set the health of"),
-        }
-    }
-    if let Some(frac) = session.test_flags.dog_hp_frac {
-        match actors.dogs.as_mut().and_then(|d| d.sim.dog_mut()) {
-            Some(dog) => {
-                let max = dog.health().max();
-                dog.health_mut().set_current(max * frac);
-            }
-            None => log::warn!("--dog-hp-frac: no dog to set the health of"),
-        }
     }
 }
 

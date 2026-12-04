@@ -1,6 +1,6 @@
 //! Per-frame dev timers: `--down-at` knock-down and `--hold-e` interaction.
 
-use crate::app::state::{ActorsState, AudioState, PlaySide, RenderState, SessionState};
+use crate::app::state::{ActorsState, AudioState, PlaySide, RenderState, SessionState, WorldState};
 
 // new: DECISIONS 2026-12-04 (test only: more damage than any recruit has, so one hit downs them)
 const DOWNED_RECRUIT_DAMAGE: f32 = 9999.0;
@@ -9,6 +9,7 @@ const DOWNED_RECRUIT_DAMAGE: f32 = 9999.0;
 pub fn tick_timers(
     session: &mut SessionState,
     render: &mut RenderState,
+    world: &WorldState,
     actors: &mut ActorsState,
     play: &mut PlaySide,
     audio: &mut AudioState,
@@ -104,18 +105,6 @@ pub fn tick_timers(
         }
     }
 
-    // The scripted `--camp-night=` run prints its result once and ends the session (R58-01)
-    if let Some(run) = session.test_flags.camp_night_run.as_mut()
-        && run.is_done()
-        && !run.reported
-    {
-        run.reported = true;
-        for line in run.report() {
-            println!("{line}");
-        }
-        session.quit = true;
-    }
-
     // `--downed-recruit` (R59-04): the squad is synced on a later frame than startup, so the first
     // living recruit goes down on the first frame the squad has one
     if session.test_flags.downed_recruit
@@ -130,10 +119,27 @@ pub fn tick_timers(
         }
     }
 
-    // The scripted `--pen-run=` check prints its result once and ends the session (R59-04)
+    // The scripted `--pen-run=` check: one feed per frame, then it prints its result once and ends (R59-08)
+    if let Some(run) = session.test_flags.pen_run_state.as_mut() {
+        super::pen_run_feed::feed(run, dt, world, actors, play);
+    }
     if let Some(run) = session.test_flags.pen_run_state.as_mut()
         && run.is_done()
         && !run.reported
+    {
+        run.reported = true;
+        for line in run.report() {
+            println!("{line}");
+        }
+        session.quit = true;
+    }
+
+    // The scripted `--camp-night=` run prints its result once and ends the session (R58-01). With
+    // `--pen-run` too, it prints after the pen run (above, so the pen run has reported first) (R59-08)
+    if let Some(run) = session.test_flags.camp_night_run.as_mut()
+        && run.is_done()
+        && !run.reported
+        && session.test_flags.pen_run_state.as_ref().is_none_or(|p| p.is_done())
     {
         run.reported = true;
         for line in run.report() {

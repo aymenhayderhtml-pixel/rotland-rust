@@ -16,6 +16,7 @@
   "lieAfterSeconds": 20,
   "teleportDistance": 60,
   "homeArriveDistance": 4,
+  "kennelArriveDistance": 1,
   "barkRange": 20,
   "barkCooldown": 4,
   "barkNoiseRadius": 15,

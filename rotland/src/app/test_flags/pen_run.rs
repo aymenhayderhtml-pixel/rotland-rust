@@ -21,6 +21,8 @@ pub struct PenRun {
     pub hp_after: f32,
     /// Max health of the animal, stored at the first attack frame.
     pub max: f32,
+    /// Health on the previous frame (None on the first). The feed uses it to see a bite.
+    pub last_hp: Option<f32>,
     pub reported: bool,
     done: bool,
 }
@@ -38,6 +40,7 @@ impl PenRun {
             hp_before: None,
             hp_after: 0.0,
             max: 0.0,
+            last_hp: None,
             reported: false,
             done: false,
         }

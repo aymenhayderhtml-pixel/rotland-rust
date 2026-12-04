@@ -9,6 +9,8 @@ pub struct MapView<'a> {
     pub map_state: &'a game::MapState,
     pub generator: Option<&'a world::WorldGenerator>,
     pub camps: &'a [Vec2],
+    /// R59-08: the stable and kennel names at their pen centres (world x, z); empty when no camp.
+    pub pen_marks: &'a [(Vec2, &'static str)],
     /// Rowing boats: (x, z) position and yaw for each boat on the lake (R49-06a).
     pub boats: &'a [(Vec2, f32)],
     /// The motor boat's (x, z) once the player has found it (R50-06a); None before.

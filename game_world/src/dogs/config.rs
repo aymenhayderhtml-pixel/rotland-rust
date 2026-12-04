@@ -26,6 +26,9 @@ pub struct DogConfigData {
     pub lie_after_seconds: f32,
     pub teleport_distance: f32,
     pub home_arrive_distance: f32,
+    /// How close a Kennel dog gets to the kennel point before it sits (R59-08: inside the pen box).
+    #[serde(default = "default_kennel_arrive_distance")]
+    pub kennel_arrive_distance: f32,
     pub bark_range: f32,
     pub bark_cooldown: f32,
     pub bark_noise_radius: f32,
@@ -64,6 +67,11 @@ fn default_pen_heal_per_second() -> f32 {
     4.0
 }
 
+// data: dog.json kennelArriveDistance (old config without the key uses this)
+fn default_kennel_arrive_distance() -> f32 {
+    1.0
+}
+
 impl Default for DogConfigData {
     fn default() -> Self {
         Self {
@@ -84,6 +92,7 @@ impl Default for DogConfigData {
             lie_after_seconds: 20.0,
             teleport_distance: 60.0,
             home_arrive_distance: 4.0,
+            kennel_arrive_distance: default_kennel_arrive_distance(),
             bark_range: 20.0,
             bark_cooldown: 4.0,
             bark_noise_radius: 15.0,

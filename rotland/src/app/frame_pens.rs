@@ -2,11 +2,13 @@
 //! cannot be bitten there, heals there, and comes out when the attack ends. Outside camp nothing changes.
 //!
 //! The pure rules (`dog_pen_mode`, `horse_pen_mode`, `horse_walk_step`) are at the top and tested in
-//! `frame_pens_tests.rs`. The frame code below only reads and writes the animals.
+//! `frame_pens_tests.rs`. The frame code below only reads and writes the animals. The pen box and the
+//! heal rule come from `game::pens` (R59-08).
 
 use std::sync::OnceLock;
 
 use game::horses::HorseMode;
+use game::pens::{pen_heal, PenBox};
 use game::DogMode;
 use glam::{Vec2, Vec3};
 use world::camp_layout::{camp_pen_place, CampLayoutConfigData, PenKind, PenPlace};
@@ -24,15 +26,27 @@ fn layout() -> &'static CampLayoutConfigData {
     LAYOUT.get_or_init(CampLayoutConfigData::load_default)
 }
 
-/// True when a world point is inside the pen's ground box (height ignored).
-/// Same rule as `game_world::pens::PenBox::contains`, which `rotland` cannot reach directly.
-pub fn pen_contains(place: &PenPlace, p: Vec3) -> bool {
-    let dx = p.x - place.centre.x;
-    let dz = p.z - place.centre.z;
-    let (s, c) = place.yaw.sin_cos();
-    let local_x = c * dx - s * dz;
-    let local_z = s * dx + c * dz;
-    local_x.abs() <= place.half.x && local_z.abs() <= place.half.y
+/// The ground box of one pen, ready for `PenBox::contains`.
+pub fn pen_box(place: &PenPlace) -> PenBox {
+    PenBox::new(Vec2::new(place.centre.x, place.centre.z), place.half, place.yaw)
+}
+
+/// The stable and kennel places at the first camp. None without a world or a camp.
+pub fn pen_places(world: &WorldState) -> Option<(PenPlace, PenPlace)> {
+    let generator = world.world_gen.as_ref()?;
+    let site = generator.settlements().first()?;
+    let cfg = layout();
+    Some((camp_pen_place(site, cfg, PenKind::Stable), camp_pen_place(site, cfg, PenKind::Kennel)))
+}
+
+/// Map labels for the two pens: the centre of each pen in world (x, z) and its name on the map.
+pub fn pen_map_marks(world: &WorldState) -> Vec<(Vec2, &'static str)> {
+    pen_places(world).map_or_else(Vec::new, |(stable, kennel)| {
+        vec![
+            (Vec2::new(stable.centre.x, stable.centre.z), "Stable"),
+            (Vec2::new(kennel.centre.x, kennel.centre.z), "Kennel"),
+        ]
+    })
 }
 
 /// The dog's mode for this frame, or None to leave it alone.
@@ -77,15 +91,6 @@ pub fn horse_walk_step(from: Vec3, to: Vec3, speed: f32, dt: f32) -> Vec3 {
     Vec3::new(x, to.y, z)
 }
 
-/// Heals a pen animal by `per_second * dt`, capped at `max`. Same rule as `game_world::pens::pen_heal`.
-/// Written here again because `rotland` cannot reach `game_world` (the `game` facade does not re-export `pens`).
-pub fn heal_in_pen(hp: f32, max: f32, per_second: f32, dt: f32) -> f32 {
-    if hp <= 0.0 || per_second <= 0.0 || dt <= 0.0 {
-        return hp;
-    }
-    (hp + per_second * dt).min(max).max(hp)
-}
-
 /// Yaw that faces a flat direction, with the game's rule: forward is (-sin yaw, -cos yaw).
 pub fn pen_walk_yaw(dx: f32, dz: f32) -> f32 {
     (-dx).atan2(-dz)
@@ -99,9 +104,9 @@ pub(super) fn update(dt: f32, world: &WorldState, actors: &mut ActorsState, play
     let Some(site) = generator.settlements().first() else {
         return;
     };
-    let cfg = layout();
-    let stable = camp_pen_place(site, cfg, PenKind::Stable);
-    let kennel = camp_pen_place(site, cfg, PenKind::Kennel);
+    let Some((stable, kennel)) = pen_places(world) else {
+        return;
+    };
     let attack = play.play.as_ref().is_some_and(|p| p.camp.nights.attack_active());
     let ridden = actors.riding.horse_id().is_some();
     let camp_cfg = generator.config();
@@ -112,7 +117,7 @@ pub(super) fn update(dt: f32, world: &WorldState, actors: &mut ActorsState, play
         sim.set_kennel_centre(Some(kennel_ground));
         if let Some((p, mode, alive)) = sim.dog().map(|d| (d.position(), d.mode(), !d.is_dead())) {
             let in_camp = site.contains(p, 0.0, camp_cfg);
-            let in_kennel = pen_contains(&kennel, p);
+            let in_kennel = pen_box(&kennel).contains(p);
             sim.set_in_kennel(in_kennel && alive);
             if let Some(m) = dog_pen_mode(attack, in_camp, mode) {
                 sim.set_mode(m);
@@ -120,7 +125,7 @@ pub(super) fn update(dt: f32, world: &WorldState, actors: &mut ActorsState, play
             let per_second = sim.config.pen_heal_per_second;
             if in_kennel && alive && let Some(dog) = sim.dog_mut() {
                 let hp = dog.health().current();
-                let healed = heal_in_pen(hp, dog.health().max(), per_second, dt);
+                let healed = pen_heal(hp, dog.health().max(), per_second, dt);
                 dog.health_mut().heal(healed - hp);
             }
         }
@@ -134,7 +139,7 @@ pub(super) fn update(dt: f32, world: &WorldState, actors: &mut ActorsState, play
         if let Some(t) = sim.tamed.as_mut() {
             let p = t.position;
             let in_camp = site.contains(p, 0.0, camp_cfg);
-            let in_stable = pen_contains(&stable, p);
+            let in_stable = pen_box(&stable).contains(p);
             if let Some(m) = horse_pen_mode(attack, in_camp, in_stable, ridden, t.mode) {
                 t.mode = m;
             }

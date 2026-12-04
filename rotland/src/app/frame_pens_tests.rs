@@ -4,7 +4,8 @@ use game::horses::HorseMode;
 use game::DogMode;
 use glam::Vec3;
 
-use super::{dog_pen_mode, heal_in_pen, horse_pen_mode, horse_walk_step, pen_walk_yaw};
+use super::{dog_pen_mode, horse_pen_mode, horse_walk_step, pen_walk_yaw};
+use game::pens::pen_heal;
 
 #[test]
 fn pen_wiring_attack_with_dog_in_camp_sends_it_to_kennel() {
@@ -76,8 +77,8 @@ fn pen_wiring_walk_yaw_faces_direction() {
 
 #[test]
 fn pen_wiring_heal_caps_at_max_and_skips_dead() {
-    assert_eq!(heal_in_pen(10.0, 20.0, 4.0, 1.0), 14.0);
-    assert_eq!(heal_in_pen(19.0, 20.0, 4.0, 1.0), 20.0);
-    assert_eq!(heal_in_pen(0.0, 20.0, 4.0, 1.0), 0.0);
-    assert_eq!(heal_in_pen(10.0, 20.0, 4.0, -1.0), 10.0);
+    assert_eq!(pen_heal(10.0, 20.0, 4.0, 1.0), 14.0);
+    assert_eq!(pen_heal(19.0, 20.0, 4.0, 1.0), 20.0);
+    assert_eq!(pen_heal(0.0, 20.0, 4.0, 1.0), 0.0);
+    assert_eq!(pen_heal(10.0, 20.0, 4.0, -1.0), 10.0);
 }
