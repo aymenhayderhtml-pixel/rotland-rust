@@ -126,27 +126,6 @@ pub(super) fn world_block(
         // A bed in front comes before crates; tilling with a hoe only when nothing else is offered
         let bed = free_world && play_state.camp.bed_in_front(ppos, facing).is_some();
         play_state.interact_tick(dt, pressed && free_world && !bed, ppos, facing, &world.near_crates_scratch);
-        // Dirty water (R56-02): E at shallow river water or the lake shore, when no crate or world item is in reach
-        let in_reach = crate::crates::find_target(ppos, facing, &world.near_crates_scratch, &play_state.world_items).is_some();
-        let fill_source = free_world
-            && !bed
-            && !in_reach
-            && water_fill::fill_spot(world, actors, &play.water.swim_cfg, play.water.fishing_cfg.max_water_distance);
-        if fill_source && !play_state.has_prompt() {
-            play_state.set_prompt(water_fill::FILL_PROMPT.to_string());
-        }
-        let fill_cooldown_sec = play.water.swim_cfg.dirty_water_cooldown_sec;
-        if let Some(text) = water_fill::fill_dirty_water(
-            play_state,
-            &mut play.water.dirty_water_cooldown,
-            fill_cooldown_sec,
-            fill_source,
-            pressed,
-            dt,
-        ) {
-            play_state.show_toast(text);
-            focus.pressed = false;
-        }
         // The safe house prompt (R44 fix) goes after the crate prompt, which overwrites the prompt each frame
         if let Some(r) = &safe_interact
             && let Some(text) = &r.prompt
@@ -211,5 +190,48 @@ pub(super) fn world_block(
         }
         focus.other_dist = other_dist;
         focus.rescue_free = rescue_interact.is_none();
+    }
+}
+
+/// Dirty water (R56-02), run LAST in the prompt chain (R57-08): E fills only when nothing else
+/// applies, so the horse, NPC, car, corpse, dog and crate prompts keep their press.
+pub(super) fn fill_water_block(
+    dt: f32,
+    world: &WorldState,
+    actors: &ActorsState,
+    play: &mut PlaySide,
+    ui: &mut UiState,
+    focus: &mut Focus,
+) {
+    let ppos = focus.ppos;
+    let facing = focus.facing;
+    let Some(play_state) = play.play.as_mut() else {
+        return;
+    };
+    let in_reach = crate::crates::find_target(ppos, facing, &world.near_crates_scratch, &play_state.world_items).is_some();
+    let bed = play_state.camp.bed_in_front(ppos, facing).is_some();
+    let other_prompt = focus.npc.is_some()
+        || focus.shopkeeper.is_some()
+        || play_state.has_prompt()
+        || play_state.picked_up
+        || ui.e_used
+        || in_reach
+        || bed;
+    let spot = water_fill::fill_spot(world, actors, &play.water.swim_cfg, play.water.fishing_cfg.max_water_distance);
+    let frame = water_fill::fill_frame(focus.free, other_prompt, spot, focus.pressed && !ui.e_used);
+    if frame.show {
+        play_state.set_prompt(water_fill::FILL_PROMPT.to_string());
+    }
+    let fill_cooldown_sec = play.water.swim_cfg.dirty_water_cooldown_sec;
+    if let Some(text) = water_fill::fill_dirty_water(
+        play_state,
+        &mut play.water.dirty_water_cooldown,
+        fill_cooldown_sec,
+        frame.show,
+        frame.fill,
+        dt,
+    ) {
+        play_state.show_toast(text);
+        focus.pressed = false;
     }
 }

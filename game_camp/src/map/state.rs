@@ -39,11 +39,20 @@ pub struct MapState {
     pub waypoint: Option<Vec2>,
     /// Parked cars the player has seen (R56-06). Missing in old saves = empty.
     #[serde(default)]
-    pub parked_cars: Vec<Vec2>,
+    pub parked_cars: Vec<ParkedCarPin>,
 }
 
-/// Two parked-car pins closer than this are the same car.
-// new: DECISIONS 2026-12-04 (R56-06: a pin per car, duplicates within 1 m are merged)
+/// One pin per parked car (R57-08): keyed by the car's id, moved when the car is parked elsewhere.
+/// Old saves kept only a position: those pins have an empty `car_id` until a car is seen next to them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ParkedCarPin {
+    #[serde(default)]
+    pub car_id: String,
+    pub position: Vec2,
+}
+
+/// An id-less (old save) pin within this distance of a car is taken as that car's pin.
+// new: DECISIONS 2026-12-04 (R56-06: a pin per car; a position-only pin within 1 m is the same car)
 pub const PARKED_CAR_MERGE_M: f32 = 1.0;
 
 impl MapState {
@@ -98,14 +107,26 @@ impl MapState {
         self.death_spot = Some(xz);
     }
 
-    /// Adds a parked-car pin unless one is already within `PARKED_CAR_MERGE_M`.
+    /// Pins a parked car by its id: moves its pin to `xz` when it already has one.
+    /// An old position-only pin within `PARKED_CAR_MERGE_M` is adopted by this car.
     /// Returns true when a new pin was added.
-    pub fn note_parked_car(&mut self, xz: Vec2) -> bool {
-        if self.parked_cars.iter().any(|c| c.distance(xz) < PARKED_CAR_MERGE_M) {
+    pub fn note_parked_car_for(&mut self, car_id: &str, xz: Vec2) -> bool {
+        let same_car = |pin: &ParkedCarPin| {
+            let near = pin.position.distance(xz) < PARKED_CAR_MERGE_M;
+            if pin.car_id.is_empty() { near } else { pin.car_id == car_id }
+        };
+        if let Some(pin) = self.parked_cars.iter_mut().find(|p| same_car(p)) {
+            pin.car_id = car_id.to_string();
+            pin.position = xz;
             return false;
         }
-        self.parked_cars.push(xz);
+        self.parked_cars.push(ParkedCarPin { car_id: car_id.to_string(), position: xz });
         true
+    }
+
+    /// Pins a parked car with no id (the test flags' car); see `note_parked_car_for`.
+    pub fn note_parked_car(&mut self, xz: Vec2) -> bool {
+        self.note_parked_car_for("", xz)
     }
 
     /// Clears the player's custom waypoint.
@@ -141,7 +162,7 @@ impl MapState {
         let cars: Vec<serde_json::Value> = self
             .parked_cars
             .iter()
-            .map(|c| serde_json::json!({ "x": c.x, "z": c.y }))
+            .map(|c| serde_json::json!({ "carId": c.car_id, "x": c.position.x, "z": c.position.y }))
             .collect();
         map.insert("parkedCars".to_string(), serde_json::Value::Array(cars));
         if let Some(waypoint) = self.waypoint {
@@ -185,7 +206,15 @@ impl MapState {
         self.parked_cars = data
             .get("parkedCars")
             .and_then(|v| v.as_array())
-            .map(|arr| arr.iter().filter_map(|e| read_point(Some(e))).collect())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|e| {
+                        let position = read_point(Some(e))?;
+                        let car_id = e.get("carId").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                        Some(ParkedCarPin { car_id, position })
+                    })
+                    .collect()
+            })
             .unwrap_or_default();
     }
 }

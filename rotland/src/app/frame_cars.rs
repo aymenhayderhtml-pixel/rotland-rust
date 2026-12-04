@@ -1,7 +1,7 @@
 //! Vehicle simulation and collision ramming against zombies and wildlife.
 
 use glam::{IVec2, Mat4, Vec2, Vec3};
-use world::{LakeZone, PoiInstance, WorldGenerator};
+use world::{LakeZone, PoiInstance, RoadKind, RoadsData, WorldGenerator};
 
 use game::poi_cars::{self, SpotSamples};
 
@@ -152,12 +152,13 @@ pub(super) fn note_parked_car_pins(cars: &game::Cars, player: Vec3, map: &mut ga
     for car in cars.live_cars().filter(|c| !c.is_driven()) {
         let car_xz = Vec2::new(car.body.position.x, car.body.position.z);
         if car_xz.distance(player_xz) <= game::MapState::FOUND_RADIUS {
-            map.note_parked_car(car_xz);
+            map.note_parked_car_for(&car.id, car_xz);
         }
     }
 }
 
-/// Parked cars beside gas stations and houses (R56-03). Each loaded chunk is looked at once.
+/// Parked cars beside gas stations and houses (R56-03). Each loaded chunk is looked at once, and only
+/// once its 8 neighbours are loaded too: a lot next door can block a spot (R57-08). Until then it waits.
 pub(super) fn spawn_poi_cars(
     cars: &mut game::Cars,
     streamer: &crate::streaming::Streamer,
@@ -168,6 +169,7 @@ pub(super) fn spawn_poi_cars(
         .keys()
         .copied()
         .filter(|c| !cars.checked_poi_chunks.contains(c))
+        .filter(|c| neighbours_loaded(*c, |n| streamer.chunks.contains_key(&n)))
         .collect();
     for coord in fresh {
         cars.checked_poi_chunks.insert(coord);
@@ -196,13 +198,20 @@ fn try_poi_car(
     let (hw, hl) = (cars.config.car_half_width, cars.config.car_half_length);
     let car_yaw = poi_cars::parked_car_yaw(poi.yaw);
     let xz = Vec2::new(poi.position.x, poi.position.z);
-    let spots = poi_cars::candidate_parking_spots(
+    let roads = road_widths();
+    // No spot on a road (R57-08): the road's half width plus the car's half width
+    let spots: Vec<Vec2> = poi_cars::candidate_parking_spots(
         xz,
         poi.yaw,
         def.half_width(),
         def.half_depth(),
         game::PARKING_GAP,
-    );
+    )
+    .into_iter()
+    .filter(|s| {
+        roads.is_none_or(|r| !spot_on_road(world_gen.roads().distance_to_road(*s), r, hw))
+    })
+    .collect();
     // Every loaded building's exact lot rectangle (no margin), including this one.
     let lots: Vec<[Vec2; 4]> = streamer
         .chunks
@@ -222,6 +231,26 @@ fn try_poi_car(
         let ground = world_gen.height(spot.x, spot.y);
         cars.ensure_poi_car(&poi.id, &poi.building_id, spot, ground, poi.yaw, seed);
     }
+}
+
+/// True when the 8 chunks around `coord` are all loaded (R57-08).
+pub(super) fn neighbours_loaded(coord: IVec2, is_loaded: impl Fn(IVec2) -> bool) -> bool {
+    (-1..=1)
+        .flat_map(|dx| (-1..=1).map(move |dz| IVec2::new(dx, dz)))
+        .filter(|d| *d != IVec2::ZERO)
+        .all(|d| is_loaded(coord + d))
+}
+
+/// True when a car centre is closer to a road than the road's half width plus the car's (R57-08).
+/// `nearest` is the road query result: the distance and kind of the closest road.
+pub(super) fn spot_on_road(nearest: Option<(f32, RoadKind)>, roads: &RoadsData, car_half_width: f32) -> bool {
+    nearest.is_some_and(|(dist, kind)| dist < kind.width(roads) * 0.5 + car_half_width)
+}
+
+/// The road widths from data/roads.json, read once. None if the file is missing (no road check).
+fn road_widths() -> Option<&'static RoadsData> {
+    static ROADS: std::sync::OnceLock<Option<RoadsData>> = std::sync::OnceLock::new();
+    ROADS.get_or_init(|| RoadsData::load().ok()).as_ref()
 }
 
 /// Reads the world under one candidate car footprint.
@@ -269,4 +298,43 @@ fn is_water(world_gen: &WorldGenerator, p: Vec2) -> bool {
     world_gen.lake().is_some_and(|lake| {
         lake.contains_region(p) && matches!(lake.zone_at(p), LakeZone::Shallow | LakeZone::Deep)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn roads() -> RoadsData {
+        RoadsData::from_json(
+            r#"{"trailhead_margin":30.0,"trail_width":4.0,"highway_width":8.0,"point_spacing":20.0,
+            "wiggle_m":40.0,"wiggle_frequency":0.0012,"ring_radius_from_towns":1.0}"#,
+        )
+        .expect("roads json parses")
+    }
+
+    #[test]
+    fn loop_fix_spot_on_highway_is_rejected() {
+        let r = roads();
+        // Highway half width 4 m + car half width 0.8 m = 4.8 m
+        assert!(spot_on_road(Some((4.7, RoadKind::Highway)), &r, 0.8));
+        assert!(!spot_on_road(Some((4.9, RoadKind::Highway)), &r, 0.8));
+        assert!(!spot_on_road(None, &r, 0.8), "no road near: the spot is fine");
+    }
+
+    #[test]
+    fn loop_fix_spot_on_trail_uses_the_trail_width() {
+        let r = roads();
+        // Trail half width 2 m + car half width 0.8 m = 2.8 m
+        assert!(spot_on_road(Some((2.7, RoadKind::Trail)), &r, 0.8));
+        assert!(!spot_on_road(Some((3.0, RoadKind::Trail)), &r, 0.8));
+    }
+
+    #[test]
+    fn loop_fix_poi_car_waits_for_all_eight_neighbours() {
+        let origin = IVec2::new(4, -2);
+        assert!(neighbours_loaded(origin, |_| true));
+        assert!(!neighbours_loaded(origin, |n| n != IVec2::new(5, -3)), "one corner missing");
+        assert!(!neighbours_loaded(origin, |n| n != IVec2::new(4, -1)), "one side missing");
+        assert!(!neighbours_loaded(origin, |_| false));
+    }
 }

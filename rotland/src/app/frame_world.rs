@@ -114,6 +114,8 @@ pub fn update_world_interactions(
         npc_prompts::npc_block(input, play, actors, world, ui, &mut focus);
         // Horses come last: only when no other prompt is showing and E is unused (R51-06b)
         horse_interact::horse_block(input, play, actors, ui, &mut focus);
+        // Dirty water is last of all: E fills only when no other prompt took the press (R57-08)
+        world_prompts::fill_water_block(dt, world, actors, play, ui, &mut focus);
     }
 
     // Zombies chase the living player; while dead they lose the target
