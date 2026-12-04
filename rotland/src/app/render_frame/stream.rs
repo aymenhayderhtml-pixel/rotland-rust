@@ -53,6 +53,7 @@ pub(super) fn stream_world(
         camp_site.as_ref(),
     ) {
         let levels = play_state.camp.levels();
+        let look = play_state.camp.night_look();
         play_state.camp.upgrade_view.update(
             &gpu.device,
             pack,
@@ -60,6 +61,7 @@ pub(super) fn stream_world(
             &mut world.physics,
             site,
             levels,
+            look,
         );
     }
 }

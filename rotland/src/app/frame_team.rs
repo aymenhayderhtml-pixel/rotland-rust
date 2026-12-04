@@ -166,6 +166,7 @@ pub fn update(
     };
     let hired = pl.camp.guild.manager().recruits().hired();
     team.sync_if_changed(squad, hired, camp);
+    squad.set_guard_anchor(pl.camp.nights.guard_anchor());
 
     // Living zombies as teammates' wall-free targets (ids that fit u32 only)
     team.targets.clear();
