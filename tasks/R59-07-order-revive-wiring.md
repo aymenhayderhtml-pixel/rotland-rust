@@ -4,7 +4,7 @@ Wave 2 (after wave 1 merged). Read first: `tasks/R59-common.md`, then the merged
 
 Test: _wiring_
 
-Files: game/src/keybinds/actions.rs, game/tests/all/keybinds_tests.rs, rotland/src/app/frame_squad_keys.rs, rotland/src/app/frame_squad_keys_tests.rs, rotland/src/app/frame_input.rs, rotland/src/app/frame_team.rs, rotland/src/app/frame_team_revive.rs, rotland/src/app/frame_recruit_revive.rs, rotland/src/app/frame_world.rs, rotland/src/app/frame_world/recruit_revive_prompt.rs, rotland_ui/src/camp_ui/guild/recruits_ui.rs, rotland_ui/src/camp_ui/guild/recruits_ui_orders.rs, tasks/R59-07-order-revive-wiring.md
+Files: game/src/keybinds/actions.rs, game/tests/all/keybinds_tests.rs, rotland/src/app/frame_squad_keys.rs, rotland/src/app/frame_squad_keys_tests.rs, rotland/src/app/frame_input.rs, rotland/src/app/frame_team.rs, rotland/src/app/frame_team_revive.rs, rotland/src/app/frame_recruit_revive.rs, rotland/src/app/frame_world.rs, rotland/src/app/frame_world/recruit_revive_prompt.rs, rotland_ui/src/camp_ui/guild/recruits_ui.rs, rotland_ui/src/camp_ui/guild/recruits_ui_orders.rs, tasks/R59-07-order-revive-wiring.md, game_camp/src/guild/companion/targeting.rs, game_camp/src/guild/companion/squad.rs, game_camp/src/guild/companion/types.rs, game/tests/all/squad_order_tests.rs, data/companions.json, game_camp/src/guild/companion/config.rs
 
 ## Goal
 Make R59 real in the game: the stable and kennel stand at camp; when a camp night attack starts and the animal is in camp, it walks into its pen by itself, cannot be targeted or bitten there, heals, and comes out when the attack ends; one key switches all nearby recruits between Follow, Hold and Stay back with a HUD message; recruits on any follow-type order revive a downed player; the player can hold E beside a downed recruit to revive it; map shows "Stable" and "Kennel" labels.
@@ -19,6 +19,8 @@ Make R59 real in the game: the stable and kennel stand at camp; when a camp nigh
 7. Player revives a downed recruit: `rotland/src/app/frame_recruit_revive.rs` (NEW, under 200 lines): when the player is within `recruitReviveReachM` (2.5 m, companions.json) of a downed hired recruit, show prompt "Hold E: revive <name>" (`rotland/src/app/frame_world/recruit_revive_prompt.rs`, NEW, under 120 lines, same shape as `npc_prompts.rs`). Holding E (the interact key, state from `downed_play`'s existing hold timing) for `reviveSeconds` (4.0, `data/downed.json`, via the existing `DownedConfig`) calls `squad.revive(id, events)` (03). Toast "Revived <name>". Do not start it while the player is downed or while another E prompt is closer. Dawn recovery is unchanged.
 9. Tests (pure helpers only): `order_wiring_` in `frame_squad_keys_tests.rs`; `revive_wiring_` (eligibility per order; reach; hold timing from data) in `frame_team_revive.rs` or `frame_recruit_revive.rs`.
 10. Gate: `tools/gate.sh --task tasks/R59-07-order-revive-wiring.md --quick` while fixing, then the full gate until GATE: PASS.
+
+11. Lead fix (do before the gate): the owner's rule for Stay back is "follow far behind, fight ONLY IF ATTACKED". Wave 1 made it fight any zombie within fightRange. Change it: a Stay back recruit fights only after it was hit (keep a short "attacked" timer, seconds in `data/companions.json`, `// data:` tag, set in `damage`) or when a zombie is within its attack reach (it is on top of it). Add/adjust `squad_order_` tests.
 
 ## Do not
 - Do not change Stay, Guard, Follow or Home behaviour. Do not rename any enum variant. Do not add save fields without serde defaults.

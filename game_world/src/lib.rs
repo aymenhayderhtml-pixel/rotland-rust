@@ -11,6 +11,7 @@ pub mod horse_herds;
 pub mod horses;
 pub mod melee;
 pub mod melee_guard;
+pub mod pens;
 pub mod projectiles;
 pub mod radio;
 pub mod safe_house;
