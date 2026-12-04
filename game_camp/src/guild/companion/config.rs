@@ -54,6 +54,15 @@ pub(super) fn default_recover_fraction() -> f32 {
 pub(super) fn default_scavenger_flee_range() -> f32 {
     4.0 // data: companions.json scavengerFleeRange
 }
+pub(super) fn default_order_range_m() -> f32 {
+    25.0 // data: companions.json orderRangeM
+}
+pub(super) fn default_stay_back_distance() -> f32 {
+    14.0 // data: companions.json stayBackDistance
+}
+pub(super) fn default_recruit_revive_reach_m() -> f32 {
+    2.5 // data: companions.json recruitReviveReachM
+}
 pub(super) fn default_damage_per_level() -> f32 {
     3.0 // data: companions.json damagePerLevel
 }
@@ -116,6 +125,15 @@ pub struct CompanionConfig {
     pub damage_per_level: f32,
     #[serde(default = "default_damage_taken_map")]
     pub damage_taken_multiplier: HashMap<RecruitRole, f32>,
+    /// R59: squad key switches recruits within this distance (m).
+    #[serde(default = "default_order_range_m")]
+    pub order_range_m: f32,
+    /// R59: Stay back order keeps this distance behind the player (m).
+    #[serde(default = "default_stay_back_distance")]
+    pub stay_back_distance: f32,
+    /// R59: reach (m) for a recruit to revive a downed player.
+    #[serde(default = "default_recruit_revive_reach_m")]
+    pub recruit_revive_reach_m: f32,
 }
 
 impl Default for CompanionConfig {
@@ -140,6 +158,9 @@ impl Default for CompanionConfig {
             damage: default_damage_map(),
             damage_per_level: default_damage_per_level(),
             damage_taken_multiplier: default_damage_taken_map(),
+            order_range_m: default_order_range_m(),
+            stay_back_distance: default_stay_back_distance(),
+            recruit_revive_reach_m: default_recruit_revive_reach_m(),
         }
     }
 }

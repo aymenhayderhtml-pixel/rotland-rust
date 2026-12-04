@@ -41,6 +41,10 @@ pub enum CompanionEvent {
     Recovered {
         companion: String,
     },
+    /// R59: a recruit revived a downed teammate (player or another recruit).
+    Revived {
+        companion: String,
+    },
 }
 
 /// Read-only render snapshot for one hired teammate.

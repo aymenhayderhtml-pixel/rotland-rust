@@ -21,6 +21,8 @@ pub fn state_label(state: RecruitState) -> &'static str {
         RecruitState::IdleAtCamp => "Staying at Camp",
         RecruitState::FollowingPlayer => "Following",
         RecruitState::GuardingCamp => "Guarding Camp",
+        RecruitState::HoldingPost => "Holding Post",
+        RecruitState::StayingBack => "Staying Back",
         RecruitState::Dead => "Fallen in Action",
     }
 }
