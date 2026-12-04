@@ -1,0 +1,35 @@
+{
+  "siegeEveryNights": 5,
+  "warningHours": 24.0,
+  "attackDelaySec": 30.0,
+  "probeSize": 6,
+  "siegeSize": 20,
+  "siegeBrutes": 2,
+  "spawnDistM": 60.0,
+  "nearCampM": 150.0,
+  "wallReachM": 3.0,
+  "attackSpotOutM": 1.2,
+  "maxWallAttackers": 24,
+  "wallDps": {
+    "walker": 1.0,
+    "runner": 0.8,
+    "crawler": 0.5,
+    "screamer": 0.4,
+    "brute": 8.0,
+    "frozen": 1.0,
+    "husk": 0.6,
+    "bloater": 1.0
+  },
+  "defaultWallDps": 0.8,
+  "awaySiegeWallDamageFrac": 0.5,
+  "guardPostInsetM": 3.0,
+  "repairPerPress": 5,
+  "repairReachM": 3.0,
+  "repairOrder": ["wood", "scrap_metal"],
+  "damagedBelowFrac": 0.5,
+  "testMode": {
+    "attackDelaySec": 3.0,
+    "spawnDistM": 30.0,
+    "wallDamageMult": 10.0
+  }
+}
