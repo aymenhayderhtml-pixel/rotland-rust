@@ -243,6 +243,8 @@ pub(super) fn apply_camp_pose(
         let pitch = closeup_pitch(eye_y, aim_y, xz.distance(target));
         if let Some(rig) = actors.camera_rig.as_mut() {
             rig.pitch = pitch;
+            // Pens: first-person eye, so the player's own body is not in the picture (R59-06).
+            rig.is_first_person = pose.is_pen();
             if session.scene == "play" && !session.free_cam {
                 render.camera = rig.camera(&actors.player, &world.physics);
             }

@@ -71,6 +71,7 @@ done
 case "$SET" in
   default) SCENES=(camp forest city night zombies) ;;
   biomes)  SCENES=(desert snow swamp mountains) ;;
+  camp)    SCENES=(camp) ;;  # R59-06: the camp alone (the changed scene for R59: stable and kennel)
   metro)   SCENES=(metro) ;;  # v1.1 rounds: only the new city (owner 2026-11-26)
   island)  SCENES=(lake island) ;;  # R50-07: the lake from the island beach, and the island cabin
   river)   SCENES=(river) ;;  # R50-07: seated in the river boat on mire_creek

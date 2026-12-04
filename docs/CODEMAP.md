@@ -120,6 +120,17 @@ Files present now: `action_anim`, `aim`, `airborne`, `animals`, `animation`, `ar
 - `game_world/src/horses/ride.rs` (`Gait`, `RideState`, gait/stamina/slope/water rules), `ride_run.rs` (the ride run's stats), `care.rs` (`HorseCare`, `try_feed`, `try_saddle`, `whistle_ready`, `pick_name`, `buy_horse`); save fields `fed` and `saddled` are in `save.rs` (`HorseRecord`).
 - `world/src/towns/horse_dealer.rs` — the horse dealer NPC's spot and stock in its town.
 
+### Pens and squad orders (R59)
+- `tools/blender/buildings/camp_stable.py`, `camp_kennel.py`, `camp_pen_common.py` — the stable (horse) and kennel (dog) pen models (`camp_stable.glb`, `camp_kennel.glb`).
+- `world/src/camp_layout/pens.rs` — pen placement (`camp_pen_place`, `camp_pen_props`); offsets and half sizes in `data/camp_layout.json` (`stableOffset`, `kennelOffset`, `*Half`).
+- `game_world/src/pens/` — pure pen rules: `PenBox` (inside test), `pen_heal`; the dog's kennel mode and horse stable heal use them.
+- `game_camp/src/guild/companion/order_hold.rs` (Hold here, Stay back) and `order_keys.rs` (the one-key order cycle and the order message); numbers `orderRangeM`, `stayBackDistance`, `recruitReviveReachM` in `data/companions.json`.
+- `data/dog.json` `zombieBiteDamage`, `penHealPerSecond`; `data/horse_danger.json` `stableHealPerSecond`.
+- `rotland/src/app/frame_pens.rs` — per-frame pen step (animals go in at a camp night attack, heal, come out).
+- `rotland/src/app/frame_squad_keys.rs` — the squad order key and its HUD message.
+- `rotland/src/app/frame_recruit_revive.rs` — recruits revive a downed player; the player's hold-E revive of a downed recruit.
+- `rotland/src/app/test_flags/pen_run.rs` — the scripted `--pen-run=horse|dog` check (`pen run:` line).
+
 ## 5. Command-line flags
 
 The engine parses the common flags in `engine/src/cli.rs` (`--shot`, `--shot-frame`, `--frames`, `--seconds`, `--warmup`, `--stats`, `--size`, `--scale`, `--vsync`). The game's own flags are read in `rotland/src/main.rs`, `rotland/src/app/startup.rs`, `rotland/src/app/test_flags/` and the `metro_flags*.rs` files (for example `--scene`, `--seed`, `--hour`, `--save-dir`, `--load`, `--at`, `--biome`, `--weather`, `--graphics=`, `--spawn-zombie`, `--gunsmith`, `--give`, `--metro=`, `--travel=`). Always pass `--save-dir=<scratch folder>` in tests and screenshot runs.

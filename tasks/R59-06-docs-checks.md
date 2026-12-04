@@ -39,4 +39,42 @@ Prove R59 works: stable and kennel visible; each animal goes in by itself at a c
 - Do not commit `assets/models.pack`. Do not edit `docs/STATUS.md`, `docs/DECISIONS.md`, `docs/JESTER.md`, `docs/PLAN_1.3.md` (lead). No sounds.
 
 ## Worker notes
-(fill as R58-08 did: changed files, gate and build results, the models check, one line per picture, both `pen run:` outputs, perf line, old-save hashes before and after, FAULT list, NOT SEEN list)
+Changed (step 0 + docs): `rotland/src/app/test_flags/camp_pen_pose.rs` (PEN_POSE_M 9 -> 7), `camp_pose.rs` (pen poses set `rig.is_first_person` so the player body is not in the picture), `world/src/camp_layout/pens_tests.rs` (`pen_rules_boxes_clear_of_camp_props`: 3 m clear of every camp prop at level 0 and max levels; `pen_rules_boxes_inside_wall`; both pass, no layout offset moved), `tools/README_TOOLS.md` (5 lines), `docs/CODEMAP.md` (pens section), `tools/perf_scenes.sh` (new set `camp`).
+- Eye height not raised to 4 m: first-person eye is the rig's standing height; the picture is level with a slight down tilt.
+
+Gate and builds: `gate.sh --task` GATE: PASS (2668 tests, clippy 0 warnings). `cargo build --profile play` OK, `cargo build --release` OK. Models: `camp_stable.glb` and `camp_kennel.glb` are in `assets/models/buildings/`; the pack was stale (19:55 vs glb 20:46), so I re-ran `cargo run --release -p baker` (674 models, bake log lists camp_stable 17 colliders, camp_kennel 11). Pack not committed.
+
+Pictures (`/tmp/r59-pics/`, all `--save-dir=/tmp/r59-saves`):
+- `stable_pose.png`: camp walls, stable pen rails and planks in view, Horse HUD "Pen (Follow)", label "Horse health 40/100" over the pen. Horse NOT SEEN in the picture. A camp NPC stands on the pen planks.
+- `kennel_pose.png`: blue metal kennel cage in view, centre. Dog NOT SEEN (HUD "Pen 40/80 HP" only).
+- `stable_night.png` (`--shot-frame=900`, hour 21): dark, Horse HUD "Pen (Stay)", horse NOT SEEN.
+- `revive_prompt.png` (`--camp-pose=inside --downed-recruit`): camp inside view, no downed recruit and no "Hold E: revive" prompt visible. NOT SEEN.
+- `order_panel`: no test flag opens the recruit panel. NOT SEEN.
+- `stable_f300.png`: same as stable_pose at frame 300 (also no horse).
+- Sheet: `/tmp/r59-pics/sheet.png` (4 pictures: stable_pose, kennel_pose, stable_night, revive_prompt). Shows the FAULT 1 problem.
+
+pen run lines:
+- `pen run: animal=horse t=150.0 inside=true bitten_inside=false hp=40->100` then `pen run: PASS`
+- `pen run: animal=dog t=28.7 inside=true bitten_inside=false hp=40->80` then `pen run: PASS`
+
+FPS (release, `tools/perf_scenes.sh --set camp --seconds 30`): camp avg 125.3, 1% low 57.0 (info only). Note: this is the plain camp scene (no pen); the pen pictures run at 88-120 FPS.
+
+Old save (copy only): real `~/.local/share/rotland-rust` sha256 before: settings.json b875c8b1..., saves/slot1.json fd59a45a... Copied to `/tmp/r59-saves-copy/rotland-rust`. Load of `saves/slot1.json`: `--load=1 --frames=30` ran rc=0, no error, stats `/tmp/r59-saves-copy/load.json`. Real hashes after: same values (checked).
+
+Tests: full suite 2668 passed, 0 failed (includes the `squad_order_`, `order_wiring_`, `revive_wiring_`, `pen_wiring_`, `pen_model_`, `squad_flag_` tests; I did not list each name separately). `pen_rules_` quick run: 11 passed. Live checks NOT SEEN: N key press, squad HUD text, the E hold, the revive prompt, the recruit order panel.
+
+FAULT 1: horse and dog are not visible in any pen picture (day, pose, or night), though the HUD says "Pen" and the scripted pen run reports `inside=true`. Likely a render or spawn-position issue (animal drawn elsewhere or hidden under the pen floor). Not fixed here (step 0 said no code change beyond step 0). Owner-visible bug for next round.
+FAULT 2: revive prompt "Hold E: revive" not seen (no downed recruit in the `--downed-recruit --camp-pose=inside` shot). Check that the flag places the recruit in view.
+FAULT 3: `--camp-pose=stable|kennel` puts the player's first-person eye at 7 m; the pen is in view but the animal is not (see FAULT 1).
+
+NOT SEEN list: horse (all pen pictures), dog (kennel picture), revive prompt, order panel (Hold / Stay back buttons), N key, squad HUD message, E hold revive.
+
+## Gate report
+- date: 2026-12-04
+- base: main
+- files changed (6): docs/CODEMAP.md, rotland/src/app/test_flags/camp_pen_pose.rs, rotland/src/app/test_flags/camp_pose.rs, tools/perf_scenes.sh, tools/README_TOOLS.md, world/src/camp_layout/pens_tests.rs
+- tests passed: 2668
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
