@@ -17,7 +17,12 @@ pub const BROKEN_LOOP_FLAG_NAMES: &str = "bounty|water|cars|ammo|pins";
 
 // new: DECISIONS 2026-12-04 (test pose values only, not gameplay numbers)
 const CAR_POSE_OFFSET_M: f32 = 12.0;
-const PIN_OFFSET_M: f32 = 20.0;
+// new: DECISIONS 2026-12-04 (test pose: death skull 40 m east, parked car pin 30 m west, clear of the arrow)
+const PIN_OFFSET_M: f32 = 40.0;
+const CAR_PIN_OFFSET_M: f32 = 30.0;
+/// Map zoom index for the pins pose (the closest step, 1.0 px per m), so both pins read clearly.
+// new: DECISIONS 2026-12-04 (test pose zoom, see game_camp SCALES)
+pub const PINS_MAP_ZOOM: usize = 2;
 const WATER_STEP_M: f32 = 0.25;
 const WATER_INTO_M: f32 = 1.0;
 const POSE_CHUNK_RADIUS: i32 = 4;
@@ -94,7 +99,7 @@ pub(super) fn apply_broken_loop_flag(
         BrokenLoopFlag::Bounty => {
             if let Some(ps) = play.play.as_mut() {
                 ps.camp.bounties.add_active_for_test(test_bounty());
-                ps.inventory.add("wood", TEST_WOOD_COUNT);
+                ps.inventory.add("wood", session.test_flags.broken_loop_wood.unwrap_or(TEST_WOOD_COUNT));
             }
         }
         BrokenLoopFlag::Ammo => {
@@ -109,6 +114,7 @@ pub(super) fn apply_broken_loop_flag(
         BrokenLoopFlag::Pins => {
             if let Some(ps) = play.play.as_mut() {
                 ps.map.death_spot = Some(Vec2::new(pos.x + PIN_OFFSET_M, pos.z));
+                ps.map.note_parked_car(Vec2::new(pos.x - CAR_PIN_OFFSET_M, pos.z));
             }
         }
         BrokenLoopFlag::Water | BrokenLoopFlag::Cars => {}
@@ -125,6 +131,8 @@ fn test_bounty() -> BountyDef {
         dollars: TEST_BOUNTY_DOLLARS,
         xp: 0,
         item: Some("wood".to_string()),
+        // Far future: the bounty refresh drops active bounties whose expiry day has passed
+        expires_on: i32::MAX,
         ..BountyDef::default()
     }
 }

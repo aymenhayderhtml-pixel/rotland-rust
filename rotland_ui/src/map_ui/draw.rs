@@ -20,7 +20,7 @@ const WAYPOINT_HIT_PIXELS: f32 = 14.0;
 
 const LEGEND_TEXT: &str =
     "Arrow: you | House: camp | C H G B S T: cabin, house, gas, barn, shed, tower (grey = searched) \
-    | Red ring: bounty | Skull: death | Gold diamond: waypoint. \
+    | Red ring: bounty | Skull: death | Grey car: parked car | Gold diamond: waypoint. \
     Drag to pan, wheel to zoom, right-click to set or clear waypoint.";
 
 /// Central drawing function for the full-screen map UI.
@@ -214,4 +214,15 @@ pub fn draw_map(
     });
 
     action
+}
+
+#[cfg(test)]
+mod legend_tests {
+    use super::LEGEND_TEXT;
+
+    #[test]
+    fn legend_names_the_parked_car_icon() {
+        assert!(LEGEND_TEXT.contains("parked car"));
+        assert!(LEGEND_TEXT.contains("Skull: death"));
+    }
 }
