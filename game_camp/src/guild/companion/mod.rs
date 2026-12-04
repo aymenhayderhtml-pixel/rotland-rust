@@ -2,6 +2,7 @@
 
 mod config;
 mod geometry;
+mod guard_post;
 mod squad;
 mod targeting;
 mod tick;

@@ -40,6 +40,8 @@ pub struct CompanionSquad {
     pub(super) positions_scratch: Vec<(Vec3, bool)>,
     /// One-shot world spawn positions for newly recruited teammates (e.g. rescued survivors).
     pub(super) spawn_overrides: Vec<(String, Vec3)>,
+    /// R58: while Some, Guard-order teammates stand at this point (the camp gate) instead of patrolling.
+    pub(super) guard_anchor: Option<Vec3>,
 }
 
 impl CompanionSquad {
@@ -50,7 +52,18 @@ impl CompanionSquad {
             members: Vec::new(),
             positions_scratch: Vec::new(),
             spawn_overrides: Vec::new(),
+            guard_anchor: None,
         }
+    }
+
+    /// R58: while Some, Guard-order teammates stand at this point (the camp gate) instead of patrolling.
+    pub fn set_guard_anchor(&mut self, anchor: Option<Vec3>) {
+        self.guard_anchor = anchor;
+    }
+
+    /// R58: while Some, Guard-order teammates stand at this point (the camp gate) instead of patrolling.
+    pub fn guard_anchor(&self) -> Option<Vec3> {
+        self.guard_anchor
     }
 
     /// Records an initial world position for a newly recruited teammate so the next `sync`

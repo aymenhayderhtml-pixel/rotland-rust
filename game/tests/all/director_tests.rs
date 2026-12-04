@@ -96,7 +96,8 @@ fn director_no_waves_in_the_camp_or_at_low_health() {
 
 #[test]
 fn director_one_night_horde_per_night() {
-    let cfg = DirectorConfig::load_default().expect("data/director.json must load");
+    let mut cfg = DirectorConfig::load_default().expect("data/director.json must load");
+    cfg.rules.night_horde_enabled = true;
     let mut director = Director::new(cfg);
 
     let mut input = DirectorInput::new(10.0);

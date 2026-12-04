@@ -39,6 +39,7 @@ impl CompanionSquad {
         }
 
         let cfg = &self.cfg;
+        let guard_anchor = self.guard_anchor;
         let mut follower_slot = 0usize;
 
         for (slot, member) in self.members.iter_mut().enumerate() {
@@ -287,6 +288,18 @@ impl CompanionSquad {
                         member.yaw = yaw_from_xz(player_fwd_xz, member.yaw);
                         member.anim = CompanionAnim::Idle;
                     }
+                }
+                RecruitOrder::Guard if guard_anchor.is_some() => {
+                    let anchor = guard_anchor.unwrap_or(world.camp);
+                    super::guard_post::hold_guard_post(
+                        member,
+                        anchor,
+                        slot,
+                        world.camp,
+                        cfg,
+                        dt,
+                        move_body,
+                    );
                 }
                 RecruitOrder::Guard => {
                     let patrol_r = (cfg.guard_radius * GUARD_PATROL_RADIUS_RATIO).max(0.0);
