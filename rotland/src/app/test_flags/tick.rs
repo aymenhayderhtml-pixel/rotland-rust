@@ -2,6 +2,9 @@
 
 use crate::app::state::{ActorsState, AudioState, PlaySide, RenderState, SessionState};
 
+// new: DECISIONS 2026-12-04 (test only: more damage than any recruit has, so one hit downs them)
+const DOWNED_RECRUIT_DAMAGE: f32 = 9999.0;
+
 /// Runs per-frame dev test flags (`--down-at` and `--hold-e`).
 pub fn tick_timers(
     session: &mut SessionState,
@@ -103,6 +106,32 @@ pub fn tick_timers(
 
     // The scripted `--camp-night=` run prints its result once and ends the session (R58-01)
     if let Some(run) = session.test_flags.camp_night_run.as_mut()
+        && run.is_done()
+        && !run.reported
+    {
+        run.reported = true;
+        for line in run.report() {
+            println!("{line}");
+        }
+        session.quit = true;
+    }
+
+    // `--downed-recruit` (R59-04): the squad is synced on a later frame than startup, so the first
+    // living recruit goes down on the first frame the squad has one
+    if session.test_flags.downed_recruit
+        && let Some(squad) = play.companions.as_mut()
+    {
+        let mut living = Vec::new();
+        squad.targets(&mut living);
+        if let Some((id, _)) = living.first() {
+            let mut events = Vec::new();
+            squad.damage(id, DOWNED_RECRUIT_DAMAGE, &mut events);
+            session.test_flags.downed_recruit = false;
+        }
+    }
+
+    // The scripted `--pen-run=` check prints its result once and ends the session (R59-04)
+    if let Some(run) = session.test_flags.pen_run_state.as_mut()
         && run.is_done()
         && !run.reported
     {

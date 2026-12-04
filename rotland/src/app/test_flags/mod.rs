@@ -12,9 +12,16 @@ mod broken_loops_tests;
 mod camp_night;
 #[cfg(test)]
 mod camp_night_tests;
+mod camp_pen_pose;
 mod camp_pose;
 #[cfg(test)]
 mod camp_pose_tests;
+mod pen_run;
+#[cfg(test)]
+mod pen_run_tests;
+mod squad_flags;
+#[cfg(test)]
+mod squad_flags_tests;
 mod gear;
 mod graphics;
 mod hit_feel;
@@ -50,6 +57,8 @@ pub(crate) use camp_night::{CampNightFlag, CampNightRun, CAMP_NIGHT_FLAG_NAMES};
 pub(crate) use camp_pose::{CampPose, CAMP_POSE_FLAG_NAMES};
 pub(crate) use hit_feel::{HitFeelFlag, HIT_FEEL_FLAG_NAMES};
 pub(crate) use horse::{horse_flag_pose, HorseCam, HorseFlag, HorseGait, HorseWeapon, HORSE_FLAG_NAMES};
+pub(crate) use pen_run::PenRun;
+pub(crate) use squad_flags::PenAnimal;
 
 use engine::EngineArgs;
 use rotland_ui::gunsmith_ui::GunsmithTab;
@@ -127,6 +136,17 @@ pub struct TestFlags {
     pub wall_hp_frac: Option<f32>,
     /// Scripted run judge for `--camp-night=probe|siege|breach` (R58-01).
     pub camp_night_run: Option<CampNightRun>,
+    /// `--horse-hp-frac=<0..1>`: a tamed horse's health as a fraction of its max (R59-04).
+    /// Not `--horse-hp`, which keeps its 0-100 meaning (R53-01).
+    pub horse_hp_frac: Option<f32>,
+    /// `--dog-hp-frac=<0..1>`: the dog's health as a fraction of its max (R59-04).
+    pub dog_hp_frac: Option<f32>,
+    /// `--downed-recruit`: the first living recruit goes down once the squad exists (R59-04).
+    pub downed_recruit: bool,
+    /// `--pen-run=horse|dog`: the scripted pen run for that animal (R59-04).
+    pub pen_run: Option<PenAnimal>,
+    /// The judge for `--pen-run` (R59-04). R59-05 steps it each frame.
+    pub pen_run_state: Option<PenRun>,
 }
 
 impl TestFlags {
@@ -260,7 +280,13 @@ impl TestFlags {
         let wall_hp_frac = camp_night::start_wall_frac(camp_night, wall_hp);
         let camp_night_run = camp_night.and_then(CampNightRun::new);
         let broken_loop_wood = args.value("--broken-loops-wood").and_then(|raw| raw.trim().parse::<u32>().ok());
+        let pen_run = squad_flags::pen_run_flag(args);
         Self {
+            horse_hp_frac: squad_flags::hp_frac_flag(args, "--horse-hp-frac"),
+            dog_hp_frac: squad_flags::hp_frac_flag(args, "--dog-hp-frac"),
+            downed_recruit: args.flag("--downed-recruit"),
+            pen_run,
+            pen_run_state: pen_run.map(PenRun::new),
             camp_pose,
             camp_night,
             wall_hp_frac,

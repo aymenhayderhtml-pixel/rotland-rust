@@ -12,10 +12,12 @@ use world::{CampLayoutConfigData, CampLevels};
 use crate::app::metro_flags::yaw_facing;
 use crate::app::state::{ActorsState, PlaySide, RenderState, SessionState, UiState, WorldState};
 
+use super::camp_pen_pose;
 use super::tp::teleport_player_and_stream;
 
 /// Every `--camp-pose=` name, as the warning and docs list them.
-pub const CAMP_POSE_FLAG_NAMES: &str = "north|east|south|west|inside|overview|stall|stall2|gunsmith|floodlight|tower";
+pub const CAMP_POSE_FLAG_NAMES: &str =
+    "north|east|south|west|inside|overview|stall|stall2|gunsmith|floodlight|tower|stable|kennel";
 
 // new: DECISIONS 2026-12-04 (test pose distance, not gameplay)
 const CAMP_POSE_OUT_M: f32 = 26.0;
@@ -46,6 +48,10 @@ pub enum CampPose {
     Gunsmith,
     Floodlight,
     Tower,
+    /// R59-04: the stable pen (`stableOffset` in data/camp_layout.json).
+    Stable,
+    /// R59-04: the kennel pen (`kennelOffset` in data/camp_layout.json).
+    Kennel,
 }
 
 impl CampPose {
@@ -63,6 +69,8 @@ impl CampPose {
             "gunsmith" => Some(Self::Gunsmith),
             "floodlight" => Some(Self::Floodlight),
             "tower" => Some(Self::Tower),
+            "stable" => Some(Self::Stable),
+            "kennel" => Some(Self::Kennel),
             _ => None,
         }
     }
@@ -81,7 +89,14 @@ impl CampPose {
             Self::Gunsmith => "gunsmith",
             Self::Floodlight => "floodlight",
             Self::Tower => "tower",
+            Self::Stable => "stable",
+            Self::Kennel => "kennel",
         }
+    }
+
+    /// True for the pen poses, aimed at the stable or kennel pen (see `camp_pen_pose`).
+    pub fn is_pen(self) -> bool {
+        matches!(self, Self::Stable | Self::Kennel)
     }
 
     /// True for the close-up spots that look at one camp part (see `camp_closeup_target`).
@@ -96,7 +111,7 @@ impl CampPose {
 }
 
 /// Rotates a camp-local offset into world XZ. Local north (0, -1) is the Godot forward for yaw 0.
-fn local_to_world(v: Vec2, yaw: f32) -> Vec2 {
+pub(super) fn local_to_world(v: Vec2, yaw: f32) -> Vec2 {
     let (s, c) = yaw.sin_cos();
     Vec2::new(c, -s) * v.x + Vec2::new(s, c) * v.y
 }
@@ -202,7 +217,13 @@ pub(super) fn apply_camp_pose(
     let centre = Vec2::new(site.center.x, site.center.z);
     let levels = play.play.as_ref().map(|p| p.camp.levels()).unwrap_or_default();
     // (spot, godot yaw, aim point (xz, absolute height) for close-ups)
-    let (xz, yaw, aim) = if pose.is_closeup() {
+    let (xz, yaw, aim) = if pose.is_pen() {
+        let Some((target, xz, yaw)) = camp_pen_pose::pen_pose(pose, centre, site.yaw) else {
+            log::warn!("--camp-pose={}: no pen position in data/camp_layout.json", pose.key());
+            return;
+        };
+        (xz, yaw, Some((target, site.center.y + camp_pen_pose::PEN_AIM_M)))
+    } else if pose.is_closeup() {
         let Some((target, aim_local)) = camp_closeup_target(pose, centre, site.yaw, &layout, levels) else {
             log::warn!("--camp-pose={}: that part is not built at these camp levels", pose.key());
             return;
