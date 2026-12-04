@@ -101,6 +101,11 @@ impl SettlementNpc {
         }
     }
 
+    /// A guard standing on a guard tower (same fields as the ground guards).
+    pub fn tower_guard(id: String, position: Vec3, yaw: f32, model_id: String) -> Self {
+        Self::new("guard", model_id, id, position, yaw, false)
+    }
+
     /// Default settlement marker layout from settlement.glb.
     pub fn default_settlement_npcs(site: &SettlementSite, cfg: &SettlementConfigData) -> Vec<Self> {
         let mut npcs = Vec::new();
