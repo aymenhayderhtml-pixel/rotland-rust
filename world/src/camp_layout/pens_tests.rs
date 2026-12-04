@@ -1,8 +1,8 @@
 use std::f32::consts::FRAC_PI_2;
 
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 
-use super::pens::{camp_pen_place, camp_pen_props, PenKind};
+use super::pens::{camp_pen_place, camp_pen_props, PenKind, PenPlace};
 use super::types::CampLayoutConfigData;
 use crate::settlement::SettlementSite;
 
@@ -58,4 +58,58 @@ fn pen_model_config_parses_without_pen_keys() {
     assert_eq!(cfg.stable_half, default.stable_half);
     assert_eq!(cfg.kennel_offset, default.kennel_offset);
     assert_eq!(cfg.kennel_half, default.kennel_half);
+}
+
+// new: DECISIONS 2026-12-04 (clear space around a pen box for any camp prop centre, test only)
+const PEN_CLEAR_M: f32 = 3.0;
+
+/// True when a world XZ point is within `margin` of an unrotated box (site yaw 0 in these tests).
+fn point_near_box(p: Vec3, place: &PenPlace, margin: f32) -> bool {
+    let d = p - place.centre;
+    d.x.abs() <= place.half.x + margin && d.z.abs() <= place.half.y + margin
+}
+
+/// Every camp prop (walls, gate, towers, buildings, gunsmith) at level 0 and at max levels keeps clear of both pens.
+#[test]
+fn pen_rules_boxes_clear_of_camp_props() {
+    use super::buildings::camp_gunsmith_prop_with_config;
+    use super::{camp_upgrade_props_with_config, CampLevels};
+
+    let cfg = CampLayoutConfigData::default();
+    let site = site(0.0);
+    let zero = CampLevels::default();
+    let max = CampLevels { walls: 3, guards: 3, workshop: 3, traders: 4, gunsmith: 3 };
+    for levels in [zero, max] {
+        let mut props = camp_upgrade_props_with_config(&site, levels, &cfg);
+        props.push(camp_gunsmith_prop_with_config(&site, &cfg));
+        for kind in [PenKind::Stable, PenKind::Kennel] {
+            let place = camp_pen_place(&site, &cfg, kind);
+            for prop in &props {
+                assert!(
+                    !point_near_box(prop.position, &place, PEN_CLEAR_M),
+                    "{kind:?} pen {:?} half {:?} is too close to {} at {:?} (levels {levels:?})",
+                    place.centre,
+                    place.half,
+                    prop.model,
+                    prop.position
+                );
+            }
+        }
+    }
+}
+
+/// Both pen boxes stay inside the perimeter wall.
+#[test]
+fn pen_rules_boxes_inside_wall() {
+    let cfg = CampLayoutConfigData::default();
+    for kind in [PenKind::Stable, PenKind::Kennel] {
+        let place = camp_pen_place(&site(0.0), &cfg, kind);
+        for sx in [-1.0_f32, 1.0] {
+            for sz in [-1.0_f32, 1.0] {
+                let corner = Vec2::new(place.centre.x + sx * place.half.x, place.centre.z + sz * place.half.y);
+                // The wall is a square ring: each side sits at +/- wall_radius.
+                assert!(corner.abs().max_element() < cfg.wall_radius - 1.0, "{kind:?} corner {corner:?} past the wall");
+            }
+        }
+    }
 }

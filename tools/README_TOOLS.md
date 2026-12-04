@@ -202,6 +202,10 @@ Each spot teleports the player to a plains spot and sets up a picture or a scrip
 * Close-ups (R57-07): `--camp-pose=stall|stall2|gunsmith|floodlight|tower`. Each stands 7 m from one part, facing it (positions from `data/camp_layout.json`): `stall`, `stall2`, `gunsmith` and `floodlight` on the camp-centre side (inside the wall); `tower` outside the wall, so the buildings inside do not hide it. `stall` = first trader stall, `stall2` = second stall (L4), `gunsmith` = the bench, `floodlight` = the last floodlight mast (corner 2, aims at the lamps; the glass faces the camp centre, so the night glow shows from this spot), `tower` = the first guard tower of the level (aims at a guard's head on its platform; metal at guards L3, wood at L1-2; no tower at L0 gives no spot). Use with `--camp-levels=max` to see every part. The camera tilts up or down to the part.
 * `--camp-night=warn|probe|siege|breach|siege_view` (R58) — camp-night test modes: `warn` shows the red warning smoke and HUD countdown; `probe`, `siege`, and `breach` run scripted night tests that print `camp night: PASS|FAIL` and quit; `siege_view` starts a live siege that keeps running for pictures and FPS.
 * `--wall-hp=<0..1>` (R58) — sets the starting camp wall HP as a share of max (`0` = breached, `0.4` = damaged, `1` = whole).
+* `--horse-hp-frac=<0..1>` (R59) — sets the tamed horse's health as a share of max (`0.4` = hurt). `--dog-hp-frac=<0..1>` does the same for the dog.
+* `--downed-recruit` (R59) — starts with one recruit knocked down, for the revive prompt picture.
+* `--camp-pose=stable|kennel` (R59) — first-person look into the horse stable or the dog kennel from 7 m (positions from `data/camp_layout.json`).
+* `--pen-run=horse|dog` (R59) — scripted check that the animal goes into its pen at a camp night attack, is not bitten and heals. Prints `pen run: PASS|FAIL` and quits. Use with `--camp-night=probe --hour=21`.
 
 ## Gunsmith, wear & attachment screenshot flags (used with `--shot=<png>`)
 
