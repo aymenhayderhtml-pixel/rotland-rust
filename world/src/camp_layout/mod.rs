@@ -3,13 +3,17 @@
 pub mod types;
 pub(crate) mod walls;
 pub(crate) mod buildings;
+mod pens;
 
+#[cfg(test)]
+mod pens_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod night_tests;
 
 pub use buildings::{camp_gunsmith_prop, camp_gunsmith_prop_with_config};
+pub use pens::{camp_pen_place, camp_pen_props, PenKind, PenPlace};
 pub use types::{CampLayoutConfigData, CampLevels, CampNightLook, TowerCorner, WallLook};
 pub use walls::wall_section_count;
 

@@ -73,6 +73,30 @@ const DEFAULT_DOCTOR_OFFSET: [f32; 2] = [-14.0, -13.5];
 const DEFAULT_MECHANIC_OFFSET: [f32; 2] = [14.5, -12.0];
 // data: camp_layout.json gunsmithOffset
 const DEFAULT_GUNSMITH_OFFSET: [f32; 2] = [-14.0, -7.5];
+// data: camp_layout.json stableOffset
+const DEFAULT_STABLE_OFFSET: [f32; 2] = [-10.5, 9.5];
+// data: camp_layout.json stableHalf
+const DEFAULT_STABLE_HALF: [f32; 2] = [5.5, 4.5];
+// data: camp_layout.json kennelOffset
+const DEFAULT_KENNEL_OFFSET: [f32; 2] = [0.0, 12.5];
+// data: camp_layout.json kennelHalf
+const DEFAULT_KENNEL_HALF: [f32; 2] = [3.5, 3.0];
+
+fn default_stable_offset() -> [f32; 2] {
+    DEFAULT_STABLE_OFFSET
+}
+
+fn default_stable_half() -> [f32; 2] {
+    DEFAULT_STABLE_HALF
+}
+
+fn default_kennel_offset() -> [f32; 2] {
+    DEFAULT_KENNEL_OFFSET
+}
+
+fn default_kennel_half() -> [f32; 2] {
+    DEFAULT_KENNEL_HALF
+}
 
 fn default_tower_wood_platform_y() -> f32 {
     DEFAULT_TOWER_WOOD_PLATFORM_Y
@@ -203,6 +227,21 @@ pub struct CampLayoutConfigData {
     pub mechanic_offset: [f32; 2],
     #[serde(default)]
     pub mechanic_yaw: f32,
+    /// Horse pen (stable) centre in camp-local metres, and its yaw on top of the camp yaw.
+    #[serde(default = "default_stable_offset")]
+    pub stable_offset: [f32; 2],
+    #[serde(default)]
+    pub stable_yaw: f32,
+    /// Half sizes of the stable pen zone (x, z), used by the pen safety check.
+    #[serde(default = "default_stable_half")]
+    pub stable_half: [f32; 2],
+    /// Dog pen (kennel) centre, yaw and half sizes, same meaning as the stable.
+    #[serde(default = "default_kennel_offset")]
+    pub kennel_offset: [f32; 2],
+    #[serde(default)]
+    pub kennel_yaw: f32,
+    #[serde(default = "default_kennel_half")]
+    pub kennel_half: [f32; 2],
     #[serde(default = "default_gunsmith_offset")]
     pub gunsmith_offset: [f32; 2],
     #[serde(default = "default_gunsmith_yaw")]
@@ -282,6 +321,12 @@ impl Default for CampLayoutConfigData {
             doctor_yaw: 0.0,
             mechanic_offset: DEFAULT_MECHANIC_OFFSET,
             mechanic_yaw: 0.0,
+            stable_offset: DEFAULT_STABLE_OFFSET,
+            stable_yaw: 0.0,
+            stable_half: DEFAULT_STABLE_HALF,
+            kennel_offset: DEFAULT_KENNEL_OFFSET,
+            kennel_yaw: 0.0,
+            kennel_half: DEFAULT_KENNEL_HALF,
             gunsmith_offset: DEFAULT_GUNSMITH_OFFSET,
             gunsmith_yaw: std::f32::consts::PI,
             tower_wood_platform_y: DEFAULT_TOWER_WOOD_PLATFORM_Y,
