@@ -19,6 +19,8 @@ pub enum RecruitState {
     FollowingPlayer,
     GuardingCamp,
     Dead,
+    HoldingPost,
+    StayingBack,
 }
 
 /// Standing order given to a teammate.
@@ -28,6 +30,15 @@ pub enum RecruitOrder {
     Stay,
     Follow,
     Guard,
+    Hold,
+    StayBack,
+}
+
+impl RecruitOrder {
+    /// Whether a downed teammate with this order can be revived by a recruit (R59).
+    pub fn can_revive(self) -> bool {
+        matches!(self, Self::Follow | Self::Hold | Self::StayBack)
+    }
 }
 
 /// Individual recruited teammate data.
@@ -82,6 +93,8 @@ impl GuildRecruit {
             RecruitOrder::Stay => RecruitState::IdleAtCamp,
             RecruitOrder::Follow => RecruitState::FollowingPlayer,
             RecruitOrder::Guard => RecruitState::GuardingCamp,
+            RecruitOrder::Hold => RecruitState::HoldingPost,
+            RecruitOrder::StayBack => RecruitState::StayingBack,
         };
         true
     }

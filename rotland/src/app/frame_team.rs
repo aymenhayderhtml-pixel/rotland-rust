@@ -296,6 +296,7 @@ fn announce(ev: CompanionEvent, hud: &mut Hud) {
             hud.notify(format!("{companion} is back on their feet"), NotificationKind::Info);
         }
         CompanionEvent::Hit { .. } => {}
+        CompanionEvent::Revived { .. } => {}
     }
 }
 
@@ -303,6 +304,8 @@ fn order_label(state: RecruitState) -> &'static str {
     match state {
         RecruitState::FollowingPlayer => "Follow",
         RecruitState::GuardingCamp => "Guard",
+        RecruitState::HoldingPost => "Hold",
+        RecruitState::StayingBack => "Stay back",
         RecruitState::IdleAtCamp | RecruitState::Dead => "Stay",
     }
 }

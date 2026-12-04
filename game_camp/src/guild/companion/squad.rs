@@ -29,6 +29,8 @@ pub(super) struct MemberBody {
     pub(super) in_combat_timer: f32,
     pub(super) patrol_step: usize,
     pub(super) patrol_pause: f32,
+    /// R59: runtime hold point for the Hold order (not saved); `None` means the camp slot.
+    pub(super) hold_point: Option<Vec3>,
 }
 
 /// Runtime controller holding one body per hired guild teammate.
@@ -139,6 +141,7 @@ impl CompanionSquad {
                     in_combat_timer: 0.0,
                     patrol_step: slot % PATROL_WAYPOINTS,
                     patrol_pause: 0.0,
+                    hold_point: None,
                 });
             }
         }
@@ -217,6 +220,37 @@ impl CompanionSquad {
         }
     }
 
+    /// R59: a recruit revives a downed teammate in place at `recoverHealthFraction` health.
+    /// Returns false when the id is unknown or the teammate is not downed.
+    pub fn revive(&mut self, id: &str, events: &mut Vec<CompanionEvent>) -> bool {
+        let frac = self.cfg.recover_health_fraction.clamp(0.0, 1.0);
+        let Some(member) = self.members.iter_mut().find(|m| m.id == id) else {
+            return false;
+        };
+        if !member.downed {
+            return false;
+        }
+        member.downed = false;
+        member.health = (member.max_health * frac).clamp(1.0, member.max_health);
+        member.anim = CompanionAnim::Idle;
+        member.target_id = None;
+        member.flee_target_id = None;
+        member.cornered_blocked = false;
+        member.attack_timer = 0.0;
+        member.in_combat_timer = 0.0;
+        events.push(CompanionEvent::Revived {
+            companion: member.id.clone(),
+        });
+        true
+    }
+
+    /// R59: sets the Hold point (runtime only) for a teammate.
+    pub fn hold_here(&mut self, id: &str, at: Vec3) {
+        if let Some(member) = self.members.iter_mut().find(|m| m.id == id) {
+            member.hold_point = Some(at);
+        }
+    }
+
     /// Iterator of draw snapshots for all hired teammates.
     pub fn draws(&self) -> impl Iterator<Item = CompanionDraw> + '_ {
         self.members.iter().map(|m| CompanionDraw {
@@ -264,6 +298,8 @@ fn order_from_state(state: RecruitState) -> RecruitOrder {
     match state {
         RecruitState::FollowingPlayer => RecruitOrder::Follow,
         RecruitState::GuardingCamp => RecruitOrder::Guard,
+        RecruitState::HoldingPost => RecruitOrder::Hold,
+        RecruitState::StayingBack => RecruitOrder::StayBack,
         RecruitState::IdleAtCamp | RecruitState::Dead => RecruitOrder::Stay,
     }
 }

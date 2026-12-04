@@ -41,7 +41,13 @@ pub(super) fn select_combat_target(
     cfg: &CompanionConfig,
 ) -> Option<CompanionTarget> {
     match member.order {
-        RecruitOrder::Stay => find_nearest_zombie(world.zombies, member.position, cfg.attack_range),
+        RecruitOrder::Stay | RecruitOrder::Hold => {
+            find_nearest_zombie(world.zombies, member.position, cfg.attack_range)
+        }
+        // R59: Stay back fights only what comes within fightRange of it.
+        RecruitOrder::StayBack => {
+            find_nearest_zombie(world.zombies, member.position, cfg.fight_range)
+        }
         RecruitOrder::Guard => {
             let max_r = cfg.guard_radius.min(cfg.guard_leash).max(0.0);
             let max_sq = max_r * max_r;
@@ -111,9 +117,11 @@ pub(super) fn is_target_still_valid(
     cfg: &CompanionConfig,
 ) -> bool {
     match member.order {
-        RecruitOrder::Stay => xz_dist(member.position, target_pos) <= cfg.attack_range,
+        RecruitOrder::Stay | RecruitOrder::Hold => {
+            xz_dist(member.position, target_pos) <= cfg.attack_range
+        }
         RecruitOrder::Guard => xz_dist(world.camp, target_pos) <= cfg.guard_leash,
-        RecruitOrder::Follow => {
+        RecruitOrder::Follow | RecruitOrder::StayBack => {
             let max_r = cfg.fight_range * CHASE_DISENGAGE_MULT;
             xz_dist(world.player, target_pos) <= max_r
                 || xz_dist(member.position, target_pos) <= max_r

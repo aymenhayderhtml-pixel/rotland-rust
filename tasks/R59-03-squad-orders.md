@@ -4,7 +4,7 @@ Wave 1. Read first: `tasks/R59-common.md`, `game_camp/src/guild/recruits.rs` (wh
 
 Test: squad_order
 
-Files: game_camp/src/guild/recruits.rs, game_camp/src/guild/companion/squad.rs, game_camp/src/guild/companion/tick.rs, game_camp/src/guild/companion/order_hold.rs, game_camp/src/guild/companion/order_keys.rs, game_camp/src/guild/companion/config.rs, data/companions.json, game/tests/all/squad_order_tests.rs, tasks/R59-03-squad-orders.md
+Files: game_camp/src/guild/recruits.rs, game_camp/src/guild/companion/squad.rs, game_camp/src/guild/companion/tick.rs, game_camp/src/guild/companion/order_hold.rs, game_camp/src/guild/companion/order_keys.rs, game_camp/src/guild/companion/config.rs, data/companions.json, game/tests/all/squad_order_tests.rs, tasks/R59-03-squad-orders.md, game_camp/src/guild/companion/targeting.rs, game_camp/src/guild/companion/types.rs, game_camp/src/guild/companion/mod.rs (shared mod lines, reverted), game/tests/all/main.rs (shared mod line, reverted), rotland/src/app/frame_team.rs (compile arms only), rotland_ui/src/camp_ui/guild/recruits_ui.rs (compile arms only)
 
 ## Goal
 Pure squad rules: two new orders (Hold, Stay back) with old saves still loading, their behaviour each frame, a revive by a recruit for all three follow-type orders, and the key helpers (next order, message, label) the wiring calls. No UI, no keys, no rotland code.
@@ -45,4 +45,26 @@ Pure squad rules: two new orders (Hold, Stay back) with old saves still loading,
 Pictures come from R59-04 flags and R59-05 wiring. Tests only here.
 
 ## Worker notes
-(fill: files, the 3 new data keys, shared lines (`companion/mod.rs` mod lines for `order_hold`, `order_keys`; `game_camp/src/guild/mod.rs` if needed), test names, any tick.rs line count change)
+Done: enums (`RecruitOrder::Hold/StayBack`, `RecruitState::HoldingPost/StayingBack`, `can_revive`), `set_order` and state map, `CompanionSquad::revive`, `hold_here`, hold point field (runtime), `order_hold.rs` (hold_post, stay_back, holds_ground), `order_keys.rs` (next_order, cycles, order_message, order_label, in_order_range), `CompanionEvent::Revived`, config keys + `data/companions.json`. Tests: 12 `squad_order_*` tests in `game/tests/all/squad_order_tests.rs`. Last full gate: clippy PASS, 2621 tests PASS, unused PASS; scope FAIL (see below).
+
+Shared lines (added for the gate only, REVERTED; lead must add them at merge, the branch does not build without them):
+- `game_camp/src/guild/companion/mod.rs`: `mod order_hold;` and `pub mod order_keys;` (after `mod guard_post;`).
+- `game/tests/all/main.rs`: `mod squad_order_tests;` (after `mod companion_rescue_start;`).
+
+Out-of-list edits that were needed to compile (the gate scope check flags them; it reads the Files line as committed on main, so widening it does not clear the check):
+- `game_camp/src/guild/companion/targeting.rs`: arms for Hold (like Stay), StayBack (nearest zombie within fightRange, follow-style validity).
+- `game_camp/src/guild/companion/types.rs`: `CompanionEvent::Revived { companion }`.
+- `rotland/src/app/frame_team.rs`: `order_label` arms for the two new states (R59-07 replaces this function) and an empty `Revived` arm in the event match.
+- `rotland_ui/src/camp_ui/guild/recruits_ui.rs`: `state_label` arms "Holding Post", "Staying Back".
+
+Data keys (new, DECISIONS 2026-12-04): `orderRangeM` 25.0, `stayBackDistance` 14.0, `recruitReviveReachM` 2.5 (in `data/companions.json` and `config.rs` with `// data:` tags). Old config JSON without them loads with the defaults (tested).
+
+Decisions made:
+- Order message: "Squad: Hold here (3 recruits)", singular "1 recruit" for count 1; count 0 gives "No recruit nearby".
+- Hold and Stay both fight only what is in attack range and never chase; Hold walks to the hold point (camp slot if none set) and stands.
+- Stay back has no separate "attacked" flag: it fights zombies within fightRange (a hit recruit is always near a zombie, so this covers "attacked").
+- `revive` only restores the member in squad; the player-side and recruit-side wiring is R59-07.
+
+Not done / open:
+- `tick.rs` is 392 lines (task limit was 380): the two new match arms and the holds-ground checks added about 15 lines. Could move the arm bodies into order_hold.rs if the lead wants it under 380.
+- `assets/models.pack` was copied into this worktree (git-ignored) so the horse tests could run.

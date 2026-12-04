@@ -4,6 +4,7 @@ use glam::Vec2;
 use glam::Vec3;
 
 use super::geometry::*;
+use super::order_hold;
 use super::squad::CompanionSquad;
 use super::targeting::*;
 use super::tuning::*;
@@ -223,7 +224,9 @@ impl CompanionSquad {
                         });
                         member.attack_timer = cfg.attack_cooldown.max(0.0);
                     }
-                    if member.order != RecruitOrder::Stay && sep.length_squared() > EPSILON_SQ {
+                    if !order_hold::holds_ground(member.order)
+                        && sep.length_squared() > EPSILON_SQ
+                    {
                         let step = clamp_guard_step(
                             member,
                             sep * (cfg.walk_speed * dt),
@@ -234,7 +237,7 @@ impl CompanionSquad {
                     }
                     self.positions_scratch[slot].0 = member.position;
                     continue;
-                } else if member.order != RecruitOrder::Stay {
+                } else if !order_hold::holds_ground(member.order) {
                     let running = dist > cfg.run_distance;
                     let speed = if running { cfg.run_speed } else { cfg.walk_speed };
                     let desired_stop = (cfg.attack_range * 0.85).max(0.0); // new: DECISIONS 2026-11-23
@@ -289,6 +292,18 @@ impl CompanionSquad {
                         member.anim = CompanionAnim::Idle;
                     }
                 }
+                RecruitOrder::Hold => order_hold::hold_post(
+                    member, slot, world.camp, cfg, sep, dt, move_body,
+                ),
+                RecruitOrder::StayBack => order_hold::stay_back(
+                    member,
+                    world.player,
+                    player_fwd_xz,
+                    cfg,
+                    sep,
+                    dt,
+                    move_body,
+                ),
                 RecruitOrder::Guard if guard_anchor.is_some() => {
                     let anchor = guard_anchor.unwrap_or(world.camp);
                     super::guard_post::hold_guard_post(

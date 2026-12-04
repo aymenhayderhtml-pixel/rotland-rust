@@ -25,5 +25,8 @@
     "fighter": 1.0,
     "guard": 0.7,
     "scavenger": 1.1
-  }
+  },
+  "orderRangeM": 25.0,
+  "stayBackDistance": 14.0,
+  "recruitReviveReachM": 2.5
 }
