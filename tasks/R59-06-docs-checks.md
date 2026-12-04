@@ -4,12 +4,13 @@ Wave 3 (after R59-05 merged). Read first: `tasks/R59-common.md`, `tasks/R58-08-d
 
 Test: none (checks are the gate, the game runs and the docs).
 
-Files: tools/perf_scenes.sh, tools/README_TOOLS.md, docs/CODEMAP.md, tasks/R59-06-docs-checks.md
+Files: tools/perf_scenes.sh, tools/README_TOOLS.md, docs/CODEMAP.md, rotland/src/app/test_flags/camp_pen_pose.rs, rotland/src/app/test_flags/camp_pose.rs, rotland/src/app/test_flags/squad_flags.rs, world/src/camp_layout/pens_tests.rs, world/src/camp_layout/pens.rs, data/camp_layout.json, tasks/R59-06-docs-checks.md
 
 ## Goal
-Prove R59 works: stable and kennel visible; each animal goes in by itself at a camp night attack, is not bitten, heals, and comes out; the squad key and HUD text; the revive prompt; camp FPS average at least 20; old saves load. No Rust code change: a bug is a FAULT in Worker notes, not a fix here.
+Prove R59 works: stable and kennel visible; each animal goes in by itself at a camp night attack, is not bitten, heals, and comes out; the squad key and HUD text; the revive prompt; camp FPS average at least 20; old saves load. Code changes allowed ONLY for step 0; any other bug is a FAULT in Worker notes.
 
 ## Do
+0. (lead, do first) The wave 2 pictures were useless: camera far away, people in the way, night too dark to see the animals. a) Make `--camp-pose=stable|kennel` a close, raised camera looking down into the pen (about 6-8 m away, 4 m up if the camera allows; keep the player out of the line of sight). b) Add a test that neither pen box overlaps any other camp prop/collider (farm beds, stalls, walls, gate path) at level 0 AND at max camp levels; if it overlaps, move the pen offset in `data/camp_layout.json`. c) Retake pictures until the horse and the dog are clearly seen standing inside their pens by day and during the night attack (for night, a later shot frame or the flashlight is fine). Commit this together with the docs.
 1. Docs:
    - `tools/README_TOOLS.md` camp section: `--horse-hp-frac=<0..1>`, `--dog-hp-frac=<0..1>`, `--downed-recruit`, `--camp-pose=stable|kennel`, `--pen-run=horse|dog` (scripted check, prints `pen run: PASS|FAIL` and quits). Keep it to these lines.
    - `docs/CODEMAP.md`: rows for `tools/blender/buildings/camp_stable.py` and `camp_kennel.py` (+ `camp_pen_common.py`), `world/src/camp_layout/pens.rs`, `game_world/src/pens/`, `game_camp/src/guild/companion/{order_hold,order_keys}.rs`, `rotland/src/app/frame_pens.rs`, `rotland/src/app/frame_squad_keys.rs`, `rotland/src/app/frame_recruit_revive.rs`, `rotland/src/app/test_flags/pen_run.rs`, `data/companions.json` pen keys. Only these rows.
@@ -33,7 +34,7 @@ Prove R59 works: stable and kennel visible; each animal goes in by itself at a c
    - `sha256sum` the real files again: unchanged. No real folder: fresh start `--save-dir=/tmp/r59-fresh --frames=30` must start.
 
 ## Do not
-- No Rust or data changes. A bug goes into Worker notes as FAULT with file and line.
+- No Rust or data changes beyond step 0. A bug goes into Worker notes as FAULT with file and line.
 - Never write to `~/.local/share/godot/...` or `~/.local/share/rotland-rust`. Always `--save-dir=<scratch>`.
 - Do not commit `assets/models.pack`. Do not edit `docs/STATUS.md`, `docs/DECISIONS.md`, `docs/JESTER.md`, `docs/PLAN_1.3.md` (lead). No sounds.
 
