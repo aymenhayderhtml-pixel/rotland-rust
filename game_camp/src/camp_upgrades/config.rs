@@ -78,6 +78,21 @@ pub struct GunsmithLevelDef {
 pub struct CampUpgradesConfig {
     #[serde(default = "default_refund_ratio")]
     pub refund_ratio: f32,
+    // data: camp_upgrades.json traderBaseSlots
+    #[serde(default = "default_trader_base_slots")]
+    pub trader_base_slots: u32,
+    // data: camp_upgrades.json traderStockMultipliers
+    #[serde(default = "default_trader_stock_multipliers")]
+    pub trader_stock_multipliers: Vec<f32>,
+    // data: camp_upgrades.json doctorHealCash
+    #[serde(default = "default_doctor_heal_cash")]
+    pub doctor_heal_cash: i32,
+    // data: camp_upgrades.json mechanicRepairCash
+    #[serde(default = "default_mechanic_repair_cash")]
+    pub mechanic_repair_cash: i32,
+    // data: camp_upgrades.json mechanicRepairAmount
+    #[serde(default = "default_mechanic_repair_amount")]
+    pub mechanic_repair_amount: f32,
     #[serde(default)]
     pub wall_repair_hp: HashMap<String, f32>,
     pub walls: Vec<WallLevelDef>,
@@ -90,6 +105,12 @@ pub struct CampUpgradesConfig {
 fn default_refund_ratio() -> f32 {
     0.5
 }
+
+fn default_trader_base_slots() -> u32 { 12 }
+fn default_trader_stock_multipliers() -> Vec<f32> { vec![1.0, 2.0] }
+fn default_doctor_heal_cash() -> i32 { 30 }
+fn default_mechanic_repair_cash() -> i32 { 50 }
+fn default_mechanic_repair_amount() -> f32 { 300.0 }
 
 pub struct CommonLevelDef<'a> {
     pub cost: &'a UpgradeCost,
@@ -165,6 +186,9 @@ impl CampUpgradesConfig {
         let guard_idx = (state.guards_level as usize).min(self.guards.len().saturating_sub(1));
         let ws_idx = (state.workshop_level as usize).min(self.workshop.len().saturating_sub(1));
         let tr_idx = (state.traders_level as usize).min(self.traders.len().saturating_sub(1));
+        // Slots are cumulative: the base plus every bonus from level 1 up to the current level.
+        let trader_slots = self.trader_base_slots
+            + self.traders.iter().skip(1).take(tr_idx).map(|t| t.trader_slots_bonus).sum::<u32>();
         let gs_idx = (state.gunsmith_level as usize).min(self.gunsmith.len().saturating_sub(1));
 
         let walls = &self.walls[wall_idx];
@@ -188,6 +212,15 @@ impl CampUpgradesConfig {
             has_mechanic: traders.has_mechanic,
             trader_stock_tier: traders.trader_stock_tier,
             gunsmith_tier: gunsmith.gunsmith_tier,
+            trader_slots,
+            trader_restock_mult: self
+                .trader_stock_multipliers
+                .get(traders.trader_stock_tier as usize)
+                .copied()
+                .unwrap_or(1.0),
+            doctor_heal_cash: self.doctor_heal_cash,
+            mechanic_repair_cash: self.mechanic_repair_cash,
+            mechanic_repair_amount: self.mechanic_repair_amount,
         }
     }
 
@@ -253,6 +286,17 @@ impl CampUpgradesConfig {
 
         if self.refund_ratio < 0.0 || self.refund_ratio > 1.0 {
             return Err("refundRatio must be between 0.0 and 1.0".to_string());
+        }
+
+        if self.trader_stock_multipliers.iter().any(|m| *m <= 0.0) {
+            return Err("traderStockMultipliers must all be above 0".to_string());
+        }
+        let max_stock_tier = self.traders.iter().map(|t| t.trader_stock_tier as usize).max().unwrap_or(0);
+        if self.trader_stock_multipliers.len() <= max_stock_tier {
+            return Err(format!(
+                "traderStockMultipliers needs at least {} entries for the stock tiers",
+                max_stock_tier + 1
+            ));
         }
 
         Ok(())

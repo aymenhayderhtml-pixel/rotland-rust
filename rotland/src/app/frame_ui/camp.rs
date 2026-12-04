@@ -40,6 +40,8 @@ pub(super) fn camp_screens(
                 player_pos: actors.player,
                 is_dead: dead,
                 guild: Some(play_state.camp.guild.manager()),
+                // The rooftop shop has its own stock list, so the camp slot cap does not apply
+                trader_visible: if roof_shop { 0 } else { play_state.camp.effects().trader_slots as usize },
             };
             camp_ui::draw_bounty_tracker(ctx, &view);
             match ui.camp_ui.as_mut() {
@@ -50,26 +52,28 @@ pub(super) fn camp_screens(
         match action {
             Some(camp_ui::CampAction::Close) => ui.camp_ui = None,
             Some(camp_ui::CampAction::DoctorHeal) => {
-                let cost = 30; // data: camp_upgrades.json
+                let eff = play_state.camp.effects();
+                let cost = eff.doctor_heal_cash;
                 if play_state.camp.wallet.try_spend(cost) {
                     if let Some(c) = actors.combat.as_mut() {
                         c.health.heal(c.health.max());
                     }
                     if let Some(state) = ui.camp_ui.as_mut() {
-                        state.set_status("Doctor: Healed to full health (-$30)");
+                        state.set_status(format!("Doctor: Healed to full health (-${cost})"));
                     }
                 } else if let Some(state) = ui.camp_ui.as_mut() {
-                    state.set_status("Doctor: Not enough cash ($30 needed)");
+                    state.set_status(format!("Doctor: Not enough cash (${cost} needed)"));
                 }
             }
             Some(camp_ui::CampAction::MechanicRepair) => {
-                let cost = 50; // data: camp_upgrades.json
+                let eff = play_state.camp.effects();
+                let cost = eff.mechanic_repair_cash;
                 if play_state.camp.wallet.dollars() >= cost {
                     let mut repaired = false;
                     if let Some(cars) = actors.cars.as_mut() {
                         for car in cars.live_cars_mut() {
                             if car.condition.fraction() < 1.0 {
-                                car.condition.repair(300.0);
+                                car.condition.repair(eff.mechanic_repair_amount);
                                 repaired = true;
                             }
                         }
@@ -77,13 +81,13 @@ pub(super) fn camp_screens(
                     if repaired {
                         play_state.camp.wallet.try_spend(cost);
                         if let Some(state) = ui.camp_ui.as_mut() {
-                            state.set_status("Mechanic: Car repaired (-$50)");
+                            state.set_status(format!("Mechanic: Car repaired (-${cost})"));
                         }
                     } else if let Some(state) = ui.camp_ui.as_mut() {
                         state.set_status("Mechanic: No damaged car found");
                     }
                 } else if let Some(state) = ui.camp_ui.as_mut() {
-                    state.set_status("Mechanic: Not enough cash ($50 needed)");
+                    state.set_status(format!("Mechanic: Not enough cash (${cost} needed)"));
                 }
             }
             Some(camp_ui::CampAction::Guild(camp_ui::GuildCampAction::HandIn { task_id })) => {

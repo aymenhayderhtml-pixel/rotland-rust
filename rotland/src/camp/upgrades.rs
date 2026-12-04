@@ -83,7 +83,7 @@ impl Camp {
                     UpgradeLine::Walls => "No perimeter walls".into(),
                     UpgradeLine::Guards => "2 basic camp guards".into(),
                     UpgradeLine::Workshop => "Basic hand crafting".into(),
-                    UpgradeLine::Traders => "Single trader stock".into(),
+                    UpgradeLine::Traders => format!("{} stock kinds", self.upgrades_config.trader_base_slots),
                     UpgradeLine::Gunsmith => "Basic pistol & ammo".into(),
                 }
             } else {
@@ -180,6 +180,11 @@ impl Camp {
             refund_ratio: self.upgrades_config.refund_ratio,
             has_doctor: eff.has_doctor,
             has_mechanic: eff.has_mechanic,
+            trader_slots: eff.trader_slots,
+            trader_restock_mult: eff.trader_restock_mult,
+            doctor_heal_cash: eff.doctor_heal_cash,
+            mechanic_repair_cash: eff.mechanic_repair_cash,
+            mechanic_repair_amount: eff.mechanic_repair_amount,
         })
     }
 }

@@ -77,6 +77,13 @@ pub struct CampUpgradesView {
     pub refund_ratio: f32,
     pub has_doctor: bool,
     pub has_mechanic: bool,
+    /// Total stock kinds the camp trader lists at the current level.
+    pub trader_slots: u32,
+    /// Restock quantity multiplier at the current stock tier.
+    pub trader_restock_mult: f32,
+    pub doctor_heal_cash: i32,
+    pub mechanic_repair_cash: i32,
+    pub mechanic_repair_amount: f32,
 }
 
 impl Default for CampUpgradesView {
@@ -126,6 +133,11 @@ impl Default for CampUpgradesView {
             refund_ratio: DEFAULT_UPGRADE_REFUND_RATIO,
             has_doctor: false,
             has_mechanic: false,
+            trader_slots: 0,
+            trader_restock_mult: 1.0,
+            doctor_heal_cash: 0,
+            mechanic_repair_cash: 0,
+            mechanic_repair_amount: 0.0,
         }
     }
 }
@@ -154,6 +166,8 @@ pub struct CampView<'a> {
     pub is_dead: bool,
     /// The guild (task board, recruits, shop) for the Guild tab.
     pub guild: Option<&'a GuildManager>,
+    /// How many stock kinds the trader lists (0 = all, used by the rooftop shop).
+    pub trader_visible: usize,
 }
 
 impl<'a> Default for CampView<'a> {
@@ -174,6 +188,7 @@ impl<'a> Default for CampView<'a> {
             player_pos: Vec3::ZERO,
             is_dead: false,
             guild: None,
+            trader_visible: 0,
         }
     }
 }

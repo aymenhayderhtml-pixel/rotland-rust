@@ -8,12 +8,27 @@ pub const TRADER_SAVE_ID: &str = "trader";
 
 /// Per-shop stock tracking quantities and daily morning restock.
 /// Port of `scripts/Economy/TraderStock.cs` (SaveId: "trader").
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TraderStock {
     qty: BTreeMap<String, u32>,
     order: Vec<String>,
     last_restock_day: i32,
     base_stock: Vec<StockEntry>,
+    /// Multiplier on each restock quantity (camp stock tier). Set by the camp each tick, not saved.
+    #[serde(skip, default = "default_restock_mult")]
+    restock_mult: f32,
+}
+
+fn default_restock_mult() -> f32 {
+    1.0
+}
+
+// The multiplier is always a finite positive number, so equality is total.
+impl Eq for TraderStock {}
+
+/// A restock quantity: the base count times the multiplier, rounded, never below 0.
+fn restocked_qty(base: u32, mult: f32) -> u32 {
+    (base as f32 * mult).round().max(0.0) as u32
 }
 
 impl TraderStock {
@@ -45,7 +60,13 @@ impl TraderStock {
             order,
             last_restock_day: 0,
             base_stock,
+            restock_mult: 1.0,
         }
+    }
+
+    /// Sets the restock multiplier (the camp's stock tier). Used by the next refill.
+    pub fn set_restock_mult(&mut self, mult: f32) {
+        self.restock_mult = mult;
     }
 
     /// The in-game day of the last refill (0 before the first one).
@@ -98,10 +119,11 @@ impl TraderStock {
     /// // Godot: TraderStock.cs FillAll
     pub fn fill_all(&mut self) {
         for entry in &self.base_stock {
+            let qty = restocked_qty(entry.qty, self.restock_mult);
             if let Some(slot) = self.qty.get_mut(&entry.id) {
-                *slot = entry.qty;
+                *slot = qty;
             } else {
-                self.qty.insert(entry.id.clone(), entry.qty);
+                self.qty.insert(entry.id.clone(), qty);
             }
         }
     }

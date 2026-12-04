@@ -1,5 +1,10 @@
 {
   "refundRatio": 0.5,
+  "traderBaseSlots": 12,
+  "traderStockMultipliers": [1.0, 2.0],
+  "doctorHealCash": 30,
+  "mechanicRepairCash": 50,
+  "mechanicRepairAmount": 300,
   "wallRepairHp": {
     "wood": 25.0,
     "scrap_metal": 50.0

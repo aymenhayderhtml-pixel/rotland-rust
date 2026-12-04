@@ -38,4 +38,22 @@ Nothing else changes (no second trader NPC, no new items).
 - Files under ~300 lines. `draw_shop.rs` and `view.rs` must stay under 300 lines; if a file would pass 300 lines, put the new helper in a new file under `rotland_ui/src/camp_ui/` and add it to Files (list it in Worker notes first).
 
 ## Worker notes
-(fill: changed files, anything outside Files you needed (list it, do not edit), shared lines for the lead, the exact new names, open questions)
+- Changed: `data/camp_upgrades.json` (5 new root keys), `game_camp/src/camp_upgrades/config.rs` (fields with serde defaults, `effects()` cumulative `trader_slots` and `trader_restock_mult`, validation of the multipliers; now 304 lines), `types.rs` (5 new `CampEffects` fields), `game_camp/src/economy/trader.rs` (`restock_mult`, `set_restock_mult`, `restocked_qty`; `impl Eq` written by hand because f32 cannot derive it), `rotland/src/camp.rs` (sets the multiplier before the restock tick), `rotland/src/camp/upgrades.rs` (level 0 trader summary "12 stock kinds", new view fields), `rotland_ui/src/camp_ui/view.rs`, `draw_shop.rs`, `upgrades/chrome.rs`, `rotland/src/app/frame_ui/camp.rs`, the two existing game test files, `rotland_ui/src/camp_ui/upgrades/tests.rs`.
+- Outside Files: none edited. `game_camp/src/camp_upgrades/config.rs` ended at 304 lines (about 300, not split).
+- Shared lines for the lead: NONE. No `mod` line was needed (all tests went into existing test files).
+- New names: `CampEffects.{trader_slots: u32, trader_restock_mult: f32, doctor_heal_cash: i32, mechanic_repair_cash: i32, mechanic_repair_amount: f32}`; `CampUpgradesView` gets the same five (`trader_slots`, `trader_restock_mult`, `doctor_heal_cash`, `mechanic_repair_cash`, `mechanic_repair_amount`); `CampView.trader_visible: usize`; `TraderStock::set_restock_mult(&mut self, f32)`; `draw_shop::visible_trader_ids(order, visible) -> &[String]`; `chrome::doctor_label(i32)`, `chrome::mechanic_label(i32)`.
+- Design note: `trader_visible == 0` means "list all" (not only when the stock is None). The rooftop shop (its own stock list, `roof_shop` in `frame_ui/camp.rs`) passes 0, so the camp slot cap does not cut it. Tell the lead if the rooftop shop should be capped too.
+- Doctor and mechanic status texts now use the data cash too (`(-$cost)`, `($cost needed)`); repair amount comes from `mechanicRepairAmount`.
+- Restock: quantities round to nearest with a minimum of 0; the multiplier is not saved, and the camp sets it on every tick, so a loaded save uses the current tier.
+- Open questions: none for the code. The trader's stock list is still 24 kinds in `data/economy.json`; the cap only hides the rest.
+- How to see it: level 0 lists 12 kinds of the 24 in the stock list; at level 4 (`--camp-levels=max`) the 34 slots exceed the 24 kinds, so all 24 show. The Doctor and Mechanic buttons read "$30" and "$50".
+
+## Gate report
+- date: 2026-12-04
+- base: main
+- files changed (14): data/camp_upgrades.json, game_camp/src/camp_upgrades/config.rs, game_camp/src/camp_upgrades/types.rs, game_camp/src/economy/trader.rs, game/tests/all/camp_upgrades_tests.rs, game/tests/all/economy_tests.rs, rotland/src/app/frame_ui/camp.rs, rotland/src/camp.rs, rotland/src/camp/upgrades.rs, rotland_ui/src/camp_ui/draw_shop.rs, rotland_ui/src/camp_ui/upgrades/chrome.rs, rotland_ui/src/camp_ui/upgrades/tests.rs, rotland_ui/src/camp_ui/view.rs, tasks/R57-03-trader-perks.md
+- tests passed: 2490
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

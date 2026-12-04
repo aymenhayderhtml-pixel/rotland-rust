@@ -179,3 +179,19 @@ fn camp_screen_upgrades_metadata_and_view_defaults() {
     };
     assert_eq!(view.player_dollars(), 325);
 }
+
+#[test]
+fn trader_perks_button_labels_show_data_cash() {
+    assert_eq!(super::chrome::doctor_label(30), "Doctor: Heal ($30)");
+    assert_eq!(super::chrome::mechanic_label(50), "Mechanic: Repair ($50)");
+}
+
+#[test]
+fn trader_perks_visible_trader_rows_are_capped() {
+    use crate::camp_ui::draw_shop::visible_trader_ids;
+    let order: Vec<String> = (0..24).map(|i| format!("item_{i}")).collect();
+    assert_eq!(visible_trader_ids(&order, 12).len(), 12);
+    assert_eq!(visible_trader_ids(&order, 12)[11], "item_11");
+    assert_eq!(visible_trader_ids(&order, 0).len(), 24);
+    assert_eq!(visible_trader_ids(&order, 99).len(), 24);
+}
