@@ -27,4 +27,27 @@ The screens can show a camp-night line (countdown, siege, breach) with a wall ba
 - No sounds. Files under ~300 lines.
 
 ## Worker notes
-(fill: files, pub names, shared line, test names, open questions)
+- Files changed: `rotland/src/camp_night_view.rs` (new, 144 lines), `rotland_ui/src/map_ui/view.rs`, `rotland_ui/src/map_ui/draw_icons.rs`, `rotland_ui/src/map_ui/draw.rs`, `rotland/src/app/frame_ui/hub.rs`, `tasks/R58-04-night-hud-map.md`.
+- `pub` names added:
+  - `rotland/src/camp_night_view.rs`: `panel_edge(danger: bool) -> Color32`, `bar_fraction(f: Option<f32>) -> Option<f32>`, `draw_camp_night_panel(ctx: &egui::Context, text: &str, wall_fraction: Option<f32>, danger: bool)` (`#![cfg_attr(not(test), allow(dead_code))]` until R58-07 wires it).
+  - `rotland_ui/src/map_ui/view.rs`: `MapView::camp_warning: Option<&'a str>`.
+  - `rotland_ui/src/map_ui/draw_icons.rs`: `draw_camp_warning(painter: &egui::Painter, at: Pos2, text: &str)`.
+- Shared line (reverted before commit; add at merge):
+  - `rotland/src/main.rs` (next to `mod siege_view;`): `mod camp_night_view;`
+- Tests (`night_hud` filter, 4 passed with `mod camp_night_view;` active):
+  - `camp_night_view::tests::night_hud_bar_fraction_handles_none_nan_and_bounds`
+  - `camp_night_view::tests::night_hud_panel_edge_matches_danger`
+  - `camp_night_view::tests::night_hud_panel_draws_cleanly`
+  - `map_ui::draw::legend_tests::night_hud_legend_names_the_camp_warning`
+- Wiring notes for R58-07: call `crate::camp_night_view::draw_camp_night_panel(ctx, &hud.text, hud.wall_fraction, hud.danger)` from `rotland/src/app/frame_ui/hud.rs`, and pass `camp_warning` into `MapView` in `rotland/src/app/frame_ui/hub.rs`.
+- Open questions: none.
+
+## Gate report
+- date: 2026-12-04
+- base: main
+- files changed (6): rotland/src/app/frame_ui/hub.rs, rotland/src/camp_night_view.rs, rotland_ui/src/map_ui/draw_icons.rs, rotland_ui/src/map_ui/draw.rs, rotland_ui/src/map_ui/view.rs, tasks/R58-04-night-hud-map.md
+- tests passed: 2548
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
