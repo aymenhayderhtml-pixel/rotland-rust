@@ -42,4 +42,23 @@ Flags that let every helper take pictures and run the pen scripted check early: 
 `flock /tmp/rotland-heavy.lock target/debug/rotland --save-dir=/tmp/r59-saves --camp-levels=1,0,0,0,0 --camp-night=probe --hour=21 --camp-pose=stable --horse-hp=0.4 --pen-run=horse --seconds=170`
 
 ## Worker notes
-(fill: files, the flags, the `pen run:` text, whether the pose data keys were missing at test time, shared lines, test names)
+- Files: the 5 new files (`squad_flags.rs`, `squad_flags_tests.rs`, `pen_run.rs`, `pen_run_tests.rs`, `camp_pen_pose.rs`) plus edits to `mod.rs`, `apply.rs`, `camp_pose.rs`, `tick.rs`. No shared lines (`state.rs`, `main.rs`, `app/mod.rs`, `lib.rs`, `game/tests/all/main.rs`) were touched.
+- Flag name change (please check): `--horse-hp` already exists (R53-01, 0-100), so the new horse flag is `--horse-hp-frac=<0..1>`. The new dog flag is `--dog-hp-frac=<0..1>` (no clash). Use `--horse-hp-frac=0.4` in the R59-06 run command, not `--horse-hp=0.4`.
+- `--downed-recruit`: done in `tick.rs`, not `apply.rs`. The squad is synced per frame (`frame_team.rs`), so at startup it is still empty. The first frame with a living recruit calls `squad.damage(id, 9999.0)` once, then the flag clears. The horse and dog HP flags are set in `apply.rs` (`apply_squad_hp_flags`) at startup, and warn once if no tamed horse or dog exists yet. R59-05 must make sure a tamed horse exists before `--pen-run=horse` checks it, or the flag is silently a no-op apart from that warning.
+- Camp pose `stable` / `kennel`: `camp_pen_pose.rs` reads `stableOffset` / `kennelOffset` (`[x, z]`, site-local) from `data/camp_layout.json` with serde_json. The keys were MISSING at test time (R59-01 not merged), so the pose warns `no pen position in data/camp_layout.json` and does nothing until 01 lands. `stableYaw`/`kennelYaw` are not read (the camera does not need them). Camera spot: 9 m from the pen on the camp-centre side, aimed at the pen centre at 1.0 m (`PEN_AIM_M`, new).
+- Pen run judge: `pen_run.rs` (`PenRun`, `RUN_LIMIT_S` 150, `step`, `verdict`, `report`, `is_done`). Report lines: `pen run: animal=<horse|dog> t=<s> inside=<bool> bitten_inside=<bool> hp=<before>-><after>` then `pen run: PASS` or `pen run: FAIL: <why>`. `tick.rs` prints and quits once `is_done`. Nothing calls `step` yet (R59-05 does that).
+- New `pub(crate)` re-exports in `mod.rs`: `PenRun`, `PenAnimal`. `CampPose` gained `Stable`, `Kennel`, `is_pen()`; `local_to_world` is now `pub(super)`.
+- Tests (9, all pass): `squad_flag_parse_hp_accepts_unit_range_only`, `squad_flag_parse_pen_run_any_case`, `squad_flag_camp_pose_names_stable_and_kennel`, `squad_flag_from_args_parses_all_new_flags`, `squad_flag_pen_run_passes_full_cycle`, `squad_flag_pen_run_fails_when_bitten_inside`, `squad_flag_pen_run_fails_without_attack`, `squad_flag_pen_run_no_heal_fails`, `squad_flag_pen_run_report_two_lines`.
+- Numbers: `PEN_POSE_M` 9.0 and `PEN_AIM_M` 1.0 are test-pose numbers tagged `// new: DECISIONS 2026-12-04`. `DOWNED_RECRUIT_DAMAGE` 9999 is tagged the same way. No new data numbers.
+- Not run: no game run (R59-06 takes pictures). `apply.rs` is now about 510 lines (was 484); it was already over the ~300 guideline, so this is noted, not split.
+- Open question: none blocking.
+
+## Gate report
+- date: 2026-12-04
+- base: main
+- files changed (9): rotland/src/app/test_flags/apply.rs, rotland/src/app/test_flags/camp_pen_pose.rs, rotland/src/app/test_flags/camp_pose.rs, rotland/src/app/test_flags/mod.rs, rotland/src/app/test_flags/pen_run.rs, rotland/src/app/test_flags/pen_run_tests.rs, rotland/src/app/test_flags/squad_flags.rs, rotland/src/app/test_flags/squad_flags_tests.rs, rotland/src/app/test_flags/tick.rs
+- tests passed: 2618
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
