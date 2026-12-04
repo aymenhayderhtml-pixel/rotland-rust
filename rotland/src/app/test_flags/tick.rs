@@ -1,6 +1,7 @@
 //! Per-frame dev timers: `--down-at` knock-down and `--hold-e` interaction.
 
 use crate::app::state::{ActorsState, AudioState, PlaySide, RenderState, SessionState, WorldState};
+use glam::Vec3;
 
 // new: DECISIONS 2026-12-04 (test only: more damage than any recruit has, so one hit downs them)
 const DOWNED_RECRUIT_DAMAGE: f32 = 9999.0;
@@ -105,17 +106,27 @@ pub fn tick_timers(
         }
     }
 
-    // `--downed-recruit` (R59-04): the squad is synced on a later frame than startup, so the first
-    // living recruit goes down on the first frame the squad has one
-    if session.test_flags.downed_recruit
-        && let Some(squad) = play.companions.as_mut()
-    {
-        let mut living = Vec::new();
-        squad.targets(&mut living);
-        if let Some((id, _)) = living.first() {
-            let mut events = Vec::new();
-            squad.damage(id, DOWNED_RECRUIT_DAMAGE, &mut events);
-            session.test_flags.downed_recruit = false;
+    // `--downed-recruit` (R59-04, R59-09): hires one recruit when the camp has none, then downs the first
+    // living one. Waits for this day's morning rollover: it would lift a downed test recruit back up.
+    if session.test_flags.downed_recruit {
+        let morning_done = play.play.as_ref().is_some_and(|p| p.camp.guild.manager().last_refresh_day() == play.clock.day);
+        let hired = play.play.as_ref().map_or(0, |p| p.camp.guild.manager().recruits().hired().len());
+        if morning_done && hired == 0 {
+            super::gear::apply_team(actors, play, 1);
+        } else if morning_done
+            && let Some(squad) = play.companions.as_mut()
+        {
+            let mut living = Vec::new();
+            squad.targets(&mut living);
+            if let Some((id, _)) = living.first().cloned() {
+                let mut events = Vec::new();
+                squad.damage(&id, DOWNED_RECRUIT_DAMAGE, &mut events);
+                let at = squad.draws().find(|d| d.id == id).map(|d| d.position);
+                session.test_flags.downed_recruit = false;
+                if let Some(at) = at {
+                    stand_beside(world, actors, at);
+                }
+            }
         }
     }
 
@@ -150,5 +161,23 @@ pub fn tick_timers(
 
     if session.test_flags.hold_e && actors.downed.is_down() {
         actors.downed.set_frame_input(true, session.play_time);
+    }
+}
+
+/// R59-09: moves the player to stand just west of a downed recruit, facing it, so the revive prompt
+/// (`recruitReviveReachM`) shows in the picture. Test flag only.
+fn stand_beside(world: &WorldState, actors: &mut ActorsState, at: Vec3) {
+    // new: DECISIONS 2026-12-04 (test spot: this many metres west of the downed recruit)
+    const BESIDE_M: f32 = 1.2;
+    let spot = Vec3::new(at.x - BESIDE_M, world.height(at.x - BESIDE_M, at.z), at.z);
+    let yaw = crate::app::frame_pens::pen_walk_yaw(at.x - spot.x, at.z - spot.z);
+    actors.player = spot;
+    if let Some(p) = actors.player_ctrl.as_mut() {
+        p.position = spot;
+        p.yaw = yaw;
+        p.velocity = Vec3::ZERO;
+    }
+    if let Some(rig) = actors.camera_rig.as_mut() {
+        rig.yaw = yaw;
     }
 }
