@@ -29,7 +29,7 @@ Out of scope: stable/kennel (R59), squad orders (R59), Signal Surge siege (R68).
 
 ## Design defaults (owner may tune after play test; numbers in `data/camp_nights.json`)
 1. Rhythm: a night = 20:00-06:00 and belongs to the day it started. Night N is a SIEGE when N >= `next_siege_day` (first = first multiple of `siegeEveryNights` 5 at or after today), else a PROBE. After a siege, `next_siege_day += 5`.
-2. Attack starts `attackDelaySec` 30 s after nightfall. Player within `nearCampM` 150 m of camp: zombies really spawn `spawnDistM` 60 m from the camp centre (probe 6, siege 20 + 2 brutes). Player away: probe = nothing happens; siege = walls lose `awaySiegeWallDamageFrac` 0.5 of max HP but never drop below 1 HP (never breached while away).
+2. Attack starts `attackDelaySec` 30 s after nightfall. Player within `nearCampM` 150 m of camp: zombies really spawn `spawnDistM` 60 m from the camp centre (probe 6, siege 20 + 2 brutes). Player away: probe = nothing happens; siege = walls lose `awaySiegeWallDamageFrac` 0.5 of max HP and CAN reach 0 = breached (OWNER CHOICE 2026-12-04, see "Away breach" below).
 3. Attackers walk to the wall spot nearest to them (`attackSpotOutM` 1.2 m outside) and bang (Bang state). Each banging attacker within `wallReachM` 3 m of the wall does `wallDps[kind]` HP per second (walker 1.0, brute 8.0; max 24 attackers). No walls (level 0) or 0 HP: attackers walk into the yard.
 4. Breach = walls at 0 HP (or no walls) with an attack on and a zombie inside the ring. While breached: traders and gunsmith closed, the camp is not a safe zone (zombies attack the player). Clears when no zombie is inside the ring. Bank, board, doctor stay open.
 5. Warning: from 24 h before the siege night: red smoke at camp (`camp_red_smoke` prop), HUD line "Siege at nightfall in N h", map warning at the camp icon.
@@ -54,3 +54,10 @@ Out of scope: stable/kennel (R59), squad orders (R59), Signal Surge siege (R68).
 - Old saves: new save data gets serde defaults; a test loads JSON with the key missing.
 - `game_camp` has no `log` crate: pure code returns errors, never logs.
 - Files under ~300 lines. No sounds, no light sources. Ground stays green. Blender only `flock /tmp/rotland-blender.lock blender -b --python <script>`; look at every preview.
+
+## Away breach (OWNER CHOICE 2026-12-04, overrides any "never break" wording)
+- A siege while the player is away can take walls to 0 HP. Then the camp is breached: `WallsBreached` fires, traders are closed.
+- `CampNightsSave` also keeps `pending_yard: bool` (serde default false), set by an away breach.
+- When the player next comes within `nearCampM`, `probeSize` zombies spawn in the yard and `pending_yard` clears; `YardCleared` only after they are gone.
+- R58-02 implements and tests this (including save round trip); R58-06 spawns the yard group.
+
