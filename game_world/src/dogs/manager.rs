@@ -250,11 +250,18 @@ impl Dogs {
         false
     }
 
+    /// R59-02: the wiring sets this each frame. A dog in its kennel cannot be bitten or targeted.
+    pub fn set_in_kennel(&mut self, in_kennel: bool) {
+        if let Some(dog) = self.dog.as_mut() {
+            dog.combat.set_in_kennel(in_kennel);
+        }
+    }
+
     /// Targets list for melee combat query.
     pub fn targets(&self) -> Vec<MeleeTarget> {
         let mut list = Vec::new();
         if let Some(dog) = &self.dog
-            && !dog.is_dead() {
+            && !dog.is_dead() && !dog.combat.in_kennel() {
                 list.push(MeleeTarget {
                     id: dog.id,
                     position: dog.position,

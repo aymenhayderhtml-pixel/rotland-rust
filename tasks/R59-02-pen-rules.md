@@ -38,4 +38,21 @@ Pure rules the wiring can call: a rectangle "pen" test, a dog that cannot be bit
 Not visible until R59-05 wiring. Tests only.
 
 ## Worker notes
-(fill: files, the two new data keys and their defaults, the `game_world/src/lib.rs` shared line, the test names, any old-save check result)
+- Files: new `game_world/src/pens/{mod,pen_box,heal}.rs`; edited `game_world/src/dogs/{combat,config,manager}.rs`, `game_world/src/horses/danger.rs`, `data/dog.json`, `data/horse_danger.json`; new `game/tests/all/pen_rules_tests.rs`.
+- New data keys: `data/dog.json` `zombieBiteDamage` 10 (was the literal in combat.rs), `penHealPerSecond` 4 (new: DECISIONS 2026-12-04). `data/horse_danger.json` `stableHealPerSecond` 3 (new: DECISIONS 2026-12-04). Serde defaults in code match (10, 4, 3). Old config without the keys loads (test checks it).
+- New API: `Dogs::set_in_kennel(bool)` (sets `DogCombat.in_kennel`, not saved); `Dogs::targets()` skips a dog in kennel; `take_bites_from_zombies` returns early in kennel (the dog's own bite still works). `HorseHealth::stable_heal_tick(&DangerConfig, dt)` (the struct with `heal_feed` is `HorseHealth`, not `HorseDanger`). `DangerConfig.stable_heal_per_second`.
+- Shared lines (LEAD): both were added only for the gate and then REVERTED before commit. The lead must add them: `game_world/src/lib.rs` line `pub mod pens;` (needed: `horses/danger.rs` calls `crate::pens::pen_heal`; without it the crate does not build), and `game/tests/all/main.rs` line `mod pen_rules_tests;` (without it the 9 tests do not run).
+- Test names: pen_rules_box_contains_centre_and_edges, pen_rules_box_respects_yaw, pen_rules_heal_caps_at_max_and_ignores_dead, pen_rules_dog_bite_number_from_data, pen_rules_dog_in_kennel_is_not_bitten, pen_rules_dog_in_kennel_not_a_target, pen_rules_dog_old_save_loads_with_defaults (checks old config JSON; the kennel flag is not in the save, so no save file change), pen_rules_horse_stable_heal_tick, pen_rules_horse_danger_config_default_without_key. All 9 pass.
+- Brief mismatch: the brief's yaw test said a 4 m x 2 m box at PI/2 includes 1.5 m along world x. With the `SettlementSite::local` rule the long side runs along world z, so the test checks the opposite (inside along z, outside along x). Code follows the stated convention.
+- Dog save: `DogCombat` is not serialized, so no old-save risk. Not checked against a real save file.
+- Gate: full run gives clippy PASS, 2618 tests PASS, numbers PASS, unused PASS. Only scope FAILS, because of the two shared lines above. `assets/models.pack` was copied from main into this worktree for the tests (it is git-ignored).
+
+## Gate report
+- date: 2026-12-04
+- base: main
+- files changed (13): data/dog.json, data/horse_danger.json, game/tests/all/main.rs, game/tests/all/pen_rules_tests.rs, game_world/src/dogs/combat.rs, game_world/src/dogs/config.rs, game_world/src/dogs/manager.rs, game_world/src/horses/danger.rs, game_world/src/lib.rs, game_world/src/pens/heal.rs, game_world/src/pens/mod.rs, game_world/src/pens/pen_box.rs, tasks/R59-02-pen-rules.md
+- tests passed: 2618
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

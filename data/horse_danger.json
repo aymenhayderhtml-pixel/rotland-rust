@@ -18,6 +18,7 @@
   "fleeClearM": 40,
   "feedHealHp": 10,
   "bandageHealHp": 60,
+  "stableHealPerSecond": 3,
   "bandageItem": "bandage",
   "deadBodySeconds": 60,
   "hurtClipCooldownSec": 1.0,
