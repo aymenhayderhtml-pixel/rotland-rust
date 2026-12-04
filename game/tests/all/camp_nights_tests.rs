@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::f32::consts::FRAC_PI_2;
 
 use glam::Vec3;
+use game::camp_upgrades::{CampUpgradeState, CampUpgradesConfig};
 use game::camp_nights::{
     away_siege_damage, event_is_danger, event_message, first_siege_day, guard_anchor_point,
     hours_until_siege, inside_ring, is_night_hour, night_day, repair_take, ring_distance,
@@ -65,6 +66,7 @@ fn camp_nights_config_loads_data_and_defaults() {
             attack_delay_sec: 3.0,
             spawn_dist_m: 30.0,
             wall_damage_mult: 10.0,
+            probe_wall_damage_mult: 1.0,
         }
     );
 
@@ -568,3 +570,90 @@ fn camp_nights_pending_drops_at_morning_and_caps_attackers() {
     assert!((out3.wall_damage - 24.0).abs() < 1e-4);
 }
 
+/// One night with `walkers` walkers banging at the north wall (1.2 m outside), the player at camp.
+/// Real `data/camp_nights.json` values. Walkers never die (no guard shoots), and they bang all the
+/// time: a 20 s Bang ends, they wander, and `CampNights` re-orders BangAt on the next frame.
+/// Returns (seconds from night start to the spawn, seconds from spawn to the breach, HP removed,
+/// wall damage of the first frame after spawn).
+fn night_fix_probe_run(kind: NightKind, test_mode: bool, wall_hp0: f32, wall_hp_max: f32, walkers: u64) -> (f32, Option<f32>, f32, f32) {
+    let cfg = CampNightsConfig::from_repo().expect("data/camp_nights.json must load");
+    let mut nights = CampNights::new(cfg.clone());
+    nights.set_test_mode(test_mode);
+    nights.force_tonight(kind, 1, 20.0);
+    let spot = to_world(Vec3::ZERO, 0.0, 0.0, -(20.0 + cfg.attack_spot_out_m));
+    let dt = 1.0_f32 / 60.0;
+    let (mut hour, mut wall_hp, mut removed) = (20.0_f32, wall_hp0, 0.0_f32);
+    let (mut spawn_at, mut breach_at, mut first_dmg) = (None::<f32>, None::<f32>, None::<f32>);
+    let mut t = 0.0_f32;
+    while hour < 30.0 && breach_at.is_none() {
+        let zombies: Vec<NightZombie<'_>> = (1..=walkers)
+            .map(|id| NightZombie { id, kind: "walker", position: spot, banging: true })
+            .collect();
+        let input = CampNightInput {
+            dt,
+            day: 1,
+            hour: hour % 24.0,
+            camp_center: Vec3::ZERO,
+            camp_yaw: 0.0,
+            wall_radius: 20.0,
+            player: Vec3::ZERO,
+            walls_level: 1,
+            wall_hp,
+            wall_hp_max,
+            zombies: &zombies,
+        };
+        let out = nights.tick(input);
+        if out.events.iter().any(|e| matches!(e, CampNightEvent::SpawnAttack { .. })) {
+            spawn_at = Some(t);
+            nights.set_attackers((1..=walkers).collect());
+        } else if spawn_at.is_some() && first_dmg.is_none() {
+            first_dmg = Some(out.wall_damage);
+        }
+        let hit = out.wall_damage.min(wall_hp);
+        wall_hp -= hit;
+        removed += hit;
+        if out.events.iter().any(|e| matches!(e, CampNightEvent::WallsBreached)) || wall_hp <= 0.0 && spawn_at.is_some() {
+            breach_at = Some(t);
+        }
+        t += dt;
+        hour += dt / 3600.0;
+    }
+    let spawn_at = spawn_at.expect("the probe must spawn its attack");
+    let breach_after = breach_at.map(|b| b - spawn_at);
+    (spawn_at, breach_after, removed, first_dmg.unwrap_or(0.0))
+}
+
+#[test]
+fn night_fix_probe_real_wall_damage_one_probe() {
+    let wall_hp_max = CampUpgradesConfig::load_default()
+        .expect("data/camp_upgrades.json must load")
+        .effects(&CampUpgradeState { walls_level: 1, ..Default::default() })
+        .wall_hp_max;
+    assert_eq!(wall_hp_max, 500.0, "level-1 wall HP from data/camp_upgrades.json");
+
+    let (spawn_at, breach_after, removed, first_dmg) =
+        night_fix_probe_run(NightKind::Probe, false, wall_hp_max, wall_hp_max, 6);
+    let breach_after = breach_after.expect("6 walkers that never die breach the level-1 wall");
+    println!(
+        "night_fix probe (real data, 6 walkers, no guards): spawn at {spawn_at:.1} s into the night, \
+         breach {breach_after:.1} s after spawn, HP removed {removed:.0} of {wall_hp_max:.0}, \
+         first frame {first_dmg:.4} HP (= 6 x 1.0 HP/s x 1/60 s)"
+    );
+    assert!((spawn_at - 30.0).abs() < 0.1, "spawn after attackDelaySec 30 s, got {spawn_at}");
+    assert!((first_dmg - 6.0 / 60.0).abs() < 1e-4, "6 walkers at 1.0 HP/s, no test multiplier");
+    assert!((80.0..=90.0).contains(&breach_after), "500 HP at 6 HP/s is about 83 s, got {breach_after}");
+    assert!((removed - wall_hp_max).abs() < 1e-3, "the whole wall goes before the breach");
+}
+
+#[test]
+fn night_fix_probe_has_no_test_multiplier_siege_keeps_it() {
+    let cfg = CampNightsConfig::from_repo().expect("data/camp_nights.json must load");
+    assert_eq!(cfg.test_mode.probe_wall_damage_mult, 1.0);
+    assert_eq!(cfg.test_mode.wall_damage_mult, 10.0);
+
+    let (_, _, _, probe_first) = night_fix_probe_run(NightKind::Probe, true, 500.0, 500.0, 6);
+    assert!((probe_first - 6.0 / 60.0).abs() < 1e-4, "test-run probe keeps real damage, got {probe_first}");
+
+    let (_, _, _, siege_first) = night_fix_probe_run(NightKind::Siege, true, 500.0, 500.0, 6);
+    assert!((siege_first - 10.0 * 6.0 / 60.0).abs() < 1e-3, "test-run siege keeps x10, got {siege_first}");
+}

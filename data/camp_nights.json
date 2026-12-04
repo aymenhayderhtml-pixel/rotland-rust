@@ -30,6 +30,7 @@
   "testMode": {
     "attackDelaySec": 3.0,
     "spawnDistM": 30.0,
-    "wallDamageMult": 10.0
+    "wallDamageMult": 10.0,
+    "probeWallDamageMult": 1.0
   }
 }

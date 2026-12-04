@@ -198,7 +198,12 @@ impl CampNights {
     ) {
         self.attackers.retain(|id| input.zombies.iter().any(|z| z.id == *id));
         let walls_up = input.walls_level > 0 && input.wall_hp > 0.0;
-        let mult = if self.test_mode { self.cfg.test_mode.wall_damage_mult } else { 1.0 };
+        // Test-run multiplier: siege and breach nights only (probes keep the real damage, see R58-09)
+        let mult = match (self.test_mode, kind) {
+            (false, _) => 1.0,
+            (true, NightKind::Siege) => self.cfg.test_mode.wall_damage_mult,
+            (true, NightKind::Probe) => self.cfg.test_mode.probe_wall_damage_mult,
+        };
         let mut bangers = 0usize;
 
         for &id in &self.attackers {

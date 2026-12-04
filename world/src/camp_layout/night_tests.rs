@@ -228,3 +228,19 @@ fn wall_look_max_level_damaged_includes_all_damaged_and_smoke() {
         assert!(models.iter().any(|m| m == required), "missing {required} in {models:?}");
     }
 }
+
+#[test]
+fn night_fix_settlement_model_follows_wall_look() {
+    let cfg = CampLayoutConfigData::load_default();
+    assert_eq!(cfg.settlement_model_for(WallLook::Whole), "settlement");
+    assert_eq!(cfg.settlement_model_for(WallLook::Damaged), "settlement");
+    assert_eq!(cfg.settlement_model_for(WallLook::Breached), "settlement_breached");
+    // Old data (the two model keys missing) loads the default names
+    let mut json: serde_json::Value =
+        serde_json::from_str(include_str!("../../../data/camp_layout.json")).expect("camp_layout.json is JSON");
+    json.as_object_mut().expect("object").remove("settlementModel");
+    json.as_object_mut().expect("object").remove("breachedSettlementModel");
+    let old = CampLayoutConfigData::from_json(&json.to_string()).expect("old layout must load");
+    assert_eq!(old.settlement_model_for(WallLook::Breached), "settlement_breached");
+    assert_eq!(old.settlement_model, cfg.settlement_model);
+}

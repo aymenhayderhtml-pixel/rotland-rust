@@ -8,7 +8,9 @@ use engine::egui::{
 };
 
 // Base layout metrics at 1280x720, scaled by screen height via `theme::ui_scale`.
-const PANEL_OFFSET_Y: f32 = 118.0; // new: DECISIONS 2026-12-04
+// Top right, under the "Day N - hh:mm" clock (clock text ends near y 40; same right margin as the clock).
+const PANEL_OFFSET_Y: f32 = 46.0; // new: DECISIONS 2026-12-04
+const PANEL_RIGHT_MARGIN: f32 = 16.0; // new: DECISIONS 2026-12-04
 const PANEL_PAD_X: f32 = 16.0; // new: DECISIONS 2026-12-04
 const PANEL_PAD_Y: f32 = 8.0; // new: DECISIONS 2026-12-04
 const BAR_WIDTH: f32 = 180.0; // new: DECISIONS 2026-12-04
@@ -50,7 +52,12 @@ pub fn bar_fraction(f: Option<f32>) -> Option<f32> {
     f.map(|v| if v.is_nan() { 0.0 } else { v.clamp(0.0, 1.0) })
 }
 
-/// Draws the camp-night panel below the base-siege alert. Draws nothing when `text` is empty.
+/// Panel anchor offset from the top-right corner: right margin and top (both scaled).
+pub fn panel_top_right_offset(scale: f32) -> egui::Vec2 {
+    vec2(-PANEL_RIGHT_MARGIN * scale, PANEL_OFFSET_Y * scale)
+}
+
+/// Draws the camp-night panel top right, under the clock. Draws nothing when `text` is empty.
 pub fn draw_camp_night_panel(ctx: &egui::Context, text: &str, wall_fraction: Option<f32>, danger: bool) {
     if text.is_empty() {
         return;
@@ -62,7 +69,7 @@ pub fn draw_camp_night_panel(ctx: &egui::Context, text: &str, wall_fraction: Opt
 
     egui::Area::new(egui::Id::unique("rotland_camp_night_panel"))
         .order(egui::Order::Foreground)
-        .anchor(Align2::CENTER_TOP, vec2(0.0, PANEL_OFFSET_Y * scale))
+        .anchor(Align2::RIGHT_TOP, panel_top_right_offset(scale))
         .interactable(false)
         .show(ctx, |ui| {
             let inner = Frame::NONE
@@ -122,6 +129,13 @@ mod tests {
     fn night_hud_panel_edge_matches_danger() {
         assert_eq!(panel_edge(true), theme::DANGER);
         assert_eq!(panel_edge(false), theme::ACCENT);
+    }
+
+    #[test]
+    fn night_fix_panel_top_right_under_clock() {
+        // Clock text: top 16 px, 18 px font (about 22 px tall) at the right edge, so the panel starts lower.
+        assert_eq!(panel_top_right_offset(1.0), vec2(-16.0, 46.0));
+        assert_eq!(panel_top_right_offset(1.5), vec2(-24.0, 69.0));
     }
 
     #[test]

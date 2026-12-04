@@ -54,6 +54,12 @@ pub(super) fn stream_world(
     ) {
         let levels = play_state.camp.levels();
         let look = play_state.camp.night_look();
+        // The camp settlement shows its breached palisade while the walls are Breached (R58-09)
+        if let (Some(streamer), Some((layout, _))) =
+            (world.streamer.as_mut(), play_state.camp.upgrade_view.guard_inputs())
+        {
+            streamer.set_camp_model(layout.settlement_model_for(look.wall));
+        }
         play_state.camp.upgrade_view.update(
             &gpu.device,
             pack,
