@@ -43,6 +43,46 @@ const DEFAULT_MECHANIC_OFFSET: [f32; 2] = [14.5, -12.0];
 // data: camp_layout.json gunsmithOffset
 const DEFAULT_GUNSMITH_OFFSET: [f32; 2] = [-14.0, -7.5];
 
+fn default_tower_wood_platform_y() -> f32 {
+    DEFAULT_TOWER_WOOD_PLATFORM_Y
+}
+
+fn default_tower_metal_platform_y() -> f32 {
+    DEFAULT_TOWER_METAL_PLATFORM_Y
+}
+
+fn default_floodlight_corners() -> Vec<usize> {
+    DEFAULT_FLOODLIGHT_CORNERS.to_vec()
+}
+
+fn default_floodlight_lens() -> [f32; 3] {
+    DEFAULT_FLOODLIGHT_LENS
+}
+
+fn default_floodlight_lens_spacing() -> f32 {
+    DEFAULT_FLOODLIGHT_LENS_SPACING
+}
+
+fn default_trader_stall_offset() -> [f32; 2] {
+    DEFAULT_TRADER_STALL_OFFSET
+}
+
+fn default_second_stall_offset() -> [f32; 2] {
+    DEFAULT_SECOND_STALL_OFFSET
+}
+
+fn default_gunsmith_press_offset() -> [f32; 2] {
+    DEFAULT_GUNSMITH_PRESS_OFFSET
+}
+
+fn default_gunsmith_rack_offset() -> [f32; 2] {
+    DEFAULT_GUNSMITH_RACK_OFFSET
+}
+
+fn default_gunsmith_canopy_offset() -> [f32; 2] {
+    DEFAULT_GUNSMITH_CANOPY_OFFSET
+}
+
 fn default_gunsmith_offset() -> [f32; 2] {
     DEFAULT_GUNSMITH_OFFSET
 }
@@ -50,6 +90,31 @@ fn default_gunsmith_offset() -> [f32; 2] {
 fn default_gunsmith_yaw() -> f32 {
     std::f32::consts::PI
 }
+
+fn default_facing_camp() -> f32 {
+    std::f32::consts::PI
+}
+
+// data: camp_layout.json towerWoodPlatformY
+const DEFAULT_TOWER_WOOD_PLATFORM_Y: f32 = 6.0;
+// data: camp_layout.json towerMetalPlatformY
+const DEFAULT_TOWER_METAL_PLATFORM_Y: f32 = 7.0;
+// data: camp_layout.json floodlightCorners
+const DEFAULT_FLOODLIGHT_CORNERS: [usize; 2] = [0, 2];
+// data: camp_layout.json floodlightLens
+const DEFAULT_FLOODLIGHT_LENS: [f32; 3] = [0.0, 5.3581, 0.4629];
+// data: camp_layout.json floodlightLensSpacing
+const DEFAULT_FLOODLIGHT_LENS_SPACING: f32 = 0.8;
+// data: camp_layout.json traderStallOffset
+const DEFAULT_TRADER_STALL_OFFSET: [f32; 2] = [-9.5, -11.5];
+// data: camp_layout.json secondStallOffset
+const DEFAULT_SECOND_STALL_OFFSET: [f32; 2] = [9.5, 11.5];
+// data: camp_layout.json gunsmithPressOffset
+const DEFAULT_GUNSMITH_PRESS_OFFSET: [f32; 2] = [-17.0, -7.5];
+// data: camp_layout.json gunsmithRackOffset
+const DEFAULT_GUNSMITH_RACK_OFFSET: [f32; 2] = [-18.0, -10.5];
+// data: camp_layout.json gunsmithCanopyOffset
+const DEFAULT_GUNSMITH_CANOPY_OFFSET: [f32; 2] = [-17.0, -3.5];
 
 /// Configuration layout data loaded from `data/camp_layout.json`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -75,6 +140,41 @@ pub struct CampLayoutConfigData {
     pub gunsmith_offset: [f32; 2],
     #[serde(default = "default_gunsmith_yaw")]
     pub gunsmith_yaw: f32,
+    /// Height of the wood tower's gun platform (guard stands here).
+    #[serde(default = "default_tower_wood_platform_y")]
+    pub tower_wood_platform_y: f32,
+    /// Height of the metal tower's gun platform (guard stands here).
+    #[serde(default = "default_tower_metal_platform_y")]
+    pub tower_metal_platform_y: f32,
+    /// Tower corner indices that get a floodlight mast at guards level 3 (no tower there).
+    #[serde(default = "default_floodlight_corners")]
+    pub floodlight_corners: Vec<usize>,
+    /// Midpoint between the two lamp glass centres in the floodlight model local space (Y up), for the night glow.
+    #[serde(default = "default_floodlight_lens")]
+    pub floodlight_lens: [f32; 3],
+    /// Half the X distance between the two lamp glass centres (the glass sits at lens +/- this in X).
+    #[serde(default = "default_floodlight_lens_spacing")]
+    pub floodlight_lens_spacing: f32,
+    #[serde(default = "default_trader_stall_offset")]
+    pub trader_stall_offset: [f32; 2],
+    #[serde(default = "default_facing_camp")]
+    pub trader_stall_yaw: f32,
+    #[serde(default = "default_second_stall_offset")]
+    pub second_stall_offset: [f32; 2],
+    #[serde(default)]
+    pub second_stall_yaw: f32,
+    #[serde(default = "default_gunsmith_press_offset")]
+    pub gunsmith_press_offset: [f32; 2],
+    #[serde(default = "default_facing_camp")]
+    pub gunsmith_press_yaw: f32,
+    #[serde(default = "default_gunsmith_rack_offset")]
+    pub gunsmith_rack_offset: [f32; 2],
+    #[serde(default = "default_facing_camp")]
+    pub gunsmith_rack_yaw: f32,
+    #[serde(default = "default_gunsmith_canopy_offset")]
+    pub gunsmith_canopy_offset: [f32; 2],
+    #[serde(default = "default_facing_camp")]
+    pub gunsmith_canopy_yaw: f32,
 }
 
 impl Default for CampLayoutConfigData {
@@ -105,6 +205,21 @@ impl Default for CampLayoutConfigData {
             mechanic_yaw: 0.0,
             gunsmith_offset: DEFAULT_GUNSMITH_OFFSET,
             gunsmith_yaw: std::f32::consts::PI,
+            tower_wood_platform_y: DEFAULT_TOWER_WOOD_PLATFORM_Y,
+            tower_metal_platform_y: DEFAULT_TOWER_METAL_PLATFORM_Y,
+            floodlight_corners: DEFAULT_FLOODLIGHT_CORNERS.to_vec(),
+            floodlight_lens: DEFAULT_FLOODLIGHT_LENS,
+            floodlight_lens_spacing: DEFAULT_FLOODLIGHT_LENS_SPACING,
+            trader_stall_offset: DEFAULT_TRADER_STALL_OFFSET,
+            trader_stall_yaw: std::f32::consts::PI,
+            second_stall_offset: DEFAULT_SECOND_STALL_OFFSET,
+            second_stall_yaw: 0.0,
+            gunsmith_press_offset: DEFAULT_GUNSMITH_PRESS_OFFSET,
+            gunsmith_press_yaw: std::f32::consts::PI,
+            gunsmith_rack_offset: DEFAULT_GUNSMITH_RACK_OFFSET,
+            gunsmith_rack_yaw: std::f32::consts::PI,
+            gunsmith_canopy_offset: DEFAULT_GUNSMITH_CANOPY_OFFSET,
+            gunsmith_canopy_yaw: std::f32::consts::PI,
         }
     }
 }
