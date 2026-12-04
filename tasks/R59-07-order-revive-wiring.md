@@ -31,4 +31,23 @@ Make R59 real in the game: the stable and kennel stand at camp; when a camp nigh
 Stable pose: `--camp-pose=stable --hour=12 --horse-hp-frac=0.4`. Kennel: `--camp-pose=kennel`. Revive prompt: `--downed-recruit --camp-pose=inside`. Order key: press N with recruits in camp.
 
 ## Worker notes
-(fill: every shared line the lead must add (mod lines in `rotland/src/app/mod.rs`, `game_world/src/lib.rs` if needed), the `pen run:` lines of the 2 runs, the FAULT list, what could not be checked live (horse walk API used, ridden horse case, E-hold timing), line counts of frame_input.rs, frame_sim.rs, recruits_ui.rs, frame_team.rs before and after)
+- Shared lines the lead must add to `rotland/src/app/mod.rs` (right after `mod frame_team_revive;`): `mod frame_recruit_revive;` and `mod frame_squad_keys;`. I added them for the gate and reverted them. Without them the crate does not compile (frame_input.rs and frame_world call the new modules). Gate: clippy PASS, full tests PASS (2648), only scope fails on that one shared line.
+- Step 11 deviation (needs lead decision): no new "attacked" timer. `tick.rs` is not in Files, so the decay could not be added there. Stay back now uses the existing `in_combat_timer` (set in `damage`, decays in tick, 5 s `COMBAT_HEAL_DELAY`). Drift: our own attacks also refresh that timer, so a Stay back recruit can keep fighting within fightRange for up to 5 s after its last hit. No `attackedSeconds` in data. To get the exact rule, add `game_camp/src/guild/companion/tick.rs` to Files and add a timer decayed next to `in_combat_timer`.
+- `CompanionSquad::order_of_state(RecruitState) -> RecruitOrder` added in squad.rs (order_keys.rs is not in Files). Used by the squad key and the revive eligibility.
+- Test names: `squad_order_stay_back_fights_only_when_hit` (game/tests/all/squad_order_tests.rs) does not contain `_wiring_`; it runs in the full gate. `_wiring_` tests: 23 pass.
+- Squad key: when only Stay or Guard recruits are in range, the HUD says "No recruit nearby" (nothing changes). Open question: a different message?
+- Hold point: each Hold recruit holds where it stands (not at the player's spot).
+- Not done in this task: "Stable" and "Kennel" map labels (in the goal, not in the Do list); pictures and game runs (not run); E-hold timing and the squad key were not checked live.
+- Line counts: frame_input.rs 493 -> 495; frame_team.rs 315 -> 308; recruits_ui.rs 227 -> 248; squad.rs 305 -> 315 (over 300, lead decide a split).
+- Keys: `squad_order` action on N (section "Actions"); keybinds_tests 32 -> 33.
+- Data: no new numbers in data files; reach (`recruitReviveReachM`) and `reviveSeconds` are read from existing data.
+
+## Gate report
+- date: 2026-12-04
+- base: main
+- files changed (16): game_camp/src/guild/companion/squad.rs, game_camp/src/guild/companion/targeting.rs, game/src/keybinds/actions.rs, game/tests/all/keybinds_tests.rs, game/tests/all/squad_order_tests.rs, rotland/src/app/frame_input.rs, rotland/src/app/frame_recruit_revive.rs, rotland/src/app/frame_squad_keys.rs, rotland/src/app/frame_squad_keys_tests.rs, rotland/src/app/frame_team_revive.rs, rotland/src/app/frame_team.rs, rotland/src/app/frame_world/recruit_revive_prompt.rs, rotland/src/app/frame_world.rs, rotland/src/app/mod.rs, rotland_ui/src/camp_ui/guild/recruits_ui.rs, tasks/R59-07-order-revive-wiring.md
+- tests passed: 2648
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

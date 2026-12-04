@@ -117,6 +117,8 @@ pub fn draw_recruits_column(
                                     let is_stay = recruit.state == RecruitState::IdleAtCamp;
                                     let is_follow = recruit.state == RecruitState::FollowingPlayer;
                                     let is_guard = recruit.state == RecruitState::GuardingCamp;
+                                    let is_hold = recruit.state == RecruitState::HoldingPost;
+                                    let is_back = recruit.state == RecruitState::StayingBack;
 
                                     let stay_btn = egui::Button::new("Stay")
                                         .fill(if is_stay { Color32::from_rgb(50, 90, 50) } else { Color32::from_rgb(30, 32, 36) });
@@ -142,6 +144,25 @@ pub fn draw_recruits_column(
                                         action = Some(GuildCampAction::SetRecruitOrder {
                                             recruit_id: recruit.id.clone(),
                                             order: RecruitOrder::Guard,
+                                        });
+                                    }
+
+                                    // R59-07: Hold here and Stay back (same as the squad key)
+                                    let hold_btn = egui::Button::new("Hold")
+                                        .fill(if is_hold { Color32::from_rgb(50, 90, 50) } else { Color32::from_rgb(30, 32, 36) });
+                                    if ui.add_enabled(recruit.is_alive(), hold_btn).clicked() {
+                                        action = Some(GuildCampAction::SetRecruitOrder {
+                                            recruit_id: recruit.id.clone(),
+                                            order: RecruitOrder::Hold,
+                                        });
+                                    }
+
+                                    let back_btn = egui::Button::new("Stay back")
+                                        .fill(if is_back { Color32::from_rgb(50, 90, 50) } else { Color32::from_rgb(30, 32, 36) });
+                                    if ui.add_enabled(recruit.is_alive(), back_btn).clicked() {
+                                        action = Some(GuildCampAction::SetRecruitOrder {
+                                            recruit_id: recruit.id.clone(),
+                                            order: RecruitOrder::StayBack,
                                         });
                                     }
 
