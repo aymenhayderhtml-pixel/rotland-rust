@@ -97,3 +97,32 @@ fn camp_levels_matches_upgrades() {
         }
     );
 }
+
+#[test]
+fn camp_night_flag_override_fills_wall_hp() {
+    let cfg = CampUpgradesConfig::load_default().unwrap();
+
+    let mut state = CampUpgradeState {
+        walls_level: 2,
+        wall_hp: 0.0,
+        ..Default::default()
+    };
+    fill_override_walls(&mut state, &cfg);
+    assert_eq!(state.wall_hp, 1200.0);
+
+    let mut no_walls = CampUpgradeState {
+        walls_level: 0,
+        wall_hp: 0.0,
+        ..Default::default()
+    };
+    fill_override_walls(&mut no_walls, &cfg);
+    assert_eq!(no_walls.wall_hp, 0.0);
+
+    let mut damaged = CampUpgradeState {
+        walls_level: 2,
+        wall_hp: 300.0,
+        ..Default::default()
+    };
+    fill_override_walls(&mut damaged, &cfg);
+    assert_eq!(damaged.wall_hp, 300.0);
+}

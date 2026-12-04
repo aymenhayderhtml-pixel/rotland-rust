@@ -70,6 +70,7 @@ impl Camp {
             upgrades.workshop_level = levels.workshop;
             upgrades.traders_level = levels.traders;
             upgrades.gunsmith_level = levels.gunsmith;
+            fill_override_walls(&mut upgrades, &upgrades_config);
         }
         Ok(Self {
             wallet: Wallet::new(economy.start_dollars),
@@ -125,6 +126,12 @@ impl Camp {
         if self.difficulty.death != DeathRule::KeepAll {
             self.difficulty.death.apply_to_inventory_with_seed(bag, seed);
         }
+    }
+}
+
+fn fill_override_walls(state: &mut CampUpgradeState, cfg: &CampUpgradesConfig) {
+    if state.walls_level > 0 && state.wall_hp <= 0.0 {
+        state.wall_hp = cfg.effects(state).wall_hp_max;
     }
 }
 

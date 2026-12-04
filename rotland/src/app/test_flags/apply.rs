@@ -99,6 +99,12 @@ pub fn apply_startup(
     if let Some(pose) = session.test_flags.camp_pose {
         apply_camp_pose(gpu, render, world, actors, play, ui, session, pose);
     }
+    if let Some(frac) = session.test_flags.wall_hp_frac
+        && let Some(p) = play.play.as_mut()
+    {
+        let max = p.camp.effects().wall_hp_max;
+        p.camp.upgrades.wall_hp = max * frac;
+    }
     if session.test_flags.nvg
         && let Some(play_state) = play.play.as_mut()
     {

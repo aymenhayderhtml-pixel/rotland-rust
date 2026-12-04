@@ -38,4 +38,34 @@ Flags and a pure scripted-run judge, so the siege test (under 3 min) and the wal
 `flock /tmp/rotland-heavy.lock target/debug/rotland --save-dir=/tmp/r58-saves --camp-levels=1,0,0,0,0 --camp-night=siege --hour=21 --camp-pose=inside --give=wood:20 --seconds=170`
 
 ## Worker notes
-(fill: files changed, field names, shared lines (none expected), test names, open questions)
+- Files changed:
+  - `rotland/src/app/test_flags/camp_night.rs`: `CampNightFlag` (`Warn`, `Probe`, `Siege`, `Breach`, `SiegeView`), `CAMP_NIGHT_FLAG_NAMES`, `parse_wall_hp`, `start_wall_frac`, `CampNightRun` (`new`, `step`, `wants_repair`, `note_repair`, `is_done`, `verdict`, `report`).
+  - `rotland/src/app/test_flags/camp_night_tests.rs`: unit tests for flag parsing, wall HP parsing, start fractions, siege/probe/breach scripted run logic, and `TestFlags::from_args`.
+  - `rotland/src/app/test_flags/mod.rs`: added `camp_night`, `wall_hp_frac`, `camp_night_run` to `TestFlags` and parsed `--camp-night` / `--wall-hp` in `from_args`.
+  - `rotland/src/app/test_flags/apply.rs`: applies `wall_hp_frac` to `p.camp.upgrades.wall_hp` at startup when `play.play` is present.
+  - `rotland/src/app/test_flags/tick.rs`: prints `CampNightRun::report()` once and sets `session.quit = true` when `camp_night_run` finishes.
+  - `rotland/src/camp.rs` & `rotland/src/camp/persist.rs`: added private `fill_override_walls` and called it after `--camp-levels` override in `Camp::new` and `Camp::load_from`.
+  - `rotland/src/camp/tests.rs`: added `camp_night_flag_override_fills_wall_hp`.
+- `TestFlags` fields added: `camp_night: Option<CampNightFlag>`, `wall_hp_frac: Option<f32>`, `camp_night_run: Option<CampNightRun>`.
+- Shared lines: none (this task owns all edited files).
+- Test names:
+  - `camp_night_flag_parse_accepts_any_case_and_rejects_other`
+  - `camp_night_flag_parse_wall_hp_accepts_unit_range_only`
+  - `camp_night_flag_start_wall_frac_and_new_rules`
+  - `camp_night_flag_siege_timeout_fails_with_no_attack`
+  - `camp_night_flag_siege_passes_after_drop_and_repair`
+  - `camp_night_flag_probe_passes_when_attack_ends_without_breach`
+  - `camp_night_flag_breach_needs_traders_closed`
+  - `camp_night_flag_from_args_parses_night_and_wall_hp`
+  - `camp_night_flag_override_fills_wall_hp`
+- Open questions: none.
+
+## Gate report
+- date: 2026-12-04
+- base: main
+- files changed (9): rotland/src/app/test_flags/apply.rs, rotland/src/app/test_flags/camp_night.rs, rotland/src/app/test_flags/camp_night_tests.rs, rotland/src/app/test_flags/mod.rs, rotland/src/app/test_flags/tick.rs, rotland/src/camp/persist.rs, rotland/src/camp.rs, rotland/src/camp/tests.rs, tasks/R58-01-night-flags.md
+- tests passed: 2556
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

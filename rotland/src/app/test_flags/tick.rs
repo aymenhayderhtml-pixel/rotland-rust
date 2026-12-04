@@ -77,6 +77,18 @@ pub fn tick_timers(
         session.quit = true;
     }
 
+    // The scripted `--camp-night=` run prints its result once and ends the session (R58-01)
+    if let Some(run) = session.test_flags.camp_night_run.as_mut()
+        && run.is_done()
+        && !run.reported
+    {
+        run.reported = true;
+        for line in run.report() {
+            println!("{line}");
+        }
+        session.quit = true;
+    }
+
     if session.test_flags.hold_e && actors.downed.is_down() {
         actors.downed.set_frame_input(true, session.play_time);
     }

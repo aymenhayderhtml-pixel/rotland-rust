@@ -97,6 +97,7 @@ impl Camp {
             self.upgrades.workshop_level = levels.workshop;
             self.upgrades.traders_level = levels.traders;
             self.upgrades.gunsmith_level = levels.gunsmith;
+            fill_override_walls(&mut self.upgrades, &self.upgrades_config);
         }
         warnings
     }

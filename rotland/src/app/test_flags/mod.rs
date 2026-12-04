@@ -9,6 +9,9 @@ mod boat_tests;
 mod broken_loops;
 #[cfg(test)]
 mod broken_loops_tests;
+mod camp_night;
+#[cfg(test)]
+mod camp_night_tests;
 mod camp_pose;
 #[cfg(test)]
 mod camp_pose_tests;
@@ -43,6 +46,7 @@ pub use graphics::apply_graphics_flag;
 pub use tick::tick_timers;
 pub(crate) use boat::{boat_flag_pose, BoatFlag, BOAT_FLAG_NAMES};
 pub(crate) use broken_loops::{BrokenLoopFlag, BROKEN_LOOP_FLAG_NAMES};
+pub(crate) use camp_night::{CampNightFlag, CampNightRun, CAMP_NIGHT_FLAG_NAMES};
 pub(crate) use camp_pose::{CampPose, CAMP_POSE_FLAG_NAMES};
 pub(crate) use hit_feel::{HitFeelFlag, HIT_FEEL_FLAG_NAMES};
 pub(crate) use horse::{horse_flag_pose, HorseCam, HorseFlag, HorseGait, HorseWeapon, HORSE_FLAG_NAMES};
@@ -117,6 +121,12 @@ pub struct TestFlags {
     pub broken_loop_wood: Option<u32>,
     /// `--camp-pose=<side>`: camp camera pose for the upgrade pictures (R57-01).
     pub camp_pose: Option<CampPose>,
+    /// `--camp-night=<mode>`: camp night test/picture mode (R58-01).
+    pub camp_night: Option<CampNightFlag>,
+    /// `--wall-hp=<0..1>`: starting wall HP fraction override (R58-01).
+    pub wall_hp_frac: Option<f32>,
+    /// Scripted run judge for `--camp-night=probe|siege|breach` (R58-01).
+    pub camp_night_run: Option<CampNightRun>,
 }
 
 impl TestFlags {
@@ -233,9 +243,28 @@ impl TestFlags {
             }
             parsed
         });
+        let camp_night = args.value("--camp-night").and_then(|raw| {
+            let parsed = CampNightFlag::parse(raw);
+            if parsed.is_none() {
+                log::warn!("--camp-night: unknown mode '{raw}' (expected {CAMP_NIGHT_FLAG_NAMES})");
+            }
+            parsed
+        });
+        let wall_hp = args.value("--wall-hp").and_then(|raw| {
+            let parsed = camp_night::parse_wall_hp(raw);
+            if parsed.is_none() {
+                log::warn!("--wall-hp: '{raw}' is not a fraction from 0 to 1, ignored");
+            }
+            parsed
+        });
+        let wall_hp_frac = camp_night::start_wall_frac(camp_night, wall_hp);
+        let camp_night_run = camp_night.and_then(CampNightRun::new);
         let broken_loop_wood = args.value("--broken-loops-wood").and_then(|raw| raw.trim().parse::<u32>().ok());
         Self {
             camp_pose,
+            camp_night,
+            wall_hp_frac,
+            camp_night_run,
             broken_loop,
             broken_loop_wood,
             down_at: args.value("--down-at").and_then(parse_non_negative_f32),
