@@ -11,6 +11,13 @@ use super::events::{ShootEvents, ShootInput};
 use super::targets::TargetWorld;
 use super::Shooting;
 
+/// A reload just ended. `magazine` already holds the `taken` rounds the reload was started for; the bag
+/// gives up at most what it still has. Returns (rounds the magazine keeps, rounds the bag gives up) (R57-08).
+pub(super) fn reload_settle(magazine: u32, taken: u32, bag: u32) -> (u32, u32) {
+    let to_take = taken.min(bag);
+    (magazine - (taken - to_take), to_take)
+}
+
 impl Shooting {
     /// One frame of shooting logic against any `TargetWorld` (enables pure tests without GPU).
     #[cfg(test)]
@@ -96,9 +103,13 @@ impl Shooting {
             && done.rounds_taken > 0
         {
             let available = inventory.count(&weapon.ammo_item);
-            let to_take = done.rounds_taken.min(available);
+            let (keep, to_take) = reload_settle(gun.rounds(), done.rounds_taken, available);
             if to_take > 0 {
                 inventory.remove(&weapon.ammo_item, to_take);
+            }
+            // The gun already counted every round: give back the ones the bag no longer held (R57-08)
+            if keep != gun.rounds() {
+                *gun = Gun::new(keep);
             }
         }
 
@@ -239,5 +250,16 @@ mod tests {
         );
         assert_eq!(ev.hits, 1);
         assert_eq!(target.last_source, Some(Some(1)));
+    }
+
+    #[test]
+    fn loop_fix_reload_adds_no_more_than_the_bag_holds() {
+        use super::reload_settle;
+        // Full bag: every round the reload took stays in the magazine and leaves the bag
+        assert_eq!(reload_settle(30, 12, 50), (30, 12));
+        // The bag ran short during the reload: only what it still holds is kept
+        assert_eq!(reload_settle(30, 12, 5), (23, 5));
+        // Bag empty at the end: the magazine gives back the whole reload
+        assert_eq!(reload_settle(30, 12, 0), (18, 0));
     }
 }

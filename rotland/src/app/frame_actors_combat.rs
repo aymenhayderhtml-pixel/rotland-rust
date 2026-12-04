@@ -1,6 +1,7 @@
 //! Melee combat, tree felling, guard/shove, throwables, bows, and projectiles.
 
 use engine::Input;
+use game::zombie::Noise;
 use game::Player;
 use glam::Vec3;
 use winit::event::MouseButton;
@@ -8,6 +9,17 @@ use winit::event::MouseButton;
 use super::state::{ActorsState, PlaySide, RenderState, SessionState, WorldState};
 use crate::shooting::TargetWorld;
 use crate::{shooting, wildlife};
+
+/// A landed melee hit pauses the game and shakes the view, but not while the player drives a car (R57-08).
+pub(super) fn melee_hit_feels(hits: u32, riding_car: bool) -> bool {
+    hits > 0 && !riding_car
+}
+
+/// Noises that waited out a hit pause go first, then this frame's (R57-08).
+pub(super) fn keep_waiting_noises(mut waiting: Vec<Noise>, mut fresh: Vec<Noise>) -> Vec<Noise> {
+    waiting.append(&mut fresh);
+    waiting
+}
 
 /// Steps melee combat, first-person weapon sway/motion, melee audio, and player respawn.
 /// Returns any weapon swing that landed this frame for tree felling.
@@ -42,6 +54,9 @@ pub(super) fn step_melee_and_respawn(
         let melee_mult = play.play.as_ref().map_or(1.0, |pl| {
             game::melee_damage_mult(pl.equipped_condition(), &pl.wear_config)
         });
+        // Noises from a paused stretch (gunshots, grenades) wait in the list until the sim reads them;
+        // the melee update below clears the list, so keep them and put them back after it (R57-08)
+        let waiting = std::mem::take(&mut c.noises);
         let ev = c.update_with_wear(
             dt,
             attack && !downed && !actors.guard.is_blocking(),
@@ -50,12 +65,11 @@ pub(super) fn step_melee_and_respawn(
             &world.physics,
             melee_mult,
         );
+        c.noises = keep_waiting_noises(waiting, std::mem::take(&mut c.noises));
         swung = ev.swung.clone();
-        if c.hits > 0 {
+        if melee_hit_feels(c.hits, actors.riding.car_id().is_some()) {
             actors.hit_pause.trigger(&actors.hit_feel_cfg);
-            if actors.riding.car_id().is_none() {
-                actors.melee_shake.trigger(&actors.hit_feel_cfg);
-            }
+            actors.melee_shake.trigger(&actors.hit_feel_cfg);
         }
         if ev.swing_started.is_some() {
             actors.fp_sway.trigger_swing();
@@ -508,5 +522,22 @@ mod tests {
         }
         assert_eq!(trigger_count, 1);
         assert!(!hit_pause.is_paused());
+    }
+
+    #[test]
+    fn loop_fix_melee_pause_is_not_triggered_in_a_car() {
+        assert!(melee_hit_feels(1, false));
+        assert!(!melee_hit_feels(1, true), "no pause or shake while driving");
+        assert!(!melee_hit_feels(0, false), "no hit, no pause");
+    }
+
+    #[test]
+    fn loop_fix_pause_noises_are_kept_for_the_zombies() {
+        let at = |radius: f32| Noise { position: Vec3::ZERO, radius };
+        // The gunshot waited during the pause; the melee update clears the list, then this frame's noise
+        let kept = keep_waiting_noises(vec![at(20.0)], vec![at(6.0)]);
+        let radii: Vec<f32> = kept.iter().map(|n| n.radius).collect();
+        assert_eq!(radii, vec![20.0, 6.0]);
+        assert!(keep_waiting_noises(Vec::new(), Vec::new()).is_empty());
     }
 }

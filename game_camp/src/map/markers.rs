@@ -93,7 +93,7 @@ pub fn collect_markers(
     }
 
     for car in &state.parked_cars {
-        markers.push(MapMarker::new(MapMarkerKind::Car, *car, "", false));
+        markers.push(MapMarker::new(MapMarkerKind::Car, car.position, "", false));
     }
 
     if let Some(waypoint) = state.waypoint {

@@ -56,8 +56,10 @@ pub fn update_sim(
     if !actors.hit_pause.is_paused() {
         let mut noises_scratch = std::mem::take(&mut actors.noises_scratch);
     noises_scratch.clear();
-    if let Some(c) = actors.combat.as_ref() {
+    if let Some(c) = actors.combat.as_mut() {
         noises_scratch.extend(c.noises.iter().map(|n| (n.position, n.radius)));
+        // Read once here: the list only waits during a hit pause, so nothing is heard twice (R57-08)
+        c.noises.clear();
     }
     // Wild horses hear the combat noises and the zombie-list noises (car and boat engines, screams).
     // Copied here, before the zombies take that list, so each noise reaches them exactly once (R51-06a).

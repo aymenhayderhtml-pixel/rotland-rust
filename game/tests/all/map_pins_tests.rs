@@ -72,11 +72,67 @@ fn map_pins_parked_car_round_trip() {
     let mut loaded = MapState::new();
     loaded.from_save(&saved);
 
-    assert_eq!(loaded.parked_cars, vec![Vec2::new(-120.0, 80.5), Vec2::new(14.0, -3.0)]);
+    assert_eq!(loaded.parked_cars.iter().map(|p| p.position).collect::<Vec<_>>(), vec![Vec2::new(-120.0, 80.5), Vec2::new(14.0, -3.0)]);
     assert_eq!(
         count_kind(&loaded, MapMarkerKind::Car),
         vec![Vec2::new(-120.0, 80.5), Vec2::new(14.0, -3.0)]
     );
+}
+
+#[test]
+fn loop_fix_car_pin_is_one_per_car_and_moves() {
+    let mut state = MapState::new();
+    assert!(state.note_parked_car_for("car_a", Vec2::new(50.0, 60.0)));
+    assert!(!state.note_parked_car_for("car_a", Vec2::new(70.0, 80.0)), "same car, no new pin");
+    assert!(state.note_parked_car_for("car_b", Vec2::new(50.0, 60.0)), "another car may park on the same spot");
+
+    assert_eq!(state.parked_cars.len(), 2);
+    assert_eq!(state.parked_cars[0].position, Vec2::new(70.0, 80.0), "the pin follows the car");
+    assert_eq!(count_kind(&state, MapMarkerKind::Car).len(), 2);
+}
+
+#[test]
+fn loop_fix_car_pin_ids_save_and_load() {
+    let mut state = MapState::new();
+    state.note_parked_car_for("car_a", Vec2::new(3.0, 4.0));
+    let saved = state.to_save();
+    assert_eq!(saved["parkedCars"][0]["carId"].as_str(), Some("car_a"));
+
+    let mut loaded = MapState::new();
+    loaded.from_save(&saved);
+    assert_eq!(loaded.parked_cars[0].car_id, "car_a");
+    assert!(!loaded.note_parked_car_for("car_a", Vec2::new(3.0, 4.0)));
+    assert_eq!(loaded.parked_cars.len(), 1);
+}
+
+#[test]
+fn loop_fix_old_position_pin_loads_and_is_adopted() {
+    let old = serde_json::json!({
+        "explored": {},
+        "found": [],
+        "parkedCars": [{ "x": 1.0, "z": 2.0 }]
+    });
+    let mut state = MapState::new();
+    state.from_save(&old);
+    assert_eq!(state.parked_cars.len(), 1);
+    assert!(state.parked_cars[0].car_id.is_empty(), "old pins have no car id");
+
+    // The same car is seen again next to its old pin: the pin is adopted, not doubled
+    assert!(!state.note_parked_car_for("car_a", Vec2::new(1.4, 2.0)));
+    assert_eq!(state.parked_cars.len(), 1);
+    assert_eq!(state.parked_cars[0].car_id, "car_a");
+}
+
+#[test]
+fn loop_fix_serde_default_gives_empty_car_id() {
+    let mut state = MapState::new();
+    state.note_parked_car_for("car_a", Vec2::new(5.0, 6.0));
+    // An old pin has no car id: drop it from the serde form and read the state back
+    let mut json = serde_json::to_value(&state).expect("map state serialises");
+    json["parked_cars"][0].as_object_mut().expect("pin object").remove("car_id");
+    let loaded: MapState = serde_json::from_value(json).expect("a pin without an id still parses");
+    assert!(loaded.parked_cars[0].car_id.is_empty());
+    assert_eq!(loaded.parked_cars[0].position, Vec2::new(5.0, 6.0));
 }
 
 #[test]
