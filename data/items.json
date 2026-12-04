@@ -7,7 +7,7 @@
                      "color": "#9b2c2c", "effects": { "hunger": 10, "health": -5 } },
   "cooked_meat":   { "name": "Cooked Meat", "shortName": "Cooked", "category": "food", "weight": 0.4, "maxStack": 10, "value": 12,
                      "color": "#8b5a2b", "effects": { "hunger": 40, "health": 5 } },
-  "water_bottle":  { "name": "Water Bottle", "shortName": "Water", "category": "drink", "weight": 0.5, "maxStack": 5, "value": 6,
+  "water_bottle":  { "name": "Water Bottle", "shortName": "Water", "category": "drink", "weight": 0.5, "maxStack": 5, "value": 6, "sellValue": 0,
                      "color": "#3b82c4", "effects": { "thirst": 40 } },
   "dirty_water":   { "name": "Dirty Water", "shortName": "Dirty", "category": "drink", "weight": 0.5, "maxStack": 5, "value": 1,
                      "color": "#6b6b3a", "effects": { "thirst": 25, "health": -8 } },

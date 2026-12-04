@@ -100,6 +100,9 @@ pub struct ItemDef {
     pub max_stack: u32,
     /// Base price in dollars for economy later.
     pub value: u32,
+    /// Dollars the trader pays per unit, instead of `value`. 0 = the trader never buys it.
+    /// None (the default) = use `value`.
+    pub sell_value: Option<u32>,
     /// Placeholder icon colour as a hex string such as "#8a5a2b".
     pub color: String,
     pub description: String,
@@ -123,6 +126,7 @@ impl Default for ItemDef {
             weight: 0.0,
             max_stack: 1,
             value: 0,
+            sell_value: None,
             color: "#ffffff".to_string(),
             description: String::new(),
             effects: ItemEffects::default(),

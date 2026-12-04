@@ -38,7 +38,7 @@ fn keybinds_defaults_match_godot_project() {
     assert_eq!(kb.code_of("hub_prev"), 81); // Q
     assert_eq!(kb.code_of("hub_next"), 69); // E
     assert_eq!(kb.code_of("dog_stay"), 71); // G
-    assert_eq!(kb.code_of("dog_home"), 71 | KEYBINDS_SHIFT_MASK); // Shift+G (33554503)
+    assert_eq!(kb.code_of("dog_home"), 75); // K
     assert_eq!(kb.code_of("look_left"), 4194319); // Left arrow
     assert_eq!(kb.code_of("look_right"), 4194321); // Right arrow
     assert_eq!(kb.code_of("look_up"), 4194320); // Up arrow
@@ -49,7 +49,7 @@ fn keybinds_defaults_match_godot_project() {
     assert_eq!(kb.key_name("jump"), "Space");
     assert_eq!(kb.key_name("build_mode"), "B");
     assert_eq!(kb.key_name("interact"), "E");
-    assert_eq!(kb.key_name("dog_home"), "Shift+G");
+    assert_eq!(kb.key_name("dog_home"), "K");
     assert_eq!(kb.key_name("inventory"), "Tab");
     assert_eq!(kb.key_name("quick_save"), "F5");
     assert_eq!(kb.key_name("quick_load"), "F9");
