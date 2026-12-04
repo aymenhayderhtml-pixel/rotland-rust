@@ -16,7 +16,7 @@ pub enum MapMarkerKind {
     Bounty,
     Death,
     Waypoint,
-    /// Parked car (R56). Not collected yet; R56-06 adds the pins.
+    /// Parked car the player has seen (R56-06).
     Car,
 }
 
@@ -90,6 +90,10 @@ pub fn collect_markers(
 
     if let Some(death) = state.death_spot {
         markers.push(MapMarker::new(MapMarkerKind::Death, death, "", false));
+    }
+
+    for car in &state.parked_cars {
+        markers.push(MapMarker::new(MapMarkerKind::Car, *car, "", false));
     }
 
     if let Some(waypoint) = state.waypoint {

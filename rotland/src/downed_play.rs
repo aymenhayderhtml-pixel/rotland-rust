@@ -192,6 +192,8 @@ pub fn tick(
             if let Some(ps) = play.play.as_mut() {
                 let seed = (session.time * DEATH_SEED_MS_SCALE) as u64 ^ session.seed as u64;
                 ps.camp.on_death(&mut ps.inventory, seed);
+                let at = actors.player_ctrl.as_ref().map_or(glam::Vec3::ZERO, |p| p.position);
+                ps.map.note_death(game::MapState::death_xz(at));
                 ps.hotbar.on_inventory_changed(&ps.inventory);
                 crate::app::frame_guild::clear_hooks(&mut play.guild_hooks);
             }

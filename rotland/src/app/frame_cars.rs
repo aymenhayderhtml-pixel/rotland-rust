@@ -22,7 +22,7 @@ pub fn car_ramming(
     player_pos: Vec3,
     hour: f32,
     audio: &mut Option<audio::Audio>,
-    play: Option<&mut crate::play::PlayState>,
+    mut play: Option<&mut crate::play::PlayState>,
     car_horn_cooldown: &mut f32,
     car_camera: &mut game::CarCamera,
     trunk_was_open: &mut bool,
@@ -130,6 +130,10 @@ pub fn car_ramming(
             a.play_at("car_impact", player_pos);
         }
     }
+    // Parked cars within sight of the player get a map pin (R56-06)
+    if let Some(ps) = play.as_deref_mut() {
+        note_parked_car_pins(cars, player_pos, &mut ps.map);
+    }
     // Righted the 4x4: audio + toast + a solid camera jolt
     if cf.flip_recovered {
         car_camera.add_shake(0.40);
@@ -138,6 +142,17 @@ pub fn car_ramming(
         }
         if let Some(play_state) = play {
             play_state.show_toast("Righted the 4x4".into());
+        }
+    }
+}
+
+/// Pins every parked car (not driven) the player is within `FOUND_RADIUS` of. Pins are kept.
+pub(super) fn note_parked_car_pins(cars: &game::Cars, player: Vec3, map: &mut game::MapState) {
+    let player_xz = Vec2::new(player.x, player.z);
+    for car in cars.live_cars().filter(|c| !c.is_driven()) {
+        let car_xz = Vec2::new(car.body.position.x, car.body.position.z);
+        if car_xz.distance(player_xz) <= game::MapState::FOUND_RADIUS {
+            map.note_parked_car(car_xz);
         }
     }
 }

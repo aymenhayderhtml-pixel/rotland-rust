@@ -3,7 +3,7 @@
 //! Port of Godot C# scripts/World/MapBuilding.cs and scripts/World/MapState.cs.
 //! Godot save system id: "map".
 
-use glam::Vec2;
+use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 
 use super::explore::MapExplore;
@@ -37,7 +37,14 @@ pub struct MapState {
     pub found: Vec<MapBuilding>,
     pub death_spot: Option<Vec2>,
     pub waypoint: Option<Vec2>,
+    /// Parked cars the player has seen (R56-06). Missing in old saves = empty.
+    #[serde(default)]
+    pub parked_cars: Vec<Vec2>,
 }
+
+/// Two parked-car pins closer than this are the same car.
+// new: DECISIONS 2026-12-04 (R56-06: a pin per car, duplicates within 1 m are merged)
+pub const PARKED_CAR_MERGE_M: f32 = 1.0;
 
 impl MapState {
     // Godot: MapState.cs RevealRadius
@@ -80,6 +87,27 @@ impl MapState {
         self.waypoint = Some(xz);
     }
 
+    /// The death spot for the player's position: the XZ of a Vec3 world position.
+    pub fn death_xz(player: Vec3) -> Vec2 {
+        Vec2::new(player.x, player.z)
+    }
+
+    /// Sets the death spot pin where the player died (replaces the previous one).
+    // Godot: WorldMap.cs OnPlayerDied
+    pub fn note_death(&mut self, xz: Vec2) {
+        self.death_spot = Some(xz);
+    }
+
+    /// Adds a parked-car pin unless one is already within `PARKED_CAR_MERGE_M`.
+    /// Returns true when a new pin was added.
+    pub fn note_parked_car(&mut self, xz: Vec2) -> bool {
+        if self.parked_cars.iter().any(|c| c.distance(xz) < PARKED_CAR_MERGE_M) {
+            return false;
+        }
+        self.parked_cars.push(xz);
+        true
+    }
+
     /// Clears the player's custom waypoint.
     // Godot: WorldMap.cs ClearWaypoint
     pub fn clear_waypoint(&mut self) {
@@ -110,6 +138,12 @@ impl MapState {
         if let Some(death) = self.death_spot {
             map.insert("death".to_string(), serde_json::json!({ "x": death.x, "z": death.y }));
         }
+        let cars: Vec<serde_json::Value> = self
+            .parked_cars
+            .iter()
+            .map(|c| serde_json::json!({ "x": c.x, "z": c.y }))
+            .collect();
+        map.insert("parkedCars".to_string(), serde_json::Value::Array(cars));
         if let Some(waypoint) = self.waypoint {
             map.insert("waypoint".to_string(), serde_json::json!({ "x": waypoint.x, "z": waypoint.y }));
         }
@@ -148,6 +182,11 @@ impl MapState {
 
         self.death_spot = read_point(data.get("death"));
         self.waypoint = read_point(data.get("waypoint"));
+        self.parked_cars = data
+            .get("parkedCars")
+            .and_then(|v| v.as_array())
+            .map(|arr| arr.iter().filter_map(|e| read_point(Some(e))).collect())
+            .unwrap_or_default();
     }
 }
 
