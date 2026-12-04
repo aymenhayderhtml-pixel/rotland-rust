@@ -1,6 +1,6 @@
 # STATUS (read this first; keep it under ~80 lines)
 
-Updated: 2026-12-04 by Claude (R56 broken loops).
+Updated: 2026-12-04 by Claude (R57 camp upgrades).
 
 ## Where we are
 - **v1.1 tagged (New Halden, R38-R47, `docs/PLAN_1.1.md`). v1.2 tagged = boats + horse**, R49-R54: `docs/PLAN_1.2.md`.
@@ -19,12 +19,12 @@ Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_ca
 - Older round rows: `docs/archive/STATUS_HISTORY.md`.
 
 
-- 2026-12-03: R54 MERGED, **v1.2 tagged** (Sonnet lead, Haiku helpers). Owner tested the horse and said it is good; owner skipped the horse leftovers, the unproven checks and the big final picture/FPS round. Graphics Low/Medium/High now work (High = old look, default; `--graphics=`). Flat ground pad under POI cabins (ISSUES 009; cuts up to 1.8 m; POI places unchanged). Loot crates in about half of normal cabins (`data/poi_loot.json`). Split `humanoid/src/animator.rs` and the horse Blender files (models byte-identical). 2414 tests, 0 clippy warnings; one High/Medium/Low picture set and one cabin inside picture looked at. NOT checked: FPS this round, old save load on the new ground, cabins on roads or water, the cabin from outside (trees hid it), the crate search prompt in a picture. LEFT: R52/R53 leftovers (rider knees, wild horses do not wade); `rotland/src/streaming.rs` about 320 lines.
 - 2026-12-03: R55 MERGED, **owner play test pending** (Sonnet lead, Gemini 4 Hydrogen helpers, owner's choice): **hit feel**. Melee hits pause ~45 ms and shake the camera (not in cars); zombies flash white on any player hit; dark red blood marks (max 48, 25 s); Shift+G sends the dog home. Numbers in `data/hit_feel.json`. 2434 tests, 0 clippy warnings. 20-zombie fight FPS 93.1 avg (30 s helper run, 1% low 36.8). Old save copy loads; real file unchanged. Test flags `--hit-feel=fight|gun|horde20`. NOT seen in the real game: Shift+G (tests only; that save has no dog), the camera shake and pause feel. LEFT: blood marks are small and grass hides much of them; gun test still shows the melee hint.
 - 2026-12-04: R56 MERGED, **owner play test pending** (Sonnet lead, Haiku helpers): **broken loops**. Delivery bounties progress from the bag and turn-in takes the items; E at a river or lake shore fills dirty water (boil at a campfire); some gas stations and houses have a parked car (35%, solid); every gun keeps its loaded rounds after save/load; map shows the death spot and parked cars. 2480 tests, 0 clippy warnings. Cars scene FPS 66.2 avg (30 s helper run, 1% low 23.6). Old save copy loads; real file unchanged. NOT seen live: pressing E to fill then boiling, a real death making the pin, clicking Claim, the lake shore. LEFT: cars do not check for rocks or roads (trees only in already loaded areas).
+- 2026-12-04: R57 MERGED, **owner play test pending** (Sonnet lead, Haiku helpers; Opus bug hunts in the owner's spare-token session): **camp upgrades for real**. Guards 3/3/4 with shooters on the towers; trader shows 12 kinds at level 0 and more per level (farming tools in the first 12), top level doubles restock; doctor/mechanic numbers in data; new floodlights (glow at night), trader stalls, gunsmith press/rack/canopy. Fixes from the R55/R56 hunt: no hit pause in cars, noises kept during the pause, E no longer fills water over other prompts, one map pin per car, POI cars not on roads, reload cannot add missing ammo. Owner choices: water bottle sells for $0; G = dog stay/follow, **K = dog home**. 2547 tests, 0 clippy warnings. camp_max FPS 75.6 avg (30 s). Old save copy loads; real file unchanged. NOT seen: rack up close, second stall, wood tower guard, K key live. LEFT: parked cars can still land on rocks/fences (needs `streaming.rs`); sell list shows water as $0; wall HP shown but unused until R58; `camp_upgrade_view.rs` ~400 lines.
 
 ## Next
-1. **v1.3 "Make it all count + Signal Fire"** (`docs/PLAN_1.3.md`, ~15 rounds R55-R69, agreed in the Week 3 review 2026-12-03). R55-R56 done; next **R57 Camp upgrades for real** (Sonnet, medium).
+1. **v1.3 "Make it all count + Signal Fire"** (`docs/PLAN_1.3.md`, ~15 rounds R55-R69, agreed in the Week 3 review 2026-12-03). R55-R57 done; next **R58 Camp nights** (Sonnet, medium). Task files are already written (`tasks/R58-*.md`, planned by Opus): skip the scout. R59-R63 code audit: `docs/AUDIT_R59_R63.md` (night stalker zombie does not exist; some rank rewards have nothing to build on).
 2. Owner: run `tools/owner_fps.sh` once for v1.2 (graphics High) when convenient.
 
 ## How rounds run (since 2026-11-28 weekly review)
