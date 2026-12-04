@@ -3,7 +3,9 @@
 
 use glam::Mat4;
 
+use crate::camp::CampUpgradeView;
 use crate::car_visuals::{CarEmissiveMeshes, CarSmokeSystem};
+use crate::floodlight_glow;
 
 /// Adds the lamp and smoke batches for this frame's cars.
 pub(super) fn push_car_emissives<'a>(
@@ -52,4 +54,16 @@ pub(super) fn push_car_emissives<'a>(
                 main.push(engine::render::SkinnedBatch { mesh, instances });
             }
         }
+}
+
+/// Adds the self-lit floodlight lenses for the camp's masts (night only). Non-shadow-casting.
+pub(super) fn push_floodlight_glow<'a>(view: &'a CampUpgradeView, is_night: bool, main: &mut Vec<engine::render::SkinnedBatch<'a>>) {
+    let (Some(mesh), Some(layout)) = (view.floodlight_glow(), view.layout_ref()) else { return };
+    let instances: Vec<engine::render::SkinInstance> = floodlight_glow::lens_matrices(view.props(), layout, is_night)
+        .into_iter()
+        .map(|m| engine::render::SkinInstance::new(m, 0))
+        .collect();
+    if !instances.is_empty() {
+        main.push(engine::render::SkinnedBatch { mesh, instances });
+    }
 }

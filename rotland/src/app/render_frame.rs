@@ -489,6 +489,9 @@ pub fn render_frame(
         let emissives = render.car_emissives.get_or_insert_with(|| crate::car_visuals::CarEmissiveMeshes::new(&gpu.device, &markers));
         emissive::push_car_emissives(emissives, &car_draw_states, &mut render.car_smoke, &mut main);
     }
+    if let Some(p) = play.play.as_ref() {
+        emissive::push_floodlight_glow(&p.camp.upgrade_view, !(6.0..20.0).contains(&play.hour), &mut main);
+    }
     render.gun_feel.init(&gpu.device);
     render.gun_feel.draw_flash(&mut main);
     render.explosion_view.draw(&gpu.device, &mut main);
