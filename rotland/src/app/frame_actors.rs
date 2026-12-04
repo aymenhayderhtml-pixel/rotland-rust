@@ -385,7 +385,7 @@ pub fn check_scripted_timers(
             }
         }
     }
-    super::test_flags::tick_timers(session, render, actors, play, audio);
+    super::test_flags::tick_timers(session, render, world, actors, play, audio);
     if let Some(t) = session.save_at
         && session.time >= t
     {

@@ -11,7 +11,7 @@ use crate::metro_ui::draw_metro_map;
 use super::draw_lake::draw_lake;
 use super::draw_icons::{
     draw_bounty_icon, draw_building_icon, draw_camp_icon, draw_camp_warning, draw_car_icon,
-    draw_death_icon, draw_player_icon, draw_waypoint_icon,
+    draw_death_icon, draw_pen_label, draw_player_icon, draw_waypoint_icon,
 };
 use super::state::MapUiState;
 use super::view::MapView;
@@ -181,6 +181,12 @@ pub fn draw_map(
                 game::MapMarkerKind::Waypoint => draw_waypoint_icon(&painter, at),
                 game::MapMarkerKind::Car => draw_car_icon(&painter, at),
             }
+        }
+
+        for (pen, name) in view.pen_marks {
+            let at = to_screen_pos(*pen);
+            let other = view.pen_marks.iter().find(|(p, _)| p != pen).map_or(at, |(p, _)| to_screen_pos(*p));
+            draw_pen_label(&painter, at, other, name);
         }
 
         if let (Some(text), Some(camp)) = (view.camp_warning, view.camps.first()) {

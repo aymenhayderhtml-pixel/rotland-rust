@@ -227,7 +227,7 @@ impl Dog {
             return Vec3::ZERO;
         };
         let dist = DogMotion::flat(kennel - self.position).length();
-        if dist <= cfg.home_arrive_distance {
+        if dist <= cfg.kennel_arrive_distance {
             self.motion.idle(dt);
             self.speed = 0.0;
             return Vec3::ZERO;

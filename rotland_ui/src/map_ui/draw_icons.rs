@@ -48,6 +48,17 @@ pub fn draw_camp_warning(painter: &egui::Painter, at: Pos2, text: &str) {
     );
 }
 
+// new: DECISIONS 2026-12-04 (pen name on the map, small text with a dark shadow)
+/// The name of a camp pen ("Stable" or "Kennel") beside its centre `at`. The label goes on the side
+/// away from the other pen (`other`), so the two names do not sit on top of each other.
+pub fn draw_pen_label(painter: &egui::Painter, at: Pos2, other: Pos2, name: &str) {
+    let label_col = Color32::from_rgb(245, 240, 225);
+    let (anchor, dx) = if at.x < other.x { (Align2::RIGHT_CENTER, -7.0) } else { (Align2::LEFT_CENTER, 7.0) };
+    let pos = at + vec2(dx, 0.0);
+    painter.text(pos + vec2(1.0, 1.0), anchor, name, FontId::proportional(13.0), Color32::from_black_alpha(220));
+    painter.text(pos, anchor, name, FontId::proportional(13.0), label_col);
+}
+
 // Godot: MapIcons.cs Building
 pub fn draw_building_icon(painter: &egui::Painter, at: Pos2, letter: &str, dim: bool) {
     let fill = if dim {

@@ -34,6 +34,8 @@ pub(super) fn hub_panel(
     } else {
         &empty_camps
     };
+    // R59-08: the stable and kennel labels on the map, only while the map is open
+    let pen_marks = if ui.hub.is_some() { crate::app::frame_pens::pen_map_marks(world) } else { Vec::new() };
     let yaw = actors.player_ctrl.as_ref().map_or(0.0, |p| p.yaw);
     let day = play.clock.day;
     if let (Some(play_state), Some(state), false) = (play.play.as_mut(), ui.hub.as_mut(), on_main) {
@@ -97,6 +99,7 @@ pub(super) fn hub_panel(
                     map_state: &play_state.map,
                     generator: world.world_gen.as_deref(),
                     camps,
+                    pen_marks: &pen_marks,
                     boats: &boat_marks,
                     motor_marker: actors.boats.as_ref().and_then(|b| b.motor_marker()),
                     horse: actors.horses.as_ref().and_then(|v| crate::horse_care_play::horse_map_mark(&v.sim)),
