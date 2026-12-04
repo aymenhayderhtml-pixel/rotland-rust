@@ -25,7 +25,7 @@ pub use game_player::{
     death_anim, downed, fishing, fp_motion, gun_feel, guns, hit_feel, hit_react, ladders, melee_combo,
     night_vision, player, riding_weapon, survival, swim_hands, swimming, trees, vault, vehicles,
 };
-pub use game_world::{animals, crows, dogs, grenade, guns_fire, horse_herds, horses, melee, melee_guard, projectiles, radio, safe_house};
+pub use game_world::{animals, crows, dogs, grenade, guns_fire, horse_herds, horses, melee, melee_guard, pens, projectiles, radio, safe_house};
 
 pub use game_core::armor::*;
 pub use game_core::damage::DamageInfo;
