@@ -345,7 +345,7 @@ pub fn process_input(
     if dead {
         actions = Actions::default();
     }
-    // Shift+G: send dog home to camp (dog_home); G: stay / follow (dog_stay)
+    // K: send dog home to camp (dog_home); G: stay / follow (dog_stay), Shift or not
     if !dev_typing
         && !ui.screen_open()
         && let Some(d) = actors.dogs.as_mut()
@@ -356,7 +356,7 @@ pub fn process_input(
             if let Some(play_state) = play.play.as_mut() {
                 play_state.show_toast("Dog: going home".into());
             }
-        } else if binding_pressed(input, keys.dog_stay) {
+        } else if input.pressed(keys.dog_stay) {
             d.sim.toggle_stay();
             let mode = d.sim.dog().map(|g| format!("{:?}", g.mode())).unwrap_or_default();
             if let Some(play_state) = play.play.as_mut() {
@@ -466,25 +466,28 @@ mod tests {
     use super::*;
 
     #[test]
-    fn dog_home_binding_pressed_distinguishes_shift_g_from_g() {
-        let stay = (KeyCode::KeyG, false);
-        let home = (KeyCode::KeyG, true);
-
+    fn owner_choice_dog_stay_g_works_with_or_without_shift() {
         let mut plain_g = Input::default();
         plain_g.script_press(KeyCode::KeyG);
-        assert!(binding_pressed(&plain_g, stay));
-        assert!(!binding_pressed(&plain_g, home));
+        assert!(plain_g.pressed(KeyCode::KeyG));
 
         let mut shift_g = Input::default();
         shift_g.script_hold(KeyCode::ShiftLeft, true);
         shift_g.script_press(KeyCode::KeyG);
-        assert!(binding_pressed(&shift_g, home));
-        assert!(!binding_pressed(&shift_g, stay));
+        assert!(shift_g.pressed(KeyCode::KeyG));
+    }
 
-        let mut right_shift_g = Input::default();
-        right_shift_g.script_hold(KeyCode::ShiftRight, true);
-        right_shift_g.script_press(KeyCode::KeyG);
-        assert!(binding_pressed(&right_shift_g, home));
-        assert!(!binding_pressed(&right_shift_g, stay));
+    #[test]
+    fn owner_choice_dog_home_is_k_and_ignores_shift() {
+        let home = (KeyCode::KeyK, false);
+
+        let mut plain_k = Input::default();
+        plain_k.script_press(KeyCode::KeyK);
+        assert!(binding_pressed(&plain_k, home));
+
+        let mut shift_k = Input::default();
+        shift_k.script_hold(KeyCode::ShiftRight, true);
+        shift_k.script_press(KeyCode::KeyK);
+        assert!(!binding_pressed(&shift_k, home));
     }
 }

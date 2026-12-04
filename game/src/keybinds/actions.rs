@@ -229,9 +229,9 @@ pub const KEYBINDS_ALL_ACTIONS: &[BindableAction] = &[
         action: "dog_home",
         label: "Dog: go home",
         section: "Dog",
-        default_code: 71 | (1 << 25),
-        default_key: KeyCode::KeyG,
-        default_shift: true,
+        default_code: 75, // moved: game/src/keybinds/keycode_map.rs (Godot code of K, owner choice)
+        default_key: KeyCode::KeyK,
+        default_shift: false,
     },
     BindableAction {
         action: "look_left",

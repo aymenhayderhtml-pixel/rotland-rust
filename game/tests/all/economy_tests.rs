@@ -36,7 +36,12 @@ fn price_math_on_real_data_counts_and_matches_all_items() {
     let mut compared = 0;
     for def in items.all() {
         let expected_buy = ((def.value as f32 * config.buy_rate).floor() as i32).max(1);
-        let expected_sell = ((def.value as f32 * config.sell_rate).floor() as i32).max(1);
+        // river water has sellValue 0: the trader never buys it
+        let expected_sell = if def.sell_value == Some(0) {
+            0
+        } else {
+            ((def.value as f32 * config.sell_rate).floor() as i32).max(1)
+        };
 
         let actual_buy = buy_price(def, config.buy_rate);
         let actual_sell = sell_price(def, config.sell_rate);
@@ -44,7 +49,7 @@ fn price_math_on_real_data_counts_and_matches_all_items() {
         assert_eq!(actual_buy, expected_buy, "buy price mismatch for '{}'", def.id);
         assert_eq!(actual_sell, expected_sell, "sell price mismatch for '{}'", def.id);
         assert!(actual_buy >= 1);
-        assert!(actual_sell >= 1);
+        assert!(actual_sell >= 1 || def.sell_value == Some(0));
 
         compared += 1;
     }
@@ -365,4 +370,36 @@ fn trader_perks_save_round_trip_keeps_quantities_and_setter_applies() {
     loaded.set_restock_mult(2.0);
     loaded.fill_all();
     assert_eq!(loaded.qty("fuel_can"), 4);
+}
+
+#[test]
+fn owner_choice_water_bottle_buys_at_six_but_is_never_sold() {
+    let items = ItemRegistry::from_repo().expect("ItemRegistry::from_repo");
+    let reg_arc = Arc::new(items.clone());
+    let config = EconomyConfigData::from_repo().expect("EconomyConfigData::from_repo");
+    let water = items.get("water_bottle").expect("water_bottle");
+
+    assert_eq!(buy_price(water, config.buy_rate), 6);
+    assert_eq!(sell_price(water, config.sell_rate), 0);
+
+    let mut wallet = Wallet::new(10);
+    let mut bag = Inventory::with_capacity_and_registry(24, 40.0, reg_arc);
+    bag.add("water_bottle", 2);
+
+    let sold = sell(&mut wallet, &mut bag, "water_bottle", 2, config.sell_rate, &items);
+    assert_eq!(sold, 0);
+    assert_eq!(wallet.dollars(), 10);
+    assert_eq!(bag.count("water_bottle"), 2);
+}
+
+#[test]
+fn owner_choice_other_items_sell_price_unchanged() {
+    let items = ItemRegistry::from_repo().expect("ItemRegistry::from_repo");
+    let config = EconomyConfigData::from_repo().expect("EconomyConfigData::from_repo");
+
+    let soda = items.get("soda").expect("soda");
+    assert_eq!(soda.sell_value, None);
+    assert_eq!(sell_price(soda, config.sell_rate), ((soda.value as f32 * config.sell_rate).floor() as i32).max(1));
+    let dirty = items.get("dirty_water").expect("dirty_water");
+    assert_eq!(sell_price(dirty, config.sell_rate), 1);
 }

@@ -39,8 +39,12 @@ impl WeaponUnloader for NoUnloader {
     fn return_rounds(&mut self, _bag: &mut Inventory, _def: &ItemDef) {}
 }
 
+fn scaled_value(value: u32, rate: f32) -> i32 {
+    ((value as f32 * rate).floor() as i32).max(1)
+}
+
 fn scaled_price(def: &ItemDef, rate: f32) -> i32 {
-    ((def.value as f32 * rate).floor() as i32).max(1)
+    scaled_value(def.value, rate)
 }
 
 /// What one unit costs the player. At least $1.
@@ -49,10 +53,15 @@ pub fn buy_price(def: &ItemDef, buy_rate: f32) -> i32 {
     scaled_price(def, buy_rate)
 }
 
-/// What the trader pays for one unit. At least $1.
+/// What the trader pays for one unit. At least $1, or 0 when the trader never buys it
+/// (sell_value 0 in items.json, e.g. river water).
 /// // Godot: TradeRules.cs SellPrice
 pub fn sell_price(def: &ItemDef, sell_rate: f32) -> i32 {
-    scaled_price(def, sell_rate)
+    match def.sell_value {
+        Some(0) => 0, // data: items.json sellValue 0 = never sold
+        Some(value) => scaled_value(value, sell_rate),
+        None => scaled_price(def, sell_rate),
+    }
 }
 
 /// Why one unit cannot be bought right now, or None when it can.
@@ -155,6 +164,9 @@ pub fn sell_with_unloader(
     }
 
     let price = sell_price(def, sell_rate);
+    if price == 0 {
+        return 0;
+    }
     for _ in 0..n {
         bag.remove(id, 1);
         if def.is_weapon() {
