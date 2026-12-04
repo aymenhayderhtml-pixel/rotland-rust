@@ -61,6 +61,7 @@ pub(super) fn apply_player_bites(
             if let Some(play_state) = play.play.as_mut() {
                 let seed = (session.time * 1000.0) as u64 ^ session.seed as u64;
                 play_state.camp.on_death(&mut play_state.inventory, seed);
+                play_state.map.note_death(game::MapState::death_xz(player));
                 play_state.hotbar.on_inventory_changed(&play_state.inventory);
                 super::frame_guild::clear_hooks(&mut play.guild_hooks);
             }
@@ -171,6 +172,8 @@ pub(super) fn step_water(
                 if let Some(play_state) = play.play.as_mut() {
                     let seed = (session.time * 1000.0) as u64 ^ session.seed as u64;
                     play_state.camp.on_death(&mut play_state.inventory, seed);
+                    let drown_at = p.position;
+                    play_state.map.note_death(game::MapState::death_xz(drown_at));
                     play_state.hotbar.on_inventory_changed(&play_state.inventory);
                     super::frame_guild::clear_hooks(&mut play.guild_hooks);
                 }

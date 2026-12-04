@@ -43,7 +43,36 @@ Files: game_camp/src/map/state.rs, game_camp/src/map/markers.rs, rotland/src/app
 - Do not edit `rotland/src/app/state.rs`, `rotland/src/main.rs`, `game/src/lib.rs` (lead).
 
 ## Worker notes
-(fill in: files changed; the 3 death call sites; lead shared lines; how to see it: `rotland --save-dir=/tmp/r56-saves --broken-loops=pins` (R56-01); open questions)
+Files changed (my Files list only):
+- `game_camp/src/map/state.rs`: `parked_cars: Vec<Vec2>` (`#[serde(default)]`, save key `parkedCars`, missing = empty); `MapState::note_death(xz)`; `MapState::death_xz(player: Vec3) -> Vec2` (an associated fn, so no lib.rs export needed); `MapState::note_parked_car(xz) -> bool` (merges within `PARKED_CAR_MERGE_M` = 1.0 m).
+- `game_camp/src/map/markers.rs`: `collect_markers` pushes `MapMarkerKind::Car` per parked car, after Death and before Waypoint.
+- `rotland/src/app/frame_sim_player.rs`: death pins at the zombie death (`play_state.map.note_death(death_xz(player))`) and at drowning (uses `p.position`, the player controller already borrowed in `step_water`).
+- `rotland/src/downed_play.rs`: bleed-out death pin at the player's position (`actors.player_ctrl`).
+- `rotland/src/app/frame_cars.rs`: `note_parked_car_pins(cars, player, map)` called from `car_ramming` every frame (cheap: a distance check over live cars, no timer needed). Added `mut` to the `play` parameter of `car_ramming`.
+- `game/tests/all/map_pins_tests.rs` (new, 7 tests, all `map_pins_*`).
+- Minimap and map UI already draw `Car` (R56-01 arms); the minimap `pins` flag still only covers Camp/Waypoint, so car pins are not edge-pinned.
+
+Lead shared lines (add for the gate, then remove):
+- `game/tests/all/main.rs`: `mod map_pins_tests;` (after `mod map_city_tests;`). Reverted in my branch.
+
+Gate: clippy PASS, test PASS (2478 passed, `map_pins` 7 passed), numbers PASS, unused PASS. Scope FAILS only on `game/tests/all/main.rs` (the shared line above, expected).
+
+Lead to do:
+- `docs/DECISIONS.md` row for `PARKED_CAR_MERGE_M` (1.0 m, `// new: DECISIONS 2026-12-04`), which the numbers check does not see.
+- `docs/DECISIONS.md` row for the death spot and the 60 m car pins if needed.
+
+How to see it: `rotland --save-dir=/tmp/r56-saves --broken-loops=pins`. Not run in this task (no game run asked); the owner play test is the check.
+
+Open questions:
+- Car pins are per-frame, not every 0.5 s (cheap distance check). Say if the owner wants a timer.
+- Parked car pins stay after the car is driven or removed (per design default 5).
 
 ## Gate report
-(gate writes this)
+- date: 2026-12-04
+- base: main
+- files changed (7): game_camp/src/map/markers.rs, game_camp/src/map/state.rs, game/tests/all/main.rs, game/tests/all/map_pins_tests.rs, rotland/src/app/frame_cars.rs, rotland/src/app/frame_sim_player.rs, rotland/src/downed_play.rs
+- tests passed: 2478
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
