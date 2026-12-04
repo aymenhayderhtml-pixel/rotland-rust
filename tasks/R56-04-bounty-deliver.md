@@ -34,7 +34,21 @@ A deliver bounty counts what is in the bag, shows live progress on the board, ca
 - Do not edit `rotland/src/app/state.rs`, `game/src/lib.rs`, `game/tests/all/main.rs` (lead).
 
 ## Worker notes
-(fill in: files changed; the new file `turn_in.rs` if created (lead adds `mod turn_in;` line in `game_camp/src/bounties/mod.rs` only if this task owns it; it does: add it there); how to see it: `rotland --save-dir=/tmp/r56-saves --broken-loops=bounty` (R56-01): accept a deliver bounty, open the board, Claim; open questions)
+- Files changed: `game_camp/src/bounties/progress.rs` (new `sync_bag_progress`), new `game_camp/src/bounties/turn_in.rs` (`turn_in_deliver(bounty, bag) -> Result<(), String>`), `game_camp/src/bounties/mod.rs` (`mod turn_in;` + `pub use turn_in::turn_in_deliver;`, so `game::bounties::turn_in_deliver` works), `rotland/src/camp/actions.rs` (TurnIn: sync, take items, then claim), `rotland/src/app/frame_ui/camp.rs` and `hub.rs` (one sync line each before the view), `game/tests/all/bounties_tests.rs` (5 new `bounty_deliver_*` tests).
+- `manager.rs` was not changed (claim is as it was).
+- Shared lines: none added. The lead needs nothing for this task.
+- Design: the bag is read every frame while camp or hub is open. Turn-in order: sync, check done ("Not done yet: bring N item"), check bag ("You need N item in the bag"), remove items, claim. Refusals remove nothing.
+- Old saves: no save format change. `bounty_deliver_items_exist` checks all deliver items in `data/bounties.json` exist in `data/items.json`.
+- How to see it: `rotland --save-dir=/tmp/r56-saves --broken-loops=bounty` (R56-01 flag): accept a deliver bounty, collect the items, the board count goes up live; Claim at the camp board pays and removes the items.
+- Open question: the item name in messages is the item id (e.g. "wood"), not the display name, because the test text in the brief uses ids. Owner may want display names (needs the item registry in `turn_in_deliver`).
+- Gate needs `assets/models.pack` copied into the worktree (not committed).
 
 ## Gate report
-(gate writes this)
+- date: 2026-12-04
+- base: main
+- files changed (8): game_camp/src/bounties/mod.rs, game_camp/src/bounties/progress.rs, game_camp/src/bounties/turn_in.rs, game/tests/all/bounties_tests.rs, rotland/src/app/frame_ui/camp.rs, rotland/src/app/frame_ui/hub.rs, rotland/src/camp/actions.rs, tasks/R56-04-bounty-deliver.md
+- tests passed: 2439
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

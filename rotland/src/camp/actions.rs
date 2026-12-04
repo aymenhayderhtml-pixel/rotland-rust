@@ -1,6 +1,7 @@
 //! Camp button presses and the per-frame craft and farm work they start.
 
 use super::*;
+use game::bounties::turn_in_deliver;
 
 impl Camp {
     /// Applies a button press from a camp screen. Returns a line for the screen's status bar.
@@ -37,7 +38,14 @@ impl Camp {
                 Ok(_) => "Bounty accepted".into(),
                 Err(e) => format!("Can't accept: {e:?}"),
             }),
-            CampAction::TurnIn { bounty } => Some(match self.bounties.claim(&bounty) {
+            CampAction::TurnIn { bounty } => {
+                // Progress reads the bag; a deliver bounty takes its items out before it pays
+                self.bounties.sync_bag_progress(&|id| bag.count(id));
+                let def = self.bounties.active().iter().find(|b| b.id == bounty).cloned();
+                if let Some(Err(msg)) = def.map(|def| turn_in_deliver(&def, bag)) {
+                    return Some(msg);
+                }
+                Some(match self.bounties.claim(&bounty) {
                 Ok(r) => {
                     self.wallet.add(r.dollars);
                     if r.xp > 0 && !r.skill.is_empty() {
@@ -46,7 +54,8 @@ impl Camp {
                     format!("Reward: ${}", r.dollars)
                 }
                 Err(e) => format!("Not done yet: {e:?}"),
-            }),
+                })
+            }
             CampAction::Abandon { bounty } => self.bounties.abandon(&bounty).then(|| "Bounty dropped".into()),
             CampAction::StartUpgrade(line) => {
                 match game::camp_upgrades::can_start(&self.upgrades, &self.upgrades_config, line, self.wallet.dollars(), |id, count| bag.has(id, count)) {
