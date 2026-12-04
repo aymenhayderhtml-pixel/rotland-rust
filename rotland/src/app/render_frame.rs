@@ -490,7 +490,7 @@ pub fn render_frame(
         emissive::push_car_emissives(emissives, &car_draw_states, &mut render.car_smoke, &mut main);
     }
     if let Some(p) = play.play.as_ref() {
-        emissive::push_floodlight_glow(&p.camp.upgrade_view, !(6.0..20.0).contains(&play.hour), &mut main);
+        emissive::push_floodlight_glow(&p.camp.upgrade_view, crate::floodlight_glow::glow_is_night(play.hour), &mut main);
     }
     render.gun_feel.init(&gpu.device);
     render.gun_feel.draw_flash(&mut main);

@@ -34,8 +34,8 @@
   "secondStallYaw": 0.0,
   "gunsmithPressOffset": [-17.0, -7.5],
   "gunsmithPressYaw": 3.1415927,
-  "gunsmithRackOffset": [-18.0, -10.5],
-  "gunsmithRackYaw": 3.1415927,
-  "gunsmithCanopyOffset": [-17.0, -3.5],
+  "gunsmithRackOffset": [-19.2, -10.5],
+  "gunsmithRackYaw": -1.5707964,
+  "gunsmithCanopyOffset": [-15.5, -7.5],
   "gunsmithCanopyYaw": 3.1415927
 }

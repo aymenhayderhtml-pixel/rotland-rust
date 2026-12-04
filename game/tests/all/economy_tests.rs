@@ -403,3 +403,19 @@ fn owner_choice_other_items_sell_price_unchanged() {
     let dirty = items.get("dirty_water").expect("dirty_water");
     assert_eq!(sell_price(dirty, config.sell_rate), 1);
 }
+
+#[test]
+fn camp_fix_trader_level_0_lists_the_farming_items_first() {
+    let config = EconomyConfigData::from_repo().expect("EconomyConfigData::from_repo");
+    let cfg = game::camp_upgrades::CampUpgradesConfig::load_default().expect("camp_upgrades.json");
+    let shown: Vec<&str> = config
+        .stock
+        .iter()
+        .take(cfg.trader_base_slots as usize)
+        .map(|e| e.id.as_str())
+        .collect();
+    assert_eq!(shown.len(), 12, "level 0 shows traderBaseSlots kinds");
+    for want in ["hoe", "watering_can", "seeds_wheat"] {
+        assert!(shown.contains(&want), "{want} must be in the first {} stock kinds", cfg.trader_base_slots);
+    }
+}

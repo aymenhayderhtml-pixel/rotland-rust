@@ -14,8 +14,8 @@ use world::{CampLayoutConfigData, PropInstance};
 pub const FLOODLIGHT_MODEL: &str = "camp_floodlight";
 // new: DECISIONS 2026-12-04 (lens glow size, a little inside the 0.27 m lamp glass)
 const LENS_RADIUS: f32 = 0.22;
-// new: DECISIONS 2026-12-04 (lens sits just in front of the glass so it is not hidden)
-const LENS_FRONT: f32 = 0.03;
+// new: DECISIONS 2026-12-04 (lens 0.15 m in front of the glass centre: at 0.03 m the lamp housing hid it; seen in the night picture)
+const LENS_FRONT: f32 = 0.15;
 // new: DECISIONS 2026-12-04 (the lamp glass tilts 15 degrees down, as in camp_floodlight.py)
 const LENS_TILT_DEG: f32 = 15.0;
 // new: DECISIONS 2026-12-04 (lens fan segments: a cheap round shape)
@@ -38,7 +38,9 @@ pub fn lens_mesh(device: &wgpu::Device) -> GpuMesh {
         let p0 = at(Vec3::ZERO);
         let p1 = at(ring[i]);
         let p2 = at(ring[(i + 1) % LENS_SEGMENTS]);
+        // Both windings: the lens must show whichever way the mast faces (the pipeline culls back faces).
         push_tri(&mut verts, p0, p1, p2);
+        push_tri(&mut verts, p0, p2, p1);
     }
     GpuMesh::new(device, "camp floodlight lens", &verts)
 }
@@ -48,6 +50,12 @@ fn push_tri(out: &mut Vec<PackVertex>, p0: Vec3, p1: Vec3, p2: Vec3) {
     for p in [p0, p1, p2] {
         out.push(PackVertex { position: p.to_array(), normal: n.to_array(), color: GLOW_COLOR, bone: 0, _pad: [0; 3] });
     }
+}
+
+/// Camp night for the lamp glow: 20:00 to 05:00, the same night as the camp director.
+// godot: CampLifeDirector.cs Tick (night ends at 05:00)
+pub fn glow_is_night(hour: f32) -> bool {
+    hour >= 20.0 || hour < 5.0
 }
 
 /// One matrix per lamp glass: every floodlight mast in `props`, two lamps each.
@@ -90,6 +98,16 @@ mod tests {
     fn guard_wiring_lens_none_by_day() {
         let layout = CampLayoutConfigData::load_default();
         assert!(lens_matrices(&props_at(3), &layout, false).is_empty());
+    }
+
+    #[test]
+    fn camp_fix_glow_night_is_20_to_5() {
+        assert!(glow_is_night(20.0));
+        assert!(glow_is_night(23.5));
+        assert!(glow_is_night(4.9));
+        assert!(!glow_is_night(5.0), "glow ends at 05:00, not 06:00");
+        assert!(!glow_is_night(5.5));
+        assert!(!glow_is_night(19.9));
     }
 
     #[test]

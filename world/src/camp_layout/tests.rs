@@ -185,7 +185,25 @@ fn camp_layout_nothing_overlaps() {
     ];
 
     let mut upgrade_boxes = Vec::new();
+    // The canopy roof may cover the bench and the press; only its four solid posts must stay clear.
+    let mut canopy_posts: Vec<Box2D> = Vec::new();
     for p in &props {
+        if p.model == "camp_gunsmith_canopy" {
+            // Canopy yaw is PI, so the post set is symmetric: posts at +-1.45 m (x) and +-1.05 m (z).
+            for sx in [-1.45f32, 1.45] {
+                for sz in [-1.05f32, 1.05] {
+                    let (x, z) = (p.position.x + sx, p.position.z + sz);
+                    canopy_posts.push(Box2D {
+                        name: "canopy_post",
+                        min_x: x - 0.09,
+                        max_x: x + 0.09,
+                        min_z: z - 0.09,
+                        max_z: z + 0.09,
+                    });
+                }
+            }
+            continue;
+        }
         let (hw, hd) = match p.model.as_str() {
             "camp_workshop_3" => (3.0, 2.0),
             "camp_workshop_2" => (1.5, 1.25),
@@ -201,12 +219,17 @@ fn camp_layout_nothing_overlaps() {
             "camp_gunsmith_canopy" => (1.6, 1.2),
             _ => continue,
         };
+        // A yawed box is wider on the other axis: a rack turned 90 degrees is 0.45 m across x, 0.9 m across z.
+        let (ex, ez) = (
+            p.yaw.cos().abs() * hw + p.yaw.sin().abs() * hd,
+            p.yaw.sin().abs() * hw + p.yaw.cos().abs() * hd,
+        );
         let b = Box2D {
             name: "upgrade",
-            min_x: p.position.x - hw,
-            max_x: p.position.x + hw,
-            min_z: p.position.z - hd,
-            max_z: p.position.z + hd,
+            min_x: p.position.x - ex,
+            max_x: p.position.x + ex,
+            min_z: p.position.z - ez,
+            max_z: p.position.z + ez,
         };
 
         assert!(b.min_x > -20.0 && b.max_x < 20.0, "{}: exceeds wall X", p.model);
@@ -232,6 +255,20 @@ fn camp_layout_nothing_overlaps() {
                 "upgrade {} overlaps upgrade {}",
                 m1, m2
             );
+        }
+    }
+
+    // Canopy posts may not touch the props, the parts, or the gunsmith NPC (npc_gunsmith at
+    // local (-12.3, -7.2), game_camp/src/camp/npc.rs, radius 0.4 m).
+    let npc = Box2D { name: "gunsmith_npc", min_x: -12.7, max_x: -11.9, min_z: -7.6, max_z: -6.8 };
+    assert!(!canopy_posts.is_empty(), "canopy posts missing at gunsmith level 3");
+    for post in &canopy_posts {
+        assert!(!post.overlaps(&npc), "canopy post overlaps the gunsmith NPC");
+        for ex in &existing {
+            assert!(!post.overlaps(ex), "canopy post overlaps existing {}", ex.name);
+        }
+        for (m, b) in &upgrade_boxes {
+            assert!(!post.overlaps(b), "canopy post overlaps {m}");
         }
     }
 }
@@ -447,7 +484,8 @@ fn camp_parts_platform_heights_default_and_old_json_loads() {
     assert_eq!(old.tower_wood_platform_y, 6.0);
     assert_eq!(old.tower_metal_platform_y, 7.0);
     assert_eq!(old.trader_stall_offset, [-9.5, -11.5]);
-    assert_eq!(old.gunsmith_canopy_offset, [-17.0, -3.5]);
+    assert_eq!(old.gunsmith_canopy_offset, [-15.5, -7.5]);
+    assert!((old.gunsmith_rack_yaw + std::f32::consts::FRAC_PI_2).abs() < 1e-6);
 }
 
 #[test]
@@ -461,4 +499,14 @@ fn camp_parts_new_offsets_from_data_match_defaults() {
     assert_eq!(loaded.floodlight_lens, defaults.floodlight_lens);
     assert_eq!(loaded.floodlight_lens_spacing, defaults.floodlight_lens_spacing);
     assert_eq!(loaded.floodlight_corners, defaults.floodlight_corners);
+}
+
+#[test]
+fn camp_fix_gunsmith_rack_back_against_west_wall() {
+    let cfg = CampLayoutConfigData::load_default();
+    assert_eq!(cfg.gunsmith_rack_offset, [-19.2, -10.5]);
+    assert!((cfg.gunsmith_rack_yaw + FRAC_PI_2).abs() < 1e-5, "rack faces into camp (yaw -PI/2)");
+    // Turned 90 degrees the rack is 0.45 m deep along x: its back edge stays inside the wall at x = -20.
+    let back_edge = cfg.gunsmith_rack_offset[0] - 0.45;
+    assert!(back_edge > -20.0 && back_edge < -19.5, "rack back edge at {back_edge}");
 }
