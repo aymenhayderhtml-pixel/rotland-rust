@@ -71,7 +71,7 @@ pub fn update_sim(
     let player_unreachable = actors.climb.is_active();
     let player_in_safe_zone = world.world_gen.as_ref().is_some_and(|g| {
         g.settlements().iter().any(|s| s.contains(actors.player, 0.0, g.config()))
-    });
+    }) && play.play.as_ref().is_none_or(|p| p.camp.nights.camp_safe());
     // The last camp entered becomes the respawn camp (SettlementWatcher.cs)
     if let (Some(g), Some(pl)) = (world.world_gen.as_ref(), play.play.as_mut()) {
         pl.camp.settlements.update(actors.player, g.settlements(), g.config());

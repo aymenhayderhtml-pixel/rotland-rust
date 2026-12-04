@@ -77,6 +77,30 @@ pub fn tick_timers(
         session.quit = true;
     }
 
+    // Step and report the scripted `--camp-night=` run once it finishes (R58-01, R58-06)
+    let dt = session.last_dt;
+    if let (Some(run), Some(play_state)) = (
+        session.test_flags.camp_night_run.as_mut(),
+        play.play.as_mut(),
+    ) {
+        let wall_max = play_state.camp.effects().wall_hp_max;
+        let wall_hp = play_state.camp.upgrades.wall_hp;
+        run.step(
+            dt,
+            play_state.camp.nights.attack_active(),
+            play_state.camp.nights.attackers().len(),
+            wall_hp,
+            wall_max,
+            play_state.camp.nights.traders_open(),
+        );
+        if run.wants_repair() {
+            let before = wall_hp;
+            play_state.camp.repair_walls_from_bag(&mut play_state.inventory);
+            play_state.hotbar.on_inventory_changed(&play_state.inventory);
+            run.note_repair(before, play_state.camp.upgrades.wall_hp);
+        }
+    }
+
     // The scripted `--camp-night=` run prints its result once and ends the session (R58-01)
     if let Some(run) = session.test_flags.camp_night_run.as_mut()
         && run.is_done()
