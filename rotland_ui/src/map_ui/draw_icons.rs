@@ -33,6 +33,21 @@ pub fn draw_camp_icon(painter: &egui::Painter, at: Pos2) {
     );
 }
 
+// new: DECISIONS 2026-12-04 (camp warning ring)
+pub fn draw_camp_warning(painter: &egui::Painter, at: Pos2, text: &str) {
+    let warn_col = Color32::from_rgb(200, 40, 30);
+    let stroke = Stroke::new(2.0, warn_col);
+    painter.circle_stroke(at, 15.0, stroke);
+    painter.circle_stroke(at, 19.0, stroke);
+    painter.text(
+        at + vec2(0.0, 12.0),
+        Align2::CENTER_TOP,
+        text,
+        FontId::proportional(13.0),
+        warn_col,
+    );
+}
+
 // Godot: MapIcons.cs Building
 pub fn draw_building_icon(painter: &egui::Painter, at: Pos2, letter: &str, dim: bool) {
     let fill = if dim {

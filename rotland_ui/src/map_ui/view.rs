@@ -16,5 +16,7 @@ pub struct MapView<'a> {
     /// The owned horse: (x, z) position and yaw (R52-08). Shown even out of the loaded chunks.
     pub horse: Option<(Vec2, f32)>,
     pub bounties: &'a [game::BountyDef],
+    /// R58: red camp warning text, e.g. 'Siege in 8 h'; None = no warning.
+    pub camp_warning: Option<&'a str>,
 }
 

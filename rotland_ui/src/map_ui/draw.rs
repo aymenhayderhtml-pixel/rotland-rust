@@ -10,8 +10,8 @@ use super::draw_city::draw_city_and_road;
 use crate::metro_ui::draw_metro_map;
 use super::draw_lake::draw_lake;
 use super::draw_icons::{
-    draw_bounty_icon, draw_building_icon, draw_camp_icon, draw_car_icon, draw_death_icon, draw_player_icon,
-    draw_waypoint_icon,
+    draw_bounty_icon, draw_building_icon, draw_camp_icon, draw_camp_warning, draw_car_icon,
+    draw_death_icon, draw_player_icon, draw_waypoint_icon,
 };
 use super::state::MapUiState;
 use super::view::MapView;
@@ -20,7 +20,7 @@ const WAYPOINT_HIT_PIXELS: f32 = 14.0;
 
 const LEGEND_TEXT: &str =
     "Arrow: you | House: camp | C H G B S T: cabin, house, gas, barn, shed, tower (grey = searched) \
-    | Red ring: bounty | Skull: death | Grey car: parked car | Gold diamond: waypoint. \
+    | Red ring: bounty | Skull: death | Grey car: parked car | Red rings at camp: siege warning | Gold diamond: waypoint. \
     Drag to pan, wheel to zoom, right-click to set or clear waypoint.";
 
 /// Central drawing function for the full-screen map UI.
@@ -183,6 +183,10 @@ pub fn draw_map(
             }
         }
 
+        if let (Some(text), Some(camp)) = (view.camp_warning, view.camps.first()) {
+            draw_camp_warning(&painter, to_screen_pos(*camp), text);
+        }
+
         // Draw player arrow
         if let Some(player_pos) = view.player_pos {
             let at = to_screen_pos(player_pos);
@@ -224,5 +228,10 @@ mod legend_tests {
     fn legend_names_the_parked_car_icon() {
         assert!(LEGEND_TEXT.contains("parked car"));
         assert!(LEGEND_TEXT.contains("Skull: death"));
+    }
+
+    #[test]
+    fn night_hud_legend_names_the_camp_warning() {
+        assert!(LEGEND_TEXT.contains("Red rings at camp: siege warning"));
     }
 }
