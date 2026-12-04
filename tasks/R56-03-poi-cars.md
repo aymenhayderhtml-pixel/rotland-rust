@@ -4,7 +4,7 @@ Wave 1. Read first: `tasks/R56-common.md` (section 3 and design default 3), `gam
 
 Test: poi_cars
 
-Files: data/vehicles.json, game_player/src/vehicles/poi_cars.rs, game_player/src/vehicles/mod.rs, game_player/src/vehicles/manager.rs, rotland/src/app/frame_cars.rs, rotland/src/app/frame_sim.rs, game/tests/all/poi_cars_tests.rs, tasks/R56-03-poi-cars.md
+Files: data/vehicles.json, game_player/src/vehicles/config.rs, rotland/src/car_solid.rs, game_player/src/vehicles/poi_cars.rs, game_player/src/vehicles/mod.rs, game_player/src/vehicles/manager.rs, rotland/src/app/frame_cars.rs, rotland/src/app/frame_sim.rs, game/tests/all/poi_cars_tests.rs, tasks/R56-03-poi-cars.md
 
 ## Goal
 When a chunk with a gas station or house loads, the existing rule (`spawnChance` 0.35, `spawnBuildings`) may create one parked car beside it, on a clear spot, with colour and fuel from the existing helpers. The car is solid through the existing parked-car colliders.
