@@ -11,6 +11,7 @@ use game::horses::ride::Gait;
 use glam::{Vec2, Vec3};
 
 use super::boat::{boat_flag_pose, BoatFlag};
+use super::camp_pose::apply_camp_pose;
 use super::gear::{apply_gunsmith_town, apply_team, apply_wear_and_mods, equip_test_weapon};
 use super::horse::{horse_flag_pose, test_pose, HorseCam, HorseFlag, HorseFlagPose, HorseGait, HorseWeapon};
 use super::metro_tp::apply_metro_tp;
@@ -94,6 +95,9 @@ pub fn apply_startup(
             None,
         ));
         ui.cursor_captured = false;
+    }
+    if let Some(pose) = session.test_flags.camp_pose {
+        apply_camp_pose(gpu, render, world, actors, play, ui, session, pose);
     }
     if session.test_flags.nvg
         && let Some(play_state) = play.play.as_mut()
