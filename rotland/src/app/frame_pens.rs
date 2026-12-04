@@ -49,31 +49,47 @@ pub fn pen_map_marks(world: &WorldState) -> Vec<(Vec2, &'static str)> {
     })
 }
 
-/// The dog's mode for this frame, or None to leave it alone.
-/// A night attack with the dog in camp sends it to the kennel. When the attack is over, a dog still
-/// in Kennel mode goes back to Follow.
-pub fn dog_pen_mode(attack: bool, in_camp: bool, mode: DogMode) -> Option<DogMode> {
-    if attack && in_camp && mode != DogMode::Kennel {
-        Some(DogMode::Kennel)
-    } else if !attack && mode == DogMode::Kennel {
-        Some(DogMode::Follow)
+/// The dog's pen step for this frame: the mode to set (None = leave it) and the memory to keep.
+/// `memory` is the mode the dog had when the pen sent it in (None = the pen did not send it).
+/// A night attack with the dog in camp sends it to the kennel, once, and remembers its mode.
+/// When the attack is over the dog goes back to the remembered mode, but only if the owner has
+/// not changed the order during the attack. A dog in Kennel with no memory goes to Follow.
+pub fn dog_pen_step(attack: bool, in_camp: bool, mode: DogMode, memory: Option<DogMode>) -> (Option<DogMode>, Option<DogMode>) {
+    if attack {
+        if memory.is_none() && in_camp {
+            let back = if mode == DogMode::Kennel { DogMode::Follow } else { mode };
+            let set = (mode != DogMode::Kennel).then_some(DogMode::Kennel);
+            (set, Some(back))
+        } else {
+            (None, memory)
+        }
     } else {
-        None
+        match memory {
+            Some(back) => ((mode == DogMode::Kennel).then_some(back), None),
+            None => ((mode == DogMode::Kennel).then_some(DogMode::Follow), None),
+        }
     }
 }
 
-/// The horse's mode for this frame, or None to leave it alone. A ridden horse is never changed.
-/// During an attack in camp the horse stands still (Stay) so the walk into the stable holds.
-/// After the attack a horse standing in its stable goes back to Follow.
-pub fn horse_pen_mode(attack: bool, in_camp: bool, in_stable: bool, ridden: bool, mode: HorseMode) -> Option<HorseMode> {
+/// The horse's pen step for this frame: the mode to set (None = leave it) and the memory to keep.
+/// A ridden horse is never changed, and its memory is kept until it is no longer ridden.
+/// During an attack in camp the horse is sent to Stay once and its mode is remembered, so the walk
+/// into the stable holds. At the end, the remembered mode comes back only if the horse still stands
+/// on Stay. A horse the pen did not send is never touched.
+pub fn horse_pen_step(attack: bool, in_camp: bool, mode: HorseMode, ridden: bool, memory: Option<HorseMode>) -> (Option<HorseMode>, Option<HorseMode>) {
     if ridden {
-        None
-    } else if attack && in_camp && mode != HorseMode::Stay {
-        Some(HorseMode::Stay)
-    } else if !attack && in_stable && mode == HorseMode::Stay {
-        Some(HorseMode::Follow)
+        (None, memory)
+    } else if attack {
+        if memory.is_none() && in_camp {
+            ((mode != HorseMode::Stay).then_some(HorseMode::Stay), Some(mode))
+        } else {
+            (None, memory)
+        }
     } else {
-        None
+        match memory {
+            Some(back) => ((mode == HorseMode::Stay).then_some(back), None),
+            None => (None, None),
+        }
     }
 }
 
@@ -115,18 +131,26 @@ pub(super) fn update(dt: f32, world: &WorldState, actors: &mut ActorsState, play
         let sim = &mut dv.sim;
         let kennel_ground = Vec3::new(kennel.centre.x, world.height(kennel.centre.x, kennel.centre.z), kennel.centre.z);
         sim.set_kennel_centre(Some(kennel_ground));
-        if let Some((p, mode, alive)) = sim.dog().map(|d| (d.position(), d.mode(), !d.is_dead())) {
-            let in_camp = site.contains(p, 0.0, camp_cfg);
-            let in_kennel = pen_box(&kennel).contains(p);
-            sim.set_in_kennel(in_kennel && alive);
-            if let Some(m) = dog_pen_mode(attack, in_camp, mode) {
-                sim.set_mode(m);
+        match sim.dog().map(|d| (d.position(), d.mode(), !d.is_dead())) {
+            Some((p, mode, true)) => {
+                let in_camp = site.contains(p, 0.0, camp_cfg);
+                let in_kennel = pen_box(&kennel).contains(p);
+                sim.set_in_kennel(in_kennel);
+                let (set, memory) = dog_pen_step(attack, in_camp, mode, sim.pen_return);
+                sim.pen_return = memory;
+                if let Some(m) = set {
+                    sim.set_mode(m);
+                }
+                let per_second = sim.config.pen_heal_per_second;
+                if in_kennel && let Some(dog) = sim.dog_mut() {
+                    let hp = dog.health().current();
+                    let healed = pen_heal(hp, dog.health().max(), per_second, dt);
+                    dog.health_mut().heal(healed - hp);
+                }
             }
-            let per_second = sim.config.pen_heal_per_second;
-            if in_kennel && alive && let Some(dog) = sim.dog_mut() {
-                let hp = dog.health().current();
-                let healed = pen_heal(hp, dog.health().max(), per_second, dt);
-                dog.health_mut().heal(healed - hp);
+            _ => {
+                sim.set_in_kennel(false);
+                sim.pen_return = None;
             }
         }
     }
@@ -140,10 +164,13 @@ pub(super) fn update(dt: f32, world: &WorldState, actors: &mut ActorsState, play
             let p = t.position;
             let in_camp = site.contains(p, 0.0, camp_cfg);
             let in_stable = pen_box(&stable).contains(p);
-            if let Some(m) = horse_pen_mode(attack, in_camp, in_stable, ridden, t.mode) {
+            let (set, memory) = horse_pen_step(attack, in_camp, t.mode, ridden, sim.pen_return);
+            sim.pen_return = memory;
+            if let Some(m) = set {
                 t.mode = m;
             }
-            if !ridden && attack && in_camp && !in_stable {
+            // The walk into the stable only runs while the pen still holds the horse on Stay.
+            if !ridden && attack && in_camp && !in_stable && memory.is_some() && t.mode == HorseMode::Stay {
                 let next = horse_walk_step(p, stable_ground, horse_speed, dt);
                 t.yaw = pen_walk_yaw(next.x - p.x, next.z - p.z);
                 t.position = next;
@@ -153,6 +180,8 @@ pub(super) fn update(dt: f32, world: &WorldState, actors: &mut ActorsState, play
             if !ridden && in_stable {
                 sim.danger.stable_heal_tick(danger_cfg, dt);
             }
+        } else {
+            sim.pen_return = None;
         }
     }
 }
