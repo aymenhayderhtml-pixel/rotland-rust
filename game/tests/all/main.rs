@@ -54,6 +54,7 @@ mod map_tests;
 mod melee_tests;
 mod minimap_tests;
 mod player_tests;
+mod poi_cars_tests;
 mod poi_zombies_tests;
 mod profile_stats_tests;
 mod projectiles_tests;
