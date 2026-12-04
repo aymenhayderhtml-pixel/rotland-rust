@@ -11,8 +11,58 @@ pub(crate) fn place_buildings(
     out: &mut Vec<PropInstance>,
 ) {
     place_towers(site, levels.guards, cfg, out);
+    place_floodlights(site, levels.guards, cfg, out);
     place_workshop(site, levels.workshop, cfg, out);
     place_traders(site, levels.traders, cfg, out);
+    place_gunsmith_parts(site, levels.gunsmith, cfg, out);
+}
+
+/// Places one prop at a layout offset (local to the camp), turned by the camp yaw plus `yaw`.
+fn place_at(
+    site: &SettlementSite,
+    model: &'static str,
+    offset: [f32; 2],
+    yaw: f32,
+    out: &mut Vec<PropInstance>,
+) {
+    let pos = site.center + site.local(offset[0], 0.0, offset[1]);
+    out.push(PropInstance::new(model, pos, site.yaw + yaw, 1.0));
+}
+
+/// Guards level 3: one floodlight mast at each `floodlight_corners` tower corner (no tower there).
+fn place_floodlights(
+    site: &SettlementSite,
+    guards_level: u8,
+    cfg: &CampLayoutConfigData,
+    out: &mut Vec<PropInstance>,
+) {
+    if guards_level < 3 {
+        return;
+    }
+    for &idx in &cfg.floodlight_corners {
+        if let Some(corner) = cfg.tower_corners.get(idx) {
+            let pos = site.center + site.local(corner.x, 0.0, corner.z);
+            out.push(PropInstance::new("camp_floodlight", pos, site.yaw + corner.yaw, 1.0));
+        }
+    }
+}
+
+/// Gunsmith parts that stack up: press (1), rack (2), canopy (3). The bench itself is always placed.
+fn place_gunsmith_parts(
+    site: &SettlementSite,
+    gunsmith_level: u8,
+    cfg: &CampLayoutConfigData,
+    out: &mut Vec<PropInstance>,
+) {
+    if gunsmith_level >= 1 {
+        place_at(site, "camp_gunsmith_press", cfg.gunsmith_press_offset, cfg.gunsmith_press_yaw, out);
+    }
+    if gunsmith_level >= 2 {
+        place_at(site, "camp_gunsmith_rack", cfg.gunsmith_rack_offset, cfg.gunsmith_rack_yaw, out);
+    }
+    if gunsmith_level >= 3 {
+        place_at(site, "camp_gunsmith_canopy", cfg.gunsmith_canopy_offset, cfg.gunsmith_canopy_yaw, out);
+    }
 }
 
 fn place_towers(
@@ -85,6 +135,13 @@ fn place_traders(
     cfg: &CampLayoutConfigData,
     out: &mut Vec<PropInstance>,
 ) {
+    if traders_level >= 1 {
+        place_at(site, "camp_trader_stall", cfg.trader_stall_offset, cfg.trader_stall_yaw, out);
+    }
+    if traders_level >= 4 {
+        place_at(site, "camp_trader_stall", cfg.second_stall_offset, cfg.second_stall_yaw, out);
+    }
+
     if traders_level >= 2 {
         let doc_pos = site.center + site.local(cfg.doctor_offset[0], 0.0, cfg.doctor_offset[1]);
         let doc_yaw = site.yaw + cfg.doctor_yaw;

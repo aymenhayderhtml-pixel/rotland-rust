@@ -22,5 +22,20 @@
   "mechanicOffset": [14.5, -12.0],
   "mechanicYaw": 0.0,
   "gunsmithOffset": [-14.0, -7.5],
-  "gunsmithYaw": 3.1415927
+  "gunsmithYaw": 3.1415927,
+  "towerWoodPlatformY": 6.0,
+  "towerMetalPlatformY": 7.0,
+  "floodlightCorners": [0, 2],
+  "floodlightLens": [0.0, 5.3581, 0.4629],
+  "floodlightLensSpacing": 0.8,
+  "traderStallOffset": [-9.5, -11.5],
+  "traderStallYaw": 3.1415927,
+  "secondStallOffset": [9.5, 11.5],
+  "secondStallYaw": 0.0,
+  "gunsmithPressOffset": [-17.0, -7.5],
+  "gunsmithPressYaw": 3.1415927,
+  "gunsmithRackOffset": [-18.0, -10.5],
+  "gunsmithRackYaw": 3.1415927,
+  "gunsmithCanopyOffset": [-17.0, -3.5],
+  "gunsmithCanopyYaw": 3.1415927
 }

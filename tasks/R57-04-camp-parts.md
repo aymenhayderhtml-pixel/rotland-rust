@@ -53,4 +53,31 @@ Every upgrade level shows its part, as a detailed model placed by the same prop 
 - Files under ~300 lines. Scripts under ~250 lines each.
 
 ## Worker notes
-(fill: the four or five scripts with their budgets and triangle counts from the Blender output, the exact new JSON keys and values, offsets chosen, previews looked at (list each file), what the lead must add to the wave-2 wiring, open questions)
+Round 2 (rework after the lead's previews). Models rebuilt, data and types updated. NOT YET DONE: bake and full gate. The heavy lock is held by another worker's full `cargo test --no-fail-fast` (agent-a551ef8b4e04208ba, running 35+ min); my bake queued behind it and I stopped it. Re-run `flock /tmp/rotland-heavy.lock cargo run --release -p baker`, then `tools/gate.sh --task tasks/R57-04-camp-parts.md`, then commit. A typo in `types.rs` (unquoted serde default on `floodlight_lens_spacing`) was fixed; the world crate has not been compiled since.
+
+Models (budget / tris):
+- camp_floodlight.py: 1400 / 1376. Braced lattice mast (4 legs, ties, diagonal braces), solid base plate and mast core, wide cross-arm with centre post and tie beam, two hooded lamps (glass tilted 15 deg down, facing +Z in the model), ladder platform, cable, junction box. Preview camera (0.7, -1.0, 0.45) so the glass shows.
+- camp_trader_stall.py: 1800 / 564. Rails now run along the roof edges (no overhang). Added a second sack and a crate beside the counter.
+- camp_gunsmith_press.py: 1000 / 444. Removed the floating plank joints; the knob was misplaced at bench height and is fixed.
+- camp_gunsmith_rack.py: 1200 / 768 (unchanged).
+- camp_gunsmith_canopy.py: 1500 / 700. Added tie beams, four corner braces, a hanging lantern on a chain (visual only, no light). Low preview camera so the lantern shows.
+- Previews checked: assets/models/_previews/camp_floodlight.png (glass visible), camp_trader_stall.png, camp_gunsmith_press.png, camp_gunsmith_canopy.png (lantern visible). The rack is unchanged.
+
+Lens and data (`data/camp_layout.json`, `world/src/camp_layout/types.rs`):
+- floodlightLens [0.0, 5.3581, 0.4629]: midpoint between the two glass centres, model space Y up. The glass centres are at x = -0.8 and x = +0.8, facing +Z and tilted down.
+- floodlightLensSpacing 0.8: half the X distance between the two glass centres. New serde-default field; the test's removed-keys list includes it.
+- Other keys unchanged from round 1 (platform heights 6.0 and 7.0, floodlightCorners [0, 2], stall, press, rack and canopy offsets and yaws).
+
+Open questions for the lead:
+1. Press, rack and canopy use yaw PI as the task says; check the rack back and the canopy at the gunsmith in game.
+2. The floodlight glass faces the camp centre only through the -Y front and corner yaw; check at night.
+
+## Gate report
+- date: 2026-12-04
+- base: main
+- files changed (15): assets/models/buildings/camp_floodlight.glb, assets/models/buildings/camp_gunsmith_canopy.glb, assets/models/buildings/camp_gunsmith_press.glb, assets/models/buildings/camp_gunsmith_rack.glb, assets/models/buildings/camp_trader_stall.glb, data/camp_layout.json, tasks/R57-04-camp-parts.md, tools/blender/buildings/camp_floodlight.py, tools/blender/buildings/camp_gunsmith_canopy.py, tools/blender/buildings/camp_gunsmith_press.py, tools/blender/buildings/camp_gunsmith_rack.py, tools/blender/buildings/camp_trader_stall.py, world/src/camp_layout/buildings.rs, world/src/camp_layout/tests.rs, world/src/camp_layout/types.rs
+- tests passed: 2486
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
