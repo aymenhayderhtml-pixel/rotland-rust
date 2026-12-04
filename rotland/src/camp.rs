@@ -98,6 +98,8 @@ impl Camp {
     /// Once a frame: the trader restocks and the bounty board refreshes on new days.
     /// Returns true on the frame the guild's morning reset ran.
     pub fn tick(&mut self, day: i32, hour: f32) -> bool {
+        let restock_mult = self.effects().trader_restock_mult;
+        self.trader.set_restock_mult(restock_mult);
         self.trader.tick_with_config(day, hour as u32, &self.economy);
         self.gunsmith.tick_with_config(day, hour as u32, &self.gunsmith_config);
         self.bounties.on_hour_changed(day, hour);

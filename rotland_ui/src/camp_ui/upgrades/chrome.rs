@@ -64,6 +64,16 @@ pub fn draw_header(
     });
 }
 
+/// Doctor button label; the price comes from data/camp_upgrades.json.
+pub fn doctor_label(cash: i32) -> String {
+    format!("Doctor: Heal (${cash})")
+}
+
+/// Mechanic button label; the price comes from data/camp_upgrades.json.
+pub fn mechanic_label(cash: i32) -> String {
+    format!("Mechanic: Repair (${cash})")
+}
+
 pub fn draw_footer(
     ui: &mut egui::Ui,
     view: &CampView,
@@ -93,7 +103,7 @@ pub fn draw_footer(
                     ui.add_space(8.0 * scale);
                     let doc_btn = theme::menu_button(
                         ui,
-                        "Doctor: Heal ($30)",
+                        &doctor_label(upgrades.doctor_heal_cash),
                         vec2(160.0 * scale, FOOTER_H * scale),
                         scale,
                         ButtonTone::Safe,
@@ -107,7 +117,7 @@ pub fn draw_footer(
                     ui.add_space(8.0 * scale);
                     let mech_btn = theme::menu_button(
                         ui,
-                        "Mechanic: Repair ($50)",
+                        &mechanic_label(upgrades.mechanic_repair_cash),
                         vec2(180.0 * scale, FOOTER_H * scale),
                         scale,
                         ButtonTone::Primary,

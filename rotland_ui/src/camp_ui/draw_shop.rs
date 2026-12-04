@@ -34,7 +34,7 @@ fn draw_buy_column(
                 ui.label("No trader stock available.");
                 return;
             };
-            for id in stock.order() {
+            for id in visible_trader_ids(stock.order(), view.trader_visible) {
                 let qty = stock.qty(id);
                 let def = registry.get(id);
                 let name = def.map(|d| d.name.as_str()).unwrap_or(id);
@@ -111,6 +111,15 @@ fn draw_buy_column(
         });
     action
 }
+/// The stock kinds the camp trader lists: the first `visible` of its order (0 = list all).
+pub fn visible_trader_ids(order: &[String], visible: usize) -> &[String] {
+    if visible == 0 {
+        order
+    } else {
+        &order[..visible.min(order.len())]
+    }
+}
+
 fn draw_sell_column(
     ui: &mut egui::Ui,
     state: &mut CampUiState,

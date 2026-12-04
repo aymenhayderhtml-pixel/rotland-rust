@@ -187,4 +187,11 @@ pub struct CampEffects {
     pub has_mechanic: bool,
     pub trader_stock_tier: u8,
     pub gunsmith_tier: u8,
+    /// Total stock kinds the trader lists (cumulative slots, the caller caps it to the list length).
+    pub trader_slots: u32,
+    /// Multiplier on each restock quantity (from the stock tier).
+    pub trader_restock_mult: f32,
+    pub doctor_heal_cash: i32,
+    pub mechanic_repair_cash: i32,
+    pub mechanic_repair_amount: f32,
 }
