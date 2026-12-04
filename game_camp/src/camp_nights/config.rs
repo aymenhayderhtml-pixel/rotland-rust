@@ -4,13 +4,15 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
-/// Fast-forward timing and damage multiplier used during `--camp-night=` test runs.
+/// Fast-forward timing and damage multipliers used during `--camp-night=` test runs.
+/// `wall_damage_mult` applies to siege and breach nights only; probes use `probe_wall_damage_mult`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct CampNightsTestMode {
     pub attack_delay_sec: f32,
     pub spawn_dist_m: f32,
     pub wall_damage_mult: f32,
+    pub probe_wall_damage_mult: f32,
 }
 
 impl Default for CampNightsTestMode {
@@ -19,6 +21,7 @@ impl Default for CampNightsTestMode {
             attack_delay_sec: 3.0,  // data: camp_nights.json testMode.attackDelaySec
             spawn_dist_m: 30.0,     // data: camp_nights.json testMode.spawnDistM
             wall_damage_mult: 10.0, // data: camp_nights.json testMode.wallDamageMult
+            probe_wall_damage_mult: 1.0, // data: camp_nights.json testMode.probeWallDamageMult
         }
     }
 }

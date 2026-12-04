@@ -112,9 +112,10 @@ def camp_clutter(k):
         k.box((x - 0.15, 15.7, 2.55), (x + 0.15, 16.0, 2.6), "gun_black")
 
 
-def build(model):
+def build(model, palisade_fn=None):
+    """palisade_fn(k) draws the base palisade; settlement_breached.py passes its own (gap at the north walls)."""
     k = kit.Kit(model)
-    parts.palisade(k)
+    (palisade_fn or parts.palisade)(k)
     parts.guard_platform(k, -8.6, -6.0)
     parts.guard_platform(k, 6.0, 8.6)
     parts.sandbags(k, -5.6, -3.0, 17.0)

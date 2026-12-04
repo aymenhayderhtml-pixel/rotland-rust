@@ -158,6 +158,10 @@ const DEFAULT_DAMAGED_SECTION_EVERY: usize = 2;
 const DEFAULT_BREACH_GAP_COORDS: [f32; 2] = [-6.0, 6.0];
 // data: camp_layout.json redSmokeOffset
 const DEFAULT_RED_SMOKE_OFFSET: [f32; 2] = [4.5, -13.0];
+// data: camp_layout.json settlementModel
+const DEFAULT_SETTLEMENT_MODEL: &str = "settlement";
+// data: camp_layout.json breachedSettlementModel
+const DEFAULT_BREACHED_SETTLEMENT_MODEL: &str = "settlement_breached";
 
 fn default_damaged_section_every() -> usize {
     DEFAULT_DAMAGED_SECTION_EVERY
@@ -169,6 +173,14 @@ fn default_breach_gap_coords() -> Vec<f32> {
 
 fn default_red_smoke_offset() -> [f32; 2] {
     DEFAULT_RED_SMOKE_OFFSET
+}
+
+fn default_settlement_model() -> String {
+    DEFAULT_SETTLEMENT_MODEL.to_string()
+}
+
+fn default_breached_settlement_model() -> String {
+    DEFAULT_BREACHED_SETTLEMENT_MODEL.to_string()
 }
 
 /// Configuration layout data loaded from `data/camp_layout.json`.
@@ -236,6 +248,12 @@ pub struct CampLayoutConfigData {
     pub breach_gap_coords: Vec<f32>,
     #[serde(default = "default_red_smoke_offset")]
     pub red_smoke_offset: [f32; 2],
+    /// Camp settlement model with its base palisade whole.
+    #[serde(default = "default_settlement_model")]
+    pub settlement_model: String,
+    /// Camp settlement model with the palisade gaps beside the gate (walls Breached).
+    #[serde(default = "default_breached_settlement_model")]
+    pub breached_settlement_model: String,
 }
 
 impl Default for CampLayoutConfigData {
@@ -284,11 +302,22 @@ impl Default for CampLayoutConfigData {
             damaged_section_every: DEFAULT_DAMAGED_SECTION_EVERY,
             breach_gap_coords: DEFAULT_BREACH_GAP_COORDS.to_vec(),
             red_smoke_offset: DEFAULT_RED_SMOKE_OFFSET,
+            settlement_model: DEFAULT_SETTLEMENT_MODEL.to_string(),
+            breached_settlement_model: DEFAULT_BREACHED_SETTLEMENT_MODEL.to_string(),
         }
     }
 }
 
 impl CampLayoutConfigData {
+    /// The camp settlement model for a wall look: the breached one only when the walls are Breached.
+    pub fn settlement_model_for(&self, wall: WallLook) -> &str {
+        if wall == WallLook::Breached {
+            &self.breached_settlement_model
+        } else {
+            &self.settlement_model
+        }
+    }
+
     pub fn load_from_file(path: impl AsRef<Path>) -> Result<Self, std::io::Error> {
         let content = std::fs::read_to_string(path)?;
         let data: Self = serde_json::from_str(&content)

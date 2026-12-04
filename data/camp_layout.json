@@ -40,5 +40,7 @@
   "gunsmithCanopyYaw": 3.1415927,
   "damagedSectionEvery": 2,
   "breachGapCoords": [-6.0, 6.0],
-  "redSmokeOffset": [4.5, -13.0]
+  "redSmokeOffset": [4.5, -13.0],
+  "settlementModel": "settlement",
+  "breachedSettlementModel": "settlement_breached"
 }

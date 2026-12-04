@@ -17,9 +17,43 @@ use crate::metro_render::{
 };
 use crate::props::{Placed, PropLibrary};
 
+use std::sync::RwLock;
+
 use super::{Built, LoadedChunk, Streamer, TreeSlot};
 
+/// Base camp settlement model (`data/camp_layout.json` settlementModel).
+const BASE_CAMP_MODEL: &str = "settlement";
+
+/// Camp settlement model the camp chunk is built with; `None` = the base model. Set by `Streamer::set_camp_model` (R58-09).
+static CAMP_MODEL: RwLock<Option<String>> = RwLock::new(None);
+
+fn camp_model_name() -> String {
+    CAMP_MODEL
+        .read()
+        .ok()
+        .and_then(|cur| cur.clone())
+        .unwrap_or_else(|| BASE_CAMP_MODEL.to_string())
+}
+
 impl Streamer {
+    /// Picks the camp settlement model (base or breached palisade). A change rebuilds the camp chunk.
+    pub fn set_camp_model(&mut self, model: &str) {
+        let changed = match CAMP_MODEL.write() {
+            Ok(mut cur) => {
+                let same = cur.as_deref().unwrap_or(BASE_CAMP_MODEL) == model;
+                if !same {
+                    *cur = Some(model.to_string());
+                }
+                !same
+            }
+            Err(_) => false,
+        };
+        if changed {
+            let chunk = self.camp_chunk;
+            self.reload_chunks(&[chunk]);
+        }
+    }
+
     pub(super) fn shapes_of(&mut self, pack: &pack::ModelPack, id: &str) -> &Vec<Vec<[f32; 3]>> {
         self.shapes.entry(id.to_string()).or_insert_with(|| {
             if is_no_collider_prop(id) {
@@ -76,11 +110,12 @@ impl Streamer {
             .collect();
         models.extend(b.pois.iter().map(|p| (p.building_id.as_str(), p.position, p.yaw, 1.0, true)));
         let site = self.world_gen.settlements().first().cloned();
+        let camp_model = camp_model_name();
         models.extend(b.crates.iter().filter_map(|c| {
             crate::crates::crate_model(c).map(|m| (m, c.position, c.yaw, 1.0, false))
         }));
         if let (true, Some(site)) = (b.coord == self.camp_chunk, site.as_ref()) {
-            models.push(("settlement", site.center, site.yaw, 1.0, true));
+            models.push((camp_model.as_str(), site.center, site.yaw, 1.0, true));
         }
         let mut ladders = Vec::new();
         let mut trees = Vec::new();
