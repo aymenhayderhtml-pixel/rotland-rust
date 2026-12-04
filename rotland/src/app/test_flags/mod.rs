@@ -6,6 +6,9 @@ mod biome_pose;
 mod boat;
 #[cfg(test)]
 mod boat_tests;
+mod broken_loops;
+#[cfg(test)]
+mod broken_loops_tests;
 mod gear;
 mod graphics;
 mod hit_feel;
@@ -36,6 +39,7 @@ pub use apply::apply_startup;
 pub use graphics::apply_graphics_flag;
 pub use tick::tick_timers;
 pub(crate) use boat::{boat_flag_pose, BoatFlag, BOAT_FLAG_NAMES};
+pub(crate) use broken_loops::{BrokenLoopFlag, BROKEN_LOOP_FLAG_NAMES};
 pub(crate) use hit_feel::{HitFeelFlag, HIT_FEEL_FLAG_NAMES};
 pub(crate) use horse::{horse_flag_pose, HorseCam, HorseFlag, HorseGait, HorseWeapon, HORSE_FLAG_NAMES};
 
@@ -103,6 +107,8 @@ pub struct TestFlags {
     pub graphics: Option<Preset>,
     /// `--hit-feel=fight|gun|horde20`: deterministic flat-plains combat poses (R55-01).
     pub hit_feel: Option<HitFeelFlag>,
+    /// `--broken-loops=bounty|water|cars|ammo|pins`: test pose for one R56 loop (R56-01).
+    pub broken_loop: Option<BrokenLoopFlag>,
 }
 
 impl TestFlags {
@@ -205,7 +211,15 @@ impl TestFlags {
             }
             parsed
         });
+        let broken_loop = args.value("--broken-loops").and_then(|raw| {
+            let parsed = BrokenLoopFlag::parse(raw);
+            if parsed.is_none() {
+                log::warn!("--broken-loops: unknown loop '{raw}' (expected {BROKEN_LOOP_FLAG_NAMES})");
+            }
+            parsed
+        });
         Self {
+            broken_loop,
             down_at: args.value("--down-at").and_then(parse_non_negative_f32),
             team: args
                 .value("--team")

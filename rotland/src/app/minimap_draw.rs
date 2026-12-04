@@ -1,6 +1,6 @@
 //! Small egui drawing helpers for the HUD mini-map.
 
-use engine::egui::{self, Align2, Color32, FontId, Pos2, Stroke, vec2};
+use engine::egui::{self, Align2, Color32, FontId, Pos2, Rect, Stroke, vec2};
 use glam::Vec2;
 
 use super::minimap_cache::MinimapStreetsConfig;
@@ -230,6 +230,12 @@ pub(super) fn draw_marker(p: &egui::Painter, at: Pos2, marker: &game::MinimapMar
                 color(game::SKULL_COLOR),
                 Stroke::new(1.2 * scale, outline),
             );
+        }
+        game::MapMarkerKind::Car => {
+            let body = Rect::from_center_size(at, vec2(9.0 * scale, 5.0 * scale));
+            p.rect_filled(body, 1.5 * scale, Color32::from_rgb(150, 150, 150));
+            p.circle_filled(at + vec2(-2.8, 2.5) * scale, 1.2 * scale, outline);
+            p.circle_filled(at + vec2(2.8, 2.5) * scale, 1.2 * scale, outline);
         }
     }
 }

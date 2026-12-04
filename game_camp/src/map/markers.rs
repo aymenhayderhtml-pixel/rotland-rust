@@ -16,6 +16,8 @@ pub enum MapMarkerKind {
     Bounty,
     Death,
     Waypoint,
+    /// Parked car (R56). Not collected yet; R56-06 adds the pins.
+    Car,
 }
 
 // Godot: MapMarkers.cs MapMarker

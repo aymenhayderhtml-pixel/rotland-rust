@@ -113,6 +113,9 @@ pub fn apply_startup(
     if let Some(flag) = session.test_flags.hit_feel {
         super::hit_feel::apply_hit_feel_flag(gpu, render, world, actors, play, ui, session, flag);
     }
+    if let Some(flag) = session.test_flags.broken_loop {
+        super::broken_loops::apply_broken_loop_flag(gpu, render, world, actors, play, session, flag);
+    }
 }
 
 /// `--boat=<spot>`: teleports to a lake picture spot (R49-01). Spawns no boat.

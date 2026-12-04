@@ -37,7 +37,26 @@ Give every R56 helper and the wave-3 checks a fast, repeatable pose per loop, so
 - Do not run the game in this task (pictures come in R56-07).
 
 ## Worker notes
-(fill in: files changed, shared lines needed, how to run each pose: `rotland --save-dir=/tmp/r56-saves --broken-loops=<name>`)
+- Changed: `rotland/src/app/test_flags/broken_loops.rs` (new, 189 lines: enum, parse/key, the five poses, bounty/ammo/pins state), `broken_loops_tests.rs` (new, 6 tests), `mod.rs` (mods, re-export, `broken_loop` field, `--broken-loops` parse), `apply.rs` (3 lines calling the pose after `hit_feel`), `game_camp/src/map/markers.rs` (`MapMarkerKind::Car`), `rotland_ui/src/map_ui/draw_icons.rs` (`draw_car_icon`), `rotland_ui/src/map_ui/draw.rs` (`Car` arm), `rotland/src/app/minimap_draw.rs` (`Car` arm, `Rect` import).
+- Shared lines: none needed. `state.rs`, `main.rs`, `lib.rs` untouched.
+- Poses (all from `--broken-loops=<name>`, `--save-dir` any scratch folder):
+  - `bounty`: camp centre, adds a deliver-4-wood bounty (dollars 10) and 2 wood in the bag. Takes effect once R56-04 lands the bag sync.
+  - `water`: first river, walked in from the bank to the water and 1.0 m further, facing along the river. Logs the depth. Not yet checked against the 1.2 m shallow limit (it logs the value).
+  - `cars`: 12 m east of the gas station nearest camp (scan radius 4 chunks), facing it. Spawns no car (R56-03 does).
+  - `ammo`: plains spot, pistol equipped, pistol_ammo topped up to 36.
+  - `pins`: plains spot, `play.map.death_spot` set 20 m east of the player.
+  - Each pose clears zombies and logs `broken-loops: <key> at <x> <z>`.
+- Deviation: the pose code is one file (189 lines), not split, so `Files:` stayed as listed.
+- Gate needed `assets/models.pack` copied into the worktree (ignored by git, not committed).
+- Open question: the water pose uses the first river; if the owner wants a lake instead, say so.
+- No game run done in this task (pictures come in R56-07).
 
 ## Gate report
-(gate writes this)
+- date: 2026-12-04
+- base: main
+- files changed (9): game_camp/src/map/markers.rs, rotland/src/app/minimap_draw.rs, rotland/src/app/test_flags/apply.rs, rotland/src/app/test_flags/broken_loops.rs, rotland/src/app/test_flags/broken_loops_tests.rs, rotland/src/app/test_flags/mod.rs, rotland_ui/src/map_ui/draw_icons.rs, rotland_ui/src/map_ui/draw.rs, tasks/R56-01-broken-loops-flags.md
+- tests passed: 2440
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

@@ -79,6 +79,15 @@ pub fn draw_bounty_icon(painter: &egui::Painter, at: Pos2) {
     painter.circle_filled(at, 2.5, bounty_col);
 }
 
+// Parked car (R56): grey body with two dark wheels.
+pub fn draw_car_icon(painter: &egui::Painter, at: Pos2) {
+    let body_col = Color32::from_rgb(150, 150, 150);
+    let wheel_col = Color32::from_rgb(30, 30, 30);
+    painter.rect_filled(Rect::from_min_size(at + vec2(-8.0, -4.0), vec2(16.0, 8.0)), 2.0, body_col);
+    painter.circle_filled(at + vec2(-5.0, 4.5), 2.0, wheel_col);
+    painter.circle_filled(at + vec2(5.0, 4.5), 2.0, wheel_col);
+}
+
 // Godot: MapIcons.cs Death
 pub fn draw_death_icon(painter: &egui::Painter, at: Pos2) {
     let skull_col = Color32::from_rgba_premultiplied(
