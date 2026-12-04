@@ -9,6 +9,9 @@ mod boat_tests;
 mod broken_loops;
 #[cfg(test)]
 mod broken_loops_tests;
+mod camp_pose;
+#[cfg(test)]
+mod camp_pose_tests;
 mod gear;
 mod graphics;
 mod hit_feel;
@@ -40,6 +43,7 @@ pub use graphics::apply_graphics_flag;
 pub use tick::tick_timers;
 pub(crate) use boat::{boat_flag_pose, BoatFlag, BOAT_FLAG_NAMES};
 pub(crate) use broken_loops::{BrokenLoopFlag, BROKEN_LOOP_FLAG_NAMES};
+pub(crate) use camp_pose::{CampPose, CAMP_POSE_FLAG_NAMES};
 pub(crate) use hit_feel::{HitFeelFlag, HIT_FEEL_FLAG_NAMES};
 pub(crate) use horse::{horse_flag_pose, HorseCam, HorseFlag, HorseGait, HorseWeapon, HORSE_FLAG_NAMES};
 
@@ -111,6 +115,8 @@ pub struct TestFlags {
     pub broken_loop: Option<BrokenLoopFlag>,
     /// `--broken-loops-wood=<n>`: wood in the bag for the bounty pose (default 2) (R56-08).
     pub broken_loop_wood: Option<u32>,
+    /// `--camp-pose=<side>`: camp camera pose for the upgrade pictures (R57-01).
+    pub camp_pose: Option<CampPose>,
 }
 
 impl TestFlags {
@@ -220,8 +226,16 @@ impl TestFlags {
             }
             parsed
         });
+        let camp_pose = args.value("--camp-pose").and_then(|raw| {
+            let parsed = CampPose::parse(raw);
+            if parsed.is_none() {
+                log::warn!("--camp-pose: unknown side '{raw}' (expected {CAMP_POSE_FLAG_NAMES})");
+            }
+            parsed
+        });
         let broken_loop_wood = args.value("--broken-loops-wood").and_then(|raw| raw.trim().parse::<u32>().ok());
         Self {
+            camp_pose,
             broken_loop,
             broken_loop_wood,
             down_at: args.value("--down-at").and_then(parse_non_negative_f32),

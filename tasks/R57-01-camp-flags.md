@@ -37,4 +37,21 @@ Other helpers and the lead can take camp pictures for every upgrade level from a
 `flock /tmp/rotland-heavy.lock target/debug/rotland --save-dir=/tmp/r57-saves --camp-levels=max --camp-pose=north --hour=12 --shot=/tmp/r57-pics/max_north.png`
 
 ## Worker notes
-(fill: changed files, the exact flag names, any shared line the lead must add, open questions)
+- Changed: `rotland/src/camp_upgrade_view.rs` (`max` word in `parse_camp_levels`, new helper `max_camp_levels`, test `camp_pose_levels_max_word`), `rotland/src/app/test_flags/camp_pose.rs` (NEW: `CampPose`, `camp_pose_xz`, `camp_pose_label`, `apply_camp_pose`), `rotland/src/app/test_flags/camp_pose_tests.rs` (NEW, 10 tests, all `camp_pose_*`), `rotland/src/app/test_flags/mod.rs` (`camp_pose` field, parse of `--camp-pose`, `CAMP_POSE_FLAG_NAMES` re-export), `rotland/src/app/test_flags/apply.rs` (one call, placed before the nvg block).
+- Flag names: `--camp-levels=max`, `--camp-pose=north|east|south|west|inside|overview`.
+- Shared lines: none needed. Nothing added to `game/tests/all/main.rs` or any other shared file.
+- Pose details: the four sides use the wall radius from `CampLayoutConfigData::load_default()` as a minimum distance (`max(26, wall_radius)`). With the current `wallRadius` of 20 this is always 26 m, so it changes nothing today. Pose spots face the camp centre.
+- Level label: `Camp pose <side>, levels W<walls> G<guards> K<workshop> T<traders> S<gunsmith>` (K = workshop, S = gunsmith; letters are mine, not from the brief).
+- `max` reads `data/camp_upgrades.json`: walls 3, guards 3, workshop 3, traders 4, gunsmith 3.
+- Gate needed `assets/models.pack` copied into the worktree (gitignored); no game run was done.
+- Open question: none for the lead. Pictures are for wave 3 as the brief says.
+
+## Gate report
+- date: 2026-12-04
+- base: main
+- files changed (6): rotland/src/app/test_flags/apply.rs, rotland/src/app/test_flags/camp_pose.rs, rotland/src/app/test_flags/camp_pose_tests.rs, rotland/src/app/test_flags/mod.rs, rotland/src/camp_upgrade_view.rs, tasks/R57-01-camp-flags.md
+- tests passed: 2491
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

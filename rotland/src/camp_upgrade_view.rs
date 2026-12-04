@@ -17,7 +17,11 @@ use crate::props::{Placed, PropLibrary};
 static CLI_OVERRIDE: RwLock<Option<CampLevels>> = RwLock::new(None);
 
 /// Parses `--camp-levels=W,G,K,T` (or `W,G,K,T,S`) into `CampLevels`.
+/// `max` (any case) gives every line at its max level from `data/camp_upgrades.json`.
 pub fn parse_camp_levels(s: &str) -> Option<CampLevels> {
+    if s.trim().eq_ignore_ascii_case("max") {
+        return max_camp_levels();
+    }
     let parts: Vec<&str> = s.split(',').collect();
     if parts.len() != 4 && parts.len() != 5 {
         return None;
@@ -36,6 +40,19 @@ pub fn parse_camp_levels(s: &str) -> Option<CampLevels> {
         workshop,
         traders,
         gunsmith,
+    })
+}
+
+/// Every camp line at its max level, read from `data/camp_upgrades.json`.
+fn max_camp_levels() -> Option<CampLevels> {
+    use game::camp_upgrades::{CampUpgradesConfig, UpgradeLine};
+    let cfg = CampUpgradesConfig::load_default().ok()?;
+    Some(CampLevels {
+        walls: cfg.max_level(UpgradeLine::Walls),
+        guards: cfg.max_level(UpgradeLine::Guards),
+        workshop: cfg.max_level(UpgradeLine::Workshop),
+        traders: cfg.max_level(UpgradeLine::Traders),
+        gunsmith: cfg.max_level(UpgradeLine::Gunsmith),
     })
 }
 
@@ -274,6 +291,20 @@ mod tests {
 
         view.clear_colliders(&mut physics);
         assert_eq!(view.colliders().len(), 0);
+    }
+
+    #[test]
+    fn camp_pose_levels_max_word() {
+        let max = parse_camp_levels("Max").expect("max parses");
+        assert_eq!(parse_camp_levels(" max "), Some(max));
+        let cfg = game::camp_upgrades::CampUpgradesConfig::load_default().expect("camp config loads");
+        use game::camp_upgrades::UpgradeLine;
+        assert_eq!(max.walls, cfg.max_level(UpgradeLine::Walls));
+        assert_eq!(max.guards, cfg.max_level(UpgradeLine::Guards));
+        assert_eq!(max.workshop, cfg.max_level(UpgradeLine::Workshop));
+        assert_eq!(max.traders, cfg.max_level(UpgradeLine::Traders));
+        assert_eq!(max.gunsmith, cfg.max_level(UpgradeLine::Gunsmith));
+        assert!(parse_camp_levels("maximum").is_none());
     }
 
     #[test]
