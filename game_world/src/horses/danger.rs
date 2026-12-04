@@ -17,6 +17,8 @@ pub struct DangerConfig {
     pub flee_clear_m: f32,
     pub feed_heal_hp: f32,
     pub bandage_heal_hp: f32,
+    /// Health per second while the horse stands in its stable (R59-02).
+    pub stable_heal_per_second: f32,
     pub bandage_item: String,
     pub dead_body_seconds: f32,
     pub hurt_clip_cooldown_sec: f32,
@@ -40,6 +42,8 @@ impl Default for DangerConfig {
             feed_heal_hp: 10.0,
             // data: horse_danger.json bandageHealHp
             bandage_heal_hp: 60.0,
+            // data: horse_danger.json stableHealPerSecond
+            stable_heal_per_second: 3.0,
             bandage_item: "bandage".to_string(),
             // data: horse_danger.json deadBodySeconds
             dead_body_seconds: 60.0,
@@ -89,6 +93,7 @@ impl DangerConfig {
             && self.flee_clear_m >= 0.0
             && self.feed_heal_hp >= 0.0
             && self.bandage_heal_hp >= 0.0
+            && self.stable_heal_per_second >= 0.0
             && !self.bandage_item.is_empty()
             && self.dead_body_seconds > 0.0
             && self.hurt_clip_cooldown_sec >= 0.0
@@ -253,6 +258,14 @@ impl HorseHealth {
     /// A bandage heals a lot. Does nothing on a dead horse. Does not stop a flee.
     pub fn heal_bandage(&mut self, cfg: &DangerConfig) -> Vec<HorseEvent> {
         self.heal_by(cfg.bandage_heal_hp, HorseEvent::BandageHeal)
+    }
+
+    /// Heals a horse standing in its stable, per second of `dt`. Never revives a dead horse.
+    pub fn stable_heal_tick(&mut self, cfg: &DangerConfig, dt: f32) {
+        if self.is_dead() {
+            return;
+        }
+        self.hp = crate::pens::pen_heal(self.hp, self.max, cfg.stable_heal_per_second, dt);
     }
 
     fn heal_by(&mut self, amount: f32, event: HorseEvent) -> Vec<HorseEvent> {

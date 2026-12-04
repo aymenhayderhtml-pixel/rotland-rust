@@ -28,6 +28,8 @@ pub struct DogCombat {
     pub(super) engaged: bool,
     pub(super) bark_count: usize,
     pub(super) bite_count: usize,
+    /// Set each frame by the wiring while the dog stands in its kennel: zombies cannot bite it.
+    pub(super) in_kennel: bool,
 }
 
 impl Default for DogCombat {
@@ -48,7 +50,16 @@ impl DogCombat {
             engaged: false,
             bark_count: 0,
             bite_count: 0,
+            in_kennel: false,
         }
+    }
+
+    pub fn set_in_kennel(&mut self, in_kennel: bool) {
+        self.in_kennel = in_kennel;
+    }
+
+    pub fn in_kennel(&self) -> bool {
+        self.in_kennel
     }
 
     pub fn target_id(&self) -> Option<u64> {
@@ -252,7 +263,7 @@ impl DogCombat {
         cfg: &DogConfigData,
         zombies: &[(u64, Vec3, bool)],
     ) {
-        if self.hurt_cooldown > 0.0 || health.is_dead() {
+        if self.hurt_cooldown > 0.0 || health.is_dead() || self.in_kennel {
             return;
         }
         for &(z_id, z_pos, z_dead) in zombies {
@@ -265,7 +276,7 @@ impl DogCombat {
                 let offset = Self::flat(dog_pos - z_pos);
                 let dir = if offset.length() > 0.001 { offset.normalize() } else { Vec3::Z };
                 let info = DamageInfo {
-                    amount: 10.0,
+                    amount: cfg.zombie_bite_damage,
                     source: Some(z_id),
                     hit_point: dog_pos,
                     direction: dir,

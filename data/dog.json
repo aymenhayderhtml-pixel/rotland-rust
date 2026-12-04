@@ -23,6 +23,8 @@
   "biteRange": 1.2,
   "biteDamage": 15,
   "biteCooldown": 1.2,
+  "zombieBiteDamage": 10,
+  "penHealPerSecond": 4,
   "bodySeconds": 60,
   "packSlots": 4,
   "packWeight": 10,

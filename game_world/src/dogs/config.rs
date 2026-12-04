@@ -33,6 +33,12 @@ pub struct DogConfigData {
     pub bite_range: f32,
     pub bite_damage: f32,
     pub bite_cooldown: f32,
+    /// Damage a zombie bite does to the dog (R59-02: moved out of combat.rs).
+    #[serde(default = "default_zombie_bite_damage")]
+    pub zombie_bite_damage: f32,
+    /// Health per second while the dog stands in its kennel (R59-02).
+    #[serde(default = "default_pen_heal_per_second")]
+    pub pen_heal_per_second: f32,
     pub body_seconds: f32,
     pub pack_slots: usize,
     pub pack_weight: f32,
@@ -46,6 +52,16 @@ pub struct DogConfigData {
     pub stray_flee_distance: f32,
     pub stray_spawn_range: f32,
     pub stray_despawn_range: f32,
+}
+
+// data: dog.json zombieBiteDamage (old save/config without the key uses this)
+fn default_zombie_bite_damage() -> f32 {
+    10.0
+}
+
+// new: DECISIONS 2026-12-04 (dog max 80, so about 20 s from zero in a kennel)
+fn default_pen_heal_per_second() -> f32 {
+    4.0
 }
 
 impl Default for DogConfigData {
@@ -75,6 +91,8 @@ impl Default for DogConfigData {
             bite_range: 1.2,
             bite_damage: 15.0,
             bite_cooldown: 1.2,
+            zombie_bite_damage: default_zombie_bite_damage(),
+            pen_heal_per_second: default_pen_heal_per_second(),
             body_seconds: 60.0,
             pack_slots: 4,
             pack_weight: 10.0,
