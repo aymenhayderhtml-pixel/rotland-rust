@@ -240,4 +240,37 @@ mod tests {
         assert!((h.point.x - (-0.8)).abs() < 1e-3);
         assert!((h.distance - 4.2).abs() < 1e-3);
     }
+
+    /// Every collider in the list becomes its own solid piece: a ray down onto each one hits it,
+    /// and a ray in the gap between them misses (R56-03).
+    #[test]
+    fn test_every_collider_in_the_list_adds_a_solid() {
+        fn box_at(x: f32) -> Vec<[f32; 3]> {
+            let (h, y0, y1) = (0.5, 0.0, 1.0);
+            let mut pts = Vec::new();
+            for &dx in &[-h, h] {
+                for &dz in &[-h, h] {
+                    for &y in &[y0, y1] {
+                        pts.push([x + dx, y, dz]);
+                    }
+                }
+            }
+            pts
+        }
+        let xs = [-3.0_f32, 0.0, 3.0];
+        let colliders: Vec<Vec<[f32; 3]>> = xs.iter().map(|&x| box_at(x)).collect();
+        let mut physics = PhysicsWorld::new();
+        let mut solids = ParkedCarSolids::with_colliders(colliders);
+        let world = Mat4::from_translation(Vec3::new(0.0, 0.0, 0.0));
+        solids.sync(&mut physics, &[("car_multi".to_string(), world, false)]);
+        assert_eq!(solids.count(), 1, "one car, one static body");
+
+        for &x in &xs {
+            let hit = physics.raycast(Vec3::new(x, 5.0, 0.0), Vec3::NEG_Y, 10.0);
+            let hit = hit.unwrap_or_else(|| panic!("no solid under collider at x={x}"));
+            assert!((hit.point.y - 1.0).abs() < 1e-3, "top of box at x={x}: {}", hit.point.y);
+        }
+        // Gap between the first two boxes: nothing there.
+        assert!(physics.raycast(Vec3::new(-1.5, 5.0, 0.0), Vec3::NEG_Y, 10.0).is_none());
+    }
 }

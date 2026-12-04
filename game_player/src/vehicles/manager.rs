@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use glam::{IVec2, Vec3};
 use physics::PhysicsWorld;
 
@@ -38,6 +38,8 @@ pub struct Cars {
     pub driven_car_id: Option<String>,
     pub is_night: bool,
     last_crash_time: f32,
+    /// Chunks whose POI parked cars were already decided this session (not saved; R56-03).
+    pub checked_poi_chunks: HashSet<IVec2>,
 }
 
 impl Cars {
@@ -51,6 +53,7 @@ impl Cars {
             driven_car_id: None,
             is_night: false,
             last_crash_time: 0.0,
+            checked_poi_chunks: HashSet::new(),
         }
     }
 

@@ -8,6 +8,7 @@ mod gauge;
 mod health;
 mod manager;
 mod point;
+pub mod poi_cars;
 mod run_over;
 mod save;
 pub mod spawn_rules;
