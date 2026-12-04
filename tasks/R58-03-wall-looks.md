@@ -34,4 +34,35 @@ After the 4 Blender runs: `flock /tmp/rotland-heavy.lock cargo run --release -p 
 - Do not change the whole-wall scripts, `buildings.rs`, `rotland/`, `game_camp/`. No light sources, no sounds.
 
 ## Worker notes
-(fill: model budgets/tris, preview paths looked at, new keys, shared line, test names, open questions)
+- **Models & tris (all <= 1200 budget):**
+  - `camp_wall_wood_damaged`: 1138 / 1200 tris (`assets/models/buildings/camp_wall_wood_damaged.glb`), same colliders (`palisade`, `walkway`) and alignment as `camp_wall_wood`.
+  - `camp_wall_metal_damaged`: 924 / 1200 tris (`assets/models/buildings/camp_wall_metal_damaged.glb`), same collider (`metal_wall`) and alignment as `camp_wall_metal`.
+  - `camp_wall_concrete_damaged`: 888 / 1200 tris (`assets/models/buildings/camp_wall_concrete_damaged.glb`), same collider (`concrete_wall`) and alignment as `camp_wall_concrete`.
+  - `camp_red_smoke`: 1168 / 1200 tris (`assets/models/buildings/camp_red_smoke.glb`), no collider, origin at barrel base centre, 10-puff plume rising to ~8.1 m.
+- **Previews inspected:**
+  - `assets/models/_previews/camp_wall_wood_damaged.png`
+  - `assets/models/_previews/camp_wall_metal_damaged.png`
+  - `assets/models/_previews/camp_wall_concrete_damaged.png`
+  - `assets/models/_previews/camp_red_smoke.png`
+- **New keys in `data/camp_layout.json`:** `damagedSectionEvery` (`2`), `breachGapCoords` (`[-6.0, 6.0]`), `redSmokeOffset` (`[4.5, -13.0]`).
+- **Shared line for `world/src/lib.rs`** (add `camp_upgrade_props_night, CampNightLook, WallLook` to `pub use camp_layout::{...}`):
+  ```rust
+  pub use camp_layout::{
+      camp_gunsmith_prop, camp_gunsmith_prop_with_config, camp_upgrade_props,
+      camp_upgrade_props_night, camp_upgrade_props_with_config, wall_section_count,
+      CampLayoutConfigData, CampLevels, CampNightLook, TowerCorner, WallLook,
+  };
+  ```
+- **Test names (`world/src/camp_layout/night_tests.rs`):**
+  `wall_look_from_hp_cases`, `wall_look_default_matches_camp_upgrade_props_with_config`, `wall_look_damaged_halves_sections_per_tier`, `wall_look_breached_skips_north_gap_and_damages_all`, `wall_look_level_0_breached_places_no_walls`, `wall_look_red_smoke_placed_only_when_enabled`, `wall_look_red_smoke_does_not_overlap_camp_boxes`, `wall_look_old_json_loads_defaults`, `wall_look_max_level_damaged_includes_all_damaged_and_smoke`.
+- **Open questions:** None.
+
+## Gate report
+- date: 2026-12-04
+- base: main
+- files changed (14): assets/models/buildings/camp_red_smoke.glb, assets/models/buildings/camp_wall_concrete_damaged.glb, assets/models/buildings/camp_wall_metal_damaged.glb, assets/models/buildings/camp_wall_wood_damaged.glb, data/camp_layout.json, tasks/R58-03-wall-looks.md, tools/blender/buildings/camp_red_smoke.py, tools/blender/buildings/camp_wall_concrete_damaged.py, tools/blender/buildings/camp_wall_metal_damaged.py, tools/blender/buildings/camp_wall_wood_damaged.py, world/src/camp_layout/mod.rs, world/src/camp_layout/night_tests.rs, world/src/camp_layout/types.rs, world/src/camp_layout/walls.rs
+- tests passed: 2556
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

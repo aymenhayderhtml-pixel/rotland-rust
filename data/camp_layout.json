@@ -37,5 +37,8 @@
   "gunsmithRackOffset": [-19.2, -10.5],
   "gunsmithRackYaw": -1.5707964,
   "gunsmithCanopyOffset": [-15.5, -7.5],
-  "gunsmithCanopyYaw": 3.1415927
+  "gunsmithCanopyYaw": 3.1415927,
+  "damagedSectionEvery": 2,
+  "breachGapCoords": [-6.0, 6.0],
+  "redSmokeOffset": [4.5, -13.0]
 }
