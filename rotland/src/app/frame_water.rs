@@ -18,6 +18,8 @@ pub struct WaterPlay {
     pub has_rod: bool,
     pub warning: WaterWarning,
     pub stamina_fraction: f32,
+    /// Seconds until the next dirty water can be filled (R56-02).
+    pub dirty_water_cooldown: f32,
     last_health: f32,
 }
 
@@ -36,6 +38,7 @@ impl Default for WaterPlay {
             has_rod: false,
             warning: WaterWarning::None,
             stamina_fraction: 0.0,
+            dirty_water_cooldown: 0.0,
             last_health: 0.0,
         }
     }

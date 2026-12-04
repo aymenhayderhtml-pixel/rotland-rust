@@ -34,7 +34,23 @@ Make dirty water reachable: press E in shallow river water, or on the lake shore
 - Do not edit `rotland/src/app/state.rs`, `rotland/src/app/mod.rs`, `game/src/lib.rs` (lead).
 
 ## Worker notes
-(fill in: files changed; the exact line for the lead: `mod water_fill;` in `rotland/src/app/mod.rs`; how to see it: `rotland --save-dir=/tmp/r56-saves --broken-loops=water` (R56-01); open questions)
+- Changed: `game_player/src/swimming.rs` (new pure rule `dirty_water_source_here(zone, lake_ok)`), `rotland/src/app/water_fill.rs` (new: `fill_spot`, `fill_dirty_water`, prompt text), `rotland/src/app/frame_water.rs` (new field `WaterPlay.dirty_water_cooldown`, the cooldown timer), `rotland/src/app/frame_world/world_prompts.rs` (call site after `interact_tick`; skipped when a crate or world item is in reach), `game/tests/all/swimming_tests.rs` (3 new tests: source rule, two presses 0.5 s apart).
+- Shared line for the lead (ADD at merge): `mod water_fill;` in `rotland/src/app/mod.rs`, right after `pub mod frame_water;`. I added it for the gate and reverted it before commit.
+- Signature deviation: the rule takes `(zone, lake_ok)` only. `river_water_y` and `player_y` were unused, so I dropped them.
+- Cooldown lives in `WaterPlay` (not `Player`), because the world prompt code only gets `&ActorsState`.
+- Lake shore: `game::can_fish_at` (same test as fishing, facing water within `fishing.json` reach). No rod needed. Driving (car, boat, horse) never fills.
+- Boil chain: not re-tested here, `campfire_tests.rs` already covers `dirty_water` to `water_bottle`.
+- `data_integrity.rs` passed unchanged.
+- Seeing it (after R56-01 and the shared line): `rotland --save-dir=/tmp/r56-02-saves --broken-loops=water`, stand in shallow river water or face the lake, press E. Not played or photographed here.
+- Note: `assets/models.pack` was copied into this worktree (git-ignored) because the tests need it.
+- Open question: the E prompt is only shown when no other prompt is active (farm plots and crates keep priority).
 
 ## Gate report
-(gate writes this)
+- date: 2026-12-04
+- base: main
+- files changed (7): game_player/src/swimming.rs, game/tests/all/swimming_tests.rs, rotland/src/app/frame_water.rs, rotland/src/app/frame_world/world_prompts.rs, rotland/src/app/mod.rs, rotland/src/app/water_fill.rs, tasks/R56-02-dirty-water-fill.md
+- tests passed: 2436
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

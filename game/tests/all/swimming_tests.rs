@@ -1,7 +1,7 @@
 use game::swim_hands::{SwimHands, SwimHandsChange};
 use game::swimming::{
-    evaluate_water, speed_multiplier_for_zone, try_gather_dirty_water, water_warning,
-    SwimmingConfig, WaterWarning,
+    dirty_water_source_here, evaluate_water, speed_multiplier_for_zone, try_gather_dirty_water,
+    water_warning, SwimmingConfig, WaterWarning,
 };
 use glam::Vec3;
 use world::LakeZone;
@@ -130,6 +130,32 @@ fn dirty_water_gathering_in_shallow_water() {
     let mut zero_cd = 0.0;
     assert!(!try_gather_dirty_water(LakeZone::Land, &mut zero_cd, cooldown_sec));
     assert!(!try_gather_dirty_water(LakeZone::Deep, &mut zero_cd, cooldown_sec));
+}
+
+#[test]
+fn dirty_water_source_shallow_yes_deep_no_land_no() {
+    // Shallow water fills
+    assert!(dirty_water_source_here(LakeZone::Shallow, false));
+    // Deep water (swimming) never fills, even with lake water in reach
+    assert!(!dirty_water_source_here(LakeZone::Deep, false));
+    assert!(!dirty_water_source_here(LakeZone::Deep, true));
+    // Dry land fills only on the lake shore
+    assert!(!dirty_water_source_here(LakeZone::Land, false));
+    assert!(dirty_water_source_here(LakeZone::Land, true));
+}
+
+#[test]
+fn dirty_water_two_presses_half_second_apart_give_one() {
+    // data: swimming.json dirtyWaterCooldownSec
+    let cooldown_sec = 2.0;
+    let mut cooldown = 0.0;
+    assert!(try_gather_dirty_water(LakeZone::Shallow, &mut cooldown, cooldown_sec));
+    // 0.5 s later: still cooling down
+    cooldown = (cooldown - 0.5_f32).max(0.0);
+    assert!(!try_gather_dirty_water(LakeZone::Shallow, &mut cooldown, cooldown_sec));
+    // 2.0 s after the first fill: a second one is allowed
+    cooldown = (cooldown - 1.5_f32).max(0.0);
+    assert!(try_gather_dirty_water(LakeZone::Shallow, &mut cooldown, cooldown_sec));
 }
 
 #[test]
