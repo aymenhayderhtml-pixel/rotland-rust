@@ -128,6 +128,16 @@ pub enum HandChange {
 }
 
 impl PlayState {
+    /// Read-only access to the player's gun magazines (R56-05).
+    pub fn shooting(&self) -> &Shooting {
+        &self.shooting
+    }
+
+    /// Mutable access to the player's gun magazines (R56-05).
+    pub fn shooting_mut(&mut self) -> &mut Shooting {
+        &mut self.shooting
+    }
+
     /// The metro spawn settings (for the stats' `metroDensity`). R45-05.
     pub fn metro_spawn_cfg(&self) -> Option<&game::MetroSpawnConfig> {
         self.spawner.config.metro.as_ref()

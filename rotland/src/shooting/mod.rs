@@ -15,6 +15,8 @@ mod tests_helpers;
 mod tests_auto;
 #[cfg(test)]
 mod tests_gun;
+#[cfg(test)]
+mod tests_magazine;
 
 pub use aim::{aim_fov, FIRST_PERSON_AIM_FOV, THIRD_PERSON_AIM_FOV};
 pub use events::{ShootEvents, ShootInput};
@@ -71,6 +73,29 @@ impl Shooting {
     #[cfg(test)]
     pub fn gun(&self, weapon_id: &str) -> Option<&Gun> {
         self.guns.get(weapon_id)
+    }
+
+    /// Rounds in one gun's magazine, if that gun has been used or restored.
+    pub fn magazine_rounds(&self, weapon_id: &str) -> Option<u32> {
+        self.guns.get(weapon_id).map(Gun::rounds)
+    }
+
+    /// Rounds in every gun's magazine (saved so a load restores them all).
+    pub fn all_magazines(&self) -> HashMap<String, i32> {
+        self.guns
+            .iter()
+            .map(|(id, gun)| (id.clone(), gun.rounds() as i32))
+            .collect()
+    }
+
+    /// Restores saved magazines. Negative values are skipped; clamping to the magazine size
+    /// happens later in `sync_mag_cap`.
+    pub fn restore_magazines(&mut self, rounds: &HashMap<String, i32>) {
+        for (id, &count) in rounds {
+            if count >= 0 {
+                self.guns.insert(id.clone(), Gun::new(count as u32));
+            }
+        }
     }
 
 

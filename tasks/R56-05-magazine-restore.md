@@ -33,7 +33,17 @@ Every gun's loaded rounds are saved and come back after load. Today only the equ
 - Do not edit `rotland/src/app/state.rs`, `rotland/src/main.rs`, `game/src/lib.rs` (lead).
 
 ## Worker notes
-(fill in: files changed; how to see it: `rotland --save-dir=/tmp/r56-saves --broken-loops=ammo` (R56-01), fire 3 rounds, save, load, the HUD ammo must match; open questions)
+- Files changed: `rotland/src/shooting/mod.rs` (added `magazine_rounds`, `all_magazines`, `restore_magazines`, `mod tests_magazine`), `rotland/src/shooting/tests_magazine.rs` (new, 6 tests), `rotland/src/play.rs` (`shooting()` and `shooting_mut()` on `PlayState`), `rotland/src/app/save_load.rs` (magazines saved for every gun), `rotland/src/app/start_world.rs` (restore after load, 3 lines).
+- Shared lines: none needed by this task. No shared file touched.
+- How to see it: `rotland --save-dir=/tmp/r56-saves --broken-loops=ammo` (R56-01 flag), fire 3 rounds, save, load; the HUD ammo must match. Not run in-game by this helper (gate only).
+- Open questions: none. Old saves (empty `magazines`) start full as before.
 
 ## Gate report
-(gate writes this)
+- date: 2026-12-04
+- base: main
+- files changed (6): rotland/src/app/save_load.rs, rotland/src/app/start_world.rs, rotland/src/play.rs, rotland/src/shooting/mod.rs, rotland/src/shooting/tests_magazine.rs, tasks/R56-05-magazine-restore.md
+- tests passed: 2440
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

@@ -72,10 +72,7 @@ pub fn save_now(
     } else {
         String::new()
     };
-    let mut magazines = std::collections::HashMap::new();
-    if let Some(gun) = &play_state.gun {
-        magazines.insert(gun.id.clone(), play_state.last_shot.ammo.0 as i32);
-    }
+    let magazines = play_state.shooting().all_magazines();
     file.systems.weapons = Some(save::WeaponsSaveData {
         equipped,
         magazines,

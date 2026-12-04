@@ -275,6 +275,10 @@ pub fn start_world(
             for w in warnings {
                 play_state.show_toast(w);
             }
+            // Loaded magazine rounds for every gun (R56-05); old saves have none and stay full
+            if let Some(w) = file.systems.weapons.as_ref() {
+                play_state.shooting_mut().restore_magazines(&w.magazines);
+            }
             let saved_equipped = file.systems.weapons.as_ref().map(|w| w.equipped.as_str());
             play_state.hotbar.fixup_equipped_from_save(saved_equipped, &mut play_state.inventory);
             let change = play_state.equipped_hand_change();
