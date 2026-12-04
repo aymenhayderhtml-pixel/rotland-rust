@@ -5,6 +5,7 @@ mod biome_keys_tests;
 mod bounties_tests;
 mod building_tests;
 mod campfire_tests;
+mod camp_guard_posts_tests;
 mod camp_guards_tests;
 mod camp_tests;
 mod camp_upgrades_tests;
