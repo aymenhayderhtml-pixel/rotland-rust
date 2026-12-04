@@ -29,6 +29,8 @@ mod frame_sim_zombies;
 pub mod frame_siege;
 pub mod frame_team;
 mod frame_team_revive;
+mod frame_recruit_revive;
+mod frame_squad_keys;
 mod frame_team_view;
 pub mod frame_ui;
 pub mod frame_warmth;
