@@ -18,7 +18,7 @@ pub use game_zombie::{
 pub use game_zombie::chasing; // new: R44 safe house travel check
 pub use game_zombie::horse_target; // new: R53-06 (shared line)
 pub use game_camp::{
-    bounties, building, camp, camp_guards, camp_upgrades, campfire, crafting, economy, farming,
+    bounties, building, camp, camp_guards, camp_nights, camp_upgrades, campfire, crafting, economy, farming,
     guild, gunsmith, map, rescue, rescue_floor, rescue_place, team_anim,
 };
 pub use game_player::{

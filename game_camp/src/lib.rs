@@ -6,6 +6,7 @@ pub mod bounties;
 pub mod building;
 pub mod camp;
 pub mod camp_guards;
+pub mod camp_nights;
 pub mod camp_upgrades;
 pub mod campfire;
 pub mod crafting;

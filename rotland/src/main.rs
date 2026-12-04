@@ -75,6 +75,7 @@ mod stadium_horde_play;
 mod river_view;
 mod session;
 mod siege_view;
+mod camp_night_view;
 mod guild_task_view;
 mod swim_view;
 mod temperature_play;
