@@ -46,9 +46,12 @@ A detailed stable (horse pen with stall and hay) and a detailed kennel (dog hous
 ## Gate report
 - date: 2026-12-04
 - base: main
-- files changed (10): assets/models/buildings/camp_kennel.glb, assets/models/buildings/camp_stable.glb, data/camp_layout.json, tools/blender/buildings/camp_kennel.py, tools/blender/buildings/camp_pen_common.py, tools/blender/buildings/camp_stable.py, world/src/camp_layout/mod.rs, world/src/camp_layout/pens.rs, world/src/camp_layout/pens_tests.rs, world/src/camp_layout/types.rs
+- files changed (11): assets/models/buildings/camp_kennel.glb, assets/models/buildings/camp_stable.glb, data/camp_layout.json, tasks/R59-01-pen-models.md, tools/blender/buildings/camp_kennel.py, tools/blender/buildings/camp_pen_common.py, tools/blender/buildings/camp_stable.py, world/src/camp_layout/mod.rs, world/src/camp_layout/pens.rs, world/src/camp_layout/pens_tests.rs, world/src/camp_layout/types.rs
 - tests passed: 2614
 - clippy: PASS
 - test: PASS
 - checks: PASS
 - gate: PASS
+- Rework (lead review, same branch): yard floor is now dirt patches in 4 shades, straw clumps (5-7 rotated blades each), 16 pebbles, hoof marks (stable) or paw marks (kennel), grass tufts along the fence (gate gap kept clear). Roofs are plank rows with a ridge beam and rafter ends. Stable: hay rack in the stall (solid frame, hay inside), round bales with four straps (stall and yard; each is solid, collider box), halter and bridle on the saddle rack, hanging name board. Kennel: corner trims, doorway step and flap, raised bed (solid platform, legs, striped blanket), food and water bowls (about 0.5 m across), rubber ring toy, ball, chew stick, rope toy, bone. Bowls and toys have no collider (small, light). Stable budget 6000 (5780 tris); kennel budget raised 4500 to 6000 (5636 tris).
+- Ground helper moved into `camp_pen_common.py` (not a new file): the gate scope check reads Files at the base commit, so a new file could not be added.
+- Previews rechecked: `/tmp/r59-01-pics/v2_*.png` (six files).

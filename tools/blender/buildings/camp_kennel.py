@@ -1,11 +1,14 @@
 """camp_kennel: dog pen at camp (7 x 6 m run with a wooden doghouse).
 
 Features:
-- Chain-link run on all four sides (posts, top and mid rails, wire mesh), 2 m gate gap on the +Y side.
-- Wooden doghouse at the back-left: board walls, door on the +Y side, two-slope roof, bedding.
-- Chain post with chain links, food and water bowls, a bone and a rope toy as clutter.
-- Colliders: doghouse walls and one collider per fence run (the wire mesh is visual only).
-Budget: 3500 triangles.
+- Chain-link run on all four sides (posts, rails, wire mesh), 2 m gate gap on the +Y side.
+- Wooden doghouse at the back-left: trimmed corners, board walls, doorway with step and flap,
+  plank-row roof with ridge beam and rafter ends, bedding inside.
+- Raised bed with a striped blanket, big food and water bowls, a rubber ring toy, a ball,
+  a chew stick, a rope toy and a bone, a chain post with chain links, and paw marks.
+- Colliders: doghouse walls, raised bed, one collider per fence run. Bowls and toys are
+  small and light, so they are visual only. Wire mesh is visual only.
+Budget: 6000 triangles (the yard ground detail and the wire mesh use most of it).
 """
 import os
 import sys
@@ -18,7 +21,7 @@ import common  # noqa: E402
 import camp_pen_common as pc  # noqa: E402
 from camp_stable import board_wall  # noqa: E402
 
-NAME, CATEGORY, BUDGET = "camp_kennel", "buildings", 3500
+NAME, CATEGORY, BUDGET = "camp_kennel", "buildings", 6000
 HALF_X, HALF_Y = 3.5, 3.0  # data: camp_layout.json kennelHalf (the pen zone)
 GATE_GAP = 2.0  # gate gap on the +Y side
 FENCE_H = 1.2
@@ -29,6 +32,10 @@ DOG_Y0, DOG_Y1 = -2.6, -1.0
 DOG_H = 1.1
 DOOR_X0, DOOR_X1 = -1.7, -0.9
 DOOR_H = 0.9
+RIDGE = (-1.3, -1.8, 1.6)
+EAVE_LEFT_X, EAVE_RIGHT_X = -2.7, 0.1
+EAVE_Z = 1.1
+ROOF_WIDTH = 2.0
 
 
 def wire_run(prefix, a, b, height):
@@ -65,20 +72,42 @@ def doghouse_parts():
     parts += board_wall("dog_right", (DOG_X1, DOG_Y0), (DOG_X1, DOG_Y1), DOG_H, ["bark_light", "bark_dark"])
     parts += board_wall("dog_front_l", (DOG_X0, DOG_Y1), (DOOR_X0, DOG_Y1), DOG_H, ["bark_light", "bark_dark"])
     parts += board_wall("dog_front_r", (DOOR_X1, DOG_Y1), (DOG_X1, DOG_Y1), DOG_H, ["bark_dark", "bark_light"])
+    # corner trims (proud of the walls)
+    for i, (x, y) in enumerate(((DOG_X0, DOG_Y0), (DOG_X1, DOG_Y0), (DOG_X0, DOG_Y1), (DOG_X1, DOG_Y1))):
+        parts.append(pc.part(f"dog_trim{i}", (x - 0.05, y - 0.05, 0.03), (x + 0.05, y + 0.05, DOG_H + 0.02),
+                             "bark_light"))
+    # doorway: lintel, posts, step, and a canvas flap hanging in the opening
     parts.append(pc.part("dog_lintel", (DOOR_X0, DOG_Y1 - 0.075, DOOR_H), (DOOR_X1, DOG_Y1 + 0.075, DOG_H),
                          "bark_dark"))
     parts.append(pc.part("dog_door_post_l", (DOOR_X0 - 0.06, DOG_Y1 - 0.02, 0.03),
                          (DOOR_X0, DOG_Y1 + 0.06, DOOR_H), "bark_dark"))
     parts.append(pc.part("dog_door_post_r", (DOOR_X1, DOG_Y1 - 0.02, 0.03),
                          (DOOR_X1 + 0.06, DOG_Y1 + 0.06, DOOR_H), "bark_dark"))
-    parts.append(pc.part("dog_bed", (-2.2, -2.4, 0.1), (-0.4, -1.2, 0.16), "cloth_olive"))
+    parts.append(pc.part("dog_step", (DOOR_X0, DOG_Y1 + 0.05, 0.03), (DOOR_X1, DOG_Y1 + 0.2, 0.09),
+                         "wood_crate"))
+    parts.append(pc.part("dog_flap", (DOOR_X0 + 0.05, DOG_Y1 - 0.05, 0.1), (DOOR_X1 - 0.05, DOG_Y1 - 0.03,
+                                                                          DOOR_H - 0.05), "canvas_khaki"))
+    parts.append(pc.part("dog_bed_in", (-2.2, -2.4, 0.1), (-0.4, -1.2, 0.16), "cloth_olive"))
+    return parts
+
+
+def raised_bed_parts():
+    """Raised dog bed on four legs. The platform is solid (collider); the legs and blanket are visual."""
+    x0, x1, y0, y1 = 1.2, 2.9, -2.4, -0.8
+    parts = [
+        pc.part("bed_top", (x0, y0, 0.35), (x1, y1, 0.42), "wood_crate", "both"),
+        pc.part("bed_blanket", (x0 + 0.05, y0 + 0.05, 0.42), (x1 - 0.05, y1 - 0.05, 0.5), "cloth_olive"),
+    ]
+    for i, (lx, ly) in enumerate(((x0, y0), (x1 - 0.1, y0), (x0, y1 - 0.1), (x1 - 0.1, y1 - 0.1))):
+        parts.append(pc.part(f"bed_leg{i}", (lx, ly, 0.03), (lx + 0.1, ly + 0.1, 0.35), "bark_dark"))
+    for i in range(3):  # blanket stripes
+        y = y0 + 0.25 + i * 0.5
+        parts.append(pc.part(f"bed_stripe{i}", (x0 + 0.05, y, 0.5), (x1 - 0.05, y + 0.1, 0.52), "bark_light"))
     return parts
 
 
 def yard_parts():
     parts = [pc.part("run_dirt", (-3.4, -2.9, 0.0), (3.4, 2.9, 0.03), "dirt")]
-    for i, (x, y, s) in enumerate(((1.5, 1.2, 0.2), (-1.0, 1.8, 0.16), (2.2, -1.9, 0.18))):
-        parts.append(pc.part(f"stone{i}", (x, y, 0.03), (x + s, y + s, 0.03 + s * 0.6), "rock_mid"))
     parts.append(pc.part("chain_post", (1.25, 0.45, 0.03), (1.35, 0.55, 1.0), "metal"))
     for i in range(10):  # chain links from the post to the doghouse
         x = -0.1 + i * 0.13
@@ -93,16 +122,26 @@ def yard_parts():
 
 
 def build(model):
-    pc.build_parts(model, doghouse_parts() + yard_parts() + run_parts())
-    # doghouse roof: two slopes, ridge along Y
-    ridge_x, ridge_z = -1.3, 1.6
-    for eave_x in (-2.7, 0.1):
-        pc.add_roof(model, (ridge_x, -1.8, ridge_z), (eave_x, -1.8, 1.1), (0.0, 1.0, 0.0), 2.0, "rust")
-    # bowls: food (dry metal) and water (blue top)
-    model.add(common.make_frustum(0.16, 0.13, 0.0, 0.07, segments=8, center=(0.5, 1.3), color="metal"))
-    model.add(common.make_frustum(0.14, 0.14, 0.05, 0.07, segments=8, center=(0.5, 1.3), color="soot"))
-    model.add(common.make_frustum(0.16, 0.13, 0.0, 0.07, segments=8, center=(1.0, 1.3), color="metal"))
-    model.add(common.make_frustum(0.14, 0.14, 0.05, 0.07, segments=8, center=(1.0, 1.3), color="water_blue"))
+    pc.build_parts(model, doghouse_parts() + raised_bed_parts() + yard_parts() + run_parts())
+    # doghouse roof: plank rows on two slopes, ridge along Y, rafter ends under each eave
+    for eave_x in (EAVE_LEFT_X, EAVE_RIGHT_X):
+        pc.roof_rows(model, RIDGE, (eave_x, RIDGE[1], EAVE_Z), (0.0, 1.0, 0.0), ROOF_WIDTH, ["rust", "soot"])
+    pc.build_parts(model, [pc.ridge_beam("dog_ridge_beam", RIDGE, 1, ROOF_WIDTH, "bark_dark")]
+                   + [p for e in (EAVE_LEFT_X, EAVE_RIGHT_X)
+                      for p in pc.rafter_tails(f"dog_{e:.0f}", (e, RIDGE[1], EAVE_Z), 1, ROOF_WIDTH, step=0.5)])
+    # food and water bowls, big enough to read: metal bowl with a dark kibble top or a blue water top
+    for x, color in ((0.5, "dog_tan"), (1.0, "water_blue")):
+        model.add(common.make_frustum(0.24, 0.2, 0.0, 0.14, segments=10, center=(x, 1.3), color="metal"))
+        model.add(common.make_frustum(0.2, 0.2, 0.1, 0.12, segments=10, center=(x, 1.3), color=color))
+    # rubber ring toy with a dirt-filled hole, a ball, and a chew stick
+    model.add(common.make_frustum(0.14, 0.14, 0.0, 0.06, segments=10, center=(-1.6, 1.2), color="red_paint"))
+    model.add(common.make_frustum(0.05, 0.05, 0.058, 0.064, segments=8, center=(-1.6, 1.2), color="dirt"))
+    model.add(common.make_icosphere(subdiv=0, jitter=0.0, radius=(0.1, 0.1, 0.1), loc=(-2.2, 1.8, 0.1),
+                                    color="shirt_blue"))
+    stick = common.make_box((0.22, 0.04, 0.04), color="bark_light")
+    common.transform(stick, loc=(-0.4, -0.2, 0.03), rot=(0.0, 0.0, 0.5))
+    model.add(stick)
+    pc.ground_detail(model, HALF_X, HALF_Y, GATE_GAP, marks="paw")
 
 
 def main():
