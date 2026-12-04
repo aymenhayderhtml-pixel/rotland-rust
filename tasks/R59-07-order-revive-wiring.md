@@ -26,7 +26,7 @@ Make R59 real in the game: the stable and kennel stand at camp; when a camp nigh
 - Keep every file under 300 lines (frame_input.rs, frame_sim.rs, recruits_ui.rs and frame_team.rs are near or over: the change there is one call line each).
 
 ## How to see it
-Stable pose: `--camp-pose=stable --hour=12 --horse-hp=0.4`. Kennel: `--camp-pose=kennel`. Revive prompt: `--downed-recruit --camp-pose=inside`. Order key: press N with recruits in camp.
+Stable pose: `--camp-pose=stable --hour=12 --horse-hp-frac=0.4`. Kennel: `--camp-pose=kennel`. Revive prompt: `--downed-recruit --camp-pose=inside`. Order key: press N with recruits in camp.
 
 ## Worker notes
 (fill: every shared line the lead must add (mod lines in `rotland/src/app/mod.rs`, `game_world/src/lib.rs` if needed), the `pen run:` lines of the 2 runs, the FAULT list, what could not be checked live (horse walk API used, ridden horse case, E-hold timing), line counts of frame_input.rs, frame_sim.rs, recruits_ui.rs, frame_team.rs before and after)

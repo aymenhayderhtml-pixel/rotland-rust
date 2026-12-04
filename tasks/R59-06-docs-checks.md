@@ -11,19 +11,19 @@ Prove R59 works: stable and kennel visible; each animal goes in by itself at a c
 
 ## Do
 1. Docs:
-   - `tools/README_TOOLS.md` camp section: `--horse-hp=<0..1>`, `--dog-hp=<0..1>`, `--downed-recruit`, `--camp-pose=stable|kennel`, `--pen-run=horse|dog` (scripted check, prints `pen run: PASS|FAIL` and quits). Keep it to these lines.
+   - `tools/README_TOOLS.md` camp section: `--horse-hp-frac=<0..1>`, `--dog-hp-frac=<0..1>`, `--downed-recruit`, `--camp-pose=stable|kennel`, `--pen-run=horse|dog` (scripted check, prints `pen run: PASS|FAIL` and quits). Keep it to these lines.
    - `docs/CODEMAP.md`: rows for `tools/blender/buildings/camp_stable.py` and `camp_kennel.py` (+ `camp_pen_common.py`), `world/src/camp_layout/pens.rs`, `game_world/src/pens/`, `game_camp/src/guild/companion/{order_hold,order_keys}.rs`, `rotland/src/app/frame_pens.rs`, `rotland/src/app/frame_squad_keys.rs`, `rotland/src/app/frame_recruit_revive.rs`, `rotland/src/app/test_flags/pen_run.rs`, `data/companions.json` pen keys. Only these rows.
 2. Gate and builds (all under `flock /tmp/rotland-heavy.lock`): `tools/merge_wave.sh check`; `cargo clippy --all-targets` 0 warnings; `cargo test` 0 failed; `cargo build --profile play`; `cargo build --release`. Confirm `camp_stable.glb` and `camp_kennel.glb` are in `assets/models/buildings/` and in `assets/models.pack` (`cargo run --release -p baker` was run after them; else report).
 3. Pictures (`target/play/rotland`, every run `--save-dir=/tmp/r59-saves`, `--shot=/tmp/r59-pics/<name>.png`). Look at EVERY picture and write one line each in Worker notes (what is visible; defects; NOT SEEN when missing):
-   - `stable_pose`: `--camp-levels=1,0,0,0,0 --camp-pose=stable --hour=12 --horse-hp=0.4`.
-   - `kennel_pose`: `--camp-levels=1,0,0,0,0 --camp-pose=kennel --hour=12 --dog-hp=0.5`.
-   - `stable_night`: `--camp-levels=1,0,0,0,0 --camp-night=probe --hour=21 --camp-pose=stable --horse-hp=0.4 --shot-frame=900` (horse in the stable during the attack).
+   - `stable_pose`: `--camp-levels=1,0,0,0,0 --camp-pose=stable --hour=12 --horse-hp-frac=0.4`.
+   - `kennel_pose`: `--camp-levels=1,0,0,0,0 --camp-pose=kennel --hour=12 --dog-hp-frac=0.5`.
+   - `stable_night`: `--camp-levels=1,0,0,0,0 --camp-night=probe --hour=21 --camp-pose=stable --horse-hp-frac=0.4 --shot-frame=900` (horse in the stable during the attack).
    - `revive_prompt`: `--camp-pose=inside --downed-recruit --hour=12` (prompt "Hold E: revive" beside the downed recruit).
    - `order_panel`: the camp guild recruit panel with the Hold and Stay back buttons (if no flag opens it, NOT SEEN).
    - One sheet: `tools/pic_sheet.py` -> `/tmp/r59-pics/sheet.png`.
 4. Scripted pen runs (each must end by itself in under 3 minutes and print `pen run: PASS`; paste both `pen run:` lines):
-   - horse: `--camp-levels=1,0,0,0,0 --camp-night=probe --hour=21 --camp-pose=stable --horse-hp=0.4 --pen-run=horse --give=wood:20 --seconds=170 --save-dir=/tmp/r59-saves`.
-   - dog: same with `--pen-run=dog --camp-pose=kennel --dog-hp=0.5`.
+   - horse: `--camp-levels=1,0,0,0,0 --camp-night=probe --hour=21 --camp-pose=stable --horse-hp-frac=0.4 --pen-run=horse --give=wood:20 --seconds=170 --save-dir=/tmp/r59-saves`.
+   - dog: same with `--pen-run=dog --camp-pose=kennel --dog-hp-frac=0.5`.
    - If a run prints FAIL, or ends only at `--seconds=170` with no `pen run:` line: write FAULT with the output. Do not re-run more than twice.
 5. Squad and revive checks by test only: list the test names that passed (`squad_order_`, `order_wiring_`, `revive_wiring_`, `pen_wiring_`, `pen_rules_`, `pen_model_`, `squad_flag_`). Say NOT SEEN for any live check you could not do (the N key press, the HUD text, the E hold).
 6. FPS (changed scene, camp): `tools/perf_scenes.sh --bin target/release/rotland --set camp --seconds 30` (the camp set; check the name in the script first). AVERAGE FPS must be at least 20 at 1080p; report avg and 1% low (1% low is for information only).

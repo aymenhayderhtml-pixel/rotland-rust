@@ -19,7 +19,7 @@ Make R59 real in the game: the stable and kennel stand at camp; when a camp nigh
 8. Map labels: `rotland_ui/src/map_ui/view.rs` and `draw_icons.rs`: draw "Stable" and "Kennel" text at the two pen centres when the map is open at camp; `rotland/src/app/frame_ui/hub.rs` passes the two centres (it builds `MapView` once, `:94`). Keep to ~30 lines.
 9. Tests (pure helpers only): `pen_wiring_` (dog in kennel box -> `set_in_kennel(true)`; attack start with a dog in camp -> `DogMode::Kennel`; attack end -> Follow; outside camp unchanged) in `frame_pens_tests.rs`.
 10. Gate: `tools/gate.sh --task tasks/R59-05-pen-order-wiring.md --quick` while fixing, then the full gate until GATE: PASS.
-Then the two scripted pen runs (each under 3 min): `flock /tmp/rotland-heavy.lock target/debug/rotland --save-dir=/tmp/r59-05-saves --camp-levels=1,0,0,0,0 --camp-night=probe --hour=21 --camp-pose=stable --horse-hp=0.4 --pen-run=horse --seconds=170` and the same with `--pen-run=dog --camp-pose=kennel --dog-hp=0.5`. FAIL: fix once; second failure: write FAULT with the `pen run:` lines and stop.
+Then the two scripted pen runs (each under 3 min): `flock /tmp/rotland-heavy.lock target/debug/rotland --save-dir=/tmp/r59-05-saves --camp-levels=1,0,0,0,0 --camp-night=probe --hour=21 --camp-pose=stable --horse-hp-frac=0.4 --pen-run=horse --seconds=170` and the same with `--pen-run=dog --camp-pose=kennel --dog-hp-frac=0.5`. FAIL: fix once; second failure: write FAULT with the `pen run:` lines and stop.
 
 ## Do not
 - Do not change Stay, Guard, Follow or Home behaviour. Do not rename any enum variant. Do not add save fields without serde defaults.
@@ -27,7 +27,7 @@ Then the two scripted pen runs (each under 3 min): `flock /tmp/rotland-heavy.loc
 - Keep every file under 300 lines (frame_input.rs, frame_sim.rs, recruits_ui.rs and frame_team.rs are near or over: the change there is one call line each).
 
 ## How to see it
-Stable pose: `--camp-pose=stable --hour=12 --horse-hp=0.4`. Kennel: `--camp-pose=kennel`. Revive prompt: `--downed-recruit --camp-pose=inside`. Order key: press N with recruits in camp.
+Stable pose: `--camp-pose=stable --hour=12 --horse-hp-frac=0.4`. Kennel: `--camp-pose=kennel`. Revive prompt: `--downed-recruit --camp-pose=inside`. Order key: press N with recruits in camp.
 
 ## Worker notes
 (fill: every shared line the lead must add (mod lines in `rotland/src/app/mod.rs`, `game_world/src/lib.rs` if needed), the `pen run:` lines of the 2 runs, the FAULT list, what could not be checked live (horse walk API used, ridden horse case, E-hold timing), line counts of frame_input.rs, frame_sim.rs, recruits_ui.rs, frame_team.rs before and after)
