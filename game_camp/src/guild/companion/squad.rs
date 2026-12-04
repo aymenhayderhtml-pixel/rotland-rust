@@ -68,6 +68,16 @@ impl CompanionSquad {
         self.guard_anchor
     }
 
+    /// R59: the tuning this squad runs with (ranges and timers from `companions.json`).
+    pub fn config(&self) -> &CompanionConfig {
+        &self.cfg
+    }
+
+    /// R59-07: the standing order a recruit state stands for (the same mapping `sync` uses).
+    pub fn order_of_state(state: RecruitState) -> RecruitOrder {
+        order_from_state(state)
+    }
+
     /// Records an initial world position for a newly recruited teammate so the next `sync`
     /// spawns them at `position` instead of a camp slot.
     pub fn set_spawn_position(&mut self, id: &str, position: Vec3) {

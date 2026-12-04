@@ -11,6 +11,7 @@ mod focus;
 mod gun;
 mod horse_interact;
 mod npc_prompts;
+mod recruit_revive_prompt;
 mod wall_repair_prompt;
 mod world_prompts;
 
@@ -114,6 +115,7 @@ pub fn update_world_interactions(
         world_prompts::world_block(dt, session, audio, play, actors, world, ui, &mut focus);
         npc_prompts::npc_block(input, play, actors, world, ui, &mut focus);
         wall_repair_prompt::repair_block(play, actors, world, ui, &mut focus);
+        recruit_revive_prompt::recruit_revive_block(input, dt, actors, play, ui, &focus);
         // Horses come last: only when no other prompt is showing and E is unused (R51-06b)
         horse_interact::horse_block(input, play, actors, ui, &mut focus);
         // Dirty water is last of all: E fills only when no other prompt took the press (R57-08)

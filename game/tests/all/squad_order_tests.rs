@@ -188,3 +188,40 @@ fn squad_order_old_companions_config_loads() {
     let repo = load_cfg();
     assert!((repo.stay_back_distance - 14.0).abs() < 1e-4);
 }
+
+#[test]
+fn squad_order_stay_back_fights_only_when_hit() {
+    use game::guild::companion::CompanionTarget;
+    let cfg = load_cfg();
+    let mut squad = CompanionSquad::new(cfg);
+    let hired = [make_recruit("s2", RecruitRole::Fighter, RecruitOrder::StayBack)];
+    squad.sync(&hired, Vec3::ZERO);
+    // Zombie about 6 m from the stay-back spot (player at origin, spot 14 m behind on +z).
+    let zombies = [CompanionTarget {
+        id: 7,
+        position: Vec3::new(0.0, 0.0, 20.0),
+    }];
+    let world = CompanionWorld {
+        player: Vec3::ZERO,
+        player_forward: Vec3::new(0.0, 0.0, -1.0),
+        camp: Vec3::ZERO,
+        zombies: &zombies,
+    };
+    let dt = 0.05; // new: DECISIONS 2026-12-04 (test step)
+    let mut events = Vec::new();
+    for _ in 0..100 {
+        squad.tick(&world, &mut free_move, dt, &mut events);
+    }
+    let hits = |ev: &[CompanionEvent]| {
+        ev.iter()
+            .filter(|e| matches!(e, CompanionEvent::Hit { .. }))
+            .count()
+    };
+    assert_eq!(hits(&events), 0, "stay back must not fight unless hit");
+
+    squad.damage("s2", 1.0, &mut events);
+    for _ in 0..100 {
+        squad.tick(&world, &mut free_move, dt, &mut events);
+    }
+    assert!(hits(&events) > 0, "stay back should fight after being hit");
+}

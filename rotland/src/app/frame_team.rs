@@ -8,7 +8,8 @@ use game::guild::companion::{
     CompanionConfig, CompanionDraw, CompanionEvent, CompanionSquad, CompanionTarget,
     CompanionWorld,
 };
-use game::guild::{GuildRecruit, RecruitState};
+use game::guild::companion::order_keys::order_label;
+use game::guild::GuildRecruit;
 use game::{plan_npc_anim, DamageInfo, NpcAnimInput, NpcAnimRole, NpcAnimTrack, TeamAnimConfig};
 use glam::{Vec2, Vec3};
 use physics::{CharacterMover, PhysicsWorld};
@@ -61,6 +62,8 @@ pub struct TeamScratch {
     pub(super) reviver: Option<ReviverState>,
     /// True once the selected Follow teammate has reached the downed player and is reviving.
     pub reviving_player: bool,
+    /// R59: the downed recruit the player is holding E on, with seconds held so far.
+    pub recruit_revive: Option<(String, f32)>,
 }
 
 impl TeamScratch {
@@ -297,16 +300,6 @@ fn announce(ev: CompanionEvent, hud: &mut Hud) {
         }
         CompanionEvent::Hit { .. } => {}
         CompanionEvent::Revived { .. } => {}
-    }
-}
-
-fn order_label(state: RecruitState) -> &'static str {
-    match state {
-        RecruitState::FollowingPlayer => "Follow",
-        RecruitState::GuardingCamp => "Guard",
-        RecruitState::HoldingPost => "Hold",
-        RecruitState::StayingBack => "Stay back",
-        RecruitState::IdleAtCamp | RecruitState::Dead => "Stay",
     }
 }
 

@@ -260,6 +260,8 @@ pub fn process_input(
             }
         }
     }
+    // R59: N switches the nearby recruits between Follow, Hold and Stay back
+    super::frame_squad_keys::on_squad_key(input, ui, actors, play);
     // F1 toggles the developer panel (not while a menu is open)
     if input.pressed(KeyCode::F1) && !ui.menus.as_ref().is_some_and(|m| m.is_open()) {
         ui.dev_panel.open = !ui.dev_panel.open;

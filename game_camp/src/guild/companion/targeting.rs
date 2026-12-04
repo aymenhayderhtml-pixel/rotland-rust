@@ -44,9 +44,16 @@ pub(super) fn select_combat_target(
         RecruitOrder::Stay | RecruitOrder::Hold => {
             find_nearest_zombie(world.zombies, member.position, cfg.attack_range)
         }
-        // R59: Stay back fights only what comes within fightRange of it.
+        // R59: Stay back fights when a zombie is within reach, or within fightRange while in combat
+        // (it was just hit: the in-combat timer is set by `damage`).
         RecruitOrder::StayBack => {
-            find_nearest_zombie(world.zombies, member.position, cfg.fight_range)
+            find_nearest_zombie(world.zombies, member.position, cfg.attack_range).or_else(|| {
+                if member.in_combat_timer > 0.0 {
+                    find_nearest_zombie(world.zombies, member.position, cfg.fight_range)
+                } else {
+                    None
+                }
+            })
         }
         RecruitOrder::Guard => {
             let max_r = cfg.guard_radius.min(cfg.guard_leash).max(0.0);
@@ -121,10 +128,21 @@ pub(super) fn is_target_still_valid(
             xz_dist(member.position, target_pos) <= cfg.attack_range
         }
         RecruitOrder::Guard => xz_dist(world.camp, target_pos) <= cfg.guard_leash,
-        RecruitOrder::Follow | RecruitOrder::StayBack => {
-            let max_r = cfg.fight_range * CHASE_DISENGAGE_MULT;
-            xz_dist(world.player, target_pos) <= max_r
-                || xz_dist(member.position, target_pos) <= max_r
+        RecruitOrder::Follow => chase_valid(member, target_pos, world, cfg),
+        // R59: Stay back keeps a target while it is in reach, or while in combat (recently hit).
+        RecruitOrder::StayBack => {
+            xz_dist(member.position, target_pos) <= cfg.attack_range
+                || (member.in_combat_timer > 0.0 && chase_valid(member, target_pos, world, cfg))
         }
     }
+}
+
+fn chase_valid(
+    member: &MemberBody,
+    target_pos: Vec3,
+    world: &CompanionWorld<'_>,
+    cfg: &CompanionConfig,
+) -> bool {
+    let max_r = cfg.fight_range * CHASE_DISENGAGE_MULT;
+    xz_dist(world.player, target_pos) <= max_r || xz_dist(member.position, target_pos) <= max_r
 }

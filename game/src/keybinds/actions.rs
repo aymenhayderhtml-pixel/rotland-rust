@@ -15,7 +15,7 @@ pub struct BindableAction {
     pub default_shift: bool,
 }
 
-/// All 32 gameplay actions that support key rebinding.
+/// All 33 gameplay actions that support key rebinding.
 pub const KEYBINDS_ALL_ACTIONS: &[BindableAction] = &[
     BindableAction {
         action: "move_forward",
@@ -272,6 +272,15 @@ pub const KEYBINDS_ALL_ACTIONS: &[BindableAction] = &[
         // new: DECISIONS 2026-11-21
         default_code: 66,
         default_key: KeyCode::KeyB,
+        default_shift: false,
+    },
+    BindableAction {
+        action: "squad_order",
+        label: "Squad order",
+        section: "Actions",
+        // new: DECISIONS 2026-12-04 (N is free; switches nearby recruits Follow / Hold / Stay back)
+        default_code: 78,
+        default_key: KeyCode::KeyN,
         default_shift: false,
     },
 ];

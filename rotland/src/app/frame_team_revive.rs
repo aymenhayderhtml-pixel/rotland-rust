@@ -1,7 +1,7 @@
 //! Downed-player revive behaviour for hired teammates.
 
-use game::guild::companion::CompanionAnim;
-use game::guild::{GuildRecruit, RecruitState};
+use game::guild::companion::{CompanionAnim, CompanionSquad};
+use game::guild::GuildRecruit;
 use game::TeamAnimConfig;
 use glam::{Vec2, Vec3};
 use physics::{CharacterMover, PhysicsWorld};
@@ -37,9 +37,10 @@ pub(super) fn step_player_revive(
     }
 
     let is_eligible = |id: &str, pos: Vec3| {
+        // R59: Follow, Hold and Stay back recruits can revive (see RecruitOrder::can_revive).
         let is_follow = hired
             .iter()
-            .any(|r| r.id == id && r.state == RecruitState::FollowingPlayer);
+            .any(|r| r.id == id && CompanionSquad::order_of_state(r.state).can_revive());
         let is_alive = team
             .figures
             .iter()
@@ -217,5 +218,24 @@ mod tests {
         let up_frame = TeamFrame { player_downed: false, ..frame };
         step_player_revive(&up_frame, &hired, &mover, &physics, &anim_cfg, &mut team);
         assert!(!team.reviving_player);
+    }
+
+    #[test]
+    fn revive_wiring_eligibility_follows_the_order() {
+        use game::guild::RecruitState;
+        for state in [
+            RecruitState::FollowingPlayer,
+            RecruitState::HoldingPost,
+            RecruitState::StayingBack,
+        ] {
+            assert!(CompanionSquad::order_of_state(state).can_revive(), "{state:?} should revive");
+        }
+        for state in [
+            RecruitState::GuardingCamp,
+            RecruitState::IdleAtCamp,
+            RecruitState::Dead,
+        ] {
+            assert!(!CompanionSquad::order_of_state(state).can_revive(), "{state:?} should not revive");
+        }
     }
 }

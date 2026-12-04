@@ -8,8 +8,8 @@ use winit::keyboard::KeyCode;
 fn keybinds_defaults_match_godot_project() {
     let kb = KeyBindings::default();
 
-    // Exactly 32 bindable actions defined in Godot KeyBindings.cs
-    assert_eq!(KEYBINDS_ALL_ACTIONS.len(), 32);
+    // 32 bindable actions from Godot KeyBindings.cs, plus R59 squad_order (N)
+    assert_eq!(KEYBINDS_ALL_ACTIONS.len(), 33);
 
     // Hand-traced default codes from project.godot:
     assert_eq!(kb.code_of("move_forward"), 87); // W
