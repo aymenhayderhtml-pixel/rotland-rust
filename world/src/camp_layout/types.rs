@@ -24,6 +24,37 @@ pub struct TowerCorner {
     pub yaw: f32,
 }
 
+/// Visual damage state of the camp perimeter walls.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum WallLook {
+    #[default]
+    Whole,
+    Damaged,
+    Breached,
+}
+
+impl WallLook {
+    /// Computes the wall look from current HP, max HP, and the damaged threshold fraction.
+    pub fn from_hp(hp: f32, max: f32, damaged_below: f32) -> Self {
+        if max <= 0.0 {
+            Self::Whole
+        } else if hp <= 0.0 {
+            Self::Breached
+        } else if hp / max < damaged_below {
+            Self::Damaged
+        } else {
+            Self::Whole
+        }
+    }
+}
+
+/// Visual state of camp walls and the siege warning smoke prop.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct CampNightLook {
+    pub wall: WallLook,
+    pub red_smoke: bool,
+}
+
 // data: camp_layout.json wallRadius
 const DEFAULT_WALL_RADIUS: f32 = 20.0;
 // data: camp_layout.json wallSectionLength
@@ -121,6 +152,24 @@ const DEFAULT_GUNSMITH_RACK_OFFSET: [f32; 2] = [-19.2, -10.5];
 const DEFAULT_GUNSMITH_RACK_YAW: f32 = -std::f32::consts::FRAC_PI_2;
 // data: camp_layout.json gunsmithCanopyOffset
 const DEFAULT_GUNSMITH_CANOPY_OFFSET: [f32; 2] = [-15.5, -7.5];
+// data: camp_layout.json damagedSectionEvery
+const DEFAULT_DAMAGED_SECTION_EVERY: usize = 2;
+// data: camp_layout.json breachGapCoords
+const DEFAULT_BREACH_GAP_COORDS: [f32; 2] = [-6.0, 6.0];
+// data: camp_layout.json redSmokeOffset
+const DEFAULT_RED_SMOKE_OFFSET: [f32; 2] = [4.5, -13.0];
+
+fn default_damaged_section_every() -> usize {
+    DEFAULT_DAMAGED_SECTION_EVERY
+}
+
+fn default_breach_gap_coords() -> Vec<f32> {
+    DEFAULT_BREACH_GAP_COORDS.to_vec()
+}
+
+fn default_red_smoke_offset() -> [f32; 2] {
+    DEFAULT_RED_SMOKE_OFFSET
+}
 
 /// Configuration layout data loaded from `data/camp_layout.json`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -181,6 +230,12 @@ pub struct CampLayoutConfigData {
     pub gunsmith_canopy_offset: [f32; 2],
     #[serde(default = "default_facing_camp")]
     pub gunsmith_canopy_yaw: f32,
+    #[serde(default = "default_damaged_section_every")]
+    pub damaged_section_every: usize,
+    #[serde(default = "default_breach_gap_coords")]
+    pub breach_gap_coords: Vec<f32>,
+    #[serde(default = "default_red_smoke_offset")]
+    pub red_smoke_offset: [f32; 2],
 }
 
 impl Default for CampLayoutConfigData {
@@ -226,6 +281,9 @@ impl Default for CampLayoutConfigData {
             gunsmith_rack_yaw: DEFAULT_GUNSMITH_RACK_YAW,
             gunsmith_canopy_offset: DEFAULT_GUNSMITH_CANOPY_OFFSET,
             gunsmith_canopy_yaw: std::f32::consts::PI,
+            damaged_section_every: DEFAULT_DAMAGED_SECTION_EVERY,
+            breach_gap_coords: DEFAULT_BREACH_GAP_COORDS.to_vec(),
+            red_smoke_offset: DEFAULT_RED_SMOKE_OFFSET,
         }
     }
 }
