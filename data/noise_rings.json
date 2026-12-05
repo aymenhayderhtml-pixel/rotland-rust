@@ -1,0 +1,14 @@
+{
+  "_why": {
+    "cap": "Most rings alive at once. A full pool replaces the oldest. New: DECISIONS 2026-12-05 (lead default; owner to tune).",
+    "lifetimeSeconds": "Seconds a ring stays on the minimap, then it fades out. New: DECISIONS 2026-12-05.",
+    "colors": "Ring colour per kind, RGBA 0-255. Gun = orange, car = yellow, scream = violet. Lead default."
+  },
+  "cap": 24,
+  "lifetimeSeconds": 6.0,
+  "colors": {
+    "gun": [255, 138, 61, 200],
+    "car": [255, 210, 61, 200],
+    "scream": [201, 139, 255, 200]
+  }
+}

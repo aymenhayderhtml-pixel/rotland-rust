@@ -55,4 +55,21 @@ A small pool of minimap rings: kind, place, radius in metres, age. Capped and ti
 - No logging. No save key: rings are not saved (they are seconds long).
 
 ## Worker notes
-- (fill in: files, LEAD LINE (`game/tests/all/main.rs`), the `pub use` line you added, anything the facade must re-export for the wiring (names))
+- Files: `data/noise_rings.json` (new), `game_camp/src/map/noise_rings.rs` (new), `game_camp/src/map/mod.rs` (`pub mod noise_rings;` and the `pub use noise_rings::{NoiseKind, NoiseRing, NoiseRingConfig, NoiseRings};` line), `game/tests/all/noise_ring_tests.rs` (new, 11 tests), this task file.
+- LEAD LINE (revert before commit, add by lead): `game/tests/all/main.rs` needs `mod noise_ring_tests;` (after `mod minimap_tests;`). I added it for the gate and reverted it; the gate's scope check is the only thing that fails without it.
+- Facade: `game/src/lib.rs` already has `pub use game_camp::map::*;`, so `game::map::{NoiseKind, NoiseRing, NoiseRingConfig, NoiseRings}` works. No extra re-export needed.
+- Wiring for task 10: `NoiseRingConfig::from_json(text)` (it validates), `NoiseRings::new(cfg)`, `push(kind, xz, radius)`, `tick(dt)` once per frame, `rings()`, `fade(&ring)`, `clear()`. Colours are in `data/noise_rings.json` `colors` (not read by Rust; the draw task reads them).
+- Numbers: `cap` 24 and `lifetimeSeconds` 6.0 come from `data/noise_rings.json`. Rust has no tuning numbers: `validate` uses the 1..=200 cap bound and `tick` uses the 1 s max step (both tagged `// new: DECISIONS 2026-12-05`).
+- Test note: `tick` counts at most 1 s per call, so the tests tick in 1 s steps.
+- Gate: quick PASS (clippy + 11 `noise_ring_` tests). Full gate: clippy PASS, tests PASS (2756), numbers PASS, unused PASS; only `scope` fails, for the lead line above.
+- Environment note: `assets/models.pack` is gitignored and was missing in this worktree; I copied the main checkout's file in (not committed). Without it, horse_ride tests fail with `failed to read pack file`.
+
+## Gate report
+- date: 2026-12-05
+- base: main
+- files changed (6): data/noise_rings.json, game_camp/src/map/mod.rs, game_camp/src/map/noise_rings.rs, game/tests/all/main.rs, game/tests/all/noise_ring_tests.rs, tasks/R61-04-noise-rings.md
+- tests passed: 2756
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
