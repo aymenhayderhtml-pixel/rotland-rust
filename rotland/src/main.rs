@@ -39,6 +39,9 @@ mod gun_feel_view;
 mod gunsmith_play;
 mod light;
 mod light_underground;
+mod heavy_carry_play;
+#[cfg(test)]
+mod heavy_carry_play_tests;
 mod metro_subway;
 #[cfg(test)]
 mod metro_subway_tests;

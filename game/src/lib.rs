@@ -22,7 +22,7 @@ pub use game_camp::{
     guild, gunsmith, map, rescue, rescue_floor, rescue_place, team_anim,
 };
 pub use game_player::{
-    death_anim, downed, fishing, fp_motion, gun_feel, guns, hit_feel, hit_react, ladders, melee_combo,
+    death_anim, downed, fishing, fp_motion, gun_feel, guns, heavy_carry, hit_feel, hit_react, ladders, melee_combo,
     night_vision, player, riding_weapon, survival, swim_hands, swimming, trees, vault, vehicles,
 };
 pub use game_world::{animals, crows, dogs, grenade, guns_fire, horse_herds, horses, melee, melee_guard, pens, projectiles, radio, safe_house};
