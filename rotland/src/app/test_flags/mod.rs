@@ -35,6 +35,7 @@ mod job_flags;
 pub(crate) mod job_apply;
 #[cfg(test)]
 mod job_flags_tests;
+mod crash_flags;
 mod storage_flags;
 pub(crate) use storage_flags::StorageDemo;
 pub use horse_picture_cam::{default_horse_picture_cam, horse_picture_camera, uses_horse_picture_cam};
@@ -57,6 +58,7 @@ mod tp;
 mod tests;
 
 pub use apply::apply_startup;
+pub use crash_flags::crash_test_requested;
 pub use graphics::apply_graphics_flag;
 pub use tick::tick_timers;
 pub(crate) use boat::{boat_flag_pose, BoatFlag, BOAT_FLAG_NAMES};
@@ -166,6 +168,8 @@ pub struct TestFlags {
     pub storage: Option<StorageDemo>,
     /// `--noise-demo`: fill the minimap with demo noise rings (R61-07 parses only).
     pub noise_demo: bool,
+    /// `--crash-test` (with `--save-dir`): panic on the first sim frame to test the crash folder (R70-06).
+    pub crash_test: bool,
 }
 
 impl TestFlags {
@@ -319,6 +323,7 @@ impl TestFlags {
             job_demo: args.flag("--job-demo"),
             storage,
             noise_demo: args.flag("--noise-demo"),
+            crash_test: crash_test_requested(args),
             horse_hp_frac: squad_flags::hp_frac_flag(args, "--horse-hp-frac"),
             dog_hp_frac: squad_flags::hp_frac_flag(args, "--dog-hp-frac"),
             downed_recruit: args.flag("--downed-recruit"),

@@ -50,6 +50,9 @@ pub fn update_sim(
     session: &SessionState,
     audio: &mut AudioState,
 ) {
+    if session.test_flags.crash_test {
+        panic!("--crash-test: forced crash for the R70 checks");
+    }
     let _phase = engine::timing::PhaseScope::new("physics");
     update_blood_marks(dt, render, world, actors);
     let alive = !actors.combat.as_ref().is_some_and(|c| c.is_dead());

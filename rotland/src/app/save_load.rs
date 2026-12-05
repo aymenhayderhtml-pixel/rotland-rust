@@ -3,6 +3,31 @@
 use super::state::{ActorsState, PlaySide, SessionState, UiState, WorldState};
 use crate::{menus, session};
 
+/// How many backup copies to keep per slot, from `data/save_backup.json` (`keepCount`).
+/// Logs a warning and returns 0 (no backups) when the file cannot be read (R70-01/06).
+pub fn backup_keep_count() -> usize {
+    let path = paths::repo_path("data/save_backup.json");
+    let parsed = std::fs::read_to_string(&path)
+        .map_err(|e| e.to_string())
+        .and_then(|text| save::backup::BackupConfig::from_json(&text).map_err(|e| e.to_string()));
+    match parsed {
+        Ok(config) => config.keep_count,
+        Err(e) => {
+            log::warn!("save backups off: cannot read {}: {e}", path.display());
+            0
+        }
+    }
+}
+
+/// Reads a slot. When the main file is broken or missing and a backup copy was used, logs it.
+pub fn read_slot_logged(slots: &save::Slots, slot: usize) -> Result<save::SaveFile, save::SaveError> {
+    let loaded = slots.read_with_source(slot)?;
+    if let Some(n) = loaded.from_backup {
+        log::warn!("slot {slot}: main save broken or missing, loaded backup .bak{n}");
+    }
+    Ok(loaded.file)
+}
+
 /// Writes the game into the active slot (over the file it came from).
 pub fn save_now(
     session: &mut SessionState,
@@ -138,7 +163,7 @@ pub fn menu_action(
             close_menus(ui);
         }
         MenuAction::Continue { slot } => {
-            let read = session.slots.as_ref().map(|s| s.read(slot as usize));
+            let read = session.slots.as_ref().map(|s| read_slot_logged(s, slot as usize));
             match read {
                 Some(Ok(file)) => {
                     session.active_slot = slot;
