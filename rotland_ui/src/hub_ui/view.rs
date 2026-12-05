@@ -70,6 +70,8 @@ pub struct HubView<'a> {
     pub trunk_max_weight: f32,
     /// Heading of the storage screen: "Car trunk", "Saddlebags" or "Boat hold".
     pub storage_title: &'a str,
+    /// Heading of the storage's contents column: "In the trunk", "In the saddlebags" or "In the boat hold".
+    pub list_label: &'a str,
     pub near_lit_campfire: bool,
     pub is_dead: bool,
     pub health: Option<(f32, f32)>,
@@ -110,6 +112,7 @@ impl<'a> Default for HubView<'a> {
             trunk_inventory: None,
             trunk_max_weight: 40.0,
             storage_title: "Car trunk",
+            list_label: "In the trunk",
             near_lit_campfire: false,
             is_dead: false,
             health: None,

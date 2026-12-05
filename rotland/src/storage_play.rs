@@ -139,10 +139,32 @@ pub fn open_screen(key: String, open_trunk: &mut Option<String>, hub: &mut Optio
 
 /// Id of the saddled test horse of `--storage=saddlebags` (a test id, not a wild uid).
 const STORAGE_TEST_HORSE_ID: u64 = 4_000_000_001;
+/// Id of the parked test car of `--storage=car` when no car is near (a test id).
+const STORAGE_TEST_CAR_ID: &str = "storage_demo_car";
+/// The test items put into the saddlebags and the boat hold. All three are light enough for both.
+const DEMO_ITEMS: [&str; 3] = ["bandage", "canned_beans", "wood"];
+/// How far in front of the player the demo horse, boat and car are placed.
+// new: DECISIONS 2026-12-05 (test demo: 2 m east of the player, inside the 3.5 m close rule)
+const DEMO_OFFSET_M: f32 = 2.0;
+
+/// The column heading of the storage's contents. No storage (the car trunk default) reads "In the trunk".
+pub fn list_label(target: Option<&StorageTarget>) -> &'static str {
+    match target {
+        None | Some(StorageTarget::Car(_)) => "In the trunk",
+        Some(StorageTarget::Horse) => "In the saddlebags",
+        Some(StorageTarget::Boat(_)) => "In the boat hold",
+    }
+}
+
+/// Where the `--storage=car` test car is parked: beside the player, in reach of the trunk screen.
+pub fn demo_car_spot(player: Vec3) -> Vec3 {
+    Vec3::new(player.x + DEMO_OFFSET_M, player.y + 1.0, player.z)
+}
 
 /// `--storage=car|saddlebags|hold` (R61-08 pictures, test only): opens the trunk screen on a storage.
-/// Car: the first parked car within reach. Saddlebags: a saddled tamed horse 2 m east of the player,
-/// with three items in its bags. Hold: not wired yet (logged).
+/// Car: the first parked car within reach, or a test car parked 2 m east. Saddlebags: a saddled
+/// tamed horse 2 m east of the player, with three items in its bags. Hold: a repaired motor boat
+/// 2 m east, with three items in its hold.
 pub fn apply_storage_demo(demo: Option<&StorageDemo>, actors: &mut ActorsState, ui: &mut UiState) {
     let Some(demo) = demo else {
         return;
@@ -150,18 +172,26 @@ pub fn apply_storage_demo(demo: Option<&StorageDemo>, actors: &mut ActorsState, 
     let player = actors.player;
     match demo {
         StorageDemo::Car => {
-            let near = actors.cars.as_ref().and_then(|cars| {
-                cars.live_cars()
-                    .find(|c| !c.is_driven() && c.body.position.distance(player) < CLOSE_DIST_M)
-                    .map(|c| c.id.clone())
-            });
-            match near {
-                Some(id) => {
-                    log::info!("--storage=car: trunk of {id} open");
-                    open_screen(id, &mut actors.open_trunk, &mut ui.hub);
+            let Some(cars) = actors.cars.as_mut() else {
+                log::warn!("--storage=car: no car system");
+                return;
+            };
+            let near = cars
+                .live_cars()
+                .find(|c| !c.is_driven() && c.body.position.distance(player) < CLOSE_DIST_M)
+                .map(|c| c.id.clone());
+            let id = match near {
+                Some(id) => id,
+                None => {
+                    let cfg = cars.config.clone();
+                    let at = demo_car_spot(player);
+                    let fuel = cfg.camp_fuel_frac * cfg.tank_litres;
+                    cars.spawn_car(STORAGE_TEST_CAR_ID, &cfg.camp_colour, at, 0.0, fuel, cfg.health);
+                    STORAGE_TEST_CAR_ID.to_string()
                 }
-                None => log::warn!("--storage=car: no parked car within {CLOSE_DIST_M} m"),
-            }
+            };
+            log::info!("--storage=car: trunk of {id} open");
+            open_screen(id, &mut actors.open_trunk, &mut ui.hub);
         }
         StorageDemo::Saddlebags => {
             let Some(view) = actors.horses.as_mut() else {
@@ -176,13 +206,13 @@ pub fn apply_storage_demo(demo: Option<&StorageDemo>, actors: &mut ActorsState, 
                 coat: HorseCoat::Bay,
                 name: "Bay horse".to_string(),
                 mode: HorseMode::Stay,
-                position: Vec3::new(player.x + 2.0, player.y, player.z),
+                position: Vec3::new(player.x + DEMO_OFFSET_M, player.y, player.z),
                 yaw: 0.0,
                 clip: "idle".to_string(),
                 speed: 0.0,
             });
             sim.tamed_draw_clip = "idle".to_string();
-            for id in ["bandage", "canned_beans", "wood"] {
+            for id in DEMO_ITEMS {
                 sim.bags.add(id, 1);
             }
             log::info!("--storage=saddlebags: saddled horse 2 m east, three items in the bags");
@@ -197,8 +227,8 @@ pub fn apply_storage_demo(demo: Option<&StorageDemo>, actors: &mut ActorsState, 
             let yaw = bw.motor_boat().map_or(0.0, |b| b.yaw);
             bw.motor.repaired = true;
             bw.motor.health = bw.motor_cfg().max_health;
-            bw.place_motor_boat(Vec2::new(player.x + 2.0, player.z), yaw);
-            for id in ["bandage", "canned_beans", "wood"] {
+            bw.place_motor_boat(Vec2::new(player.x + DEMO_OFFSET_M, player.z), yaw);
+            for id in DEMO_ITEMS {
                 bw.hold.add(id, 1);
             }
             log::info!("--storage=hold: motor boat 2 m east, three items in the hold");
@@ -322,6 +352,39 @@ mod tests {
         }
         assert_eq!(bag.count("bandage"), 3);
         assert!(store_mut(&StorageTarget::Boat("motor".into()), None, None, None).is_none());
+    }
+
+    #[test]
+    fn storage_look_list_label_per_target() {
+        assert_eq!(list_label(None), "In the trunk");
+        assert_eq!(list_label(Some(&StorageTarget::Car("car_1".into()))), "In the trunk");
+        assert_eq!(list_label(Some(&StorageTarget::Horse)), "In the saddlebags");
+        assert_eq!(list_label(Some(&StorageTarget::Boat("motor".into()))), "In the boat hold");
+    }
+
+    #[test]
+    fn storage_look_demo_items_exist_and_fit_both_stores() {
+        let items = ItemRegistry::from_repo().expect("items.json");
+        let care = game::horses::care::CareConfig::from_repo().expect("horse_care.json");
+        let hold = game::boats::hold::HoldConfig::from_motor_json(
+            &std::fs::read_to_string(paths::repo_path("data/motor_boat.json")).expect("motor_boat.json"),
+        )
+        .expect("hold keys");
+        let total: f32 = DEMO_ITEMS
+            .iter()
+            .map(|id| items.get(id).unwrap_or_else(|| panic!("{id} is an item")).weight)
+            .sum();
+        assert!(total <= care.saddlebag_max_weight, "three demo items fit the saddlebags");
+        assert!(total <= hold.max_weight, "three demo items fit the boat hold");
+        assert!(DEMO_ITEMS.len() <= care.saddlebag_slots && DEMO_ITEMS.len() <= hold.slots);
+    }
+
+    #[test]
+    fn storage_look_demo_car_is_in_reach_of_the_trunk_screen() {
+        let player = Vec3::new(10.0, 0.5, -4.0);
+        let spot = demo_car_spot(player);
+        assert!(Vec2::new(spot.x, spot.z).distance(Vec2::new(player.x, player.z)) < CLOSE_DIST_M);
+        assert!(spot.x > player.x, "the test car is east of the player");
     }
 
     #[test]
