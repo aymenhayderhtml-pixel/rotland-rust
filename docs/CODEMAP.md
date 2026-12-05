@@ -86,6 +86,18 @@ Each `*_ui/` folder usually has `state.rs`, `view.rs`, `draw*.rs`, `action.rs`, 
 | Data | `data/motor_boat.json`, `data/island_content.json`, `data/river_boat.json`, `data/boat_hull.json`, and the `island` block in `data/lake.json` |
 | Models | `tools/blender/boats/*.py`, `tools/blender/build_r50_models.py` |
 
+## 3b. Job board (R60)
+
+| Where | Files |
+|---|---|
+| Radio Distress rules (`game_camp/src/distress/`) | `config.rs` (`offerCount`, `maxAccepted`), `pick.rs` (offers at dawn), `state.rs` (`DistressState`: offers, accept, abandon, prune), `save.rs` (save key `distress`) |
+| One HUD tracker (`game_camp/src/jobs/`) | `mod.rs`, `tracker.rs` (`JobRow`, `job_rows`, `cap_rows`), `config.rs` (`trackerMaxRows`) |
+| Map pins for jobs (`game_camp/src/map/job_pins.rs`) | Explore, Clear (nearest known building, or a note) and Radio pins; no pin for Kill and Fetch |
+| Job Board screen (`rotland_ui/src/camp_ui/jobs/`) | `mod.rs`, `tabs.rs` (Quick / Field / Radio), `radio_ui.rs` (Radio rows), `tests.rs` |
+| Radio wiring (`rotland/src/`) | `distress_play.rs` (dawn sync, NPC routes), `app/frame_ui/job_view.rs` (tracker rows, pin sources, screen info) |
+| Job test flags | `rotland/src/app/test_flags/job_flags.rs` (`--job-tab`), `job_apply.rs` (`--job-demo`) |
+| Data | `data/jobs.json` |
+
 ## 4. Data files (`data/*.json`)
 
 Game numbers live in `data/`, not in Rust code. Each Rust module reads its own file with `paths::repo_path`. To find which code reads a file, search for its name, for example `grep -rn "weapons.json" game_core rotland`.
