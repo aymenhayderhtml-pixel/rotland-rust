@@ -32,6 +32,20 @@ Files: tools/gen_codemap.py (NEW), tools/codemap/header.md (NEW), docs/CODEMAP.m
 - Do not change `AGENTS.md` or `CLAUDE.md` (they point to CODEMAP; leave them).
 
 ## Worker notes
-- (fill: line count of the output, lines cut if any, the determinism check result, the header parts moved, anything in the old CODEMAP that is now wrong and was changed)
+- Output: `docs/CODEMAP.md` is 313 lines (header prose 137 lines + generated part 176 lines). Determinism: two runs gave identical bytes (`cmp`). `--selftest` PASS, `--check` says up to date.
+- DEVIATION from the brief: the generator lists one line per FOLDER (its public types, capped at 8 names + "+N more"), not one line per file. Measured: per-file listing = 861 lines; per-file with 4 types and no doc line still about 600 lines. Folder grouping = 101 folders, fits. The file list per folder is gone; `grep` finds the file. Lead: say if you want per-file instead (it would need a bigger budget).
+- Header (`tools/codemap/header.md`): kept sections 1, 2, 3b, 3c, 4 (prose and R51-R59 notes), 5, 6, plus the Boats table (was under old section 3, renamed `## 3. Boats`). Dropped old section 3 folder tables (the generated part replaces them). Section 4 "Files present now" list removed (generated part section 8 lists `data/`).
+- Updated: section 1 Saves bullet (slot files, backups `slotN.json.bak1`, `data/save_backup.json`, fallback), new Crash reports bullet (crash folder written into save folder, `crash_report/src/folder.rs`; the panic hook is wave 2 work, so this is true only after it lands). Section 2: added `crash_report` as 1, `save` says backups.
+- Shared lines: none. No Cargo.toml, no .rs file touched.
+- Gate: `tools/gate.sh --task tasks/R70-05-codemap.md --quick` FAILS at test step: the `Test:` line is a free-text sentence, which the gate uses as a cargo filter. Suggest the lead change the line to `Test: none` isn't enough either; quick mode needs a real filter or no Test line. Full gate: first run FAILED on 7 tests needing `assets/models.pack` (missing in a fresh worktree). Copied models.pack from `/home/aymen/Documents/rotland-rust/assets/` (gitignored, not committed). Re-run: GATE: PASS (2885 tests).
+- Open: the `Test:` line in R70-05 should be fixed by the lead in the round files (quick mode problem). The worktree needs `assets/models.pack`; the round skill should copy it in the seed step.
 
 ## Gate report
+- date: 2026-12-05
+- base: main
+- files changed (5): docs/CODEMAP.md, tasks/R70-05-codemap.md, tools/codemap/header.md, tools/gen_codemap.py, tools/README_TOOLS.md
+- tests passed: 2885
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
