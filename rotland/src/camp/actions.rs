@@ -85,8 +85,8 @@ impl Camp {
             CampAction::DoctorHeal => None,
             CampAction::MechanicRepair => None,
             CampAction::Close => None,
-            // Radio calls are handled by the R60-06 wiring.
-            CampAction::AcceptDistress { .. } | CampAction::AbandonDistress { .. } => None,
+            CampAction::AcceptDistress { id } => Some(self.accept_distress(&id)),
+            CampAction::AbandonDistress { id } => Some(self.abandon_distress(&id)),
             CampAction::Guild(g) => Some(self.apply_guild(g, bag, items)),
         }
     }

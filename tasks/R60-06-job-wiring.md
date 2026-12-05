@@ -40,7 +40,32 @@ The game uses the distress layer: calls are offered at dawn, accepted calls save
 - Old saves: bounties, guild and `rescued_ids` must load unchanged (`rescue_play.rs` untouched).
 
 ## Worker notes
-(fill in: the stub lines from R60-02 that you replaced; lead-only lines: `mod distress_play;`, `mod distress_play_tests;` (main.rs), `mod job_view;` (frame_ui/mod.rs); the `--job-tab` plus `--camp-screen` behaviour; open questions)
+- Stub replaced: `rotland/src/camp/actions.rs` (the R60-02 `AcceptDistress`/`AbandonDistress` => `None` line) now calls `accept_distress` / `abandon_distress`.
+- Left alone (R60-07): `rotland/src/app/frame_ui/camp.rs:45` `distress: Default::default()` stub.
+- New fields on `Camp`: `distress` (`game::distress::DistressState`) and `distress_config` (the accept limit for the "You already have N radio calls" text). Built in `Camp::new` from `DistressConfig::from_repo()`, default config and a `log::warn!` if the file fails.
+- Dawn rule (owner's change): offers refresh on a morning, or when BOTH offers and accepted are empty and rescue spots exist. A full accepted list never refills (test `job_wiring_sync_does_not_refill_when_every_offer_was_accepted`).
+- `--camp-screen=jobs` = Quick Bounties (same as `bounties`). `--job-tab=` is read from `session.test_flags.job_tab` (already parsed by `TestFlags::from_args`) and applied right after that parse: it sets the tab on an open board, or opens Bounties on that tab when no camp screen is given. `--job-demo` runs `apply_job_demo` every frame from `frame_camp.rs`; it does nothing once a call is accepted, so after an abandon the next frame accepts the first offer again (test flag only).
+- NPC routes: `distress_play::route_for_role` ("guild" -> Bounties + Field, "bounty*" -> Bounties + Quick). The guild NPC no longer opens the Guild screen (R60-02 buttons reach it).
+- `game::distress` is not re-exported by the facade yet (wave 1 added `jobs` only).
+- `rotland/src/app/frame_ui/job_view.rs`: `distress_info` and `distress_names` carry `#[allow(dead_code)]`. Only R60-07 uses them (Radio tab rows and HUD tracker); remove the allow then. `distress_info` takes `max_accepted` as a second argument because `DistressState` does not expose its config.
+- `test_flags/mod.rs` declares `pub(crate) mod job_apply;` (not private) so `frame_camp.rs` can reach `apply_job_demo`.
+- New numbers: none in Rust or JSON.
+
+Lead-only shared lines (needed to build; added to run the gate, reverted before the commit; the lead must add them at merge):
+1. `game/src/lib.rs`: `pub use game_camp::distress;` (after `pub use game_camp::jobs;`).
+2. `rotland/src/main.rs`: `mod distress_play;` and `#[cfg(test)]` + `mod distress_play_tests;` (after `mod rescue_play;`).
+3. `rotland/src/app/frame_ui.rs`: `pub mod job_view;` (after `mod hud;`). The module root here is `frame_ui.rs`, not `frame_ui/mod.rs`.
+
+Gate runs with the lead lines in place: quick = clippy PASS, `job_wiring` 10 passed. Full = clippy PASS, test PASS (2725), numbers PASS, unused PASS, scope FAIL only on the three lead files above. Without the three lines the crate does not compile, so the commit builds only after the lead adds them.
+
+Open questions: none for the owner. Whether `--job-demo` should stay one-shot (a static guard) is left open; the current rule is simpler and test-only.
 
 ## Gate report
-(the gate writes this)
+- date: 2026-12-05
+- base: main
+- files changed (14): game/src/lib.rs, rotland/src/app/frame_camp.rs, rotland/src/app/frame_ui/job_view.rs, rotland/src/app/frame_ui.rs, rotland/src/app/frame_world/npc_prompts.rs, rotland/src/app/startup.rs, rotland/src/app/test_flags/job_apply.rs, rotland/src/app/test_flags/mod.rs, rotland/src/camp/actions.rs, rotland/src/camp/persist.rs, rotland/src/camp.rs, rotland/src/distress_play.rs, rotland/src/distress_play_tests.rs, rotland/src/main.rs
+- tests passed: 2725
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

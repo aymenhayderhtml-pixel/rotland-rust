@@ -98,14 +98,15 @@ pub(super) fn npc_block(
                     ui.cursor_captured = false;
                 }
             } else {
+                // The bounty board opens on Quick Bounties, the guild on Field Contracts (R60-06)
+                let route = crate::distress_play::route_for_role(&role);
                 let mut screen = match role.as_str() {
                     "trader" => Some(camp_ui::CampScreen::Shop),
                     "banker" => Some(camp_ui::CampScreen::Bank),
-                    r if r.starts_with("bounty") => Some(camp_ui::CampScreen::Bounties),
                     "board" | "camp_board" | "upgrades" => Some(camp_ui::CampScreen::Upgrades),
-                    "guild" => Some(camp_ui::CampScreen::Guild),
                     _ => None,
-                };
+                }
+                .or(route.map(|(s, _)| s));
                 if role == "trader" {
                     if open {
                         prompt = "[E] Trader   [B] Camp Board".to_string();
@@ -125,7 +126,11 @@ pub(super) fn npc_block(
                 }).unwrap_or(2.5);
                 other_dist = other_dist.min(npc_d);
                 if let (true, Some(s)) = (pressed, screen) {
-                    ui.camp_ui = Some(camp_ui::CampUiState::new(s));
+                    let mut state = camp_ui::CampUiState::new(s);
+                    if let Some((_, tab)) = route {
+                        state.job_tab = tab;
+                    }
+                    ui.camp_ui = Some(state);
                     play.safe_house.shop_on_roof = false; // the camp's own trader (R44-05)
                 }
             }
