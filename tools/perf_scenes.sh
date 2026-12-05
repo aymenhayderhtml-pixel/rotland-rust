@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run benchmark scenes in release mode and print/append a markdown FPS summary table.
 #
-# Usage: tools/perf_scenes.sh [--bin <path>] [--seconds <n>] [--out <file>] [--scale <f>] [--set <default|biomes|metro|island|river|plains|ride|danger|horde20|cars|camp_max|siege|all>]
+# Usage: tools/perf_scenes.sh [--bin <path>] [--seconds <n>] [--out <file>] [--scale <f>] [--set <default|biomes|metro|island|river|plains|ride|danger|horde20|cars|camp_max|siege|stalker|all>]
 set -euo pipefail
 
 BIN="${CARGO_TARGET_DIR:-/home/aymen/Documents/rotland-rust/target}/release/rotland"
@@ -11,7 +11,7 @@ SCALE=""
 SET="default"
 
 usage() {
-  echo "usage: tools/perf_scenes.sh [--bin <path>] [--seconds <n>] [--out <file>] [--scale <f>] [--set <default|biomes|metro|island|river|plains|ride|danger|horde20|cars|camp_max|siege|all>]"
+  echo "usage: tools/perf_scenes.sh [--bin <path>] [--seconds <n>] [--out <file>] [--scale <f>] [--set <default|biomes|metro|island|river|plains|ride|danger|horde20|cars|camp_max|siege|stalker|all>]"
 }
 
 while [ $# -gt 0 ]; do
@@ -50,7 +50,7 @@ while [ $# -gt 0 ]; do
       ;;
     --set)
       if [ -z "${2:-}" ]; then
-        echo "perf_scenes: --set requires default, biomes, metro, island, river, plains, ride, danger, horde20, cars, camp_max, siege, or all" >&2
+        echo "perf_scenes: --set requires default, biomes, metro, island, river, plains, ride, danger, horde20, cars, camp_max, siege, stalker, or all" >&2
         exit 2
       fi
       SET="$2"
@@ -82,9 +82,10 @@ case "$SET" in
   cars)    SCENES=(cars) ;;  # R56-07: a parked car beside the gas station (the changed scene for R56)
   camp_max) SCENES=(camp_max) ;;  # R57-06: camp with every upgrade at max (towers, guards, floodlights, stalls)
   siege)    SCENES=(siege) ;;  # R58-08: a camp siege at night, attackers at the walls
+  stalker)  SCENES=(stalker) ;;  # R61-12: a night stalker in view (eyes glow)
   all)     SCENES=(camp forest city night zombies desert snow swamp mountains town_desert town_snow metro) ;;
   *)
-    echo "perf_scenes: unknown --set value: $SET (expected default, biomes, metro, island, river, plains, ride, danger, horde20, cars, camp_max, siege, or all)" >&2
+    echo "perf_scenes: unknown --set value: $SET (expected default, biomes, metro, island, river, plains, ride, danger, horde20, cars, camp_max, siege, stalker, or all)" >&2
     exit 2
     ;;
 esac
@@ -166,6 +167,7 @@ run_scene() {
     cars)        scene_args=(--broken-loops=cars --hour=12) ;;  # R56-07: a parked car beside the gas station
     camp_max)    scene_args=(--camp-levels=max --hour=12) ;;  # R57-06: camp at max upgrade levels, daytime
     siege)       scene_args=(--camp-levels=1,0,0,0,0 --camp-night=siege_view --hour=21 --camp-pose=overview) ;;  # R58-08: a camp siege at night, attackers at the walls
+    stalker)     scene_args=(--at=-384,1792 --hour=23 --spawn-zombie=stalker) ;;  # R61-12: a night stalker in view
     *)
       echo "perf_scenes: unknown scene: $scene" >&2
       exit 1
