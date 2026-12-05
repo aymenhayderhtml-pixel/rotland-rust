@@ -10,6 +10,7 @@ use crate::hub_ui;
 mod camp;
 mod hub;
 mod hud;
+pub mod job_view;
 
 /// A tip's key names ({interact}, {slot_1}...) as the keys this game uses.
 pub fn fill_keys(text: &str) -> String {

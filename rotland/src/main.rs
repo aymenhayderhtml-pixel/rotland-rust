@@ -67,6 +67,9 @@ mod poi_links;
 mod props;
 mod region_banner;
 mod rescue_play;
+mod distress_play;
+#[cfg(test)]
+mod distress_play_tests;
 mod rescue_view;
 mod rooftop_npcs;
 mod safe_house_play;
