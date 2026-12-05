@@ -56,7 +56,7 @@ pub(super) fn hub_panel(
         // The storage the trunk screen shows: car trunk, saddlebags or boat hold (R61-08)
         let storage = actors.open_trunk.as_deref().and_then(StorageTarget::from_key);
         let store = storage.as_ref().and_then(|t| {
-            storage_play::store_ref(t, actors.cars.as_ref(), actors.horses.as_ref().map(|h| &h.sim))
+            storage_play::store_ref(t, actors.cars.as_ref(), actors.horses.as_ref().map(|h| &h.sim), actors.boats.as_ref())
         });
         // Live board: deliver progress follows the bag
         play_state.camp.bounties.sync_bag_progress(&|id| play_state.inventory.count(id));
@@ -140,7 +140,7 @@ pub(super) fn hub_panel(
             Some(hub_ui::HubAction::TrunkMove { from_trunk, slot, count }) => {
                 let target = actors.open_trunk.as_deref().and_then(StorageTarget::from_key);
                 let store = target.as_ref().and_then(|t| {
-                    storage_play::store_mut(t, actors.cars.as_mut(), actors.horses.as_mut().map(|h| &mut h.sim))
+                    storage_play::store_mut(t, actors.cars.as_mut(), actors.horses.as_mut().map(|h| &mut h.sim), actors.boats.as_mut())
                 });
                 if let Some(store) = store {
                     let moved_info = if from_trunk {

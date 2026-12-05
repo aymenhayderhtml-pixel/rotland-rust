@@ -99,6 +99,7 @@ pub fn update_sim(
             &mut ui.hud,
             audio,
             &mut bites,
+            &mut actors.noise_rings,
         );
         let (hit_from, big_knock) = (z_out.hit_from, z_out.big_knock);
         // R53-06: zombies go for the owned horse outside camp and hurt it (same camp test as the player)
@@ -232,6 +233,7 @@ pub fn update_sim(
             audio,
             &mut actors.car_camera,
             &mut actors.scream_noises,
+            &mut actors.noise_rings,
         );
 
         // Base siege: zombies chasing the player hit the player's walls (R22-N4)

@@ -5,12 +5,16 @@ use winit::keyboard::KeyCode;
 
 use super::super::state::{ActorsState, PlaySide, RenderState, UiState};
 use super::focus::Focus;
+use crate::storage_hold::{self, HoldEvent};
 use crate::{boat_ride, boat_world::motor_repair_ui as boat_repair, hub_ui, storage_play, trunk_play};
+use game::boats::hold::can_open_hold;
+use game::boats::{BoatKind, MOTOR_BOAT_ID};
 use game::storage::StorageTarget;
 
 /// The car prompt (and the distance to it) for this frame; leaves the NPC unset when a car prompt shows.
 pub(super) fn car_block(
     input: &Input,
+    dt: f32,
     render: &RenderState,
     play: &mut PlaySide,
     actors: &mut ActorsState,
@@ -139,37 +143,63 @@ pub(super) fn car_block(
         }
         // Rowing and motor boats (R49-06b, R50-06b1): no car prompt, no NPC; E gets in; riding shows the
         // get-out prompt. E used for a motor repair does not also get in.
+        let mut boat_hold_active = false;
         if car_prompt.is_none() && npc.is_none() && actors.riding.car_id().is_none() {
             if actors.riding.boat_id().is_some() {
                 car_prompt = Some("[E] Get out of boat".to_string());
-            } else if let (Some(lake), Some(bw)) = (lake, actors.boats.as_ref()) {
+            } else if let (Some(lake), Some(bw)) = (lake, actors.boats.as_mut()) {
                 let cfg = *bw.cfg();
                 let xz = glam::Vec2::new(ppos.x, ppos.z);
                 if let Some(i) = boat_ride::nearest_in_reach(&bw.boats, lake, xz, &cfg, &bw.motor) {
-                    let mut text = "[E] Get in boat".to_string();
+                    let boat = bw.boats[i].clone();
+                    let dist = boat.pos.distance(xz);
+                    // The motor boat's hold (R61-13): a repaired motor boat within holdReachM. Hold E opens it,
+                    // a tap gets in (the tap waits for the release, so a hold never boards first).
+                    let hold_ok = BoatKind::of(&boat.id) == BoatKind::Motor
+                        && !bw.motor.is_wrecked()
+                        && can_open_hold(dist, bw.hold_cfg().reach_m, false);
+                    let event = if hold_ok && !ui.screen_open() {
+                        boat_hold_active = true;
+                        bw.e_hold.step(input.held(ui.keys.interact), dt, storage_hold::hold_seconds())
+                    } else {
+                        bw.e_hold.reset();
+                        HoldEvent::Idle
+                    };
+                    if event == HoldEvent::Open {
+                        let key = StorageTarget::Boat(MOTOR_BOAT_ID.to_string()).key();
+                        storage_play::open_screen(key, &mut actors.open_trunk, &mut ui.hub);
+                        ui.e_used = true;
+                    }
+                    let mut text = if hold_ok { "[E] Get in boat   [hold E] Boat hold" } else { "[E] Get in boat" }.to_string();
                     if let Some(extra) = motor_prompt.take() {
                         text = format!("{text}   {extra}");
                     }
                     car_prompt = Some(text);
-                    car_dist = bw.boats[i].pos.distance(xz);
-                    if pressed && !motor_used_e && let Some(p) = actors.player_ctrl.as_mut() {
-                        let boat = bw.boats[i].clone();
-                        if let Some(riding) = boat_ride::riding_after_enter(&actors.riding, &boat.id) {
-                            let water = bw.float_for(&boat, lake);
-                            let (seat, yaw) = crate::boat_world::motor_rider::seat_and_yaw(&boat, bw, water);
-                            p.position = seat;
-                            p.yaw = yaw;
-                            p.velocity = glam::Vec3::ZERO;
-                            actors.riding = riding;
-                            play_state.show_toast("W/S drive or row, A/D steer, E get out".into());
-                            car_prompt = None;
-                            car_dist = f32::INFINITY;
-                        }
+                    car_dist = dist;
+                    let enter = if hold_ok { event == HoldEvent::Tap } else { pressed };
+                    if enter
+                        && !motor_used_e
+                        && let Some(p) = actors.player_ctrl.as_mut()
+                        && let Some(riding) = boat_ride::riding_after_enter(&actors.riding, &boat.id)
+                    {
+                        let water = bw.float_for(&boat, lake);
+                        let (seat, yaw) = crate::boat_world::motor_rider::seat_and_yaw(&boat, bw, water);
+                        p.position = seat;
+                        p.yaw = yaw;
+                        p.velocity = glam::Vec3::ZERO;
+                        actors.riding = riding;
+                        play_state.show_toast("W/S drive or row, A/D steer, E get out".into());
+                        car_prompt = None;
+                        car_dist = f32::INFINITY;
                     }
                 } else {
                     car_prompt = motor_prompt.take();
                 }
             }
+        }
+        // No hold of E at the motor boat this frame: the timer starts over (R61-13)
+        if !boat_hold_active && let Some(bw) = actors.boats.as_mut() {
+            bw.e_hold.reset();
         }
         let npc = if car_prompt.is_some() { None } else { npc };
         focus.car_prompt = car_prompt;

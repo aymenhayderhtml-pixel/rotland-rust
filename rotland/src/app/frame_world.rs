@@ -109,7 +109,7 @@ pub fn update_world_interactions(
         gun::gun_block(input, dt, session, render, ui, play, actors, world, audio);
         let mut focus = focus::read_focus(input, ui, session, play, actors, world);
         let lake = world.world_gen.as_ref().and_then(|g| g.lake());
-        car_interact::car_block(input, render, play, actors, ui, audio, &mut focus, lake);
+        car_interact::car_block(input, dt, render, play, actors, ui, audio, &mut focus, lake);
         corpse_fire::corpse_block(dt, play, actors, &mut focus);
         corpse_fire::fire_block(play, ui, &mut focus);
         world_prompts::world_block(dt, session, audio, play, actors, world, ui, &mut focus);
@@ -117,7 +117,7 @@ pub fn update_world_interactions(
         wall_repair_prompt::repair_block(play, actors, world, ui, &mut focus);
         recruit_revive_prompt::recruit_revive_block(input, dt, actors, play, ui, &focus);
         // Horses come last: only when no other prompt is showing and E is unused (R51-06b)
-        horse_interact::horse_block(input, play, actors, ui, &mut focus);
+        horse_interact::horse_block(input, dt, play, actors, ui, &mut focus);
         // Dirty water is last of all: E fills only when no other prompt took the press (R57-08)
         world_prompts::fill_water_block(dt, world, actors, play, ui, &mut focus);
     }

@@ -9,17 +9,20 @@ use super::boat_world::BoatWorld;
 /// The key in `systems.extra`.
 pub const KEY: &str = "boats";
 
-/// The save value for the current boats, with the motor boat's repair, fuel, health and found state.
+/// The save value for the current boats, with the motor boat's repair, fuel, health and found state,
+/// and the motor boat hold (under `"hold"`, only when it has items).
 pub fn to_extra(world: &BoatWorld) -> Value {
-    game::boats::to_json_with_motor(&world.boats, &world.motor)
+    let mut value = game::boats::to_json_with_motor(&world.boats, &world.motor);
+    if let (Some(hold), Value::Object(map)) = (hold_extra(&world.hold), &mut value) {
+        map.insert(HOLD_KEY.to_string(), hold);
+    }
+    value
 }
 
 /// The key of the motor boat hold inside the boats save (only written when not empty).
-#[cfg_attr(not(test), allow(dead_code))] // hold not wired yet: BoatWorld has no hold (R61-08 Worker notes)
 pub const HOLD_KEY: &str = "hold";
 
 /// The hold contents for the save: `None` when the hold is empty (no key is written).
-#[cfg_attr(not(test), allow(dead_code))] // hold not wired yet: BoatWorld has no hold (R61-08 Worker notes)
 pub fn hold_extra(hold: &Inventory) -> Option<Value> {
     if hold.slots().iter().all(|s| s.is_none()) {
         return None;
@@ -28,7 +31,6 @@ pub fn hold_extra(hold: &Inventory) -> Option<Value> {
 }
 
 /// Replaces the hold contents with the saved ones. Missing key (old save or new game) = empty.
-#[cfg_attr(not(test), allow(dead_code))] // hold not wired yet: BoatWorld has no hold (R61-08 Worker notes)
 pub fn hold_restore(extra: Option<&Value>, hold: &mut Inventory) {
     hold.clear();
     let saved = extra.and_then(|v| game::horses::bags::bags_from_save(v.get(HOLD_KEY)));

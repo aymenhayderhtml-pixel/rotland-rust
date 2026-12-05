@@ -17,10 +17,12 @@ mod motor_ride_tests;
 #[cfg(test)]
 mod goal_tests;
 
+use game::boats::hold::HoldConfig;
 use game::boats::{
     Boat, BoatConfig, BoatControls, BoatKind, MOTOR_BOAT_ID, MotorConfig, MotorState, float_y,
     is_river, restore_motor, step,
 };
+use game::items::Inventory;
 use glam::{Vec2, Vec3};
 use serde_json::Value;
 use world::LakeLayout;
@@ -42,6 +44,11 @@ pub struct BoatWorld {
     pub river: Option<crate::boat_river::RiverReach>,
     /// Surface height under the river boat (its float height), refreshed when it moves.
     pub river_level: f32,
+    /// The motor boat's hold: its items (R61-13). Saved in the boats save under `"hold"`.
+    pub hold: Inventory,
+    hold_cfg: HoldConfig,
+    /// Tap or hold E at the motor boat (a hold opens the hold, R61-13).
+    pub e_hold: crate::storage_hold::HoldKey,
 }
 
 /// One boat as the renderer draws it: floor position on the water and yaw, and the model to draw.
@@ -74,6 +81,9 @@ impl BoatWorld {
                 speed: 0.0,
             }));
         }
+        let hold_cfg = crate::storage_hold::load_hold_config();
+        let mut hold = Inventory::with_capacity(hold_cfg.slots, hold_cfg.max_weight);
+        crate::boat_save::hold_restore(save_value, &mut hold);
         Self {
             boats,
             cfg,
@@ -83,7 +93,15 @@ impl BoatWorld {
             motor_noise_timer: motor_ride::NoiseTimer::default(),
             river: None,
             river_level: 0.0,
+            hold,
+            hold_cfg,
+            e_hold: Default::default(),
         }
+    }
+
+    /// The motor boat hold's size, reach and hold time (`data/motor_boat.json`).
+    pub fn hold_cfg(&self) -> &HoldConfig {
+        &self.hold_cfg
     }
 
     /// The tuning every rowing boat uses.
@@ -345,5 +363,45 @@ mod tests {
         let repaired = MotorState { repaired: true, ..MotorState::default() };
         assert!(crate::boat_ride::get_in_allowed(motor, &repaired), "a repaired boat can be entered");
         assert!(crate::boat_ride::get_in_allowed(&bw.boats[0], &bw.motor));
+    }
+}
+
+#[cfg(test)]
+mod storage_fix_tests {
+    use super::*;
+
+    fn lake() -> world::WorldGenerator {
+        world::WorldGenerator::from_data_dir(42, paths::repo_path("data")).unwrap()
+    }
+
+    #[test]
+    fn storage_fix_boat_hold_save_round_trip() {
+        let wgen = lake();
+        let lake = wgen.lake().unwrap();
+        let mut bw = BoatWorld::new(lake, None, BoatConfig::default());
+        assert_eq!(bw.hold_cfg().slots, 8, "the hold size comes from motor_boat.json");
+        bw.hold.add("carrot", 3);
+        let value = crate::boat_save::to_extra(&bw);
+        let back = BoatWorld::new(lake, Some(&value), BoatConfig::default());
+        assert_eq!(back.hold.count("carrot"), 3, "the hold comes back after a save");
+    }
+
+    #[test]
+    fn storage_fix_boat_hold_old_save_loads_empty() {
+        let wgen = lake();
+        let lake = wgen.lake().unwrap();
+        let old = serde_json::json!({ "boats": [] });
+        let bw = BoatWorld::new(lake, Some(&old), BoatConfig::default());
+        assert_eq!(bw.hold.count("carrot"), 0, "a save with no hold key gives an empty hold");
+        assert_eq!(bw.hold.slot_count(), 8);
+    }
+
+    #[test]
+    fn storage_fix_boat_hold_empty_writes_no_key() {
+        let wgen = lake();
+        let lake = wgen.lake().unwrap();
+        let bw = BoatWorld::new(lake, None, BoatConfig::default());
+        let value = crate::boat_save::to_extra(&bw);
+        assert!(value.get(crate::boat_save::HOLD_KEY).is_none(), "an empty hold writes no key");
     }
 }

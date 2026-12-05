@@ -105,8 +105,6 @@ impl MinimapRings {
     }
 
     /// Engine and horn events of the cars, as `(position, radius)` pairs.
-    // Not called yet: the car caller is outside R61-10's files (see Worker notes).
-    #[cfg_attr(not(test), allow(dead_code))]
     pub fn push_car_events(&mut self, events: &[(Vec3, f32)]) {
         for &(position, radius) in events {
             self.push(NoiseKind::Car, Vec2::new(position.x, position.z), radius);
@@ -114,8 +112,6 @@ impl MinimapRings {
     }
 
     /// One zombie scream, with the zombie's scream radius.
-    // Not called yet: the scream caller is outside R61-10's files (see Worker notes).
-    #[cfg_attr(not(test), allow(dead_code))]
     pub fn push_scream(&mut self, position: Vec3, radius: f32) {
         self.push(NoiseKind::Scream, Vec2::new(position.x, position.z), radius);
     }
@@ -188,5 +184,22 @@ pub fn draw_noise_rings(
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod storage_fix_tests {
+    use super::*;
+
+    #[test]
+    fn storage_fix_car_events_and_screams_add_rings() {
+        let mut rings = MinimapRings::default();
+        rings.push_car_events(&[(Vec3::new(1.0, 0.0, 2.0), 40.0)]);
+        rings.push_scream(Vec3::new(3.0, 0.0, 4.0), 17.5);
+        let list = rings.pool().expect("pool loads").rings();
+        assert_eq!(list.len(), 2, "one car ring and one scream ring");
+        assert_eq!(list[0].kind, NoiseKind::Car);
+        assert_eq!(list[1].kind, NoiseKind::Scream);
+        assert_eq!(list[1].position, Vec2::new(3.0, 4.0));
     }
 }

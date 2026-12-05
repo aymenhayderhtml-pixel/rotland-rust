@@ -20,4 +20,29 @@ Pure tests: tap (release before hold time) = ride/board; hold = storage and no r
 No sound. No new key. No change to the car trunk.
 
 ## Worker notes
-- (fill in)
+- What changed:
+  - Hold E (new `rotland/src/storage_hold.rs`, `HoldKey` timer, `hold_seconds()` from `motor_boat.json` `storageHoldSeconds` 0.6). Saddled, stopped, in-reach horse: tap mounts on release, hold opens saddlebags (`horse_interact.rs`, prompt "[E] Mount   [hold E] Saddlebags"). Repaired motor boat within `holdReachM` on foot: tap gets in on release, hold opens the boat hold (`car_interact.rs`, "[E] Get in boat   [hold E] Boat hold"). Everywhere else the press acts as before. Every frame that does not use the timer resets it (no stale press).
+  - Boat hold: `BoatWorld.hold` (Inventory from `holdSlots`/`holdMaxWeight`), saved under `"hold"` in the boats save (`boat_save.rs` `to_extra` / `hold_restore`; old saves load empty; empty hold writes no key). `storage_play::store_mut/store_ref` take `boats` and handle `boat:motor`. Close rule `close_facts` measures the motor hull's flat distance (closes beyond 3.5 m or when riding). Dead-code allows removed.
+  - `game_player/src/boats/hold.rs`: `HoldConfig` gained `reach_m` (`holdReachM` 3.0) and `hold_seconds` (`storageHoldSeconds` 0.6); `empty_hold_config()` fallback (0 slots, hold time infinite = taps only) when the data cannot be read.
+  - Noise rings: car engine and horn events feed `push_car_events` (`frame_cars.rs` `car_ramming`, passed down `frame_sim_actors.rs` `step_cars` from `frame_sim.rs`). Screams feed `push_scream` (`frame_sim_zombies.rs` `step_zombies_and_events`, every entry of `frame.noises` is a scream; caller `frame_sim.rs`). Dead-code allows removed.
+  - `--storage=hold` (`storage_play::apply_storage_demo`): repaired motor boat 2 m east of the player, 3 demo items, hold open.
+- Lead lines (NOT committed; lead must add):
+  - `rotland/src/main.rs`: `mod storage_hold;` (add next to `mod storage_play;`). Without it the branch does not compile.
+- Files outside the task list (edited, small): `game_player/src/boats/hold.rs`, `rotland/src/storage_hold.rs` (new), `rotland/src/horse_view.rs` (`HorseView.e_hold` field), `rotland/src/app/frame_world.rs` (`dt` passed to `car_block` and `horse_block`), `rotland/src/app/frame_sim.rs`, `rotland/src/app/frame_sim_actors.rs` (one new `noise_rings` parameter each, passed down to the car and zombie feeds).
+- Numbers: `holdReachM` 3.0 and `storageHoldSeconds` 0.6 in `data/motor_boat.json`, with `_why` lines (new: DECISIONS 2026-12-05). No new numbers in Rust (the empty-config fallback uses infinity and zero).
+- Size: `storage_play.rs` is about 330 lines (over ~300); the boat and horse rules are small. Split the `--storage` demo into its own file when next touched.
+- How to see it: `--storage=hold` (boat hold picture) and `--storage=saddlebags`; hold E for about 0.6 s at the saddled horse or the repaired boat. Not run by this helper (no game run was in the task).
+- Open questions / known gaps:
+  - `--hold-e` (dev press flag) does not act as a tap at a saddled horse (it is a press, not a held key). Scripted horse runs use `script_hold` and work.
+  - `zombies/mod.rs` is listed in Files but was not changed (no need).
+  - `horse_care_play.rs` is listed but was not changed.
+
+## Gate report
+- date: 2026-12-05
+- base: main
+- files changed (19): data/motor_boat.json, game_player/src/boats/hold.rs, rotland/src/app/frame_camp.rs, rotland/src/app/frame_cars.rs, rotland/src/app/frame_sim_actors.rs, rotland/src/app/frame_sim.rs, rotland/src/app/frame_sim_zombies.rs, rotland/src/app/frame_ui/hub.rs, rotland/src/app/frame_world/car_interact.rs, rotland/src/app/frame_world/horse_interact.rs, rotland/src/app/frame_world.rs, rotland/src/app/minimap_noise.rs, rotland/src/boat_save.rs, rotland/src/boat_world.rs, rotland/src/horse_view.rs, rotland/src/main.rs, rotland/src/storage_hold.rs, rotland/src/storage_play.rs, tasks/R61-13-storage-noise-fix.md
+- tests passed: 2846
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

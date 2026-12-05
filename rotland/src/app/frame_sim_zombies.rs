@@ -36,6 +36,7 @@ pub(super) fn step_zombies_and_events(
     hud: &mut crate::hud::Hud,
     audio: &mut AudioState,
     bites: &mut Vec<f32>,
+    noise_rings: &mut crate::app::minimap_noise::MinimapRings,
 ) -> ZombieStepOut {
     z.camp_center = world_gen.and_then(|g| g.settlements().first().map(|s| s.center));
     z.camp_wall_radius = hud.config.horde_events.camp_wall_radius_m;
@@ -63,6 +64,10 @@ pub(super) fn step_zombies_and_events(
     );
     *heard_scratch = heard;
     scream_noises.extend(frame.noises.iter().cloned());
+    // Every zombie noise this frame is a scream (R61-13: the mini-map scream rings)
+    for n in &frame.noises {
+        noise_rings.push_scream(n.position, n.radius);
+    }
     if let Some(a) = audio.audio.as_mut() {
         for at in &frame.screams {
             a.play_at("zombie_groan", *at);

@@ -240,6 +240,7 @@ pub fn update_camp_and_stats(
                     riding,
                     actors.cars.as_ref(),
                     actors.horses.as_ref().map(|h| &h.sim),
+                    actors.boats.as_ref(),
                 );
                 storage_play::should_close(&target, facts)
             }

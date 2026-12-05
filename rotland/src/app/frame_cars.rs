@@ -27,6 +27,7 @@ pub fn car_ramming(
     car_camera: &mut game::CarCamera,
     trunk_was_open: &mut bool,
     noise_out: &mut Vec<game::zombie::Noise>,
+    noise_rings: &mut crate::app::minimap_noise::MinimapRings,
 ) {
     cars.is_night = !(6.0..20.0).contains(&hour);
 
@@ -63,6 +64,8 @@ pub fn car_ramming(
     // Engine and horn noise: zombies inside the radius hear it (R50: cars were never heard before).
     // The same push the motor boat uses (boat_world::noise_push)
     crate::boat_world::noise_push::push_noise(noise_out, &cf.noise_events);
+    // The same events as mini-map rings (R61-13)
+    noise_rings.push_car_events(&cf.noise_events);
     let mut solid_count = 0;
     for (i, c) in cars.live_cars().enumerate() {
         solid_count += 1;
