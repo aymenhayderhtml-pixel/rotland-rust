@@ -49,7 +49,7 @@ pub fn draw_trunk(
                     // Header: Title with trunk weights
                     let trunk_weight = view.trunk_inventory.map(|t| t.total_weight()).unwrap_or(0.0);
                     let max_weight = view.trunk_max_weight;
-                    let title = format!("Car trunk   ({trunk_weight:.1} / {max_weight:.0} kg)");
+                    let title = format!("{}   ({trunk_weight:.1} / {max_weight:.0} kg)", view.storage_title);
                     ui.vertical_centered(|ui| {
                         ui.label(RichText::new(title).size(20.0).strong().color(Color32::WHITE));
                     });
