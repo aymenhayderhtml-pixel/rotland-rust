@@ -39,7 +39,20 @@ A pure "Radio Distress" layer: which rescue calls are on offer, which the player
 - Do not run the game. No logging in `game_camp` (return errors).
 
 ## Worker notes
-(fill in: files, the exact JSON keys, lead-only lines `pub mod distress;` and the test `mod` line, open questions)
+- Files (new): `game_camp/src/distress/{mod,config,state,pick,save}.rs`, `data/jobs.json`, `game/tests/all/distress_tests.rs`. Tests: 12 `distress_*` tests, all pass.
+- JSON keys in `data/jobs.json`: `offerCount` 3, `maxAccepted` 3, `trackerMaxRows` 4, `_why` (ignored by the loader). Missing keys use the same defaults (tagged `// data: jobs.json <key>`).
+- Public API as in `tasks/R60-common.md` section 01. Extra: `DistressConfig::{from_json, from_repo, load}`, `TrackerConfig::{from_json, from_repo, load}`, `JobsLoadError` (Io / Parse / Validation; offerCount, maxAccepted and trackerMaxRows must be at least 1), `pick_offers`, `DistressState::to_save` / `from_save` (in `save.rs`, `from_save` returns `Result<(), String>`).
+- Rules chosen: `accept` checks AlreadyAccepted, then NotOffered, then Full (so a duplicate is always AlreadyAccepted). `prune_rescued` returns only the removed ACCEPTED calls; rescued offers are dropped silently. `refresh_offers` only excludes accepted ids: the caller must pass unrescued spots.
+- Lead-only shared lines (added to run the gate, REVERTED in the commit): `game_camp/src/lib.rs` add `pub mod distress;` after `pub mod crafting;`; `game/tests/all/main.rs` add `mod distress_tests;` after `mod dogs_tests;`. Without them the gate reports scope FAIL and the test file is not compiled; the lead adds both at merge.
+- Gate runs: quick gate, and full gate with the two lines in place: clippy PASS, 2689 tests PASS, only the scope check fails (the two lead lines). `assets/models.pack` was copied into this worktree (git-ignored) so the full suite can load models.
+- Open questions: none.
 
 ## Gate report
-(the gate writes this)
+- date: 2026-12-05
+- base: main
+- files changed (10): data/jobs.json, game_camp/src/distress/config.rs, game_camp/src/distress/mod.rs, game_camp/src/distress/pick.rs, game_camp/src/distress/save.rs, game_camp/src/distress/state.rs, game_camp/src/lib.rs, game/tests/all/distress_tests.rs, game/tests/all/main.rs, tasks/R60-01-distress-jobs.md
+- tests passed: 2689
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
