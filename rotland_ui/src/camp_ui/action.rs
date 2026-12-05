@@ -29,6 +29,10 @@ pub enum CampAction {
     TurnIn { bounty: String },
     /// Abandon an active bounty without penalty.
     Abandon { bounty: String },
+    /// Accept a radio distress call on the Job Board (Radio tab).
+    AcceptDistress { id: String },
+    /// Abandon an accepted radio distress call.
+    AbandonDistress { id: String },
     /// Start constructing the next level of the given camp upgrade line.
     StartUpgrade(UpgradeLine),
     /// Cancel the currently running camp upgrade (refund handled by caller).

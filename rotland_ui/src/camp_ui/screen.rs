@@ -19,7 +19,7 @@ impl CampScreen {
             Self::Shop => "Trader",
             Self::Bank => "Bank",
             Self::Crafting => "Crafting",
-            Self::Bounties => "Bounty board",
+            Self::Bounties => "Job board",
             Self::Upgrades => "Camp Board",
             Self::Guild => "Guild",
         }
@@ -31,7 +31,7 @@ impl CampScreen {
             Self::Shop => "Trader",
             Self::Bank => "Bank",
             Self::Crafting => "Crafting",
-            Self::Bounties => "Bounties",
+            Self::Bounties => "Jobs",
             Self::Upgrades => "Upgrades",
             Self::Guild => "Guild",
         }

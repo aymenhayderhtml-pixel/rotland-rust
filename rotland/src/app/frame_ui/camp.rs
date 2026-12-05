@@ -42,6 +42,7 @@ pub(super) fn camp_screens(
                 guild: Some(play_state.camp.guild.manager()),
                 // The rooftop shop has its own stock list, so the camp slot cap does not apply
                 trader_visible: if roof_shop { 0 } else { play_state.camp.effects().trader_slots as usize },
+                distress: Default::default(), // R60-07 replaces this with the real value
             };
             camp_ui::draw_bounty_tracker(ctx, &view);
             match ui.camp_ui.as_mut() {

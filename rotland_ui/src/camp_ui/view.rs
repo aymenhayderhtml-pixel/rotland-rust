@@ -8,6 +8,8 @@ use game::{
 };
 use glam::Vec3;
 
+use super::jobs::DistressTabInfo;
+
 /// Default refund fraction when cancelling an in-progress camp upgrade.
 pub const DEFAULT_UPGRADE_REFUND_RATIO: f32 = 0.5; // data: camp_upgrades.json refundRatio
 
@@ -168,6 +170,8 @@ pub struct CampView<'a> {
     pub guild: Option<&'a GuildManager>,
     /// How many stock kinds the trader lists (0 = all, used by the rooftop shop).
     pub trader_visible: usize,
+    /// Radio Distress tab snapshot for the Job Board.
+    pub distress: DistressTabInfo,
 }
 
 impl<'a> Default for CampView<'a> {
@@ -189,6 +193,7 @@ impl<'a> Default for CampView<'a> {
             is_dead: false,
             guild: None,
             trader_visible: 0,
+            distress: DistressTabInfo::default(),
         }
     }
 }
