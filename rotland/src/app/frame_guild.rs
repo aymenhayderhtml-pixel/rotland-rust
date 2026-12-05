@@ -73,7 +73,7 @@ impl GuildTaskPanel {
 
 /// Named places for the explore objectives, built from the real world: the city core, the lake shore
 /// (first dock, like the dev panel's "Lake" spot) and every watchtower in the loaded chunks.
-fn build_places(world: &WorldState) -> Vec<NamedPlace<'static>> {
+pub fn build_places(world: &WorldState) -> Vec<NamedPlace<'static>> {
     let mut places = Vec::new();
     if let Some(wgen) = world.world_gen.as_deref() {
         if let Some(city) = wgen.city() {
@@ -145,8 +145,8 @@ pub fn update(side: &mut PlaySide, world: &WorldState, player: Vec3, dt: f32, hu
     };
     guild_panel.age += dt;
     if !events.is_empty() || guild_panel.refresh || guild_panel.age >= ROW_REFRESH_SECONDS {
-        // Distress names are passed in R60-06 (empty until then).
-        guild_panel.rows = job_rows(pl.camp.bounties.active(), pl.camp.guild.manager().board().active(), &[]);
+        let distress = super::frame_ui::job_view::distress_names(&pl.camp.distress);
+        guild_panel.rows = job_rows(pl.camp.bounties.active(), pl.camp.guild.manager().board().active(), &distress);
         guild_panel.age = 0.0;
         guild_panel.refresh = false;
     }

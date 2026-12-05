@@ -4,6 +4,7 @@
 use engine::egui;
 
 use super::super::state::{ActorsState, PlaySide, UiState, WorldState};
+use super::job_view;
 use crate::{camp_ui, hud};
 
 /// Camp screens over the game (not over the main menu). The rooftop shop (R44-05) sells from its own stock.
@@ -42,9 +43,11 @@ pub(super) fn camp_screens(
                 guild: Some(play_state.camp.guild.manager()),
                 // The rooftop shop has its own stock list, so the camp slot cap does not apply
                 trader_visible: if roof_shop { 0 } else { play_state.camp.effects().trader_slots as usize },
-                distress: Default::default(), // R60-07 replaces this with the real value
+                distress: job_view::distress_info(
+                    &play_state.camp.distress,
+                    play_state.camp.distress_config.max_accepted,
+                ),
             };
-            camp_ui::draw_bounty_tracker(ctx, &view);
             match ui.camp_ui.as_mut() {
                 Some(state) => camp_ui::draw(ctx, state.screen(), state, &view),
                 None => None,

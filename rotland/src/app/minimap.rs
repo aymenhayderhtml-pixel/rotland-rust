@@ -3,8 +3,10 @@
 use std::f32::consts::TAU;
 
 use engine::egui::{self, Align2, Color32, FontId, Stroke, pos2, vec2};
+use game::MapMarker;
 use glam::Vec2;
 
+use super::frame_ui::job_view;
 use crate::app::state::{ActorsState, UiState, WorldState};
 use crate::play::PlayState;
 
@@ -39,6 +41,8 @@ pub fn draw_minimap_hud(
     };
     let player_xz = Vec2::new(player.position.x, player.position.z);
     let player_yaw = player.yaw;
+    // Job pins (R60-07). The notices belong to the map screen, which is not wired yet.
+    let (job_pins, _job_notices) = job_view::job_pins(play_state, world, player_xz);
 
     ui.minimap.camp_sites_scratch.clear();
     ui.minimap.camps_scratch.clear();
@@ -79,6 +83,7 @@ pub fn draw_minimap_hud(
         lake: world.world_gen.as_ref().and_then(|g| g.lake()),
         metro: world.world_gen.as_ref().and_then(|g| g.metro_layout()),
         boats: &boat_marks,
+        job_pins: &job_pins,
     };
 
     draw_minimap_overlay(
@@ -102,6 +107,8 @@ struct MinimapShapes<'a> {
     boats: &'a [(Vec2, f32)],
     /// The owned horse: (x, z) position and yaw (R52-08). Drawn even out of the loaded chunks.
     horse: Option<(Vec2, f32)>,
+    /// Pins of accepted jobs (R60-07).
+    job_pins: &'a [MapMarker],
 }
 
 fn draw_minimap_overlay(
@@ -113,7 +120,7 @@ fn draw_minimap_overlay(
     player_xz: Vec2,
     yaw: f32,
 ) {
-    let MinimapShapes { city, lake, metro, boats, horse } = shapes;
+    let MinimapShapes { city, lake, metro, boats, horse, job_pins } = shapes;
     egui::Area::new(egui::Id::unique("rotland_minimap_hud"))
         .fixed_pos(pos2(0.0, 0.0))
         .interactable(false)
@@ -222,14 +229,14 @@ fn draw_minimap_overlay(
             );
 
             let rim = (radius - 7.5 * scale).max(radius * 0.75);
+            let minimap_scale = game::MinimapScale { radius_metres: cfg.radius_metres, radius_px: radius, rim_radius_px: rim };
             let markers = game::collect_minimap_markers(
                 map,
                 state.camps_scratch.iter().copied(),
                 bounties,
                 player_xz,
-                cfg.radius_metres,
-                radius,
-                rim,
+                minimap_scale,
+                job_pins,
             );
             for marker in &markers {
                 let at = pos2(centre.x + marker.offset_px.x, centre.y + marker.offset_px.y);
