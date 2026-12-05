@@ -97,14 +97,26 @@ pub fn apply_trunk_action(
     bag: &mut Inventory,
     items: &ItemRegistry,
 ) -> Option<String> {
+    apply_storage_action(action, &mut car.trunk, bag, items)
+}
+
+/// Moves items between the player bag and any storage (car trunk, saddlebags, boat hold).
+///
+/// `store` is the storage side; `from_trunk` in the action means "from the storage".
+pub fn apply_storage_action(
+    action: &HubAction,
+    store: &mut Inventory,
+    bag: &mut Inventory,
+    items: &ItemRegistry,
+) -> Option<String> {
     let HubAction::TrunkMove { from_trunk, slot, count } = action else {
         return None;
     };
 
     let (from, to) = if *from_trunk {
-        (&mut car.trunk, bag)
+        (store, bag)
     } else {
-        (bag, &mut car.trunk)
+        (bag, store)
     };
 
     let stack = from.slot(*slot)?;
@@ -261,6 +273,51 @@ mod tests {
         assert_eq!(toast_back, Some("Took 1 Bandage out".to_string()));
         assert_eq!(car.trunk.count("bandage"), 0);
         assert_eq!(bag.count("bandage"), 3);
+    }
+
+    #[test]
+    fn storage_apply_moves_bag_to_store_and_back() {
+        let items = ItemRegistry::from_repo().expect("items.json");
+        let mut store = Inventory::from_registry(items.clone());
+        let mut bag = Inventory::from_registry(items.clone());
+        assert_eq!(bag.add_with_registry("bandage", 3, &items), 0);
+
+        // Bag -> store, one item (shift-click style)
+        let to_store = HubAction::TrunkMove { from_trunk: false, slot: 0, count: 1 };
+        let toast = apply_storage_action(&to_store, &mut store, &mut bag, &items);
+        assert_eq!(toast, Some("Put 1 Bandage in the trunk".to_string()));
+        assert_eq!(bag.count("bandage"), 2);
+        assert_eq!(store.count("bandage"), 1);
+
+        // Store -> bag, the whole stack
+        let to_bag = HubAction::TrunkMove { from_trunk: true, slot: 0, count: 0 };
+        let toast_back = apply_storage_action(&to_bag, &mut store, &mut bag, &items);
+        assert_eq!(toast_back, Some("Took 1 Bandage out".to_string()));
+        assert_eq!(store.count("bandage"), 0);
+        assert_eq!(bag.count("bandage"), 3);
+
+        // Non-move actions are ignored
+        assert_eq!(apply_storage_action(&HubAction::Close, &mut store, &mut bag, &items), None);
+    }
+
+    #[test]
+    fn storage_apply_car_matches_old_trunk_apply() {
+        let config = VehicleConfigData::from_repo().expect("vehicles.json");
+        let items = ItemRegistry::from_repo().expect("items.json");
+        let mut car_a = Car::new("test_car", "red", &config);
+        let mut car_b = Car::new("test_car", "red", &config);
+        let mut bag_a = Inventory::from_registry(items.clone());
+        let mut bag_b = Inventory::from_registry(items.clone());
+        assert_eq!(bag_a.add_with_registry("scrap_metal", 5, &items), 0);
+        assert_eq!(bag_b.add_with_registry("scrap_metal", 5, &items), 0);
+
+        let act = HubAction::TrunkMove { from_trunk: false, slot: 0, count: 2 };
+        let old = apply_trunk_action(&act, &mut car_a, &mut bag_a, &items);
+        let new = apply_storage_action(&act, &mut car_b.trunk, &mut bag_b, &items);
+        assert_eq!(old, new);
+        assert_eq!(car_a.trunk.count("scrap_metal"), car_b.trunk.count("scrap_metal"));
+        assert_eq!(bag_a.count("scrap_metal"), bag_b.count("scrap_metal"));
+        assert_eq!(car_b.trunk.count("scrap_metal"), 2);
     }
 
     #[test]
