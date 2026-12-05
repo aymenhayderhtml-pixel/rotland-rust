@@ -126,6 +126,7 @@ pub(super) fn hub_panel(
                 trunk_inventory: store,
                 trunk_max_weight: store.map_or(40.0, |s| s.max_weight()),
                 storage_title: storage.as_ref().map_or("Car trunk", |t| t.title()),
+                list_label: storage_play::list_label(storage.as_ref()),
                 // the hotbar decides what is in the hand (R20-02)
                 equipped_weapon: play_state.hotbar.equipped_item_id(),
                 ..Default::default()

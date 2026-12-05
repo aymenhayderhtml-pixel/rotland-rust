@@ -7,6 +7,7 @@
 use std::f32::consts::TAU;
 
 use engine::egui::{self, Color32, Pos2, Stroke, pos2};
+use game::clip_segment_to_circle;
 use game::map::{NoiseKind, NoiseRingConfig, NoiseRings};
 use glam::{Vec2, Vec3};
 use serde::Deserialize;
@@ -167,24 +168,29 @@ pub fn draw_noise_rings(
         );
         let offset = ring_screen_offset(ring.position, player_xz, px_per_metre);
         let r_px = ring.radius * px_per_metre;
-        let points: Vec<Vec2> = (0..=RING_SEGMENTS)
-            .map(|i| {
-                let a = i as f32 / RING_SEGMENTS as f32 * TAU;
-                offset + Vec2::new(a.cos(), a.sin()) * r_px
-            })
-            .collect();
-        for pair in points.windows(2) {
-            if pair[0].length() <= disk_r && pair[1].length() <= disk_r {
-                painter.line_segment(
-                    [
-                        pos2(centre.x + pair[0].x, centre.y + pair[0].y),
-                        pos2(centre.x + pair[1].x, centre.y + pair[1].y),
-                    ],
-                    stroke,
-                );
-            }
+        for (a, b) in ring_pieces_in_disk(offset, r_px, disk_r) {
+            painter.line_segment(
+                [pos2(centre.x + a.x, centre.y + a.y), pos2(centre.x + b.x, centre.y + b.y)],
+                stroke,
+            );
         }
     }
+}
+
+/// The ring as short straight pieces, cut exactly at the round mini-map edge (`disk_r`).
+/// `offset` is the ring centre and `r_px` its radius, both in mini-map pixels from the centre.
+/// Each piece lies inside the disk, so a ring that reaches past the edge ends on the round rim.
+pub fn ring_pieces_in_disk(offset: Vec2, r_px: f32, disk_r: f32) -> Vec<(Vec2, Vec2)> {
+    let points: Vec<Vec2> = (0..=RING_SEGMENTS)
+        .map(|i| {
+            let a = i as f32 / RING_SEGMENTS as f32 * TAU;
+            offset + Vec2::new(a.cos(), a.sin()) * r_px
+        })
+        .collect();
+    points
+        .windows(2)
+        .filter_map(|pair| clip_segment_to_circle(pair[0], pair[1], disk_r))
+        .collect()
 }
 
 #[cfg(test)]
@@ -201,5 +207,29 @@ mod storage_fix_tests {
         assert_eq!(list[0].kind, NoiseKind::Car);
         assert_eq!(list[1].kind, NoiseKind::Scream);
         assert_eq!(list[1].position, Vec2::new(3.0, 4.0));
+    }
+
+    #[test]
+    fn storage_look_noise_ring_inside_disk_is_whole() {
+        let pieces = ring_pieces_in_disk(Vec2::ZERO, 30.0, 50.0);
+        let length: f32 = pieces.iter().map(|(a, b)| a.distance(*b)).sum();
+        assert!((length - TAU * 30.0).abs() < 0.5, "the whole ring is drawn, length {length}");
+    }
+
+    #[test]
+    fn storage_look_noise_ring_past_the_edge_ends_on_the_rim() {
+        // A ring of radius 30 centred 40 px from the middle: part of it is outside the 50 px disk
+        let pieces = ring_pieces_in_disk(Vec2::new(0.0, 40.0), 30.0, 50.0);
+        assert!(!pieces.is_empty(), "part of the ring is inside");
+        for (a, b) in &pieces {
+            assert!(a.length() <= 50.0 + 1e-3 && b.length() <= 50.0 + 1e-3, "every piece is inside the disk");
+        }
+        let on_rim = pieces.iter().filter(|(a, b)| (a.length() - 50.0).abs() < 1e-2 || (b.length() - 50.0).abs() < 1e-2).count();
+        assert!(on_rim >= 2, "the cut ends sit exactly on the round rim, not on a straight edge");
+    }
+
+    #[test]
+    fn storage_look_noise_ring_outside_disk_is_not_drawn() {
+        assert!(ring_pieces_in_disk(Vec2::new(200.0, 0.0), 30.0, 50.0).is_empty());
     }
 }

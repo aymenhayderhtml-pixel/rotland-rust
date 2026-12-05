@@ -11,6 +11,8 @@ use super::view::HubView;
 
 pub const TRUNK_PANEL_WIDTH: f32 = 640.0;
 pub const TRUNK_PANEL_HEIGHT: f32 = 460.0;
+/// Height of each item list. Fixed, so a third row is never cut off (R61-14).
+const LIST_HEIGHT: f32 = 260.0;
 
 /// Draws the Car Trunk screen: player bag on the left, trunk inventory on the right.
 pub fn draw_trunk(
@@ -73,7 +75,9 @@ pub fn draw_trunk(
 
                             ScrollArea::vertical()
                                 .id_salt("trunk_bag_scroll")
-                                .max_height(260.0)
+                                .min_scrolled_height(LIST_HEIGHT)
+                                .max_height(LIST_HEIGHT)
+                                .auto_shrink([false, false])
                                 .show(ui, |ui| {
                                     if let Some(bag) = view.inventory {
                                         for (i, slot) in bag.slots().iter().enumerate() {
@@ -111,11 +115,11 @@ pub fn draw_trunk(
 
                         ui.separator();
 
-                        // Right: In the trunk
+                        // Right: the storage contents (car trunk, saddlebags or boat hold)
                         ui.vertical(|ui| {
                             ui.set_width(TRUNK_PANEL_WIDTH * 0.48);
                             ui.label(
-                                RichText::new("In the trunk")
+                                RichText::new(view.list_label)
                                     .size(15.0)
                                     .strong()
                                     .color(Color32::from_rgb(204, 217, 230)),
@@ -124,7 +128,9 @@ pub fn draw_trunk(
 
                             ScrollArea::vertical()
                                 .id_salt("trunk_trunk_scroll")
-                                .max_height(260.0)
+                                .min_scrolled_height(LIST_HEIGHT)
+                                .max_height(LIST_HEIGHT)
+                                .auto_shrink([false, false])
                                 .show(ui, |ui| {
                                     if let Some(trunk) = view.trunk_inventory {
                                         for (i, slot) in trunk.slots().iter().enumerate() {
