@@ -207,6 +207,14 @@ Each spot teleports the player to a plains spot and sets up a picture or a scrip
 * `--camp-pose=stable|kennel` (R59) — first-person look into the horse stable or the dog kennel from 7 m (positions from `data/camp_layout.json`).
 * `--pen-run=horse|dog` (R59) — scripted check that the animal goes into its pen at a camp night attack, is not bitten and heals. Prints `pen run: PASS|FAIL` and quits. Use with `--camp-night=probe --hour=21`.
 
+## Job board test flags (R60, used with `--shot=<png>`)
+
+* `--camp-screen=jobs` (same as `bounties`) — opens the Job Board (the old bounty board, now with three tabs: Quick Bounties, Field Contracts, Radio Distress).
+* `--job-tab=quick|field|radio` — the tab the board opens on. Parsed in `rotland/src/app/test_flags/job_flags.rs`; applied in `rotland/src/app/startup.rs`.
+* `--job-demo` — accepts one demo radio call on start, so the Radio tab and the map pin have something to show (test only). Applied in `rotland/src/app/test_flags/job_apply.rs`.
+
+Examples: `flock /tmp/rotland-heavy.lock target/play/rotland --save-dir=/tmp/r60-saves --shot=/tmp/r60-pics/camp_board_radio.png --camp-screen=bounties --job-tab=radio --job-demo`
+
 ## Gunsmith, wear & attachment screenshot flags (used with `--shot=<png>`)
 
 * `--gunsmith=<tab>` — opens the camp gunsmith screen at startup (`buy`, `sell`, `repair`, `upgrade`):
