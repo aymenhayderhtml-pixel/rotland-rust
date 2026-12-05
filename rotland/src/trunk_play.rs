@@ -5,7 +5,9 @@
 
 use glam::Vec3;
 
-use game::{Car, Cars, Inventory, ItemRegistry};
+use game::{Cars, Inventory, ItemRegistry};
+#[cfg(test)]
+use game::Car;
 
 use crate::hub_ui::HubAction;
 
@@ -91,6 +93,8 @@ pub fn trunk_in_front_default(cars: &Cars, player: Vec3, facing: Vec3) -> Option
 /// Moves items between player bag and car trunk based on the action.
 ///
 /// Port of scripts/UI/TrunkScreen.cs: MoveToTrunk, MoveToBag, and Move.
+/// The game now moves items through `apply_storage_action`; this car-only form stays for the equality test.
+#[cfg(test)]
 pub fn apply_trunk_action(
     action: &HubAction,
     car: &mut Car,

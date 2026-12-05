@@ -55,6 +55,7 @@ pub fn apply_startup(
             }
         }
     }
+    crate::storage_play::apply_storage_demo(session.test_flags.storage.as_ref(), actors, ui);
     super::safehouse::apply_safehouse_flags(play, ui, session);
     apply_subway_flags(play, render, session);
     apply_tunnel_flags(play, render, session);

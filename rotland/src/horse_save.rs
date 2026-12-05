@@ -13,11 +13,9 @@ use crate::horse_view::HorseSim;
 pub const KEY: &str = HORSE_SAVE_ID;
 
 /// The key of the saddlebag contents inside the horse save (only written when not empty).
-#[cfg_attr(not(test), allow(dead_code))] // wired in R61-08
 pub const BAGS_KEY: &str = "bags";
 
 /// The saddlebag contents for the save: `None` when the bags are empty (no key is written).
-#[cfg_attr(not(test), allow(dead_code))] // wired in R61-08
 pub fn bags_extra(bags: &Inventory) -> Option<Value> {
     if bags.slots().iter().all(|s| s.is_none()) {
         return None;
@@ -26,7 +24,6 @@ pub fn bags_extra(bags: &Inventory) -> Option<Value> {
 }
 
 /// Replaces the saddlebag contents with the saved ones. Missing key (old save or new game) = empty.
-#[cfg_attr(not(test), allow(dead_code))] // wired in R61-08
 pub fn bags_restore(extra: Option<&Value>, bags: &mut Inventory) {
     bags.clear();
     let saved = extra.and_then(|v| bags_from_save(v.get(BAGS_KEY)));
@@ -40,13 +37,18 @@ pub fn to_extra(sim: &HorseSim) -> Value {
     let horses: Vec<_> = sim.tamed.iter().cloned().collect();
     let mut ids: Vec<u64> = sim.tamed_wild_ids.iter().copied().collect();
     ids.sort_unstable();
-    to_save_with_health(&horses, &ids, &sim.care, &sim.danger)
+    let mut value = to_save_with_health(&horses, &ids, &sim.care, &sim.danger);
+    if let (Some(bags), Value::Object(map)) = (bags_extra(&sim.bags), &mut value) {
+        map.insert(BAGS_KEY.to_string(), bags);
+    }
+    value
 }
 
 /// Replaces every horse state with the saved one (or with none when `extra` is missing: an old save
 /// or a new game). A loaded horse gets the ground height here, and its wild twin never respawns.
 pub fn restore(sim: &mut HorseSim, extra: Option<&Value>, ground: &dyn Fn(f32, f32) -> f32) {
     sim.reset_horses();
+    bags_restore(extra, &mut sim.bags);
     sim.danger = HorseHealth::new(&sim.danger_cfg);
     sim.danger_events.clear();
     sim.getup_s = 0.0;

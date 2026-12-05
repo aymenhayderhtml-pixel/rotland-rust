@@ -4,7 +4,8 @@ use glam::{Mat4, Vec3};
 
 use super::frame_ui::fill_keys;
 use super::state::{ActorsState, AudioState, PlaySide, RenderState, SessionState, UiState, WorldState};
-use crate::hub_ui;
+use crate::{hub_ui, storage_play};
+use game::storage::StorageTarget;
 
 /// Updates player hints, profile stats, camp progression, overlays, map reveals, and farm growth.
 pub fn update_camp_and_stats(
@@ -225,14 +226,24 @@ pub fn update_camp_and_stats(
         render.fps += (1.0 / dt - render.fps) * (dt * 2.0).min(1.0);
     }
 
-    // The trunk screen shuts when the player walks off or the car drives away (Godot TrunkScreen)
-    if let Some(id) = &actors.open_trunk {
-        let gone = actors
-            .cars
-            .as_ref()
-            .and_then(|c| c.get(id))
-            .is_none_or(|c| c.is_driven() || c.body.position.distance(actors.player) > 3.5);
+    // The storage screen shuts when the player walks off, the car drives away, or the horse is no
+    // longer a saddled, stopped horse in reach (Godot TrunkScreen; R61-08 rules in storage_play)
+    if let Some(key) = actors.open_trunk.clone() {
         let shown = ui.hub.as_ref().is_some_and(|h| h.screen() == hub_ui::HubScreen::Trunk);
+        let gone = match StorageTarget::from_key(&key) {
+            None => true,
+            Some(target) => {
+                let riding = !actors.riding.is_none();
+                let facts = storage_play::close_facts(
+                    &target,
+                    actors.player,
+                    riding,
+                    actors.cars.as_ref(),
+                    actors.horses.as_ref().map(|h| &h.sim),
+                );
+                storage_play::should_close(&target, facts)
+            }
+        };
         if gone || !shown {
             actors.open_trunk = None;
             if shown {
