@@ -62,9 +62,23 @@ fn clear_pins(src: &JobPinSources, pins: &mut Vec<MapMarker>, notices: &mut Vec<
             });
         match nearest {
             Some(building) => pins.push(job_pin(building.position)),
-            None => notices.push(format!("No known {building_type} on the map yet")),
+            None => notices.push(format!("No known {} on the map yet", building_label(building_type))),
         }
     }
+}
+
+/// Size words dropped from the end of a building id ("house_small" reads as "house").
+const SIZE_WORDS: &[&str] = &["small", "large", "big"];
+
+/// Pure: a readable name for a building id, e.g. "gas_station" -> "gas station",
+/// "house_small" -> "house". Used in notices, so the player never sees a raw id.
+pub fn building_label(building_type: &str) -> String {
+    let words: Vec<&str> = building_type.split('_').filter(|w| !w.is_empty()).collect();
+    let kept = match words.split_last() {
+        Some((last, rest)) if !rest.is_empty() && SIZE_WORDS.contains(last) => rest,
+        _ => &words[..],
+    };
+    kept.join(" ")
 }
 
 fn distress_pins(src: &JobPinSources, pins: &mut Vec<MapMarker>) {

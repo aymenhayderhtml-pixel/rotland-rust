@@ -80,7 +80,19 @@ fn job_pin_clear_with_none_known_gives_notice_and_no_pin() {
     };
     let (pins, notices) = job_pin_markers(&src);
     assert!(pins.is_empty());
-    assert_eq!(notices, vec!["No known gas_station on the map yet".to_string()]);
+    assert_eq!(notices, vec!["No known gas station on the map yet".to_string()]);
+}
+
+#[test]
+fn job_map_notice_uses_readable_building_name() {
+    let clear = names(&["house_small"]);
+    let src = JobPinSources {
+        clear_building_types: &clear,
+        ..empty_sources()
+    };
+    let (pins, notices) = job_pin_markers(&src);
+    assert!(pins.is_empty());
+    assert_eq!(notices, vec!["No known house on the map yet".to_string()]);
 }
 
 #[test]

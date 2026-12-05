@@ -20,5 +20,9 @@ pub struct MapView<'a> {
     pub bounties: &'a [game::BountyDef],
     /// R58: red camp warning text, e.g. 'Siege in 8 h'; None = no warning.
     pub camp_warning: Option<&'a str>,
+    /// R60-10: map pins for accepted jobs (guild Explore and Clear, distress calls).
+    pub job_pins: &'a [game::MapMarker],
+    /// R60-10: notices for jobs that have no pin yet, drawn top-left on the map.
+    pub job_notes: &'a [String],
 }
 

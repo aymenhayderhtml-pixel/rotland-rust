@@ -58,6 +58,9 @@ pub(super) fn hub_panel(
             .and_then(|id| actors.cars.as_ref()?.get(id));
         // Live board: deliver progress follows the bag
         play_state.camp.bounties.sync_bag_progress(&|id| play_state.inventory.count(id));
+        // R60-10: job pins and notices for the map (accepted guild and distress jobs)
+        let player_xz = glam::Vec2::new(actors.player.x, actors.player.z);
+        let (job_pins, job_notes) = super::job_view::job_pins(play_state, world, player_xz);
         let action = {
             let view = hub_ui::HubView {
                 inventory: Some(&play_state.inventory),
@@ -111,6 +114,8 @@ pub(super) fn hub_panel(
                     horse: actors.horses.as_ref().and_then(|v| crate::horse_care_play::horse_map_mark(&v.sim)),
                     bounties: play_state.camp.bounties.active(),
                     camp_warning: play_state.camp.nights.map_warning(),
+                    job_pins: &job_pins,
+                    job_notes: &job_notes,
                 }),
                 health: actors
                     .combat
