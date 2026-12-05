@@ -270,3 +270,9 @@ Teleports the player to open flat plains well outside camp (`120..1200 m`), equi
 - F1 panel tick "Light radii (R76)": rings for the lights in view.
 - Scene flag `--campfires=N` lays N lit campfires on a ring around the player (used by `data/scenes/night_camp.json`, 16 fires).
 - The night camp is a golden picture (`tests/golden/night_camp.png`) and a stress benchmark scene (`data/scene_bench.json`).
+
+## R77 (many copies + free props)
+- Torch model (one script, under the Blender lock): `flock /tmp/rotland-blender.lock blender -b --factory-startup --python tools/blender/props/torch.py` -> `assets/models/props/torch.glb` + preview.
+- Kenney pack (CC0): the 14 files are already in `assets/models/kenney/` (`kenney_*.glb`); to see them: `tools/model_sheets.sh --group kenney --out /tmp/r77/model-sheets`.
+- Bake after any `.glb` change: `flock /tmp/rotland-heavy.lock cargo run --release -p baker`.
+- Torch lights and places: `data/lamps.json` `torch` (`offsets_m` = places around each lit camp fire).

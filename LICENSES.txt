@@ -30,3 +30,8 @@ FSR 1 style upscale (R75, engine/src/render/upscale.wgsl, engine/src/render/upsc
   Software without restriction ... THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND."
   Checked from memory in this session (no web access to the licence text).
 Stars and wind (R75): written for this game; no outside code or assets.
+Kenney Nature Kit 2.1 (R77): 14 low-poly .glb models in assets/models/kenney/ (kenney_*.glb: trees, bushes,
+  grass, flowers, mushroom, rocks, stump, log, campfire stones). Licence: CC0 1.0 Universal (public domain),
+  read from the License.txt inside the download. Source: https://kenney.nl/assets/nature-kit (download
+  checked in the browser session on 2026-12-05). Only the used .glb files are in the repo; no textures.
+Torch (R77): written for this game (tools/blender/props/torch.py); no outside code or assets.

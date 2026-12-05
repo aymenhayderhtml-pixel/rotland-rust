@@ -1,18 +1,82 @@
 {
   "_source": "new: DECISIONS 2026-12-05 (R76 small lights; Claude defaults, tune by eye)",
-  "night_fade": { "day_start": 0.25, "day_end": 0.6 },
+  "night_fade": {
+    "day_start": 0.25,
+    "day_end": 0.6
+  },
   "candidate_radius_m": 70.0,
   "broken_salt": 1337,
   "campfire": {
-    "range_m": 12.0, "energy": 1.6, "color": [1.0, 0.55, 0.22],
-    "height_m": 0.6, "flicker": 0.22, "flicker_speed": 9.0, "broken_share": 0.0
+    "range_m": 12.0,
+    "energy": 1.6,
+    "color": [
+      1.0,
+      0.55,
+      0.22
+    ],
+    "height_m": 0.6,
+    "flicker": 0.22,
+    "flicker_speed": 9.0,
+    "broken_share": 0.0
   },
   "street_lamp": {
-    "range_m": 14.0, "energy": 1.4, "color": [1.0, 0.82, 0.55],
-    "height_m": 4.6, "head_forward_m": 1.0, "flicker": 0.0, "flicker_speed": 0.0, "broken_share": 0.3
+    "range_m": 14.0,
+    "energy": 1.4,
+    "color": [
+      1.0,
+      0.82,
+      0.55
+    ],
+    "height_m": 4.6,
+    "head_forward_m": 1.0,
+    "flicker": 0.0,
+    "flicker_speed": 0.0,
+    "broken_share": 0.3
   },
   "burning_car": {
-    "range_m": 11.0, "energy": 1.6, "color": [1.0, 0.5, 0.2],
-    "height_m": 1.2, "flicker": 0.35, "flicker_speed": 11.0, "broken_share": 0.0, "share": 0.15, "flame_scale": 0.8
+    "range_m": 11.0,
+    "energy": 1.6,
+    "color": [
+      1.0,
+      0.5,
+      0.2
+    ],
+    "height_m": 1.2,
+    "flicker": 0.35,
+    "flicker_speed": 11.0,
+    "broken_share": 0.0,
+    "share": 0.15,
+    "flame_scale": 0.8
+  },
+  "torch": {
+    "range_m": 8.0,
+    "energy": 1.1,
+    "color": [
+      1.0,
+      0.6,
+      0.25
+    ],
+    "height_m": 1.05,
+    "flicker": 0.3,
+    "flicker_speed": 13.0,
+    "broken_share": 0.0,
+    "offsets_m": [
+      [
+        1.4,
+        0.5
+      ],
+      [
+        -1.2,
+        0.9
+      ],
+      [
+        0.3,
+        -1.5
+      ],
+      [
+        -0.9,
+        -1.1
+      ]
+    ]
   }
 }

@@ -46,7 +46,13 @@ fn kind_config(cfg: &LampsConfig, kind: Kind) -> &LampKind {
         Kind::Campfire => &cfg.campfire,
         Kind::StreetLamp => &cfg.street_lamp,
         Kind::BurningCar => &cfg.burning_car,
+        Kind::Torch => &cfg.torch,
     }
+}
+
+/// Torch offsets around each lit campfire (data/lamps.json `torch.offsets_m`). Empty if the file is broken.
+pub fn torch_offsets() -> Vec<[f32; 2]> {
+    config().map(|c| c.torch.offsets_m.clone()).unwrap_or_default()
 }
 
 /// Turns a candidate into a renderer light. Omni: the 180 degree cone is not used by the small-light shader.
@@ -85,6 +91,9 @@ pub fn frame_lights<'a>(
     for f in campfires.iter().filter(|f| f.is_lit()) {
         let ground = f.position - Vec3::Y * game::ROOT_LIFT;
         cands.push(Candidate { pos: ground + Vec3::Y * cfg.campfire.height_m, kind: Kind::Campfire, seed: lamps::hash01(ground.x, ground.z, 77) });
+        for base in lamps::torch_bases(ground, &cfg.torch.offsets_m) {
+            cands.push(Candidate { pos: base + Vec3::Y * cfg.torch.height_m, kind: Kind::Torch, seed: lamps::hash01(base.x, base.z, 80) });
+        }
     }
     let mut burning_cars = Vec::new();
     for p in placed {

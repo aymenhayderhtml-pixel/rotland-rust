@@ -141,8 +141,14 @@ impl WorldGenerator {
         let read = |name: &str| dir.join(name);
         let settlements = crate::settlement::SettlementConfig::load_from_file(read("settlements.json"))
             .map_err(|e| format!("settlements.json: {e}"))?;
-        let scatter = crate::scatter::ScatterConfig::load_from_file(read("scatter.json"))
+        let mut scatter = crate::scatter::ScatterConfig::load_from_file(read("scatter.json"))
             .map_err(|e| format!("scatter.json: {e}"))?;
+        // R77: extra forest clutter and Kenney props (the Godot rules above stay as they were)
+        if read("scatter_clutter.json").exists() {
+            let clutter = crate::scatter::ScatterConfig::load_from_file(read("scatter_clutter.json"))
+                .map_err(|e| format!("scatter_clutter.json: {e}"))?;
+            scatter.add_forest_clutter(&clutter);
+        }
         let poi = crate::poi::PoiConfig::load_from_file(read("poi.json"))
             .map_err(|e| format!("poi.json: {e}"))?;
         let biomes_text = std::fs::read_to_string(read("biomes.json"))

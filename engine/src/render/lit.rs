@@ -10,89 +10,17 @@ use super::skinned::{GrowBuffer, SkinInstance, SkinnedBatch};
 use crate::gpu::Gpu;
 use crate::target::FrameTarget;
 
-/// The light and fog of one moment of the day. Colours are sRGB like in the Godot scene files;
-/// they are turned into linear values once, on the CPU.
-#[derive(Clone, Copy, Debug)]
-pub struct Lighting {
-    pub sun_toward: Vec3,
-    pub sun_energy: f32,
-    pub sun_color: Vec3,
-    pub sky_top: Vec3,
-    pub sky_horizon: Vec3,
-    pub ground_horizon: Vec3,
-    pub ground_bottom: Vec3,
-    pub ambient_energy: f32,
-    pub fog_begin: f32,
-    pub fog_end: f32,
-    pub fog_density: f32,
-    pub fog_color: Vec3,
-    pub moon_toward: Vec3,
-    pub moon_energy: f32,
-    pub moon_color: Vec3,
-    /// Up to 3 spot lights (e.g. index 0: flashlight, indices 1..2: vehicle headlights).
-    pub spots: [Option<SpotLight>; 3],
-    /// How bright the background sky and below-horizon ground paint are (1 = normal, 0 = black,
-    /// e.g. underground where gaps in the walls must not show the daytime sky).
-    pub sky_strength: f32,
-    /// Wind for the sway of grass, bushes and leaves (R75): [time s, amplitude m, dir x, dir z].
-    pub wind: [f32; 4],
-    /// Wind shape (R75): [angular speed, phase per metre, full-bend height m, unused].
-    pub wind2: [f32; 4],
-    /// R76: small lights, nearest first. `None` slots are unused. A cone of 180 degrees or more is omni.
-    pub lamps: [Option<SpotLight>; MAX_LAMPS],
-}
+mod record;
+mod types;
+mod uniforms;
 
-/// A cone of light from a point, like Godot's SpotLight3D. Colour is sRGB.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct SpotLight {
-    pub position: Vec3,
-    pub direction: Vec3,
-    pub range: f32,
-    /// The cone's half angle in degrees (Godot's SpotAngle).
-    pub angle_deg: f32,
-    pub color: Vec3,
-    pub energy: f32,
-}
+use uniforms::SceneUniforms;
 
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Pod, Zeroable, PartialEq)]
-pub struct SpotLightUniform {
-    pub pos: [f32; 4],
-    pub dir: [f32; 4],
-    pub color: [f32; 4],
-}
+pub use types::{Lighting, SpotLight, SpotLightUniform};
 
-impl SpotLightUniform {
-    pub const ZERO: Self = Self {
-        pos: [0.0; 4],
-        dir: [0.0, -1.0, 0.0, 1.0],
-        color: [0.0; 4],
-    };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy, Pod, Zeroable)]
-struct SceneUniforms {
-    view_proj: [[f32; 4]; 4],
-    inv_view_proj: [[f32; 4]; 4],
-    light_view_proj: [[f32; 4]; 4],
-    shadow: [f32; 4],
-    camera_pos: [f32; 4],
-    sun_dir: [f32; 4],
-    sun_color: [f32; 4],
-    sky_top: [f32; 4],
-    sky_horizon: [f32; 4],
-    ground_horizon: [f32; 4],
-    ground_bottom: [f32; 4],
-    fog: [f32; 4],
-    fog_color: [f32; 4],
-    moon_dir: [f32; 4],
-    moon_color: [f32; 4],
-    spots: [SpotLightUniform; 3],
-    wind: [f32; 4],
-    wind2: [f32; 4],
-    /// R76: x = number of small lights in the storage buffer.
-    lamp_info: [f32; 4],
+pub fn srgb_to_linear(c: Vec3) -> Vec3 {
+    let f = |x: f32| if x <= 0.04045 { x / 12.92 } else { ((x + 0.055) / 1.055).powf(2.4) };
+    Vec3::new(f(c.x), f(c.y), f(c.z))
 }
 
 /// Dynamic uniform offsets must be 256-byte aligned.
@@ -101,11 +29,6 @@ const MAX_DRAWS: usize = 4096;
 /// R76: most small lights the shader reads (campfires, street lamps, burning cars).
 /// The graphics preset chooses how many of them are filled (data/graphics_presets.json lampCount).
 pub const MAX_LAMPS: usize = 32; // new: DECISIONS 2026-12-05 (R76 small lights: 32 slots in the storage buffer)
-
-pub fn srgb_to_linear(c: Vec3) -> Vec3 {
-    let f = |x: f32| if x <= 0.04045 { x / 12.92 } else { ((x + 0.055) / 1.055).powf(2.4) };
-    Vec3::new(f(c.x), f(c.y), f(c.z))
-}
 
 /// One mesh to draw this frame, placed at `offset` (for chunks: the chunk origin).
 pub struct DrawItem<'a> {
@@ -347,136 +270,6 @@ impl LitRenderer {
         self.last = counts;
         crate::timing::record_phase("render", t_draw_start.elapsed().as_secs_f64() * 1000.0);
     }
-
-    /// Records static items into a pass. Returns (draw calls, triangles).
-    fn record_items(
-        &self,
-        pass: &mut wgpu::RenderPass,
-        items: &[DrawItem],
-        visible: &[usize],
-        mesh_pipe: &wgpu::RenderPipeline,
-        scene: &wgpu::BindGroup,
-    ) -> (u32, u64) {
-        let (mut draws, mut triangles) = (0u32, 0u64);
-        pass.set_pipeline(mesh_pipe);
-        pass.set_bind_group(0, scene, &[]);
-        for &i in visible {
-            let d = &items[i];
-            pass.set_bind_group(1, &self.draw_bind, &[(i as u64 * DRAW_STRIDE) as u32]);
-            pass.set_vertex_buffer(0, d.mesh.vertices.slice(..));
-            pass.draw(0..d.mesh.vertex_count, 0..1);
-            draws += 1;
-            triangles += d.mesh.vertex_count as u64 / 3;
-        }
-        (draws, triangles)
-    }
-
-    /// Records instanced ranges into a pass without per-frame batch splitting allocations.
-    fn record_skinned_ranges(
-        &self,
-        pass: &mut wgpu::RenderPass,
-        instanced: &[SkinnedBatch],
-        ranges: &[(usize, u32, u32)],
-        skin_pipe: &wgpu::RenderPipeline,
-        scene: &wgpu::BindGroup,
-    ) -> (u32, u64) {
-        let (mut draws, mut triangles) = (0u32, 0u64);
-        if !ranges.is_empty() {
-            pass.set_pipeline(skin_pipe);
-            pass.set_bind_group(0, scene, &[]);
-            pass.set_bind_group(2, &self.bones_bind, &[]);
-            pass.set_vertex_buffer(1, self.instances.buffer.slice(..));
-            for &(idx, first, count) in ranges {
-                let b = &instanced[idx];
-                pass.set_vertex_buffer(0, b.mesh.vertices.slice(..));
-                pass.draw(0..b.mesh.vertex_count, first..first + count);
-                draws += 1;
-                triangles += (b.mesh.vertex_count / 3) as u64 * count as u64;
-            }
-        }
-        (draws, triangles)
-    }
-
-    /// Records instanced batches into a pass. Returns (draw calls, triangles).
-    fn record_skinned(
-        &self,
-        pass: &mut wgpu::RenderPass,
-        skinned: &[SkinnedBatch],
-        first_instance: u32,
-        skin_pipe: &wgpu::RenderPipeline,
-        scene: &wgpu::BindGroup,
-    ) -> (u32, u64) {
-        let (mut draws, mut triangles) = (0u32, 0u64);
-        if skinned.iter().any(|b| !b.instances.is_empty()) {
-            pass.set_pipeline(skin_pipe);
-            pass.set_bind_group(0, scene, &[]);
-            pass.set_bind_group(2, &self.bones_bind, &[]);
-            pass.set_vertex_buffer(1, self.instances.buffer.slice(..));
-            let mut first = first_instance;
-            for b in skinned {
-                let count = b.instances.len() as u32;
-                if count > 0 {
-                    pass.set_vertex_buffer(0, b.mesh.vertices.slice(..));
-                    pass.draw(0..b.mesh.vertex_count, first..first + count);
-                    draws += 1;
-                    triangles += (b.mesh.vertex_count / 3) as u64 * count as u64;
-                }
-                first += count;
-            }
-        }
-        (draws, triangles)
-    }
-
-    fn write_scene(&self, gpu: &Gpu, camera: &Camera, light: &Lighting, view_proj: Mat4, light_vp: Mat4, shadows_on: bool) {
-        let lin = srgb_to_linear;
-        let v4 = |v: Vec3, w: f32| Vec4::from((v, w)).to_array();
-        let s = &self.shadows;
-        let mut spots = [SpotLightUniform::ZERO; 3];
-        for (dst, src) in spots.iter_mut().zip(light.spots.iter()) {
-            if let Some(sp) = src {
-                *dst = spot_uniform(sp);
-            }
-        }
-        let mut lamps = [SpotLightUniform::ZERO; MAX_LAMPS];
-        let mut lamp_count = 0;
-        for (dst, src) in lamps.iter_mut().zip(light.lamps.iter().flatten()) {
-            *dst = spot_uniform(src);
-            lamp_count += 1;
-        }
-        gpu.queue.write_buffer(&self.lamp_buf, 0, bytemuck::cast_slice(&lamps));
-        let scene = SceneUniforms {
-            view_proj: view_proj.to_cols_array_2d(),
-            inv_view_proj: view_proj.inverse().to_cols_array_2d(),
-            light_view_proj: light_vp.to_cols_array_2d(),
-            shadow: [if shadows_on { 1.0 } else { 0.0 }, 1.0 / s.size as f32, s.distance * 0.8, s.distance],
-            camera_pos: v4(camera.position, 1.0),
-            sun_dir: v4(light.sun_toward.normalize_or_zero(), light.sun_energy),
-            sun_color: v4(lin(light.sun_color), 1.0),
-            sky_top: v4(lin(light.sky_top), light.sky_strength),
-            sky_horizon: v4(lin(light.sky_horizon), 1.0),
-            ground_horizon: v4(lin(light.ground_horizon), 1.0),
-            ground_bottom: v4(lin(light.ground_bottom), 1.0),
-            fog: [light.fog_begin, light.fog_end, light.fog_density, light.ambient_energy],
-            fog_color: v4(lin(light.fog_color), 1.0),
-            moon_dir: v4(light.moon_toward.normalize_or_zero(), light.moon_energy),
-            moon_color: v4(lin(light.moon_color), 1.0),
-            spots,
-            wind: light.wind,
-            wind2: light.wind2,
-            lamp_info: [lamp_count as f32, 0.0, 0.0, 0.0],
-        };
-        gpu.queue.write_buffer(&self.scene_buf, 0, bytemuck::bytes_of(&scene));
-    }
-}
-
-/// One spot light as the shader reads it. Colour goes to linear space here.
-fn spot_uniform(sp: &SpotLight) -> SpotLightUniform {
-    let v4 = |v: Vec3, w: f32| Vec4::from((v, w)).to_array();
-    SpotLightUniform {
-        pos: v4(sp.position, sp.range),
-        dir: v4(sp.direction.normalize_or_zero(), sp.angle_deg.to_radians().cos()),
-        color: v4(srgb_to_linear(sp.color), sp.energy),
-    }
 }
 
 fn in_view(frustum: &Frustum, d: &DrawItem) -> bool {
@@ -485,22 +278,6 @@ fn in_view(frustum: &Frustum, d: &DrawItem) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-
-    #[test]
-    fn test_uniform_size_and_alignment() {
-        assert_eq!(std::mem::size_of::<SpotLightUniform>(), 48);
-        assert_eq!(std::mem::size_of::<SpotLightUniform>() % 16, 0);
-
-        // R73: the night-vision fields moved to the post pass (two vec4s less).
-        // R75: wind (two vec4s) added at the end.
-        assert_eq!(std::mem::size_of::<SceneUniforms>(), 576);
-        assert_eq!(std::mem::size_of::<SceneUniforms>() % 16, 0);
-
-        assert_eq!(std::mem::offset_of!(SceneUniforms, spots), 384);
-        assert_eq!(std::mem::offset_of!(SceneUniforms, lamp_info), 560);
-    }
-
     #[test]
     fn wind_sway_is_in_both_skinned_paths_and_keeps_trunks_still() {
         let src = include_str!("lit.wgsl");

@@ -10,6 +10,8 @@ pub enum Kind {
     Campfire,
     StreetLamp,
     BurningCar,
+    /// A hand torch standing next to a lit campfire (R77).
+    Torch,
 }
 
 /// One kind of light, from `data/lamps.json`.
@@ -38,6 +40,9 @@ pub struct LampKind {
     /// Size of the flame model drawn for a burning prop (1 = the campfire flame).
     #[serde(default = "unit")]
     pub flame_scale: f32,
+    /// Places around a lit campfire, as (east, north) offsets from the fire's ground point (m). Torches only.
+    #[serde(default)]
+    pub offsets_m: Vec<[f32; 2]>,
 }
 
 fn unit() -> f32 {
@@ -62,6 +67,7 @@ pub struct LampsConfig {
     pub campfire: LampKind,
     pub street_lamp: LampKind,
     pub burning_car: LampKind,
+    pub torch: LampKind,
 }
 
 impl LampsConfig {
@@ -71,6 +77,11 @@ impl LampsConfig {
         let text = std::fs::read_to_string(&path).map_err(|e| format!("could not read {}: {e}", path.display()))?;
         serde_json::from_str(&text).map_err(|e| format!("could not parse {}: {e}", path.display()))
     }
+}
+
+/// Ground points of the torches around one lit campfire (R77). `fire_ground` is the fire's ground point.
+pub fn torch_bases(fire_ground: Vec3, offsets: &[[f32; 2]]) -> Vec<Vec3> {
+    offsets.iter().map(|o| Vec3::new(fire_ground.x + o[0], fire_ground.y, fire_ground.z + o[1])).collect()
 }
 
 /// Night strength 0..1 from the day factor (1 at full day, 0 at night), smooth between the two.
@@ -155,6 +166,16 @@ mod tests {
         assert!(cfg.candidate_radius_m > 0.0);
         assert!(cfg.campfire.range_m > 0.0 && cfg.street_lamp.energy > 0.0);
         assert!((0.0..=1.0).contains(&cfg.burning_car.share));
+        assert!(cfg.torch.range_m > 0.0 && cfg.torch.energy > 0.0);
+        assert!(!cfg.torch.offsets_m.is_empty());
+    }
+
+    #[test]
+    fn torch_bases_sit_at_the_offsets_on_the_fire_ground() {
+        let fire = Vec3::new(10.0, 2.0, -4.0);
+        let bases = torch_bases(fire, &[[1.5, 0.0], [-1.0, 2.0]]);
+        assert_eq!(bases, vec![Vec3::new(11.5, 2.0, -4.0), Vec3::new(9.0, 2.0, -2.0)]);
+        assert!(torch_bases(fire, &[]).is_empty());
     }
 
     #[test]

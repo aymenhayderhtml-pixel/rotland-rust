@@ -19,6 +19,7 @@ mod graphics;
 mod post;
 mod prep;
 mod stream;
+mod torches;
 
 /// Renders the 3D scene: updates streamed chunks, prepares skeletal instances, sets lighting, and draws passes.
 pub fn render_frame(
@@ -48,6 +49,7 @@ pub fn render_frame(
     let mut beds = std::mem::take(&mut render.scratch_beds);
     beds.clear();
     beds::farm_beds(gpu, render, play, &mut beds);
+    torches::torch_parts(gpu, render, play, &mut beds);
     let car_draw_states = cars::car_parts(gpu, render, actors, &mut beds);
     boats::boat_parts(gpu, render, actors, world, &mut beds);
     boat_pose::oar_parts(gpu, render, actors, world, session.play_time, &mut beds);

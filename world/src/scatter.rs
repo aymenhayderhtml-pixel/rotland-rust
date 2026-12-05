@@ -108,6 +108,11 @@ pub struct ScatterConfigData {
 }
 
 impl ScatterConfigData {
+    /// Adds the forest rules of `clutter` (R77: data/scatter_clutter.json) after the Godot rules.
+    pub fn add_forest_clutter(&mut self, clutter: &ScatterConfigData) {
+        self.forest.extend(clutter.forest.iter().cloned());
+    }
+
     pub fn rules(&self, biome: BiomeId) -> &[ScatterRule] {
         if biome == BiomeId::Forest {
             &self.forest
@@ -466,5 +471,21 @@ impl ScatterPlacer {
         h = h.wrapping_mul(0x846ca68b);
         h ^= h >> 16;
         h
+    }
+}
+
+#[cfg(test)]
+mod clutter_tests {
+    use super::*;
+
+    #[test]
+    fn clutter_rules_are_added_after_the_godot_forest_rules() {
+        let mut base = ScatterConfig::from_json(include_str!("../../data/scatter.json")).unwrap();
+        let clutter = ScatterConfig::from_json(include_str!("../../data/scatter_clutter.json")).unwrap();
+        let (godot_forest, godot_plains) = (base.forest.len(), base.plains.len());
+        base.add_forest_clutter(&clutter);
+        assert_eq!(base.forest.len(), godot_forest + clutter.forest.len());
+        assert_eq!(base.forest[godot_forest].model, clutter.forest[0].model, "clutter comes after the Godot rules");
+        assert_eq!(base.plains.len(), godot_plains, "plains are not changed");
     }
 }

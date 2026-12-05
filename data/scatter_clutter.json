@@ -1,0 +1,160 @@
+{
+  "_source": "new: DECISIONS 2026-12-05 (R77 denser forest clutter and Kenney CC0 props; merged into the forest rules by the world generator, not read by the Godot parity test)",
+  "forest": [
+    {
+      "model": "grass_tuft_a",
+      "perChunk": 10,
+      "scale": [
+        0.8,
+        1.3
+      ],
+      "minSpacing": 1.0,
+      "maxSlope": 0.75
+    },
+    {
+      "model": "grass_tuft_b",
+      "perChunk": 8,
+      "scale": [
+        0.8,
+        1.3
+      ],
+      "minSpacing": 1.0,
+      "maxSlope": 0.75
+    },
+    {
+      "model": "bush_01",
+      "perChunk": 6,
+      "scale": [
+        0.7,
+        1.3
+      ],
+      "minSpacing": 1.5,
+      "maxSlope": 0.75
+    },
+    {
+      "model": "fern",
+      "perChunk": 4,
+      "scale": [
+        0.8,
+        1.2
+      ],
+      "minSpacing": 1.5,
+      "maxSlope": 0.7
+    },
+    {
+      "model": "kenney_tree_oak",
+      "perChunk": 2,
+      "chance": 0.4,
+      "scale": [
+        0.9,
+        1.15
+      ],
+      "minSpacing": 4.0,
+      "maxSlope": 0.8
+    },
+    {
+      "model": "kenney_tree_pineRoundA",
+      "perChunk": 3,
+      "chance": 0.4,
+      "scale": [
+        0.9,
+        1.2
+      ],
+      "minSpacing": 3.5,
+      "maxSlope": 0.8
+    },
+    {
+      "model": "kenney_tree_fat",
+      "perChunk": 2,
+      "chance": 0.3,
+      "scale": [
+        0.9,
+        1.1
+      ],
+      "minSpacing": 4.0,
+      "maxSlope": 0.8
+    },
+    {
+      "model": "kenney_plant_bushLarge",
+      "perChunk": 6,
+      "scale": [
+        0.8,
+        1.2
+      ],
+      "minSpacing": 1.5,
+      "maxSlope": 0.75
+    },
+    {
+      "model": "kenney_plant_bushDetailed",
+      "perChunk": 4,
+      "scale": [
+        0.8,
+        1.2
+      ],
+      "minSpacing": 1.5,
+      "maxSlope": 0.75
+    },
+    {
+      "model": "kenney_grass_large",
+      "perChunk": 10,
+      "scale": [
+        0.8,
+        1.3
+      ],
+      "minSpacing": 1.0,
+      "maxSlope": 0.75
+    },
+    {
+      "model": "kenney_flower_redA",
+      "perChunk": 5,
+      "scale": [
+        0.8,
+        1.2
+      ],
+      "minSpacing": 1.5,
+      "maxSlope": 0.75
+    },
+    {
+      "model": "kenney_mushroom_red",
+      "perChunk": 3,
+      "scale": [
+        0.8,
+        1.2
+      ],
+      "minSpacing": 2.0,
+      "maxSlope": 0.7
+    },
+    {
+      "model": "kenney_rock_smallB",
+      "perChunk": 2,
+      "scale": [
+        0.7,
+        1.3
+      ],
+      "minSpacing": 2.0,
+      "maxSlope": 0.6
+    },
+    {
+      "model": "kenney_stump_round",
+      "perChunk": 1,
+      "chance": 0.3,
+      "scale": [
+        0.8,
+        1.2
+      ],
+      "minSpacing": 3.0,
+      "maxSlope": 0.8
+    },
+    {
+      "model": "kenney_log_large",
+      "perChunk": 1,
+      "chance": 0.3,
+      "scale": [
+        0.9,
+        1.2
+      ],
+      "minSpacing": 4.0,
+      "maxSlope": 0.7
+    }
+  ]
+}
