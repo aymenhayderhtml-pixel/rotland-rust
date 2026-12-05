@@ -125,3 +125,4 @@ mod motor_save_tests;
 mod river_boat_tests;
 mod water_rule_tests;
 mod shop_fixes_tests;
+mod storage_tests;

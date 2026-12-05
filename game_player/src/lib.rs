@@ -15,6 +15,7 @@ pub mod player;
 pub mod riding;
 pub mod riding_weapon;
 pub mod riding_water;
+pub mod storage;
 pub mod survival;
 pub mod swim_hands;
 pub mod swimming;
