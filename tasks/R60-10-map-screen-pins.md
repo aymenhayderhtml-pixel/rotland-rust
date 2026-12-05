@@ -15,6 +15,20 @@ Files: rotland_ui/src/map_ui/view.rs, rotland_ui/src/map_ui/draw.rs, rotland/src
 - `job_map_notice_uses_readable_building_name`.
 
 ## Worker notes
+- Done step 1: `MapView` (`rotland_ui/src/map_ui/view.rs`) has `job_pins: &[game::MapMarker]` and `job_notes: &[String]`. Filled in `rotland/src/app/frame_ui/hub.rs` from `job_view::job_pins(play_state, world, player_xz)`.
+- Done step 2: `rotland_ui/src/map_ui/draw.rs` draws `job_pins` with `draw_bounty_icon` after the normal markers; `job_notes` are drawn as muted 12 px lines from the top-left (6 px in, 14 px apart).
+- Done step 3: `game_camp/src/map/job_pins.rs` has `pub fn building_label` (drops a trailing `small` / `large` / `big`, `_` becomes a space). Notice now reads "No known gas station on the map yet" and "No known house on the map yet". Test `job_pin_clear_with_none_known_gives_notice_and_no_pin` updated to "gas station".
+- New test: `job_map_notice_uses_readable_building_name` in `game/tests/all/job_pin_tests.rs`. It checks through `job_pin_markers` only, because `game_camp::map` does not re-export `building_label` (that would need the lead-only `game_camp/src/map/mod.rs` line).
+- No shared lines added. No numbers added to Rust (the 6 / 14 / 12 / 170 pixel and colour values are drawing layout only; no data numbers).
+- Known: the notices are only drawn on the big map page, not on the mini-map.
+- Known: `rustfmt --check` reports a diff in `hub.rs` at the top of the file (`use super::dog_command;`). That is an existing line and was not reformatted, to keep the diff small.
 
 ## Gate report
-(the gate writes this)
+- date: 2026-12-05
+- base: main
+- files changed (5): game_camp/src/map/job_pins.rs, game/tests/all/job_pin_tests.rs, rotland/src/app/frame_ui/hub.rs, rotland_ui/src/map_ui/draw.rs, rotland_ui/src/map_ui/view.rs
+- tests passed: 2733
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

@@ -183,6 +183,22 @@ pub fn draw_map(
             }
         }
 
+        // R60-10: job pins go over the normal markers
+        for marker in view.job_pins {
+            draw_bounty_icon(&painter, to_screen_pos(marker.position));
+        }
+
+        // R60-10: job notices as small muted lines in the top-left corner
+        for (i, note) in view.job_notes.iter().enumerate() {
+            painter.text(
+                rect.min + vec2(6.0, 6.0 + i as f32 * 14.0),
+                egui::Align2::LEFT_TOP,
+                note.as_str(),
+                FontId::proportional(12.0),
+                Color32::from_rgb(170, 170, 170),
+            );
+        }
+
         for (pen, name) in view.pen_marks {
             let at = to_screen_pos(*pen);
             let other = view.pen_marks.iter().find(|(p, _)| p != pen).map_or(at, |(p, _)| to_screen_pos(*p));
