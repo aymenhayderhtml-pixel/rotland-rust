@@ -1,5 +1,7 @@
 # Plan v1.3: Make it all count + Signal Fire
 
+**R62-R69 removed by the owner on 2026-12-05.** v1.3 ends at R61. The rows below stay as history only. Next: `docs/PLAN_2.0.md`.
+
 Agreed with the owner 2026-12-03 (Week 3 review). Ideas came from two Neon design reviews, checked by Claude against an 18-feature Haiku code audit (2026-12-03). Choices are in `docs/DECISIONS.md` (2026-12-03 rows). Rounds use the `round` skill; Haiku helpers write the code. One big version (owner's choice), about 15 rounds. The owner plays between rounds as usual.
 
 ## Why
@@ -25,14 +27,14 @@ The game is wide but hollow: many systems are half switched on (camp upgrades ar
 | **R59 Stable, kennel, squad** | Stable + kennel models at camp (safe and healing during sieges); squad orders Follow / Hold / Stay back; recruits revive a downed player, the player revives recruits. | Tests: horse/dog not targeted inside; revive both ways |
 | **R60 One job board** | One board, 3 tabs (bounties, guild tasks, rescues; separate save data underneath), one HUD tracker, map pins for active jobs. | Old save keeps all jobs; pictures of the 3 tabs |
 | **R61 Storage, heavy loot, noise** | Saddlebags (on the horse model) and boat holds reuse the trunk UI; heavy salvage slows walking; minimap noise rings (guns, car, screamer); night stalker eye glow. | Tests; pictures of bags and rings |
-| **R62 Field contracts** | Tier table (pay, distance, enemies in data); 6 tool jobs: subway haul (car), island crate (boat), horse dispatch before dusk, dog scent trail, rations (fish + boiled water), park stalker hunt. | Each job's steps covered by a test |
-| **R63 Ranks, chains, world effects** | Guild ranks 1-5 rewards (intel maps, saddlebags/holds, squad cap 2-3, radio scanner, master keys, town militia); 3-step chains that unlock at dawn; a cleared road stays quieter for 3 days. | Tests for each unlock and effect |
-| **R64 Harsh biomes** | Snow stamina cap unless warm, sandstorm thirst x2, swamp mud slows you on foot (not on horse/boat), one biome material each, used in high-tier upgrades. | Tests; numbers in data |
-| **R65 Town outposts A** | Stabilize chain (clear, haul, relay) for 2 towns: respawn point, bank chest, local job board, lights/banner models. | Chain test; respawn in a town |
-| **R66 Town outposts B** | The other 2 towns; fast travel between stabilized towns; clear trade bonuses between towns (no hidden price math). | Chain tests; trade bonus test |
-| **R67 Signal Fire A** | Radio mast wakes the Signal board in camp; progress board; subway power cores (heavy, car trunk); stadium transponder raid. | Steps 1-3 in tests |
-| **R68 Signal Fire B** | Signal Surge siege (needs walls, guards and workshop/gunsmith at level 3); island beacon, dusk-to-dawn final stand; victory screen (days, towns, kills, companions); endless mode. | Full goal in a test (scripted, short); victory screen picture |
-| **R69 Difficulty + polish** | Difficulty at New Game (zombie damage, needs, siege frequency); owner play-test fixes; long-file splits; tag v1.3. | Owner says it's good |
+| **R62 Field contracts (removed)** | Tier table (pay, distance, enemies in data); 6 tool jobs: subway haul (car), island crate (boat), horse dispatch before dusk, dog scent trail, rations (fish + boiled water), park stalker hunt. | Each job's steps covered by a test |
+| **R63 Ranks, chains, world effects (removed)** | Guild ranks 1-5 rewards (intel maps, saddlebags/holds, squad cap 2-3, radio scanner, master keys, town militia); 3-step chains that unlock at dawn; a cleared road stays quieter for 3 days. | Tests for each unlock and effect |
+| **R64 Harsh biomes (removed)** | Snow stamina cap unless warm, sandstorm thirst x2, swamp mud slows you on foot (not on horse/boat), one biome material each, used in high-tier upgrades. | Tests; numbers in data |
+| **R65 Town outposts A (removed)** | Stabilize chain (clear, haul, relay) for 2 towns: respawn point, bank chest, local job board, lights/banner models. | Chain test; respawn in a town |
+| **R66 Town outposts B (removed)** | The other 2 towns; fast travel between stabilized towns; clear trade bonuses between towns (no hidden price math). | Chain tests; trade bonus test |
+| **R67 Signal Fire A (removed)** | Radio mast wakes the Signal board in camp; progress board; subway power cores (heavy, car trunk); stadium transponder raid. | Steps 1-3 in tests |
+| **R68 Signal Fire B (removed)** | Signal Surge siege (needs walls, guards and workshop/gunsmith at level 3); island beacon, dusk-to-dawn final stand; victory screen (days, towns, kills, companions); endless mode. | Full goal in a test (scripted, short); victory screen picture |
+| **R69 Difficulty + polish (removed)** | Difficulty at New Game (zombie damage, needs, siege frequency); owner play-test fixes; long-file splits; tag v1.3. | Owner says it's good |
 
 ## Known traps (from the 2026-12-03 audit, read by Haiku, not run)
 1. **Only one settlement exists**: `world/src/generator_world.rs:398` (`settlements = vec![site]`). Towns (`world/src/towns/`, `data/towns.json`) aren't settlements. R65 must decide whether a stabilized town becomes a settlement or gets its own small "outpost" record (respawn via `game_camp/src/camp/watcher.rs`).

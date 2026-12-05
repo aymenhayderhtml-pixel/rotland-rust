@@ -4,6 +4,7 @@ Updated: 2026-12-05 by Claude (R61 storage, heavy loot, noise, night stalker).
 
 ## Where we are
 - **v1.1 tagged (New Halden, R38-R47, `docs/PLAN_1.1.md`). v1.2 tagged = boats + horse**, R49-R54: `docs/PLAN_1.2.md`.
+- **v1.3** (R55-R61, `docs/PLAN_1.3.md`) ends at R61; R62-R69 removed. **Next: v2.0 big update**, `docs/PLAN_2.0.md`.
 - **New speed rule (2026-11-26): detail first, minimum 20 FPS** (average of the changed scene), not 30. No speed passes unless the owner asks.
 - Weekly reviews: `docs/WEEKLY_REVIEW.md` (Week 3, 2026-12-03: v1.3 plan).
 - Version 0.1 = Godot parity in Rust, done (R0-R10). History: `docs/archive/RUST_QUEUE.md`.
@@ -24,7 +25,7 @@ Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_ca
 - 2026-12-05: R61 MERGED, **owner play test pending** (Sonnet lead, Haiku helpers): **storage, heavy loot, noise, night stalker**. Saddlebags (saddled, stopped horse) and motor boat hold: **tap E rides/boards, hold E opens storage** (6 slots/30 kg, 8 slots/60 kg). Carrying car parts or a fuel can slows walking to x0.8. Minimap noise rings for guns, car and screams. New **night stalker**: rare, at most 1, creeps, freezes while looked at, rushes close, red glowing eyes; numbers in `data/stalker.json`. 2856 tests, 0 clippy warnings, play build OK. Stalker night FPS 138.9 avg (30 s helper run, 1% low 29.4; the idle player was killed about 20 s in). Old save COPY loads; real folder unchanged. NOT seen live: pressing/holding E, walking slowdown, car and scream rings in play, stalker creeping/freezing. LEFT: stalker walks straight at you with no sight check (can stick on fences); boat not visible in the hold picture (behind the screen); `storage_play.rs` ~400, `zombies/mod.rs` ~460, `brain.rs` ~420 lines.
 
 ## Next
-1. **R62-R69 removed by the owner (2026-12-05); a new big update is being planned** (Opus, high). Read `docs/LOCKED_AFTER_R61.md` first and do its "Not done yet" steps.
+1. **R62-R69 removed by the owner (2026-12-05); new big update v2.0 planned** (see `docs/LOCKED_AFTER_R61.md`): 27 rounds R70-R96 in `docs/PLAN_2.0.md`, **waiting for the owner's OK**. First round: R70 Safety net -> Sonnet, medium.
 2. Owner: run `tools/owner_fps.sh` once for v1.2 (graphics High) when convenient.
 
 ## How rounds run (since 2026-11-28 weekly review)

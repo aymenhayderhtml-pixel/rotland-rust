@@ -6,6 +6,35 @@ then add a new week at the top. Same categories every week, so changes are easy 
 
 ---
 
+## Week 4 — 2026-12-05 (R61 finishing, R62-R69 removed, new big update planned)
+
+Owner led; Claude (Opus) discussed; Haiku helpers read and wrote.
+
+### Models and tokens
+- **Owner:** Haiku helpers do all reading and writing, also in weekly reviews.
+- **Decided (Claude):** Opus discussed the plan with the owner; no change to who does what for rounds.
+
+### Workflow
+- **Decided (owner):** R61 finishes as planned; R62-R69 removed. Next is one new big update with everything in `docs/LOCKED_AFTER_R61.md`: graphics (HDR, glow, colour style, FXAA, FSR 1 upscale, small lights, instancing), free code (wgpu-profiler, tracy, dodgy_2d, VAT, rerecast + landmass, CC0 models), extra features (picture checks, save backups, wind, fire/sparks/smoke, wetness, stars, ragdolls, wounds, furnished houses), dev tools (scene files replacing test flags, bug snapshot, crash catcher, code map, model sheets, free-fly camera, hot reload, day simulator, shader check, speed benchmark, picture diff, data link check, debug views) and smart systems S1-S18.
+- **Found:** two outside AI reviews were used; all links and licences were checked by Haiku helpers (several search results were wrong and were dropped).
+
+### Game quality
+- **Decided (owner):** mixing free outside models with Rotland's own models is fine; owner is open to a new colour look picked from pictures; no switch to Bevy, only copy small pieces of maths.
+
+### Code health
+- **Rule:** only MIT, Apache 2.0, BSD, zlib, Unlicense, CC0 code; keep a credits file.
+- **Done 2026-12-05 (after R61 merged):** `docs/STATUS.md` Next, `docs/PLAN_1.3.md` R62-R69 marked removed, `docs/DECISIONS.md` row; round split in `docs/PLAN_2.0.md`.
+
+### Open
+- Wound gore level; final phase order and round split (next Opus session).
+
+### To check next week
+- [ ] Wound gore level chosen by the owner?
+- [x] Final phase order and round split agreed (next Opus session)? Plan written, waiting for owner OK.
+- [x] After R61 merges: STATUS Next, PLAN_1.3 (R62-R69 removed) and DECISIONS row done?
+
+---
+
 ## Week 3 — 2026-12-03 (R49-R54, after v1.2)
 
 ### Models and tokens
