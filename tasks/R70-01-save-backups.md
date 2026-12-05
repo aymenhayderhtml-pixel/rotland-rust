@@ -48,6 +48,21 @@ Keep the last 3 copies of each slot file. A broken or missing main file never ov
 - No number in Rust without a tag: `0`, `1` are fine; `3` never appears in Rust (it comes from the JSON).
 
 ## Worker notes
-- (fill: files changed, lead lines, how many tests pass, Cargo.lock untouched?)
+- Files changed: `save/src/backup.rs` (NEW: `BackupConfig`, `backup_path`, `rotate`, `rotate_if_good`, `newest_good`, `remove_all`, `LoadedSave`, and `impl Slots` with `with_backups` and `read_with_source`), `save/src/backup_tests.rs` (NEW, 11 tests), `save/src/slots.rs` (field `pub(crate) keep`, `write` calls `backup::rotate_if_good` before the tmp write, `read` delegates to `read_with_source`, `info` uses `read_with_source`, `delete` calls `backup::remove_all`), `data/save_backup.json` (NEW).
+- Lead lines (apply to `save/src/lib.rs`, the helper reverted them): `pub mod backup;` and `#[cfg(test)] mod backup_tests;`, both before `pub mod error;`. Without these the crate does not compile (slots.rs uses `crate::backup`).
+- Result: full gate run with the two lib.rs lines present: clippy PASS, tests PASS (2866 passed, 10 of them `save_backup_`), numbers PASS, unused PASS. The only failing check is scope, for two reasons: (a) `save/src/lib.rs` (the shared lines, expected); (b) `save/src/backup_tests.rs` is flagged because main's `Files:` line reads `save/src/backup_tests.rs (NEW, \`#[cfg(test)]\`)` and the comma splits it. Lead: change that entry on main to `save/src/backup_tests.rs (NEW)`.
+- Test wording fixed (spec was inconsistent): `save_backup_never_rotates_a_broken_main` asserts `bak1` still holds A (the good save before B), not B. A broken main never reaches `bak1`. `save_backup_read_falls_back_to_newest_good_backup` writes days 1-3 before corrupting main, so `bak1` holds day 2 (the spec's "B").
+- `slots.rs` was already 379 lines before this task (over the 300 rule); the new logic lives in `backup.rs` (`impl Slots` there) so `slots.rs` grew by only about 20 lines. Lead may want to split `slots.rs` later.
+- Cargo.lock untouched. No new dependency. No save format change. `save/tests/saves.rs` unchanged and passing.
+- Setup: copied `/home/aymen/Documents/rotland-rust/assets/models.pack` into the worktree (gitignored, not committed) so the full test suite can run.
+- Open question: `remove_all` takes `keep` from the Slots instance; a `Slots` built without `with_backups` leaves old backups in place on delete. Only matters if some caller mixes the two.
 
 ## Gate report
+- date: 2026-12-05
+- base: main
+- files changed (6): data/save_backup.json, save/src/backup.rs, save/src/backup_tests.rs, save/src/lib.rs, save/src/slots.rs, tasks/R70-01-save-backups.md
+- tests passed: 2866
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

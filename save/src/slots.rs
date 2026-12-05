@@ -1,6 +1,7 @@
 use std::path::{Component, Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
+use crate::backup;
 use crate::error::SaveError;
 use crate::file::{SaveFile, FORMAT_VERSION};
 
@@ -171,12 +172,15 @@ pub fn is_protected_path(path: &Path) -> bool {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Slots {
     pub base_dir: PathBuf,
+    /// How many backup copies to keep (see `backup.rs`). 0 = none.
+    pub(crate) keep: usize,
 }
 
 impl Default for Slots {
     fn default() -> Self {
         Self {
             base_dir: default_base_dir(),
+            keep: 0,
         }
     }
 }
@@ -187,6 +191,7 @@ impl Slots {
     pub fn new(base_dir: impl Into<PathBuf>) -> Self {
         Self {
             base_dir: base_dir.into(),
+            keep: 0,
         }
     }
 
@@ -206,19 +211,12 @@ impl Slots {
 
     /// Slot summary info matching `SaveSlots.Info`.
     pub fn info(&self, slot: usize) -> SlotInfo {
-        let path = match self.path_for(slot) {
-            Ok(p) => p,
-            Err(_) => return SlotInfo::damaged(slot),
-        };
-        if !path.is_file() {
-            return SlotInfo::empty(slot);
+        if self.path_for(slot).is_err() {
+            return SlotInfo::damaged(slot);
         }
-        let content = match std::fs::read_to_string(&path) {
-            Ok(c) => c,
-            Err(_) => return SlotInfo::damaged(slot),
-        };
-        let save = match SaveFile::from_json_str(&content) {
-            Ok(s) => s,
+        let save = match self.read_with_source(slot) {
+            Ok(loaded) => loaded.file,
+            Err(SaveError::SlotNotFound(_)) => return SlotInfo::empty(slot),
             Err(_) => return SlotInfo::damaged(slot),
         };
         if save.version != FORMAT_VERSION {
@@ -254,15 +252,11 @@ impl Slots {
 
     /// Reads and parses the save file at `slot`.
     pub fn read(&self, slot: usize) -> Result<SaveFile, SaveError> {
-        let path = self.path_for(slot)?;
-        if !path.is_file() {
-            return Err(SaveError::SlotNotFound(slot));
-        }
-        let content = std::fs::read_to_string(&path)?;
-        SaveFile::from_json_str(&content)
+        self.read_with_source(slot).map(|loaded| loaded.file)
     }
 
     /// Writes `save` to `slot` using a temp file then rename (matching `SaveFile.Write`).
+    /// A good main file is first copied into the backups (only when backups are on).
     pub fn write(&self, slot: usize, save: &SaveFile) -> Result<(), SaveError> {
         let path = self.path_for(slot)?;
         self.check_guard(&path)?;
@@ -273,6 +267,7 @@ impl Slots {
 
         let temp_path = PathBuf::from(format!("{}.tmp", path.display()));
         let json = save.to_json_pretty()?;
+        backup::rotate_if_good(&path, self.keep);
 
         if let Err(e) = std::fs::write(&temp_path, &json) {
             let _ = std::fs::remove_file(&temp_path);
@@ -295,6 +290,7 @@ impl Slots {
         if path.exists() {
             std::fs::remove_file(&path)?;
         }
+        backup::remove_all(&path, self.keep);
         let temp_path = PathBuf::from(format!("{}.tmp", path.display()));
         if temp_path.exists() {
             let _ = std::fs::remove_file(&temp_path);
