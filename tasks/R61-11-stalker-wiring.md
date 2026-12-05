@@ -4,7 +4,7 @@ Wave 3. Read first: `tasks/R61-common.md` (Night stalker and zombies; Shared nam
 
 Test: stalker_wiring_
 
-Files: game_zombie/src/zombie/brain_stalker.rs (NEW), game_zombie/src/zombie/brain.rs, rotland/src/play/spawn.rs, rotland/src/zombies/spawning.rs, rotland/src/zombies/types.rs, rotland/src/zombies/rendering.rs, game/tests/all/stalker_wiring_tests.rs (NEW), game/tests/all/main.rs (LEAD LINE ONLY), tasks/R61-11-stalker-wiring.md
+Files: game_zombie/src/zombie/brain_stalker.rs (NEW), game_zombie/src/zombie/brain.rs, rotland/src/play/spawn.rs, rotland/src/zombies/spawning.rs, rotland/src/zombies/types.rs, rotland/src/zombies/rendering.rs, game/tests/all/stalker_wiring_tests.rs (NEW), game/tests/all/main.rs, tasks/R61-11-stalker-wiring.md
 
 (8 files, and `brain.rs`, `spawn.rs`, `rendering.rs` are already over 280 lines: each edit is a few lines; put all new logic in `brain_stalker.rs` or a new file. If the eye batch needs a file that is not listed, write the function name and file in Worker notes and stop the eye part.)
 
@@ -31,7 +31,7 @@ Files: game_zombie/src/zombie/brain_stalker.rs (NEW), game_zombie/src/zombie/bra
 
 ## Do not
 - No new light source. No sound. No change to the walker, runner and other specials' behaviour (run their existing tests: the whole suite must pass).
-- No change to `data/zombies.json` or `data/special_zombies.json` (task 05 owns them): if a number is missing, write it in Worker notes.
+- No change to `data/zombies.json` or `data/stalker.json` (task 05 owns them): if a number is missing, write it in Worker notes.
 - No change to the camp-night attackers or the director.
 
 ## Worker notes

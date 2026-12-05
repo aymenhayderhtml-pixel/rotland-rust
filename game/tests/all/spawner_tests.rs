@@ -47,7 +47,8 @@ fn spawning_json_loads_correctly_and_completely() {
     let type_ids = config.all_type_ids();
     assert!(type_ids.contains(&"walker".to_string()));
     assert!(type_ids.contains(&"runner".to_string()));
-    assert_eq!(type_ids.len(), 2);
+    assert!(type_ids.contains(&"stalker".to_string()));
+    assert_eq!(type_ids.len(), 3);
 }
 
 #[test]
