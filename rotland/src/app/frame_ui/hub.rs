@@ -4,7 +4,8 @@ use engine::egui;
 
 use super::dog_command;
 use super::super::state::{ActorsState, PlaySide, SessionState, UiState, WorldState};
-use crate::{camp_ui, hub_ui, map_ui, trunk_play};
+use crate::{camp_ui, hub_ui, map_ui, storage_play, trunk_play};
+use game::storage::StorageTarget;
 
 /// Draws the hub while it is open and applies its action. Returns a hand change to apply, if any.
 pub(super) fn hub_panel(
@@ -52,10 +53,11 @@ pub(super) fn hub_panel(
                 .centre_on(glam::Vec2::new(actors.player.x, actors.player.z));
         }
         let dead = actors.combat.as_ref().is_some_and(|c| c.is_dead());
-        let trunk_car = actors
-            .open_trunk
-            .as_deref()
-            .and_then(|id| actors.cars.as_ref()?.get(id));
+        // The storage the trunk screen shows: car trunk, saddlebags or boat hold (R61-08)
+        let storage = actors.open_trunk.as_deref().and_then(StorageTarget::from_key);
+        let store = storage.as_ref().and_then(|t| {
+            storage_play::store_ref(t, actors.cars.as_ref(), actors.horses.as_ref().map(|h| &h.sim))
+        });
         // Live board: deliver progress follows the bag
         play_state.camp.bounties.sync_bag_progress(&|id| play_state.inventory.count(id));
         // R60-10: job pins and notices for the map (accepted guild and distress jobs)
@@ -121,8 +123,9 @@ pub(super) fn hub_panel(
                     .combat
                     .as_ref()
                     .map(|c| (c.health.current(), c.health.max())),
-                trunk_inventory: trunk_car.map(|c| &c.trunk),
-                trunk_max_weight: trunk_car.map_or(40.0, |c| c.trunk.max_weight()),
+                trunk_inventory: store,
+                trunk_max_weight: store.map_or(40.0, |s| s.max_weight()),
+                storage_title: storage.as_ref().map_or("Car trunk", |t| t.title()),
                 // the hotbar decides what is in the hand (R20-02)
                 equipped_weapon: play_state.hotbar.equipped_item_id(),
                 ..Default::default()
@@ -135,25 +138,27 @@ pub(super) fn hub_panel(
                 actors.open_trunk = None;
             }
             Some(hub_ui::HubAction::TrunkMove { from_trunk, slot, count }) => {
-                if let (Some(id), Some(cars)) = (actors.open_trunk.as_deref(), actors.cars.as_mut())
-                    && let Some(car) = cars.get_mut(id)
-                {
+                let target = actors.open_trunk.as_deref().and_then(StorageTarget::from_key);
+                let store = target.as_ref().and_then(|t| {
+                    storage_play::store_mut(t, actors.cars.as_mut(), actors.horses.as_mut().map(|h| &mut h.sim))
+                });
+                if let Some(store) = store {
                     let moved_info = if from_trunk {
-                        car.trunk.slot(slot).map(|s| (s.item_id.clone(), s.count))
+                        store.slot(slot).map(|s| (s.item_id.clone(), s.count))
                     } else {
                         None
                     };
                     let action = hub_ui::HubAction::TrunkMove { from_trunk, slot, count };
-                    if let Some(toast) = trunk_play::apply_trunk_action(
+                    if let Some(toast) = trunk_play::apply_storage_action(
                         &action,
-                        car,
+                        store,
                         &mut play_state.inventory,
                         &play_state.items,
                     ) {
                         play_state.show_toast(toast);
                     }
                     if let Some((item_id, count_before)) = moved_info {
-                        let count_after = car.trunk.slot(slot).filter(|s| s.item_id == item_id).map_or(0, |s| s.count);
+                        let count_after = store.slot(slot).filter(|s| s.item_id == item_id).map_or(0, |s| s.count);
                         let moved = count_before.saturating_sub(count_after);
                         if moved > 0 {
                             ui.hud.on_pickup(&item_id, moved);

@@ -5,7 +5,8 @@ use winit::keyboard::KeyCode;
 
 use super::super::state::{ActorsState, PlaySide, RenderState, UiState};
 use super::focus::Focus;
-use crate::{boat_ride, boat_world::motor_repair_ui as boat_repair, hub_ui, trunk_play};
+use crate::{boat_ride, boat_world::motor_repair_ui as boat_repair, hub_ui, storage_play, trunk_play};
+use game::storage::StorageTarget;
 
 /// The car prompt (and the distance to it) for this frame; leaves the NPC unset when a car prompt shows.
 pub(super) fn car_block(
@@ -34,7 +35,7 @@ pub(super) fn car_block(
             && actors.riding.car_id().is_none()
             && let Some(id) = trunk_play::trunk_in_front(cars, ppos, facing, render.car_markers.trunk)
         {
-            car_prompt = Some(trunk_play::OPEN_TRUNK_PROMPT.to_string());
+            car_prompt = Some(storage_play::open_prompt(&StorageTarget::Car(id.clone())).to_string());
             car_dist = 2.5;
             if pressed {
                 actors.open_trunk = Some(id);

@@ -4,7 +4,9 @@
 use std::collections::{HashMap, HashSet};
 
 use game::guns_fire::GunTarget;
+use game::items::Inventory;
 use game::horse_herds::{HerdStepConfig, HorseHerds};
+use game::horses::bags::SaddlebagConfig;
 use game::horses::care::{CareConfig, HorseCare};
 use game::horses::danger::{DangerConfig, HorseEvent, HorseHealth};
 use game::horses::ride::{RideConfig, RideState};
@@ -63,6 +65,8 @@ pub struct HorseSim {
     pub tamed: Option<TamedHorse>,
     /// Fed, saddle and name of the tamed horse (R52-06). Saved with the horse.
     pub care: HorseCare,
+    /// The saddlebags (R61-08): a store the trunk screen shows. Saved under `bags` in the horse save.
+    pub bags: Inventory,
     /// Seconds until the H whistle can be used again (R52-08). Counts down in `tick_care`.
     pub whistle_cooldown: f32,
     /// Seconds into saddling the horse (R52-10). The saddle goes on when it reaches `saddleSeconds`.
@@ -122,16 +126,19 @@ impl HorseSim {
     pub fn new(config: HorseConfig, step: HerdStepConfig) -> Self {
         let mut herds = HorseHerds::new(step);
         herds.set_first_id(FIRST_HORSE_ID);
+        let care_cfg = CareConfig::default();
+        let bags_cfg = SaddlebagConfig::from_care(&care_cfg);
         Self {
             config,
             herds,
             tamed: None,
             care: HorseCare::default(),
+            bags: Inventory::with_capacity(bags_cfg.slots, bags_cfg.max_weight),
             whistle_cooldown: 0.0,
             saddling: None,
             hungry_gallop_refused: false,
             hungry_toasted: false,
-            care_cfg: CareConfig::default(),
+            care_cfg,
             ride: RideState::default(),
             ride_cfg: RideConfig::default(),
             ride_phase: RidePhase::Off,
