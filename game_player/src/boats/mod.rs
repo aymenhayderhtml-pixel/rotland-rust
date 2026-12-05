@@ -2,6 +2,7 @@
 
 pub mod camera;
 pub mod config;
+pub mod hold;
 pub mod hull_lid;
 pub mod kind;
 pub mod motion;

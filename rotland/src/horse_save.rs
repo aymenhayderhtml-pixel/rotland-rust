@@ -1,14 +1,39 @@
 //! Saves the tamed horse under `systems.extra["horses"]` (R51-06b) and restores it on load.
 //! Loading (or starting a new game) first clears every horse state, so nothing of the old game stays.
 
+use game::horses::bags::bags_from_save;
 use game::horses::danger::HorseHealth;
 use game::horses::{HORSE_SAVE_ID, from_save, to_save_with_health};
+use game::items::Inventory;
 use serde_json::Value;
 
 use crate::horse_view::HorseSim;
 
 /// The key in `systems.extra`.
 pub const KEY: &str = HORSE_SAVE_ID;
+
+/// The key of the saddlebag contents inside the horse save (only written when not empty).
+#[cfg_attr(not(test), allow(dead_code))] // wired in R61-08
+pub const BAGS_KEY: &str = "bags";
+
+/// The saddlebag contents for the save: `None` when the bags are empty (no key is written).
+#[cfg_attr(not(test), allow(dead_code))] // wired in R61-08
+pub fn bags_extra(bags: &Inventory) -> Option<Value> {
+    if bags.slots().iter().all(|s| s.is_none()) {
+        return None;
+    }
+    Some(game::horses::bags::bags_to_save(bags))
+}
+
+/// Replaces the saddlebag contents with the saved ones. Missing key (old save or new game) = empty.
+#[cfg_attr(not(test), allow(dead_code))] // wired in R61-08
+pub fn bags_restore(extra: Option<&Value>, bags: &mut Inventory) {
+    bags.clear();
+    let saved = extra.and_then(|v| bags_from_save(v.get(BAGS_KEY)));
+    if let Some(data) = saved {
+        data.read_into_inventory(bags);
+    }
+}
 
 /// The save value: the tamed horse (none, or one) and the wild uids of tamed horses.
 pub fn to_extra(sim: &HorseSim) -> Value {
@@ -100,5 +125,35 @@ mod tests {
         let empty = to_extra(&sim());
         restore(&mut b, Some(&empty), &flat_ground);
         assert!(b.tamed.is_none(), "a new game has no horse");
+    }
+
+    #[test]
+    fn storage_save_bags_round_trip() {
+        let mut bags = Inventory::with_capacity(6, 30.0);
+        bags.add("apple", 2);
+        bags.add("carrot", 1);
+        let extra = bags_extra(&bags).expect("two items are saved");
+        let wrapped = serde_json::json!({ BAGS_KEY: extra });
+        let mut back = Inventory::with_capacity(6, 30.0);
+        bags_restore(Some(&wrapped), &mut back);
+        assert_eq!(back.count("apple"), 2);
+        assert_eq!(back.count("carrot"), 1);
+    }
+
+    #[test]
+    fn storage_save_old_horse_save_has_no_bags() {
+        let mut bags = Inventory::with_capacity(6, 30.0);
+        bags.add("apple", 2);
+        bags_restore(None, &mut bags);
+        assert_eq!(bags.count("apple"), 0, "an old save loads with empty bags");
+        let old = to_extra(&sim());
+        bags_restore(Some(&old), &mut bags);
+        assert_eq!(bags.count("apple"), 0, "a save with no bags key loads empty");
+    }
+
+    #[test]
+    fn storage_save_empty_bags_write_no_key() {
+        let bags = Inventory::with_capacity(6, 30.0);
+        assert!(bags_extra(&bags).is_none());
     }
 }

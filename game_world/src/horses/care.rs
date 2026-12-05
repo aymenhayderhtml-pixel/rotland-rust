@@ -40,6 +40,10 @@ pub struct CareConfig {
     pub feed_restore: BTreeMap<String, FoodEffect>,
     pub whistle_cooldown_sec: f32,
     pub saddle_seconds: f32,
+    /// Slots in the saddlebags (`data/horse_care.json` `saddlebagSlots`).
+    pub saddlebag_slots: usize,
+    /// Weight the saddlebags hold (`data/horse_care.json` `saddlebagMaxWeight`).
+    pub saddlebag_max_weight: f32,
 }
 
 impl Default for CareConfig {
@@ -79,6 +83,10 @@ impl Default for CareConfig {
             whistle_cooldown_sec: 8.0,
             // data: horse_care.json saddleSeconds
             saddle_seconds: 1.0,
+            // data: horse_care.json saddlebagSlots
+            saddlebag_slots: 6,
+            // data: horse_care.json saddlebagMaxWeight
+            saddlebag_max_weight: 30.0,
         }
     }
 }
@@ -115,7 +123,9 @@ impl CareConfig {
             && self.feed_max > 0.0
             && food_ok
             && self.whistle_cooldown_sec >= 0.0
-            && self.saddle_seconds >= 0.0;
+            && self.saddle_seconds >= 0.0
+            && (1..=20).contains(&self.saddlebag_slots)
+            && self.saddlebag_max_weight > 0.0;
         if valid {
             Ok(())
         } else {
