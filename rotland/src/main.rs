@@ -70,6 +70,8 @@ mod rescue_play;
 mod distress_play;
 #[cfg(test)]
 mod distress_play_tests;
+#[cfg(test)]
+mod job_save_tests;
 mod rescue_view;
 mod rooftop_npcs;
 mod safe_house_play;
