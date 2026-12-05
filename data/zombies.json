@@ -41,7 +41,11 @@
     "bloater": { "maxHealth": 84, "wanderSpeed": 0.56, "chaseSpeed": 1.82, "sightRange": 16, "sightFovDeg": 120,
                 "hearingMultiplier": 0.9, "attackRange": 1.5, "attackDamage": 12, "attackWindup": 0.55,
                 "attackCooldown": 1.4, "loseTargetTime": 6, "xp": 40, "color": "#6f8a3d",
-                "models": ["zombie_bloater"] }
+                "models": ["zombie_bloater"] },
+    "stalker": { "maxHealth": 60, "wanderSpeed": 0.8, "chaseSpeed": 6.5, "sightRange": 30, "sightFovDeg": 100,
+                "hearingMultiplier": 0.4, "attackRange": 1.6, "attackDamage": 30, "attackWindup": 0.5,
+                "attackCooldown": 1.5, "loseTargetTime": 8, "xp": 40, "color": "#2a2f3a",
+                "models": ["zombie_stalker"] }
   },
   "behaviour": {
     "gaits": ["zombie_shamble", "zombie_lurch"],

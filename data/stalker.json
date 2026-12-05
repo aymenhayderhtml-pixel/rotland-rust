@@ -1,0 +1,16 @@
+{
+  "stalker": {
+    "sneakSpeed": 1.6,
+    "rushSpeed": 6.5,
+    "rushRange": 12.0,
+    "seenConeDeg": 55.0,
+    "maxAlive": 1
+  },
+  "_why": {
+    "sneakSpeed": "new: DECISIONS 2026-12-05 (sneaky hunter, owner choice; lead default)",
+    "rushSpeed": "new: DECISIONS 2026-12-05 (sneaky hunter, owner choice; lead default)",
+    "rushRange": "new: DECISIONS 2026-12-05 (sneaky hunter, owner choice; lead default)",
+    "seenConeDeg": "new: DECISIONS 2026-12-05 (sneaky hunter, owner choice; lead default)",
+    "maxAlive": "new: DECISIONS 2026-12-05 (sneaky hunter, owner choice; lead default)"
+  }
+}

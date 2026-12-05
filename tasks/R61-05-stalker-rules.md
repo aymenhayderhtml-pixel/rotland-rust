@@ -46,4 +46,25 @@ The stalker's numbers in data, its pure movement rule (creep while not seen, fre
 - No number in Rust except the names; every number is in JSON.
 
 ## Worker notes
-- (fill in: files, LEAD LINE (`game/tests/all/main.rs`), the `pub use` lines the facade needs, the JSON key list you added to `zombies.json` and the `_why` lines you wrote)
+- Files done: `game_zombie/src/zombie/stalker.rs` (new, ~130 lines), `game_zombie/src/zombie/mod.rs` (`pub mod stalker;` + `pub use stalker::{is_stalker, may_spawn, stalker_step, StalkerConfig, StalkerStep};`), `data/zombies.json` (type `stalker`), `data/spawning.json` (`types.night` + `stalker` 0.03), `data/stalker.json` (NEW, see deviation), `game/tests/all/stalker_tests.rs` (NEW, 11 tests, all pass), this file.
+- LEAD LINE: `mod stalker_tests;` in `game/tests/all/main.rs` (I added it for the gate and REVERTED it; lead adds it). The facade needs NO new `pub use` line: `game::zombie::{StalkerConfig, stalker_step, is_stalker, may_spawn}` and `game::zombie::stalker::STALKER_ID` already resolve through the existing `zombie` module re-export.
+- DEVIATION (needs lead decision): the task said to put the `"stalker"` block in `data/special_zombies.json`. I did NOT, because `SpecialConfig` is `deny_unknown_fields` and loads that file at game start and in tests: an extra top-level key would break every special zombie. The block is in NEW `data/stalker.json` instead (`"stalker"` block plus `"_why"`). `StalkerConfig::from_json` reads only the `"stalker"` key and ignores others, so it works for either file if the lead later moves it (the fix would then be `SpecialConfig` tolerating it; out of my scope).
+- JSON numbers and sources: `zombies.json` `stalker`: maxHealth 60, wanderSpeed 0.8, chaseSpeed 6.5, sightRange 30, sightFovDeg 100, hearingMultiplier 0.4, attackRange 1.6, attackDamage 30, attackWindup 0.5, attackCooldown 1.5, loseTargetTime 8, xp 40, color "#2a2f3a", models ["zombie_stalker"]. No `runClip`/`clips`. These are lead-default NEW numbers (no `_why` slot exists in that file, so the source is this note: DECISIONS 2026-12-05, sneaky hunter, lead defaults). `spawning.json` night stalker weight 0.03 (same source). `data/stalker.json`: sneakSpeed 1.6, rushSpeed 6.5, rushRange 12.0, seenConeDeg 55.0, maxAlive 1 (each has a `_why` line: new: DECISIONS 2026-12-05).
+- No Rust number literals: the only numbers in `stalker.rs` are 0.0, 180.0, 1..=10 (validation bounds, not game tuning) and `1` / `0` in comparisons. Gate number check: PASS (0 checked).
+- Gate, quick: clippy PASS, test PASS (11 passed, filter `stalker_`).
+- Gate, full: clippy PASS, then 2 FAILS in tests outside this task's files (both caused by the new stalker data, both need a one-line follow-up owned by someone else):
+  1. `game/tests/all/siege_tests.rs:562` `siege_json_loads_and_covers_all_zombie_types_and_balance_targets`: `data/siege.json` has no `damage` entry for `stalker`. Fix: add `"stalker": <number>` to `damage` in `data/siege.json` (a source tag is needed; a value like the brute's 18.0 scale is a guess, the owner or lead should pick).
+  2. `game/tests/all/spawner_tests.rs:50` `spawning_json_loads_correctly_and_completely`: asserts `all_type_ids().len() == 2`; the night table now adds `stalker`, so the count is 3. Fix: update the expected count to 3 and assert `type_ids.contains(&"stalker".to_string())`.
+- Gate scope check: `data/stalker.json` is outside the task `Files:` line (see deviation), so scope reports FAIL for it. Lead: add `data/stalker.json` to the R61-05 `Files:` line on main (the gate reads the Files line from the merge-base, so this branch cannot widen it). Also: the `(LEAD LINE ONLY)` text in the Files line makes the scope check read `game/tests/all/main.rs (LEAD LINE ONLY)` as one path, so it fails when the lead line is present; that is a gate-parsing quirk (seen with the R61-01..04 Files lines too).
+- Known issue for wiring (task 11): `night` now includes `stalker` BEFORE the wiring exists, so until task 11 lands, a stalker spawns as an ordinary zombie at night (its model `zombie_stalker` also does not exist until task 06, so the game may fall back to another model). Merge 05 and 06 together, or keep 11 right after.
+- Not touched (per rules): `docs/`, `AGENTS.md`, `CLAUDE.md`, `data/special_zombies.json`, `siege.json`, `spawner_tests.rs`, `main.rs`.
+
+## Gate report
+- date: 2026-12-05
+- base: main
+- files changed (7): data/spawning.json, data/stalker.json, data/zombies.json, game/tests/all/main.rs, game/tests/all/stalker_tests.rs, game_zombie/src/zombie/mod.rs, game_zombie/src/zombie/stalker.rs
+- tests passed: 2754
+- clippy: PASS
+- test: FAIL
+- checks: SKIP
+- gate: FAIL (test)
