@@ -4,6 +4,8 @@
 
 #[cfg(test)]
 mod shader_check_tests;
+#[cfg(test)]
+mod r70_checks_tests;
 mod app;
 mod attachment_view;
 mod backpack_view;

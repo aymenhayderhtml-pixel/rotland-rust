@@ -234,3 +234,11 @@ Teleports the player to open flat plains well outside camp (`120..1200 m`), equi
 - `--hit-feel=gun` — equips `pistol` with `36` rounds and spawns 2 idle showcase walkers downrange (`8 m` ahead of camera) for gun white-flash and ground blood shots.
 - `--hit-feel=horde20` — equips `bat`, enables god mode, and spawns a `20`-zombie walker ring (`6..16 m`) for the 20-zombie fight picture and `perf_scenes.sh --set horde20` benchmark.
 - `--broken-loops=bounty|water|cars|ammo|pins` — R56 test poses for the five loops that were switched on but never reached: `bounty` (camp, 4 wood deliver bounty, wood in the bag), `water` (1 m into the first river bank), `cars` (12 m east of the gas station nearest camp, so a parked car can be seen), `ammo` (pistol with 36 rounds on the plains), `pins` (a death spot 40 m east and a car pin 30 m west, map zoomed in). `--broken-loops-wood=<n>` sets the wood in the bag for the `bounty` pose (default 2). Parsed in `rotland/src/app/test_flags/broken_loops.rs`.
+
+## R70 safety net (crash folder, save backups, checks)
+
+- `target/play/rotland --save-dir=<scratch> --crash-test --seconds=5` — forces one panic on the first frame and writes `<scratch>/crashes/<UTC stamp>/` with `crash.txt`, `backtrace.txt`, `log_tail.txt` and a copy of the newest `slot*.json` (if any). Needs `--save-dir`, or it does nothing. Use a scratch folder only.
+- `data/save_backup.json` (`keepCount`, 3) — how many backups `slotN.json.bakK` are kept. A backup is rotated only from a main file that parses; `--load=N` and Continue fall back to the newest good backup and log one line.
+- `cargo test shader_check_` — parses and validates every `.wgsl` file in the repo with naga (same rules as the game's GPU code).
+- `cargo test data_link_` — checks that every model name is in the pack, no key is written twice in `data/*.json`, every recipe can be made, and item prices are sane.
+- `python3 -I tools/gen_codemap.py` — see the index above; regenerate `docs/CODEMAP.md` after any crate or module change.
