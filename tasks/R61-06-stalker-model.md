@@ -38,4 +38,25 @@ A zombie look that reads as a stalker in the dark: thin, long-armed, dark coat, 
 - Look at every picture the Blender run writes before you commit.
 
 ## Worker notes
-- (fill in: files, the `EYE_SPOTS` numbers and where they came from, the tri count, the proportions chosen, the `argv` you used for Blender, any other glb that changed (restored or not), the lead line you need: `rotland/src/zombies/mod.rs` is in your Files, so no lead line expected)
+- **Files changed:** `tools/blender/characters/stalker_details.py` (new), `tools/blender/characters/build_characters.py` (import line + one `zombie_stalker` entry), `assets/models/characters/zombie_stalker.glb` (new), `rotland/src/zombies/stalker_eyes.rs` (new), `rotland/src/zombies/mod.rs` (one line).
+- **Other glb changed:** none. `git status` showed only the new `zombie_stalker.glb`. The palette PNGs did not change.
+- **Blender argv:** `flock /tmp/rotland-blender.lock blender -b --python tools/blender/characters/build_characters.py -- --only=zombie_stalker` (exit 0, about 65 s). Result: `CHARACTER zombie_stalker: 3418 tris (budget 5000) OK`.
+- **Proportions (art choices):** width 0.70, depth 1.00, height 1.12. The dict lives in `stalker_details.PROPORTIONS`, and the VARIANTS entry refers to it so the numbers cannot drift. At 1.12 the figure is about 2.0 m tall (`head_top` 1.80 x 1.12). Say so if that is too tall; lower `height` and the eye spots change with it (see below).
+- **Stalker look:** skin `skin_pale`, shirt and jacket and pants `pants_dark` (dark coat), shoes `shoe_dark`, hair `hair_dark` with `hair_style` none, blood `blood_dark`, not hunched, posture forward lean spine -6, chest -5, neck -3, head -4. Details in `stalker_details.py`: sunken eye sockets and cheek hollows (dark paint), raised collar at the neck, hood cap on the crown and back (about 1.2 cm off the skull), long coat to below the knees with a taper. No glow in the glb.
+- **EYE_SPOTS source:** the `STALKER_EYES` line from the build log: `0.0252 1.8648 -0.0960 -0.0252 1.8648 -0.0960`. Computed as Blender eye (x, y, z) = (±0.036, 0.096, 1.665) after the proportion scale, then glTF (x, z, -y). The Rust constant and the print match.
+- **Lead line needed (NOT applied, `tools/blender/characters/zombie_details.py` is not in this task's Files):** in `zombie_details.py` add `import stalker_details` below `from mathutils import Vector`, and in `add()` add `elif kind == "zombie_stalker": stalker_details.add_stalker_details(mb, look, lm)` after the `zombie_bloater` branch. The committed glb was built WITH this hook (the coat, hood, collar and sockets are in it). Without the lead line, a rebuild of `zombie_stalker` gives a plain zombie body with no stalker details.
+- **Rust (`stalker_eyes.rs`):** `EYE_RADIUS` 0.035 m, `GLOW_COLOR` `[255, 40, 40, 0]`, 8-segment fans (one triangle each), normal -Z, bone = the head index passed in (test uses 5, the `head` index in `BONE_NAMES`). Module is private (`mod stalker_eyes;`) because the gate's unused check flags `pub` items with no use. `eye_glow_mesh` is private with `#[allow(dead_code)]` until R61-11 wires the draw call; R61-11 must make it reachable (and may make the module `pub`).
+- **Tests:** 7 `stalker_model_` tests (the 6 required, plus `stalker_model_eye_fans_face_forward`, an extra check on the fan normal). Results are in the gate report.
+- **Preview pictures:** full look `/home/aymen/.t3/worktrees/rotland-rust/t3-09e7f7e5-fdbb90d6e66519d6/assets/models/_previews/zombie_stalker.png` (rest pose). Zoomed head and torso and a larger full view: `/tmp/claude-stalker-zoom/head_torso2.png` and `/tmp/claude-stalker-zoom/full.png`. Also the contact sheets `zombie_stalker_*.png` in the same folder (gitignored).
+- **Known issues:** the hood reads as a dark cap more than a hood. The coat is fairly straight. The eye spots sit 2 mm in front of the sclera; the glow radius (0.035 m) is larger than the eye, so it will look like a red halo. Check in the R61-11 picture. No game run was done (task says only 12 runs the game).
+- **No sounds, no light sources, no docs edits, no pack change.**
+
+## Gate report
+- date: 2026-12-05
+- base: main
+- files changed (6): assets/models/characters/zombie_stalker.glb, rotland/src/zombies/mod.rs, rotland/src/zombies/stalker_eyes.rs, tasks/R61-06-stalker-model.md, tools/blender/characters/build_characters.py, tools/blender/characters/stalker_details.py
+- tests passed: 2803
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

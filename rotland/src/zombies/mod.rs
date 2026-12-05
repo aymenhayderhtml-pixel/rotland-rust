@@ -5,6 +5,7 @@ mod combat_glue;
 mod rendering;
 mod specials;
 mod spawning;
+mod stalker_eyes;
 pub mod types;
 
 use std::sync::Arc;
