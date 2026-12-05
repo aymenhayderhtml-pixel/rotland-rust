@@ -146,12 +146,12 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `engine/src/`: Rig, GameStats, DisplayRequest, DisplayChange, check_display_change, Game, run, save_png, +24 more
 - `engine/src/render/`: Camera, view_matrix, ortho, Frustum, Lighting, SpotLight, SpotLightUniform, srgb_to_linear, +24 more
 
-### `rotland` (297 files, 19 folders with public types)
+### `rotland` (300 files, 19 folders with public types)
 
-- `rotland/src/`: AttachmentView, BackpackKind, BackpackAttach, BackpackConfig, backpack_local_matrix, backpack_world_matrix, select_backpack, BackpackView, +256 more
-- `rotland/src/app/`: PoseSpec, PoseLayer, AnimShotState, weapon_hand_change, apply_pose, apply_pending_pose, BenchStepResult, BenchOutput, +121 more
+- `rotland/src/`: AttachmentView, BackpackKind, BackpackAttach, BackpackConfig, backpack_local_matrix, backpack_world_matrix, select_backpack, BackpackView, +259 more
+- `rotland/src/app/`: PoseSpec, PoseLayer, AnimShotState, weapon_hand_change, apply_pose, apply_pending_pose, BenchStepResult, BenchOutput, +123 more
 - `rotland/src/app/frame_ui/`: distress_info, distress_names, tab_for_flag, apply_job_tab_flag, job_pins, pins_from_parts
-- `rotland/src/app/test_flags/`: apply_startup, find_biome_point, BoatFlag, BoatFlagPose, boat_flag_pose, BrokenLoopFlag, CampNightFlag, parse_wall_hp, +48 more
+- `rotland/src/app/test_flags/`: apply_startup, find_biome_point, BoatFlag, BoatFlagPose, boat_flag_pose, BrokenLoopFlag, CampNightFlag, parse_wall_hp, +49 more
 - `rotland/src/boat_trip/`: motor_trip_target, motor_trip_input, trip_keys
 - `rotland/src/boat_world/`: motor_hud_info, motor_key_names, motor_key_help, MotorKeys, MotorOutcome, prompt_text, pour_result, motor_interact, +18 more
 - `rotland/src/build_mode/`: sync_colliders, update_raycast, try_place, try_remove, try_toggle_door, render_placed_and_ghost, BuildModeState, part_model_name, +2 more
