@@ -26,6 +26,8 @@
     { "item": "scrap_metal", "health": 25.0 },
     { "item": "car_parts", "health": 60.0 }
   ],
+  "holdSlots": 8,
+  "holdMaxWeight": 60.0,
   "noiseRadiusIdleM": 30.0,
   "noiseRadiusFullM": 90.0,
   "noiseIntervalSec": 0.5,
@@ -62,6 +64,8 @@
     "noiseRadiusIdleM": "new: DECISIONS 2026-11-30 (smaller than the car at idle)",
     "noiseRadiusFullM": "new: DECISIONS 2026-11-30 (full throttle; car noiseRadiusFull is 80)",
     "noiseIntervalSec": "data: car.rs NOISE_INTERVAL 0.5",
-    "foundRadiusM": "owner: found within about 25 m"
+    "foundRadiusM": "owner: found within about 25 m",
+    "holdSlots": "new: DECISIONS 2026-12-05 (boat hold, owner choice: ships now). Slots in the motor boat's hold.",
+    "holdMaxWeight": "new: DECISIONS 2026-12-05 (boat hold, owner choice: ships now). Weight the hold holds."
   }
 }
