@@ -11,6 +11,7 @@ mod markers;
 mod math;
 mod minimap;
 mod minimap_tiles;
+pub mod noise_rings;
 mod state;
 mod tiles;
 
@@ -48,6 +49,7 @@ pub use minimap_tiles::{
     MINIMAP_PATCH_SIZE, MINIMAP_UNEXPLORED_RGB, minimap_patch_bounds, render_minimap_patch,
     sample_chunk_terrain_bilinear, smooth_explored_coverage,
 };
+pub use noise_rings::{NoiseKind, NoiseRing, NoiseRingConfig, NoiseRings};
 pub use state::{MapBuilding, MapState};
 pub use tiles::{
     CLIFF_COLOR, CLIFF_SLOPE, TEXEL_METRES, TEXELS_PER_CHUNK, UNEXPLORED_COLOR,
