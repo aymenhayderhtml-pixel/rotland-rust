@@ -2888,6 +2888,7 @@ name = "rotland"
 version = "0.1.0"
 dependencies = [
  "audio",
+ "crash_report",
  "egui",
  "engine",
  "env_logger",

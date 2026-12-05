@@ -4,7 +4,7 @@ Wave 2 (after 01 and 02 are merged). Read first: `tasks/R70-common.md` (Verified
 
 Test: crash_flag_
 
-Files: rotland/build.rs (NEW), rotland/src/crash_hook.rs (NEW), rotland/src/crash_log.rs (NEW), rotland/src/app/test_flags/crash_flags.rs (NEW, inline tests), rotland/src/app/test_flags/mod.rs, rotland/src/app/startup.rs, rotland/src/app/frame_sim.rs, tasks/R70-06-wiring.md
+Files: rotland/build.rs (NEW), rotland/src/crash_hook.rs (NEW), rotland/src/crash_log.rs (NEW), rotland/src/app/test_flags/crash_flags.rs (NEW, inline tests), rotland/src/app/test_flags/mod.rs, rotland/src/app/startup.rs, rotland/src/app/save_load.rs, rotland/src/app/frame_sim.rs, tasks/R70-06-wiring.md
 
 Lead-only lines (write them in Worker notes; the lead applies them to `rotland/src/main.rs`): `mod crash_hook;`, `mod crash_log;`, and the new `main()` body (see Do 3). Add them only to run the gate, then revert.
 
@@ -34,6 +34,11 @@ When the game panics, a `crashes/<stamp>/` folder is written in the save folder 
 6. `rotland/src/app/frame_sim.rs` (small edit): on the first sim frame, if `crash_test_requested` (store the bool on the state that frame_sim already reads, or re-read the args; pick the smallest change), call `panic!("--crash-test: forced crash for the R70 checks")`. Only that line plus the check. The panic goes through the hook.
 7. `rotland/src/app/startup.rs` (small edit): read `data/save_backup.json` with `save::backup::BackupConfig::from_json(&std::fs::read_to_string(paths::repo_path("data/save_backup.json"))?)` (on error: log a warning and use keep 0). Build the slots with `.with_backups(cfg.keep_count)`. For `--load=N` use `read_with_source`; when `from_backup` is `Some(n)`, log `log::warn!("slot {n}: main save broken or missing, loaded backup .bak{n}")`.
 8. Config numbers: none new in Rust. The ring size comes from `data/crash.json`, the keep count from `data/save_backup.json`.
+
+9. Lead additions (checked on main after wave 1):
+   - `rotland/src/app/save_load.rs`, `MenuAction::Continue`: use `read_with_source` and log the same backup warning as `--load` (one shared helper fn). `session.slots` is the one instance used for writing, so `.with_backups` in `startup.rs` covers saves.
+   - `--crash-test` must do nothing (log a warning) unless `--save-dir` is also given, so it can never write into the real save folder. Test it: `crash_flag_needs_save_dir`.
+   - `rotland/Cargo.toml` already has the `crash_report` dependency (lead added it).
 
 ## Tests (inline, `crash_flag_` prefix; add the hook tests only if they can run without installing a global hook)
 - `crash_flag_on_when_flag_present`: an `EngineArgs` parsed from `["rotland", "--crash-test"]` gives true; without the flag, false. (Use `EngineArgs::parse(vec![...])`, as `storage_flags.rs` does.)

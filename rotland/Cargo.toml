@@ -6,6 +6,7 @@ version.workspace = true
 [dependencies]
 image.workspace = true
 paths = { path = "../paths" }
+crash_report = { path = "../crash_report" }
 engine = { path = "../engine" }
 glam.workspace = true
 log.workspace = true
