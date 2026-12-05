@@ -2,9 +2,9 @@
 //! the "ready to claim" notice and the tracker rows. The pure rules live in game::guild::task_hooks.
 
 use game::guild::{
-    GuildManager, GuildTaskEvent, GuildTaskHookConfig, GuildTaskHooks, NamedPlace, TaskRow,
-    tracker_rows,
+    GuildManager, GuildTaskEvent, GuildTaskHookConfig, GuildTaskHooks, NamedPlace,
 };
+use game::jobs::{JobRow, TrackerConfig, job_rows};
 use game::Inventory;
 use glam::{Vec2, Vec3};
 
@@ -21,15 +21,31 @@ const WATCHTOWER_BUILDING: &str = "watchtower"; // data: poi.json watchtower
 const ROW_REFRESH_SECONDS: f32 = 0.5; // new: DECISIONS 2026-11-23
 
 /// Tracker rows and named places, kept between frames so nothing is rebuilt every frame.
-#[derive(Default)]
 pub struct GuildTaskPanel {
-    /// Rows the HUD tracker draws (at most three).
-    pub rows: Vec<TaskRow>,
+    /// Rows the HUD tracker draws (all active jobs; the tracker shows at most `max_rows`).
+    pub rows: Vec<JobRow>,
+    /// Most rows the HUD tracker draws (data/jobs.json trackerMaxRows).
+    pub max_rows: usize,
     age: f32,
     refresh: bool,
     places: Vec<NamedPlace<'static>>,
     places_built: bool,
     places_generation: Option<u64>,
+}
+
+impl Default for GuildTaskPanel {
+    fn default() -> Self {
+        Self {
+            rows: Vec::new(),
+            // A missing or broken data/jobs.json keeps the built-in default (4 rows).
+            max_rows: TrackerConfig::from_repo().unwrap_or_default().max_rows,
+            age: 0.0,
+            refresh: false,
+            places: Vec::new(),
+            places_built: false,
+            places_generation: None,
+        }
+    }
 }
 
 impl GuildTaskPanel {
@@ -129,7 +145,8 @@ pub fn update(side: &mut PlaySide, world: &WorldState, player: Vec3, dt: f32, hu
     };
     guild_panel.age += dt;
     if !events.is_empty() || guild_panel.refresh || guild_panel.age >= ROW_REFRESH_SECONDS {
-        guild_panel.rows = tracker_rows(pl.camp.guild.manager());
+        // Distress names are passed in R60-06 (empty until then).
+        guild_panel.rows = job_rows(pl.camp.bounties.active(), pl.camp.guild.manager().board().active(), &[]);
         guild_panel.age = 0.0;
         guild_panel.refresh = false;
     }

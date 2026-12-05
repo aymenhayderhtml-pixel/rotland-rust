@@ -35,7 +35,26 @@ Build `BountyDef` / `GuildTask` in the test with their constructors (grep `Bount
 - No logging in `game_camp`.
 
 ## Worker notes
-(fill in: files, the chosen place for the cap, the `&[]` placeholder in frame_guild.rs, lead-only lines `pub mod jobs;` in `game_camp/src/lib.rs` and the test `mod` line, open questions)
+- New files: `game_camp/src/jobs/{mod,config,tracker}.rs`, `game/tests/all/job_tracker_tests.rs` (7 tests, all pass).
+- Cap: `TrackerConfig::from_repo()` is read once, in `GuildTaskPanel::default()` (`rotland/src/app/frame_guild.rs`), into the new panel field `max_rows`. `draw_task_tracker(ctx, rows, max_rows, below)` applies `cap_rows`. The `TaskRow` type and `tracker_rows` in `game_camp/src/guild/task_hooks.rs` are kept (game tests use them); nothing in the HUD uses them now.
+- `&[]` placeholder: `frame_guild.rs` calls `job_rows(pl.camp.bounties.active(), pl.camp.guild.manager().board().active(), &[])`. R60-06 passes the distress names.
+- The panel keeps ALL job rows; the cap is applied at draw time.
+- `data/jobs.json` does not exist on this branch (R60-01 creates it). Until it lands, `from_repo()` fails and the cap is the built-in 4 (`// data: jobs.json trackerMaxRows`).
+- Out of Files: `rotland/src/app/frame_ui/hud.rs` line 219 changed (one call, `play.guild_panel.max_rows` passed as the new 3rd argument). The task said hud.rs should not need a change, but the new `max_rows` parameter needs it. Lead: accept it or tell me to drop the parameter.
+- Lead-only lines (added to run the gate, then reverted, NOT in this commit):
+  - `game_camp/src/lib.rs`: after `pub mod gunsmith;` add `pub mod jobs;`
+  - `game/src/lib.rs`: after `pub use game_camp::guild::*;` add `pub use game_camp::jobs;` (a module re-export, so the paths are `game::jobs::...`)
+  - `game/tests/all/main.rs`: after `mod guild_task_hook_tests;` add `mod job_tracker_tests;`
+- Gate note: the full suite needs `assets/models.pack` in the worktree (gitignored). I copied it from `/home/aymen/Documents/rotland-rust/assets/models.pack`; it is not committed.
+- Gate result with the lead lines in place: clippy PASS, 2684 tests PASS, numbers PASS, unused PASS. Scope FAIL only on the 3 lead lines above and on hud.rs (see Out of Files).
+- Open question: none.
 
 ## Gate report
-(the gate writes this)
+- date: 2026-12-05
+- base: main
+- files changed (11): game_camp/src/jobs/config.rs, game_camp/src/jobs/mod.rs, game_camp/src/jobs/tracker.rs, game_camp/src/lib.rs, game/src/lib.rs, game/tests/all/job_tracker_tests.rs, game/tests/all/main.rs, rotland/src/app/frame_guild.rs, rotland/src/app/frame_ui/hud.rs, rotland/src/guild_task_view.rs, tasks/R60-03-job-tracker.md
+- tests passed: 2684
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
