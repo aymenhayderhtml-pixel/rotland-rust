@@ -24,35 +24,27 @@ pub fn hub_tab_allows_action(tab: JobTab, action: HubJobAction) -> bool {
     }
 }
 
-/// Egui memory id for the Jobs tab row (the hub keeps no state of its own for it).
-fn tab_memory_id(ui: &egui::Ui) -> egui::Id {
-    ui.make_persistent_id("hub_jobs_tab")
-}
-
 /// Draws the Jobs tab: a tab row, then the active tab. Returns an action only from Radio Distress.
 pub fn draw_bounties(
     ui: &mut egui::Ui,
-    _state: &mut HubUiState,
+    state: &mut HubUiState,
     view: &HubView,
 ) -> Option<HubAction> {
-    let id = tab_memory_id(ui);
-    let mut tab: JobTab = ui.data_mut(|d| d.get_temp(id)).unwrap_or_default();
     ui.horizontal(|ui| {
         for candidate in JobTab::ALL {
-            let color = if candidate == tab {
+            let color = if candidate == state.job_tab {
                 Color32::from_rgb(143, 194, 74)
             } else {
                 Color32::from_rgb(180, 185, 190)
             };
             if ui.button(RichText::new(candidate.label()).size(14.0).color(color)).clicked() {
-                tab = candidate;
-                ui.data_mut(|d| d.insert_temp(id, candidate));
+                state.job_tab = candidate;
             }
         }
     });
     ui.add_space(8.0);
 
-    match tab {
+    match state.job_tab {
         JobTab::Quick => {
             draw_quick(ui, view);
             None
@@ -69,7 +61,7 @@ pub fn draw_bounties(
 fn draw_quick(ui: &mut egui::Ui, view: &HubView) {
     ui.label(RichText::new("Quick Bounties").size(20.0).strong().color(Color32::WHITE));
     ui.label(
-        RichText::new("Take and claim bounties at the bounty board, here or at camp. Here you see your progress.")
+        RichText::new("Take and claim bounties at the job board, here or at camp. Here you see your progress.")
             .size(13.0)
             .color(Color32::from_rgb(180, 185, 190)),
     );

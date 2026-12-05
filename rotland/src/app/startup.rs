@@ -166,15 +166,7 @@ pub fn init(
     session.test_flags = super::test_flags::TestFlags::from_args(args);
     // --job-tab=quick|field|radio (R60-06): sets the Job Board tab, or opens the board on it
     if let Some(flag) = session.test_flags.job_tab {
-        let tab = crate::app::frame_ui::job_view::tab_for_flag(flag);
-        match ui.camp_ui.as_mut() {
-            Some(state) => state.job_tab = tab,
-            None => {
-                let mut state = crate::camp_ui::CampUiState::new(crate::camp_ui::CampScreen::Bounties);
-                state.job_tab = tab;
-                ui.camp_ui = Some(state);
-            }
-        }
+        crate::app::frame_ui::job_view::apply_job_tab_flag(flag, ui.hub.as_mut(), &mut ui.camp_ui);
     }
     session.autoattack = session.autoattack || session.test_flags.hit_feel.is_some();
     session.near_animals = args

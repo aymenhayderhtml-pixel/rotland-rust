@@ -411,3 +411,11 @@ fn test_profile_layout_math_fits_1280x720_and_1920x986() {
         "Headroom {headroom}px ensures no rows are cut off at 1280x720"
     );
 }
+
+#[test]
+fn job_fix_hub_jobs_tab_remembers_its_sub_tab_in_state() {
+    let mut state = HubUiState::new(HubScreen::Tab(HubTab::Bounties));
+    assert_eq!(state.job_tab, JobTab::Quick);
+    state.job_tab = JobTab::Radio;
+    assert_eq!(state.job_tab, JobTab::Radio);
+}

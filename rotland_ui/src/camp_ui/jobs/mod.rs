@@ -18,8 +18,16 @@ use super::view::CampView;
 pub use radio_ui::draw_radio;
 pub use tabs::{DistressRow, DistressTabInfo, JobTab};
 
-/// Field tab column height: same as the bounty lists on the Quick tab.
-const FIELD_HEIGHT: f32 = 380.0; // new: DECISIONS 2026-12-05 (same list height as the bounty lists)
+/// Smallest Field list height: the same as the bounty lists on the Quick tab.
+const FIELD_MIN_HEIGHT: f32 = 380.0; // new: DECISIONS 2026-12-05 (same list height as the bounty lists)
+/// Screen height that the Job Board panel does not give to the Field list: title, tabs, status,
+/// Close button and margins (R60-11; the list takes the rest and scrolls).
+const FIELD_CHROME_HEIGHT: f32 = 300.0; // new: DECISIONS 2026-12-05 (measured in the 1920x980 pictures)
+
+/// Pure: the Field list height for a screen of the given height (R60-11).
+pub fn field_list_height(screen_height: f32) -> f32 {
+    (screen_height - FIELD_CHROME_HEIGHT).max(FIELD_MIN_HEIGHT)
+}
 
 /// Draws the Job Board: a tab row, then the active tab.
 /// Returns an action if a button was clicked this frame.
@@ -56,5 +64,22 @@ fn draw_field(ui: &mut egui::Ui, state: &mut CampUiState, view: &CampView) -> Op
         ui.label("Guild records are not available.");
         return None;
     };
-    draw_tasks_column(ui, guild, view.inventory, state, FIELD_HEIGHT).map(CampAction::Guild)
+    let list_height = field_list_height(ui.ctx().content_rect().height());
+    draw_tasks_column(ui, guild, view.inventory, state, list_height).map(CampAction::Guild)
+}
+
+#[cfg(test)]
+mod job_fix_tests {
+    use super::{FIELD_MIN_HEIGHT, field_list_height};
+
+    #[test]
+    fn job_fix_field_list_uses_the_free_height() {
+        assert_eq!(field_list_height(980.0), 680.0);
+        assert!(field_list_height(1200.0) > field_list_height(980.0));
+    }
+
+    #[test]
+    fn job_fix_field_list_never_drops_below_the_minimum() {
+        assert_eq!(field_list_height(400.0), FIELD_MIN_HEIGHT);
+    }
 }
