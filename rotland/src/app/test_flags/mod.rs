@@ -35,6 +35,8 @@ mod job_flags;
 pub(crate) mod job_apply;
 #[cfg(test)]
 mod job_flags_tests;
+mod storage_flags;
+pub(crate) use storage_flags::StorageDemo;
 pub use horse_picture_cam::{default_horse_picture_cam, horse_picture_camera, uses_horse_picture_cam};
 #[cfg(test)]
 mod horse_tests;
@@ -160,6 +162,10 @@ pub struct TestFlags {
     /// `--job-demo`: on start, accepts the first offered radio call and the first offered guild
     /// Explore and Clear tasks, when offered (test only).
     pub job_demo: bool,
+    /// `--storage=car|saddlebags|hold`: the storage screen to open with demo items (R61-07 parses only).
+    pub storage: Option<StorageDemo>,
+    /// `--noise-demo`: fill the minimap with demo noise rings (R61-07 parses only).
+    pub noise_demo: bool,
 }
 
 impl TestFlags {
@@ -294,6 +300,13 @@ impl TestFlags {
         let camp_night_run = camp_night.and_then(CampNightRun::new);
         let broken_loop_wood = args.value("--broken-loops-wood").and_then(|raw| raw.trim().parse::<u32>().ok());
         let pen_run = squad_flags::pen_run_flag(args);
+        let storage = args.value("--storage").and_then(|raw| {
+            let parsed = storage_flags::parse_storage(raw.trim());
+            if parsed.is_none() {
+                log::warn!("{}", storage_flags::storage_flag_warning(raw));
+            }
+            parsed
+        });
         let job_tab = args.value("--job-tab").and_then(|raw| {
             let parsed = job_flags::parse_job_tab(raw);
             if parsed.is_none() {
@@ -304,6 +317,8 @@ impl TestFlags {
         Self {
             job_tab,
             job_demo: args.flag("--job-demo"),
+            storage,
+            noise_demo: args.flag("--noise-demo"),
             horse_hp_frac: squad_flags::hp_frac_flag(args, "--horse-hp-frac"),
             dog_hp_frac: squad_flags::hp_frac_flag(args, "--dog-hp-frac"),
             downed_recruit: args.flag("--downed-recruit"),
