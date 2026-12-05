@@ -18,6 +18,8 @@ pub enum MapMarkerKind {
     Waypoint,
     /// Parked car the player has seen (R56-06).
     Car,
+    /// Accepted job with a place (R60-04).
+    Job,
 }
 
 // Godot: MapMarkers.cs MapMarker

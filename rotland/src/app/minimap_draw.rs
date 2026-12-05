@@ -218,7 +218,7 @@ pub(super) fn draw_marker(p: &egui::Painter, at: Pos2, marker: &game::MinimapMar
                 outline,
             );
         }
-        game::MapMarkerKind::Bounty => {
+        game::MapMarkerKind::Bounty | game::MapMarkerKind::Job => {
             let c = color(game::BOUNTY_COLOR);
             p.circle_stroke(at, 8.0 * scale, Stroke::new(2.2 * scale, c));
             p.circle_filled(at, 2.0 * scale, c);

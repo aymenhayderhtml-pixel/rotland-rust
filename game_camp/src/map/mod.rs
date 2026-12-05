@@ -4,6 +4,7 @@ mod buildings;
 mod city;
 mod compass;
 mod explore;
+mod job_pins;
 mod icons;
 mod lake;
 mod markers;
@@ -28,6 +29,7 @@ pub use icons::{
     BOUNTY_COLOR, BUILDING_COLOR, CAMP_COLOR, DIM_COLOR, MapIconKind, OUTLINE_COLOR, PLAYER_COLOR,
     SKULL_COLOR, WAYPOINT_COLOR,
 };
+pub use job_pins::{JobPinSources, job_pin_markers};
 pub use lake::{
     is_lake_discovered, simplify_shore, LakeMapData, LakeMapDock, LakeMapFishingSpot, LakeMapLot,
     LAKE_DOCK_COLOR, LAKE_DOCK_WIDTH, LAKE_FISHING_SPOT_COLOR, LAKE_FISHING_SPOT_RADIUS,

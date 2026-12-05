@@ -36,7 +36,20 @@ Pins for accepted jobs that have a position: guild Explore (the town place), gui
 - No logging in `game_camp`.
 
 ## Worker notes
-(fill in: files, the exact notice strings, lead-only lines (`pub mod`? none expected; the test `mod` line in `game/tests/all/main.rs`), open questions)
+- Files: `game_camp/src/map/job_pins.rs` (new; `JobPinSources`, `job_pin_markers`), `game_camp/src/map/markers.rs` (`MapMarkerKind::Job` after `Car`), `game_camp/src/map/mod.rs` (`mod job_pins;` and `pub use job_pins::{JobPinSources, job_pin_markers};`), `rotland_ui/src/map_ui/draw.rs` (`Bounty | Job` share the bounty icon arm), `rotland/src/app/minimap_draw.rs` (`Bounty | Job` share the bounty arm), `game/tests/all/job_pin_tests.rs` (new, 9 tests, all `job_pin_`).
+- Notice strings (exact): `Place <name> is not on the map`; `No known <type> on the map yet` (`<type>` is the raw building type id, e.g. `gas_station`, not a display name; R60-07 may want to map it to a friendly word).
+- Pins: Job pins have an empty `building_type`; nearest-building choice uses squared distance from `player_xz`; never a guessed spot.
+- Lead-only line used to run the gate, then REVERTED (not committed): `game/tests/all/main.rs` add `mod job_pin_tests;` (put it next to `mod map_lake_tests;`). Without that line the 9 `job_pin_` tests are not compiled; the lead must add it at merge, or the tests silently don't run. Gate run with the line: 9 job_pin tests pass, clippy clean.
+- Lead-only: none else. No `pub mod` or facade change needed (`game::map` glob already exposes `game_camp::map`).
+- Environment note: a fresh worktree has no `assets/models.pack` (gitignored); the full gate's horse_ride tests failed until it was copied from `/home/aymen/Documents/rotland-rust/assets/models.pack`. Not committed.
+- Open question: none for the owner; a Job pin draws the bounty icon for now (as the task says).
 
 ## Gate report
-(the gate writes this)
+- date: 2026-12-05
+- base: main
+- files changed (7): game_camp/src/map/job_pins.rs, game_camp/src/map/markers.rs, game_camp/src/map/mod.rs, game/tests/all/job_pin_tests.rs, rotland/src/app/minimap_draw.rs, rotland_ui/src/map_ui/draw.rs, tasks/R60-04-job-pins.md
+- tests passed: 2677
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
