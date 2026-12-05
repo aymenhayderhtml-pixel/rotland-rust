@@ -573,6 +573,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "crash_report"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "crc32fast"
 version = "1.5.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2888,6 +2896,7 @@ dependencies = [
  "humanoid",
  "image",
  "log",
+ "naga",
  "pack",
  "paths",
  "physics",

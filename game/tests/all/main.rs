@@ -20,6 +20,7 @@ mod companion_rescue_start;
 mod squad_order_tests;
 mod crafting_tests;
 mod data_integrity;
+mod data_link_tests;
 mod difficulty_tests;
 mod director_tests;
 mod distress_tests;

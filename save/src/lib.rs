@@ -1,3 +1,6 @@
+pub mod backup;
+#[cfg(test)]
+mod backup_tests;
 pub mod error;
 pub mod file;
 pub mod slots;

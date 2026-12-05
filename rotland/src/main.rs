@@ -2,6 +2,8 @@
 //! Options: --scene=forest|camp (forest = Godot's forest25 benchmark walk), --seed=N (42), --hour=H (12),
 //! --free (fly with mouse + WASD instead of the scripted walk), plus the engine's --shot / --stats / --seconds.
 
+#[cfg(test)]
+mod shader_check_tests;
 mod app;
 mod attachment_view;
 mod backpack_view;
