@@ -18,6 +18,8 @@ pub(super) fn gun_block(
     world: &WorldState,
     audio: &mut Option<audio::Audio>,
 ) {
+    // Minimap noise rings age once per frame (R61-10); the zombies' noise is not touched
+    actors.noise_rings.tick(dt);
     if let (Some(play_state), Some(p)) = (play.play.as_mut(), actors.player_ctrl.as_mut()) {
         let captured = ui.cursor_captured;
         let in_car = actors.riding.car_id().is_some();
@@ -135,6 +137,10 @@ pub(super) fn gun_block(
                 && let (Some(n), Some(h)) = (ev.noise.as_ref(), actors.horses.as_mut())
             {
                 h.sim.push_shot(n.position, n.radius);
+            }
+            // Each gunshot also shows as a minimap ring (R61-10); the Noise pushed below is unchanged
+            if let Some(n) = ev.noise.as_ref() {
+                actors.noise_rings.push_gun(n.position, n.radius);
             }
             c.noises.extend(ev.noise);
         }

@@ -15,6 +15,7 @@ use super::minimap_draw::{
     draw_camp_outlines, draw_horse_mark, draw_lake_features, draw_marker, draw_player, draw_streets_and_road,
 };
 use super::minimap_metro::draw_metro_streets;
+use super::minimap_noise::{MinimapRings, draw_noise_rings};
 
 const CIRCLE_SEGMENTS: usize = 48;
 const CAMP_GATE_HALF_METRES: f32 = 3.2;
@@ -84,6 +85,7 @@ pub fn draw_minimap_hud(
         metro: world.world_gen.as_ref().and_then(|g| g.metro_layout()),
         boats: &boat_marks,
         job_pins: &job_pins,
+        noise_rings: &actors.noise_rings,
     };
 
     draw_minimap_overlay(
@@ -109,6 +111,8 @@ struct MinimapShapes<'a> {
     horse: Option<(Vec2, f32)>,
     /// Pins of accepted jobs (R60-07).
     job_pins: &'a [MapMarker],
+    /// Gun, car and scream noise rings (R61-10).
+    noise_rings: &'a MinimapRings,
 }
 
 fn draw_minimap_overlay(
@@ -120,7 +124,7 @@ fn draw_minimap_overlay(
     player_xz: Vec2,
     yaw: f32,
 ) {
-    let MinimapShapes { city, lake, metro, boats, horse, job_pins } = shapes;
+    let MinimapShapes { city, lake, metro, boats, horse, job_pins, noise_rings } = shapes;
     egui::Area::new(egui::Id::unique("rotland_minimap_hud"))
         .fixed_pos(pos2(0.0, 0.0))
         .interactable(false)
@@ -227,6 +231,10 @@ fn draw_minimap_overlay(
                 scale,
                 &state.streets_cfg,
             );
+
+            // Noise rings (R61-10): guns, car and screams, drawn above the streets and under the markers
+            let px_per_metre = if cfg.radius_metres > 0.0 { radius / cfg.radius_metres } else { 0.0 };
+            draw_noise_rings(painter, centre, player_xz, noise_rings, px_per_metre, disk_r - 1.0 * scale);
 
             let rim = (radius - 7.5 * scale).max(radius * 0.75);
             let minimap_scale = game::MinimapScale { radius_metres: cfg.radius_metres, radius_px: radius, rim_radius_px: rim };
