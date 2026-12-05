@@ -46,9 +46,17 @@ impl Zombies {
             .into_iter()
             .zip(&self.looks)
             .filter(|(v, _)| !v.is_empty())
-            .map(|(instances, look)| SkinnedBatch {
-                mesh: &look.mesh,
-                instances,
+            .flat_map(|(instances, look)| {
+                // The eyes reuse the body's instances, so they follow the same skin matrices (R61-11).
+                let eyes = look.eyes.as_ref().map(|mesh| SkinnedBatch {
+                    mesh,
+                    instances: instances.clone(),
+                });
+                std::iter::once(SkinnedBatch {
+                    mesh: &look.mesh,
+                    instances,
+                })
+                .chain(eyes)
             })
             .collect()
     }

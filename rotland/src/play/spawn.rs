@@ -8,6 +8,7 @@ use physics::PhysicsWorld;
 use world::WorldGenerator;
 
 use crate::zombies::Zombies;
+use game::zombie::pick_or_repick;
 
 impl PlayState {
     fn tier_zombie_mult(&self, tier: u8) -> f32 {
@@ -103,7 +104,8 @@ impl PlayState {
         let orders = self.spawner.update(dt, &ctx);
         zombies.despawn(&orders.despawns);
         for order in orders.spawns {
-            zombies.spawn_kind(&order.type_id, order.position);
+            let kind = pick_or_repick(&order.type_id, zombies.kind_allowed(&order.type_id, night));
+            zombies.spawn_kind(kind, order.position);
         }
 
         // Street herds steer themselves (play_metro.rs); only director hordes hunt the player here.
@@ -176,6 +178,7 @@ impl PlayState {
                     } else {
                         self.spawner.config.pick_type_id_core(&mut self.spawner.rng, night, in_city_core)
                     };
+                    let kind = pick_or_repick(kind, zombies.kind_allowed(kind, night));
 
                     if let Some(id) = zombies.spawn_kind(kind, ground_pt) {
                         spawned_ids.push(id);
