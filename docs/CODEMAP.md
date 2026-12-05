@@ -1,6 +1,6 @@
 # Code map
 
-Where things live in the Rust workspace (`/home/aymen/Documents/rotland-rust`). Read this once, then open only the files your task needs. Folder names below were checked against the real layout on 2026-12-03 (after R54).
+Where things live in the Rust workspace (`/home/aymen/Documents/rotland-rust`). Read this once, then open only the files your task needs. The list of crates and files at the end is generated from the code by `tools/gen_codemap.py`; the rest is hand-written here.
 
 ## 1. Boot and runtime
 
@@ -11,68 +11,34 @@ Where things live in the Rust workspace (`/home/aymen/Documents/rotland-rust`). 
 - **Test flags:** `metro_flags*.rs` (one file per round's `--metro=` poses) and `test_flags/` (parse, pose, gear, tp, tunnel, subway, safehouse, recruits, `hit_feel.rs` for `--hit-feel=fight|gun|horde20`, `broken_loops.rs` for `--broken-loops=bounty|water|cars|ammo|pins`).
 - **Runtime paths:** always find files with `paths::repo_path("data/...")` (`paths/src/lib.rs`). Never use `env!("CARGO_MANIFEST_DIR")`.
 - **Graphics presets:** Low / Medium / High in `rotland_ui/src/graphics_presets.rs` (numbers in `data/graphics_presets.json`). Applied in `rotland/src/app/render_frame/graphics.rs` and `rotland/src/streaming.rs` (load radius). Flag `--graphics=` (`app/test_flags/graphics.rs`).
-- **Saves:** default folder `~/.local/share/rotland-rust` (change with `--save-dir=`). Save format in `save/src/`.
+- **Saves:** default folder `~/.local/share/rotland-rust` (change with `--save-dir=`). One file per slot, `slotN.json` (3 slots), written through `save/src/slots.rs`. Older good copies are kept as `slotN.json.bak1`, `.bak2`, ... (`save/src/backup.rs`, count in `data/save_backup.json`), and loading falls back to the newest good copy. Old saves still load.
+- **Crash reports:** after a panic, a crash folder is written into the save folder (`crash_report/src/folder.rs`, the panic hook is in `rotland`).
 - **Models:** `assets/models.pack` is made from the `.glb` files by `cargo run --release -p baker`.
 
 ## 2. Crate dependency order
 
 Lowest first. A crate may only use crates above it.
 
-1. `paths`: finds project folders.
-2. `pack`: binary model format.
-3. `baker`: turns `.glb` files into `assets/models.pack`.
-4. `world`: pure procedural world (terrain, biomes, towns, roads, rivers, lakes, city, metro, POIs, weather).
-5. `physics`: rapier3d physics and the character mover.
-6. `save`: save file format and slots.
-7. `audio`: sound library and mixer (kira).
-8. `engine`: wgpu renderer, winit app, egui.
-9. `humanoid`: skeleton animation, poses, grips, weapon holds, riding and boat poses.
-10. `game_core`: items, loot, skills, weapons, hints, difficulty.
-11. `game_zombie`: zombies, flow fields, hordes, director, spawner, metro and stadium spawns, horse targeting.
-12. `game_camp`: camp, guards, upgrades, guild, economy, bounties, building, farming, crafting, gunsmith, map, rescue.
-13. `game_player`: player controller, survival, ladders, fishing, trees, vehicles, boats, riding, downed, gun feel.
-14. `game_world`: melee, gun fire, projectiles, grenades, animals, dogs, crows, horses, horse herds, radio, safe house.
-15. `game`: thin facade that re-exports the `game_*` crates and adds `camera_rig.rs`, `input.rs`, `keybinds/`.
-16. `rotland_ui`: all egui screens (HUD, menus, camp, hub, map, metro map, gunsmith).
-17. `rotland`: the game executable. It wires everything together.
+1. `crash_report`: crash folder writer and log ring (std and serde_json only).
+2. `paths`: finds project folders.
+3. `pack`: binary model format.
+4. `baker`: turns `.glb` files into `assets/models.pack`.
+5. `world`: pure procedural world (terrain, biomes, towns, roads, rivers, lakes, city, metro, POIs, weather).
+6. `physics`: rapier3d physics and the character mover.
+7. `save`: save file format, slots and backup copies.
+8. `audio`: sound library and mixer (kira).
+9. `engine`: wgpu renderer, winit app, egui.
+10. `humanoid`: skeleton animation, poses, grips, weapon holds, riding and boat poses.
+11. `game_core`: items, loot, skills, weapons, hints, difficulty.
+12. `game_zombie`: zombies, flow fields, hordes, director, spawner, metro and stadium spawns, horse targeting.
+13. `game_camp`: camp, guards, upgrades, guild, economy, bounties, building, farming, crafting, gunsmith, map, rescue.
+14. `game_player`: player controller, survival, ladders, fishing, trees, vehicles, boats, riding, downed, gun feel.
+15. `game_world`: melee, gun fire, projectiles, grenades, animals, dogs, crows, horses, horse herds, radio, safe house.
+16. `game`: thin facade that re-exports the `game_*` crates and adds `camera_rig.rs`, `input.rs`, `keybinds/`.
+17. `rotland_ui`: all egui screens (HUD, menus, camp, hub, map, metro map, gunsmith).
+18. `rotland`: the game executable. It wires everything together.
 
-## 3. Folder map
-
-### Engine, data and world crates
-
-| Folder | What is inside |
-|---|---|
-| `engine/src/` | `app.rs` (loop), `gpu.rs`, `cli.rs` (flags), `input.rs`, `stats.rs`, `timing.rs`, `anim.rs`, `ui.rs`, `capture.rs`, `target.rs` |
-| `engine/src/render/` | `lit.rs` + `lit.wgsl`, `shadow.rs`, `pipelines.rs`, `skinned.rs`, `sky.rs` + `sky.wgsl`, `water.rs`, `weather.rs`, `camera.rs`, `frustum.rs`, `mesh.rs` |
-| `world/src/` | `generator*.rs` (`generator_world`, `generator_contents`, `generator_metro`), `biome/`, `city/`, `lake/`, `rivers/`, `roads/`, `towns/`, `camp_layout/` (`buildings.rs` = camp parts per level: towers, floodlight masts, trader stalls, gunsmith press/rack/canopy; tower and floodlight heights and offsets from `data/camp_layout.json`), `weather/`, `metro/` (subway, tunnel, towers, climb, rooftops, park, stadium, safehouse, traces, life, jam, highway, overgrowth, herds, places, loot, damage; each has `_tests.rs`), `scatter.rs`, `poi.rs`, `poi_pad.rs` (cabin ground pads), `poi_loot.rs` (cabin crates), `settlement.rs`, `daynight.rs`, `terrain_shape.rs`, `terrain_paint.rs`, `ground_paint.rs`, `ground_detail.rs`, `loot.rs` |
-| `physics/src/` | `world.rs` (colliders, broad phase), `mover.rs` (character mover), `types.rs` |
-| `humanoid/src/` | `animator.rs` (+ `animator/`: `actions`, `advance`, `apply`, `inputs`, `update`), `layers.rs`, `full_body.rs`, `stance.rs`, `aim.rs`, `swing.rs`, `foot_ik.rs`, `grip.rs`, `swim.rs`, `ladder_anim.rs`, `car_anim.rs`, `wound_anim.rs`, `posture.rs`, `incline.rs`, `motion.rs`, `action_anim.rs`, `airborne.rs`, `ride_anim.rs`, `boat_anim.rs` (each has a `_tests.rs` sibling where tested) |
-| `audio/src/` | `library.rs` (sound catalog from `data/sounds.json`), `mix.rs` |
-| `save/src/` | `file.rs`, `slots.rs`, `systems/*.rs` (one file per saved topic: base, inventory, player, settlements, weapons, world, worldstate, and more) |
-| `pack/src/`, `baker/src/` | model pack format; baker steps (`bake.rs`, `mesh.rs`, `skeleton.rs`, `budget.rs`, `color.rs`) |
-
-### Game logic crates (pure, no GPU)
-
-| Folder | What is inside |
-|---|---|
-| `game_core/src/` | `items/` (registry, inventory, hotbar, stack, start), `loot/`, `skills/`, `weapons/` (data, attachments, wear), `hints/`, `difficulty/`, `profile_stats/`, `health.rs`, `damage.rs`, `armor.rs`, `hud_math.rs`, `dev_panel.rs` |
-| `game_zombie/src/` | `zombie/` (brain, attack, senses, corpses, hideouts, specials: brute, crawler, screamer, biome), `horde/`, `director/`, `flowfield*.rs`, `spawner*.rs`, `poi_zombies/`, `zombie_voices/`, `street_herds.rs`, `metro_spawn.rs`, `stadium_horde.rs`, `chasing.rs`, `horse_target.rs` |
-| `game_camp/src/` | `camp/` (resident, planner, chat, director, guard, watcher, `guard_posts.rs` = tower guard spots by guards level), `camp_guards/`, `camp_nights/` (rhythm, wall damage, breach, warning, repair maths), `camp_upgrades/`, `guild/` (board, companion/ + `guard_post.rs` for gate defense, shop, recruits, tasks), `economy/`, `bounties/` (`turn_in.rs` = turn-in takes items from the bag), `building/` (base build, siege), `farming/`, `crafting/`, `campfire/`, `gunsmith/`, `map/` (explore, tiles, minimap, markers; `parkedCars` save key in `state.rs` for the car pins), `rescue.rs`, `rescue_floor.rs`, `rescue_place.rs`, `team_anim.rs` |
-| `game_player/src/` | `player.rs`, `survival/` (need, temperature, well_fed, boosts), `ladders/`, `vehicles/` (car, fuel, body, zombie damage, `poi_cars.rs` = parked cars at gas stations and houses), `trees/`, `fishing/`, `swimming.rs`, `boats/` (see Boats), `riding*.rs` (see Riding), `downed.rs`, `vault.rs`, `gun_feel.rs`, `melee_combo.rs`, `death_anim.rs`, `fp_motion.rs`, `hit_react.rs`, `hit_feel.rs`, `night_vision.rs` |
-| `game_world/src/` | `melee.rs`, `guns_fire.rs`, `grenade.rs`, `projectiles/`, `animals/` (AI, herds, hunting, spawner), `dogs/` (companion, strays, breeder, growth), `crows/`, `horses/` and `horse_herds/` (see Horse), `radio.rs`, `safe_house.rs`, `melee_guard.rs` |
-| `game/src/` | `camera_rig.rs`, `input.rs`, `keybinds/` (only glue; logic lives in the `game_*` crates) |
-| `game/tests/all/` | one test program: `main.rs` lists the `mod` files (one per topic) |
-
-### Game app crates
-
-| Folder | What is inside |
-|---|---|
-| `rotland/src/` | `main.rs` (entry and `R0`), `app/` (section 1; `frame_camp_guards.rs` = tower guards follow the guards level, `frame_camp_nights.rs` = camp-night loop, `frame_world/wall_repair_prompt.rs` = E wall repair prompt, `test_flags/camp_pose.rs` = `--camp-pose`, `test_flags/camp_night.rs` = `--camp-night`/`--wall-hp`), `zombies/` (`mod.rs`, `spawning.rs`, `specials.rs`, `combat_glue.rs`, `rendering.rs`, `types.rs`), `play/` (access, equipped, hotbar, hud, interact, needs, shoot, spawn), `play.rs`, `play_metro.rs`, `camp/` (actions, `nights.rs`, persist, upgrades), `water_fill.rs` (E fills dirty water), `shooting/` (aim, events, targets, update, `tests_magazine.rs` = magazine save/restore tests), `build_mode/`, `dev_panel/` (`metro_spots.rs`), `props/`, `metro_render/`, `streaming.rs` and `streaming_metro.rs` (chunk loading), `metro_*.rs` (life, haze, subway, radio, play), `map_reveal.rs`, `light.rs`, `light_underground.rs`, `*_view.rs` / `*_play.rs` (one feature each, e.g. `camp_night_view.rs`, `gunsmith_play.rs`, `guild_play.rs`, `rescue_play.rs`, `safe_house_play.rs`, `stadium_horde_play.rs`, `backpack_view.rs`, `gun_feel_view.rs`), `blood_marks.rs` |
-| `rotland_ui/src/` | `hud/` (one file per widget), `camp_ui/`, `hub_ui/` (bag, skills, bounties, profile, dog), `map_ui/`, `metro_ui/` (metro map, minimap, tunnels), `gunsmith_ui/`, `menus/` (`menus_draw/`, `theme.rs`), `settings.rs`, `graphics_presets.rs`, `keys_ui.rs`, `icons.rs`, `display.rs` |
-
-Each `*_ui/` folder usually has `state.rs`, `view.rs`, `draw*.rs`, `action.rs`, and a `tests.rs`. Pure layout and state logic is tested there.
-
-### Boats: motor boat, lake island, river boat (R49-R50)
+## 3. Boats: motor boat, lake island, river boat (R49-R50)
 
 | Where | Files |
 |---|---|
@@ -115,7 +81,6 @@ Each `*_ui/` folder usually has `state.rs`, `view.rs`, `draw*.rs`, `action.rs`, 
 
 Game numbers live in `data/`, not in Rust code. Each Rust module reads its own file with `paths::repo_path`. To find which code reads a file, search for its name, for example `grep -rn "weapons.json" game_core rotland`.
 
-Files present now: `action_anim`, `aim`, `airborne`, `animals`, `animation`, `armor`, `attachments`, `backpack`, `biomes`, `boat_hull`, `boats`, `boosts`, `bounties`, `budgets`, `build_parts`, `camp_layout`, `camp_life`, `camp_nights`, `camp_upgrades`, `car_anim`, `city`, `city_ground`, `climb_floors`, `companions`, `crows`, `death_anim`, `difficulty`, `director`, `dog`, `downed`, `economy`, `effects`, `farming`, `fishing`, `foot_ik`, `fp_motion`, `graphics_presets`, `grips`, `ground_detail`, `guild`, `gun_feel`, `gunsmith`, `hints`, `hit_feel`, `hit_react`, `horse`, `horse_care`, `horse_danger`, `horse_herds`, `horse_ride`, `horse_solids`, `horse_targeting`, `hud`, `incline`, `island_content`, `items`, `ladder_anim`, `lake`, `loot_tables`, `map`, `melee_guard`, `melee_moves`, `metro`, `minimap`, `motion`, `motor_boat`, `park`, `poi`, `poi_loot`, `poi_pad`, `posture`, `radio`, `recipes`, `rescue`, `riding_weapons`, `river_boat`, `rivers`, `roads`, `rooftop_trader`, `safe_house`, `scatter`, `settlements`, `siege`, `skills`, `sky`, `sounds`, `spawning`, `special_zombies`, `stadium`, `stadium_horde`, `stances`, `start_inventory`, `subway`, `subway_dark`, `survival`, `swim_anim`, `swimming`, `team_anim`, `temperature`, `towns`, `vault`, `vehicles`, `weapon_mounts`, `weapon_wear`, `weapons`, `weather`, `world_layout`, `wound_anim`, `zombie_anim`, `zombies`. Folder: `places/`. (All are `.json`.)
 
 ### Horse (R51)
 
@@ -170,3 +135,179 @@ Stats JSON keys (written with `--stats`) are built in `rotland/src/app/stats.rs`
 - **New screen or menu:** `rotland_ui/src/<name>_ui/` (state, view, draw, action, tests).
 - **Rendering:** `engine/src/render/` (shaders are `.wgsl` files in the same folder).
 - **Models and animation:** scripts in `tools/blender/` (run with `blender -b --python`), then `cargo run --release -p baker` to rebuild `assets/models.pack`.
+
+## 7. Generated map: crates and public types
+
+Generated by `python3 -I tools/gen_codemap.py`. Edit `tools/codemap/header.md` for prose; do not edit the generated part by hand.
+One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (files named `*_tests.rs`, `tests.rs` and `tests/` folders are left out).
+
+### `engine` (22 files, 2 folders with public types)
+
+- `engine/src/`: Rig, GameStats, DisplayRequest, DisplayChange, check_display_change, Game, run, save_png, +24 more
+- `engine/src/render/`: Camera, view_matrix, ortho, Frustum, Lighting, SpotLight, SpotLightUniform, srgb_to_linear, +24 more
+
+### `rotland` (297 files, 19 folders with public types)
+
+- `rotland/src/`: AttachmentView, BackpackKind, BackpackAttach, BackpackConfig, backpack_local_matrix, backpack_world_matrix, select_backpack, BackpackView, +256 more
+- `rotland/src/app/`: PoseSpec, PoseLayer, AnimShotState, weapon_hand_change, apply_pose, apply_pending_pose, BenchStepResult, BenchOutput, +121 more
+- `rotland/src/app/frame_ui/`: distress_info, distress_names, tab_for_flag, apply_job_tab_flag, job_pins, pins_from_parts
+- `rotland/src/app/test_flags/`: apply_startup, find_biome_point, BoatFlag, BoatFlagPose, boat_flag_pose, BrokenLoopFlag, CampNightFlag, parse_wall_hp, +48 more
+- `rotland/src/boat_trip/`: motor_trip_target, motor_trip_input, trip_keys
+- `rotland/src/boat_world/`: motor_hud_info, motor_key_names, motor_key_help, MotorKeys, MotorOutcome, prompt_text, pour_result, motor_interact, +18 more
+- `rotland/src/build_mode/`: sync_colliders, update_raycast, try_place, try_remove, try_toggle_door, render_placed_and_ghost, BuildModeState, part_model_name, +2 more
+- `rotland/src/dev_panel/`: DevAction, apply_dev_actions, maintain_god_mode, maintain_landing, BoatSpot, boat_spots, seat_in_river_boat, draw_row, +8 more
+- `rotland/src/ground_detail/`: BuildingFootprint, footprints, inside_any, changed, near_any
+- `rotland/src/gunsmith_play/`: DealerProp, dealer_props, dealer_figure_shapes, dealer_prop_place, Scenery, GunsmithWorld
+- `rotland/src/horse_care_play/`: try_bandage, feed, bandage
+- `rotland/src/horse_danger/`: NoticeText, notices, notice_for, take_notices, run, push_events, flee_target, flee_move, +7 more
+- `rotland/src/horse_ride/`: chase_camera, picture_camera, chase_for, RideControls, read, place_setup, finish_picture_setup, keep_alive, +41 more
+- `rotland/src/horse_tame_play/`: tamed_blocked, surface_ok, free_spot, purchase_spot, drawn_clip, horse_mover, slide_xz, step_tamed, +33 more
+- `rotland/src/horse_view/`: Local, blend_seconds, ease, blend_into, Pose, drawn_local, ClipBlend, step_blend, +18 more
+- `rotland/src/metro_render/`: Detail, tower_mesh, to_world, spot_seed, mix, cut_by_holes, curb_chunk_vertices, curb_chunk_mesh, +22 more
+- `rotland/src/props/`: recycle_batches, PropLibrary, LodFades, lod_fade, PropModel, Placed
+- `rotland/src/shooting/`: aim_fov, ShootInput, ShootEvents, Shooting, TargetWorld
+- `rotland/src/zombies/`: Zombies, PendingCall, step, bloater_burst_at, maybe_bloater_burst, note_wall, apply_calls, next_roll, +9 more
+
+### `rotland_ui` (104 files, 12 folders with public types)
+
+- `rotland_ui/src/`: base_fov, apply_fov, display_request, GraphicsPreset, GraphicsPresetsData, Preset, cached, preset_values, +12 more
+- `rotland_ui/src/camp_ui/`: CampAction, GuildCampAction, parse_hex_color, draw, draw_bank, draw_bounties, draw_bounty_tracker, draw_crafting, +10 more
+- `rotland_ui/src/camp_ui/guild/`: GuildLayout, calc_guild_layout, draw_guild, role_badge, state_label, draw_recruits_column, draw_shop_column, format_task_goal, +2 more
+- `rotland_ui/src/camp_ui/jobs/`: field_list_height, draw_jobs, accepted_header, full_text, can_accept, draw_radio, JobTab, DistressRow, +1 more
+- `rotland_ui/src/camp_ui/upgrades/`: draw_upgrade_card, draw_header, doctor_label, mechanic_label, draw_footer, CostRowState, cash_cost_state, item_cost_state, +25 more
+- `rotland_ui/src/gunsmith_ui/`: GunsmithSlot, GunsmithAction, draw_buy, draw_repair, draw_sell, draw_upgrade, GunsmithView, GunsmithBuyItem, +12 more
+- `rotland_ui/src/hub_ui/`: DogCommand, HubAction, parse_hex_color, draw, draw_bag, draw_details_panel, HubJobAction, hub_tab_allows_action, +27 more
+- `rotland_ui/src/hud/`: format_ammo_text, draw_ammo, MotorHudInfo, MotorKeyNames, MotorNoticeFlags, MotorNotice, fuel_label, hull_label, +67 more
+- `rotland_ui/src/map_ui/`: MapAction, map_height_for_screen, draw_map, MapStreetsConfig, draw_city_and_road, draw_camp_icon, draw_camp_warning, draw_pen_label, +12 more
+- `rotland_ui/src/menus/`: draw, ButtonTone, ui_scale, radius, margin, with_menu_style, panel_frame, paint_top_accent, +5 more
+- `rotland_ui/src/menus/menus_draw/`: draw_settings, format_play_time, format_saved_at, draw_slot_picker, draw_delete_confirm
+- `rotland_ui/src/metro_ui/`: MetroMapConfig, R45MapLabels, r45_label_for, R46aMapLabels, r46a_label_for, RooftopMapLabels, rooftop_label_for, draw_metro_map, +14 more
+
+### `pack` (5 files, 1 folders with public types)
+
+- `pack/src/`: Marker, ConvexCollider, Model, ModelPack, Skeleton, Joint, Clip, Channel, +3 more
+
+### `baker` (8 files, 1 folders with public types)
+
+- `baker/src/`: bake_glb, FrameBudget, Budgets, parse_budgets_json, calculate_folder_cap, ModelBudgetReport, check_model_budget, sample_palette_nearest, +7 more
+
+### `world` (130 files, 11 folders with public types)
+
+- `world/src/`: Color, SkyColors, sun_angle, sun_elevation, sun_direction, sun_energy, day_factor, sky_at, +53 more
+- `world/src/biome/`: ambient_temperature, SectorConfig, TierConfig, WorldLayoutData, BiomeSample, WorldLayout, BiomeId, BiomeGround, +3 more
+- `world/src/camp_layout/`: camp_gunsmith_prop, camp_gunsmith_prop_with_config, camp_upgrade_props, camp_upgrade_props_with_config, camp_upgrade_props_night, PenKind, PenPlace, camp_pen_place, +7 more
+- `world/src/city/`: District, BuildingWeight, CityDistrictsData, CityConfigData, CityConfig, CityGroundData, CityPlane, CityGround, +7 more
+- `world/src/horse_spots/`: HerdPlaceConfig, TripStats, plains_trip_sight_rate, plains_trip_stats
+- `world/src/lake/`: ShoreNoiseConfig, VillageConfig, DocksConfig, IslandConfig, LakeConfigData, LakeConfig, Island, island_centre, +33 more
+- `world/src/metro/`: ArmyLineSite, army_line_yaw, army_line_site, army_line_spawn_offsets, army_line_blocked_points, army_line_in_chunk, ArmyProp, ArmyCrate, +246 more
+- `world/src/rivers/`: RiverWaterMesh, build_river_water_mesh_near, RiverSeedSpec, RiversData, River, RiverNetwork
+- `world/src/roads/`: RoadKind, Road, RoadsData, RoadNetwork
+- `world/src/towns/`: ClutterData, place, place_in_chunk, HorseDealerSpot, HorseDealerPlace, horse_dealer_spawn, InteriorsConfig, InteriorBuilding, +16 more
+- `world/src/weather/`: WeatherWeight, WeatherKindDef, WeatherData, WeatherKind, WeatherState
+
+### `physics` (4 files, 1 folders with public types)
+
+- `physics/src/`: CharacterMover, Hit, MoveResult, PhysicsWorld
+
+### `game` (6 files, 2 folders with public types)
+
+- `game/src/`: pulled_spring_length, body_hidden, CameraRig, InputBindings, actions_from_input, keyboard_look_delta
+- `game/src/keybinds/`: BindableAction, find_action, godot_code_to_key, key_to_godot_code, describe_godot_code, KeyBindings
+
+### `game_core` (43 files, 8 folders with public types)
+
+- `game_core/src/`: Actions, ArmorItemDef, ArmorConfig, armor_reduction, apply_armor_damage, DamageInfo, FpsHistory, parse_at_flag, +31 more
+- `game_core/src/difficulty/`: DifficultyPresetData, DeathRuleData, DifficultyConfigData, DeathRule, DeathPenaltyResult, tally_inventory, RunDifficulty, DifficultySettings
+- `game_core/src/hints/`: HintConfigData, HintConfig, HintContext, HintDef, HintSystem, split, parse_number, split_npc, +1 more
+- `game_core/src/items/`: DataError, load_world_generator, ItemCategory, ItemEffects, ItemDef, HotbarAction, Hotbar, Inventory, +12 more
+- `game_core/src/loot/`: LootRoller, crate_seed, scale_rolls, roll, roll_cash, LootState, BiomeKey, LootLoadError, +6 more
+- `game_core/src/profile_stats/`: ProfileStats
+- `game_core/src/skills/`: SkillDef, SkillRegistry, combat_xp_for_kill, AgilityTracker, SkillProgress, SkillSystem
+- `game_core/src/weapons/`: AttachSlot, AttachEffects, AttachmentDef, AttachmentLoadError, AttachmentRegistry, can_fit, kick_mult, effective_stats, +18 more
+
+### `game_zombie` (48 files, 6 folders with public types)
+
+- `game_zombie/src/`: count_chasing_near, FlowField, cell_centre, ScanGrid, scan_blocked, TargetConfig, ZombieTarget, pick_target, +42 more
+- `game_zombie/src/director/`: DirectorStateConfig, DirectorRulesConfig, SpecialZombieConfig, HordeConfigData, DirectorConfig, DirectorState, WaveKind, DirectorEvent, +5 more
+- `game_zombie/src/horde/`: flat_unit, steer_leader, steer_follower, Horde, HordeSaveState, HordeSet
+- `game_zombie/src/poi_zombies/`: PoiZombies, to_save_visited_pois, from_save_visited_pois, PoiZombieSite, PoiSpawn
+- `game_zombie/src/zombie/`: ZombieAnimConfig, AnimFade, clip_key, locomotion_rate, death_clip, AttackHit, ZombieAttack, BrainInput, +48 more
+- `game_zombie/src/zombie_voices/`: ActiveVoice, ZombieVoices, VoiceState, VoiceZombie, VoiceEvent
+
+### `game_camp` (120 files, 17 folders with public types)
+
+- `game_camp/src/`: RescueConfig, RescueLoadError, RescueBlocker, RescueState, RescueSave, FloorRescueSeed, is_climb_floor_poi, floor_rescue_spots, +17 more
+- `game_camp/src/bounties/`: BountyBoard, BountyTemplateData, BountyConfigData, BountyLoadError, BountyConfig, BountyReward, BountyAcceptError, BountyClaimError, +9 more
+- `game_camp/src/building/`: SnapTarget, BuildPartDef, BuildConfig, Invalid, PlacementError, Placement, rot_to_yaw, neighbor_cell, +11 more
+- `game_camp/src/camp/`: CampChatBubble, CampChat, CampLifeData, CampLifeConfig, CampLifeDirector, SettlementGuard, tower_indices_for_level, tower_guard_positions, +13 more
+- `game_camp/src/camp_guards/`: CampGuardConfig, GuardState, CampGuards, GuardPost, GuardTarget, GuardShot, GuardFrame, GuardRifle
+- `game_camp/src/camp_nights/`: CampNightsTestMode, CampNightsConfig, event_message, event_is_danger, is_night_hour, night_day, first_siege_day, hours_until_siege, +18 more
+- `game_camp/src/camp_upgrades/`: WallLevelDef, GuardLevelDef, WorkshopLevelDef, TraderLevelDef, GunsmithLevelDef, CampUpgradesConfig, CommonLevelDef, can_start, +14 more
+- `game_camp/src/campfire/`: CampfireInteractResult, Campfire, near_campfire, find_lit_near, settlement_campfire_from_markers, CampfireManager, PlaceCampfireError, is_flat, +6 more
+- `game_camp/src/crafting/`: RecipeItem, RecipeXp, RecipeDef, RecipeLoadError, RecipeRegistry, CraftProgress, CraftFinishResult, CancelReason, +3 more
+- `game_camp/src/distress/`: DistressConfig, TrackerConfig, JobsLoadError, pick_offers, DistressCall, DistressAcceptError, DistressState
+- `game_camp/src/economy/`: Bank, StockEntry, EconomyLoadError, EconomyConfigData, EconomyConfig, RooftopTraderConfig, BuyBlocker, WeaponUnloader, +8 more
+- `game_camp/src/farming/`: FarmXpData, FarmConfigData, FarmLoadError, FarmConfig, CropStage, CropDef, PlotAction, TillError, +8 more
+- `game_camp/src/guild/`: GuildAcceptError, GuildClaimError, GuildBoard, GuildRankDef, ItemRewardDef, TaskTemplateDef, RecruitDef, ShopItemDef, +31 more
+- `game_camp/src/guild/companion/`: CompanionConfig, next_order, cycles, order_message, order_label, in_order_range, CompanionSquad, CompanionAnim, +4 more
+- `game_camp/src/gunsmith/`: GunsmithError, BuyResult, SellResult, check_shop_offer, buy_check, buy, sell_value, sell, +23 more
+- `game_camp/src/jobs/`: TrackerConfig, JobSource, JobRow, job_rows, cap_rows
+- `game_camp/src/map/`: PoiSiteInfo, is_segment_explored, is_segment_any_explored, explored_segment_spans, is_road_discovered, city_center, is_city_center_revealed, is_district_revealed, +53 more
+
+### `game_player` (74 files, 7 folders with public types)
+
+- `game_player/src/`: DeathCause, DeathClipSpec, ZombieDeathClips, DeathAnimConfig, DeathChoice, DownedConfig, ReviveBy, DownedPhase, +58 more
+- `game_player/src/boats/`: chase_camera, ZombieWade, BoatConfig, HoldConfig, can_open_hold, empty_hold_config, HullShape, BoatKind, +36 more
+- `game_player/src/fishing/`: FishingConfig, can_fish_at, FishingInput, FishingEvent, FishingSession, FishingPhase, FishingMachine
+- `game_player/src/ladders/`: ladders_from_markers, ClimbInput, ClimbPhase, LadderClimb, LadderEnd, nearest_ladder_end, ladder_prompt, LadderRail, +1 more
+- `game_player/src/survival/`: AntibioticsConfig, AdrenalineConfig, SurgeryKitConfig, NightVisionConfig, BoostsConfig, Boosts, adrenaline_revive, NeedDef, +15 more
+- `game_player/src/trees/`: FallingTree, TreeStrikeResult, TreeFelling, to_save_fallen_trees, from_save_fallen_trees, TreeHit, TreeCandidate, is_tree_kind, +3 more
+- `game_player/src/vehicles/`: CarBody, CarCameraMode, CarCameraOutput, CarCamera, CarDrawState, CarStepEvents, Car, car_tag, +38 more
+
+### `game_world` (67 files, 8 folders with public types)
+
+- `game_world/src/`: GrenadeConfig, ActiveGrenade, GrenadeHit, step_grenade, compute_arc_points, compute_explosion_damage, compute_explosion_hits, GunRng, +28 more
+- `game_world/src/animals/`: AnimalAIOutput, AnimalAI, AnimalButcher, AnimalAttackHit, AnimalCombat, AnimalSpeciesData, AnimalSpawnData, AnimalBehaviourData, +19 more
+- `game_world/src/crows/`: Circlers, CrowModel, CrowPose, FlockState, CrowFlock, CrowsConfig, flap_frame
+- `game_world/src/dogs/`: DogBreeder, DogBite, DogCombat, DogConfigData, Dog, DogFood, DogGrowth, Dogs, +9 more
+- `game_world/src/horse_herds/`: WildHorseState, HorseHerds, WildHorse, HerdStepConfig, turn_towards, SolidsConfig
+- `game_world/src/horses/`: SaddlebagConfig, can_open, bags_to_save, bags_from_save, FoodEffect, CareConfig, HorseCare, tick_fed, +39 more
+- `game_world/src/pens/`: pen_heal, PenBox
+- `game_world/src/projectiles/`: ProjectileSim, bow_shot, spear_throw, raycast_projectile, ProjectileKind, Hit, ProjectileEvent, Projectile
+
+### `humanoid` (33 files, 1 folders with public types)
+
+- `humanoid/src/`: ActionState, ActionCue, CueSpec, ActionCues, ActionAnimConfig, ActionAnimCommand, ActionAnimState, PitchBones, +101 more
+
+### `paths` (1 files, 1 folders with public types)
+
+- `paths/src/`: RepoNotFoundError, find_repo_root_from, try_repo_root, repo_root, repo_path, try_repo_path
+
+### `save` (17 files, 2 folders with public types)
+
+- `save/src/`: BackupConfig, backup_path, rotate, rotate_if_good, newest_good, remove_all, LoadedSave, SaveError, +15 more
+- `save/src/systems/`: BasePartSaveData, BaseSaveData, DeathRule, DifficultySaveData, SavedSlot, InventorySaveData, Vec3Data, PlayerSaveData, +12 more
+
+### `audio` (3 files, 1 folders with public types)
+
+- `audio/src/`: Audio, SoundDef, EventDef, SoundData, distance_db, pan, linear_to_db
+
+### `crash_report` (5 files, 1 folders with public types)
+
+- `crash_report/src/`: CrashConfig, CrashInfo, crash_folder_name, write_crash_folder, panic_message, SharedLogRing
+
+## 8. Data files (`data/`)
+
+action_anim, aim, airborne, animals, animation, armor, attachments, backpack, biomes, boat_hull,
+boats, boosts, bounties, budgets, build_parts, camp_layout, camp_life, camp_nights, camp_upgrades,
+car_anim, carry, city, city_ground, climb_floors, companions, crash, crows, death_anim, difficulty,
+director, dog, downed, economy, effects, farming, fishing, foot_ik, fp_motion, graphics_presets,
+grips, ground_detail, guild, gun_feel, gunsmith, hints, hit_feel, hit_react, horse, horse_care,
+horse_danger, horse_herds, horse_ride, horse_solids, horse_targeting, hud, incline, island_content,
+items, jobs, ladder_anim, lake, loot_tables, map, melee_guard, melee_moves, metro, minimap, motion,
+motor_boat, noise_rings, park, poi, poi_loot, poi_pad, posture, radio, recipes, rescue,
+riding_weapons, river_boat, rivers, roads, rooftop_trader, safe_house, save_backup, scatter,
+settlements, siege, skills, sky, sounds, spawning, special_zombies, stadium, stadium_horde, stalker,
+stances, start_inventory, subway, subway_dark, survival, swim_anim, swimming, team_anim,
+temperature, towns, vault, vehicles, weapon_mounts, weapon_wear, weapons, weather, world_layout,
+wound_anim, zombie_anim, zombies, places/

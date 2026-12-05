@@ -9,6 +9,7 @@ Scripts and shell tools:
 
 - `tools/gate.sh` — the one build and check command workers run (see below).
 - `tools/gate_checks.py` — the scope, number-source and unused-code checks that `gate.sh` runs.
+- `python3 -I tools/gen_codemap.py` — writes `docs/CODEMAP.md` from the crates and `tools/codemap/header.md`; `--check` says if the map is stale (exit 0 either way); `--selftest` runs its checks.
 - `tools/pic_sheet.py OUT.jpg <pics or folders> [--cols N --width W]` — packs many screenshots into one small sheet (look at one image instead of many).
 - `tools/merge_wave.sh merge <round> <branches> | check | clean <branches>` — merges helper branches, runs tests + clippy (retries a stale build once), removes their worktrees.
 - `tools/claim_target.sh` — old shared-build-folder wiper, now used only by `build_speed.sh` (the gate no longer needs it: every checkout has its own target/).
