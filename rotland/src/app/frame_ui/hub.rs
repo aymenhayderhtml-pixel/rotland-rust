@@ -68,6 +68,12 @@ pub(super) fn hub_panel(
                 skills: Some(&play_state.camp.skills),
                 skill_registry: Some(play_state.camp.skills.registry()),
                 bounty_manager: Some(&play_state.camp.bounties),
+                // R60-08: the Jobs tab (Radio rows, Field Contracts board)
+                distress: super::job_view::distress_info(
+                    &play_state.camp.distress,
+                    play_state.camp.distress_config.max_accepted,
+                ),
+                guild: Some(play_state.camp.guild.manager()),
                 wallet: Some(&play_state.camp.wallet),
                 bank: Some(&play_state.camp.bank),
                 difficulty_settings: Some(&play_state.camp.difficulty),
@@ -188,6 +194,15 @@ pub(super) fn hub_panel(
                 play_state.map.set_waypoint(at)
             }
             Some(hub_ui::HubAction::Map(_)) => play_state.map.clear_waypoint(),
+            // R60-08: Radio Distress accept / abandon from the Jobs tab
+            Some(hub_ui::HubAction::AcceptDistress { id }) => {
+                let status = play_state.camp.accept_distress(&id);
+                state.set_status(status);
+            }
+            Some(hub_ui::HubAction::AbandonDistress { id }) => {
+                let status = play_state.camp.abandon_distress(&id);
+                state.set_status(status);
+            }
             Some(hub_ui::HubAction::CancelCraft) => {
                 let items = play_state.items.clone();
                 if let Some(s) = play_state.camp.apply(

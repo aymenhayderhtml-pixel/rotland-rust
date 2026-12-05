@@ -2,10 +2,13 @@
 
 use std::collections::HashMap;
 
+use game::guild::GuildManager;
 use game::{
     Bank, BountyManager, CraftingSystem, DifficultyConfigData, DifficultySettings, Hotbar,
     Inventory, ItemDef, ItemRegistry, RecipeRegistry, SkillRegistry, SkillSystem, Wallet,
 };
+
+use crate::camp_ui::DistressTabInfo;
 
 /// Read-only snapshot of dog state provided to dog screens.
 /// Plain fields only (R7-01 writes dog logic in parallel).
@@ -72,6 +75,10 @@ pub struct HubView<'a> {
     pub equipped_weapon: Option<&'a str>,
     /// What the Map tab shows.
     pub map: Option<crate::map_ui::MapView<'a>>,
+    /// Jobs tab, Radio Distress rows (filled by the frame).
+    pub distress: DistressTabInfo,
+    /// Jobs tab, Field Contracts (the guild task board).
+    pub guild: Option<&'a GuildManager>,
 }
 
 impl<'a> Default for HubView<'a> {
@@ -105,6 +112,8 @@ impl<'a> Default for HubView<'a> {
             health: None,
             equipped_weapon: None,
             map: None,
+            distress: DistressTabInfo::default(),
+            guild: None,
         }
     }
 }

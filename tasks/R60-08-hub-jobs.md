@@ -29,7 +29,25 @@ The hub tab says "Jobs (J)" and shows the same three tabs as the camp board. Rig
 - Hub rights beyond Radio accept/abandon are out of scope: say so if you think they should change.
 
 ## Worker notes
-(fill in: the rename chosen, the lead-only lines (`mod` lines if any), the rights decision, open questions)
+- Rename: NOT done. `draw.rs` (not in my Files) calls `draw_bounties`, so the function keeps that name; it now draws the whole Jobs tab (tab row + active tab). `HubTab::Bounties` variant kept.
+- Labels: `tab_name` "Jobs (J)", `title` "Jobs" (`screen.rs`). Tab order unchanged.
+- Tab row state (Quick / Field / Radio) is kept in egui memory (`ui.make_persistent_id("hub_jobs_tab")`), because `hub_ui/state.rs` is not in my Files. Resets to Quick when the app restarts only.
+- Rights (lead decided: Radio accept/abandon only, the hub is otherwise read-only): `hub_tab_allows_action(JobTab, HubJobAction)` in `draw_bounties.rs`; Quick and Field return false, Radio true for both.
+- Field tab: read-only list of `guild.board().active()` (title, progress or "Done. Claim it at the Guild.") with "Taken (n/max)". No offered list, no buttons.
+- Radio tab: draws its own rows (does not call camp `radio_ui.rs`, which is private and returns `CampAction`). Accept gives `HubAction::AcceptDistress`, Abandon gives `HubAction::AbandonDistress`; both are applied in `frame_ui/hub.rs` through `camp.accept_distress` / `abandon_distress`, and the status text goes to the hub status line.
+- `HubView` gained `distress: DistressTabInfo` and `guild: Option<&GuildManager>`, filled in `frame_ui/hub.rs` with `job_view::distress_info(&camp.distress, camp.distress_config.max_accepted)` and `camp.guild.manager()`.
+- Lead-only shared lines: none added or needed (no `mod` or `pub use` lines outside my files).
+- Known issue: `hub_ui/tests.rs` was already 375 lines before this task (over the ~300 rule); the 4 new tests went there as the task asks.
+- Known issue: the hub Radio tab uses `max_height(480)` for its list (camp uses 380); this is a small visual difference, not a rule.
+- No numbers added in Rust (the 480 list height is the same value the Quick list already used; the Radio list height is not a game number).
+- Open question for the owner (not needed to merge): should the hub also offer Field accept? Not done, per the rights rule.
 
 ## Gate report
-(the gate writes this)
+- date: 2026-12-05
+- base: main
+- files changed (6): rotland/src/app/frame_ui/hub.rs, rotland_ui/src/hub_ui/action.rs, rotland_ui/src/hub_ui/draw_bounties.rs, rotland_ui/src/hub_ui/screen.rs, rotland_ui/src/hub_ui/tests.rs, rotland_ui/src/hub_ui/view.rs
+- tests passed: 2729
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
