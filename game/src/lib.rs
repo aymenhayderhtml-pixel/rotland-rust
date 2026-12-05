@@ -68,6 +68,7 @@ pub use game_camp::crafting::*;
 pub use game_camp::economy::*;
 pub use game_camp::farming::*;
 pub use game_camp::guild::*;
+pub use game_camp::jobs;
 pub use game_camp::gunsmith::{
     buy_check, fit, fit_at_shop, fit_cost, fit_slot, fit_slot_at_shop, remove_mod, remove_mod_slot,
     repair, repair_all, repair_all_cost, repair_cost, repair_slot, sell_slot, sell_value,
