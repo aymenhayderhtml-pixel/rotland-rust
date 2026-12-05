@@ -17,6 +17,7 @@ pub mod specials_biome;
 mod specials_brute;
 mod specials_crawler;
 mod specials_screamer;
+pub mod stalker;
 pub mod state;
 pub mod steering;
 pub mod water_rule;
@@ -32,5 +33,6 @@ pub use specials::{
     BiteEffect, BloaterConfig, FrozenConfig, HuskConfig, SpecialConfig, SpecialDirective,
     SpecialEvent, SpecialKind, SpecialState, ToxicBurst, ToxicCloud, ToxicClouds,
 };
+pub use stalker::{is_stalker, may_spawn, stalker_step, StalkerConfig, StalkerStep};
 pub use state::ZombieState;
 pub use steering::ZombieSteering;
