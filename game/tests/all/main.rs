@@ -10,6 +10,7 @@ mod camp_guards_tests;
 mod camp_nights_tests;
 mod camp_tests;
 mod siege_hooks_tests;
+mod storage_save_tests;
 mod camp_upgrades_tests;
 mod combat_tests;
 mod companion_tests;
