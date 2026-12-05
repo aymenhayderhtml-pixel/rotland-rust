@@ -1,0 +1,15 @@
+{
+  "id": "camp",
+  "title": "Camp at noon, the day view from the gate",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "picture": "camp.png",
+  "size": [
+    960,
+    540
+  ],
+  "flags": []
+}

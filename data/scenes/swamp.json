@@ -1,0 +1,15 @@
+{
+  "id": "swamp",
+  "title": "Benchmark: swamp biome walk",
+  "place": "swamp biome walk",
+  "hour": 12,
+  "seed": 42,
+  "flags": [
+    "--biome=swamp",
+    "--autowalk"
+  ],
+  "size": [
+    1920,
+    1080
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "zombies",
+  "title": "Benchmark: 50 zombies in the town walk",
+  "place": "50 zombies in the town walk",
+  "hour": 12,
+  "seed": 42,
+  "zombies": 50,
+  "flags": [
+    "--autowalk"
+  ],
+  "size": [
+    1920,
+    1080
+  ]
+}

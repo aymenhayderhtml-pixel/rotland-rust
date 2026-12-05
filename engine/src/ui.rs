@@ -12,6 +12,9 @@ pub struct UiLayer {
     pub ctx: egui::Context,
     pub state: egui_winit::State,
     pub renderer: egui_wgpu::Renderer,
+    /// `--fixed-dt` step (scene runs): egui's clock then counts the same steps every run (R71).
+    pub fixed_step: Option<f32>,
+    ui_frames: u64,
 }
 
 impl UiLayer {
@@ -35,7 +38,7 @@ impl UiLayer {
             output_color_format,
             egui_wgpu::RendererOptions::default(),
         );
-        Self { ctx, state, renderer }
+        Self { ctx, state, renderer, fixed_step: None, ui_frames: 0 }
     }
 
     /// Forward a window event from winit into egui.
@@ -58,7 +61,12 @@ impl UiLayer {
         cursor_grabbed: bool,
         mut build_ui: impl FnMut(&egui::Context),
     ) -> Vec<wgpu::CommandBuffer> {
-        let raw_input = self.state.take_egui_input(window);
+        let mut raw_input = self.state.take_egui_input(window);
+        if let Some(step) = self.fixed_step {
+            // HUD animations read egui's clock: in scene runs it moves by the fixed step, not the wall clock
+            self.ui_frames += 1;
+            raw_input.time = Some(self.ui_frames as f64 * f64::from(step));
+        }
         // egui 0.37: run_pass (it may call the UI code more than once in a frame for layout passes)
         let mut output = self.ctx.run_pass(raw_input, |ctx| build_ui(ctx));
 

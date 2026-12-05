@@ -1,0 +1,14 @@
+{
+  "id": "cars",
+  "title": "Benchmark: parked car by the gas station",
+  "place": "parked car by the gas station",
+  "hour": 12,
+  "seed": 42,
+  "flags": [
+    "--broken-loops=cars"
+  ],
+  "size": [
+    1920,
+    1080
+  ]
+}

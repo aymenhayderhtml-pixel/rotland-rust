@@ -1,6 +1,7 @@
 //! River water surface mesh caching and off-thread rebuilding around the player.
 
 use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -18,6 +19,15 @@ const REBUILD_MOVE_DIST_M: f32 = 50.0; // new: DECISIONS 2026-11-25
 const REBUILD_INTERVAL_S: f32 = 1.0; // new: DECISIONS 2026-11-25
 /// Key namespace bit so river meshes never collide with lake keys in `WaterRenderer::custom_cache`.
 const RIVER_KEY_PREFIX: u64 = 0x5249_5645_0000_0000;
+
+/// Scene runs (`--fixed-dt`, R71): the mesh is built in the same frame it is asked for, not on a worker
+/// thread, so the picture does not depend on thread timing.
+static DETERMINISTIC: AtomicBool = AtomicBool::new(false);
+
+/// Turns the synchronous build on or off (called once at start, from the test flags).
+pub fn set_deterministic(on: bool) {
+    DETERMINISTIC.store(on, Ordering::Relaxed);
+}
 
 struct BuiltRiverMesh {
     verts: Vec<WaterVertex>,
@@ -55,6 +65,42 @@ impl RiverMeshCache {
 static CACHE: Mutex<Option<RiverMeshCache>> = Mutex::new(None);
 
 /// Computes the bounding box of a non-empty triangle list.
+/// Builds the river water mesh near `player_xz` (on a worker thread, or in place in scene runs).
+fn build_mesh(world_gen: &WorldGenerator, player_xz: Vec2) -> BuiltRiverMesh {
+    let start = Instant::now();
+    let raw = world_gen.rivers().water_mesh_with_flow_near(player_xz, RIVER_MESH_RADIUS_M);
+    let aabb = if raw.is_empty() {
+        (Vec3::ZERO, Vec3::ZERO)
+    } else {
+        let mut min = Vec3::splat(f32::INFINITY);
+        let mut max = Vec3::splat(f32::NEG_INFINITY);
+        for &(v, _) in &raw {
+            min = min.min(v);
+            max = max.max(v);
+        }
+        (min, max)
+    };
+    let verts: Vec<WaterVertex> = raw
+        .into_iter()
+        .map(|(pos, flow)| WaterVertex::with_flow(pos, flow))
+        .collect();
+    BuiltRiverMesh { verts, aabb, elapsed_ms: start.elapsed().as_secs_f32() * 1000.0 }
+}
+
+/// Puts a finished mesh into the cache (an empty result keeps the old mesh when it had one).
+fn apply_built(cache: &mut RiverMeshCache, built: BuiltRiverMesh) {
+    if !(built.verts.is_empty() && cache.verts.is_empty()) {
+        cache.generation = cache.generation.wrapping_add(1);
+        cache.verts = Arc::new(built.verts);
+        cache.aabb = built.aabb;
+    }
+    log::debug!(
+        "river water mesh rebuilt in {:.2} ms ({} verts)",
+        built.elapsed_ms,
+        cache.verts.len()
+    );
+}
+
 #[cfg(test)]
 fn compute_aabb(verts: &[Vec3]) -> (Vec3, Vec3) {
     let mut min = Vec3::splat(f32::INFINITY);
@@ -98,53 +144,25 @@ pub fn mesh_for_frame(
 
     while let Ok(built) = cache.rx.try_recv() {
         cache.in_flight = false;
-        if !(built.verts.is_empty() && cache.verts.is_empty()) {
-            cache.generation = cache.generation.wrapping_add(1);
-            cache.verts = Arc::new(built.verts);
-            cache.aabb = built.aabb;
-        }
-        log::debug!(
-            "river water mesh rebuilt in {:.2} ms ({} verts)",
-            built.elapsed_ms,
-            cache.verts.len()
-        );
+        apply_built(cache, built);
     }
 
     let player_xz = Vec2::new(player.x, player.z);
     if !cache.in_flight
         && should_rebuild(cache.last_center, cache.last_rebuild_time, player_xz, time)
     {
-        cache.in_flight = true;
         cache.last_center = Some(player_xz);
         cache.last_rebuild_time = time;
-        let tx = cache.tx.clone();
-        rayon::spawn(move || {
-            let start = Instant::now();
-            let raw = world_gen
-                .rivers()
-                .water_mesh_with_flow_near(player_xz, RIVER_MESH_RADIUS_M);
-            let aabb = if raw.is_empty() {
-                (Vec3::ZERO, Vec3::ZERO)
-            } else {
-                let mut min = Vec3::splat(f32::INFINITY);
-                let mut max = Vec3::splat(f32::NEG_INFINITY);
-                for &(v, _) in &raw {
-                    min = min.min(v);
-                    max = max.max(v);
-                }
-                (min, max)
-            };
-            let verts: Vec<WaterVertex> = raw
-                .into_iter()
-                .map(|(pos, flow)| WaterVertex::with_flow(pos, flow))
-                .collect();
-            let elapsed_ms = start.elapsed().as_secs_f32() * 1000.0;
-            let _ = tx.send(BuiltRiverMesh {
-                verts,
-                aabb,
-                elapsed_ms,
+        if DETERMINISTIC.load(Ordering::Relaxed) {
+            let built = build_mesh(&world_gen, player_xz);
+            apply_built(cache, built);
+        } else {
+            cache.in_flight = true;
+            let tx = cache.tx.clone();
+            rayon::spawn(move || {
+                let _ = tx.send(build_mesh(&world_gen, player_xz));
             });
-        });
+        }
     }
 
     if cache.verts.is_empty() {

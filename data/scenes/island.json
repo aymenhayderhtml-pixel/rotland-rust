@@ -1,0 +1,14 @@
+{
+  "id": "island",
+  "title": "Benchmark: island cabin from the lake",
+  "place": "island cabin from the lake",
+  "hour": 12,
+  "seed": 42,
+  "flags": [
+    "--boat=island"
+  ],
+  "size": [
+    1920,
+    1080
+  ]
+}

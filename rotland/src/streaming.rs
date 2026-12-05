@@ -3,6 +3,7 @@
 //! uploaded to the GPU per frame so there is never a hitch, and chunks beyond UNLOAD_RADIUS are freed.
 
 use std::collections::{HashMap, HashSet};
+use std::hash::{BuildHasherDefault, DefaultHasher};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 
@@ -17,6 +18,8 @@ use crate::terrain;
 
 #[path = "streaming_metro.rs"]
 mod metro;
+#[path = "streaming_sync.rs"]
+mod sync;
 
 /// High preset values (today). The Graphics setting can change them at runtime (R54-01).
 pub const LOAD_RADIUS: i32 = 3; // data: graphics_presets.json high.loadRadius
@@ -76,9 +79,13 @@ pub struct TreeSlot {
     collider: Option<ColliderHandle>,
 }
 
+/// The loaded chunks by coordinate. A fixed hasher: the order the game walks the chunks in is the same
+/// every run (a normal HashMap picks a random order per process, which changed the scene pictures, R71).
+pub type ChunkMap = HashMap<IVec2, LoadedChunk, BuildHasherDefault<DefaultHasher>>;
+
 pub struct Streamer {
     pub(super) world_gen: Arc<WorldGenerator>,
-    pub chunks: HashMap<IVec2, LoadedChunk>,
+    pub chunks: ChunkMap,
     in_flight: HashSet<IVec2>,
     tx: Sender<Built>,
     rx: Receiver<Built>,
@@ -99,6 +106,8 @@ pub struct Streamer {
     stale: Vec<(IVec2, Vec<ColliderHandle>)>,
     /// Monotonic counter incremented whenever chunks load or unload.
     pub generation: u64,
+    /// Scene runs (`--fixed-dt`): wait for each frame's chunks and apply them in order (R71).
+    pub deterministic: bool,
     /// Load and unload radius in chunks (graphics preset, R54-01).
     radius: StreamRadius,
     far_scratch: Vec<IVec2>,
@@ -115,7 +124,7 @@ impl Streamer {
             .map_or(IVec2::new(i32::MAX, i32::MAX), |s| terrain::chunk_of(s.center));
         Self {
             world_gen,
-            chunks: HashMap::new(),
+            chunks: ChunkMap::default(),
             in_flight: HashSet::new(),
             tx,
             rx,
@@ -127,6 +136,7 @@ impl Streamer {
             extra_ladders: Vec::new(),
             stale: Vec::new(),
             generation: 0,
+            deterministic: false,
             radius: StreamRadius::default(),
             far_scratch: Vec::new(),
             missing_scratch: Vec::new(),
@@ -258,15 +268,20 @@ impl Streamer {
         }
 
         let mut applied = false;
-        self.rx_scratch.clear();
-        while self.rx_scratch.len() < MAX_APPLIED_PER_FRAME {
-            if let Ok(built) = self.rx.try_recv() {
-                self.rx_scratch.push(built);
-            } else {
-                break;
+        let mut batch = std::mem::take(&mut self.rx_scratch);
+        batch.clear();
+        if self.deterministic {
+            self.collect_in_flight_sorted(&mut batch);
+        } else {
+            while batch.len() < MAX_APPLIED_PER_FRAME {
+                if let Ok(built) = self.rx.try_recv() {
+                    batch.push(built);
+                } else {
+                    break;
+                }
             }
         }
-        let mut rx_scratch = std::mem::take(&mut self.rx_scratch);
+        let mut rx_scratch = batch;
         for built in rx_scratch.drain(..) {
             self.in_flight.remove(&built.coord);
             let c = built.coord;

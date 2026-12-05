@@ -17,7 +17,10 @@ Scripts and shell tools:
 - `tools/owner_fps.sh` — the owner's end-of-round FPS check (close everything, run it): 3 city runs, average, logged in `docs/OWNER_FPS.md`.
 - `tools/gate.sh --quick` — fast check while fixing (clippy + the task's `Test:` tests), ends `QUICK: PASS`; the final run must be the full gate.
 - `tools/build_speed.sh` — times a small change's incremental build, tests and clippy.
-- `tools/perf_scenes.sh` — measures FPS and draw calls in the game scenes.
+- `tools/perf_scenes.sh` — speed benchmark on scene files (R71): runs `data/scenes/<name>.json` at 1080p for `--seconds` (default 30), prints a table; `--json <file>` also writes avg FPS, p99 ms, draw calls and pass/fail (floor in `data/scene_bench.json`). Sets: `--set stress` (the 4 stress scenes), `--set metro --seconds 20 --bin target/play/rotland` still works (used by `owner_fps.sh`).
+- `tools/golden_check.sh` — renders the 5 golden scenes (camp, forest, city, night, zombie_fight) into `/tmp/r71/golden-new` and compares them with `tests/golden/*.png` (limits in `data/golden_check.json`, includes the green-ground check); exit 0 when all pass. `--update` copies the new pictures over the golden ones (after a planned look change). Uses `target/release/rotland`; build it first. Do not wrap it in flock.
+- One scene run (R71): `target/release/rotland --scene=data/scenes/forest.json --save-dir=/tmp/r71-saves --out=/tmp/r71/forest` writes `forest.png` (if the scene has a picture) and `forest.stats.json`. Add `--no-picture --seconds=30` for a timed speed run. `--save-dir` must be a scratch folder.
+- `rotland --golden-check --new=<folder> [--golden=tests/golden]` and `rotland --bench-summary=<out.json> --inputs=name=stats.json,...` are the checks behind the two tools above (no window).
 - `tools/find_coplanar.py` — finds faces that flicker (z-fight) in a `.glb` model.
 - `python3 -I tools/neon_round/pack.py <job>` — writes one paste-ready prompt for Neon (`neon/out/<job>.md`) from `tasks/<job>.md`. Runs only in a round's worktree. How it all works: `docs/NEON_ROUND.md`.
 - `python3 -I tools/neon_round/apply.py <job> [--write] [--allow-save-change] | --undo | --fix-from <log>` — checks Neon's answer (`neon/in/<job>.md`) and writes it only if every safety check passes; can undo it, or make a fix message for Neon.

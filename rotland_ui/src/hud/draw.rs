@@ -24,7 +24,9 @@ pub fn draw_hud(ctx: &egui::Context, s: &HudState, icons: &mut IconCache) {
             }
 
             // 2. FPS counter (below reserved 180px top-left minimap box, #7)
-            fps::draw_fps(painter, &screen, s.fps, scale);
+            if s.fps > 0.0 {
+                fps::draw_fps(painter, &screen, s.fps, scale);
+            }
 
             // 3. Clock "Day N · HH:MM" top right
             clock::draw_clock(painter, &screen, s.hour, s.day, scale);

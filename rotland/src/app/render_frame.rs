@@ -54,8 +54,8 @@ pub fn render_frame(
         metro.update_skyline(&gpu.device, generator, streamer, actors.player);
     }
     let mut items: Vec<DrawItem> = streamer
-        .chunks
-        .values()
+        .chunks_in_order()
+        .into_iter()
         .flat_map(|c| {
             let ground = DrawItem { mesh: &c.ground, offset: c.origin, fog_scale: 1.0 };
             let curbs = c.curbs.as_ref().map(|mesh| DrawItem { mesh, offset: glam::Vec3::ZERO, fog_scale: 1.0 });
@@ -98,8 +98,8 @@ pub fn render_frame(
     }
     let gunsmith_bench = actors.gunsmith_world.bench_placed();
     let placed = streamer
-        .chunks
-        .values()
+        .chunks_in_order()
+        .into_iter()
         .flat_map(|c| c.placed.iter())
         .chain(beds.iter())
         .chain(upgrade_placed.iter())

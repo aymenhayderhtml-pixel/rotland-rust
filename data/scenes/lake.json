@@ -1,0 +1,14 @@
+{
+  "id": "lake",
+  "title": "Benchmark: lake from the island beach",
+  "place": "lake from the island beach",
+  "hour": 12,
+  "seed": 42,
+  "flags": [
+    "--boat=motorwreck"
+  ],
+  "size": [
+    1920,
+    1080
+  ]
+}

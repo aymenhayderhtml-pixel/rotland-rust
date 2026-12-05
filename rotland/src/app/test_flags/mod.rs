@@ -170,6 +170,10 @@ pub struct TestFlags {
     pub noise_demo: bool,
     /// `--crash-test` (with `--save-dir`): panic on the first sim frame to test the crash folder (R70-06).
     pub crash_test: bool,
+    /// `--no-fps`: hide the FPS readout so scene pictures do not change with the speed (R71).
+    pub no_fps: bool,
+    /// `--fixed-dt=S` is given: chunks load in a fixed order (scene runs, R71).
+    pub fixed_dt: bool,
 }
 
 impl TestFlags {
@@ -324,6 +328,8 @@ impl TestFlags {
             storage,
             noise_demo: args.flag("--noise-demo"),
             crash_test: crash_test_requested(args),
+            no_fps: args.flag("--no-fps"),
+            fixed_dt: args.value("--fixed-dt").is_some(),
             horse_hp_frac: squad_flags::hp_frac_flag(args, "--horse-hp-frac"),
             dog_hp_frac: squad_flags::hp_frac_flag(args, "--dog-hp-frac"),
             downed_recruit: args.flag("--downed-recruit"),

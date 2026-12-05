@@ -1,0 +1,14 @@
+{
+  "id": "river",
+  "title": "Benchmark: seated in the river boat",
+  "place": "seated in the river boat",
+  "hour": 12,
+  "seed": 42,
+  "flags": [
+    "--boat=riverrow"
+  ],
+  "size": [
+    1920,
+    1080
+  ]
+}

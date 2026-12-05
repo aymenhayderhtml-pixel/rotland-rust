@@ -1,0 +1,18 @@
+{
+  "id": "night",
+  "title": "New Halden street at 23:00 with the flashlight",
+  "place": "city at night",
+  "hour": 23,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "picture": "night.png",
+  "size": [
+    960,
+    540
+  ],
+  "flags": [
+    "--at=-384,1792",
+    "--flashlight"
+  ]
+}

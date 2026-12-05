@@ -1,0 +1,14 @@
+{
+  "id": "camp_max",
+  "title": "Benchmark: camp with every upgrade at max",
+  "place": "camp with every upgrade at max",
+  "hour": 12,
+  "seed": 42,
+  "flags": [
+    "--camp-levels=max"
+  ],
+  "size": [
+    1920,
+    1080
+  ]
+}

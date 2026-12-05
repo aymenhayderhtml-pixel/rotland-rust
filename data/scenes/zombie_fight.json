@@ -1,0 +1,17 @@
+{
+  "id": "zombie_fight",
+  "title": "Melee fight with zombies on the open plains",
+  "place": "plains outside camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 240,
+  "picture": "zombie_fight.png",
+  "size": [
+    960,
+    540
+  ],
+  "flags": [
+    "--hit-feel=fight"
+  ]
+}

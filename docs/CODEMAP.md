@@ -146,9 +146,9 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `engine/src/`: Rig, GameStats, DisplayRequest, DisplayChange, check_display_change, Game, run, save_png, +24 more
 - `engine/src/render/`: Camera, view_matrix, ortho, Frustum, Lighting, SpotLight, SpotLightUniform, srgb_to_linear, +24 more
 
-### `rotland` (300 files, 19 folders with public types)
+### `rotland` (306 files, 20 folders with public types)
 
-- `rotland/src/`: AttachmentView, BackpackKind, BackpackAttach, BackpackConfig, backpack_local_matrix, backpack_world_matrix, select_backpack, BackpackView, +259 more
+- `rotland/src/`: AttachmentView, BackpackKind, BackpackAttach, BackpackConfig, backpack_local_matrix, backpack_world_matrix, select_backpack, BackpackView, +261 more
 - `rotland/src/app/`: PoseSpec, PoseLayer, AnimShotState, weapon_hand_change, apply_pose, apply_pending_pose, BenchStepResult, BenchOutput, +123 more
 - `rotland/src/app/frame_ui/`: distress_info, distress_names, tab_for_flag, apply_job_tab_flag, job_pins, pins_from_parts
 - `rotland/src/app/test_flags/`: apply_startup, find_biome_point, BoatFlag, BoatFlagPose, boat_flag_pose, BrokenLoopFlag, CampNightFlag, parse_wall_hp, +49 more
@@ -165,6 +165,7 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `rotland/src/horse_view/`: Local, blend_seconds, ease, blend_into, Pose, drawn_local, ClipBlend, step_blend, +18 more
 - `rotland/src/metro_render/`: Detail, tower_mesh, to_world, spot_seed, mix, cut_by_holes, curb_chunk_vertices, curb_chunk_mesh, +22 more
 - `rotland/src/props/`: recycle_batches, PropLibrary, LodFades, lod_fade, PropModel, Placed
+- `rotland/src/scene/`: BenchConfig, load_config, BenchRow, row_from_stats, summary_json, run_cli, SceneFile, GoldenConfig, +11 more
 - `rotland/src/shooting/`: aim_fov, ShootInput, ShootEvents, Shooting, TargetWorld
 - `rotland/src/zombies/`: Zombies, PendingCall, step, bloater_burst_at, maybe_bloater_burst, note_wall, apply_calls, next_roll, +9 more
 
@@ -301,13 +302,13 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 action_anim, aim, airborne, animals, animation, armor, attachments, backpack, biomes, boat_hull,
 boats, boosts, bounties, budgets, build_parts, camp_layout, camp_life, camp_nights, camp_upgrades,
 car_anim, carry, city, city_ground, climb_floors, companions, crash, crows, death_anim, difficulty,
-director, dog, downed, economy, effects, farming, fishing, foot_ik, fp_motion, graphics_presets,
-grips, ground_detail, guild, gun_feel, gunsmith, hints, hit_feel, hit_react, horse, horse_care,
-horse_danger, horse_herds, horse_ride, horse_solids, horse_targeting, hud, incline, island_content,
-items, jobs, ladder_anim, lake, loot_tables, map, melee_guard, melee_moves, metro, minimap, motion,
-motor_boat, noise_rings, park, poi, poi_loot, poi_pad, posture, radio, recipes, rescue,
-riding_weapons, river_boat, rivers, roads, rooftop_trader, safe_house, save_backup, scatter,
-settlements, siege, skills, sky, sounds, spawning, special_zombies, stadium, stadium_horde, stalker,
-stances, start_inventory, subway, subway_dark, survival, swim_anim, swimming, team_anim,
-temperature, towns, vault, vehicles, weapon_mounts, weapon_wear, weapons, weather, world_layout,
-wound_anim, zombie_anim, zombies, places/
+director, dog, downed, economy, effects, farming, fishing, foot_ik, fp_motion, golden_check,
+graphics_presets, grips, ground_detail, guild, gun_feel, gunsmith, hints, hit_feel, hit_react,
+horse, horse_care, horse_danger, horse_herds, horse_ride, horse_solids, horse_targeting, hud,
+incline, island_content, items, jobs, ladder_anim, lake, loot_tables, map, melee_guard, melee_moves,
+metro, minimap, motion, motor_boat, noise_rings, park, poi, poi_loot, poi_pad, posture, radio,
+recipes, rescue, riding_weapons, river_boat, rivers, roads, rooftop_trader, safe_house, save_backup,
+scatter, scene_bench, settlements, siege, skills, sky, sounds, spawning, special_zombies, stadium,
+stadium_horde, stalker, stances, start_inventory, subway, subway_dark, survival, swim_anim,
+swimming, team_anim, temperature, towns, vault, vehicles, weapon_mounts, weapon_wear, weapons,
+weather, world_layout, wound_anim, zombie_anim, zombies, places/, scenes/

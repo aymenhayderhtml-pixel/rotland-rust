@@ -1,0 +1,15 @@
+{
+  "id": "snow",
+  "title": "Benchmark: snow biome walk",
+  "place": "snow biome walk",
+  "hour": 12,
+  "seed": 42,
+  "flags": [
+    "--biome=snow",
+    "--autowalk"
+  ],
+  "size": [
+    1920,
+    1080
+  ]
+}

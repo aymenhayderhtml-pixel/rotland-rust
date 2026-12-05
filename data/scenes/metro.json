@@ -1,0 +1,15 @@
+{
+  "id": "metro",
+  "title": "Benchmark: New Halden core, walking",
+  "place": "New Halden core, walking",
+  "hour": 12,
+  "seed": 42,
+  "flags": [
+    "--metro=core",
+    "--autowalk"
+  ],
+  "size": [
+    1920,
+    1080
+  ]
+}

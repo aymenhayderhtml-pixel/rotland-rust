@@ -1,0 +1,15 @@
+{
+  "id": "town_snow",
+  "title": "Benchmark: Frostmere town walk",
+  "place": "Frostmere town walk",
+  "hour": 12,
+  "seed": 42,
+  "flags": [
+    "--town=frostmere",
+    "--autowalk"
+  ],
+  "size": [
+    1920,
+    1080
+  ]
+}

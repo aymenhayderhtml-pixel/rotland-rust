@@ -1,0 +1,14 @@
+{
+  "id": "plains",
+  "title": "Benchmark: wild horse herd in view",
+  "place": "wild horse herd in view",
+  "hour": 12,
+  "seed": 42,
+  "flags": [
+    "--horse=herd"
+  ],
+  "size": [
+    1920,
+    1080
+  ]
+}

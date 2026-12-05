@@ -6,6 +6,7 @@
 mod shader_check_tests;
 #[cfg(test)]
 mod r70_checks_tests;
+mod scene;
 mod app;
 mod attachment_view;
 mod backpack_view;
@@ -316,7 +317,20 @@ impl Game for R0 {
 }
 
 fn main() {
-    let args = engine::EngineArgs::from_env();
+    let raw: Vec<String> = std::env::args().skip(1).collect();
+    // Checking modes (--golden-check, --bench-summary) exit without a window (R71)
+    if let Some(code) = scene::cli_mode(&raw) {
+        std::process::exit(code);
+    }
+    // --scene=<file>.json (R71): the scene file becomes ordinary engine and game options
+    let all = match scene::prepare_args(&raw) {
+        Ok(all) => all,
+        Err(e) => {
+            eprintln!("ROTLAND SCENE FAILED: {e}");
+            std::process::exit(2);
+        }
+    };
+    let args = engine::EngineArgs::parse(all);
     let ring = std::sync::Arc::new(crash_report::SharedLogRing::new(crash_log::log_lines_from_data()));
     crash_log::install(ring.clone()).ok();
     let save_dir = args

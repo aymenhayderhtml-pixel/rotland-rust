@@ -1,0 +1,18 @@
+{
+  "id": "city",
+  "title": "New Halden street walk at noon",
+  "place": "city",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "picture": "city.png",
+  "size": [
+    960,
+    540
+  ],
+  "flags": [
+    "--at=-384,1792",
+    "--autowalk"
+  ]
+}

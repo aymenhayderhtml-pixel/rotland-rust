@@ -1,0 +1,18 @@
+{
+  "id": "forest",
+  "title": "Forest walk at noon (autowalk)",
+  "place": "forest",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "picture": "forest.png",
+  "size": [
+    960,
+    540
+  ],
+  "flags": [
+    "--scene=forest",
+    "--autowalk"
+  ]
+}

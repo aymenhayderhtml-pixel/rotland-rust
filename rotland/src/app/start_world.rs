@@ -400,6 +400,9 @@ pub fn start_world(
     let world_gen = Arc::new(world_gen);
     play.metro = crate::metro_play::MetroPlay::start(&world_gen);
     let mut streamer = crate::streaming::Streamer::new(world_gen.clone());
+    // Scene runs (--fixed-dt) load chunks in a fixed order, so the picture does not depend on threads (R71)
+    streamer.deterministic = session.test_flags.fixed_dt;
+    crate::river_view::set_deterministic(session.test_flags.fixed_dt);
     streamer.felled = world
         .trees
         .fallen

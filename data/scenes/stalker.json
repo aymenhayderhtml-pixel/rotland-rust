@@ -1,0 +1,15 @@
+{
+  "id": "stalker",
+  "title": "Benchmark: night stalker in view",
+  "place": "night stalker in view",
+  "hour": 23,
+  "seed": 42,
+  "flags": [
+    "--at=-384,1792",
+    "--spawn-zombie=stalker"
+  ],
+  "size": [
+    1920,
+    1080
+  ]
+}

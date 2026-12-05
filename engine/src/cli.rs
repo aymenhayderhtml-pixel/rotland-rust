@@ -10,6 +10,7 @@
 //! | `--size=WxH` | window size (default 1920x1080) |
 //! | `--scale=F` | render scale 0.5 to 1.0 (default 1.0) |
 //! | `--vsync` | cap to the screen rate (default: uncapped) |
+//! | `--fixed-dt=S` | every frame advances the game by exactly S seconds (scene runs: same picture each time) |
 //! Anything else (for example `--scene=forest`) is left for the game to read.
 
 use std::path::PathBuf;
@@ -28,6 +29,8 @@ pub struct EngineArgs {
     pub height: u32,
     pub scale: f32,
     pub vsync: bool,
+    /// `--fixed-dt=S`: the game step per frame in seconds, instead of the wall clock (R71).
+    pub fixed_dt: Option<f32>,
     pub water_test: bool,
     /// Every argument, so the game can read its own options.
     pub all: Vec<String>,
@@ -52,6 +55,7 @@ impl EngineArgs {
             height: 1080,
             scale: 1.0,
             vsync: false,
+            fixed_dt: None,
             water_test: false,
             all: all.clone(),
         };
@@ -68,6 +72,7 @@ impl EngineArgs {
                 "--spikes" => a.spikes = Some(value.into()),
                 "--scale" => a.scale = value.parse::<f32>().unwrap_or(1.0).clamp(0.5, 1.0),
                 "--vsync" => a.vsync = true,
+                "--fixed-dt" => a.fixed_dt = value.parse::<f32>().ok().filter(|s| *s > 0.0 && *s <= 0.1),
                 "--water-test" => a.water_test = true,
                 "--size" => {
                     if let Some((w, h)) = value.split_once('x') {
@@ -113,5 +118,15 @@ mod tests {
         assert_eq!(a.value("--scene"), Some("forest"));
         assert!(!a.vsync);
         assert!(a.water_test);
+        assert_eq!(a.fixed_dt, None);
+    }
+
+    #[test]
+    fn fixed_dt_is_read_and_checked() {
+        let a = EngineArgs::parse(vec!["--fixed-dt=0.0333".into()]);
+        assert_eq!(a.fixed_dt, Some(0.0333));
+        assert_eq!(EngineArgs::parse(vec!["--fixed-dt=0".into()]).fixed_dt, None);
+        assert_eq!(EngineArgs::parse(vec!["--fixed-dt=5".into()]).fixed_dt, None);
+        assert_eq!(EngineArgs::parse(vec!["--fixed-dt=abc".into()]).fixed_dt, None);
     }
 }

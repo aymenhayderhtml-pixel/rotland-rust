@@ -180,12 +180,14 @@ impl<G: Game> App<G> {
         if self.gpu.is_none() || self.window.is_none() {
             return;
         }
-        let (dt, fps_ready) = self.timer.tick();
+        let (wall_dt, fps_ready) = self.timer.tick();
+        // --fixed-dt (scene runs) replaces the wall clock so the same run gives the same picture
+        let dt = self.args.fixed_dt.unwrap_or(wall_dt);
         self.frame += 1;
         crate::timing::start_frame();
         let elapsed = self.started.elapsed().as_secs_f32();
         if elapsed >= self.args.warmup {
-            self.stats.push(dt as f64 * 1000.0);
+            self.stats.push(wall_dt as f64 * 1000.0);
         }
         if fps_ready
             && let Some(window) = self.window.as_ref() {
@@ -282,7 +284,7 @@ impl<G: Game> App<G> {
         window.pre_present_notify();
         gpu.queue.present(texture);
         crate::timing::record_phase("GPU wait/present", t_present.elapsed().as_secs_f64() * 1000.0);
-        crate::timing::finish_frame(self.frame, dt as f64 * 1000.0);
+        crate::timing::finish_frame(self.frame, wall_dt as f64 * 1000.0);
 
         // Screenshots: scripted (--shot or the game asks) and F12
         let mut shot: Option<(PathBuf, bool)> = self.game.screenshot_request().map(|p| (p, false));
@@ -428,6 +430,9 @@ impl<G: Game> ApplicationHandler for App<G> {
             crate::target::COLOR_FORMAT,
             &window,
         ));
+        if let Some(ui) = self.ui.as_mut() {
+            ui.fixed_step = self.args.fixed_dt;
+        }
         self.gpu = Some(gpu);
         self.window = Some(window);
         self.rebuild_target();

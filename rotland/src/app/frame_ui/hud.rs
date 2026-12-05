@@ -46,7 +46,7 @@ pub(super) fn hud_panel(
         actors.combat.as_ref(),
         on_main,
     ) {
-        let show_fps = ui.menus.as_ref().is_none_or(|m| m.settings.show_fps);
+        let show_fps = !session.test_flags.no_fps && ui.menus.as_ref().is_none_or(|m| m.settings.show_fps);
         let fps = if show_fps { render.fps } else { 0.0 };
         let state = play_state.hud(
             c.health.current(),

@@ -1,0 +1,15 @@
+{
+  "id": "desert",
+  "title": "Benchmark: desert biome walk",
+  "place": "desert biome walk",
+  "hour": 12,
+  "seed": 42,
+  "flags": [
+    "--biome=desert",
+    "--autowalk"
+  ],
+  "size": [
+    1920,
+    1080
+  ]
+}

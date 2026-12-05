@@ -1,0 +1,14 @@
+{
+  "id": "danger",
+  "title": "Benchmark: horse danger on the plains",
+  "place": "horse danger on the plains",
+  "hour": 12,
+  "seed": 42,
+  "flags": [
+    "--horse=danger"
+  ],
+  "size": [
+    1920,
+    1080
+  ]
+}
