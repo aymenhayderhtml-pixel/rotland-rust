@@ -6,10 +6,12 @@ use glam::Vec3;
 
 use game::storage::StorageTarget;
 use game::{Cars, Inventory};
+use glam::Vec2;
 
 use game::horses::{HorseCoat, HorseMode, TamedHorse};
 
 use crate::app::state::{ActorsState, UiState};
+use crate::boat_world::BoatWorld;
 use crate::app::test_flags::StorageDemo;
 use crate::horse_tame_play::flat_dist;
 use crate::horse_view::HorseSim;
@@ -60,6 +62,7 @@ pub fn close_facts(
     riding: bool,
     cars: Option<&Cars>,
     horse: Option<&HorseSim>,
+    boats: Option<&BoatWorld>,
 ) -> StorageFacts {
     let mut facts = StorageFacts {
         riding,
@@ -82,7 +85,11 @@ pub fn close_facts(
                 }
             }
         }
-        StorageTarget::Boat(_) => {}
+        StorageTarget::Boat(_) => {
+            // The hold is measured from the motor boat's hull (flat distance); no boat = closed
+            let boat = boats.and_then(|bw| bw.motor_boat());
+            facts.player_dist_m = boat.map_or(f32::INFINITY, |b| b.pos.distance(Vec2::new(player.x, player.z)));
+        }
     }
     facts
 }
@@ -97,16 +104,16 @@ pub fn open_prompt(target: &StorageTarget) -> &'static str {
 }
 
 /// The store the trunk screen moves items into. `None` when that storage is not there.
-/// The boat hold has no store yet (BoatWorld has no hold: see the R61-08 Worker notes).
 pub fn store_mut<'a>(
     target: &StorageTarget,
     cars: Option<&'a mut Cars>,
     horse: Option<&'a mut HorseSim>,
+    boats: Option<&'a mut BoatWorld>,
 ) -> Option<&'a mut Inventory> {
     match target {
         StorageTarget::Car(id) => cars?.get_mut(id).map(|c| &mut c.trunk),
         StorageTarget::Horse => horse.map(|h| &mut h.bags),
-        StorageTarget::Boat(_) => None,
+        StorageTarget::Boat(_) => boats.map(|b| &mut b.hold),
     }
 }
 
@@ -115,11 +122,12 @@ pub fn store_ref<'a>(
     target: &StorageTarget,
     cars: Option<&'a Cars>,
     horse: Option<&'a HorseSim>,
+    boats: Option<&'a BoatWorld>,
 ) -> Option<&'a Inventory> {
     match target {
         StorageTarget::Car(id) => cars?.get(id).map(|c| &c.trunk),
         StorageTarget::Horse => horse.map(|h| &h.bags),
-        StorageTarget::Boat(_) => None,
+        StorageTarget::Boat(_) => boats.map(|b| &b.hold),
     }
 }
 
@@ -181,7 +189,20 @@ pub fn apply_storage_demo(demo: Option<&StorageDemo>, actors: &mut ActorsState, 
             open_screen(StorageTarget::Horse.key(), &mut actors.open_trunk, &mut ui.hub);
         }
         StorageDemo::Hold => {
-            log::warn!("--storage=hold: the boat hold is not wired yet (see R61-08 Worker notes)");
+            let Some(bw) = actors.boats.as_mut() else {
+                log::warn!("--storage=hold: no boat system");
+                return;
+            };
+            // The motor boat, repaired, floats 2 m east of the player with three items in the hold
+            let yaw = bw.motor_boat().map_or(0.0, |b| b.yaw);
+            bw.motor.repaired = true;
+            bw.motor.health = bw.motor_cfg().max_health;
+            bw.place_motor_boat(Vec2::new(player.x + 2.0, player.z), yaw);
+            for id in ["bandage", "canned_beans", "wood"] {
+                bw.hold.add(id, 1);
+            }
+            log::info!("--storage=hold: motor boat 2 m east, three items in the hold");
+            open_screen(StorageTarget::Boat(game::boats::MOTOR_BOAT_ID.to_string()).key(), &mut actors.open_trunk, &mut ui.hub);
         }
     }
 }
@@ -246,17 +267,26 @@ mod tests {
     }
 
     #[test]
+    fn storage_fix_horse_bags_need_saddled_and_stopped() {
+        let mut sim = horse_sim();
+        assert!(!game::horses::bags::can_open(&sim.care, true), "an unsaddled horse has no bags");
+        sim.care.saddled = true;
+        assert!(game::horses::bags::can_open(&sim.care, true));
+        assert!(!game::horses::bags::can_open(&sim.care, false), "a moving horse never opens the bags");
+    }
+
+    #[test]
     fn storage_wiring_close_facts_reads_the_horse() {
         let mut sim = horse_sim();
         sim.care.saddled = true;
         sim.tamed = Some(near_horse(0.0, 2.0));
-        let facts = close_facts(&StorageTarget::Horse, Vec3::ZERO, false, None, Some(&sim));
+        let facts = close_facts(&StorageTarget::Horse, Vec3::ZERO, false, None, Some(&sim), None);
         assert!(facts.horse_saddled && facts.horse_stopped);
         assert!((facts.player_dist_m - 2.0).abs() < 1e-4);
         sim.tamed = Some(near_horse(5.0, 2.0));
-        let fast = close_facts(&StorageTarget::Horse, Vec3::ZERO, false, None, Some(&sim));
+        let fast = close_facts(&StorageTarget::Horse, Vec3::ZERO, false, None, Some(&sim), None);
         assert!(!fast.horse_stopped);
-        let none = close_facts(&StorageTarget::Horse, Vec3::ZERO, false, None, None);
+        let none = close_facts(&StorageTarget::Horse, Vec3::ZERO, false, None, None, None);
         assert!(!none.horse_saddled && none.player_dist_m.is_infinite());
     }
 
@@ -280,25 +310,25 @@ mod tests {
         assert_eq!(bag.add_with_registry("bandage", 3, &items), 0);
         let put = crate::hub_ui::HubAction::TrunkMove { from_trunk: false, slot: 0, count: 2 };
         {
-            let store = store_mut(&StorageTarget::Horse, None, Some(&mut sim)).expect("horse bags");
+            let store = store_mut(&StorageTarget::Horse, None, Some(&mut sim), None).expect("horse bags");
             assert!(trunk_play::apply_storage_action(&put, store, &mut bag, &items).is_some());
         }
         assert_eq!(sim.bags.count("bandage"), 2);
         assert_eq!(bag.count("bandage"), 1);
         let take = crate::hub_ui::HubAction::TrunkMove { from_trunk: true, slot: 0, count: 0 };
         {
-            let store = store_mut(&StorageTarget::Horse, None, Some(&mut sim)).expect("horse bags");
+            let store = store_mut(&StorageTarget::Horse, None, Some(&mut sim), None).expect("horse bags");
             trunk_play::apply_storage_action(&take, store, &mut bag, &items);
         }
         assert_eq!(bag.count("bandage"), 3);
-        assert!(store_mut(&StorageTarget::Boat("motor".into()), None, None).is_none());
+        assert!(store_mut(&StorageTarget::Boat("motor".into()), None, None, None).is_none());
     }
 
     #[test]
     fn storage_wiring_car_path_unchanged() {
         assert_eq!(StorageTarget::from_key("car_1"), Some(StorageTarget::Car("car_1".into())));
         assert_eq!(open_prompt(&StorageTarget::Car("car_1".into())), trunk_play::OPEN_TRUNK_PROMPT);
-        assert!(store_ref(&StorageTarget::Car("car_1".into()), None, None).is_none());
+        assert!(store_ref(&StorageTarget::Car("car_1".into()), None, None, None).is_none());
         let mut open = None;
         let mut hub = None;
         open_screen("horse".to_string(), &mut open, &mut hub);

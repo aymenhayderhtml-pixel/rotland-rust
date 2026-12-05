@@ -8,8 +8,11 @@ use winit::keyboard::KeyCode;
 
 use super::super::state::{ActorsState, PlaySide, UiState};
 use super::focus::Focus;
-use crate::horse_care_play;
+use crate::storage_hold::{self, HoldEvent};
+use crate::{horse_care_play, storage_play};
 use crate::horse_ride::request_dismount;
+use game::horses::bags;
+use game::storage::StorageTarget;
 use crate::horse_tame_play::prompt::{self, HorseSlot};
 use crate::horse_tame_play::{feed_nearest, flat_dist, nearest_wild};
 
@@ -20,20 +23,25 @@ const TAMED_REACH_M: f32 = 2.5;
 /// The horse prompt and E for this frame. Menus are handled by focus.
 pub(super) fn horse_block(
     input: &Input,
+    dt: f32,
     play: &mut PlaySide,
     actors: &mut ActorsState,
     ui: &mut UiState,
     focus: &mut Focus,
 ) {
+    // Every frame that does not step the E hold timer restarts it (R61-13), so no old press lingers
     if ui.screen_open() {
+        reset_hold(actors);
         return;
     }
     // On the horse, E is get-off only (R52-07a): it runs before the other horse rules
     if actors.riding.horse_id().is_some() {
+        reset_hold(actors);
         ride_block(play, actors, ui, focus);
         return;
     }
     if !matches!(actors.riding, Riding::None) {
+        reset_hold(actors);
         return;
     }
     let build_active = play.build_mode.active;
@@ -43,6 +51,7 @@ pub(super) fn horse_block(
     let feed_range = view.sim.config.feed_range_m;
     // While the rider is climbing on, the horse prompts and E wait (R52-10)
     if view.sim.ride_phase.is_busy() {
+        view.e_hold.reset();
         return;
     }
     // H whistles the tamed horse to the player (R52-08). Only on foot: a car's horn is H too.
@@ -65,15 +74,37 @@ pub(super) fn horse_block(
     // E comes from the input (a real key, or the scripted run's press through the same input)
     let press = focus.pressed && !ui.e_used;
     let slot = prompt::horse_slot(tamed_near, wild_near.is_some(), view.sim.tamed.is_some(), other_prompt, ui.e_used, busy);
+    if slot != HorseSlot::Tamed {
+        view.e_hold.reset();
+    }
     match slot {
         HorseSlot::None => {}
         HorseSlot::Tamed => {
             let Some(t) = view.sim.tamed.as_ref() else { return };
             let dist = flat_dist(t.position, player);
+            let stopped = t.speed <= view.sim.ride_cfg.mount_max_speed_mps;
+            // Saddled and stopped: a hold of E opens the saddlebags, a tap mounts (R61-13)
+            let bags_ok = bags::can_open(&view.sim.care, stopped) && dist <= TAMED_REACH_M;
+            let event = if bags_ok && !ui.e_used && !ui.screen_open() {
+                view.e_hold.step(input.held(ui.keys.interact), dt, storage_hold::hold_seconds())
+            } else {
+                view.e_hold.reset();
+                HoldEvent::Idle
+            };
+            if event == HoldEvent::Open {
+                storage_play::open_screen(StorageTarget::Horse.key(), &mut actors.open_trunk, &mut ui.hub);
+                ui.e_used = true;
+            }
+            // Where saddlebags are possible, the tap waits for the release (a hold never mounts first)
+            let press_now = if bags_ok { event == HoldEvent::Tap } else { press };
             // The one E rule (R52-10): feed, saddle (with its pause), mount, or follow/stay
-            let (action, toast) = horse_care_play::tamed_e(&mut view.sim, &mut play_state.inventory, dist, feed_range, press);
-            play_state.set_prompt(prompt::with_health(horse_care_play::tamed_prompt_for(action, &view.sim), &view.sim));
-            if press {
+            let (action, toast) = horse_care_play::tamed_e(&mut view.sim, &mut play_state.inventory, dist, feed_range, press_now);
+            let mut text = horse_care_play::tamed_prompt_for(action, &view.sim);
+            if bags_ok {
+                text.push_str("   [hold E] Saddlebags");
+            }
+            play_state.set_prompt(prompt::with_health(text, &view.sim));
+            if press_now {
                 if let Some(msg) = toast {
                     play_state.show_toast(msg);
                 }
@@ -109,6 +140,13 @@ pub(super) fn horse_block(
         && flat_dist(t.position, player) <= view.sim.config.hud_show_range_m
     {
         play_state.set_prompt(prompt::health_text(&view.sim));
+    }
+}
+
+/// Restarts the E hold timer of the horse (no horse system: nothing to restart).
+fn reset_hold(actors: &mut ActorsState) {
+    if let Some(view) = actors.horses.as_mut() {
+        view.e_hold.reset();
     }
 }
 

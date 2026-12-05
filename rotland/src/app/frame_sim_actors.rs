@@ -159,6 +159,7 @@ pub(super) fn step_cars(
     audio: &mut AudioState,
     car_camera: &mut game::CarCamera,
     noise_out: &mut Vec<game::zombie::Noise>,
+    noise_rings: &mut crate::app::minimap_noise::MinimapRings,
 ) {
     if let Some(cars) = cars {
         let mut solids_buf = std::mem::take(car_solids_scratch);
@@ -185,6 +186,7 @@ pub(super) fn step_cars(
             car_camera,
             &mut audio.trunk_was_open,
             noise_out,
+            noise_rings,
         );
         *car_solids_scratch = solids_buf;
         *car_targets_scratch = targets_buf;

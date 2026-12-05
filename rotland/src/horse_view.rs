@@ -74,6 +74,8 @@ pub struct HorseView {
     /// The  test setup, waiting for a wild horse (seconds waited), and its scripted run (R52-07a).
     pub ride_pending: Option<f32>,
     pub ride_run: Option<crate::horse_ride::run::RideRun>,
+    /// Tap or hold E at the tamed horse: a hold opens the saddlebags (R61-13).
+    pub e_hold: crate::storage_hold::HoldKey,
 }
 
 /// The tamed horse's walk step. It does not run while the owner rides the horse (R52-07a): the
@@ -118,7 +120,7 @@ impl HorseView {
         sim.danger = game::horses::danger::HorseHealth::new(&danger_cfg);
         sim.danger_cfg = danger_cfg;
         sim.care_cfg = care_cfg;
-        Ok(Self { sim, place, looks, look_index, blends: HashMap::new(), ride_pending: None, ride_run: None })
+        Ok(Self { sim, place, looks, look_index, blends: HashMap::new(), ride_pending: None, ride_run: None, e_hold: Default::default() })
     }
 
     /// One frame: refreshes the herd spots when the player has moved, runs the taming rules before

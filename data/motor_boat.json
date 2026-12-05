@@ -28,6 +28,8 @@
   ],
   "holdSlots": 8,
   "holdMaxWeight": 60.0,
+  "holdReachM": 3.0,
+  "storageHoldSeconds": 0.6,
   "noiseRadiusIdleM": 30.0,
   "noiseRadiusFullM": 90.0,
   "noiseIntervalSec": 0.5,
@@ -66,6 +68,8 @@
     "noiseIntervalSec": "data: car.rs NOISE_INTERVAL 0.5",
     "foundRadiusM": "owner: found within about 25 m",
     "holdSlots": "new: DECISIONS 2026-12-05 (boat hold, owner choice: ships now). Slots in the motor boat's hold.",
-    "holdMaxWeight": "new: DECISIONS 2026-12-05 (boat hold, owner choice: ships now). Weight the hold holds."
+    "holdMaxWeight": "new: DECISIONS 2026-12-05 (boat hold, owner choice: ships now). Weight the hold holds.",
+    "holdReachM": "new: DECISIONS 2026-12-05 (hold E opens the hold on foot within 3 m of the hull; the trunk screen closes beyond 3.5 m)",
+    "storageHoldSeconds": "new: DECISIONS 2026-12-05 (hold E time for saddlebags and boat hold; a tap under this time rides or boards, owner choice)"
   }
 }
