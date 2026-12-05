@@ -28,6 +28,7 @@ mod fishing_tests;
 mod flowfield_tests;
 mod fp_motion;
 mod guild_task_hook_tests;
+mod heavy_tests;
 mod job_pin_tests;
 mod job_tracker_tests;
 mod guild_tests;

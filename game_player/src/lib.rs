@@ -4,6 +4,7 @@ pub mod fishing;
 pub mod fp_motion;
 pub mod gun_feel;
 pub mod guns;
+pub mod heavy_carry;
 pub mod hit_feel;
 pub mod hit_react;
 pub mod boats;
