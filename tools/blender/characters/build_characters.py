@@ -39,6 +39,7 @@ import palette  # noqa: E402
 import poses  # noqa: E402
 import poses_ride  # noqa: E402  (R52-04: rider clips, player only)
 import poses_ride_weapon  # noqa: E402  (R53-04: upper-body clips from the saddle, player only)
+import stalker_details  # noqa: E402  (R61-06: the zombie_stalker proportions and eye spots)
 
 CHARACTERS_DIR = os.path.join(ROOT_DIR, "assets", "models", "characters")
 PREVIEWS_DIR = os.path.join(ROOT_DIR, "assets", "models", "_previews")
@@ -259,6 +260,20 @@ VARIANTS = [
         "hunched": False,
         "proportions": {"width": 1.7, "depth": 1.8, "height": 1.0},
         "posture": {"spine": (-5, 0, 0), "chest": (-6, 0, 0), "neck": (-4, 0, 0), "head": (-5, 0, 0)},
+    },
+    {
+        "name": "zombie_stalker",
+        "skin": "skin_pale",
+        "hair": "hair_dark",
+        "hair_style": "none",
+        "shirt": "pants_dark",
+        "jacket": "pants_dark",
+        "pants": "pants_dark",
+        "shoes": "shoe_dark",
+        "blood": "blood_dark",
+        "hunched": False,
+        "proportions": stalker_details.PROPORTIONS,
+        "posture": {"spine": (-6, 0, 0), "chest": (-5, 0, 0), "neck": (-3, 0, 0), "head": (-4, 0, 0)},
     },
     # R42 place looks (built by zombie_looks.py, same rig/size as zombie_01)
     {
