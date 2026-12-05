@@ -1,8 +1,8 @@
-//! Compact on-screen guild task tracker anchored below the HUD clock on the top right.
+//! Compact on-screen job tracker (bounties, guild tasks, radio distress) anchored below the HUD clock on the top right.
 
 use crate::menus::theme;
 use engine::egui::{self, Align, Align2, Frame, Layout, Stroke, TextWrapMode, vec2};
-use game::guild::task_hooks::TaskRow;
+use game::jobs::{cap_rows, JobRow};
 
 // Base layout metrics at 1280x720, scaled by screen height via `theme::ui_scale`.
 const TRACKER_RIGHT: f32 = 16.0; // new: DECISIONS 2026-11-23
@@ -11,7 +11,6 @@ const PANEL_WIDTH: f32 = 260.0; // new: DECISIONS 2026-11-23
 const PANEL_MARGIN: f32 = 10.0; // new: DECISIONS 2026-11-23
 const ROW_GAP: f32 = 4.0; // new: DECISIONS 2026-11-23
 const BORDER_WIDTH: f32 = 1.0; // new: DECISIONS 2026-11-23
-const MAX_ROWS: usize = 3; // data: guild.json max_active
 
 /// Top edge (screen points) of the tracker: under the clock, or under the camp-night panel when it is
 /// shown (`below` = that panel's bottom edge), so the two never overlap.
@@ -22,15 +21,15 @@ pub fn tracker_top_y(below: Option<f32>, scale: f32) -> f32 {
     }
 }
 
-/// Draws the active guild task tracker. Draws nothing when `rows` is empty.
+/// Draws the job tracker. Draws nothing when `rows` is empty. At most `max_rows` rows are shown.
 /// `below` is the camp-night panel's bottom edge when that panel is shown (see `tracker_top_y`).
-pub fn draw_task_tracker(ctx: &egui::Context, rows: &[TaskRow], below: Option<f32>) {
+pub fn draw_task_tracker(ctx: &egui::Context, rows: &[JobRow], max_rows: usize, below: Option<f32>) {
     if rows.is_empty() {
         return;
     }
 
     let scale = theme::ui_scale(ctx.content_rect().height());
-    let visible = &rows[..rows.len().min(MAX_ROWS)];
+    let visible = cap_rows(rows, max_rows);
     let content_width = (PANEL_WIDTH - PANEL_MARGIN - PANEL_MARGIN) * scale;
 
     egui::Area::new(egui::Id::unique("rotland_guild_tracker"))
@@ -60,7 +59,7 @@ pub fn draw_task_tracker(ctx: &egui::Context, rows: &[TaskRow], below: Option<f3
         });
 }
 
-fn draw_row(ui: &mut egui::Ui, row: &TaskRow, scale: f32) {
+fn draw_row(ui: &mut egui::Ui, row: &JobRow, scale: f32) {
     ui.horizontal(|ui| {
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let status = if row.ready {
@@ -100,42 +99,30 @@ fn draw_row(ui: &mut egui::Ui, row: &TaskRow, scale: f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use game::jobs::JobSource;
 
     #[test]
     fn test_guild_task_view_draw() {
         let ctx = egui::Context::default();
+        let row = |title: &str, progress: u32, target: u32, ready: bool| JobRow {
+            source: JobSource::Guild,
+            title: title.to_string(),
+            progress,
+            target,
+            ready,
+        };
         let rows = [
-            TaskRow {
-                title: "Guild Timber Reserve".to_string(),
-                progress: 3, // new: DECISIONS 2026-11-23
-                target: 5,   // new: DECISIONS 2026-11-23
-                ready: false,
-            },
-            TaskRow {
-                title: "Scout Ashford Core".to_string(),
-                progress: 1, // new: DECISIONS 2026-11-23
-                target: 1,   // new: DECISIONS 2026-11-23
-                ready: true,
-            },
-            TaskRow {
-                title: "Clear Abandoned Gas Station".to_string(),
-                progress: 0, // new: DECISIONS 2026-11-23
-                target: 1,   // new: DECISIONS 2026-11-23
-                ready: false,
-            },
-            TaskRow {
-                title: "Overflow Task Ignored".to_string(),
-                progress: 0, // new: DECISIONS 2026-11-23
-                target: 2,   // new: DECISIONS 2026-11-23
-                ready: false,
-            },
+            row("Guild Timber Reserve", 3, 5, false),
+            row("Scout Ashford Core", 1, 1, true),
+            row("Clear Abandoned Gas Station", 0, 1, false),
+            row("Overflow Task Ignored", 0, 2, false),
         ];
 
         for slice in [&[][..], &rows[..1], &rows[..]] {
-            ctx.run_pass(Default::default(), |c| draw_task_tracker(c, slice, None))
+            ctx.run_pass(Default::default(), |c| draw_task_tracker(c, slice, 3, None))
                 .textures_delta
                 .clear();
-            ctx.run_pass(Default::default(), |c| draw_task_tracker(c, slice, Some(90.0)))
+            ctx.run_pass(Default::default(), |c| draw_task_tracker(c, slice, 3, Some(90.0)))
                 .textures_delta
                 .clear();
         }

@@ -216,7 +216,7 @@ pub(super) fn hud_panel(
                 && ui.hub.is_none()
                 && ui.gunsmith.is_none()
             {
-                crate::guild_task_view::draw_task_tracker(ctx, &play.guild_panel.rows, night_bottom);
+                crate::guild_task_view::draw_task_tracker(ctx, &play.guild_panel.rows, play.guild_panel.max_rows, night_bottom);
             }
         }
         super::super::minimap::draw_minimap_hud(ctx, world, actors, play_state, ui);
