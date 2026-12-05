@@ -28,6 +28,8 @@ pub struct Look {
     pub mesh: GpuMesh,
     pub rig: Rig,
     pub clips: Vec<pack::Clip>,
+    /// The stalker's glowing eyes on the head bone (R61-11). None for every other look.
+    pub eyes: Option<GpuMesh>,
 }
 
 impl Look {

@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use game::Health;
 use game::zombie::{
     AnimClip, SpecialKind, SpecialState, ZombieBehaviourDef, ZombieBrain, ZombieDef, ZombieHorde,
+    is_stalker,
 };
 use glam::Vec3;
 use physics::PhysicsWorld;
@@ -174,6 +175,11 @@ impl Zombies {
         let mut brain = ZombieBrain::new(def, tuning, at, id);
         if kind == "crawler" {
             brain.set_crawler(true);
+        }
+        if is_stalker(kind)
+            && let Some(cfg) = &self.stalker_cfg
+        {
+            brain.set_stalker(cfg.clone());
         }
         // With data/special_zombies.json loaded, a special's own call replaces the brain's once-per-life scream.
         let special = self

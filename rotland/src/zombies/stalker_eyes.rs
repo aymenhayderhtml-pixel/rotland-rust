@@ -3,7 +3,7 @@
 //! The look itself is `assets/models/characters/zombie_stalker.glb` (built by
 //! `tools/blender/characters/stalker_details.py`). Blender cannot set vertex alpha, so the eyes are
 //! a separate mesh built here: vertex alpha 0 = self-lit, the same trick as `floodlight_glow.rs`.
-//! No light source is added. Drawing it with the skinned pass is wired in a later task.
+//! No light source is added. `zombies/rendering.rs` draws it with the stalker's own skin matrices.
 
 use std::f32::consts::TAU;
 
@@ -17,6 +17,8 @@ pub const EYE_SPOTS: [[f32; 3]; 2] = [[0.0252, 1.8648, -0.0960], [-0.0252, 1.864
 pub const EYE_RADIUS: f32 = 0.035;
 // new: DECISIONS 2026-12-05 (red eyes, owner: glowing eyes give it away)
 pub const GLOW_COLOR: [u8; 4] = [255, 40, 40, 0];
+/// The look whose head gets the eyes (the `zombie_stalker` model in the pack).
+pub(super) const STALKER_LOOK: &str = "zombie_stalker";
 /// Fan segments per eye: a cheap round shape.
 // new: DECISIONS 2026-12-05 (eye fan segments: an octagon, as the lens glow)
 const SEGMENTS: usize = 8;
@@ -50,9 +52,8 @@ fn eye_glow_triangle_count() -> usize {
     eye_glow_vertices(0).len() / 3
 }
 
-/// Uploads the eye fans. Not drawn yet: the skinned pass wiring is a later task (R61-11).
-#[allow(dead_code)] // wired into the zombie draw pass by R61-11
-fn eye_glow_mesh(device: &wgpu::Device, head_bone: u8) -> GpuMesh {
+/// Uploads the eye fans on `head_bone` (the stalker look's head joint index).
+pub(super) fn eye_glow_mesh(device: &wgpu::Device, head_bone: u8) -> GpuMesh {
     GpuMesh::new(device, "stalker eyes", &eye_glow_vertices(head_bone))
 }
 

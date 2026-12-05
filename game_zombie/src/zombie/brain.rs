@@ -15,6 +15,7 @@ use super::herd::{HerdZombie, ZombieHorde};
 use super::rng::Rng;
 use super::senses::{Noise, Senses};
 use super::state::ZombieState;
+use super::stalker::StalkerConfig;
 use super::steering::ZombieSteering;
 use game_core::damage::DamageInfo;
 
@@ -178,6 +179,10 @@ pub struct ZombieBrain {
     pub(super) horde_steer: Option<Vec3>,
     /// R53: a point (the owned horse) this zombie walks to instead of the player. None = the player.
     pub(super) lure: Option<Vec3>,
+    /// R61-11: the night stalker's tuning (None for every other zombie).
+    pub(super) stalker: Option<StalkerConfig>,
+    /// R61-11: the player's flat facing this frame; a stalker freezes while it looks at the stalker.
+    pub(super) player_facing: Vec3,
 }
 
 impl ZombieBrain {
@@ -243,6 +248,8 @@ impl ZombieBrain {
             has_screamed: false,
             horde_steer: None,
             lure: None,
+            stalker: None,
+            player_facing: Vec3::ZERO,
         };
         brain.enter_idle();
         brain
@@ -306,6 +313,10 @@ impl ZombieBrain {
 
         let step = if self.is_staggered() {
             Step::default()
+        } else if let Some(target) = effective_target
+            && let Some(stalk) = self.stalker_think(ctx, target, dt)
+        {
+            stalk
         } else {
             self.think(ctx, dt)
         };

@@ -6,6 +6,7 @@ mod rendering;
 mod specials;
 mod spawning;
 mod stalker_eyes;
+mod stalker_spawn;
 pub mod types;
 
 use std::sync::Arc;
@@ -51,6 +52,10 @@ pub struct Zombies {
     pub total_kills: u64,
     /// Alert tracking for hordes, specials, and camp attacks.
     pub tracker: ZombieEventTracker,
+    /// data/stalker.json, loaded once; None if it failed (then no night stalker spawns). R61-11.
+    pub stalker_cfg: Option<game::zombie::StalkerConfig>,
+    /// The player's flat facing this frame (set by the caller), for the stalker's view cone. R61-11.
+    pub player_facing: glam::Vec3,
     /// Center of the camp/settlement safe zone if known.
     pub camp_center: Option<Vec3>,
     /// Camp wall radius for attack detection.
@@ -105,11 +110,17 @@ impl Zombies {
         let looks = look_names.iter().filter_map(|name| {
             let m = pack.find(name)?;
             let skel = m.skeleton.as_ref()?;
+            let rig = engine::anim::Rig::new(skel);
+            let eyes = (name == stalker_eyes::STALKER_LOOK)
+                .then(|| rig.joint_index("head"))
+                .flatten()
+                .map(|head| stalker_eyes::eye_glow_mesh(device, head as u8));
             Some(Look {
                 name: name.clone(),
                 mesh: engine::render::GpuMesh::new(device, name, &m.vertices),
-                rig: engine::anim::Rig::new(skel),
+                rig,
                 clips: m.clips.clone(),
+                eyes,
             })
         }).collect();
         let herd_rad = defs.behaviour.herd_radius;
@@ -148,6 +159,8 @@ impl Zombies {
             anim_cfg: game::zombie::anim_fade::ZombieAnimConfig::from_repo().unwrap_or_default(),
             hit_flash_duration: load_flash_duration(),
             blood_events: Vec::new(),
+            stalker_cfg: stalker_spawn::load_stalker_cfg(),
+            player_facing: glam::Vec3::ZERO,
         }
     }
 
@@ -194,6 +207,8 @@ impl Zombies {
             anim_cfg: game::zombie::anim_fade::ZombieAnimConfig::default(),
             hit_flash_duration,
             blood_events: Vec::new(),
+            stalker_cfg: None,
+            player_facing: glam::Vec3::ZERO,
         }
     }
 
@@ -267,6 +282,7 @@ impl Zombies {
         );
 
         let mut nearby_buf = std::mem::take(&mut self.nearby_buf);
+        let facing = self.player_facing;
         let mut calls: Vec<PendingCall> = Vec::new();
         let mut roll_state = (self.game_time.to_bits() ^ self.rng) | 1;
 
@@ -291,6 +307,7 @@ impl Zombies {
             } else {
                 let elapsed = if far { z.think_accumulator } else { dt };
                 z.think_accumulator = 0.0;
+                z.brain.set_player_facing(facing);
 
                 self.spatial_grid.query_nearby(z.position, &mut nearby_buf);
 
