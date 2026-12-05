@@ -18,6 +18,8 @@ mod car_lights;
 mod car_solid;
 mod car_visuals;
 mod combat;
+mod crash_hook;
+mod crash_log;
 mod combat_bash;
 mod combat_damage;
 mod companion_model;
@@ -312,13 +314,13 @@ impl Game for R0 {
 }
 
 fn main() {
-    env_logger::Builder::from_env(
-        env_logger::Env::default().default_filter_or("info,wgpu_core=warn,wgpu_hal=warn"),
-    )
-    .init();
-    engine::run(
-        R0::default(),
-        "Rotland (Rust)",
-        EngineArgs::from_env(),
-    );
+    let args = engine::EngineArgs::from_env();
+    let ring = std::sync::Arc::new(crash_report::SharedLogRing::new(crash_log::log_lines_from_data()));
+    crash_log::install(ring.clone()).ok();
+    let save_dir = args
+        .value("--save-dir")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(save::default_base_dir);
+    crash_hook::install(save_dir, ring.clone());
+    engine::run(R0::default(), "Rotland (Rust)", args);
 }
