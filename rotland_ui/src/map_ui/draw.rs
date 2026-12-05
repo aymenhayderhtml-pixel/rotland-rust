@@ -18,9 +18,17 @@ use super::view::MapView;
 
 const WAYPOINT_HIT_PIXELS: f32 = 14.0;
 
+/// Hub map height (R60-11): the map page is cut off without a limit, because an unbounded
+/// Area gives the viewport the whole rest of the screen.
+const MAP_MAX_HEIGHT: f32 = 560.0; // new: DECISIONS 2026-12-05 (hub panel must fit the 980 px window)
+/// Room under the viewport for the legend (two lines) and its spacing.
+const LEGEND_RESERVE: f32 = 44.0; // new: DECISIONS 2026-12-05 (the legend is two lines at 12 pt)
+/// Fill of a job pin: a blue square, so it reads apart from the red bounty ring (R60-11).
+const JOB_PIN_RGB: [u8; 3] = [70, 170, 235]; // new: DECISIONS 2026-12-05 (job pins need their own colour)
+
 const LEGEND_TEXT: &str =
     "Arrow: you | House: camp | C H G B S T: cabin, house, gas, barn, shed, tower (grey = searched) \
-    | Red ring: bounty | Skull: death | Grey car: parked car | Red rings at camp: siege warning | Gold diamond: waypoint. \
+    | Red ring: bounty | Blue square: job | Skull: death | Grey car: parked car | Red rings at camp: siege warning | Gold diamond: waypoint. \
     Drag to pan, wheel to zoom, right-click to set or clear waypoint.";
 
 /// Central drawing function for the full-screen map UI.
@@ -37,6 +45,7 @@ pub fn draw_map(
     if ui.input(|i| i.key_pressed(Key::Escape)) {
         return Some(MapAction::Close);
     }
+    ui.set_max_height(MAP_MAX_HEIGHT);
 
     ui.vertical(|ui| {
         // 2. Header controls row
@@ -64,7 +73,7 @@ pub fn draw_map(
         ui.add_space(4.0);
 
         // 3. Main map viewport area
-        let available_size = ui.available_size() - vec2(0.0, 28.0); // leave room for legend
+        let available_size = ui.available_size() - vec2(0.0, LEGEND_RESERVE); // leave room for legend
         let (rect, response) = ui.allocate_exact_size(
             vec2(available_size.x.max(200.0), available_size.y.max(200.0)),
             Sense::click_and_drag(),
@@ -176,7 +185,8 @@ pub fn draw_map(
                     let letter = game::letter_for(&marker.building_type);
                     draw_building_icon(&painter, at, letter, marker.dim);
                 }
-                game::MapMarkerKind::Bounty | game::MapMarkerKind::Job => draw_bounty_icon(&painter, at),
+                game::MapMarkerKind::Bounty => draw_bounty_icon(&painter, at),
+                game::MapMarkerKind::Job => draw_job_icon(&painter, at),
                 game::MapMarkerKind::Death => draw_death_icon(&painter, at),
                 game::MapMarkerKind::Waypoint => draw_waypoint_icon(&painter, at),
                 game::MapMarkerKind::Car => draw_car_icon(&painter, at),
@@ -185,7 +195,7 @@ pub fn draw_map(
 
         // R60-10: job pins go over the normal markers
         for marker in view.job_pins {
-            draw_bounty_icon(&painter, to_screen_pos(marker.position));
+            draw_job_icon(&painter, to_screen_pos(marker.position));
         }
 
         // R60-10: job notices as small muted lines in the top-left corner
@@ -242,9 +252,22 @@ pub fn draw_map(
     action
 }
 
+/// Job pin (R60-11): a blue square with a white edge. Not a ring, so it never looks like a bounty.
+fn draw_job_icon(painter: &egui::Painter, at: Pos2) {
+    let fill = Color32::from_rgb(JOB_PIN_RGB[0], JOB_PIN_RGB[1], JOB_PIN_RGB[2]);
+    let square = Rect::from_center_size(at, vec2(16.0, 16.0));
+    painter.rect_filled(square, 2.0, fill);
+    painter.rect_stroke(square, 2.0, egui::Stroke::new(2.0, Color32::WHITE), egui::StrokeKind::Inside);
+}
+
 #[cfg(test)]
 mod legend_tests {
     use super::LEGEND_TEXT;
+
+    #[test]
+    fn job_fix_legend_names_the_job_pin() {
+        assert!(LEGEND_TEXT.contains("Blue square: job"));
+    }
 
     #[test]
     fn legend_names_the_parked_car_icon() {

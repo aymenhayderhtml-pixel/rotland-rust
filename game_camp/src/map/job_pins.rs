@@ -40,9 +40,20 @@ fn job_pin(position: Vec2) -> MapMarker {
     MapMarker::new(MapMarkerKind::Job, position, "", false)
 }
 
+/// One pin per Explore job, at the place of that name nearest the player (R60-11: a place such as
+/// "the lake" has several spots, and the first one could be kilometres away).
 fn explore_pins(src: &JobPinSources, pins: &mut Vec<MapMarker>, notices: &mut Vec<String>) {
     for name in src.explore_names {
-        match src.explore_places.iter().find(|(place, _)| place == name) {
+        let nearest = src
+            .explore_places
+            .iter()
+            .filter(|(place, _)| place == name)
+            .min_by(|(_, a), (_, b)| {
+                let da = Vec2::new(a.x, a.z).distance_squared(src.player_xz);
+                let db = Vec2::new(b.x, b.z).distance_squared(src.player_xz);
+                da.total_cmp(&db)
+            });
+        match nearest {
             Some((_, pos)) => pins.push(job_pin(Vec2::new(pos.x, pos.z))),
             None => notices.push(format!("Place {name} is not on the map")),
         }

@@ -45,6 +45,28 @@ pub fn tab_for_flag(flag: JobTabFlag) -> JobTab {
     }
 }
 
+/// Applies `--job-tab` (R60-06, fixed R60-11). With `--hub=` the hub Jobs tab picks the tab;
+/// otherwise the camp Job Board does, and it is opened when it is not open yet.
+pub fn apply_job_tab_flag(
+    flag: JobTabFlag,
+    hub: Option<&mut crate::hub_ui::HubUiState>,
+    camp: &mut Option<crate::camp_ui::CampUiState>,
+) {
+    let tab = tab_for_flag(flag);
+    if let Some(hub) = hub {
+        hub.job_tab = tab;
+        return;
+    }
+    match camp.as_mut() {
+        Some(state) => state.job_tab = tab,
+        None => {
+            let mut state = crate::camp_ui::CampUiState::new(crate::camp_ui::CampScreen::Bounties);
+            state.job_tab = tab;
+            *camp = Some(state);
+        }
+    }
+}
+
 /// Map pins and notices for the accepted jobs (R60-07): guild Explore and Clear, and distress calls.
 /// Explore places are only looked up when an Explore job is accepted (the lookup walks the world).
 pub fn job_pins(play: &PlayState, world: &WorldState, player_xz: Vec2) -> (Vec<MapMarker>, Vec<String>) {
@@ -113,5 +135,27 @@ mod tests {
         let (pins, notices) = pins_from_parts(Vec2::ZERO, &[], &clear, &[], &[], &[]);
         assert!(pins.is_empty());
         assert_eq!(notices.len(), 1);
+    }
+}
+
+#[cfg(test)]
+mod job_fix_tests {
+    use super::*;
+    use crate::hub_ui::{HubScreen, HubTab, HubUiState};
+
+    #[test]
+    fn job_fix_job_tab_flag_sets_the_hub_jobs_tab_and_keeps_camp_closed() {
+        let mut hub = HubUiState::new(HubScreen::Tab(HubTab::Bounties));
+        let mut camp = None;
+        apply_job_tab_flag(JobTabFlag::Radio, Some(&mut hub), &mut camp);
+        assert_eq!(hub.job_tab, JobTab::Radio);
+        assert!(camp.is_none());
+    }
+
+    #[test]
+    fn job_fix_job_tab_flag_opens_the_camp_board_without_a_hub() {
+        let mut camp = None;
+        apply_job_tab_flag(JobTabFlag::Field, None, &mut camp);
+        assert_eq!(camp.as_ref().map(|c| c.job_tab), Some(JobTab::Field));
     }
 }

@@ -37,6 +37,8 @@ pub struct HubUiState {
     pub pending_level_ups: Vec<String>,
     /// The Map tab's pan, zoom and cached picture.
     pub map_ui: crate::map_ui::MapUiState,
+    /// The sub-tab of the Jobs tab (Quick, Field, Radio). R60-11: kept here so `--job-tab` can set it.
+    pub job_tab: crate::camp_ui::JobTab,
 }
 
 impl Default for HubUiState {
@@ -61,6 +63,7 @@ impl HubUiState {
             xp_toasts: Vec::new(),
             pending_level_ups: Vec::new(),
             map_ui: crate::map_ui::MapUiState::new(),
+            job_tab: crate::camp_ui::JobTab::default(),
         }
     }
 

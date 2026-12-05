@@ -218,10 +218,16 @@ pub(super) fn draw_marker(p: &egui::Painter, at: Pos2, marker: &game::MinimapMar
                 outline,
             );
         }
-        game::MapMarkerKind::Bounty | game::MapMarkerKind::Job => {
+        game::MapMarkerKind::Bounty => {
             let c = color(game::BOUNTY_COLOR);
             p.circle_stroke(at, 8.0 * scale, Stroke::new(2.2 * scale, c));
             p.circle_filled(at, 2.0 * scale, c);
+        }
+        // R60-11: job pins are blue squares (same colour as the map page, rotland_ui map_ui/draw.rs)
+        game::MapMarkerKind::Job => {
+            let square = Rect::from_center_size(at, vec2(11.0, 11.0) * scale);
+            p.rect_filled(square, 1.5 * scale, Color32::from_rgb(70, 170, 235));
+            p.rect_stroke(square, 1.5 * scale, Stroke::new(1.6 * scale, Color32::WHITE), egui::StrokeKind::Inside);
         }
         game::MapMarkerKind::Death => {
             p.circle(

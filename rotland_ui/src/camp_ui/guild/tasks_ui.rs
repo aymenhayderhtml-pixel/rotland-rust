@@ -101,6 +101,7 @@ pub fn draw_tasks_column(
                                 },
                             ))
                             .show(ui, |ui| {
+                                ui.set_width(ui.available_width()); // R60-11: cards use the column width
                                 ui.label(RichText::new(&task.title).size(14.0).strong().color(Color32::WHITE));
                                 ui.label(RichText::new(format_task_goal(task)).size(12.0).color(Color32::from_rgb(190, 190, 190)));
 
@@ -186,6 +187,7 @@ pub fn draw_tasks_column(
                         .corner_radius(CornerRadius::same(6))
                         .stroke(Stroke::new(1.0, Color32::from_rgb(50, 54, 60)))
                         .show(ui, |ui| {
+                            ui.set_width(ui.available_width()); // R60-11: cards use the column width
                             ui.label(RichText::new(&task.title).size(14.0).strong().color(Color32::WHITE));
                             ui.label(RichText::new(format_task_goal(task)).size(12.0).color(Color32::from_rgb(180, 180, 180)));
                             ui.label(

@@ -155,9 +155,10 @@ pub struct TestFlags {
     pub pen_run: Option<PenAnimal>,
     /// The judge for `--pen-run` (R59-04). R59-05 steps it each frame.
     pub pen_run_state: Option<PenRun>,
-    /// `--job-tab=quick|field|radio`: the Job Board tab to open (R60-05 parses only).
+    /// `--job-tab=quick|field|radio`: the Job Board tab to open (hub Jobs tab with `--hub=`).
     pub job_tab: Option<JobTabFlag>,
-    /// `--job-demo`: add one accepted demo job of each kind on start, test only (R60-05 parses only).
+    /// `--job-demo`: on start, accepts the first offered radio call and the first offered guild
+    /// Explore and Clear tasks, when offered (test only).
     pub job_demo: bool,
 }
 

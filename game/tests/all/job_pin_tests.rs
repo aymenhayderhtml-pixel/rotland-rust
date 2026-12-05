@@ -154,3 +154,24 @@ fn job_pin_no_sources_no_pins() {
     assert!(pins.is_empty());
     assert!(notices.is_empty());
 }
+
+#[test]
+fn job_fix_explore_pin_uses_the_nearest_place_of_that_name() {
+    let names = vec!["the lake".to_string()];
+    let places = vec![
+        ("the lake".to_string(), Vec3::new(-1000.0, 0.0, 0.0)),
+        ("the lake".to_string(), Vec3::new(200.0, 0.0, -50.0)),
+    ];
+    let src = JobPinSources {
+        player_xz: Vec2::new(300.0, -40.0),
+        explore_places: &places,
+        explore_names: &names,
+        clear_building_types: &[],
+        found: &[],
+        distress_spots: &[],
+    };
+    let (pins, notices) = job_pin_markers(&src);
+    assert!(notices.is_empty());
+    assert_eq!(pins.len(), 1);
+    assert_eq!(pins[0].position, Vec2::new(200.0, -50.0));
+}
