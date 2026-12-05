@@ -16,6 +16,8 @@ import math
 import bmesh
 from mathutils import Vector
 
+import stalker_details
+
 
 def add(mb, look, lm, arm_points):
     kind = look["name"]
@@ -27,6 +29,8 @@ def add(mb, look, lm, arm_points):
         _crawler_torn_hem(mb, look, lm)
     elif kind in ("zombie_husk", "zombie_bloater"):
         _face(mb, lm)
+    elif kind == "zombie_stalker":
+        stalker_details.add_stalker_details(mb, look, lm)
     else:
         _face(mb, lm)
         _torn_hem(mb, look, lm)
