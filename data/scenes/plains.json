@@ -4,11 +4,12 @@
   "place": "wild horse herd in view",
   "hour": 12,
   "seed": 42,
-  "flags": [
-    "--horse=herd"
-  ],
+  "flags": [],
   "size": [
     1920,
     1080
-  ]
+  ],
+  "setup": {
+    "horse": "herd"
+  }
 }

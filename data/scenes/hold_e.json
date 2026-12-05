@@ -1,0 +1,18 @@
+{
+  "id": "hold_e",
+  "title": "Hold E test",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "picture": "hold_e.png",
+  "size": [
+    960,
+    540
+  ],
+  "flags": [],
+  "setup": {
+    "hold_e": true
+  }
+}

@@ -4,12 +4,16 @@
   "place": "night stalker in view",
   "hour": 23,
   "seed": 42,
-  "flags": [
-    "--at=-384,1792",
-    "--spawn-zombie=stalker"
-  ],
+  "flags": [],
   "size": [
     1920,
     1080
-  ]
+  ],
+  "setup": {
+    "spawn_zombie": "stalker",
+    "start_at": [
+      -384.0,
+      1792.0
+    ]
+  }
 }

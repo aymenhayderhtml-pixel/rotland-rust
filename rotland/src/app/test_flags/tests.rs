@@ -2,23 +2,15 @@
 
 use std::f32::consts::{FRAC_PI_2, FRAC_PI_4, PI, TAU};
 
-use engine::EngineArgs;
 use game::guild::{RecruitDef, RecruitRole, RecruitState};
 use game::rescue_place::RescueSpot;
 use glam::{Vec2, Vec3};
-use rotland_ui::gunsmith_ui::GunsmithTab;
 use world::biome::layout::BiomeSample;
-use world::weather::WeatherKind;
-use world::{BiomeId, TowerStyle};
+use world::BiomeId;
 
 use super::biome_pose::{find_biome_point, BIOME_TP_PAST_BLEND_M};
 use super::pose::tp_rescue_pose;
 use super::recruits::build_rescued_recruits;
-use super::TestFlags;
-
-    fn make_args(raw: &[&str]) -> EngineArgs {
-        EngineArgs::parse(raw.iter().map(|s| (*s).to_string()).collect())
-    }
 
     fn make_spot(id: &str, pos: Vec3) -> RescueSpot {
         RescueSpot {
@@ -75,83 +67,6 @@ use super::TestFlags;
             outer,
             tier: 1,
         }
-    }
-
-    #[test]
-    fn parses_all_test_flags_and_defaults() {
-        let empty = TestFlags::from_args(&make_args(&["rotland"]));
-        assert_eq!(empty, TestFlags::default());
-
-        let parsed = TestFlags::from_args(&make_args(&[
-            "rotland",
-            "--down-at=1.5",
-            "--team=3",
-            "--tp-rescue",
-            "--hold-e",
-            "--biome=desert",
-            "--weather=sandstorm",
-            "--town=Dusthollow",
-            "--metro=Top",
-            "--tower-style=deco",
-            "--map",
-            "--trailhead=2",
-            "--bridge=1",
-            "--river=0",
-            "--gunsmith=upgrade",
-            "--gunsmith-town=Frostmere",
-            "--wear=pistol:0.35",
-            "--mods=rifle:scope_4x,suppressor",
-        ]));
-        assert_eq!(parsed.down_at, Some(1.5));
-        assert_eq!(parsed.team, 3);
-        assert!(parsed.tp_rescue);
-        assert!(parsed.hold_e);
-        assert_eq!(parsed.biome, Some(BiomeId::Desert));
-        assert_eq!(parsed.weather, Some(WeatherKind::Sandstorm));
-        assert_eq!(parsed.town.as_deref(), Some("dusthollow"));
-        assert_eq!(parsed.metro.as_deref(), Some("top"));
-        assert_eq!(parsed.tower_style, Some(TowerStyle::Deco));
-        assert!(parsed.map);
-        assert_eq!(parsed.trailhead, Some(2));
-        assert_eq!(parsed.bridge, Some(1));
-        assert_eq!(parsed.river, Some(0));
-        assert_eq!(parsed.gunsmith, Some(GunsmithTab::Upgrade));
-        assert_eq!(parsed.gunsmith_town.as_deref(), Some("frostmere"));
-        assert_eq!(parsed.wear, Some(("pistol".to_string(), 0.35)));
-        assert_eq!(
-            parsed.mods,
-            Some((
-                "rifle".to_string(),
-                vec!["scope_4x".to_string(), "suppressor".to_string()]
-            ))
-        );
-
-        let invalid = TestFlags::from_args(&make_args(&[
-            "rotland",
-            "--down-at=-2",
-            "--team=abc",
-            "--biome=mars",
-            "--weather=acid",
-            "--tower-style=tall",
-            "--gunsmith=smithing",
-            "--wear=pistol:nope",
-            "--mods=rifle:",
-        ]));
-        assert_eq!(invalid.down_at, None);
-        assert_eq!(invalid.team, 0);
-        assert_eq!(invalid.biome, None);
-        assert_eq!(invalid.weather, None);
-        assert_eq!(invalid.tower_style, None);
-        assert!(!invalid.map);
-        assert_eq!(invalid.gunsmith, None);
-        assert_eq!(invalid.wear, None);
-        assert_eq!(invalid.mods, None);
-
-        let map_only = TestFlags::from_args(&make_args(&["rotland", "--map"]));
-        assert!(map_only.map);
-        assert!(map_only.gunsmith.is_none());
-        assert!(map_only.gunsmith_town.is_none());
-        assert!(map_only.metro.is_none());
     }
 
     #[test]

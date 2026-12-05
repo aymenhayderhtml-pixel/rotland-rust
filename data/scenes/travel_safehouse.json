@@ -1,0 +1,18 @@
+{
+  "id": "travel_safehouse",
+  "title": "Fast travel to the safe house after a short delay",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "picture": "travel_safehouse.png",
+  "size": [
+    960,
+    540
+  ],
+  "flags": [],
+  "setup": {
+    "travel": "safehouse"
+  }
+}

@@ -97,7 +97,7 @@ pub fn start_world(
     let config = world_gen.config().clone();
     let camp = world_gen.settlements()[0].clone();
     let spawn = camp.respawn_point(&config);
-    actors.player = if session.scene == "forest" {
+    actors.player = if session.scene == "forest" && session.start_at.is_none() {
         // The same spot as Godot's benchmark: centre of the densest forest chunk near spawn
         let c = world_gen.densest_forest_near(spawn);
         let (x, z) = (

@@ -8,6 +8,8 @@ use std::path::Path;
 
 use serde::Deserialize;
 
+use super::setup::SceneSetup;
+
 /// Options the scene file writes itself. A scene file's `flags` may not repeat them.
 const GENERATED: [&str; 14] = [
     "--seed", "--hour", "--fixed-dt", "--frames", "--shot", "--shot-frame", "--stats", "--size",
@@ -54,6 +56,9 @@ pub struct SceneFile {
     /// Extra game flags for the place and the camera pose, e.g. `--autowalk`, `--at=-384,1792`.
     #[serde(default)]
     pub flags: Vec<String>,
+    /// Named places and poses (R72): biome, town, metro, horse, hit feel and so on.
+    #[serde(default)]
+    pub setup: SceneSetup,
 }
 
 impl SceneFile {
@@ -95,6 +100,8 @@ impl SceneFile {
         {
             return Err(format!("{}: picture '{name}' must be a plain name ending in .png", self.id));
         }
+        crate::app::test_flags::check_scene_setup(&self.setup)
+            .map_err(|e| format!("{}: {e}", self.id))?;
         for flag in &self.flags {
             let key = flag.split('=').next().unwrap_or("");
             if !key.starts_with("--") {
@@ -151,7 +158,8 @@ mod tests {
     const FOREST: &str = r#"{
         "id": "forest", "title": "t", "place": "forest", "hour": 12, "seed": 42,
         "fixed_dt": 0.0333, "frames": 150, "picture": "forest.png", "size": [960, 540],
-        "flags": ["--scene=forest", "--autowalk"]
+        "flags": ["--autowalk"],
+        "setup": {"game_mode": "forest", "autowalk": true}
     }"#;
 
     #[test]
@@ -175,7 +183,7 @@ mod tests {
         assert!(args.contains(&"--shot-frame=150".to_string()));
         assert!(args.contains(&"--stats=/tmp/out/forest.stats.json".to_string()));
         assert!(args.contains(&"--size=960x540".to_string()));
-        assert!(args.contains(&"--autowalk".to_string()));
+        assert!(args.contains(&"--autowalk".to_string()), "a game flag passes through");
         assert!(args.contains(&"--no-fps".to_string()));
     }
 

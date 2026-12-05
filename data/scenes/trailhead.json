@@ -1,0 +1,18 @@
+{
+  "id": "trailhead",
+  "title": "Trailhead 0, 25 m out facing the road",
+  "place": "forest",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "picture": "trailhead.png",
+  "size": [
+    960,
+    540
+  ],
+  "flags": [],
+  "setup": {
+    "trailhead": 0
+  }
+}

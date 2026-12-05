@@ -2,9 +2,6 @@
 //!
 //! Only the parser lives here. The screen and the demo jobs are applied in R60-06 and R60-07.
 
-/// Every `--job-tab=` name, as the warning lists them.
-pub const JOB_TAB_FLAG_NAMES: &str = "quick, field, radio";
-
 /// The Job Board tab a picture run opens on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum JobTabFlag {

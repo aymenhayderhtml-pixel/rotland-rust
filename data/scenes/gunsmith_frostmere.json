@@ -1,0 +1,18 @@
+{
+  "id": "gunsmith_frostmere",
+  "title": "Frostmere gun shop open",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "picture": "gunsmith_frostmere.png",
+  "size": [
+    960,
+    540
+  ],
+  "flags": [],
+  "setup": {
+    "gunsmith_town": "frostmere"
+  }
+}

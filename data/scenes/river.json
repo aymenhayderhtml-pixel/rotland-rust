@@ -4,11 +4,12 @@
   "place": "seated in the river boat",
   "hour": 12,
   "seed": 42,
-  "flags": [
-    "--boat=riverrow"
-  ],
+  "flags": [],
   "size": [
     1920,
     1080
-  ]
+  ],
+  "setup": {
+    "boat": "riverrow"
+  }
 }

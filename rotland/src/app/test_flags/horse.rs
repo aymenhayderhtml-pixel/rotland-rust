@@ -7,10 +7,6 @@ use world::{BiomeId, SettlementGround, WorldGenerator};
 
 use crate::app::metro_flags::yaw_facing;
 
-/// Every `--horse=` spot name, as the warning and docs list them.
-pub const HORSE_FLAG_NAMES: &str =
-    "herd|coats|clips|approach|feed|follow|stay|tame|home|scare|ride|mount|gaits|solid|care|danger|hurt|dead|fight";
-
 const RING_MIN_M: f32 = 120.0;
 const RING_MAX_M: f32 = 1200.0;
 const RING_STEP_M: f32 = 32.0;

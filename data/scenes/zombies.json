@@ -5,11 +5,12 @@
   "hour": 12,
   "seed": 42,
   "zombies": 50,
-  "flags": [
-    "--autowalk"
-  ],
+  "flags": [],
   "size": [
     1920,
     1080
-  ]
+  ],
+  "setup": {
+    "autowalk": true
+  }
 }

@@ -4,11 +4,12 @@
   "place": "horse danger on the plains",
   "hour": 12,
   "seed": 42,
-  "flags": [
-    "--horse=danger"
-  ],
+  "flags": [],
   "size": [
     1920,
     1080
-  ]
+  ],
+  "setup": {
+    "horse": "danger"
+  }
 }

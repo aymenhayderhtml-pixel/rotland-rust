@@ -1,6 +1,7 @@
 #![allow(clippy::too_many_arguments)] // each frame step takes the state groups it touches as separate borrows
 //! Application orchestration and frame pipeline modules.
 
+pub mod bug_snapshot_glue;
 pub mod minimap;
 mod minimap_cache;
 mod minimap_draw;

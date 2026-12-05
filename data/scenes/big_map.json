@@ -1,0 +1,18 @@
+{
+  "id": "big_map",
+  "title": "Big map screen open on start",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "picture": "big_map.png",
+  "size": [
+    960,
+    540
+  ],
+  "flags": [],
+  "setup": {
+    "map": true
+  }
+}

@@ -24,7 +24,7 @@ pub fn init(
         .value("--seed")
         .and_then(|s| s.parse().ok())
         .unwrap_or(42);
-    session.scene = args.value("--scene").unwrap_or("play").to_string();
+    session.scene = crate::scene::active().game_mode.unwrap_or_else(|| "play".to_string());
 
     let bench_arg = args.bench.clone().or_else(|| args.value("--bench").map(std::path::PathBuf::from));
     if let Some(path) = bench_arg {
@@ -45,9 +45,9 @@ pub fn init(
     play.clock.set_time(start);
     play.hour = start;
     play.clock_frozen = session.scene != "play" || forced_hour.is_some();
-    render.flashlight_on = args.flag("--flashlight");
+    render.flashlight_on = crate::scene::active().flashlight;
     session.free_cam = args.flag("--free");
-    session.autowalk = args.flag("--autowalk");
+    session.autowalk = crate::scene::active().autowalk;
     session.autoattack = args.flag("--autoattack");
     session.die_at = args.value("--die-at").and_then(|v| v.parse().ok());
     session.save_at = args.value("--save-at").and_then(|v| v.parse().ok());
@@ -143,7 +143,8 @@ pub fn init(
     session.slot_cards = crate::session::summaries(&slots);
     session.slots = Some(slots);
     ui.dev_panel.open = args.flag("--dev-panel");
-    session.start_at = args.value("--at").and_then(game::dev_panel::parse_at_flag);
+    session.start_at = crate::scene::active().start_at.map(|[x, z]| (x, z));
+    session.snapshot_after_s = crate::scene::active().bug_snapshot_after_s;
     if session.bench.is_some() {
         session.forced_zombies = Some(0);
     } else {

@@ -1,21 +1,16 @@
 //! Unit tests for `--horse=` flags, plains anchor finder, and F1 horse buttons (R51-04).
 
-use engine::EngineArgs;
 use glam::Vec2;
 use paths::repo_path;
 use world::{BiomeId, WorldGenerator};
 
 use crate::dev_panel::horse_spots::HORSE_BUTTONS;
 
-use super::{HorseWeapon, TestFlags};
+use super::HorseWeapon;
 use super::horse::{
-    HORSE_FLAG_NAMES, HorseCam, HorseFlag, HorseGait, find_plains_anchor, herd_anchor,
+    HorseCam, HorseFlag, HorseGait, find_plains_anchor, herd_anchor,
     horse_flag_pose, is_clear_plains_point,
 };
-
-fn make_args(raw: &[&str]) -> EngineArgs {
-    EngineArgs::parse(raw.iter().map(|s| (*s).to_string()).collect())
-}
 
 fn world_with_seed(seed: i32) -> WorldGenerator {
     WorldGenerator::from_data_dir(seed, repo_path("data")).expect("WorldGenerator::from_data_dir")
@@ -23,7 +18,8 @@ fn world_with_seed(seed: i32) -> WorldGenerator {
 
 #[test]
 fn horse_flag_names_round_trip_and_unknown_returns_none() {
-    let names: Vec<&str> = HORSE_FLAG_NAMES.split('|').collect();
+    let list = "herd|coats|clips|approach|feed|follow|stay|tame|home|scare|ride|mount|gaits|solid|care|danger|hurt|dead|fight";
+    let names: Vec<&str> = list.split('|').collect();
     assert_eq!(names.len(), 19);
     assert!(names.ends_with(&["danger", "hurt", "dead", "fight"]));
     for name in names {
@@ -56,22 +52,6 @@ fn horse_weapon_parse() {
     assert_eq!(HorseWeapon::parse("knife"), Some(HorseWeapon::Knife));
     assert_eq!(HorseWeapon::parse("spear"), Some(HorseWeapon::Spear));
     assert_eq!(HorseWeapon::parse("axe"), None);
-}
-
-#[test]
-fn horse_hp_and_weapon_cli_flags() {
-    let out_of_range = TestFlags::from_args(&make_args(&["rotland", "--horse=hurt", "--horse-hp=150"]));
-    assert_eq!(out_of_range.horse_hp, None);
-    let ok = TestFlags::from_args(&make_args(&["rotland", "--horse=hurt", "--horse-hp=35"]));
-    assert_eq!(ok.horse_hp, Some(35.0));
-    let weapon = TestFlags::from_args(&make_args(&["rotland", "--horse=fight", "--horse-weapon=bat"]));
-    assert_eq!(weapon.horse_weapon, Some(HorseWeapon::Bat));
-    let bad_weapon = TestFlags::from_args(&make_args(&["rotland", "--horse=fight", "--horse-weapon=axe"]));
-    assert_eq!(bad_weapon.horse_weapon, None);
-    // Without --horse both are ignored (with a warning)
-    let no_spot = TestFlags::from_args(&make_args(&["rotland", "--horse-hp=35", "--horse-weapon=bat"]));
-    assert_eq!(no_spot.horse_hp, None);
-    assert_eq!(no_spot.horse_weapon, None);
 }
 
 /// R53 danger, hurt, dead and fight spots stand on open plains (seeds 42 and 7), 14 m back for
@@ -123,36 +103,6 @@ fn horse_cam_parse_and_default() {
     assert_eq!(HorseCam::parse("side"), Some(HorseCam::Side));
     assert_eq!(HorseCam::parse("top"), None);
     assert_eq!(HorseCam::default(), HorseCam::Side);
-}
-
-#[test]
-fn horse_gait_and_cam_cli_flags() {
-    let ok = TestFlags::from_args(&make_args(&[
-        "rotland",
-        "--horse=gaits",
-        "--horse-gait=trot",
-        "--horse-cam=front",
-    ]));
-    assert_eq!(ok.horse, Some(HorseFlag::Gaits));
-    assert_eq!(ok.horse_gait, Some(HorseGait::Trot));
-    assert_eq!(ok.horse_cam, Some(HorseCam::Front));
-
-    let bad_gait = TestFlags::from_args(&make_args(&["rotland", "--horse=gaits", "--horse-gait=run"]));
-    assert_eq!(bad_gait.horse_gait, None);
-
-    // A camera side with no --horse spot is ignored (with a warning)
-    let no_spot = TestFlags::from_args(&make_args(&["rotland", "--horse-cam=back"]));
-    assert_eq!(no_spot.horse, None);
-    assert_eq!(no_spot.horse_cam, None);
-}
-
-#[test]
-fn horse_flag_cli_parses_and_rejects_unknown() {
-    let ok = TestFlags::from_args(&make_args(&["rotland", "--horse=Tame"]));
-    assert_eq!(ok.horse, Some(HorseFlag::Tame));
-
-    let bad = TestFlags::from_args(&make_args(&["rotland", "--horse=bogus"]));
-    assert_eq!(bad.horse, None);
 }
 
 #[test]

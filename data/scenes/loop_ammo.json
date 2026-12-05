@@ -1,0 +1,18 @@
+{
+  "id": "loop_ammo",
+  "title": "Ammo loop pose",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "flags": [],
+  "setup": {
+    "broken_loop": "ammo"
+  },
+  "picture": "loop_ammo.png",
+  "size": [
+    960,
+    540
+  ]
+}

@@ -357,6 +357,12 @@ impl UiState {
 
 /// Save slots, session timers, and command line test flags.
 pub struct SessionState {
+    /// Bug snapshot (R72): the picture the engine saves on this frame, if a snapshot was taken.
+    pub snapshot_picture: Option<std::path::PathBuf>,
+    /// Scene setup: take one snapshot once this many sim seconds have passed.
+    pub snapshot_after_s: Option<f32>,
+    /// True once the scene's own snapshot was taken (it is taken once).
+    pub snapshot_taken: bool,
     pub slots: Option<save::Slots>,
     pub slot_cards: [menus::SlotSummary; 3],
     pub active_slot: u8,
@@ -397,6 +403,9 @@ pub struct SessionState {
 impl Default for SessionState {
     fn default() -> Self {
         Self {
+            snapshot_picture: None,
+            snapshot_after_s: None,
+            snapshot_taken: false,
             slots: None,
             slot_cards: [
                 menus::SlotSummary::default(),

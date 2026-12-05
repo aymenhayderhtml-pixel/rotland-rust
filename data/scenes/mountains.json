@@ -4,12 +4,13 @@
   "place": "mountains biome walk",
   "hour": 12,
   "seed": 42,
-  "flags": [
-    "--biome=mountains",
-    "--autowalk"
-  ],
+  "flags": [],
   "size": [
     1920,
     1080
-  ]
+  ],
+  "setup": {
+    "biome": "mountains",
+    "autowalk": true
+  }
 }

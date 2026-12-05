@@ -6,6 +6,7 @@
 mod shader_check_tests;
 #[cfg(test)]
 mod r70_checks_tests;
+mod bug_snapshot;
 mod scene;
 mod app;
 mod attachment_view;
@@ -140,6 +141,7 @@ impl Game for R0 {
     fn update(&mut self, input: &Input, dt: f32) {
         self.session.last_dt = dt;
         self.session.time += dt;
+        app::bug_snapshot_glue::step(&mut self.session, input, &self.play, &self.actors);
 
         if self.session.scene == "play" && !self.session.free_cam {
             let outcome = app::frame_input::process_input(
@@ -299,6 +301,10 @@ impl Game for R0 {
         app::stats::cursor_grab(&self.ui, &self.session)
     }
 
+    fn screenshot_request(&mut self) -> Option<std::path::PathBuf> {
+        self.session.snapshot_picture.take()
+    }
+
     fn should_quit(&self) -> bool {
         app::stats::should_quit(&self.session)
     }
@@ -323,14 +329,18 @@ fn main() {
         std::process::exit(code);
     }
     // --scene=<file>.json (R71): the scene file becomes ordinary engine and game options
-    let all = match scene::prepare_args(&raw) {
-        Ok(all) => all,
+    let all = match scene::prepare(&raw) {
+        Ok((all, setup)) => {
+            scene::set_active(setup);
+            all
+        }
         Err(e) => {
             eprintln!("ROTLAND SCENE FAILED: {e}");
             std::process::exit(2);
         }
     };
     let args = engine::EngineArgs::parse(all);
+    bug_snapshot::events::init(bug_snapshot::SnapshotConfig::load().max_event_lines);
     let ring = std::sync::Arc::new(crash_report::SharedLogRing::new(crash_log::log_lines_from_data()));
     crash_log::install(ring.clone()).ok();
     let save_dir = args

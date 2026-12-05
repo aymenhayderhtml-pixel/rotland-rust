@@ -15,9 +15,6 @@ use crate::app::state::{ActorsState, PlaySide, RenderState, SessionState, UiStat
 use super::camp_pen_pose;
 use super::tp::teleport_player_and_stream;
 
-/// Every `--camp-pose=` name, as the warning and docs list them.
-pub const CAMP_POSE_FLAG_NAMES: &str =
-    "north|east|south|west|inside|overview|stall|stall2|gunsmith|floodlight|tower|stable|kennel";
 
 // new: DECISIONS 2026-12-04 (test pose distance, not gameplay)
 const CAMP_POSE_OUT_M: f32 = 26.0;

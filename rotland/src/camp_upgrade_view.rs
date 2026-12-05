@@ -6,8 +6,6 @@
 
 use std::sync::RwLock;
 
-#[cfg(test)]
-use engine::EngineArgs;
 use engine::render::GpuMesh;
 use pack::ModelPack;
 use physics::{ColliderHandle, PhysicsWorld};
@@ -71,30 +69,16 @@ pub fn set_override_levels(levels: Option<CampLevels>) {
     }
 }
 
-/// Returns the active override levels from CLI args or in-memory override.
+/// Returns the active override levels: the in-memory override, else the scene's `camp_levels`.
 pub fn override_levels() -> Option<CampLevels> {
     if let Ok(lock) = CLI_OVERRIDE.read()
         && lock.is_some()
     {
         return *lock;
     }
-    for arg in std::env::args() {
-        if let Some(val) = arg.strip_prefix("--camp-levels=")
-            && let Some(levels) = parse_camp_levels(val)
-        {
-            return Some(levels);
-        }
-    }
-    None
+    crate::scene::active().camp_levels.as_deref().and_then(parse_camp_levels)
 }
 
-/// Initializes CLI override from engine args if provided.
-#[cfg(test)]
-pub fn init(args: &EngineArgs) {
-    if let Some(val) = args.value("--camp-levels") {
-        set_override_levels(parse_camp_levels(val));
-    }
-}
 
 /// Holds the current prop list and placed instances for the camp upgrade levels.
 #[derive(Default)]
@@ -403,8 +387,7 @@ mod tests {
         assert_eq!(parse_camp_levels("1,2,3"), None);
         assert_eq!(parse_camp_levels("1,2,3,4,5,6"), None);
 
-        let args = EngineArgs::parse(vec!["--camp-levels=3,2,1,0".to_string()]);
-        init(&args);
+        set_override_levels(parse_camp_levels("3,2,1,0"));
         assert_eq!(
             override_levels(),
             Some(CampLevels {

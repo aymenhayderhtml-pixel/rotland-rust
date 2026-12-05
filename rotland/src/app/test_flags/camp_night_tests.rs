@@ -1,9 +1,7 @@
 //! Unit tests for `--camp-night=`, `--wall-hp=` and `CampNightRun` (R58-01).
 
-use engine::EngineArgs;
 
-use super::camp_night::{parse_wall_hp, start_wall_frac, CampNightFlag, CampNightRun};
-use super::TestFlags;
+use super::camp_night::{start_wall_frac, CampNightFlag, CampNightRun};
 
 #[test]
 fn camp_night_flag_parse_accepts_any_case_and_rejects_other() {
@@ -23,16 +21,6 @@ fn camp_night_flag_parse_accepts_any_case_and_rejects_other() {
     ] {
         assert_eq!(CampNightFlag::parse(flag.key()), Some(flag));
     }
-}
-
-#[test]
-fn camp_night_flag_parse_wall_hp_accepts_unit_range_only() {
-    assert_eq!(parse_wall_hp("0"), Some(0.0));
-    assert_eq!(parse_wall_hp("0.4"), Some(0.4));
-    assert_eq!(parse_wall_hp("1"), Some(1.0));
-    assert_eq!(parse_wall_hp("-0.1"), None);
-    assert_eq!(parse_wall_hp("1.5"), None);
-    assert_eq!(parse_wall_hp("x"), None);
 }
 
 #[test]
@@ -109,35 +97,4 @@ fn camp_night_flag_breach_needs_traders_closed() {
     assert!(run.traders_closed_seen);
     assert!(run.is_done());
     assert_eq!(run.verdict(), Ok(()));
-}
-
-#[test]
-fn camp_night_flag_from_args_parses_night_and_wall_hp() {
-    let args = EngineArgs::parse(vec![
-        "rotland".into(),
-        "--camp-night=breach".into(),
-    ]);
-    let flags = TestFlags::from_args(&args);
-    assert_eq!(flags.camp_night, Some(CampNightFlag::Breach));
-    assert_eq!(flags.wall_hp_frac, Some(0.05));
-    assert!(flags.camp_night_run.is_some());
-
-    let args_explicit = EngineArgs::parse(vec![
-        "rotland".into(),
-        "--camp-night=siege".into(),
-        "--wall-hp=0.4".into(),
-    ]);
-    let flags_explicit = TestFlags::from_args(&args_explicit);
-    assert_eq!(flags_explicit.camp_night, Some(CampNightFlag::Siege));
-    assert_eq!(flags_explicit.wall_hp_frac, Some(0.4));
-    assert!(flags_explicit.camp_night_run.is_some());
-
-    let args_warn = EngineArgs::parse(vec![
-        "rotland".into(),
-        "--camp-night=warn".into(),
-    ]);
-    let flags_warn = TestFlags::from_args(&args_warn);
-    assert_eq!(flags_warn.camp_night, Some(CampNightFlag::Warn));
-    assert_eq!(flags_warn.wall_hp_frac, None);
-    assert!(flags_warn.camp_night_run.is_none());
 }

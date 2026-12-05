@@ -4,13 +4,14 @@
   "place": "camp siege at night, attackers at the walls",
   "hour": 21,
   "seed": 42,
-  "flags": [
-    "--camp-levels=1,0,0,0,0",
-    "--camp-night=siege_view",
-    "--camp-pose=overview"
-  ],
+  "flags": [],
   "size": [
     1920,
     1080
-  ]
+  ],
+  "setup": {
+    "camp_night": "siege_view",
+    "camp_pose": "overview",
+    "camp_levels": "1,0,0,0,0"
+  }
 }

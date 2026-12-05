@@ -1,0 +1,19 @@
+{
+  "id": "camp_breach",
+  "title": "Camp walls at 5 percent, breach test",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "flags": [],
+  "setup": {
+    "camp_night": "breach",
+    "wall_hp": 0.05
+  },
+  "picture": "camp_breach.png",
+  "size": [
+    960,
+    540
+  ]
+}

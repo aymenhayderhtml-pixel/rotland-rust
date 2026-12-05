@@ -4,12 +4,13 @@
   "place": "desert biome walk",
   "hour": 12,
   "seed": 42,
-  "flags": [
-    "--biome=desert",
-    "--autowalk"
-  ],
+  "flags": [],
   "size": [
     1920,
     1080
-  ]
+  ],
+  "setup": {
+    "biome": "desert",
+    "autowalk": true
+  }
 }

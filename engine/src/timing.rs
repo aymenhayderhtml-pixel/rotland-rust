@@ -2,7 +2,21 @@ use std::cell::RefCell;
 use std::fs::File;
 use std::io::Write;
 use std::path::Path;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Instant;
+
+/// The last FPS figure the engine showed in the window title (bits of an f32; 0 before a second).
+static LAST_FPS_BITS: AtomicU32 = AtomicU32::new(0);
+
+/// Records the FPS figure refreshed once a second.
+pub fn set_fps(fps: f32) {
+    LAST_FPS_BITS.store(fps.to_bits(), Ordering::Relaxed);
+}
+
+/// The last FPS figure (0 until the first second has passed).
+pub fn fps() -> f32 {
+    f32::from_bits(LAST_FPS_BITS.load(Ordering::Relaxed))
+}
 
 /// Frame timer: delta time for the game, and an FPS figure refreshed once a second.
 pub struct FrameTimer {

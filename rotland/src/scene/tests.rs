@@ -32,13 +32,13 @@ fn a_scene_run_becomes_engine_options_and_keeps_the_caller_options() {
     let out = std::env::temp_dir().join("rotland-scene-test-out2");
     let out = out.display().to_string();
     let raw = args(&["--scene=data/scenes/forest.json", "--save-dir=/tmp/r71-test-saves", &format!("--out={out}"), "--size=640x360", "--no-picture"]);
-    let all = prepare_args(&raw).expect("valid scene run");
+    let (all, setup) = super::prepare(&raw).expect("valid scene run");
+    assert_eq!(setup.game_mode.as_deref(), Some("forest"), "the forest scene sets the game mode");
     assert!(!all.iter().any(|a| a.starts_with("--scene=data") || a.starts_with("--out=") || a == "--no-picture"));
     assert!(all.contains(&"--save-dir=/tmp/r71-test-saves".to_string()));
     assert!(all.contains(&"--size=640x360".to_string()), "the caller's size wins");
     assert!(!all.iter().any(|a| a.starts_with("--shot")), "no picture with --no-picture");
     assert!(all.iter().any(|a| a.starts_with("--frames=")), "the scene's frames are used");
-    assert!(all.contains(&"--autowalk".to_string()));
 }
 
 #[test]
@@ -89,6 +89,26 @@ fn a_callers_option_beats_the_scene_file() {
     let all = prepare_args(&raw).expect("valid");
     assert_eq!(all.iter().filter(|a| a.starts_with("--shot-frame=")).count(), 1);
     assert!(all.contains(&"--shot-frame=5".to_string()));
-    assert!(all.contains(&"--scene=forest".to_string()), "the place flag stays");
+    let (_, setup) = super::prepare(&raw).expect("valid");
+    assert_eq!(setup.game_mode.as_deref(), Some("forest"), "the game mode comes from the setup");
+    assert!(!all.iter().any(|a| a.starts_with("--scene=forest")), "no game flag string for the mode");
     assert_eq!(all.iter().filter(|a| a.starts_with("--frames=")).count(), 1);
+}
+
+#[test]
+fn every_scene_file_in_data_is_valid() {
+    let dir = paths::repo_path("data/scenes");
+    let mut count = 0;
+    for entry in std::fs::read_dir(&dir).expect("data/scenes") {
+        let path = entry.expect("entry").path();
+        if path.extension().and_then(|e| e.to_str()) != Some("json") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).expect("read scene");
+        if let Err(e) = super::file::SceneFile::parse(&text) {
+            panic!("{}: {e}", path.display());
+        }
+        count += 1;
+    }
+    assert!(count >= 30, "expected the scene files, found {count}");
 }

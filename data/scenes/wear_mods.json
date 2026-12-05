@@ -1,0 +1,28 @@
+{
+  "id": "wear_mods",
+  "title": "Pistol at 35 percent with a rifle fitted with a scope and a suppressor",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "picture": "wear_mods.png",
+  "size": [
+    960,
+    540
+  ],
+  "flags": [],
+  "setup": {
+    "wear": {
+      "weapon": "pistol",
+      "condition": 0.35
+    },
+    "mods": {
+      "weapon": "rifle",
+      "mods": [
+        "scope_4x",
+        "suppressor"
+      ]
+    }
+  }
+}

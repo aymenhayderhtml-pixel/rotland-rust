@@ -4,11 +4,12 @@
   "place": "20-zombie melee fight on the plains",
   "hour": 12,
   "seed": 42,
-  "flags": [
-    "--hit-feel=horde20"
-  ],
+  "flags": [],
   "size": [
     1920,
     1080
-  ]
+  ],
+  "setup": {
+    "hit_feel": "horde20"
+  }
 }

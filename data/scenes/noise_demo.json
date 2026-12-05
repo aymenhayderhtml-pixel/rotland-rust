@@ -1,0 +1,18 @@
+{
+  "id": "noise_demo",
+  "title": "Minimap noise rings, one of each kind",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "picture": "noise_demo.png",
+  "size": [
+    960,
+    540
+  ],
+  "flags": [],
+  "setup": {
+    "noise_demo": true
+  }
+}

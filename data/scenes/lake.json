@@ -4,11 +4,12 @@
   "place": "lake from the island beach",
   "hour": 12,
   "seed": 42,
-  "flags": [
-    "--boat=motorwreck"
-  ],
+  "flags": [],
   "size": [
     1920,
     1080
-  ]
+  ],
+  "setup": {
+    "boat": "motorwreck"
+  }
 }

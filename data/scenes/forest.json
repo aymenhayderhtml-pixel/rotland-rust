@@ -1,6 +1,6 @@
 {
   "id": "forest",
-  "title": "Forest walk at noon (autowalk)",
+  "title": "Forest walk at noon, open forest view (no autowalk)",
   "place": "forest",
   "hour": 12,
   "seed": 42,
@@ -11,8 +11,12 @@
     960,
     540
   ],
-  "flags": [
-    "--scene=forest",
-    "--autowalk"
-  ]
+  "flags": [],
+  "setup": {
+    "game_mode": "forest",
+    "start_at": [
+      -80.0,
+      -244.0
+    ]
+  }
 }

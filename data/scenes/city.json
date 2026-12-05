@@ -11,8 +11,12 @@
     960,
     540
   ],
-  "flags": [
-    "--at=-384,1792",
-    "--autowalk"
-  ]
+  "flags": [],
+  "setup": {
+    "start_at": [
+      -384.0,
+      1792.0
+    ],
+    "autowalk": true
+  }
 }

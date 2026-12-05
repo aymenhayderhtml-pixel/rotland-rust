@@ -78,6 +78,10 @@ pub fn draw_dev_panel(
 
 fn draw_perf_section(ui: &mut egui::Ui, history: &FpsHistory, view: &DevPanelView<'_>) {
     ui.label(RichText::new("Performance & Stats").strong());
+    ui.label(format!(
+        "{} saves a bug snapshot (picture, state, save copy, last 10 s of log) in the save folder's snapshots/",
+        crate::bug_snapshot::KEY_LABEL
+    ));
     ui.monospace(format!(
         "FPS:   {:>6.1} ({:>5.1} ms)",
         view.shown_fps, view.shown_ms

@@ -10,8 +10,6 @@ use super::gear::equip_test_weapon;
 use super::horse::find_plains_anchor;
 use super::tp::{apply_biome_tp, teleport_player_and_stream};
 
-/// Every `--hit-feel=` pose name, as the warning and docs list them.
-pub const HIT_FEEL_FLAG_NAMES: &str = "fight|gun|horde20";
 
 /// Deterministic flat-plains combat poses for `--hit-feel=<pose>`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -1,0 +1,19 @@
+{
+  "id": "job_radio",
+  "title": "Job board on the radio tab, first calls accepted",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "picture": "job_radio.png",
+  "size": [
+    960,
+    540
+  ],
+  "flags": [],
+  "setup": {
+    "job_tab": "radio",
+    "job_demo": true
+  }
+}

@@ -4,11 +4,12 @@
   "place": "riding the tamed horse",
   "hour": 12,
   "seed": 42,
-  "flags": [
-    "--horse=ride"
-  ],
+  "flags": [],
   "size": [
     1920,
     1080
-  ]
+  ],
+  "setup": {
+    "horse": "ride"
+  }
 }

@@ -1,0 +1,18 @@
+{
+  "id": "storage_car",
+  "title": "Car storage screen with demo items",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "picture": "storage_car.png",
+  "size": [
+    960,
+    540
+  ],
+  "flags": [],
+  "setup": {
+    "storage": "car"
+  }
+}

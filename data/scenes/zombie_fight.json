@@ -11,7 +11,8 @@
     960,
     540
   ],
-  "flags": [
-    "--hit-feel=fight"
-  ]
+  "flags": [],
+  "setup": {
+    "hit_feel": "fight"
+  }
 }

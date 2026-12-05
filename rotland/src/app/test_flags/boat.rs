@@ -8,10 +8,6 @@ use crate::app::metro_flags::yaw_facing;
 
 use super::motor_flags::island_pose;
 
-/// Every `--boat=` name, as the warning and the docs list them.
-pub const BOAT_FLAG_NAMES: &str =
-    "dock|rowing|shore|getout|wade|trip|motorwreck|motor|motorout|island|wreck|motortrip|river|riverrow";
-
 /// `--boat=<spot>` picture spots on the first lake dock.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BoatFlag {

@@ -1,0 +1,18 @@
+{
+  "id": "bug_snapshot",
+  "title": "Bug snapshot taken 2 s into a camp run (headless test)",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 120,
+  "picture": "bug_snapshot.png",
+  "size": [
+    960,
+    540
+  ],
+  "flags": [],
+  "setup": {
+    "bug_snapshot_after_s": 2.0
+  }
+}

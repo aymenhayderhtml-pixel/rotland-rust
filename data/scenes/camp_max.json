@@ -4,11 +4,12 @@
   "place": "camp with every upgrade at max",
   "hour": 12,
   "seed": 42,
-  "flags": [
-    "--camp-levels=max"
-  ],
+  "flags": [],
   "size": [
     1920,
     1080
-  ]
+  ],
+  "setup": {
+    "camp_levels": "max"
+  }
 }

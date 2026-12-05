@@ -33,8 +33,6 @@ mod horse;
 mod horse_picture_cam;
 mod job_flags;
 pub(crate) mod job_apply;
-#[cfg(test)]
-mod job_flags_tests;
 mod crash_flags;
 mod storage_flags;
 pub(crate) use storage_flags::StorageDemo;
@@ -46,7 +44,10 @@ mod river_flags;
 #[cfg(test)]
 mod motor_flags_tests;
 mod metro_tp;
-mod parse;
+mod from_scene;
+#[cfg(test)]
+mod from_scene_tests;
+pub use from_scene::check_scene_setup;
 mod pose;
 mod recruits;
 mod safehouse;
@@ -61,13 +62,13 @@ pub use apply::apply_startup;
 pub use crash_flags::crash_test_requested;
 pub use graphics::apply_graphics_flag;
 pub use tick::tick_timers;
-pub(crate) use boat::{boat_flag_pose, BoatFlag, BOAT_FLAG_NAMES};
-pub(crate) use broken_loops::{BrokenLoopFlag, BROKEN_LOOP_FLAG_NAMES};
-pub(crate) use camp_night::{CampNightFlag, CampNightRun, CAMP_NIGHT_FLAG_NAMES};
-pub(crate) use camp_pose::{CampPose, CAMP_POSE_FLAG_NAMES};
-pub(crate) use hit_feel::{HitFeelFlag, HIT_FEEL_FLAG_NAMES};
+pub(crate) use boat::{boat_flag_pose, BoatFlag};
+pub(crate) use broken_loops::BrokenLoopFlag;
+pub(crate) use camp_night::{CampNightFlag, CampNightRun};
+pub(crate) use camp_pose::CampPose;
+pub(crate) use hit_feel::HitFeelFlag;
 pub(crate) use job_flags::JobTabFlag;
-pub(crate) use horse::{horse_flag_pose, HorseCam, HorseFlag, HorseGait, HorseWeapon, HORSE_FLAG_NAMES};
+pub(crate) use horse::{horse_flag_pose, HorseCam, HorseFlag, HorseGait, HorseWeapon};
 pub(crate) use pen_run::PenRun;
 pub(crate) use squad_flags::PenAnimal;
 
@@ -77,8 +78,6 @@ use world::weather::WeatherKind;
 use rotland_ui::graphics_presets::Preset;
 use world::{BiomeId, TowerStyle};
 
-use self::job_flags::JOB_TAB_FLAG_NAMES;
-use self::parse::{parse_mods_flag, parse_non_negative_f32, parse_wear_flag};
 
 /// Parsed dev-only test flags.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -177,16 +176,9 @@ pub struct TestFlags {
 }
 
 impl TestFlags {
-    /// Parses dev-only test flags from CLI args.
+    /// Reads the dev-only test settings: the active scene's `setup` (R72) plus the command-line
+    /// flags that are still parsed here.
     pub fn from_args(args: &EngineArgs) -> Self {
-        let biome = args.value("--biome").and_then(|raw| {
-            let key = raw.trim().to_ascii_lowercase();
-            let parsed = BiomeId::from_key(&key);
-            if parsed.is_none() {
-                log::warn!("--biome: unknown biome key '{raw}'");
-            }
-            parsed
-        });
         let weather = args.value("--weather").and_then(|raw| {
             let key = raw.trim().to_ascii_lowercase();
             let parsed = WeatherKind::from_key(&key);
@@ -195,204 +187,14 @@ impl TestFlags {
             }
             parsed
         });
-        let gunsmith = args.value("--gunsmith").and_then(|raw| {
-            let parsed = GunsmithTab::parse_name(raw);
-            if parsed.is_none() {
-                log::warn!("--gunsmith: unknown tab '{raw}' (expected buy|sell|repair|upgrade)");
-            }
-            parsed
-        });
-        let tower_style = args.value("--tower-style").and_then(|raw| {
-            let parsed = TowerStyle::parse(raw);
-            if parsed.is_none() {
-                log::warn!(
-                    "--tower-style: unknown style '{raw}' (expected brick|stone|glass|slab|deco)"
-                );
-            }
-            parsed
-        });
-        let boat = args.value("--boat").and_then(|raw| {
-            let parsed = BoatFlag::parse(raw);
-            if parsed.is_none() {
-                log::warn!("--boat: unknown spot '{raw}' (expected {BOAT_FLAG_NAMES})");
-            }
-            parsed
-        });
-        let horse = args.value("--horse").and_then(|raw| {
-            let parsed = HorseFlag::parse(raw);
-            if parsed.is_none() {
-                log::warn!("--horse: unknown spot '{raw}' (expected {HORSE_FLAG_NAMES})");
-            }
-            parsed
-        });
-        let horse_gait = args.value("--horse-gait").and_then(|raw| {
-            let parsed = HorseGait::parse(raw);
-            if parsed.is_none() {
-                log::warn!("--horse-gait: unknown gait '{raw}' (expected idle|walk|trot|gallop)");
-            }
-            parsed
-        });
-        let horse_cam = args.value("--horse-cam").and_then(|raw| {
-            let parsed = HorseCam::parse(raw);
-            if parsed.is_none() {
-                log::warn!("--horse-cam: unknown side '{raw}' (expected side|front|back)");
-            }
-            parsed
-        });
-        let horse_cam = if horse.is_some() {
-            horse_cam
-        } else {
-            if horse_cam.is_some() {
-                log::warn!("--horse-cam is ignored without a --horse=<spot> flag");
-            }
-            None
-        };
-        let horse_hp = args.value("--horse-hp").and_then(|raw| {
-            let parsed = raw.trim().parse::<f32>().ok().filter(|hp| (0.0..=100.0).contains(hp));
-            if parsed.is_none() {
-                log::warn!("--horse-hp: '{raw}' is not a health from 0 to 100, ignored");
-            }
-            parsed
-        });
-        let horse_weapon = args.value("--horse-weapon").and_then(|raw| {
-            let parsed = HorseWeapon::parse(raw);
-            if parsed.is_none() {
-                log::warn!("--horse-weapon: unknown weapon '{raw}' (expected pistol|knife|bat|spear)");
-            }
-            parsed
-        });
-        let (horse_hp, horse_weapon) = if horse.is_some() {
-            (horse_hp, horse_weapon)
-        } else {
-            if horse_hp.is_some() || horse_weapon.is_some() {
-                log::warn!("--horse-hp and --horse-weapon are ignored without a --horse=<spot> flag");
-            }
-            (None, None)
-        };
-        let hit_feel = args.value("--hit-feel").and_then(|raw| {
-            let parsed = HitFeelFlag::parse(raw);
-            if parsed.is_none() {
-                log::warn!("--hit-feel: unknown pose '{raw}' (expected {HIT_FEEL_FLAG_NAMES})");
-            }
-            parsed
-        });
-        let broken_loop = args.value("--broken-loops").and_then(|raw| {
-            let parsed = BrokenLoopFlag::parse(raw);
-            if parsed.is_none() {
-                log::warn!("--broken-loops: unknown loop '{raw}' (expected {BROKEN_LOOP_FLAG_NAMES})");
-            }
-            parsed
-        });
-        let camp_pose = args.value("--camp-pose").and_then(|raw| {
-            let parsed = CampPose::parse(raw);
-            if parsed.is_none() {
-                log::warn!("--camp-pose: unknown side '{raw}' (expected {CAMP_POSE_FLAG_NAMES})");
-            }
-            parsed
-        });
-        let camp_night = args.value("--camp-night").and_then(|raw| {
-            let parsed = CampNightFlag::parse(raw);
-            if parsed.is_none() {
-                log::warn!("--camp-night: unknown mode '{raw}' (expected {CAMP_NIGHT_FLAG_NAMES})");
-            }
-            parsed
-        });
-        let wall_hp = args.value("--wall-hp").and_then(|raw| {
-            let parsed = camp_night::parse_wall_hp(raw);
-            if parsed.is_none() {
-                log::warn!("--wall-hp: '{raw}' is not a fraction from 0 to 1, ignored");
-            }
-            parsed
-        });
-        let wall_hp_frac = camp_night::start_wall_frac(camp_night, wall_hp);
-        let camp_night_run = camp_night.and_then(CampNightRun::new);
-        let broken_loop_wood = args.value("--broken-loops-wood").and_then(|raw| raw.trim().parse::<u32>().ok());
-        let pen_run = squad_flags::pen_run_flag(args);
-        let storage = args.value("--storage").and_then(|raw| {
-            let parsed = storage_flags::parse_storage(raw.trim());
-            if parsed.is_none() {
-                log::warn!("{}", storage_flags::storage_flag_warning(raw));
-            }
-            parsed
-        });
-        let job_tab = args.value("--job-tab").and_then(|raw| {
-            let parsed = job_flags::parse_job_tab(raw);
-            if parsed.is_none() {
-                log::warn!("--job-tab: unknown tab '{raw}' (expected {JOB_TAB_FLAG_NAMES})");
-            }
-            parsed
-        });
-        Self {
-            job_tab,
-            job_demo: args.flag("--job-demo"),
-            storage,
-            noise_demo: args.flag("--noise-demo"),
+        let mut flags = Self {
             crash_test: crash_test_requested(args),
             no_fps: args.flag("--no-fps"),
             fixed_dt: args.value("--fixed-dt").is_some(),
-            horse_hp_frac: squad_flags::hp_frac_flag(args, "--horse-hp-frac"),
-            dog_hp_frac: squad_flags::hp_frac_flag(args, "--dog-hp-frac"),
-            downed_recruit: args.flag("--downed-recruit"),
-            pen_run,
-            pen_run_state: pen_run.map(PenRun::new),
-            camp_pose,
-            camp_night,
-            wall_hp_frac,
-            camp_night_run,
-            broken_loop,
-            broken_loop_wood,
-            down_at: args.value("--down-at").and_then(parse_non_negative_f32),
-            team: args
-                .value("--team")
-                .and_then(|s| s.trim().parse::<usize>().ok())
-                .unwrap_or(0),
-            tp_rescue: args.flag("--tp-rescue"),
-            hold_e: args.flag("--hold-e"),
-            travel: args
-                .value("--travel")
-                .map(|s| s.trim().to_ascii_lowercase())
-                .filter(|s| s == "safehouse" || s == "camp"),
-            biome,
             weather,
-            spawn_zombie: args
-                .value("--spawn-zombie")
-                .map(|s| s.trim().to_ascii_lowercase())
-                .filter(|s| !s.is_empty()),
-            town: args
-                .value("--town")
-                .map(|s| s.trim().to_ascii_lowercase())
-                .filter(|s| !s.is_empty()),
-            metro: args
-                .value("--metro")
-                .map(|s| s.trim().to_ascii_lowercase())
-                .filter(|s| !s.is_empty()),
-            boat,
-            horse,
-            horse_gait,
-            horse_cam,
-            horse_hp,
-            horse_weapon,
-            tower_style,
-            map: args.flag("--map"),
-            trailhead: args
-                .value("--trailhead")
-                .and_then(|s| s.trim().parse::<usize>().ok()),
-            bridge: args
-                .value("--bridge")
-                .and_then(|s| s.trim().parse::<usize>().ok()),
-            river: args
-                .value("--river")
-                .and_then(|s| s.trim().parse::<usize>().ok()),
-            gunsmith,
-            gunsmith_town: args
-                .value("--gunsmith-town")
-                .map(|s| s.trim().to_ascii_lowercase())
-                .filter(|s| !s.is_empty()),
-            wear: args.value("--wear").and_then(parse_wear_flag),
-            mods: args.value("--mods").and_then(parse_mods_flag),
-            nvg: args.flag("--nvg"),
-            graphics: graphics::parse_graphics_flag(args.value("--graphics")),
-            hit_feel,
-        }
+            ..Self::default()
+        };
+        from_scene::apply_scene_setup(&mut flags, &crate::scene::active());
+        flags
     }
 }

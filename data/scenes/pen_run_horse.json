@@ -1,0 +1,13 @@
+{
+  "id": "pen_run_horse",
+  "title": "Scripted horse pen run (no picture)",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 600,
+  "flags": [],
+  "setup": {
+    "pen_run": "horse"
+  }
+}

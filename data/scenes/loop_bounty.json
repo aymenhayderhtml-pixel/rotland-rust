@@ -1,0 +1,19 @@
+{
+  "id": "loop_bounty",
+  "title": "Bounty loop pose with 3 wood",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "flags": [],
+  "setup": {
+    "broken_loop": "bounty",
+    "broken_loop_wood": 3
+  },
+  "picture": "loop_bounty.png",
+  "size": [
+    960,
+    540
+  ]
+}

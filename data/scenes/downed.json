@@ -1,0 +1,18 @@
+{
+  "id": "downed",
+  "title": "Player goes down after 5 s",
+  "place": "plains",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "picture": "downed.png",
+  "size": [
+    960,
+    540
+  ],
+  "flags": [],
+  "setup": {
+    "down_at": 5.0
+  }
+}

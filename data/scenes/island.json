@@ -4,11 +4,12 @@
   "place": "island cabin from the lake",
   "hour": 12,
   "seed": 42,
-  "flags": [
-    "--boat=island"
-  ],
+  "flags": [],
   "size": [
     1920,
     1080
-  ]
+  ],
+  "setup": {
+    "boat": "island"
+  }
 }

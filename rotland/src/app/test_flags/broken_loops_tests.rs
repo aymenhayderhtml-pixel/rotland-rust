@@ -31,18 +31,6 @@ fn broken_loop_parse_is_case_insensitive_and_rejects_unknown() {
 }
 
 #[test]
-fn broken_loops_flag_parses_from_args() {
-    let flags = TestFlags::from_args(&make_args(&["--broken-loops=ammo"]));
-    assert_eq!(flags.broken_loop, Some(BrokenLoopFlag::Ammo));
-}
-
-#[test]
-fn broken_loops_flag_bad_name_is_none_without_panic() {
-    let flags = TestFlags::from_args(&make_args(&["--broken-loops=bad"]));
-    assert_eq!(flags.broken_loop, None);
-}
-
-#[test]
 fn broken_loops_flag_absent_is_none() {
     let flags = TestFlags::from_args(&make_args(&[]));
     assert_eq!(flags.broken_loop, None);

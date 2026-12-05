@@ -3,7 +3,7 @@
 use glam::Vec2;
 use world::lake::Island;
 
-use super::boat::{BoatFlag, BOAT_FLAG_NAMES};
+use super::boat::BoatFlag;
 use super::motor_flags::island_pose;
 
 const CENTRE: Vec2 = Vec2::new(100.0, -50.0);
@@ -45,7 +45,8 @@ const ISLAND_FLAGS: [BoatFlag; 6] = [
 
 #[test]
 fn boat_flags_all_twelve_names_round_trip() {
-    let names: Vec<&str> = BOAT_FLAG_NAMES.split('|').collect();
+    let list = "dock|rowing|shore|getout|wade|trip|motorwreck|motor|motorout|island|wreck|motortrip|river|riverrow";
+    let names: Vec<&str> = list.split('|').collect();
     assert_eq!(names.len(), 14);
     for raw in names {
         let flag = BoatFlag::parse(raw).unwrap_or_else(|| panic!("{raw} does not parse"));

@@ -25,7 +25,9 @@ impl log::Log for RingLogger {
         if !self.inner.matches(record) {
             return;
         }
-        self.ring.push(format_line(record));
+        let line = format_line(record);
+        crate::bug_snapshot::events::push(line.clone());
+        self.ring.push(line);
         self.inner.log(record);
     }
 

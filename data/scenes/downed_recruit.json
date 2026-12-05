@@ -1,0 +1,19 @@
+{
+  "id": "downed_recruit",
+  "title": "First recruit goes down once the squad exists",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "flags": [],
+  "setup": {
+    "team": 2,
+    "downed_recruit": true
+  },
+  "picture": "downed_recruit.png",
+  "size": [
+    960,
+    540
+  ]
+}

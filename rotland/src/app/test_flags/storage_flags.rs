@@ -2,9 +2,6 @@
 //!
 //! Only the parser lives here. The storage screen is opened in R61-08 and the noise rings in R61-10.
 
-/// Every `--storage=` name, as the warning lists them.
-pub const STORAGE_NAMES: &[&str] = &["car", "saddlebags", "hold"];
-
 /// The storage screen a picture run opens on, with demo items.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StorageDemo {
@@ -23,14 +20,6 @@ pub fn parse_storage(value: &str) -> Option<StorageDemo> {
     }
 }
 
-/// The warning text for a `--storage=` value that did not parse.
-pub fn storage_flag_warning(value: &str) -> String {
-    format!(
-        "--storage={value}: unknown name; use {}",
-        STORAGE_NAMES.join(", ")
-    )
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -47,15 +36,6 @@ mod tests {
         assert_eq!(parse_storage("Car"), None);
         assert_eq!(parse_storage("horse"), None);
         assert_eq!(parse_storage(""), None);
-    }
-
-    #[test]
-    fn storage_flag_warning_names_the_options() {
-        let text = storage_flag_warning("horse");
-        assert!(text.contains("car"), "{text}");
-        assert!(text.contains("saddlebags"), "{text}");
-        assert!(text.contains("hold"), "{text}");
-        assert!(text.contains("horse"), "{text}");
     }
 
     #[test]

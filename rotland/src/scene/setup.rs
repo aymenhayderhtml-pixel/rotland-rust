@@ -1,0 +1,130 @@
+//! Typed scene setup (R72): the `setup` object of a scene file.
+//!
+//! Each field is a named place or pose (for example `"biome": "desert"`, `"horse": "danger"`), not a
+//! game flag string. The values are checked when the scene file is read (`app::test_flags`) and
+//! applied to the game's test settings in `TestFlags::from_scene`.
+
+use serde::Deserialize;
+
+/// What a scene sets up in the game. Absent fields leave the game as it is.
+#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields, default)]
+pub struct SceneSetup {
+    /// Biome key (`plains`, `forest`, `desert`, `snow`, `swamp`, `mountains`): teleport into it.
+    pub biome: Option<String>,
+    /// Town key (`dusthollow`, `frostmere`, ...): teleport 25 m from its centre.
+    pub town: Option<String>,
+    /// New Halden spot (`edge`, `core`, `highway`, `town_view`, `top`, ...).
+    pub metro: Option<String>,
+    /// Lake picture spot (`island`, `motorwreck`, `riverrow`, ...).
+    pub boat: Option<String>,
+    /// Plains horse spot (`herd`, `ride`, `danger`, ...).
+    pub horse: Option<String>,
+    /// Gait for the ride pictures (`idle`, `walk`, `trot`, `gallop`). Needs `horse`.
+    pub horse_gait: Option<String>,
+    /// Camera side for the ride pictures (`side`, `front`, `back`). Needs `horse`.
+    pub horse_cam: Option<String>,
+    /// Weapon in the rider's hand (`pistol`, `knife`, `bat`, `spear`). Needs `horse`.
+    pub horse_weapon: Option<String>,
+    /// The horse's health, 0-100. Needs `horse`.
+    pub horse_hp: Option<f32>,
+    /// Tower style for the metro core view (`brick`, `stone`, `glass`, `slab`, `deco`).
+    pub tower_style: Option<String>,
+    /// Trailhead number (0-based, as the game lists them).
+    pub trailhead: Option<usize>,
+    /// Road bridge number (0-based).
+    pub bridge: Option<usize>,
+    /// River number (0-based).
+    pub river: Option<usize>,
+    /// One fast travel after a short delay: `safehouse` or `camp`.
+    pub travel: Option<String>,
+    /// Teleport the player to a rescue spot.
+    #[serde(default)]
+    pub tp_rescue: bool,
+    /// Hold the E key (test of the hold action).
+    #[serde(default)]
+    pub hold_e: bool,
+    /// Open the big map on start.
+    #[serde(default)]
+    pub map: bool,
+    /// Seconds after start at which the player goes down (must not be negative).
+    pub down_at: Option<f32>,
+    /// Number of squad members to add.
+    pub team: Option<usize>,
+    /// Hit-feel fight pose (`fight`, `gun`, `horde20`).
+    pub hit_feel: Option<String>,
+    /// Broken-loop test pose (`bounty`, `water`, `cars`, `ammo`, `pins`).
+    pub broken_loop: Option<String>,
+    /// Wood in the bag for the bounty pose (default 2).
+    pub broken_loop_wood: Option<u32>,
+    /// Camp camera side for the upgrade pictures (`overview`, ...).
+    pub camp_pose: Option<String>,
+    /// Camp night mode (`siege_view`, `probe`, `siege`, `breach`).
+    pub camp_night: Option<String>,
+    /// Starting wall health of the camp, 0-1.
+    pub wall_hp: Option<f32>,
+    /// One zombie of this kind in front of the player (`stalker`, ...).
+    pub spawn_zombie: Option<String>,
+    /// The scripted pen run for this animal (`horse` or `dog`).
+    pub pen_run: Option<String>,
+    /// The first living recruit goes down once the squad exists.
+    #[serde(default)]
+    pub downed_recruit: bool,
+    /// A tamed horse's health as a fraction of its max, 0-1.
+    pub horse_hp_frac: Option<f32>,
+    /// The dog's health as a fraction of its max, 0-1.
+    pub dog_hp_frac: Option<f32>,
+    /// Gunsmith tab to open (`buy`, `sell`, `repair`, `upgrade`).
+    pub gunsmith: Option<String>,
+    /// Town key: teleport there and open its gun shop.
+    pub gunsmith_town: Option<String>,
+    /// Set the condition of a weapon in the bag (adds it if absent).
+    pub wear: Option<WearSetup>,
+    /// Fit attachments on a weapon in the bag (adds it if absent).
+    pub mods: Option<ModsSetup>,
+    /// Start with night vision on and 2 batteries in the bag.
+    #[serde(default)]
+    pub nvg: bool,
+    /// The storage screen to open with demo items (`car`, `saddlebags`, `hold`).
+    pub storage: Option<String>,
+    /// Fill the minimap with demo noise rings.
+    #[serde(default)]
+    pub noise_demo: bool,
+    /// The Job Board tab to open (`quick`, `field`, `radio`).
+    pub job_tab: Option<String>,
+    /// Accept the first offered radio call and guild tasks on start (test only).
+    #[serde(default)]
+    pub job_demo: bool,
+    /// Graphics preset for this run only (`low`, `medium`, `high`).
+    pub graphics: Option<String>,
+    /// Game mode: `play` (the default, the whole game) or `forest` (the forest walk benchmark).
+    pub game_mode: Option<String>,
+    /// The player walks forward by itself (a scripted walk).
+    #[serde(default)]
+    pub autowalk: bool,
+    /// Start the flashlight on.
+    #[serde(default)]
+    pub flashlight: bool,
+    /// Start position `[x, z]` on the ground (metres).
+    pub start_at: Option<[f32; 2]>,
+    /// Take a bug snapshot once this many sim seconds have passed (the scene's own snapshot test).
+    pub bug_snapshot_after_s: Option<f32>,
+    /// Camp upgrade levels: `max`, or five numbers `walls,guards,workshop,traders,gunsmith`.
+    pub camp_levels: Option<String>,
+}
+
+/// A weapon's condition, 0-1.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct WearSetup {
+    pub weapon: String,
+    pub condition: f32,
+}
+
+/// Attachments fitted to a weapon (ids as in `data/`).
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ModsSetup {
+    pub weapon: String,
+    pub mods: Vec<String>,
+}

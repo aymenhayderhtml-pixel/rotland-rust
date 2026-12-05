@@ -1,0 +1,19 @@
+{
+  "id": "tower_glass",
+  "title": "New Halden core, glass tower view",
+  "place": "metro",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "picture": "tower_glass.png",
+  "size": [
+    960,
+    540
+  ],
+  "flags": [],
+  "setup": {
+    "metro": "core",
+    "tower_style": "glass"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "graphics_low",
+  "title": "Graphics preset Low for this run",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "picture": "graphics_low.png",
+  "size": [
+    960,
+    540
+  ],
+  "flags": [],
+  "setup": {
+    "graphics": "low"
+  }
+}

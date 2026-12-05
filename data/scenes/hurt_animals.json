@@ -1,0 +1,19 @@
+{
+  "id": "hurt_animals",
+  "title": "Tamed horse at 40 percent, dog at 50 percent",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "flags": [],
+  "setup": {
+    "horse_hp_frac": 0.4,
+    "dog_hp_frac": 0.5
+  },
+  "picture": "hurt_animals.png",
+  "size": [
+    960,
+    540
+  ]
+}

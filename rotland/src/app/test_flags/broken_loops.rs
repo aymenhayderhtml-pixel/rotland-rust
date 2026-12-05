@@ -12,8 +12,6 @@ use super::gear::equip_test_weapon;
 use super::hit_feel::hit_feel_plains_pose;
 use super::tp::{apply_biome_tp, teleport_player_and_stream};
 
-/// Every `--broken-loops=` name, as the warning and docs list them.
-pub const BROKEN_LOOP_FLAG_NAMES: &str = "bounty|water|cars|ammo|pins";
 
 // new: DECISIONS 2026-12-04 (test pose values only, not gameplay numbers)
 const CAR_POSE_OFFSET_M: f32 = 12.0;

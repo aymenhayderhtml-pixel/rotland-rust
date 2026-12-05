@@ -4,12 +4,13 @@
   "place": "Dusthollow town walk",
   "hour": 12,
   "seed": 42,
-  "flags": [
-    "--town=dusthollow",
-    "--autowalk"
-  ],
+  "flags": [],
   "size": [
     1920,
     1080
-  ]
+  ],
+  "setup": {
+    "town": "dusthollow",
+    "autowalk": true
+  }
 }

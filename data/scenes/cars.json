@@ -4,11 +4,12 @@
   "place": "parked car by the gas station",
   "hour": 12,
   "seed": 42,
-  "flags": [
-    "--broken-loops=cars"
-  ],
+  "flags": [],
   "size": [
     1920,
     1080
-  ]
+  ],
+  "setup": {
+    "broken_loop": "cars"
+  }
 }

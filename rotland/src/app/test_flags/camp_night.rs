@@ -5,8 +5,6 @@ const RUN_LIMIT_S: f32 = 150.0;
 // new: DECISIONS 2026-12-04 (repair once walls lost 10%)
 const REPAIR_AFTER_DROP_FRAC: f32 = 0.1;
 
-/// Every `--camp-night=` mode, as the warning and docs list them.
-pub const CAMP_NIGHT_FLAG_NAMES: &str = "warn|probe|siege|breach|siege_view";
 
 /// Test mode for `--camp-night=<mode>`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,10 +42,6 @@ impl CampNightFlag {
 }
 
 /// Parses `--wall-hp=<0..1>`. Rejects anything outside `0.0..=1.0` or non-numeric.
-pub fn parse_wall_hp(raw: &str) -> Option<f32> {
-    raw.trim().parse::<f32>().ok().filter(|v| (0.0..=1.0).contains(v))
-}
-
 /// Starting wall HP fraction for `--camp-night` / `--wall-hp`.
 pub fn start_wall_frac(flag: Option<CampNightFlag>, wall_hp: Option<f32>) -> Option<f32> {
     if wall_hp.is_some() {

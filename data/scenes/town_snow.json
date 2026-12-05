@@ -4,12 +4,13 @@
   "place": "Frostmere town walk",
   "hour": 12,
   "seed": 42,
-  "flags": [
-    "--town=frostmere",
-    "--autowalk"
-  ],
+  "flags": [],
   "size": [
     1920,
     1080
-  ]
+  ],
+  "setup": {
+    "town": "frostmere",
+    "autowalk": true
+  }
 }

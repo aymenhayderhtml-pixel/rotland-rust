@@ -189,6 +189,9 @@ impl<G: Game> App<G> {
         if elapsed >= self.args.warmup {
             self.stats.push(wall_dt as f64 * 1000.0);
         }
+        if fps_ready {
+            crate::timing::set_fps(self.timer.fps);
+        }
         if fps_ready
             && let Some(window) = self.window.as_ref() {
                 window.set_title(&format!("{} - {:.0} FPS", self.title, self.timer.fps));

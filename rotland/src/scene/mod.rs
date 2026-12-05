@@ -8,12 +8,28 @@ pub mod bench;
 pub mod file;
 pub mod golden;
 pub mod picture;
+pub mod setup;
 #[cfg(test)]
 mod tests;
 
 use std::path::PathBuf;
+use std::sync::OnceLock;
 
 use file::SceneFile;
+use setup::SceneSetup;
+
+/// The setup of the scene this process runs (R72). Set once by `main`; empty for ordinary runs.
+static ACTIVE: OnceLock<SceneSetup> = OnceLock::new();
+
+/// Makes `setup` the active scene setup. Only the first call counts.
+pub fn set_active(setup: SceneSetup) {
+    let _ = ACTIVE.set(setup);
+}
+
+/// The active scene's setup, or the empty setup when this is not a scene run.
+pub fn active() -> SceneSetup {
+    ACTIVE.get().cloned().unwrap_or_default()
+}
 
 /// Folders a scene run must never write into (the owner's real saves).
 const REAL_SAVE_MARKERS: [&str; 2] = [".local/share/rotland-rust", ".local/share/godot"];
@@ -32,9 +48,15 @@ fn scene_path(given: &str) -> PathBuf {
 
 /// Turns `--scene=<file>.json` into engine options. Other arguments pass through unchanged.
 /// A scene run needs `--save-dir=<scratch folder>` and `--out=<folder>`.
+#[cfg(test)]
 pub fn prepare_args(raw: &[String]) -> Result<Vec<String>, String> {
+    prepare(raw).map(|(args, _)| args)
+}
+
+/// Like `prepare_args`, and also returns the scene's `setup` (empty when there is no scene file).
+pub fn prepare(raw: &[String]) -> Result<(Vec<String>, SceneSetup), String> {
     let Some(given) = value_of(raw, "--scene").filter(|v| v.ends_with(".json")) else {
-        return Ok(raw.to_vec());
+        return Ok((raw.to_vec(), SceneSetup::default()));
     };
     let save_dir = value_of(raw, "--save-dir").ok_or("a scene run needs --save-dir=<scratch folder>")?;
     if REAL_SAVE_MARKERS.iter().any(|m| save_dir.contains(m)) {
@@ -69,7 +91,7 @@ pub fn prepare_args(raw: &[String]) -> Result<Vec<String>, String> {
             .into_iter()
             .filter(|a| !given.contains(&a.split('=').next().unwrap_or(""))),
     );
-    Ok(args)
+    Ok((args, scene.setup))
 }
 
 /// Runs a checking mode and returns its exit code, or `None` when this is an ordinary game run.

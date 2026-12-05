@@ -4,12 +4,13 @@
   "place": "snow biome walk",
   "hour": 12,
   "seed": 42,
-  "flags": [
-    "--biome=snow",
-    "--autowalk"
-  ],
+  "flags": [],
   "size": [
     1920,
     1080
-  ]
+  ],
+  "setup": {
+    "biome": "snow",
+    "autowalk": true
+  }
 }
