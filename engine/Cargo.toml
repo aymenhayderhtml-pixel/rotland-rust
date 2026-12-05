@@ -17,3 +17,12 @@ pack = { path = "../pack" }
 egui.workspace = true
 egui-wgpu.workspace = true
 egui-winit.workspace = true
+wgpu-profiler = { version = "0.28", optional = true }
+
+[features]
+# Dev builds only (R73): GPU time per render pass. Not in the play or dist builds.
+# Use: cargo build --features gpu-profiler
+gpu-profiler = ["dep:wgpu-profiler"]
+# Also sends the pass times to the Tracy viewer (open Tracy separately).
+# Use: cargo build --features tracy
+tracy = ["gpu-profiler", "wgpu-profiler/tracy"]

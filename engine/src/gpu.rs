@@ -34,13 +34,17 @@ impl Gpu {
         }))
         .expect("no Vulkan GPU found");
         let adapter_info = adapter.get_info();
+        // GPU timing (R73) asks for timestamp queries only in builds with the gpu-profiler feature.
+        let timing = wgpu::Features::TIMESTAMP_QUERY | wgpu::Features::TIMESTAMP_QUERY_INSIDE_ENCODERS;
+        let required_features = if crate::gpu_timing::FEATURE_ON { adapter.features() & timing } else { wgpu::Features::empty() };
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("rotland"),
-            required_features: wgpu::Features::empty(),
+            required_features,
             required_limits: adapter.limits(),
             ..Default::default()
         }))
         .expect("could not open the GPU");
+        crate::gpu_timing::init(&device, &queue);
 
         let size = window.inner_size();
         let mut config = surface

@@ -86,6 +86,7 @@ pub fn init(
     session.walk = session.scene == "forest" && !session.free_cam;
     ui.cursor_captured = session.scene == "play" && !session.free_cam;
     render.renderer = Some(LitRenderer::new(gpu));
+    render.post = Some(engine::render::post::PostPass::new(&gpu.device));
 
     // Saves: --save-dir keeps tests away from the real folder; --import-godot=N copies a Godot slot
     // (read only) into Rust slot N; --load=N continues slot N; --menu starts on the main menu

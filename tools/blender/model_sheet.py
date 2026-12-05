@@ -41,7 +41,7 @@ def reset_scene():
     scene.render.engine = "BLENDER_WORKBENCH"
     shading = scene.display.shading
     shading.light = "STUDIO"
-    shading.color_type = "MATERIAL"
+    shading.color_type = "TEXTURE"  # R73: the palette is an image texture, not a flat colour
     shading.show_object_outline = False
     shading.background_type = "VIEWPORT"
     shading.background_color = BACKGROUND
@@ -61,8 +61,32 @@ def reset_scene():
 
 def import_glb(path):
     bpy.ops.import_scene.gltf(filepath=path)
+    return imported_meshes_after_import()
+
+
+def imported_meshes_after_import():
     bpy.context.view_layer.update()
-    return [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    copy_base_colours(meshes)
+    return meshes
+
+
+def copy_base_colours(meshes):
+    """R73: the Workbench view shows each material's viewport colour, which the glTF import leaves grey.
+    Copy the Principled base colour into it so the sheets show the model's real colours."""
+    for obj in meshes:
+        for slot in obj.material_slots:
+            mat = slot.material
+            if mat is None:
+                continue
+            colour = (0.8, 0.8, 0.8)
+            if mat.use_nodes and mat.node_tree is not None:
+                for node in mat.node_tree.nodes:
+                    if node.type == "BSDF_PRINCIPLED":
+                        c = node.inputs["Base Color"].default_value
+                        colour = (c[0], c[1], c[2])
+                        break
+            mat.diffuse_color = (colour[0], colour[1], colour[2], 1.0)
 
 
 def model_stats(meshes):

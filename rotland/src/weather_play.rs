@@ -38,7 +38,7 @@ impl WeatherPlay {
         Self {
             state: WeatherState::new(seed),
             data,
-            renderer: WeatherRenderer::new(gpu, engine::target::COLOR_FORMAT, engine::gpu::DEPTH_FORMAT),
+            renderer: WeatherRenderer::new(gpu, engine::target::SCENE_FORMAT, engine::gpu::DEPTH_FORMAT),
             forced: None,
         }
     }
@@ -146,7 +146,7 @@ impl WeatherPlay {
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("weather"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: &target.color,
+                view: &target.scene,
                 depth_slice: None,
                 resolve_target: None,
                 ops: wgpu::Operations {

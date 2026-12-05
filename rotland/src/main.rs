@@ -7,6 +7,8 @@ mod shader_check_tests;
 #[cfg(test)]
 mod r70_checks_tests;
 mod bug_snapshot;
+mod free_fly;
+mod hot_reload;
 mod scene;
 mod app;
 mod attachment_view;
@@ -142,6 +144,12 @@ impl Game for R0 {
         self.session.last_dt = dt;
         self.session.time += dt;
         app::bug_snapshot_glue::step(&mut self.session, input, &self.play, &self.actors);
+        let save_dir = app::bug_snapshot_glue::save_dir(&self.session);
+        let fly_cfg = self.ui.dev_panel.fly_cfg;
+        app::free_fly_glue::step(&mut self.ui.dev_panel, &self.render.camera, input, dt, &fly_cfg, &save_dir);
+        if input.pressed(winit::keyboard::KeyCode::F6) {
+            self.ui.dev_panel.reload_wanted = true;
+        }
 
         if self.session.scene == "play" && !self.session.free_cam {
             let outcome = app::frame_input::process_input(

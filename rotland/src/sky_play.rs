@@ -214,7 +214,7 @@ impl SkyPlay {
     pub fn new(gpu: &Gpu, data: SkyData) -> Self {
         Self {
             data,
-            renderer: SkyRenderer::new(gpu, engine::target::COLOR_FORMAT, engine::gpu::DEPTH_FORMAT),
+            renderer: SkyRenderer::new(gpu, engine::target::SCENE_FORMAT, engine::gpu::DEPTH_FORMAT),
             wind_offset: Vec2::ZERO,
         }
     }
@@ -305,7 +305,7 @@ impl SkyPlay {
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("sky_clouds"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: &target.color,
+                view: &target.scene,
                 depth_slice: None,
                 resolve_target: None,
                 ops: wgpu::Operations {

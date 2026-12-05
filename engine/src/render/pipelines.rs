@@ -4,7 +4,7 @@ use super::mesh::COLOR_VERTEX_LAYOUT;
 use super::shadow::SHADOW_FORMAT;
 use super::skinned::SkinInstance;
 use crate::gpu::DEPTH_FORMAT;
-use crate::target::COLOR_FORMAT;
+use crate::target::SCENE_FORMAT;
 
 pub struct Layouts {
     /// Scene uniforms + shadow map + shadow sampler (main pass).
@@ -102,7 +102,7 @@ impl Pipelines {
         // baker/tests/bake_test.rs::models_are_ccw_outward.
         let culled_cw = wgpu::PrimitiveState { front_face: wgpu::FrontFace::Cw, cull_mode: Some(wgpu::Face::Back), ..Default::default() };
         let culled_ccw = wgpu::PrimitiveState { front_face: wgpu::FrontFace::Ccw, cull_mode: Some(wgpu::Face::Back), ..Default::default() };
-        let color_target = [Some(COLOR_FORMAT.into())];
+        let color_target = [Some(SCENE_FORMAT.into())];
         let fragment = |entry| Some(wgpu::FragmentState { module, entry_point: Some(entry), compilation_options: Default::default(), targets: &color_target });
         let vertex = |entry, buffers| wgpu::VertexState { module, entry_point: Some(entry), compilation_options: Default::default(), buffers };
         let mesh_buffers = [Some(COLOR_VERTEX_LAYOUT)];

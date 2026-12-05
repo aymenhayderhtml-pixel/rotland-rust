@@ -45,6 +45,7 @@ pub fn draw_dev_panel(
         .anchor(egui::Align2::RIGHT_TOP, egui::vec2(-12.0, 56.0))
         .show(ctx, |ui| {
             draw_perf_section(ui, &state.history, view);
+            draw_fly_section(ui, state);
             ui.separator();
             draw_teleport_section(ui, state, view, &mut actions);
             ui.separator();
@@ -76,6 +77,14 @@ pub fn draw_dev_panel(
     actions
 }
 
+/// Free-fly camera (R73): keys and mouse move it; the copy button writes the pose as a scene snippet.
+fn draw_fly_section(ui: &mut egui::Ui, state: &mut DevPanelState) {
+    ui.checkbox(&mut state.fly_wanted, "Free-fly camera (WASD, Space/Ctrl up/down, Shift fast, right mouse turns)");
+    if state.fly_wanted && ui.button("Copy camera to scene file").clicked() {
+        state.copy_wanted = true;
+    }
+}
+
 fn draw_perf_section(ui: &mut egui::Ui, history: &FpsHistory, view: &DevPanelView<'_>) {
     ui.label(RichText::new("Performance & Stats").strong());
     ui.label(format!(
@@ -101,7 +110,28 @@ fn draw_perf_section(ui: &mut egui::Ui, history: &FpsHistory, view: &DevPanelVie
         view.player_pos.z,
         view.player_yaw.to_degrees()
     ));
+    draw_gpu_section(ui);
     draw_frame_graph(ui, history);
+}
+
+/// GPU ms per render pass (R73): the latest frame, and the average since the start.
+fn draw_gpu_section(ui: &mut egui::Ui) {
+    let (latest, average) = engine::gpu_timing::snapshot();
+    if latest.is_empty() {
+        let why = if engine::gpu_timing::FEATURE_ON {
+            "GPU per pass: waiting for timings (or the GPU has no timestamps)"
+        } else {
+            "GPU per pass: build with --features gpu-profiler"
+        };
+        ui.monospace(why);
+        return;
+    }
+    let total: f64 = latest.iter().map(|p| p.ms).sum();
+    ui.monospace(format!("GPU passes (last frame, total {total:.2} ms):"));
+    for p in &latest {
+        let avg = average.iter().find(|a| a.label == p.label).map(|a| a.ms).unwrap_or(p.ms);
+        ui.monospace(format!("  {:<18} {:>6.2} ms  avg {:>6.2}", p.label, p.ms, avg));
+    }
 }
 
 fn draw_frame_graph(ui: &mut egui::Ui, history: &FpsHistory) {

@@ -45,6 +45,15 @@ pub struct DevPanelState {
     pub give_count: u32,
     pub god_mode: bool,
     pub status_msg: Option<String>,
+    /// Free-fly camera (R73): the checkbox, the pose while it is on, and the copy button.
+    pub fly_wanted: bool,
+    pub fly: Option<crate::free_fly::FlyPose>,
+    pub copy_wanted: bool,
+    /// Free-fly tuning from `data/free_fly.json`.
+    pub fly_cfg: crate::free_fly::FlyConfig,
+    /// F6 was pressed: the render step runs the hot reload (it needs the GPU).
+    pub reload_wanted: bool,
+    pub data_store: crate::hot_reload::DataStore,
     pub stats_timer: f32,
     pub shown_fps: f32,
     pub shown_ms: f32,
@@ -80,6 +89,12 @@ impl DevPanelState {
             give_count: DEFAULT_GIVE_COUNT,
             god_mode: false,
             status_msg: None,
+            fly_wanted: false,
+            fly: None,
+            copy_wanted: false,
+            fly_cfg: crate::free_fly::FlyConfig::load(),
+            reload_wanted: false,
+            data_store: crate::hot_reload::DataStore::default(),
             stats_timer: STATS_UPDATE_INTERVAL,
             shown_fps: 0.0,
             shown_ms: 0.0,

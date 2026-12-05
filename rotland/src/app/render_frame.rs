@@ -35,6 +35,14 @@ pub fn render_frame(
 ) {
     graphics::apply(render, world, ui, session);
     let player_pose = prep::bench_and_pose(gpu, render, world, actors, play, ui, session, audio);
+    if ui.dev_panel.reload_wanted {
+        ui.dev_panel.reload_wanted = false;
+        let msg = crate::hot_reload::run(&mut ui.dev_panel.data_store, render.post.as_mut(), &gpu.device);
+        log::info!("{msg}");
+        ui.dev_panel.status_msg = Some(msg);
+    }
+    // R73: the free-fly camera, else a scene's fixed camera, replaces the game camera for this frame.
+    render.camera = super::free_fly_glue::draw_camera(&ui.dev_panel, crate::scene::active_camera().as_ref(), render.camera);
     stream::stream_world(gpu, render, world, play, actors);
     // Farm beds, cars, toxic puffs and base building go into the placed list, in this order
     let mut beds = std::mem::take(&mut render.scratch_beds);
@@ -510,7 +518,9 @@ pub fn render_frame(
     if let Some(pack) = render.pack.as_ref() {
         render.metro_life.pose(&gpu.device, pack, actors.player, session.time, &mut main);
     }
-    post::apply_nvg(play, session, &mut lighting);
+    let post_params = post::post_params(play, session, &mut lighting);
+    #[allow(clippy::let_unit_value)] // a unit value unless the gpu-profiler feature is on
+    let mark = engine::gpu_timing::begin(encoder, "world 3D");
     renderer.draw(
         gpu,
         target,
@@ -522,8 +532,15 @@ pub fn render_frame(
         &shadow,
         &render.bones,
     );
+    engine::gpu_timing::end(encoder, mark);
     let boat_lids = crate::boat_lid::lid_triangles_for_scene(actors.boats.as_ref(), world.world_gen.as_ref().and_then(|g| g.lake()));
     post::draw_sky_water_weather(gpu, target, encoder, &render.camera, &lighting, play.sky.as_ref(), play.subway.underground, &mut play.weather, world, actors.player, session.time, &boat_lids);
+    if let Some(post_pass) = render.post.as_ref() {
+        #[allow(clippy::let_unit_value)] // a unit value unless the gpu-profiler feature is on
+        let mark = engine::gpu_timing::begin(encoder, "post tonemap");
+        post_pass.draw(gpu, target, encoder, &post_params);
+        engine::gpu_timing::end(encoder, mark);
+    }
     drop(items);
     crate::props::recycle_batches(main, shadow);
     if let (Some(bench), Some(r)) = (session.bench.as_mut(), render.renderer.as_ref()) {

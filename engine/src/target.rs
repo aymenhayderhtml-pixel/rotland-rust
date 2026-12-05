@@ -3,15 +3,21 @@ use crate::gpu::{Gpu, DEPTH_FORMAT};
 /// The image the game draws into. It can be smaller than the window (render scale); `Blit` then
 /// stretches it onto the window. Screenshots read this image, so they never depend on the window system.
 pub struct FrameTarget {
+    /// Final 8-bit image (sRGB): the post pass writes it, egui draws on it, the blit shows it.
     pub color_texture: wgpu::Texture,
     pub depth_texture: wgpu::Texture,
+    /// Linear HDR image the 3D passes draw into (R73). The post pass tonemaps it into `color`.
+    pub scene_texture: wgpu::Texture,
     pub color: wgpu::TextureView,
+    pub scene: wgpu::TextureView,
     pub depth: wgpu::TextureView,
     pub width: u32,
     pub height: u32,
 }
 
 pub const COLOR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
+/// Linear HDR format for the 3D passes (R73): values above 1 are kept until the post pass.
+pub const SCENE_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
 impl FrameTarget {
     pub fn new(device: &wgpu::Device, width: u32, height: u32) -> Self {
@@ -37,9 +43,20 @@ impl FrameTarget {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
         });
+        let scene_texture = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("frame scene hdr"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: SCENE_FORMAT,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        });
         let depth = depth_texture.create_view(&Default::default());
         let color = color_texture.create_view(&Default::default());
-        Self { color_texture, depth_texture, color, depth, width, height }
+        let scene = scene_texture.create_view(&Default::default());
+        Self { color_texture, depth_texture, scene_texture, color, scene, depth, width, height }
     }
 
     pub fn aspect(&self) -> f32 {

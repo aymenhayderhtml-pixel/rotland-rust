@@ -31,10 +31,6 @@ pub struct Lighting {
     pub moon_color: Vec3,
     /// Up to 3 spot lights (e.g. index 0: flashlight, indices 1..2: vehicle headlights).
     pub spots: [Option<SpotLight>; 3],
-    /// Night-vision parameters: (strength 0..1, gain, noise, time).
-    pub nvg: [f32; 4],
-    /// Night-vision tint (linear RGB).
-    pub nvg_tint: Vec3,
     /// How bright the background sky and below-horizon ground paint are (1 = normal, 0 = black,
     /// e.g. underground where gaps in the walls must not show the daytime sky).
     pub sky_strength: f32,
@@ -87,8 +83,6 @@ struct SceneUniforms {
     moon_dir: [f32; 4],
     moon_color: [f32; 4],
     spots: [SpotLightUniform; 3],
-    nvg: [f32; 4],
-    nvg_tint: [f32; 4],
 }
 
 /// Dynamic uniform offsets must be 256-byte aligned.
@@ -308,7 +302,7 @@ impl LitRenderer {
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("world"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: &target.color,
+                view: &target.scene,
                 depth_slice: None,
                 resolve_target: None,
                 ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
@@ -447,8 +441,6 @@ impl LitRenderer {
             moon_dir: v4(light.moon_toward.normalize_or_zero(), light.moon_energy),
             moon_color: v4(lin(light.moon_color), 1.0),
             spots,
-            nvg: light.nvg,
-            nvg_tint: v4(light.nvg_tint, 1.0),
         };
         gpu.queue.write_buffer(&self.scene_buf, 0, bytemuck::bytes_of(&scene));
     }
@@ -467,7 +459,8 @@ mod tests {
         assert_eq!(std::mem::size_of::<SpotLightUniform>(), 48);
         assert_eq!(std::mem::size_of::<SpotLightUniform>() % 16, 0);
 
-        assert_eq!(std::mem::size_of::<SceneUniforms>(), 560);
+        // R73: the night-vision fields moved to the post pass (two vec4s less).
+        assert_eq!(std::mem::size_of::<SceneUniforms>(), 528);
         assert_eq!(std::mem::size_of::<SceneUniforms>() % 16, 0);
 
         assert_eq!(std::mem::offset_of!(SceneUniforms, spots), 384);

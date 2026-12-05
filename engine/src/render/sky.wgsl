@@ -49,15 +49,6 @@ fn cloud_density(uv: vec2<f32>) -> f32 {
     return n0 * 0.65 + n1 * 0.35;
 }
 
-// Godot 4 tonemap_filmic with white = 1 (matches lit.wgsl)
-fn filmic(c: vec3<f32>) -> vec3<f32> {
-    let A = 0.22 * 4.0; let B = 0.30 * 2.0; let C = 0.10; let D = 0.20; let E = 0.01; let F = 0.30;
-    let t = ((c * (A * c + C * B) + D * E) / (c * (A * c + B) + D * F)) - E / F;
-    let w = 1.0;
-    let wt = ((w * (A * w + C * B) + D * E) / (w * (A * w + B) + D * F)) - E / F;
-    return t / wt;
-}
-
 @fragment
 fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
     let far = u.inv_view_proj * vec4(i.ndc, 0.0001, 1.0);
@@ -87,5 +78,5 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
 
     let horizon_fade = smoothstep(0.015, 0.18, dir.y);
     let alpha = raw_alpha * horizon_fade * u.sunlit_color.w;
-    return vec4(filmic(col), alpha);
+    return vec4(col, alpha);
 }

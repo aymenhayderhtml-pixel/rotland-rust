@@ -101,7 +101,7 @@ pub struct WeatherRenderer {
 
 impl WeatherRenderer {
     /// Builds the pipeline, the uniform buffer and the static quad buffer (all once).
-    /// Pass the frame's formats, e.g. `WeatherRenderer::new(gpu, COLOR_FORMAT, DEPTH_FORMAT)`.
+    /// Pass the frame's formats, e.g. `WeatherRenderer::new(gpu, SCENE_FORMAT, DEPTH_FORMAT)`.
     pub fn new(gpu: &Gpu, format: wgpu::TextureFormat, depth_format: wgpu::TextureFormat) -> Self {
         crate::timing::count_new_pipeline();
         let device = &gpu.device;

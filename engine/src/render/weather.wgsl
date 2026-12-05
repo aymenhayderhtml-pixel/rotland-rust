@@ -191,15 +191,6 @@ fn vs_main(v: VsIn, @builtin(instance_index) id: u32) -> VsOut {
     return o;
 }
 
-// Godot 4 tonemap_filmic with white = 1 (copied from water.wgsl, matching lit.wgsl)
-fn filmic(c: vec3<f32>) -> vec3<f32> {
-    let A = 0.22 * 4.0; let B = 0.30 * 2.0; let C = 0.10; let D = 0.20; let E = 0.01; let F = 0.30;
-    let t = ((c * (A * c + C * B) + D * E) / (c * (A * c + B) + D * F)) - E / F;
-    let w = 1.0;
-    let wt = ((w * (A * w + C * B) + D * E) / (w * (A * w + B) + D * F)) - E / F;
-    return t / wt;
-}
-
 @fragment
 fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
     var alpha = i.alpha;
@@ -207,5 +198,5 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
         // Soft round flakes and blobs: the alpha falls off from the disc center to the rim.
         alpha *= 1.0 - smoothstep(SOFT_INNER, 1.0, length(i.local));
     }
-    return vec4<f32>(filmic(u.tint.rgb), alpha);
+    return vec4<f32>(u.tint.rgb, alpha);
 }

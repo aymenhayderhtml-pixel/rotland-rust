@@ -20,6 +20,11 @@ use world::{BiomeId, TowerStyle};
 
 /// Checks every value of a scene `setup`. Returns the first problem as text.
 pub fn check_scene_setup(s: &SceneSetup) -> Result<(), String> {
+    if let Some(cam) = &s.camera
+        && !(cam.pos.iter().all(|v| v.is_finite()) && cam.yaw.is_finite() && cam.pitch.is_finite())
+    {
+        return Err("setup.camera has a value that is not a number".to_string());
+    }
     if let Some(key) = &s.biome
         && BiomeId::from_key(&key.to_ascii_lowercase()).is_none()
     {

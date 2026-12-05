@@ -10,7 +10,7 @@ use super::camera::Camera;
 use super::frustum::Frustum;
 use super::lit::{srgb_to_linear, Lighting};
 use crate::gpu::{Gpu, DEPTH_FORMAT};
-use crate::target::{FrameTarget, COLOR_FORMAT};
+use crate::target::{FrameTarget, SCENE_FORMAT};
 
 /// One horizontal rectangular water surface patch.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -302,7 +302,7 @@ impl WaterRenderer {
                 entry_point: Some("fs_main"),
                 compilation_options: Default::default(),
                 targets: &[Some(wgpu::ColorTargetState {
-                    format: COLOR_FORMAT,
+                    format: SCENE_FORMAT,
                     blend: Some(wgpu::BlendState::ALPHA_BLENDING),
                     write_mask: wgpu::ColorWrites::ALL,
                 })],
@@ -446,7 +446,7 @@ impl WaterRenderer {
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("water"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: &target.color,
+                view: &target.scene,
                 depth_slice: None,
                 resolve_target: None,
                 ops: wgpu::Operations {

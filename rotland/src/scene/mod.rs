@@ -27,6 +27,11 @@ pub fn set_active(setup: SceneSetup) {
 }
 
 /// The active scene's setup, or the empty setup when this is not a scene run.
+/// The scene's fixed camera pose, if the scene file has one (R73).
+pub fn active_camera() -> Option<setup::CameraPose> {
+    ACTIVE.get().and_then(|s| s.camera.clone())
+}
+
 pub fn active() -> SceneSetup {
     ACTIVE.get().cloned().unwrap_or_default()
 }

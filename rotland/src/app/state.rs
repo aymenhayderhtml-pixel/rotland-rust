@@ -94,6 +94,8 @@ pub fn weapon_model_name(def: &game::WeaponDef) -> Option<String> {
 #[derive(Default)]
 pub struct RenderState {
     pub renderer: Option<LitRenderer>,
+    /// The one post pass (tonemap + night vision), R73.
+    pub post: Option<engine::render::post::PostPass>,
     pub camera: Camera,
     pub bones: Vec<Mat4>,
     pub library: props::PropLibrary,

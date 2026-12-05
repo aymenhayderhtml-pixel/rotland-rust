@@ -248,3 +248,10 @@ Teleports the player to open flat plains well outside camp (`120..1200 m`), equi
 - `cargo test shader_check_` — parses and validates every `.wgsl` file in the repo with naga (same rules as the game's GPU code).
 - `cargo test data_link_` — checks that every model name is in the pack, no key is written twice in `data/*.json`, every recipe can be made, and item prices are sane.
 - `python3 -I tools/gen_codemap.py` — see the index above; regenerate `docs/CODEMAP.md` after any crate or module change.
+
+## R73 additions
+
+- GPU time per pass (dev builds only): `flock /tmp/rotland-heavy.lock cargo build --features gpu-profiler` (add `tracy` to view in Tracy). The F1 panel shows "GPU passes" (last frame and average); the benchmark JSON gets `gpuPassMs` (average ms per pass). Without the feature the panel says so and the JSON has `{}`.
+- Free-fly camera: F1 panel, tick "Free-fly camera" (WASD, Space/Ctrl up/down, Shift fast, right mouse turns). "Copy camera to scene file" writes `<save folder>/camera_copy.json`; paste its `setup` part into a scene file (`setup.camera`), which then fixes the camera for that scene.
+- Hot reload: press F6 in the game. Checks every `data/*.json` (a broken file is logged; its last good copy stays) and rebuilds the post shader from `engine/src/render/post.wgsl` (a broken shader keeps the old one).
+- Model sheets (R73 fix): they now show the palette texture colours (Workbench texture mode).

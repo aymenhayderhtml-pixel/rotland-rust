@@ -5,11 +5,12 @@
 use std::path::{Path, PathBuf};
 
 // new: DECISIONS 2026-12-05 (the five shaders listed in docs/LOCKED_AFTER_R61.md / R70-common)
-const KNOWN_FILES: [&str; 5] = [
+const KNOWN_FILES: [&str; 6] = [
     "engine/src/render/lit.wgsl",
     "engine/src/render/sky.wgsl",
     "engine/src/render/water.wgsl",
     "engine/src/render/weather.wgsl",
+    "engine/src/render/post.wgsl",
     "rotland/src/boat_lid.wgsl",
 ];
 

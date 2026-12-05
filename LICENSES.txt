@@ -1,0 +1,8 @@
+Outside code and art used by Rotland
+====================================
+Only MIT, Apache 2.0, BSD, zlib, Unlicense and CC0 are allowed (docs/PLAN_2.0.md).
+
+wgpu-profiler 0.28.0 (GPU timing, dev builds only: cargo feature gpu-profiler)
+  Licence: MIT OR Apache-2.0. Source: crates.io, https://github.com/Wumpf/wgpu-profiler
+tracy-client 0.18.x (only with cargo feature tracy, which pulls wgpu-profiler/tracy)
+  Licence: MIT/Apache-2.0. Source: crates.io, https://github.com/nagisa/rust_tracy_client

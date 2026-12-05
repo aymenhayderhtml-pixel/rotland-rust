@@ -1,4 +1,4 @@
-// One cheap lighting model for the whole world: sun (Lambert) + sky ambient + depth fog + Godot's filmic curve.
+// One cheap lighting model for the whole world: sun (Lambert) + sky ambient + depth fog. Linear output; the post pass (post.wgsl) applies the filmic curve.
 // Matches the look of the Godot version (DayNightVisuals + World.tscn environment) at a fraction of the cost.
 
 struct SpotLightUniform {
@@ -24,8 +24,6 @@ struct Scene {
     moon_dir: vec4<f32>,       // xyz: toward the moon, w: energy
     moon_color: vec4<f32>,
     spots: array<SpotLightUniform, 3>,
-    nvg: vec4<f32>,            // x: strength, y: gain, z: noise, w: time
-    nvg_tint: vec4<f32>,       // rgb: linear tint
 };
 @group(0) @binding(0) var<uniform> scene: Scene;
 
@@ -88,28 +86,6 @@ fn srgb_to_linear(c: vec3<f32>) -> vec3<f32> {
     return select(hi, lo, c <= vec3(0.04045));
 }
 
-// Godot 4 tonemap_filmic with white = 1
-fn filmic(c: vec3<f32>) -> vec3<f32> {
-    let A = 0.22 * 4.0; let B = 0.30 * 2.0; let C = 0.10; let D = 0.20; let E = 0.01; let F = 0.30;
-    let t = ((c * (A * c + C * B) + D * E) / (c * (A * c + B) + D * F)) - E / F;
-    let w = 1.0;
-    let wt = ((w * (A * w + C * B) + D * E) / (w * (A * w + B) + D * F)) - E / F;
-    return t / wt;
-}
-
-fn apply_nvg(rgb: vec3<f32>, pixel: vec2<f32>, ndc: vec2<f32>) -> vec3<f32> {
-    if (scene.nvg.x <= 0.0) {
-        return rgb;
-    }
-    let luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722)) * scene.nvg.y;
-    var col = scene.nvg_tint.rgb * clamp(luma, 0.0, 1.0);
-    let h = fract(sin(dot(pixel + vec2(scene.nvg.w * 60.0), vec2(12.9898, 78.233))) * 43758.5453);
-    col = col + (h - 0.5) * scene.nvg.z;
-    let r = length(ndc);
-    let vig = 1.0 - smoothstep(0.65, 1.25, r) * 0.65;
-    col = max(col * vig, vec3(0.0));
-    return mix(rgb, col, scene.nvg.x);
-}
 
 fn sky_color(dir: vec3<f32>) -> vec3<f32> {
     let PI = 3.14159265;
@@ -138,7 +114,7 @@ fn sky_vs(@builtin(vertex_index) i: u32) -> SkyOut {
 fn sky_fs(i: SkyOut) -> @location(0) vec4<f32> {
     let far = scene.inv_view_proj * vec4(i.ndc, 0.0001, 1.0);
     let dir = normalize(far.xyz / far.w - scene.camera_pos.xyz);
-    return vec4(apply_nvg(filmic(sky_color(dir) * scene.sky_top.w), i.pos.xy, i.ndc), 1.0);
+    return vec4(sky_color(dir) * scene.sky_top.w, 1.0);
 }
 
 // ---- lit coloured meshes
@@ -201,8 +177,7 @@ fn shade_fragment(i: VsOut) -> vec4<f32> {
     let fog = smoothstep(scene.fog.x, scene.fog.y, dist / i.fog_scale) * scene.fog.z;
     color = mix(color, scene.fog_color.rgb, fog);
     color = mix(color, vec3(1.0), clamp(i.hit_flash, 0.0, 1.0));
-    let ndc = i.clip_xyw.xy / max(i.clip_xyw.z, 0.0001);
-    return vec4(apply_nvg(filmic(color), i.pos.xy, ndc), 1.0);
+    return vec4(color, 1.0);
 }
 
 // Normal fragment entry point: NO discard, keeps early depth test (Early-Z) active on Intel integrated GPUs

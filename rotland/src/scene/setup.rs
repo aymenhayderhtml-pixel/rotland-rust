@@ -111,6 +111,17 @@ pub struct SceneSetup {
     pub bug_snapshot_after_s: Option<f32>,
     /// Camp upgrade levels: `max`, or five numbers `walls,guards,workshop,traders,gunsmith`.
     pub camp_levels: Option<String>,
+    /// A fixed camera pose (the one "copy camera to scene file" writes, R73).
+    pub camera: Option<CameraPose>,
+}
+
+/// Camera position in metres, yaw and pitch in radians (yaw 0 looks toward -Z).
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CameraPose {
+    pub pos: [f32; 3],
+    pub yaw: f32,
+    pub pitch: f32,
 }
 
 /// A weapon's condition, 0-1.

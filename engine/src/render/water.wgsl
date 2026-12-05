@@ -1,6 +1,6 @@
 // Water surface shader: vertex waves, view-dependent color (shallow -> deep),
 // shore foam from depth difference, directional river flow ripples vs gentle lake ripples,
-// sun specular highlight, derivative flat-shaded normals, distance fog, and filmic tonemap.
+// sun specular highlight, derivative flat-shaded normals, distance fog. Linear output (post.wgsl tonemaps).
 
 struct WaterUniforms {
     view_proj: mat4x4<f32>,
@@ -52,15 +52,6 @@ fn vs_main(v: VsIn) -> VsOut {
     o.world_pos = world;
     o.flow = v.flow;
     return o;
-}
-
-// Godot 4 tonemap_filmic with white = 1 (matching lit.wgsl)
-fn filmic(c: vec3<f32>) -> vec3<f32> {
-    let A = 0.22 * 4.0; let B = 0.30 * 2.0; let C = 0.10; let D = 0.20; let E = 0.01; let F = 0.30;
-    let t = ((c * (A * c + C * B) + D * E) / (c * (A * c + B) + D * F)) - E / F;
-    let w = 1.0;
-    let wt = ((w * (A * w + C * B) + D * E) / (w * (A * w + B) + D * F)) - E / F;
-    return t / wt;
 }
 
 @fragment
@@ -146,5 +137,5 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
     color = mix(color, u.fog_color.rgb, fog);
     let final_alpha = mix(alpha, 1.0, fog);
 
-    return vec4(filmic(color), final_alpha);
+    return vec4(color, final_alpha);
 }

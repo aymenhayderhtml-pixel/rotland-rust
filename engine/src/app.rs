@@ -261,10 +261,15 @@ impl<G: Game> App<G> {
                 label: Some("frame"),
             });
         crate::timing::mark_render_start();
+        #[allow(clippy::let_unit_value)] // a unit value unless the gpu-profiler feature is on
+        let mark_game = crate::gpu_timing::begin(&mut encoder, "game render");
         self.game.render(gpu, target, &mut encoder);
+        crate::gpu_timing::end(&mut encoder, mark_game);
         let cursor_grabbed = self.last_cursor_grab == Some(true);
         let user_cmd_bufs = if let Some(ui) = self.ui.as_mut() {
             let t_ui = Instant::now();
+            #[allow(clippy::let_unit_value)] // a unit value unless the gpu-profiler feature is on
+        let mark_ui = crate::gpu_timing::begin(&mut encoder, "ui egui");
             let cmd_bufs = ui.draw(
                 gpu,
                 target,
@@ -273,15 +278,21 @@ impl<G: Game> App<G> {
                 cursor_grabbed,
                 |ctx| self.game.ui(ctx),
             );
+            crate::gpu_timing::end(&mut encoder, mark_ui);
             crate::timing::record_phase("ui/egui", t_ui.elapsed().as_secs_f64() * 1000.0);
             cmd_bufs
         } else {
             Vec::new()
         };
+        #[allow(clippy::let_unit_value)] // a unit value unless the gpu-profiler feature is on
+        let mark_blit = crate::gpu_timing::begin(&mut encoder, "blit to window");
         blit.draw(&mut encoder, &view);
+        crate::gpu_timing::end(&mut encoder, mark_blit);
+        crate::gpu_timing::resolve(&mut encoder);
         let t_submit = Instant::now();
         gpu.queue
             .submit(user_cmd_bufs.into_iter().chain(std::iter::once(encoder.finish())));
+        crate::gpu_timing::end_frame();
         crate::timing::record_phase("render submit", t_submit.elapsed().as_secs_f64() * 1000.0);
         let t_present = Instant::now();
         window.pre_present_notify();
@@ -366,6 +377,7 @@ impl<G: Game> App<G> {
                 self.started.elapsed().as_secs_f64().into(),
             );
             obj.insert("args".into(), self.args.all.clone().into());
+            obj.insert("gpuPassMs".into(), gpu_pass_json(crate::gpu_timing::snapshot().1));
             obj.insert("game".into(), serde_json::Value::Object(self.game.stats()));
         }
         if let Some(dir) = path.parent() {
@@ -503,6 +515,13 @@ impl<G: Game> ApplicationHandler for App<G> {
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         self.frame(event_loop);
     }
+}
+
+/// Average GPU ms per pass label (R73), empty when GPU timing is off.
+fn gpu_pass_json(averages: Vec<crate::gpu_timing::PassTime>) -> serde_json::Value {
+    let map: serde_json::Map<String, serde_json::Value> =
+        averages.into_iter().map(|p| (p.label, serde_json::Value::from(p.ms))).collect();
+    serde_json::Value::Object(map)
 }
 
 #[cfg(test)]
@@ -643,3 +662,4 @@ mod tests {
         );
     }
 }
+

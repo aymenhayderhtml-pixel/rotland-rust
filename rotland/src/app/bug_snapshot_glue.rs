@@ -11,6 +11,15 @@ use winit::keyboard::KeyCode;
 use super::state::{ActorsState, PlaySide, SessionState};
 use crate::bug_snapshot::{self, SnapshotConfig, SnapshotState};
 
+/// The save folder the game writes into (the slots' base folder, or the default).
+pub fn save_dir(session: &SessionState) -> std::path::PathBuf {
+    session
+        .slots
+        .as_ref()
+        .map(|s| s.base_dir.clone())
+        .unwrap_or_else(save::default_base_dir)
+}
+
 /// Runs once per frame: writes a snapshot folder when F10 was pressed or the scene's time has come.
 pub fn step(session: &mut SessionState, input: &Input, play: &PlaySide, actors: &ActorsState) {
     let scripted = session
@@ -23,11 +32,7 @@ pub fn step(session: &mut SessionState, input: &Input, play: &PlaySide, actors: 
         session.snapshot_taken = true;
     }
     let cfg = SnapshotConfig::load();
-    let save_dir = session
-        .slots
-        .as_ref()
-        .map(|s| s.base_dir.clone())
-        .unwrap_or_else(save::default_base_dir);
+    let save_dir = save_dir(session);
     let save_copy = session
         .slots
         .as_ref()
