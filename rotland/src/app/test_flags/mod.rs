@@ -32,6 +32,7 @@ mod hit_feel_tests;
 mod horse;
 mod horse_picture_cam;
 mod job_flags;
+pub(crate) mod job_apply;
 #[cfg(test)]
 mod job_flags_tests;
 pub use horse_picture_cam::{default_horse_picture_cam, horse_picture_camera, uses_horse_picture_cam};

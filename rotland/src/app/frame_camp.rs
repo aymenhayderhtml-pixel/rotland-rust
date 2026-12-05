@@ -145,6 +145,14 @@ pub fn update_camp_and_stats(
             }
         }
         let morning = play_state.camp.tick(play.clock.day, play.hour);
+        // Radio Distress: dawn offers, and rescued calls drop out with a notice (R60-06)
+        let radio_notices = crate::distress_play::sync(&mut play_state.camp, play.rescue.as_ref(), morning, play.clock.day);
+        for line in radio_notices {
+            ui.hud.notify(line, crate::hud::NotificationKind::Info);
+        }
+        if session.test_flags.job_demo {
+            crate::app::test_flags::job_apply::apply_job_demo(&mut play_state.camp);
+        }
         if morning {
             // Downed teammates get back up at camp (R23-N5)
             let camp = super::frame_team::camp_point(world.world_gen.as_deref());

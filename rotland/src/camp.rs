@@ -56,6 +56,10 @@ pub struct Camp {
     pub guild: GuildPlay,
     /// Where the player stands (set each frame): campfire recipes need a lit fire near.
     pub player_at: Vec3,
+    /// Radio Distress: rescue calls on offer and accepted (R60-06).
+    pub distress: game::distress::DistressState,
+    /// The radio settings the distress state was built with (accept limit for messages).
+    pub distress_config: game::distress::DistressConfig,
 }
 
 impl Camp {
@@ -67,6 +71,10 @@ impl Camp {
         let difficulty_config = DifficultyConfigData::from_repo().map_err(|e| format!("data/difficulty.json: {e}"))?;
         let upgrades_config = CampUpgradesConfig::load_default().map_err(|e| format!("data/camp_upgrades.json: {e}"))?;
         let nights_config = game::camp_nights::CampNightsConfig::from_repo().map_err(|e| format!("data/camp_nights.json: {e}"))?;
+        let distress_config = game::distress::DistressConfig::from_repo().unwrap_or_else(|e| {
+            log::warn!("data/jobs.json not loaded, using default radio call settings: {e:?}");
+            game::distress::DistressConfig::default()
+        });
         let mut upgrades = CampUpgradeState::default();
         if let Some(levels) = camp_upgrade_view::override_levels() {
             upgrades.walls_level = levels.walls;
@@ -96,6 +104,8 @@ impl Camp {
             nights: game::camp_nights::CampNights::new(nights_config),
             guild: GuildPlay::new(seed),
             player_at: Vec3::ZERO,
+            distress: game::distress::DistressState::new(distress_config.clone()),
+            distress_config,
             difficulty_config,
             economy,
         })
@@ -116,6 +126,26 @@ impl Camp {
             self.wallet.set(dollars);
         }
         morning
+    }
+
+    /// Accepts a Radio Distress call from the Job Board. Returns the status line.
+    pub fn accept_distress(&mut self, id: &str) -> String {
+        use game::distress::DistressAcceptError as E;
+        match self.distress.accept(id) {
+            Ok(call) => format!("Radio call accepted: {}", call.name),
+            Err(E::Full) => format!("You already have {} radio calls", self.distress_config.max_accepted),
+            Err(E::AlreadyAccepted) => "Already on your list".into(),
+            Err(E::NotOffered) => "That call is gone".into(),
+        }
+    }
+
+    /// Drops an accepted Radio Distress call. Returns the status line.
+    pub fn abandon_distress(&mut self, id: &str) -> String {
+        let name = self.distress.accepted().iter().find(|c| c.id == id).map(|c| c.name.clone());
+        match name {
+            Some(name) if self.distress.abandon(id) => format!("Radio call dropped: {name}"),
+            _ => "That call is gone".into(),
+        }
     }
 
     /// A zombie of this type died by the player's hand.
