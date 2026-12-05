@@ -1,6 +1,6 @@
 # Idea: giant zombie horde system
 
-**Update 2026-12-05:** now part of v2.0, Phase 3 (R78-R84, `docs/PLAN_2.0.md`). Question 6 is answered (v2.0). Questions 1-5 must be answered by the owner before R79.
+**Update 2026-12-05:** part of v2.0, Phase 3 (R78-R84, `docs/PLAN_2.0.md`). Owner answers: size about 100 (Q1), v2.0 (Q6). Q2-Q5 lead defaults: camp siege every 5th night plus rare wandering herds; far zombies may look simpler; beatable with defences, hiding or running also fine.
 
 Written 2026-12-04, from a chat between the owner and Claude. **Status: idea only, not approved.**
 

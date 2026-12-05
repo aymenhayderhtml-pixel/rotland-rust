@@ -26,10 +26,10 @@ Owner led; Claude (Opus) discussed; Haiku helpers read and wrote.
 - **Done 2026-12-05 (after R61 merged):** `docs/STATUS.md` Next, `docs/PLAN_1.3.md` R62-R69 marked removed, `docs/DECISIONS.md` row; round split in `docs/PLAN_2.0.md`.
 
 ### Open
-- Wound gore level; final phase order and round split (next Opus session).
+- None: plan OK'd, gore medium, horde about 100, colour look AgX rule (2026-12-05).
 
 ### To check next week
-- [ ] Wound gore level chosen by the owner?
+- [x] Wound gore level chosen by the owner? Medium (owner: "you choose").
 - [x] Final phase order and round split agreed (next Opus session)? Plan written, waiting for owner OK.
 - [x] After R61 merges: STATUS Next, PLAN_1.3 (R62-R69 removed) and DECISIONS row done?
 

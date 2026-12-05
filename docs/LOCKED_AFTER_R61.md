@@ -7,19 +7,19 @@
 2. **R62 to R69 are removed** (Field contracts, Ranks, Harsh biomes, Town outposts A/B, Signal Fire A/B, Difficulty + polish). Do not start them. Their rows in `docs/PLAN_1.3.md` stay as history only.
 3. **Next is one new big update**, planned with the owner in a weekly review (Opus, high thinking). Nothing in it is decided yet.
 4. **The big update is about large improvements from any source**: free code, ideas, tools, art, ways of working. One source under discussion: **parts of the Bevy engine** (free Rust code, MIT or Apache 2.0 licence).
-5. **No code or task files** for the new update until the owner OKs `docs/PLAN_2.0.md`.
+5. **`docs/PLAN_2.0.md` OK'd by the owner 2026-12-05.** Rounds start at R70.
 6. **Graphics upgrade agreed in principle** (details below). Starts only after R61 is merged. Owner is open to a new colour look, picked from side-by-side pictures.
 7. **Free-code list and order agreed** (owner, 2026-12-05; details below). Owner is fine mixing free outside models with Rotland's own Blender models.
 8. **Extra features agreed** (owner, 2026-12-05): all 9 in "Extra features" below. Safety items 1-2 come before any graphics work.
 9. **Dev tools for AI helpers agreed** (owner, 2026-12-05, with an outside AI review): see "Dev tools" below. Phase A and B come before the graphics work, together with picture checks and save backups.
-10. **Everything in this file is in the new big update** (owner, 2026-12-05: "can we do all"): graphics, free code, extra features, dev tools and all smart systems. The phase order is below. Wound gore level is still the owner's choice.
+10. **Everything in this file is in the new big update** (owner, 2026-12-05: "can we do all"): graphics, free code, extra features, dev tools and all smart systems. The phase order is below. Gore level: medium (see `docs/PLAN_2.0.md`).
 
 ## Done after R61 (2026-12-05)
 - `docs/STATUS.md` "Next": replace the R62 line with "R62-R69 removed; new big update being planned (see `docs/LOCKED_AFTER_R61.md`)".
 - `docs/PLAN_1.3.md`: mark R62-R69 as removed.
 - `docs/DECISIONS.md`: add a row for this change.
 - `docs/IDEAS_HORDE.md` (giant horde idea) is still only an idea; discuss it as part of the new update.
-- Round split written: `docs/PLAN_2.0.md` (R70-R96), waiting for the owner's OK.
+- Round split written: `docs/PLAN_2.0.md` (R70-R96), OK'd by the owner 2026-12-05.
 
 ## Still in force
 - Laptop target: at least 20 FPS average at 1080p on integrated Intel graphics, detail first.

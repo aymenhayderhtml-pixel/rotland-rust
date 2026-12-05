@@ -1,6 +1,6 @@
 # Plan v2.0: the big update
 
-Agreed with the owner 2026-12-05 (Week 4 review): everything in `docs/LOCKED_AFTER_R61.md` goes in. That file holds the details, links, licences and facts found in the code; this file is only the round split. Rounds use the `round` skill; Haiku helpers write the code. About 27 rounds. The owner plays between rounds as usual. **Waiting for the owner's OK before R70 starts.**
+Agreed with the owner 2026-12-05 (Week 4 review): everything in `docs/LOCKED_AFTER_R61.md` goes in. That file holds the details, links, licences and facts found in the code; this file is only the round split. Rounds use the `round` skill; Haiku helpers write the code. About 27 rounds. The owner plays between rounds as usual. **OK'd by the owner 2026-12-05.** Start with R70.
 
 ## Rules for every round in v2.0
 - Owner issues (`docs/ISSUES.md`) go first in each round.
@@ -11,13 +11,13 @@ Agreed with the owner 2026-12-05 (Week 4 review): everything in `docs/LOCKED_AFT
 - Never: switch to Bevy, Bevy ECS/animation/render graph, `naga_oil`, MSAA, SSAO, clustered lighting, point-light shadows. No sounds.
 - Old save (a copy) must load every round.
 
-## Owner choices needed (only these)
-| When | Choice |
+## Owner choices (answered 2026-12-05)
+| Choice | Answer |
 |---|---|
-| Now | OK this plan (or change the phase order) |
-| End of R74 | Colour look: filmic (today), ACES or AgX, from side-by-side pictures (forest, camp, night) |
-| Before R79 | Horde: how big (about 100 or 300+), where, how often, fight it or mostly hide/defend/run (`docs/IDEAS_HORDE.md` questions 1-5) |
-| Before R87 | Gore level for wounds |
+| Plan and phase order | OK as written |
+| Colour look (R74) | Owner: "choose what you recommend". Rule for the R74 lead: pick **AgX** (maths-only version, licence checked) unless the ground stops looking green or the licence is not OK; then **ACES fitted**; keep today's filmic only if both fail. Show the owner the before/after sheet. |
+| Horde size (R79-R83) | **About 100 zombies** (a scary mob, not an endless sea). Lead defaults (owner can change): the big horde comes in the camp siege every 5th night (`data/` value) and as rare wandering mega-herds outside; it can be beaten with walls, guards and guns, but hiding or running is also fine. |
+| Gore level (R87) | Owner: "you choose". **Medium**: dark wound marks where hits land; only strong hits (shotgun, heavy melee, explosions) knock off an arm or the head, with a short blood puff; no insides, no flying gibs; loose limbs vanish with the body. A setting "Gore: Normal / Low" (Low = marks only). Fits "action over horror". |
 
 ## Phase 1: safety net and dev tools (R70-R72)
 | Round | What it does | Done when |
@@ -39,10 +39,10 @@ Agreed with the owner 2026-12-05 (Week 4 review): everything in `docs/LOCKED_AFT
 | Round | What it does | Done when |
 |---|---|---|
 | **R78 Horde basics** | S2 zombies out of step; S1 better director (kills, noise, nearby zombies, time); crowd spread (`dodgy_2d`); F1 debug views (colliders, flow lines, LOD colours); then S5 smooth steering. | Tests; picture of zombies spread out, not stacked |
-| **R79 Smell + heat maps + 200-zombie test** | S3 influence maps (scent trail, noise heat, kill zones, weak camp wall); 100/200/300-zombie scenes that split CPU cost (AI, animation) from drawing cost. | Benchmark table in `docs/PERFORMANCE.md` decides the far-zombie design |
+| **R79 Smell + heat maps + 200-zombie test** | S3 influence maps (scent trail, noise heat, kill zones, weak camp wall); 100/200-zombie scenes that split CPU cost (AI, animation) from drawing cost. | Benchmark table in `docs/PERFORMANCE.md` decides the far-zombie design; if 100 real zombies already run at avg FPS >= 20, R81 and R82 shrink to one round |
 | **R80 Wandering mega-herds** | S4: far herds are cheap group data walking map routes (`pathfinding` crate), real zombies only near; noise lures them. | Tests: herd moves while far, saves and loads |
 | **R81 Far zombies A (VAT)** | Blender script that bakes zombie clips into a texture; first GPU texture path in the engine; decode maths from `bevy_open_vat`. | Picture: a VAT zombie next to a real one, same pose |
-| **R82 Far zombies B** | Switch real <-> VAT zombies by distance with a fade; hundreds of far zombies. | 300-zombie scene avg FPS >= 20 |
+| **R82 Far zombies B** | Switch real <-> VAT zombies by distance with a fade; about 100 zombies in a siege, far ones cheap. | 100-zombie siege scene avg FPS >= 20 |
 | **R83 Horde tactics + learning** | S15 runners flank, brutes hit the weakest wall, crawlers stay low, zombies pile up to climb walls; S16 next siege comes from the side defended least. | Tests; short siege scene pictures |
 | **R84 Breaking and blocking** | S18 zombies push through doors, windows and barricades together; player boards up windows. | Tests; pictures |
 
@@ -51,7 +51,7 @@ Agreed with the owner 2026-12-05 (Week 4 review): everything in `docs/LOCKED_AFT
 |---|---|---|
 | **R85 Springs, marks, sparks** | S9 springs for hits, recoil and animation blends; bullet holes and more marks; fire, sparks, smoke, dust on the GPU particle system. | Pictures; FPS in a zombie fight |
 | **R86 Ragdolls** | S10 active ragdolls for nearby zombies (limited count, in data); bodies stay longer. | Cap test; picture; 20-zombie fight avg FPS >= 20 |
-| **R87 Visible wounds** | Hit marks; strong hits knock off limbs, at the owner's gore level. | Pictures |
+| **R87 Visible wounds** | Hit marks; strong hits knock off limbs, at medium gore, with a Gore: Normal / Low setting. | Pictures |
 | **R88 Weather over days** | S11 storm fronts (wind carries smell and sound); S6 wet world: wetness, puddles, footprints in snow and mud. | Tests; rain pictures |
 | **R89 Fire spread** | S12 grass fires, molotovs, wind pushes fire, rain puts it out. | Tests; picture; FPS with a big fire |
 
