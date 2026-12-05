@@ -31,6 +31,9 @@ mod hit_feel;
 mod hit_feel_tests;
 mod horse;
 mod horse_picture_cam;
+mod job_flags;
+#[cfg(test)]
+mod job_flags_tests;
 pub use horse_picture_cam::{default_horse_picture_cam, horse_picture_camera, uses_horse_picture_cam};
 #[cfg(test)]
 mod horse_tests;
@@ -58,6 +61,7 @@ pub(crate) use broken_loops::{BrokenLoopFlag, BROKEN_LOOP_FLAG_NAMES};
 pub(crate) use camp_night::{CampNightFlag, CampNightRun, CAMP_NIGHT_FLAG_NAMES};
 pub(crate) use camp_pose::{CampPose, CAMP_POSE_FLAG_NAMES};
 pub(crate) use hit_feel::{HitFeelFlag, HIT_FEEL_FLAG_NAMES};
+pub(crate) use job_flags::JobTabFlag;
 pub(crate) use horse::{horse_flag_pose, HorseCam, HorseFlag, HorseGait, HorseWeapon, HORSE_FLAG_NAMES};
 pub(crate) use pen_run::PenRun;
 pub(crate) use squad_flags::PenAnimal;
@@ -68,6 +72,7 @@ use world::weather::WeatherKind;
 use rotland_ui::graphics_presets::Preset;
 use world::{BiomeId, TowerStyle};
 
+use self::job_flags::JOB_TAB_FLAG_NAMES;
 use self::parse::{parse_mods_flag, parse_non_negative_f32, parse_wear_flag};
 
 /// Parsed dev-only test flags.
@@ -149,6 +154,10 @@ pub struct TestFlags {
     pub pen_run: Option<PenAnimal>,
     /// The judge for `--pen-run` (R59-04). R59-05 steps it each frame.
     pub pen_run_state: Option<PenRun>,
+    /// `--job-tab=quick|field|radio`: the Job Board tab to open (R60-05 parses only).
+    pub job_tab: Option<JobTabFlag>,
+    /// `--job-demo`: add one accepted demo job of each kind on start, test only (R60-05 parses only).
+    pub job_demo: bool,
 }
 
 impl TestFlags {
@@ -283,7 +292,16 @@ impl TestFlags {
         let camp_night_run = camp_night.and_then(CampNightRun::new);
         let broken_loop_wood = args.value("--broken-loops-wood").and_then(|raw| raw.trim().parse::<u32>().ok());
         let pen_run = squad_flags::pen_run_flag(args);
+        let job_tab = args.value("--job-tab").and_then(|raw| {
+            let parsed = job_flags::parse_job_tab(raw);
+            if parsed.is_none() {
+                log::warn!("--job-tab: unknown tab '{raw}' (expected {JOB_TAB_FLAG_NAMES})");
+            }
+            parsed
+        });
         Self {
+            job_tab,
+            job_demo: args.flag("--job-demo"),
             horse_hp_frac: squad_flags::hp_frac_flag(args, "--horse-hp-frac"),
             dog_hp_frac: squad_flags::hp_frac_flag(args, "--dog-hp-frac"),
             downed_recruit: args.flag("--downed-recruit"),

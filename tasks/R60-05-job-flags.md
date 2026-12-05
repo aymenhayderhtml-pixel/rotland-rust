@@ -29,7 +29,22 @@ Flags that the pictures and the scripted check use. Parsing only in this task; t
 - No `pkill`. No game run needed for this task.
 
 ## Worker notes
-(fill in: flag names, lead-only lines: the test `mod` line if the test file needs one in its own `mod.rs` (it is listed), open questions)
+- Flags added to `TestFlags` (`rotland/src/app/test_flags/mod.rs`):
+  - `--job-tab=quick|field|radio` -> `job_tab: Option<JobTabFlag>` (unknown name logs a warning, value is None). Constant `JOB_TAB_FLAG_NAMES = "quick, field, radio"`.
+  - `--job-demo` (bare flag) -> `job_demo: bool`. Recorded only, not applied (R60-06 / R60-07).
+  - `JobTabFlag` is re-exported `pub(crate)` from `test_flags/mod.rs` for R60-06.
+- New files: `test_flags/job_flags.rs` (parser), `test_flags/job_flags_tests.rs` (5 tests, all prefixed `job_flag_`). Both are wired in `mod.rs`, which is in this task's Files list, so no lead-only lines were needed.
+- Shared lines: none.
+- Setup note: the worktree had no `assets/models.pack` (gitignored), so the full gate's pack tests failed on the first run. I copied it from `/home/aymen/Documents/rotland-rust/assets/models.pack` into this worktree (not committed). The gate then passed.
+- Open questions: none.
+- `mod.rs` is now 370 lines (over the ~300 guideline, already at 352 before this task). Not split here; the lead may want to move flag fields into their own file in a later round.
 
 ## Gate report
-(the gate writes this)
+- date: 2026-12-05
+- base: main
+- files changed (4): rotland/src/app/test_flags/job_flags.rs, rotland/src/app/test_flags/job_flags_tests.rs, rotland/src/app/test_flags/mod.rs, tasks/R60-05-job-flags.md
+- tests passed: 2682
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
