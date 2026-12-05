@@ -48,6 +48,7 @@ mod ground_detail;
 mod gun_feel_view;
 mod gunsmith_play;
 mod light;
+mod lamp_view;
 mod light_underground;
 mod heavy_carry_play;
 #[cfg(test)]

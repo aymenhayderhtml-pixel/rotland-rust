@@ -1,6 +1,6 @@
 # STATUS (read this first; keep it under ~80 lines)
 
-Updated: 2026-12-05 by Claude (R75 upscale, stars, wind).
+Updated: 2026-12-05 by Claude (R76 small lights).
 
 ## Where we are
 - **v1.1 tagged (New Halden, R38-R47, `docs/PLAN_1.1.md`). v1.2 tagged = boats + horse**, R49-R54: `docs/PLAN_1.2.md`.
@@ -20,12 +20,12 @@ Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_ca
 - Older round rows: `docs/archive/STATUS_HISTORY.md`.
 
 
-- 2026-12-05: R73 MERGED (one Haiku helper): **speed meter + HDR base** (no look change: all 5 golden pictures pass, no update). 3D draws into an HDR target; one post pass (`engine/src/render/post.wgsl`) does filmic + night vision. GPU pass times behind `--features gpu-profiler` (F1). F1 free-fly camera + copy to scene file. **F6** reloads (post shader + data check). `LICENSES.txt`. 2942 tests, 0 clippy warnings, play build OK. Helper FPS avg: zombies 79, horde20 89, metro 59, siege 112. LEFT: water/rain now blend before the curve (no picture covers them); live reload only for post shader, most data needs a new game; free-fly also moves the player; profiler window and `tracy` not run; one zombie_fight golden failure on a fresh build, cause unknown; only `weapons` model sheet re-checked for colour.
 - 2026-12-05: R74 MERGED (one Haiku helper): **colour look + glow + smooth edges**. New look is **AgX** (greyer, a bit darker; `data/post_look.json` `curve`: agx/aces/filmic). Glow (off on Low). Own short edge filter (not FXAA code, licence), Video setting "Smooth edges". Golden pictures updated. 2961 tests, 0 clippy warnings, play build OK. Helper FPS avg: zombies 66, horde20 72, metro 51, siege 88. LEFT: owner to confirm the look; edge filter effect/toggle not checked live; old save load run showed no errors but no "loaded" log line; pale band at horizon in rain (also before R74).
 - 2026-12-05: R75 MERGED (one Haiku helper): **sharper Low/Medium, stars, wind**. Two-pass upscale + sharpen below full render scale (own version of the FSR 1 idea, not AMD code); HUD now full size. Stars at night (`data/stars.json`); grass/bush/flower sway (`data/wind.json`). Golden pictures updated. 2978 tests, 0 clippy warnings, play build OK. Helper FPS avg (High): zombies 62, horde20 69, metro 49, siege 85; Low gains sharpness, almost no FPS. LEFT: not seen live (sway, Low/Medium, stars); stars faint; tree leaves don't sway; Medium not benchmarked.
+- 2026-12-05: R76 MERGED (one Haiku helper): **small lights**. Up to 32 point lights (Low 16 / Medium 24 / High 32): campfires, street lamps (30% broken), burning wrecks; night only (`data/lamps.json`). F1 light-radius rings. New golden `night_camp`. 2994 tests, 0 clippy warnings, play build OK. Helper FPS avg (other programs open): zombies 54, horde20 59, metro 41, siege 66, night_camp 52. LEFT: torches (no model yet, goes into R77); burning wreck, muzzle flash and F1 rings not seen; `lit.rs` ~510 lines.
 
 ## Next
-1. **R62-R69 removed by the owner (2026-12-05); new big update v2.0 planned** (see `docs/LOCKED_AFTER_R61.md`): 27 rounds R70-R96 in `docs/PLAN_2.0.md`, **OK'd by the owner 2026-12-05**. R70-R75 done. **Owner (2026-12-05): run rounds back to back up to R90, one Haiku helper per round, lead trusts its build.** Next: R76.
+1. **R62-R69 removed by the owner (2026-12-05); new big update v2.0 planned** (see `docs/LOCKED_AFTER_R61.md`): 27 rounds R70-R96 in `docs/PLAN_2.0.md`, **OK'd by the owner 2026-12-05**. R70-R76 done. **Owner (2026-12-05): run rounds back to back up to R90, one Haiku helper per round, lead trusts its build.** Next: R77.
 2. Owner: run `tools/owner_fps.sh` once for v1.2 (graphics High) when convenient.
 
 ## How rounds run (since 2026-11-28 weekly review)

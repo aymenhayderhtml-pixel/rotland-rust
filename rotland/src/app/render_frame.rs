@@ -196,6 +196,21 @@ pub fn render_frame(
     {
         *slot = Some(flash);
     }
+    // R76: small lights at night (campfires, street lamps, burning cars), nearest first, from the same placed props
+    let camp_fires = play.play.as_ref().map(|p| p.camp.campfires.campfires()).unwrap_or(&[]);
+    let small = crate::lamp_view::frame_lights(
+        &render.library,
+        placed.clone(),
+        camp_fires,
+        play.hour,
+        session.time,
+        render.camera.position,
+        render.lamp_count,
+    );
+    for (dst, src) in lighting.lamps.iter_mut().zip(small.lights.iter()) {
+        *dst = Some(*src);
+    }
+    render.lamp_debug = small.lights.iter().map(|l| (l.position, l.range)).collect();
     let shadows_on = renderer.shadows.enabled && lighting.sun_energy > 0.01;
     let sun_frustum = shadows_on.then(|| {
         let light_vp = engine::render::shadow::light_view_proj(
@@ -494,6 +509,7 @@ pub fn render_frame(
     }));
     main.extend(animals);
     campfire::push_campfires(render.campfire_meshes.as_ref(), play, &mut main, &mut shadow);
+    crate::lamp_view::push_burning_flames(render.campfire_meshes.as_ref(), &small.burning_cars, &mut main);
     // Car emissives (self-lit lenses) and smoke VFX: non-shadow-casting batches in the main pass
     if !car_draw_states.is_empty() || render.car_smoke.is_active() {
         let markers = render.car_markers;

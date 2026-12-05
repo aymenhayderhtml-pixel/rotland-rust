@@ -25,6 +25,11 @@ pub struct PropLibrary {
 }
 
 impl PropLibrary {
+    /// Slots of the loaded models whose name passes `pick` (R76: lamps and wrecks, for a per-frame filter).
+    pub fn slots_where(&self, pick: impl Fn(&str) -> bool) -> Vec<usize> {
+        self.index.iter().filter_map(|(name, slot)| slot.filter(|_| pick(name))).collect()
+    }
+
     /// The model's slot, loading it from the pack the first time. None if the pack does not have it.
     pub fn get(&mut self, device: &wgpu::Device, pack: &pack::ModelPack, id: &str, building: bool) -> Option<usize> {
         if let Some(slot) = self.index.get(id) {

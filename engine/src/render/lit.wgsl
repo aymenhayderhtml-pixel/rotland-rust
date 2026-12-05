@@ -26,8 +26,35 @@ struct Scene {
     spots: array<SpotLightUniform, 3>,
     wind: vec4<f32>,           // R75: x: time (s), y: sway amplitude (m), zw: wind direction (x, z)
     wind2: vec4<f32>,          // R75: x: angular speed (rad/s), y: phase per metre, z: full-bend height (m)
+    lamp_info: vec4<f32>,      // R76: x: number of small lights in the `lamps` buffer
 };
 @group(0) @binding(0) var<uniform> scene: Scene;
+// R76: small lights (campfires, street lamps, burning cars), nearest first. Up to 32 (MAX_LAMPS in Rust).
+@group(0) @binding(3) var<storage, read> lamps: array<SpotLightUniform, 32>;
+
+// R76: a point light per small light: same range window and distance falloff as the spots above, no cone.
+fn small_lights(world: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
+    var total = vec3(0.0);
+    let count = u32(clamp(scene.lamp_info.x, 0.0, 32.0));
+    for (var i = 0u; i < count; i = i + 1u) {
+        let lp = lamps[i];
+        let range = lp.pos.w;
+        let to_light = lp.pos.xyz - world;
+        let d2 = dot(to_light, to_light);
+        if (range <= 0.0 || d2 >= range * range) {
+            continue;
+        }
+        let d = sqrt(d2);
+        let l = to_light / max(d, 0.0001);
+        var nd = d / range;
+        nd = nd * nd;
+        nd = nd * nd;
+        nd = max(1.0 - nd, 0.0);
+        let dist_att = nd * nd / max(d, 1.0);
+        total = total + lp.color.rgb * lp.color.w * dist_att * max(dot(n, l), 0.0);
+    }
+    return total;
+}
 
 // Godot 4's spot light: range window times 1/d (attenuation 1), and a soft cone edge (spot attenuation 1).
 // Loops over up to 3 spot lights (flashlight + 2 vehicle headlights).
@@ -175,7 +202,7 @@ fn shade_fragment(i: VsOut) -> vec4<f32> {
     let ambient = mix(scene.ground_horizon.rgb, scene.sky_top.rgb * 0.5 + scene.sky_horizon.rgb * 0.5, up) * scene.fog.w;
     // The moon lights the night without shadows (like Godot's moon light), the spots light the dark (flashlight + car headlights)
     let moon = scene.moon_color.rgb * scene.moon_dir.w * max(dot(n, scene.moon_dir.xyz), 0.0);
-    var color = i.albedo * (sun + moon + ambient + spot_lights(i.world, n)) + i.albedo * i.glow * 3.0;
+    var color = i.albedo * (sun + moon + ambient + spot_lights(i.world, n) + small_lights(i.world, n)) + i.albedo * i.glow * 3.0;
     let fog = smoothstep(scene.fog.x, scene.fog.y, dist / i.fog_scale) * scene.fog.z;
     color = mix(color, scene.fog_color.rgb, fog);
     color = mix(color, vec3(1.0), clamp(i.hit_flash, 0.0, 1.0));

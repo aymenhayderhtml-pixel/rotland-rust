@@ -350,6 +350,15 @@ pub fn start_world(
         )));
     }
     session.near_animals.retain(|a| a != "campfire");
+    // --campfires=N (R76, night camp scene): N lit fires spread on a ring 8-30 m around the player
+    if let Some(play_state) = play.play.as_mut() {
+        for k in 0..session.test_campfires {
+            let angle = k as f32 * 2.399_963; // golden angle: an even spread
+            let radius = 8.0 + (k as f32 * 7.3) % 22.0;
+            let at = actors.player + Vec3::new(angle.cos(), 0.0, angle.sin()) * radius;
+            play_state.camp.campfires.add(game::Campfire::create(Vec3::new(at.x, world_gen.height(at.x, at.z), at.z)));
+        }
+    }
     // ...and `dog` gives the player a grown dog beside them
     if let (true, Some(d), Some(p)) = (
         session.near_animals.iter().any(|a| a == "dog"),

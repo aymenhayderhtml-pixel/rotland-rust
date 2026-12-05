@@ -172,6 +172,7 @@ pub fn init(
         crate::app::frame_ui::job_view::apply_job_tab_flag(flag, ui.hub.as_mut(), &mut ui.camp_ui);
     }
     session.autoattack = session.autoattack || session.test_flags.hit_feel.is_some();
+    session.test_campfires = args.value("--campfires").and_then(|s| s.parse::<usize>().ok()).unwrap_or(0).min(64);
     session.near_animals = args
         .value("--animals")
         .map(|s| {

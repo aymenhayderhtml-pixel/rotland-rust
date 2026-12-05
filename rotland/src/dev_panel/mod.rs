@@ -4,6 +4,7 @@ pub mod actions;
 pub mod boat_spots;
 pub mod draw;
 pub mod horse_spots;
+pub mod light_radii;
 pub mod metro_spots;
 
 pub use actions::{apply_dev_actions, maintain_god_mode};
@@ -47,6 +48,8 @@ pub struct DevPanelState {
     pub status_msg: Option<String>,
     /// Free-fly camera (R73): the checkbox, the pose while it is on, and the copy button.
     pub fly_wanted: bool,
+    /// R76: draw a ring for each small light (campfire, street lamp, burning car) over the 3D frame.
+    pub light_radii: bool,
     pub fly: Option<crate::free_fly::FlyPose>,
     pub copy_wanted: bool,
     /// Free-fly tuning from `data/free_fly.json`.
@@ -90,6 +93,7 @@ impl DevPanelState {
             god_mode: false,
             status_msg: None,
             fly_wanted: false,
+            light_radii: false,
             fly: None,
             copy_wanted: false,
             fly_cfg: crate::free_fly::FlyConfig::load(),
@@ -153,6 +157,9 @@ pub fn update_dev_panel(
         state.history.push(session.last_dt * MS_PER_SECOND);
     }
 
+    if state.light_radii {
+        light_radii::draw(ctx, render);
+    }
     let was_open = state.open;
     if state.open {
         state.stats_timer += session.last_dt;

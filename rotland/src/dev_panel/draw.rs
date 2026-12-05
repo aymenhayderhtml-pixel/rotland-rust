@@ -80,6 +80,7 @@ pub fn draw_dev_panel(
 /// Free-fly camera (R73): keys and mouse move it; the copy button writes the pose as a scene snippet.
 fn draw_fly_section(ui: &mut egui::Ui, state: &mut DevPanelState) {
     ui.checkbox(&mut state.fly_wanted, "Free-fly camera (WASD, Space/Ctrl up/down, Shift fast, right mouse turns)");
+    ui.checkbox(&mut state.light_radii, "Light radii (R76): rings for the small lights in view");
     if state.fly_wanted && ui.button("Copy camera to scene file").clicked() {
         state.copy_wanted = true;
     }

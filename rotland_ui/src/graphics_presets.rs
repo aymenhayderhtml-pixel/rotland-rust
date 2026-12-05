@@ -18,6 +18,8 @@ pub struct GraphicsPreset {
     pub ground_density: f32,
     /// Glow (bloom) on or off (R74). Off on Low.
     pub glow: bool,
+    /// Most small lights (campfires, street lamps, burning cars) at night (R76). At most 32.
+    pub lamp_count: usize,
 }
 
 /// The three rows of `data/graphics_presets.json`.
@@ -69,6 +71,7 @@ impl Default for GraphicsPresetsData {
                 render_scale: 0.6, // data: graphics_presets.json low.renderScale
                 ground_density: 0.5, // data: graphics_presets.json low.groundDensity
                 glow: false, // data: graphics_presets.json low.glow
+                lamp_count: 16, // data: graphics_presets.json low.lampCount
             },
             medium: GraphicsPreset {
                 shadows: true,
@@ -78,6 +81,7 @@ impl Default for GraphicsPresetsData {
                 render_scale: 0.75, // data: graphics_presets.json medium.renderScale
                 ground_density: 0.75, // data: graphics_presets.json medium.groundDensity
                 glow: true, // data: graphics_presets.json medium.glow
+                lamp_count: 24, // data: graphics_presets.json medium.lampCount
             },
             high: GraphicsPreset {
                 shadows: true,
@@ -87,6 +91,7 @@ impl Default for GraphicsPresetsData {
                 render_scale: 1.0, // data: graphics_presets.json high.renderScale
                 ground_density: 1.0, // data: graphics_presets.json high.groundDensity
                 glow: true, // data: graphics_presets.json high.glow
+                lamp_count: 32, // data: graphics_presets.json high.lampCount
             },
         }
     }

@@ -264,3 +264,9 @@ Teleports the player to open flat plains well outside camp (`120..1200 m`), equi
 - Wind sway for grass, bushes and leaves: `data/wind.json` (`sway_m`, `per_wind_mps_m`, `max_sway_m`, `period_s`, `phase_per_m`, `full_height_m`, `swaying_prefixes`). Pure logic and tests in `rotland_ui/src/wind.rs`. Props sway only when their id starts with a listed prefix (`props/model.rs`, `sways`).
 - New night-sky scene: `data/scenes/night_sky.json` (looks up at the sky at 23:00, `camera` pose in `setup`). Use with `target/release/rotland --scene=data/scenes/night_sky.json --save-dir=<scratch> --out=<folder>`.
 
+## R76 additions
+
+- Small lights at night: `data/lamps.json` (`night_fade`, `candidate_radius_m`, `campfire`, `street_lamp`, `burning_car`: range, energy, colour, height, flicker, broken or burning share). Pure logic and tests in `world/src/lamps.rs`; the gatherer is `rotland/src/lamp_view.rs`. Counts per graphics preset: `lampCount` in `data/graphics_presets.json`.
+- F1 panel tick "Light radii (R76)": rings for the lights in view.
+- Scene flag `--campfires=N` lays N lit campfires on a ring around the player (used by `data/scenes/night_camp.json`, 16 fires).
+- The night camp is a golden picture (`tests/golden/night_camp.png`) and a stress benchmark scene (`data/scene_bench.json`).

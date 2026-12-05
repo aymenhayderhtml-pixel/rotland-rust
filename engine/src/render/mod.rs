@@ -17,7 +17,7 @@ pub mod water;
 pub mod weather;
 
 pub use camera::Camera;
-pub use lit::{DrawItem, FrameCounts, Lighting, LitRenderer, SpotLight};
+pub use lit::{DrawItem, FrameCounts, Lighting, LitRenderer, SpotLight, MAX_LAMPS};
 pub use mesh::{ColorVertex, GpuMesh};
 pub use shadow::ShadowSettings;
 pub use skinned::{split_batches, split_instances, SkinInstance, SkinnedBatch};

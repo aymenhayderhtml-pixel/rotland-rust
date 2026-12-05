@@ -103,6 +103,10 @@ pub struct RenderState {
     pub library: props::PropLibrary,
     pub pack: Option<pack::ModelPack>,
     pub campfire_meshes: Option<campfire_mesh::CampfireMeshes>,
+    /// R76: most small lights this frame (graphics preset; 0 until the preset is applied).
+    pub lamp_count: usize,
+    /// R76: this frame's small lights as (position, range), for the F1 radii view.
+    pub lamp_debug: Vec<(glam::Vec3, f32)>,
     pub pending_weapon_model: Option<Option<String>>,
     pub car_markers: crate::car_visuals::CarMarkers,
     pub car_emissives: Option<crate::car_visuals::CarEmissiveMeshes>,
@@ -391,6 +395,8 @@ pub struct SessionState {
     pub start_yaw: Option<f32>,
     pub give: Vec<(String, u32)>,
     pub near_animals: Vec<String>,
+    /// R76 test flag `--campfires=N`: N lit campfires on a ring around the player (night camp scene).
+    pub test_campfires: usize,
     pub test_climb: bool,
     pub test_chop: bool,
     pub test_first_person: bool,
@@ -437,6 +443,7 @@ impl Default for SessionState {
             start_yaw: None,
             give: Vec::new(),
             near_animals: Vec::new(),
+            test_campfires: 0,
             test_climb: false,
             test_chop: false,
             test_first_person: false,

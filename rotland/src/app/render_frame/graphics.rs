@@ -24,6 +24,7 @@ pub(super) fn apply(render: &mut RenderState, world: &mut WorldState, ui: &UiSta
         streamer.set_radius(StreamRadius { load: values.load_radius, unload: values.unload_radius });
     }
     render.ground_detail.set_density_scale(values.ground_density);
+    render.lamp_count = values.lamp_count;
     // R74: glow follows the preset (off on Low); smooth edges follow the setting (on by default).
     let fxaa_on = ui.menus.as_ref().is_none_or(|m| m.settings.fxaa);
     let look = rotland_ui::post_look::cached();

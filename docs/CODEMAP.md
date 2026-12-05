@@ -146,9 +146,9 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `engine/src/`: Rig, GameStats, DisplayRequest, DisplayChange, check_display_change, Game, run, Blit, +37 more
 - `engine/src/render/`: BloomPass, Camera, view_matrix, ortho, Curve, filmic, mul3, inverse3, +49 more
 
-### `rotland` (314 files, 21 folders with public types)
+### `rotland` (316 files, 21 folders with public types)
 
-- `rotland/src/`: AttachmentView, BackpackKind, BackpackAttach, BackpackConfig, backpack_local_matrix, backpack_world_matrix, select_backpack, BackpackView, +269 more
+- `rotland/src/`: AttachmentView, BackpackKind, BackpackAttach, BackpackConfig, backpack_local_matrix, backpack_world_matrix, select_backpack, BackpackView, +273 more
 - `rotland/src/app/`: PoseSpec, PoseLayer, AnimShotState, weapon_hand_change, apply_pose, apply_pending_pose, BenchStepResult, BenchOutput, +126 more
 - `rotland/src/app/frame_ui/`: distress_info, distress_names, tab_for_flag, apply_job_tab_flag, job_pins, pins_from_parts
 - `rotland/src/app/test_flags/`: apply_startup, find_biome_point, BoatFlag, BoatFlagPose, boat_flag_pose, BrokenLoopFlag, CampNightFlag, start_wall_frac, +47 more
@@ -156,7 +156,7 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `rotland/src/boat_world/`: motor_hud_info, motor_key_names, motor_key_help, MotorKeys, MotorOutcome, prompt_text, pour_result, motor_interact, +18 more
 - `rotland/src/bug_snapshot/`: TimedLines, recent_since, init, push, recent_now, SnapshotState, snapshot_folder_name, create_snapshot_folder, +5 more
 - `rotland/src/build_mode/`: sync_colliders, update_raycast, try_place, try_remove, try_toggle_door, render_placed_and_ghost, BuildModeState, part_model_name, +2 more
-- `rotland/src/dev_panel/`: DevAction, apply_dev_actions, maintain_god_mode, maintain_landing, BoatSpot, boat_spots, seat_in_river_boat, draw_row, +8 more
+- `rotland/src/dev_panel/`: DevAction, apply_dev_actions, maintain_god_mode, maintain_landing, BoatSpot, boat_spots, seat_in_river_boat, draw_row, +9 more
 - `rotland/src/ground_detail/`: BuildingFootprint, footprints, inside_any, changed, near_any
 - `rotland/src/gunsmith_play/`: DealerProp, dealer_props, dealer_figure_shapes, dealer_prop_place, Scenery, GunsmithWorld
 - `rotland/src/horse_care_play/`: try_bandage, feed, bandage
@@ -193,9 +193,9 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 
 - `baker/src/`: bake_glb, FrameBudget, Budgets, parse_budgets_json, calculate_folder_cap, ModelBudgetReport, check_model_budget, sample_palette_nearest, +7 more
 
-### `world` (130 files, 11 folders with public types)
+### `world` (131 files, 11 folders with public types)
 
-- `world/src/`: Color, SkyColors, sun_angle, sun_elevation, sun_direction, sun_energy, day_factor, sky_at, +53 more
+- `world/src/`: Color, SkyColors, sun_angle, sun_elevation, sun_direction, sun_energy, day_factor, sky_at, +64 more
 - `world/src/biome/`: ambient_temperature, SectorConfig, TierConfig, WorldLayoutData, BiomeSample, WorldLayout, BiomeId, BiomeGround, +3 more
 - `world/src/camp_layout/`: camp_gunsmith_prop, camp_gunsmith_prop_with_config, camp_upgrade_props, camp_upgrade_props_with_config, camp_upgrade_props_night, PenKind, PenPlace, camp_pen_place, +7 more
 - `world/src/city/`: District, BuildingWeight, CityDistrictsData, CityConfigData, CityConfig, CityGroundData, CityPlane, CityGround, +7 more
@@ -306,7 +306,7 @@ camp_upgrades, car_anim, carry, city, city_ground, climb_floors, companions, cra
 death_anim, difficulty, director, dog, downed, economy, effects, farming, fishing, foot_ik,
 fp_motion, free_fly, golden_check, graphics_presets, grips, ground_detail, guild, gun_feel,
 gunsmith, hints, hit_feel, hit_react, horse, horse_care, horse_danger, horse_herds, horse_ride,
-horse_solids, horse_targeting, hud, incline, island_content, items, jobs, ladder_anim, lake,
+horse_solids, horse_targeting, hud, incline, island_content, items, jobs, ladder_anim, lake, lamps,
 loot_tables, map, melee_guard, melee_moves, metro, minimap, motion, motor_boat, noise_rings, park,
 poi, poi_loot, poi_pad, post_look, posture, radio, recipes, rescue, riding_weapons, river_boat,
 rivers, roads, rooftop_trader, safe_house, save_backup, scatter, scene_bench, settlements, siege,

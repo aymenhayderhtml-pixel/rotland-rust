@@ -11,6 +11,7 @@ pub mod ground_detail;
 pub mod ground_paint;
 pub mod horse_spots;
 pub mod lake;
+pub mod lamps;
 pub mod loot;
 pub mod math;
 pub mod metro;

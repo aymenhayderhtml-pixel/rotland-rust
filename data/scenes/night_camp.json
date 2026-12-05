@@ -1,0 +1,17 @@
+{
+  "id": "night_camp",
+  "title": "Camp at 23:00 with 16 lit campfires (R76 small lights)",
+  "place": "camp",
+  "hour": 23,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "picture": "night_camp.png",
+  "size": [
+    960,
+    540
+  ],
+  "flags": [
+    "--campfires=16"
+  ]
+}

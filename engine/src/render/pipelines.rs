@@ -61,6 +61,8 @@ impl Layouts {
                         ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison),
                         count: None,
                     },
+                    // R76: the small lights (campfires, street lamps, burning cars), read-only storage
+                    buffer_entry(3, wgpu::ShaderStages::FRAGMENT, wgpu::BufferBindingType::Storage { read_only: true }, false),
                 ],
             ),
             scene_uniform: layout("scene (shadow pass)", &[uniform]),

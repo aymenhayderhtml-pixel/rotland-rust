@@ -115,6 +115,7 @@ pub fn at_hour(hour: f32, spot: Option<SpotLight>) -> Lighting {
         sky_strength: 1.0, // new: DECISIONS 2026-11-28 (full sky above ground; subway_dark.json skyStrength below)
         wind: [0.0; 4],
         wind2: [0.0; 4],
+        lamps: [None; engine::render::MAX_LAMPS],
     }
 }
 

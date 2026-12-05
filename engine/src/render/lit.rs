@@ -38,6 +38,8 @@ pub struct Lighting {
     pub wind: [f32; 4],
     /// Wind shape (R75): [angular speed, phase per metre, full-bend height m, unused].
     pub wind2: [f32; 4],
+    /// R76: small lights, nearest first. `None` slots are unused. A cone of 180 degrees or more is omni.
+    pub lamps: [Option<SpotLight>; MAX_LAMPS],
 }
 
 /// A cone of light from a point, like Godot's SpotLight3D. Colour is sRGB.
@@ -89,11 +91,16 @@ struct SceneUniforms {
     spots: [SpotLightUniform; 3],
     wind: [f32; 4],
     wind2: [f32; 4],
+    /// R76: x = number of small lights in the storage buffer.
+    lamp_info: [f32; 4],
 }
 
 /// Dynamic uniform offsets must be 256-byte aligned.
 const DRAW_STRIDE: u64 = 256;
 const MAX_DRAWS: usize = 4096;
+/// R76: most small lights the shader reads (campfires, street lamps, burning cars).
+/// The graphics preset chooses how many of them are filled (data/graphics_presets.json lampCount).
+pub const MAX_LAMPS: usize = 32; // new: DECISIONS 2026-12-05 (R76 small lights: 32 slots in the storage buffer)
 
 pub fn srgb_to_linear(c: Vec3) -> Vec3 {
     let f = |x: f32| if x <= 0.04045 { x / 12.92 } else { ((x + 0.055) / 1.055).powf(2.4) };
@@ -123,6 +130,7 @@ pub struct LitRenderer {
     layouts: Layouts,
     pipes: Pipelines,
     scene_buf: wgpu::Buffer,
+    lamp_buf: wgpu::Buffer,
     scene_bind: wgpu::BindGroup,
     scene_shadow_bind: wgpu::BindGroup,
     draw_buf: wgpu::Buffer,
@@ -155,6 +163,7 @@ impl LitRenderer {
         let pipes = Pipelines::new(device, &module, &layouts);
         let buffer = |label, size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage, mapped_at_creation: false });
         let scene_buf = buffer("scene", std::mem::size_of::<SceneUniforms>() as u64, wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST);
+        let lamp_buf = buffer("lamps", (MAX_LAMPS * std::mem::size_of::<SpotLightUniform>()) as u64, wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST);
         let draw_buf = buffer("draws", DRAW_STRIDE * MAX_DRAWS as u64, wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST);
         let shadow = ShadowMap::new(device, shadows.size);
         let scene_bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -164,6 +173,7 @@ impl LitRenderer {
                 wgpu::BindGroupEntry { binding: 0, resource: scene_buf.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&shadow.view) },
                 wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(&shadow.sampler) },
+                wgpu::BindGroupEntry { binding: 3, resource: lamp_buf.as_entire_binding() },
             ],
         });
         let scene_shadow_bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -186,6 +196,7 @@ impl LitRenderer {
             layouts,
             pipes,
             scene_buf,
+            lamp_buf,
             scene_bind,
             scene_shadow_bind,
             draw_buf,
@@ -423,13 +434,16 @@ impl LitRenderer {
         let mut spots = [SpotLightUniform::ZERO; 3];
         for (dst, src) in spots.iter_mut().zip(light.spots.iter()) {
             if let Some(sp) = src {
-                *dst = SpotLightUniform {
-                    pos: v4(sp.position, sp.range),
-                    dir: v4(sp.direction.normalize_or_zero(), sp.angle_deg.to_radians().cos()),
-                    color: v4(lin(sp.color), sp.energy),
-                };
+                *dst = spot_uniform(sp);
             }
         }
+        let mut lamps = [SpotLightUniform::ZERO; MAX_LAMPS];
+        let mut lamp_count = 0;
+        for (dst, src) in lamps.iter_mut().zip(light.lamps.iter().flatten()) {
+            *dst = spot_uniform(src);
+            lamp_count += 1;
+        }
+        gpu.queue.write_buffer(&self.lamp_buf, 0, bytemuck::cast_slice(&lamps));
         let scene = SceneUniforms {
             view_proj: view_proj.to_cols_array_2d(),
             inv_view_proj: view_proj.inverse().to_cols_array_2d(),
@@ -449,8 +463,19 @@ impl LitRenderer {
             spots,
             wind: light.wind,
             wind2: light.wind2,
+            lamp_info: [lamp_count as f32, 0.0, 0.0, 0.0],
         };
         gpu.queue.write_buffer(&self.scene_buf, 0, bytemuck::bytes_of(&scene));
+    }
+}
+
+/// One spot light as the shader reads it. Colour goes to linear space here.
+fn spot_uniform(sp: &SpotLight) -> SpotLightUniform {
+    let v4 = |v: Vec3, w: f32| Vec4::from((v, w)).to_array();
+    SpotLightUniform {
+        pos: v4(sp.position, sp.range),
+        dir: v4(sp.direction.normalize_or_zero(), sp.angle_deg.to_radians().cos()),
+        color: v4(srgb_to_linear(sp.color), sp.energy),
     }
 }
 
@@ -469,10 +494,11 @@ mod tests {
 
         // R73: the night-vision fields moved to the post pass (two vec4s less).
         // R75: wind (two vec4s) added at the end.
-        assert_eq!(std::mem::size_of::<SceneUniforms>(), 560);
+        assert_eq!(std::mem::size_of::<SceneUniforms>(), 576);
         assert_eq!(std::mem::size_of::<SceneUniforms>() % 16, 0);
 
         assert_eq!(std::mem::offset_of!(SceneUniforms, spots), 384);
+        assert_eq!(std::mem::offset_of!(SceneUniforms, lamp_info), 560);
     }
 
     #[test]

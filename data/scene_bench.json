@@ -1,5 +1,11 @@
 {
   "fps_floor": 20.0,
-  "stress_scenes": ["zombies", "horde20", "metro", "siege"],
+  "stress_scenes": [
+    "zombies",
+    "horde20",
+    "metro",
+    "siege",
+    "night_camp"
+  ],
   "seconds": 30
 }

@@ -214,6 +214,8 @@ mod tests {
     #[test]
     fn the_config_file_parses() {
         let cfg = load_config().expect("data/golden_check.json must parse");
-        assert_eq!(cfg.pictures.len(), 5);
+        // R76: the night camp picture joined the five (6 in all)
+        assert_eq!(cfg.pictures.len(), 6);
+        assert!(cfg.pictures.iter().any(|p| p == "night_camp"));
     }
 }

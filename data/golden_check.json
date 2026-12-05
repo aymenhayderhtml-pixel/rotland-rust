@@ -1,12 +1,36 @@
 {
-  "pictures": ["camp", "forest", "city", "night", "zombie_fight"],
+  "pictures": [
+    "camp",
+    "forest",
+    "city",
+    "night",
+    "zombie_fight",
+    "night_camp"
+  ],
   "pixel_tolerance": 4,
   "max_changed_fraction": 0.001,
-  "ground_region": [0.0, 0.62, 0.3, 0.8],
+  "ground_region": [
+    0.0,
+    0.62,
+    0.3,
+    0.8
+  ],
   "ground_green_min": 0.6,
   "sample_step": 3,
   "overrides": {
-    "city": { "ground_region": [0.0, 0.45, 0.12, 0.6] },
-    "night": { "ground_green_min": 0.0 }
+    "city": {
+      "ground_region": [
+        0.0,
+        0.45,
+        0.12,
+        0.6
+      ]
+    },
+    "night": {
+      "ground_green_min": 0.0
+    },
+    "night_camp": {
+      "ground_green_min": 0.0
+    }
   }
 }

@@ -7,7 +7,8 @@
     "unloadRadius": 3,
     "renderScale": 0.6,
     "groundDensity": 0.5,
-    "glow": false
+    "glow": false,
+    "lampCount": 16
   },
   "medium": {
     "shadows": true,
@@ -16,7 +17,8 @@
     "unloadRadius": 4,
     "renderScale": 0.75,
     "groundDensity": 0.75,
-    "glow": true
+    "glow": true,
+    "lampCount": 24
   },
   "high": {
     "shadows": true,
@@ -25,6 +27,7 @@
     "unloadRadius": 4,
     "renderScale": 1.0,
     "groundDensity": 1.0,
-    "glow": true
+    "glow": true,
+    "lampCount": 32
   }
 }
