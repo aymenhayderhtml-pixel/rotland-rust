@@ -96,6 +96,8 @@ mod sky_play;
 mod streaming;
 mod terrain;
 mod trunk_play;
+#[cfg(test)]
+mod r61_checks_tests;
 mod storage_hold;
 mod storage_play;
 mod wildlife;
