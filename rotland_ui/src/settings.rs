@@ -31,6 +31,9 @@ pub struct Settings {
 
     pub vsync: bool,
 
+    /// Smooth edges (FXAA-style edge filter, R74). Missing in old settings files: on.
+    pub fxaa: bool,
+
     #[serde(alias = "masterVolume")]
     pub master_volume: f32,
 
@@ -61,6 +64,7 @@ impl Default for Settings {
             field_of_view: 75.0,
             render_scale: 1.0,
             vsync: false,
+            fxaa: true, // new: DECISIONS 2026-12-05 (smooth edges on by default)
             master_volume: 1.0,
             music_volume: 1.0,
             sfx_volume: 1.0,
@@ -161,5 +165,27 @@ fn fallback_data_dir() -> PathBuf {
         PathBuf::from(home).join(".local").join("share")
     } else {
         std::env::temp_dir()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn old_settings_without_smooth_edges_load_with_it_on() {
+        let old = r#"{ "vsync": true, "graphicsPreset": "medium" }"#;
+        let loaded: Settings = serde_json::from_str(old).expect("old settings must still load");
+        assert!(loaded.fxaa, "a missing smooth-edges value is on");
+        assert!(loaded.vsync);
+        assert_eq!(loaded.graphics_preset, "medium");
+    }
+
+    #[test]
+    fn smooth_edges_round_trip_through_json() {
+        let s = Settings { fxaa: false, ..Settings::default() };
+        let text = serde_json::to_string(&s).expect("settings serialise");
+        let back: Settings = serde_json::from_str(&text).expect("settings parse");
+        assert!(!back.fxaa);
     }
 }

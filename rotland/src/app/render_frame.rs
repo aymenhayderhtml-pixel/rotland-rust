@@ -538,7 +538,7 @@ pub fn render_frame(
     if let Some(post_pass) = render.post.as_ref() {
         #[allow(clippy::let_unit_value)] // a unit value unless the gpu-profiler feature is on
         let mark = engine::gpu_timing::begin(encoder, "post tonemap");
-        post_pass.draw(gpu, target, encoder, &post_params);
+        post_pass.draw(gpu, target, encoder, &post::with_look(post_params), &render.post_options);
         engine::gpu_timing::end(encoder, mark);
     }
     drop(items);

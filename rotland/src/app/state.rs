@@ -96,6 +96,8 @@ pub struct RenderState {
     pub renderer: Option<LitRenderer>,
     /// The one post pass (tonemap + night vision), R73.
     pub post: Option<engine::render::post::PostPass>,
+    /// Glow and smooth-edge switches for this frame (R74), set from the graphics preset and settings.
+    pub post_options: engine::render::post::PostOptions,
     pub camera: Camera,
     pub bones: Vec<Mat4>,
     pub library: props::PropLibrary,

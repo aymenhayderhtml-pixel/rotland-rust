@@ -1,0 +1,18 @@
+{
+  "_source": "new: DECISIONS 2026-12-05 (R74 look: AgX chosen, see docs/DECISIONS.md; exposures match 0.18 grey to about 0.21 linear)",
+  "curve": "agx",
+  "exposure": {
+    "filmic": 1.0,
+    "aces": 1.675,
+    "agx": 1.0
+  },
+  "glow": {
+    "threshold": 0.6,
+    "strength": 0.15
+  },
+  "fxaa": {
+    "edge_threshold": 0.0312,
+    "edge_relative": 0.125,
+    "blend": 0.5
+  }
+}

@@ -1,5 +1,9 @@
 //! Drawing: camera, culling, coloured meshes, and the world lighting (sky, sun, ambient, fog).
+pub mod bloom;
 pub mod camera;
+pub mod curves;
+pub mod fullscreen;
+pub mod fxaa;
 pub mod frustum;
 pub mod lit;
 pub mod mesh;

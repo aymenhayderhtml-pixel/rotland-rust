@@ -3,6 +3,7 @@
 //! See README.md for the commands AI workers use (screenshots, stats, fixed-length runs).
 
 pub mod anim;
+pub mod blit;
 pub mod app;
 pub mod capture;
 pub mod cli;

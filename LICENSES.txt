@@ -6,3 +6,18 @@ wgpu-profiler 0.28.0 (GPU timing, dev builds only: cargo feature gpu-profiler)
   Licence: MIT OR Apache-2.0. Source: crates.io, https://github.com/Wumpf/wgpu-profiler
 tracy-client 0.18.x (only with cargo feature tracy, which pulls wgpu-profiler/tracy)
   Licence: MIT/Apache-2.0. Source: crates.io, https://github.com/nagisa/rust_tracy_client
+ACES fitted (R74, engine/src/render/curves.rs and post.wgsl: colour matrices and the fitted RRT+ODT curve)
+  Formulas and constants from Stephen Hill's public ACES fit (reference code under the MIT licence, as
+  used in common open-source shader libraries). No code copied; written for this game.
+  Licence: MIT (reference). Checked from memory in this session (no web access to the licence text).
+AgX, maths only (R74, engine/src/render/curves.rs and post.wgsl: inset matrix, log2 range, sigmoid)
+  From Troy Sobotka's AgX via Benjamin Wrensch's "minimal AgX" polynomial. No look-up table.
+  Licence: MIT. Copyright (c) 2024 Missing Deadlines (Benjamin Wrensch). Checked by web search
+  (copy of the notice: https://gist.github.com/Sam-Izdat/c1f7ea42a778a10754f1aa167ebf7f35).
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+  associated documentation files, to deal in the Software without restriction, subject to the above
+  copyright notice and this permission notice being included in all copies. THE SOFTWARE IS PROVIDED
+  "AS IS", WITHOUT WARRANTY OF ANY KIND.
+Smooth edges (R74, engine/src/render/fxaa.wgsl)
+  Own short edge filter. It is NOT the FXAA code: FXAA (Lottes, NVIDIA SDK) is under a licence that is
+  not on the allowed list, so it was not used.

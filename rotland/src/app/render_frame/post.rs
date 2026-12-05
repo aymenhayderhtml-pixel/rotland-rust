@@ -27,6 +27,13 @@ pub(super) fn post_params(
     PostParams::default()
 }
 
+/// The tone curve and its exposure from `data/post_look.json` (R74) added to the frame's parameters.
+pub(super) fn with_look(params: PostParams) -> PostParams {
+    let look = rotland_ui::post_look::cached();
+    let curve = look.curve();
+    params.with_curve(curve, look.exposure_for(curve))
+}
+
 /// Sky (when above ground), water, then weather, drawn after the main pass.
 pub(super) fn draw_sky_water_weather(
     gpu: &Gpu,

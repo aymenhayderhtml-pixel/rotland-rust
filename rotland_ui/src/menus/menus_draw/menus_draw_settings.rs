@@ -261,6 +261,19 @@ fn draw_video_tab(menus: &mut Menus, ui: &mut egui::Ui, row_w: f32, scale: f32) 
         },
     );
 
+    setting_row(
+        ui,
+        row_w,
+        scale,
+        "Smooth edges",
+        Some("Softens jagged edges on objects. Costs a little speed."),
+        |ui| {
+            if ui.checkbox(&mut menus.settings.fxaa, "").changed() {
+                changed = true;
+            }
+        },
+    );
+
     changed
 }
 

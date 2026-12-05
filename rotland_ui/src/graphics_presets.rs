@@ -16,6 +16,8 @@ pub struct GraphicsPreset {
     pub unload_radius: i32,
     pub render_scale: f32,
     pub ground_density: f32,
+    /// Glow (bloom) on or off (R74). Off on Low.
+    pub glow: bool,
 }
 
 /// The three rows of `data/graphics_presets.json`.
@@ -66,6 +68,7 @@ impl Default for GraphicsPresetsData {
                 unload_radius: 3, // data: graphics_presets.json low.unloadRadius
                 render_scale: 0.6, // data: graphics_presets.json low.renderScale
                 ground_density: 0.5, // data: graphics_presets.json low.groundDensity
+                glow: false, // data: graphics_presets.json low.glow
             },
             medium: GraphicsPreset {
                 shadows: true,
@@ -74,6 +77,7 @@ impl Default for GraphicsPresetsData {
                 unload_radius: 4, // data: graphics_presets.json medium.unloadRadius
                 render_scale: 0.75, // data: graphics_presets.json medium.renderScale
                 ground_density: 0.75, // data: graphics_presets.json medium.groundDensity
+                glow: true, // data: graphics_presets.json medium.glow
             },
             high: GraphicsPreset {
                 shadows: true,
@@ -82,6 +86,7 @@ impl Default for GraphicsPresetsData {
                 unload_radius: 4, // data: graphics_presets.json high.unloadRadius
                 render_scale: 1.0, // data: graphics_presets.json high.renderScale
                 ground_density: 1.0, // data: graphics_presets.json high.groundDensity
+                glow: true, // data: graphics_presets.json high.glow
             },
         }
     }
@@ -147,6 +152,8 @@ mod tests {
         assert!(low.render_scale < med.render_scale && med.render_scale < high.render_scale);
         assert!(low.ground_density < med.ground_density && med.ground_density < high.ground_density);
         assert!(!low.shadows);
+        assert!(!low.glow, "glow is off on Low");
+        assert!(med.glow && high.glow, "glow is on from Medium up");
     }
 
     #[test]

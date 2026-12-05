@@ -4,6 +4,7 @@ pub mod gunsmith_ui;
 pub mod graphics_presets;
 pub mod hub_ui;
 pub mod hud;
+pub mod post_look;
 pub mod keys_ui;
 pub mod map_ui;
 pub mod menus;

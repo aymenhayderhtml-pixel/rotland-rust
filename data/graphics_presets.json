@@ -6,7 +6,8 @@
     "loadRadius": 2,
     "unloadRadius": 3,
     "renderScale": 0.6,
-    "groundDensity": 0.5
+    "groundDensity": 0.5,
+    "glow": false
   },
   "medium": {
     "shadows": true,
@@ -14,7 +15,8 @@
     "loadRadius": 3,
     "unloadRadius": 4,
     "renderScale": 0.75,
-    "groundDensity": 0.75
+    "groundDensity": 0.75,
+    "glow": true
   },
   "high": {
     "shadows": true,
@@ -22,6 +24,7 @@
     "loadRadius": 3,
     "unloadRadius": 4,
     "renderScale": 1.0,
-    "groundDensity": 1.0
+    "groundDensity": 1.0,
+    "glow": true
   }
 }
