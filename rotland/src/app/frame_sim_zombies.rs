@@ -49,6 +49,9 @@ pub(super) fn step_zombies_and_events(
     let lake = world_gen.and_then(|g| g.lake());
     let lake_depth = |p: Vec3| lake.map_or(0.0, |l| l.depth_at(glam::Vec2::new(p.x, p.z)));
     let water: Option<&dyn Fn(Vec3) -> f32> = lake.is_some().then_some(&lake_depth);
+    z.player_facing = player_ctrl
+        .as_deref()
+        .map_or(glam::Vec3::ZERO, |p| glam::Vec3::new(-p.yaw.sin(), 0.0, -p.yaw.cos()));
     let frame = z.update_full(
         dt,
         alive.then_some(player),

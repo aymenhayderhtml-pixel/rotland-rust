@@ -5,6 +5,7 @@ pub mod attack;
 pub mod brain;
 mod brain_actions;
 mod brain_extras;
+mod brain_stalker;
 pub mod corpses;
 pub mod defs;
 pub mod grid;
@@ -23,6 +24,7 @@ pub mod steering;
 pub mod water_rule;
 
 pub use attack::{AttackHit, ZombieAttack};
+pub use brain_stalker::{pick_or_repick, stalker_wish};
 pub use brain::{AnimClip, BrainInput, BrainOutput, ZombieBrain};
 pub use corpses::ZombieCorpses;
 pub use defs::{ZombieBehaviourDef, ZombieDef, ZombieDefs};

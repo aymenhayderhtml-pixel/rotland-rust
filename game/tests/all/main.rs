@@ -11,6 +11,7 @@ mod camp_nights_tests;
 mod camp_tests;
 mod siege_hooks_tests;
 mod stalker_tests;
+mod stalker_wiring_tests;
 mod storage_save_tests;
 mod camp_upgrades_tests;
 mod combat_tests;
