@@ -98,6 +98,19 @@ Each `*_ui/` folder usually has `state.rs`, `view.rs`, `draw*.rs`, `action.rs`, 
 | Job test flags | `rotland/src/app/test_flags/job_flags.rs` (`--job-tab`), `job_apply.rs` (`--job-demo`) |
 | Data | `data/jobs.json` |
 
+## 3c. Storage, heavy carry, noise rings, night stalker (R61)
+
+| Where | Files |
+|---|---|
+| Storage target (car, saddlebags, boat hold) | `game_player/src/storage.rs` (key, title), `rotland/src/trunk_play.rs` (`apply_storage_action`), `rotland/src/storage_play.rs` (E prompt, close rule, `--storage=`), `rotland/src/storage_hold.rs` (hold E timer) |
+| Saddlebags and boat hold rules | `game_world/src/horses/bags.rs`, `game_player/src/boats/hold.rs`; saves: `rotland/src/horse_save.rs` (`bags`), `rotland/src/boat_save.rs` (`hold`) |
+| Heavy items slow walking | `game_player/src/heavy_carry.rs`, `rotland/src/heavy_carry_play.rs`; `heavy` flag in `game_core/src/items/def.rs` |
+| Minimap noise rings | `game_camp/src/map/noise_rings.rs` (pool), `rotland/src/app/minimap_noise.rs` (draw, `--noise-demo`) |
+| Night stalker | `game_zombie/src/zombie/stalker.rs` (rules), `brain_stalker.rs` (brain glue), `rotland/src/zombies/stalker_eyes.rs` (eye glow), `stalker_spawn.rs` (night cap), `tools/blender/characters/stalker_details.py` |
+| Test flags | `rotland/src/app/test_flags/storage_flags.rs` (`--storage=`, `--noise-demo`) |
+| Checks | `rotland/src/r61_checks_tests.rs` (every R61 data file loads; old saves load) |
+| Data | `data/carry.json`, `data/noise_rings.json`, `data/stalker.json`; `data/horse_care.json` (`saddlebag*`), `data/motor_boat.json` (`hold*`, `storageHoldSeconds`), `data/items.json` (`heavy`), `data/zombies.json` and `data/spawning.json` (`stalker`) |
+
 ## 4. Data files (`data/*.json`)
 
 Game numbers live in `data/`, not in Rust code. Each Rust module reads its own file with `paths::repo_path`. To find which code reads a file, search for its name, for example `grep -rn "weapons.json" game_core rotland`.
