@@ -5,7 +5,7 @@ use crate::target::FrameTarget;
 /// Reads the frame image back from the GPU and writes it as a PNG. Blocks until the GPU is done
 /// (fine for screenshots; never call it every frame).
 pub fn save_png(device: &wgpu::Device, queue: &wgpu::Queue, target: &FrameTarget, path: &Path) -> Result<(), String> {
-    let (w, h) = (target.width, target.height);
+    let (w, h) = target.out_size();
     let row = w * 4;
     let padded = row.div_ceil(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT) * wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
     let buffer = device.create_buffer(&wgpu::BufferDescriptor {
@@ -17,7 +17,7 @@ pub fn save_png(device: &wgpu::Device, queue: &wgpu::Queue, target: &FrameTarget
     let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("screenshot") });
     encoder.copy_texture_to_buffer(
         wgpu::TexelCopyTextureInfo {
-            texture: &target.color_texture,
+            texture: target.out_texture(),
             mip_level: 0,
             origin: wgpu::Origin3d::ZERO,
             aspect: wgpu::TextureAspect::All,

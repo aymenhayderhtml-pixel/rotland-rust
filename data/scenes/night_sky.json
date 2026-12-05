@@ -1,0 +1,26 @@
+{
+  "id": "night_sky",
+  "title": "New Halden street at 23:00, looking up at the night sky",
+  "place": "city at night",
+  "hour": 23,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 150,
+  "picture": "night_sky.png",
+  "size": [
+    960,
+    540
+  ],
+  "flags": [],
+  "setup": {
+    "start_at": [
+      -384.0,
+      1792.0
+    ],
+    "camera": {
+      "pos": [-384.0, 2.0, 1792.0],
+      "yaw": 0.0,
+      "pitch": 0.9
+    }
+  }
+}

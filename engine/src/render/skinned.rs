@@ -44,14 +44,26 @@ impl SkinInstance {
         f32::from_bits(self._pad[1])
     }
 
-    const ATTRS: [wgpu::VertexAttribute; 7] = wgpu::vertex_attr_array![
+    /// Wind sway weight (R75): 0 = still, 1 = the full sway of `data/wind.json`. Grass, bushes and
+    /// leaves set it; trunks, buildings and characters keep 0.
+    pub fn with_sway(mut self, amount: f32) -> Self {
+        self._pad[2] = amount.clamp(0.0, 1.0).to_bits();
+        self
+    }
+
+    pub fn sway(&self) -> f32 {
+        f32::from_bits(self._pad[2])
+    }
+
+    const ATTRS: [wgpu::VertexAttribute; 8] = wgpu::vertex_attr_array![
         4 => Float32x4,
         5 => Float32x4,
         6 => Float32x4,
         7 => Float32x4,
         8 => Uint32,
         9 => Float32,
-        10 => Float32
+        10 => Float32,
+        11 => Float32
     ];
 
     pub const LAYOUT: wgpu::VertexBufferLayout<'static> = wgpu::VertexBufferLayout {
@@ -205,6 +217,17 @@ mod tests {
         assert_eq!(normal[1].instances.len(), 2);
         assert_eq!(fading[0].instances.len(), 1);
         assert_eq!(fading[1].instances.len(), 1);
+    }
+
+    #[test]
+    fn sway_weight_is_stored_and_clamped() {
+        let calm = SkinInstance::new(Mat4::IDENTITY, 0);
+        assert_eq!(calm.sway(), 0.0, "characters and buildings do not sway");
+        assert_eq!(SkinInstance::new(Mat4::IDENTITY, 0).with_sway(0.5).sway(), 0.5);
+        assert_eq!(SkinInstance::new(Mat4::IDENTITY, 0).with_sway(3.0).sway(), 1.0);
+        let swaying = SkinInstance::with_fade(Mat4::IDENTITY, 0, 0.5, false).with_hit_flash(0.25).with_sway(1.0);
+        assert_eq!(swaying.fade(), (0.5, false), "fade is kept");
+        assert_eq!(swaying.hit_flash(), 0.25, "hit flash is kept");
     }
 
     #[test]

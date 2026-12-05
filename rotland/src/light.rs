@@ -113,6 +113,8 @@ pub fn at_hour(hour: f32, spot: Option<SpotLight>) -> Lighting {
         moon_color: Vec3::from(look.moon_color),
         spots: [spot, None, None],
         sky_strength: 1.0, // new: DECISIONS 2026-11-28 (full sky above ground; subway_dark.json skyStrength below)
+        wind: [0.0; 4],
+        wind2: [0.0; 4],
     }
 }
 

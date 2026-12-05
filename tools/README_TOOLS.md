@@ -256,3 +256,11 @@ Teleports the player to open flat plains well outside camp (`120..1200 m`), equi
 - Free-fly camera: F1 panel, tick "Free-fly camera" (WASD, Space/Ctrl up/down, Shift fast, right mouse turns). "Copy camera to scene file" writes `<save folder>/camera_copy.json`; paste its `setup` part into a scene file (`setup.camera`), which then fixes the camera for that scene.
 - Hot reload: press F6 in the game. Checks every `data/*.json` (a broken file is logged; its last good copy stays) and rebuilds the post shader from `engine/src/render/post.wgsl` (a broken shader keeps the old one).
 - Model sheets (R73 fix): they now show the palette texture colours (Workbench texture mode).
+
+## R75 additions
+
+- Render scale below 1 (Low 0.6, Medium 0.75) draws the 3D frame small and upscales it in two passes (`engine/src/render/upscale.wgsl`); the HUD is drawn on the window-size image. Sharpness: `data/upscale.json` (`sharpness_stops`, 0 = sharpest). A screenshot at Low now comes out at window size (960x540 at the scene size).
+- Stars at night: `data/stars.json` (`sun_fade_start`, `sun_fade_end`, `cloud_hide`, `density`, `chance`, `radius`, `brightness`). Pure logic and tests in `rotland_ui/src/stars.rs`.
+- Wind sway for grass, bushes and leaves: `data/wind.json` (`sway_m`, `per_wind_mps_m`, `max_sway_m`, `period_s`, `phase_per_m`, `full_height_m`, `swaying_prefixes`). Pure logic and tests in `rotland_ui/src/wind.rs`. Props sway only when their id starts with a listed prefix (`props/model.rs`, `sways`).
+- New night-sky scene: `data/scenes/night_sky.json` (looks up at the sky at 23:00, `camera` pose in `setup`). Use with `target/release/rotland --scene=data/scenes/night_sky.json --save-dir=<scratch> --out=<folder>`.
+

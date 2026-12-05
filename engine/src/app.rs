@@ -14,6 +14,7 @@ use crate::gpu::Gpu;
 use crate::input::Input;
 use crate::stats::FrameStats;
 use crate::target::{Blit, FrameTarget};
+use crate::render::upscale::Upscaler;
 use crate::timing::FrameTimer;
 
 /// Extra numbers a game adds to the stats JSON (draw calls, objects, triangles, ...).
@@ -116,6 +117,11 @@ pub trait Game: 'static {
     fn should_quit(&self) -> bool {
         false
     }
+    /// Sharpness of the upscale in stops (0 = sharpest). Used only when the frame is drawn smaller
+    /// than the window (R75). Rotland reads it from `data/upscale.json`.
+    fn upscale_stops(&self) -> f32 {
+        0.0
+    }
     /// Desired mouse cursor capture: Some(true) = capture and hide, Some(false) = release and show, None = no management.
     fn cursor_grab(&self) -> Option<bool> {
         None
@@ -143,6 +149,7 @@ pub fn run<G: Game>(game: G, title: &str, args: EngineArgs) {
         gpu: None,
         target: None,
         blit: None,
+        upscaler: None,
         input: Input::default(),
         timer: FrameTimer::new(),
         stats: FrameStats::default(),
@@ -163,6 +170,7 @@ struct App<G: Game> {
     gpu: Option<Gpu>,
     target: Option<FrameTarget>,
     blit: Option<Blit>,
+    upscaler: Option<Upscaler>,
     input: Input,
     timer: FrameTimer,
     stats: FrameStats,
@@ -265,6 +273,12 @@ impl<G: Game> App<G> {
         let mark_game = crate::gpu_timing::begin(&mut encoder, "game render");
         self.game.render(gpu, target, &mut encoder);
         crate::gpu_timing::end(&mut encoder, mark_game);
+        #[allow(clippy::let_unit_value)] // a unit value unless the gpu-profiler feature is on
+        let mark_up = crate::gpu_timing::begin(&mut encoder, "upscale");
+        if let Some(up) = self.upscaler.as_ref() {
+            up.draw(gpu, target, &mut encoder, self.game.upscale_stops());
+        }
+        crate::gpu_timing::end(&mut encoder, mark_up);
         let cursor_grabbed = self.last_cursor_grab == Some(true);
         let user_cmd_bufs = if let Some(ui) = self.ui.as_mut() {
             let t_ui = Instant::now();
@@ -395,7 +409,7 @@ impl<G: Game> App<G> {
         let Some(gpu) = self.gpu.as_ref() else { return };
         let w = ((gpu.config.width as f32 * self.current_scale).round() as u32).max(1);
         let h = ((gpu.config.height as f32 * self.current_scale).round() as u32).max(1);
-        let target = FrameTarget::new(&gpu.device, w, h);
+        let target = FrameTarget::new_scaled(&gpu.device, w, h, gpu.config.width, gpu.config.height);
         match self.blit.as_mut() {
             Some(blit) => blit.retarget(&gpu.device, &target),
             None => self.blit = Some(Blit::new(gpu, &target)),
@@ -448,6 +462,7 @@ impl<G: Game> ApplicationHandler for App<G> {
         if let Some(ui) = self.ui.as_mut() {
             ui.fixed_step = self.args.fixed_dt;
         }
+        self.upscaler = Some(Upscaler::new(&gpu.device));
         self.gpu = Some(gpu);
         self.window = Some(window);
         self.rebuild_target();

@@ -113,6 +113,7 @@ impl PropLibrary {
                     continue;
                 }
                 let base_slot = self.first_slot[p.model];
+                let sway = if m.sways { 1.0 } else { 0.0 };
                 let r = Vec3::splat(m.radius);
                 if frustum.intersects_aabb(p.centre - r, p.centre + r) {
                     for &(lod, fade, complementary) in &fades {
@@ -122,7 +123,7 @@ impl PropLibrary {
                             let v = scratch.take_vec(last_len);
                             scratch.main[slot] = v;
                         }
-                        scratch.main[slot].push(SkinInstance::with_fade(p.matrix, 0, fade, complementary));
+                        scratch.main[slot].push(SkinInstance::with_fade(p.matrix, 0, fade, complementary).with_sway(sway));
                     }
                 }
                 // Only cast shadows inside the sun's orthographic box and within shadow distance.
@@ -144,7 +145,7 @@ impl PropLibrary {
                             let v = scratch.take_vec(last_len);
                             scratch.shadow[slot] = v;
                         }
-                        scratch.shadow[slot].push(SkinInstance::new(p.matrix, 0));
+                        scratch.shadow[slot].push(SkinInstance::new(p.matrix, 0).with_sway(sway));
                     }
                 }
             }

@@ -132,6 +132,9 @@ pub fn render_frame(
     } else {
         light::at_hour(play.hour, spot)
     };
+    // R75: wind for the sway of grass, bushes and leaves (time, weather wind; data/wind.json).
+    let wind_now = play.weather.as_ref().map_or([0.0, 0.0], |w| [w.state.wind.x, w.state.wind.y]);
+    (lighting.wind, lighting.wind2) = rotland_ui::wind::cached().uniforms(session.time, wind_now);
     if let (Some(sky), Some(generator)) = (play.sky.as_ref(), world.world_gen.as_ref()) {
         sky.apply_biome_fog(&mut lighting, actors.player, generator);
     }

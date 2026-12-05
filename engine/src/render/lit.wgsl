@@ -24,6 +24,8 @@ struct Scene {
     moon_dir: vec4<f32>,       // xyz: toward the moon, w: energy
     moon_color: vec4<f32>,
     spots: array<SpotLightUniform, 3>,
+    wind: vec4<f32>,           // R75: x: time (s), y: sway amplitude (m), zw: wind direction (x, z)
+    wind2: vec4<f32>,          // R75: x: angular speed (rad/s), y: phase per metre, z: full-bend height (m)
 };
 @group(0) @binding(0) var<uniform> scene: Scene;
 
@@ -228,13 +230,28 @@ struct SkinIn {
     @location(8) bone_base: u32,
     @location(9) lod_fade: f32,
     @location(10) hit_flash: f32,
+    @location(11) sway: f32,
 };
+
+// Wind sway (R75): a plant bends from its base. `local` is the vertex in the model's own space (the base
+// is at y = 0), `origin` the instance's world position (so neighbours do not move in step).
+// `sway` is 0 for trunks, buildings and characters: they never move.
+fn sway_offset(local: vec3<f32>, origin: vec3<f32>, sway: f32) -> vec3<f32> {
+    if (sway <= 0.0 || scene.wind.y <= 0.0) {
+        return vec3(0.0);
+    }
+    let h = clamp(local.y / max(scene.wind2.z, 0.1), 0.0, 1.0);
+    let bend = h * h * sway * scene.wind.y;
+    let phase = scene.wind.x * scene.wind2.x + scene.wind2.y * (origin.x + 0.6 * origin.z);
+    let s = 0.7 * sin(phase) + 0.3 * sin(phase * 1.9 + 1.3);
+    return vec3(scene.wind.z, 0.0, scene.wind.w) * (s * bend);
+}
 
 @vertex
 fn skinned_vs(v: SkinIn) -> VsOut {
     let model = mat4x4<f32>(v.m0, v.m1, v.m2, v.m3);
     let skin = model * bones[v.bone_base + v.bone.x];
-    let world = (skin * vec4(v.position, 1.0)).xyz;
+    let world = (skin * vec4(v.position, 1.0)).xyz + sway_offset(v.position, model[3].xyz, v.sway);
     let clip = scene.view_proj * vec4(world, 1.0);
     var o: VsOut;
     o.pos = clip;
@@ -258,5 +275,6 @@ fn shadow_mesh_vs(v: VsIn) -> @builtin(position) vec4<f32> {
 @vertex
 fn shadow_skinned_vs(v: SkinIn) -> @builtin(position) vec4<f32> {
     let model = mat4x4<f32>(v.m0, v.m1, v.m2, v.m3);
-    return scene.light_view_proj * (model * bones[v.bone_base + v.bone.x] * vec4(v.position, 1.0));
+    let world = (model * bones[v.bone_base + v.bone.x] * vec4(v.position, 1.0)).xyz + sway_offset(v.position, model[3].xyz, v.sway);
+    return scene.light_view_proj * vec4(world, 1.0);
 }

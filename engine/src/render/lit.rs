@@ -34,6 +34,10 @@ pub struct Lighting {
     /// How bright the background sky and below-horizon ground paint are (1 = normal, 0 = black,
     /// e.g. underground where gaps in the walls must not show the daytime sky).
     pub sky_strength: f32,
+    /// Wind for the sway of grass, bushes and leaves (R75): [time s, amplitude m, dir x, dir z].
+    pub wind: [f32; 4],
+    /// Wind shape (R75): [angular speed, phase per metre, full-bend height m, unused].
+    pub wind2: [f32; 4],
 }
 
 /// A cone of light from a point, like Godot's SpotLight3D. Colour is sRGB.
@@ -83,6 +87,8 @@ struct SceneUniforms {
     moon_dir: [f32; 4],
     moon_color: [f32; 4],
     spots: [SpotLightUniform; 3],
+    wind: [f32; 4],
+    wind2: [f32; 4],
 }
 
 /// Dynamic uniform offsets must be 256-byte aligned.
@@ -441,6 +447,8 @@ impl LitRenderer {
             moon_dir: v4(light.moon_toward.normalize_or_zero(), light.moon_energy),
             moon_color: v4(lin(light.moon_color), 1.0),
             spots,
+            wind: light.wind,
+            wind2: light.wind2,
         };
         gpu.queue.write_buffer(&self.scene_buf, 0, bytemuck::bytes_of(&scene));
     }
@@ -460,9 +468,19 @@ mod tests {
         assert_eq!(std::mem::size_of::<SpotLightUniform>() % 16, 0);
 
         // R73: the night-vision fields moved to the post pass (two vec4s less).
-        assert_eq!(std::mem::size_of::<SceneUniforms>(), 528);
+        // R75: wind (two vec4s) added at the end.
+        assert_eq!(std::mem::size_of::<SceneUniforms>(), 560);
         assert_eq!(std::mem::size_of::<SceneUniforms>() % 16, 0);
 
         assert_eq!(std::mem::offset_of!(SceneUniforms, spots), 384);
+    }
+
+    #[test]
+    fn wind_sway_is_in_both_skinned_paths_and_keeps_trunks_still() {
+        let src = include_str!("lit.wgsl");
+        assert!(src.contains("@location(11) sway: f32"));
+        assert_eq!(src.matches("sway_offset(v.position, model[3].xyz, v.sway)").count(), 2, "main pass and shadow pass use the same offset");
+        assert!(src.contains("if (sway <= 0.0 || scene.wind.y <= 0.0)"), "still when the sway is 0");
+        assert!(src.contains("fn mesh_vs(v: VsIn) -> VsOut {\n    let world = v.position + draw.offset.xyz;"), "chunk meshes (ground, trunks) take no sway");
     }
 }

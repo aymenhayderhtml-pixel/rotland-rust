@@ -277,7 +277,13 @@ impl SkyPlay {
             Vec3::from(self.data.shadow_color).lerp(overcast * OVERCAST_SHADOW_SCALE, grey)
                 * day_brightness;
 
+        // R75: stars fade in at night and are hidden by cloud cover (data/stars.json).
+        let stars = rotland_ui::stars::cached();
+        let star_vis = stars.visibility(lighting.sun_toward.normalize_or_zero().y, cover);
+        let (star_values, star_tint) = stars.uniforms(star_vis);
         SkyParams {
+            stars: star_values,
+            star_tint,
             cover,
             softness: self.data.cloud_softness,
             scale: self.data.cloud_scale,

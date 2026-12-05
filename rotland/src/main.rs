@@ -121,6 +121,11 @@ use engine::{EngineArgs, FrameTarget, Game, GameStats, Gpu, Input};
 pub use app::{PlayerPose, R0};
 
 impl Game for R0 {
+    /// Upscale sharpness (R75) from `data/upscale.json`.
+    fn upscale_stops(&self) -> f32 {
+        rotland_ui::upscale_look::sharpness_stops()
+    }
+
     fn init(&mut self, gpu: &Gpu, args: &EngineArgs) {
         crate::water_view::init(args);
         app::startup::init(

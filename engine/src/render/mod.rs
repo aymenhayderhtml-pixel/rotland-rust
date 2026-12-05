@@ -11,6 +11,7 @@ pub mod pipelines;
 pub mod post;
 pub mod shadow;
 pub mod skinned;
+pub mod upscale;
 pub mod sky;
 pub mod water;
 pub mod weather;

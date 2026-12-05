@@ -23,6 +23,10 @@ struct SkyUniforms {
     sunlit_color: [f32; 4],
     shadow_color: [f32; 4],
     cloud: [f32; 4],
+    /// [visibility, density, chance, size] (R75 stars).
+    stars: [f32; 4],
+    /// [r, g, b, brightness] (R75 stars).
+    star_tint: [f32; 4],
 }
 
 /// Per-frame parameters for [`SkyRenderer`].
@@ -46,6 +50,10 @@ pub struct SkyParams {
     pub sun_dir: [f32; 3],
     /// Camera world position.
     pub camera_pos: [f32; 3],
+    /// Stars (R75): [visibility, density, chance, size]; visibility 0 = no stars.
+    pub stars: [f32; 4],
+    /// Stars (R75): [r, g, b, brightness].
+    pub star_tint: [f32; 4],
 }
 
 /// Renders procedural low-poly clouds onto sky pixels in one draw call.
@@ -148,7 +156,8 @@ impl SkyRenderer {
         view_proj: Mat4,
         params: &SkyParams,
     ) {
-        if params.cover <= MIN_VISIBLE_COVER || params.max_alpha <= MIN_VISIBLE_ALPHA {
+        let clouds_on = params.cover > MIN_VISIBLE_COVER && params.max_alpha > MIN_VISIBLE_ALPHA;
+        if !clouds_on && params.stars[0] <= MIN_VISIBLE_ALPHA {
             return;
         }
         let sunlit = srgb_to_linear(Vec3::from(params.sunlit_color));
@@ -165,6 +174,8 @@ impl SkyRenderer {
                 params.wind_offset[0],
                 params.wind_offset[1],
             ],
+            stars: params.stars,
+            star_tint: params.star_tint,
         };
         queue.write_buffer(&self.uniform_buf, 0, bytemuck::bytes_of(&uniforms));
         pass.set_pipeline(&self.pipeline);
@@ -178,8 +189,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn star_pattern_has_no_time_input() {
+        let src = include_str!("sky.wgsl");
+        assert!(src.contains("fn star_light("));
+        // Stars use only the uniform's star fields and the direction: same frame, same picture.
+        let stars_fn = src.split("fn star_light(").nth(1).unwrap().split("// The drifting cloud layer").next().unwrap();
+        assert!(!stars_fn.contains("u.cloud"), "stars do not move with the clouds");
+        assert!(!stars_fn.contains("time"), "stars do not depend on time");
+    }
+
+    #[test]
     fn sky_uniform_size_and_alignment() {
-        assert_eq!(std::mem::size_of::<SkyUniforms>(), 144);
+        assert_eq!(std::mem::size_of::<SkyUniforms>(), 176);
         assert_eq!(std::mem::size_of::<SkyUniforms>() % 16, 0);
     }
 }

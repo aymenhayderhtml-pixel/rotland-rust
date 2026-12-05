@@ -50,7 +50,7 @@ impl UiLayer {
         self.state.on_window_event(window, event)
     }
 
-    /// Run UI building and render shapes into `target.color` if any UI was drawn.
+    /// Run UI building and render shapes into the window-size image (`target.out_view`) if any UI was drawn.
     /// Returns any extra user command buffers to submit to the GPU queue.
     pub fn draw(
         &mut self,
@@ -93,8 +93,9 @@ impl UiLayer {
         }
 
         let win_size = window.inner_size();
+        let (out_w, out_h) = target.out_size();
         let scale = if win_size.width > 0 {
-            target.width as f32 / win_size.width as f32
+            out_w as f32 / win_size.width as f32
         } else {
             1.0
         };
@@ -102,7 +103,7 @@ impl UiLayer {
 
         let clipped_primitives = self.ctx.tessellate(output.shapes, pixels_per_point);
         let screen_descriptor = egui_wgpu::ScreenDescriptor {
-            size_in_pixels: [target.width, target.height],
+            size_in_pixels: [out_w, out_h],
             pixels_per_point,
         };
 
@@ -119,7 +120,7 @@ impl UiLayer {
                 .begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("egui"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                        view: &target.color,
+                        view: target.out_view(),
                         resolve_target: None,
                         ops: wgpu::Operations {
                             load: wgpu::LoadOp::Load,

@@ -21,3 +21,12 @@ AgX, maths only (R74, engine/src/render/curves.rs and post.wgsl: inset matrix, l
 Smooth edges (R74, engine/src/render/fxaa.wgsl)
   Own short edge filter. It is NOT the FXAA code: FXAA (Lottes, NVIDIA SDK) is under a licence that is
   not on the allowed list, so it was not used.
+FSR 1 style upscale (R75, engine/src/render/upscale.wgsl, engine/src/render/upscale.rs): an EASU-style
+  kernel and an RCAS-style sharpen, written for this game from the published method of AMD FidelityFX
+  Super Resolution 1 (FidelityFX SDK, MIT). Not AMD's code: the edge-directed EASU kernel is replaced by a
+  Catmull-Rom filter. Copyright notice of the source (MIT): Copyright (c) 2021 Advanced Micro Devices, Inc.
+  Licence: MIT. Copy of the permission notice: "Permission is hereby granted, free of charge, to any person
+  obtaining a copy of this software and associated documentation files (the "Software"), to deal in the
+  Software without restriction ... THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND."
+  Checked from memory in this session (no web access to the licence text).
+Stars and wind (R75): written for this game; no outside code or assets.

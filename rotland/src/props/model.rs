@@ -29,6 +29,8 @@ pub struct PropModel {
     pub(super) radius: f32,
     /// Height of the model's middle above its origin (origins sit on the ground).
     pub(super) center_y: f32,
+    /// Sways in the wind (R75): grass, bushes, leaves. Trunks, buildings and rocks stay still.
+    pub(super) sways: bool,
 }
 
 /// One placed model: which model, its world matrix, and the centre of its bounds.
@@ -69,6 +71,7 @@ pub(super) fn load_model(device: &wgpu::Device, pack: &pack::ModelPack, id: &str
         shadow_lod0_only: false,
         radius,
         center_y,
+        sways: !building && rotland_ui::wind::cached().sways(id),
     })
 }
 
@@ -100,5 +103,6 @@ pub(super) fn load_tower_model(
         shadow_lod0_only: true,
         radius,
         center_y,
+        sways: false,
     })
 }

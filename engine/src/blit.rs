@@ -116,7 +116,7 @@ impl Blit {
             label: Some("blit"),
             layout,
             entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&target.color) },
+                wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(target.out_view()) },
                 wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(sampler) },
             ],
         })

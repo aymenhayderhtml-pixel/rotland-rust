@@ -1,0 +1,23 @@
+{
+  "_source": "new: DECISIONS 2026-12-05 (R75 wind sway; Claude defaults, tune by eye)",
+  "sway_m": 0.10,
+  "per_wind_mps_m": 0.02,
+  "max_sway_m": 0.22,
+  "period_s": 3.2,
+  "phase_per_m": 0.45,
+  "full_height_m": 1.0,
+  "swaying_prefixes": [
+    "grass_",
+    "flowers_",
+    "fern",
+    "reeds",
+    "cattails",
+    "bush_",
+    "desert_shrub",
+    "snow_shrub",
+    "snow_bush_small",
+    "alpine_flowers",
+    "leaves_",
+    "weeds_"
+  ]
+}
