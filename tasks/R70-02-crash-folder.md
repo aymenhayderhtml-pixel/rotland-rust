@@ -48,6 +48,32 @@ A small library crate that, given a panic and the last log lines, writes one fol
 - Numbers: only `0`, `1` and calendar maths in Rust. Calendar constants get `// new: DECISIONS 2026-12-05 (UTC calendar maths)`. The save-slot search (slot1..slot3) uses the tag `// new: DECISIONS 2026-12-05 (slot files are slot1..slot3, save::Slots::COUNT)`.
 
 ## Worker notes
-- (fill: files, lead lines for root Cargo.toml, Cargo.lock reverted?, tests passing, the exact `pub use` lines)
+- Files written: `crash_report/Cargo.toml`, `crash_report/src/{lib,ring,config,folder,panic}.rs` (inline tests, prefix `crash_`), `data/crash.json` (`{"logLines": 100}`), this task file.
+- Pure logic only. No game crate, no logging, no GPU. Calendar maths is written in `folder.rs` (no `save` dependency), tagged `// new: DECISIONS 2026-12-05`. Save copy copies bytes only.
+- Public names (crate root): `CrashConfig`, `CrashInfo`, `crash_folder_name`, `write_crash_folder`, `panic_message`, `SharedLogRing`. Exact `pub use` lines are in `crash_report/src/lib.rs`.
+- Lead-only lines (NOT committed by me; reverted in my worktree):
+  - Root `Cargo.toml`, in `[workspace] members`, after `"audio",` add: `    "crash_report",`
+  - `Cargo.lock`: add this package entry (cargo writes it itself on the first build; it goes between `windows-core` and `crc32fast`):
+    ```
+    [[package]]
+    name = "crash_report"
+    version = "0.1.0"
+    dependencies = [
+     "serde",
+     "serde_json",
+    ]
+    ```
+- Gate: `--quick` PASS (clippy, 11 tests `crash_`). Full gate: clippy PASS, test PASS (2866 passed). Only `scope` FAILS, and only because of the two lead-only files (`Cargo.toml`, `Cargo.lock`) while the lead lines were in place. Nothing else.
+- To see it working: `cargo test crash_` after the lead applies the lines. Nothing in the game uses it yet (task 06 wires the hook).
+- Worktree note: `assets/models.pack` was copied in for the full gate (gitignored, not committed). Tests in `rotland` need it.
+- Open questions: none.
 
 ## Gate report
+- date: 2026-12-05
+- base: main
+- files changed (10): Cargo.lock, Cargo.toml, crash_report/Cargo.toml, crash_report/src/config.rs, crash_report/src/folder.rs, crash_report/src/lib.rs, crash_report/src/panic.rs, crash_report/src/ring.rs, data/crash.json, tasks/R70-02-crash-folder.md
+- tests passed: 2866
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
