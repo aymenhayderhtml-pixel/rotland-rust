@@ -114,6 +114,9 @@ pub struct ItemDef {
     pub ammo_type: String,
     /// A tool held in hand like a weapon
     pub holdable: bool,
+    /// Heavy salvage: carrying one slows walking (R61, data/carry.json).
+    #[serde(default)]
+    pub heavy: bool,
 }
 
 impl Default for ItemDef {
@@ -133,6 +136,7 @@ impl Default for ItemDef {
             weapon_id: String::new(),
             ammo_type: String::new(),
             holdable: false,
+            heavy: false,
         }
     }
 }

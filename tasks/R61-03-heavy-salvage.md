@@ -42,4 +42,23 @@ Use the item fixtures the other `game/tests` use (grep `ItemRegistry::` in `game
 - No logging in `game_player`.
 
 ## Worker notes
-- (fill in: files, LEAD LINES (`game_player/src/lib.rs`, `game/tests/all/main.rs`), any hand-built `ItemDef` tests you had to touch, the exact JSON numbers)
+- Files changed: `game_core/src/items/def.rs` (new field `heavy` and `heavy: false` in `Default`), `data/items.json` (`"heavy": true` on `car_parts` and `fuel_can` only), `data/carry.json` (new), `game_player/src/heavy_carry.rs` (new), `game/tests/all/heavy_tests.rs` (new), this task file.
+- Hand-built `ItemDef` literals: only `rotland_ui/src/hub_ui/item_text.rs:187` (`..Default::default()`), so nothing else needed `heavy: false`.
+- Test access: `game` already depends on `game_player`, so the tests use `game_player::heavy_carry::...` directly. No facade (`game/src/lib.rs`) line is needed.
+- LEAD LINES (added only for the gate, then reverted; the lead must add them):
+  - `game_player/src/lib.rs`: `pub mod heavy_carry;` (placed after `pub mod hit_feel;`)
+  - `game/tests/all/main.rs`: `mod heavy_tests;` (placed after `mod motor_save_tests;`)
+- JSON numbers: `data/carry.json` `heavySpeedMul` 0.8 (plus `_why` text). `data/items.json`: `car_parts` `heavy` true, `fuel_can` `heavy` true (no other value changed). Rust number: `MIN_SPEED_MUL` 0.3 tagged `// new: DECISIONS 2026-12-05 (walking never stops)`.
+- Gate: quick PASS (`heavy_` 7 tests). Full gate: clippy PASS, tests PASS (2752). The gate's scope check fails only on the two LEAD LINE files above, because they are in the scope list without backticks; they are reverted now, so the scope check will pass after the lead adds them back.
+- Environment note: `assets/models.pack` (gitignored) was missing in this worktree, which made 6 `horse_ride`/`horse_view` tests fail with "No such file". I copied it from `/home/aymen/Documents/rotland-rust/assets/models.pack` (not committed). The fix is for the lead's worktree setup, not this task.
+- Open question: none. `carries_heavy` is not yet used by the player (task 09).
+
+## Gate report
+- date: 2026-12-05
+- base: main
+- files changed (8): data/carry.json, data/items.json, game_core/src/items/def.rs, game_player/src/heavy_carry.rs, game_player/src/lib.rs, game/tests/all/heavy_tests.rs, game/tests/all/main.rs, tasks/R61-03-heavy-salvage.md
+- tests passed: 2752
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

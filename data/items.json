@@ -63,7 +63,7 @@
                      "color": "#e8d27a", "description": "Use it to switch the light on and off. Helps at night." },
   "campfire_kit":  { "name": "Campfire Kit", "shortName": "Campfire", "category": "placeable", "weight": 4, "maxStack": 1, "value": 20,
                      "color": "#8a6a3a", "description": "Use it to place a campfire on the ground in front of you. Cook meat and boil water on it." },
-  "fuel_can":      { "name": "Fuel Can", "shortName": "Fuel", "category": "fuel", "weight": 10, "maxStack": 3, "value": 25,
+  "fuel_can":      { "name": "Fuel Can", "shortName": "Fuel", "category": "fuel", "weight": 10, "heavy": true, "maxStack": 3, "value": 25,
                      "color": "#c0392b", "description": "Ten litres of petrol. Stand by a car and press E to pour it in." },
   "seeds_potato":  { "name": "Potato Seeds", "shortName": "P.Seeds", "category": "material", "weight": 0.01, "maxStack": 50, "value": 1,
                      "color": "#9c7a4e", "description": "Plant them in a tilled plot. Press E on the plot." },
@@ -178,7 +178,7 @@
                       "color": "#d9352b", "description": "Revives at once when downed, or gives 20 seconds of free sprinting." },
   "gun_parts":      { "name": "Gun Parts", "shortName": "GunParts", "category": "material", "weight": 0.5, "maxStack": 10, "value": 60,
                       "color": "#7d8590", "description": "Use while holding a gun to restore 50% condition and clear jams." },
-  "car_parts":      { "name": "Car Parts", "shortName": "CarParts", "category": "material", "weight": 2.0, "maxStack": 5, "value": 70,
+  "car_parts":      { "name": "Car Parts", "shortName": "CarParts", "category": "material", "weight": 2.0, "heavy": true, "maxStack": 5, "value": 70,
                       "color": "#7d8590", "description": "Use near a car to repair 150 HP and fix a wrecked engine." },
   "saddle":         { "name": "Saddle", "category": "tool", "weight": 3.0, "maxStack": 1, "value": 40,
                       "color": "#8a5a2b", "description": "Put on your own stopped horse with E to ride it." }
