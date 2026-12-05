@@ -96,6 +96,7 @@ mod sky_play;
 mod streaming;
 mod terrain;
 mod trunk_play;
+mod storage_play;
 mod wildlife;
 mod water_view;
 mod zombies;
