@@ -1,6 +1,6 @@
 //! Guild screen module for the camp board UI.
 //!
-//! Provides the three-section Guild tab: Task Board, Recruits, and Guild Shop.
+//! Provides the Guild tab: Recruits and Guild Shop (tasks moved to the Job Board).
 pub mod layout;
 pub mod recruits_ui;
 pub mod shop_ui;
@@ -13,9 +13,14 @@ pub use shop_ui::draw_shop_column;
 pub use tasks_ui::draw_tasks_column;
 use engine::egui::{self, Color32, CornerRadius, Frame, Margin, ProgressBar, RichText, Stroke};
 use crate::camp_ui::action::CampAction;
+use crate::camp_ui::jobs::JobTab;
+use crate::camp_ui::screen::CampScreen;
 use crate::camp_ui::state::CampUiState;
 use crate::camp_ui::view::CampView;
-/// Draws the complete Guild tab contents (rank banner + three columns).
+
+/// Columns on the Guild screen: recruits and the shop. Tasks live on the Job Board (Field Contracts).
+pub const GUILD_COLUMNS: usize = 2;
+/// Draws the complete Guild tab contents (rank banner, job board button, two columns).
 /// Returns an action if an interaction occurs; the frame sets the real result as the status.
 pub fn draw_guild(
     ui: &mut egui::Ui,
@@ -89,22 +94,22 @@ pub fn draw_guild(
             });
         });
     ui.add_space(8.0);
+    if ui.button("Open job board (Field Contracts)").clicked() {
+        state.job_tab = JobTab::Field;
+        state.switch_tab(CampScreen::Bounties);
+    }
+    ui.add_space(8.0);
     let avail = ui.available_size();
     let layout = calc_guild_layout(avail);
     let column_height = layout.body_height.min(avail.y - 10.0).max(220.0);
     let mut action = None;
-    ui.columns(3, |columns| {
+    ui.columns(GUILD_COLUMNS, |columns| {
         if let Some(act) =
-            draw_tasks_column(&mut columns[0], guild, view.inventory, state, column_height)
+            draw_recruits_column(&mut columns[0], guild, player_dollars, state, column_height)
         {
             action = Some(act);
         }
-        if let Some(act) =
-            draw_recruits_column(&mut columns[1], guild, player_dollars, state, column_height)
-        {
-            action = Some(act);
-        }
-        if let Some(act) = draw_shop_column(&mut columns[2], guild, state, view, column_height) {
+        if let Some(act) = draw_shop_column(&mut columns[1], guild, state, view, column_height) {
             action = Some(act);
         }
     });

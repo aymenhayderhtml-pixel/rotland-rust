@@ -11,6 +11,7 @@ mod draw_bounties;
 mod draw_crafting;
 mod draw_shop;
 mod draw_upgrades;
+pub mod jobs;
 pub mod upgrades;
 mod screen;
 mod state;
@@ -22,6 +23,7 @@ mod tests;
 pub use action::{CampAction, GuildCampAction};
 pub use draw::draw;
 pub use draw_bounties::draw_bounty_tracker;
+pub use jobs::{DistressRow, DistressTabInfo, JobTab};
 pub use screen::CampScreen;
 pub use state::CampUiState;
 pub use view::{

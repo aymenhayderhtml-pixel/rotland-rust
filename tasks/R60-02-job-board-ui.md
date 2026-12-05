@@ -33,7 +33,36 @@ Use the existing `camp_ui/tests.rs` style. Pure helpers are the testable part; e
 - No new game types in rotland_ui (use `DistressTabInfo`).
 
 ## Worker notes
-(fill in: files changed, the two stub lines in `frame_ui/camp.rs` and `camp/actions.rs`, the `mod jobs;` and `pub use jobs::{...}` lines you wrote in `camp_ui/mod.rs`, open questions)
+Files changed (all in Files:):
+- NEW `rotland_ui/src/camp_ui/jobs/mod.rs`: `draw_jobs` (tab row, then Quick = `draw_bounties`, Field = `draw_tasks_column` via `draw/guild`, Radio = `draw_radio`); `FIELD_HEIGHT` 380.0 (`// new: DECISIONS 2026-12-05`).
+- NEW `jobs/tabs.rs`: `JobTab` (+ `ALL`, `label()`), `DistressRow`, `DistressTabInfo` as in the common file.
+- NEW `jobs/radio_ui.rs`: `draw_radio`, `accepted_header`, `full_text`, `can_accept`; list height 380.0 (`// new: DECISIONS 2026-12-05`).
+- NEW `jobs/tests.rs`: 5 tests, prefix `job_board_ui_`.
+- `screen.rs`: variant `Bounties` kept; title "Job board", tab name "Jobs".
+- `state.rs`: `pub job_tab: JobTab` (default Quick).
+- `action.rs`: `AcceptDistress { id }`, `AbandonDistress { id }`.
+- `view.rs`: `pub distress: DistressTabInfo` (in the manual `Default` impl too).
+- `draw.rs`: dispatch `CampScreen::Bounties => draw_jobs(...)`.
+- `guild/mod.rs`: `pub const GUILD_COLUMNS: usize = 2`; 2 columns (recruits, shop); button "Open job board (Field Contracts)" sets `state.job_tab = JobTab::Field` and `state.switch_tab(CampScreen::Bounties)`.
+- `camp_ui/mod.rs`: added `pub mod jobs;` and `pub use jobs::{DistressRow, DistressTabInfo, JobTab};`.
+
+Stub lines (for R60-06 / R60-07 to replace):
+- `rotland/src/app/frame_ui/camp.rs` (CampView literal): `distress: Default::default(), // R60-07 replaces this with the real value`.
+- `rotland/src/camp/actions.rs` (`apply` match, no `_` arm there): `CampAction::AcceptDistress { .. } | CampAction::AbandonDistress { .. } => None,` (comment: R60-06 wiring).
+
+Shared (lead-only) lines: none added. `jobs` is reached through `camp_ui/mod.rs`, which is in my Files list.
+
+Open questions / notes:
+- The Field tab column is the old guild tasks column, unchanged; its height is a fixed 380.0 (the same as the bounty lists).
+- Radio accept/abandon return actions only; `apply` ignores them until R60-06.
+- `--camp-screen=bounties` and `npc_prompts` are untouched (R60-06).
 
 ## Gate report
-(the gate writes this)
+- date: 2026-12-05
+- base: main
+- files changed (14): rotland/src/app/frame_ui/camp.rs, rotland/src/camp/actions.rs, rotland_ui/src/camp_ui/action.rs, rotland_ui/src/camp_ui/draw.rs, rotland_ui/src/camp_ui/guild/mod.rs, rotland_ui/src/camp_ui/jobs/mod.rs, rotland_ui/src/camp_ui/jobs/radio_ui.rs, rotland_ui/src/camp_ui/jobs/tabs.rs, rotland_ui/src/camp_ui/jobs/tests.rs, rotland_ui/src/camp_ui/mod.rs, rotland_ui/src/camp_ui/screen.rs, rotland_ui/src/camp_ui/state.rs, rotland_ui/src/camp_ui/view.rs, tasks/R60-02-job-board-ui.md
+- tests passed: 2682
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

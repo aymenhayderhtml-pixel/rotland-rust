@@ -1,5 +1,6 @@
 //! UI state for camp screens (tab switching, selected row, count steppers, status).
 
+use super::jobs::JobTab;
 use super::screen::CampScreen;
 
 /// UI state persisting across frames for camp screens.
@@ -10,6 +11,8 @@ pub struct CampUiState {
     pub selected_row: Option<String>,
     pub count: u32,
     pub status: String,
+    /// Which tab of the Job Board (Bounties screen) is open.
+    pub job_tab: JobTab,
 }
 
 impl Default for CampUiState {
@@ -27,6 +30,7 @@ impl CampUiState {
             selected_row: None,
             count: 1,
             status: String::new(),
+            job_tab: JobTab::default(),
         }
     }
 

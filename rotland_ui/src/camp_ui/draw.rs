@@ -6,7 +6,7 @@ use engine::egui::{
 
 use super::action::CampAction;
 use super::draw_bank::draw_bank;
-use super::draw_bounties::draw_bounties;
+use super::jobs::draw_jobs;
 use super::draw_crafting::draw_crafting;
 use super::draw_shop::draw_shop;
 use super::draw_upgrades::draw_upgrades_screen;
@@ -154,7 +154,7 @@ pub fn draw(
                         CampScreen::Shop => draw_shop(ui, state, view),
                         CampScreen::Bank => draw_bank(ui, state, view),
                         CampScreen::Crafting => draw_crafting(ui, state, view),
-                        CampScreen::Bounties => draw_bounties(ui, state, view),
+                        CampScreen::Bounties => draw_jobs(ui, state, view),
                         CampScreen::Upgrades => None,
                         CampScreen::Guild => draw_guild(ui, state, view),
                     };
