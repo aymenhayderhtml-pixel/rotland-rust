@@ -33,4 +33,27 @@ Carrying at least one heavy item slows walking on foot by `heavySpeedMul` (data/
 - No sound. No logging except the one `log::error!` for a bad config file.
 
 ## Worker notes
-- (fill in: files, the registry source you used, the exact line where the multiply goes, whether the one `log::error!` path is the only log, any LEAD LINE (`rotland/src/main.rs`: `mod heavy_carry_play;` and `mod heavy_carry_play_tests;`))
+- Files changed: `rotland/src/heavy_carry_play.rs` (new), `rotland/src/heavy_carry_play_tests.rs` (new), `rotland/src/app/frame_actors_move.rs` (one `if let` block, 6 lines, in the on-foot `else` branch of `step_locomotion`, right after the crawl multiplier and before `p.update`), this task file.
+- Registry source: `play_state.items` (`Arc<ItemRegistry>`) and `play_state.inventory`, read from `play.play` (the `PlayState` in `PlaySide`), the same as `frame_ui/hub.rs`. No new registry load.
+- Where the multiply goes: `frame_actors_move.rs`, in the on-foot `else` branch: `if let (Some(ps), true) = (play.play.as_ref(), actors.riding.is_none())` then `p.speed_multiplier = walk_mul_with_heavy(p.speed_multiplier, heavy)`. The existing save/restore around `p.update` is unchanged. The branch condition is unchanged. The water multiplier is set earlier each frame, so the product order is water, crawl, heavy.
+- Riding: the branch already skips the car, boat and horse cases (the caller passes `in_car || in_boat || horse_busy || getting_up`, and `step_locomotion` does nothing for `in_car`). The extra `actors.riding.is_none()` check is a second guard.
+- Deviation from the brief (decided by the helper): `walk_mul_with_heavy` is `(base * heavy).max(0.3).min(base)`, not just `.max(0.3)`. Reason: crawling in water is `0.35 * water`, which can be below 0.3; a plain floor would speed such a walk up when carrying a heavy item. The `min(base)` never raises a speed. Tests `heavy_wiring_walk_mul_never_below_floor` cover both cases.
+- Logging: the one `log::error!` in `config_or_no_slowdown` (bad `data/carry.json` → multiplier 1.0) is the only log.
+- Config: `load_config()` reads `paths::repo_path("data/carry.json")` once (`OnceLock`); `load_config_from(text)` is the testable core (parse + validate).
+- Number tagging: `MIN_WALK_MUL` 0.3 tagged `// new: DECISIONS 2026-12-05 (walking never stops)`. The 0.8 in `heavy_wiring_heavy_item_gives_config_value` is a test value; the real 0.8 is read from `data/carry.json`.
+- LEAD LINES (added only for the gate, then reverted; the lead must add them):
+  - `rotland/src/main.rs`: `mod heavy_carry_play;` (placed before `mod metro_subway;`), and `#[cfg(test)] mod heavy_carry_play_tests;` (placed before `#[cfg(test)] mod metro_subway_tests;`).
+  - `game/src/lib.rs`: add `heavy_carry,` to the `pub use game_player::{ ... }` list (after `guns,`). Without it `game::heavy_carry` does not resolve (the facade does not re-export it yet). This is a facade re-export line, not a `mod` line.
+- Gate: quick run: clippy PASS, test PASS (6, `heavy_wiring_`). Full run: clippy PASS, test PASS (2813 passed). The only check failure is scope, caused by the two lead lines above (reverted now). Numbers and unused checks PASS.
+- Known issues: none in the code. `assets/models.pack` was copied into this worktree (gitignored, not committed) for the test run.
+- Open question: none. Not run in the game (task says only task 12 does).
+
+## Gate report
+- date: 2026-12-05
+- base: main
+- files changed (5): game/src/lib.rs, rotland/src/app/frame_actors_move.rs, rotland/src/heavy_carry_play.rs, rotland/src/heavy_carry_play_tests.rs, rotland/src/main.rs
+- tests passed: 2813
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)

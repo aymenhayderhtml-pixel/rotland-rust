@@ -230,6 +230,12 @@ pub(super) fn step_locomotion(
         if downed {
             p.speed_multiplier *= actors.downed.crawl_speed_mul();
         }
+        if let (Some(ps), true) = (play.play.as_ref(), actors.riding.is_none()) {
+            // Heavy salvage (R61-09): walking is slower while carrying a heavy item, on foot only
+            let cfg = crate::heavy_carry_play::load_config();
+            let heavy = crate::heavy_carry_play::heavy_mul_for_player(&ps.inventory, &ps.items, &cfg);
+            p.speed_multiplier = crate::heavy_carry_play::walk_mul_with_heavy(p.speed_multiplier, heavy);
+        }
         if play.play.as_ref().is_some_and(|ps| ps.boosts.free_sprint()) {
             p.stamina.sprint_cost_per_sec = 0.0; // new: DECISIONS 2026-11-27
         }
