@@ -1,0 +1,6 @@
+{
+  "_why": {
+    "heavySpeedMul": "Walking speed while carrying at least one heavy item. Multiplies after water and crawl. New: DECISIONS 2026-12-05 (lead default; owner to tune). Never 0."
+  },
+  "heavySpeedMul": 0.8
+}
