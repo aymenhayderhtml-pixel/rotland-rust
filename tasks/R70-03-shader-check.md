@@ -29,6 +29,32 @@ One test that parses and validates every `.wgsl` file in the repo with naga, the
 - No numbers in Rust except the count `5` (give it the tag `// new: DECISIONS 2026-12-05 (the five shaders listed in docs/LOCKED_AFTER_R61.md / R70-common)`).
 
 ## Worker notes
-- (fill: naga feature name used, lead lines exact, `Cargo.lock` reverted?, the shaders checked, any failure)
+- What changed: new `rotland/src/shader_check_tests.rs` (walk, `check_source`, 4 tests, all pass: `shader_check_all_repo_wgsl_files_validate`, `shader_check_known_files_are_listed`, `shader_check_accepts_a_small_valid_shader`, `shader_check_rejects_broken_shader`). Uses `naga::front::wgsl::Options::new()` + `Frontend::new_with_options` and `Validator` with `ValidationFlags::all()` and `Capabilities::default()`, the same as wgpu-core 30.0.2.
+- Shaders checked (walk found exactly 5, all validate): `engine/src/render/lit.wgsl`, `sky.wgsl`, `water.wgsl`, `weather.wgsl`, `rotland/src/boat_lid.wgsl`. No real shader failed, so no shader was changed.
+- Templating: none. All `ShaderSource::Wgsl` uses are `include_str!` or a constant. Gap (not covered by the walk, since it is not a `.wgsl` file): `engine/src/target.rs:50` `BLIT_SHADER` is an inline WGSL string. Owner/lead decide whether to add it to the check later.
+- Test rejects: the type-mismatch case `var<private> x: i32 = 1.0;` fails with real naga 30. Unknown-entry-type test skipped (not checked).
+- naga feature name: `wgsl-in` (in naga 30.0.2 `[features]`; default is empty).
+- Lead-only lines (added only for the gate run, now REVERTED in the worktree; `Cargo.lock` reverted too):
+  - `rotland/Cargo.toml` (append at end):
+    ```
+    [dev-dependencies]
+    naga = { version = "=30.0.2", features = ["wgsl-in"] }
+    ```
+  - `rotland/src/main.rs` (insert before line 5 `mod app;`):
+    ```
+    #[cfg(test)]
+    mod shader_check_tests;
+    ```
+  - `Cargo.lock`: adds `"naga",` to the `rotland` package dependencies list (after `"log",`, around line 2891). The lead gets this by running cargo after applying the two lines above.
+- Gate: with the lead lines in place, clippy PASS, test PASS (2860 passed, incl. 4 `shader_check_`), numbers/unused PASS. Scope FAIL only on the three lead-only files (Cargo.lock, rotland/Cargo.toml, rotland/src/main.rs), which is expected while they are not in this task's `Files:`. Full gate needed `assets/models.pack` copied into the worktree (gitignored, copied from main checkout; not committed).
+- Open question for lead: `rotland/src/main.rs` shader test mod line placement (put it with the other `mod` lines if you prefer).
 
 ## Gate report
+- date: 2026-12-05
+- base: main
+- files changed (5): Cargo.lock, rotland/Cargo.toml, rotland/src/main.rs, rotland/src/shader_check_tests.rs, tasks/R70-03-shader-check.md
+- tests passed: 2860
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
