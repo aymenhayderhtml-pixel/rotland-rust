@@ -47,6 +47,10 @@ pub enum HubAction {
     RenameDog { name: String },
     /// Adjust difficulty setting (zombies multiplier or loot multiplier).
     SetDifficulty { zombies: Option<f32>, loot: Option<f32> },
+    /// Accept a Radio Distress call on the Jobs tab (the hub's only new right).
+    AcceptDistress { id: String },
+    /// Drop an accepted Radio Distress call on the Jobs tab.
+    AbandonDistress { id: String },
     /// Something done on the Map tab (set or clear the waypoint).
     Map(crate::map_ui::MapAction),
     /// Close the hub or open modal screen.

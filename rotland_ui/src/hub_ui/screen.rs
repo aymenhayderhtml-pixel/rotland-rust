@@ -28,7 +28,7 @@ impl HubTab {
             Self::Profile => "Profile (P)",
             Self::Bag => "Bag (Tab)",
             Self::Skills => "Skills (L)",
-            Self::Bounties => "Bounties (J)",
+            Self::Bounties => "Jobs (J)",
             Self::Map => "Map (M)",
             Self::Settings => "Settings",
         }
@@ -40,7 +40,7 @@ impl HubTab {
             Self::Profile => "Profile",
             Self::Bag => "Bag",
             Self::Skills => "Skills",
-            Self::Bounties => "Bounties",
+            Self::Bounties => "Jobs",
             Self::Map => "Map",
             Self::Settings => "Settings",
         }

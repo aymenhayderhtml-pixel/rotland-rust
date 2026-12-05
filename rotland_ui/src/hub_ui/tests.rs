@@ -2,7 +2,9 @@
 
 use std::collections::HashMap;
 
+use super::draw_bounties::{hub_tab_allows_action, HubJobAction};
 use super::screen::{HubScreen, HubTab};
+use crate::camp_ui::JobTab;
 use super::state::{
     HubUiState, LEVEL_UP_BANNER_DURATION, XP_TOAST_LIFETIME,
 };
@@ -13,7 +15,7 @@ fn test_tab_order_and_wrap() {
     let mut state = HubUiState::new(HubScreen::Tab(HubTab::Bag));
     assert_eq!(state.tab(), HubTab::Bag);
 
-    // Forward cycle (TabOrder: Profile, Bag, Skills, Bounties, Map, Settings)
+    // Forward cycle (TabOrder: Profile, Bag, Skills, Jobs, Map, Settings)
     state.next_tab();
     assert_eq!(state.tab(), HubTab::Skills);
     state.next_tab();
@@ -40,6 +42,42 @@ fn test_tab_order_and_wrap() {
     assert_eq!(state.tab(), HubTab::Skills);
     state.prev_tab();
     assert_eq!(state.tab(), HubTab::Bag);
+}
+
+#[test]
+fn job_hub_tab_label_is_jobs_j() {
+    assert_eq!(HubTab::Bounties.tab_name(), "Jobs (J)");
+    assert_eq!(HubTab::Bounties.title(), "Jobs");
+}
+
+#[test]
+fn job_hub_tab_order_unchanged() {
+    assert_eq!(
+        HubTab::ALL,
+        [
+            HubTab::Profile,
+            HubTab::Bag,
+            HubTab::Skills,
+            HubTab::Bounties,
+            HubTab::Map,
+            HubTab::Settings,
+        ]
+    );
+}
+
+#[test]
+fn job_hub_quick_and_field_have_no_actions() {
+    for tab in [JobTab::Quick, JobTab::Field] {
+        for action in [HubJobAction::Accept, HubJobAction::Abandon] {
+            assert!(!hub_tab_allows_action(tab, action), "{tab:?} must be read-only");
+        }
+    }
+}
+
+#[test]
+fn job_hub_radio_accept_is_allowed() {
+    assert!(hub_tab_allows_action(JobTab::Radio, HubJobAction::Accept));
+    assert!(hub_tab_allows_action(JobTab::Radio, HubJobAction::Abandon));
 }
 
 #[test]
