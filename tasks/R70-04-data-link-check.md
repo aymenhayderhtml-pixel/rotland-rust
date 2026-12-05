@@ -30,6 +30,28 @@ One test file that fails on the mistakes helpers make in data: unknown item ids,
 - Do not read the owner's save folders.
 
 ## Worker notes
-- (fill: the list of data errors found (file, key, value), which were fixed (old to new), which went to the allow-list and why, the exact lead line, the model naming rule confirmed from `baker/src/main.rs`, `Cargo.lock` reverted?)
+- What changed: new `game/tests/all/data_link_tests.rs` (5 tests, prefix `data_link_`). No `data/*.json` edits: the real data passed every check, so there was nothing safe to fix. No `Cargo.lock` change.
+- Data errors found: none that fail a check. Notes from the scan:
+  - `res://assets/models/<dir>/<name>.glb` paths (weapons.json, attachments.json, towns.json) name a model by its file stem (`rotland/src/app/state.rs:87`). The test strips the prefix.
+  - `farming.json` `crops/*/model` is a prefix: the game loads `<model>_sprout`, `_young`, `_ripe`. The test expands it to those three names.
+  - `places/police.json` yard crates with `"model": ""` mean "draw nothing" (`rotland/src/crates.rs:18`). The test skips empty names.
+  - `economy.json` stock has no price key. The trader price comes from `items.json` `value`, so the price test checks each stock id names an item, and every item's `value` is finite and >= 0.
+  - `budgets.json` `models` is a map of folder to cap (numbers), not model names: not collected.
+- Deviation from the brief: recipe craftability does NOT seed recipe outputs. Seeding them makes the check vacuous (it would only repeat `data_integrity.rs`). It seeds only world sources (loot, stock, start kit, butchering, farming) plus the two action items `fish_raw` and `dirty_water` (`ACTION_SOURCES`, same reasons as `data_integrity.rs`), then repeats until no new item appears. A recipe that is never reached fails.
+- Allow-lists: `MODEL_ALLOW_LIST` is empty (no real model misses). `ACTION_SOURCES` documents the two action-only items.
+- Duplicate keys: scans the raw text of every `data/*.json` and `data/places/*.json` for keys written twice at any depth (serde keeps the last one silently). Also checks recipe ids are unique. Nothing found.
+- Model naming rule (`baker/src/main.rs:45`, `:87`): the pack name is the glb file stem, without folder or extension. Confirmed.
+- Lead line (add to `game/tests/all/main.rs`, after `mod data_integrity;`): `mod data_link_tests;`. I added it only to run the gate and reverted it (`git checkout`), so `main.rs` is not in my commit.
+- Gate: the full gate ends `GATE: FAIL (checks)` only because the scope check flags `game/tests/all/main.rs` (the lead line). Clippy PASS, tests PASS (2861 passed, including the 5 `data_link_` tests), numbers PASS, unused PASS.
+- Open question for the lead: the scope check cannot pass without the lead line, so the lead should add `mod data_link_tests;` when merging. Nothing else is outstanding.
+- `assets/models.pack` is a copy in the worktree only (gitignored, not committed).
 
 ## Gate report
+- date: 2026-12-05
+- base: main
+- files changed (2): game/tests/all/data_link_tests.rs, game/tests/all/main.rs
+- tests passed: 2861
+- clippy: PASS
+- test: PASS
+- checks: FAIL
+- gate: FAIL (checks)
