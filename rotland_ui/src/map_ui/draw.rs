@@ -18,9 +18,11 @@ use super::view::MapView;
 
 const WAYPOINT_HIT_PIXELS: f32 = 14.0;
 
-/// Hub map height (R60-11): the map page is cut off without a limit, because an unbounded
-/// Area gives the viewport the whole rest of the screen.
-const MAP_MAX_HEIGHT: f32 = 560.0; // new: DECISIONS 2026-12-05 (hub panel must fit the 980 px window)
+/// Space the hub panel uses outside the map page, in points: its margins, tab row, separators,
+/// status line and footer (R60-11 fix 2, measured on the 1920x980 picture).
+const HUB_CHROME_HEIGHT: f32 = 230.0; // new: DECISIONS 2026-12-05 (hub panel chrome, measured)
+/// Smallest map page height, in points.
+const MAP_MIN_HEIGHT: f32 = 300.0; // new: DECISIONS 2026-12-05 (smallest usable map page)
 /// Room under the viewport for the legend (two lines) and its spacing.
 const LEGEND_RESERVE: f32 = 44.0; // new: DECISIONS 2026-12-05 (the legend is two lines at 12 pt)
 /// Fill of a job pin: a blue square, so it reads apart from the red bounty ring (R60-11).
@@ -30,6 +32,12 @@ const LEGEND_TEXT: &str =
     "Arrow: you | House: camp | C H G B S T: cabin, house, gas, barn, shed, tower (grey = searched) \
     | Red ring: bounty | Blue square: job | Skull: death | Grey car: parked car | Red rings at camp: siege warning | Gold diamond: waypoint. \
     Drag to pan, wheel to zoom, right-click to set or clear waypoint.";
+
+/// Pure: the map page height for a screen of the given height, in points (R60-11 fix 2).
+/// The map is sized from the real free height, so the hub tab row and Close (Esc) stay on screen.
+pub fn map_height_for_screen(screen_height: f32) -> f32 {
+    (screen_height - HUB_CHROME_HEIGHT).max(MAP_MIN_HEIGHT)
+}
 
 /// Central drawing function for the full-screen map UI.
 /// Returns an action if a button or interaction was triggered this frame.
@@ -45,7 +53,7 @@ pub fn draw_map(
     if ui.input(|i| i.key_pressed(Key::Escape)) {
         return Some(MapAction::Close);
     }
-    ui.set_max_height(MAP_MAX_HEIGHT);
+    ui.set_max_height(map_height_for_screen(ui.ctx().content_rect().height()));
 
     ui.vertical(|ui| {
         // 2. Header controls row
@@ -258,6 +266,22 @@ fn draw_job_icon(painter: &egui::Painter, at: Pos2) {
     let square = Rect::from_center_size(at, vec2(16.0, 16.0));
     painter.rect_filled(square, 2.0, fill);
     painter.rect_stroke(square, 2.0, egui::Stroke::new(2.0, Color32::WHITE), egui::StrokeKind::Inside);
+}
+
+#[cfg(test)]
+mod map_size_tests {
+    use super::{HUB_CHROME_HEIGHT, MAP_MIN_HEIGHT, map_height_for_screen};
+
+    #[test]
+    fn job_fix_map_height_takes_the_free_screen_height() {
+        assert_eq!(map_height_for_screen(980.0), 980.0 - HUB_CHROME_HEIGHT);
+        assert!(map_height_for_screen(1200.0) > map_height_for_screen(980.0));
+    }
+
+    #[test]
+    fn job_fix_map_height_never_drops_below_the_minimum() {
+        assert_eq!(map_height_for_screen(300.0), MAP_MIN_HEIGHT);
+    }
 }
 
 #[cfg(test)]
