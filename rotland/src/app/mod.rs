@@ -5,6 +5,7 @@ pub mod minimap;
 mod minimap_cache;
 mod minimap_draw;
 mod minimap_metro;
+pub(crate) mod minimap_noise;
 
 pub mod anim_shot;
 pub mod bench;

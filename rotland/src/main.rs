@@ -57,6 +57,8 @@ mod boat_ride;
 mod boat_save;
 mod boat_trip;
 mod boat_world;
+#[cfg(test)]
+mod noise_wiring_tests;
 mod map_reveal;
 mod metro_haze;
 mod metro_life;

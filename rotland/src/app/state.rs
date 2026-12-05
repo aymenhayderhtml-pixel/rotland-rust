@@ -184,6 +184,8 @@ pub struct ActorsState {
     pub guard: game::GuardState,
     pub shove_scratch: Vec<(u64, Vec3)>,
     pub open_trunk: Option<String>,
+    /// Mini-map noise rings from guns, the car and screams (R61-10).
+    pub noise_rings: crate::app::minimap_noise::MinimapRings,
     pub camp_guards: Option<game::CampGuards>,
     pub camp_npcs: Option<camp_npcs::CampNpcs>,
     pub rescue_view: Option<crate::rescue_view::RescueView>,
