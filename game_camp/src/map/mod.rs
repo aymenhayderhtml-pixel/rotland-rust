@@ -39,7 +39,7 @@ pub use lake::{
 pub use markers::{MapMarker, MapMarkerKind, collect_markers, letter_for};
 pub use math::{MAP_DEFAULT_ZOOM, SCALES, screen_to_world, step_zoom, world_to_screen};
 pub use minimap::{
-    MinimapCampOutline, MinimapCampSite, MinimapConfig, MinimapCorner, MinimapMarker,
+    MinimapCampOutline, MinimapCampSite, MinimapConfig, MinimapCorner, MinimapMarker, MinimapScale,
     clip_segment_to_circle, collect_minimap_camp_outlines, collect_minimap_markers,
     collect_minimap_zombies, minimap_chunk_window, minimap_circle, minimap_player_axes,
     world_to_minimap_offset,

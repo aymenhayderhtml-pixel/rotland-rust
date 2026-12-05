@@ -5,10 +5,10 @@ use std::path::Path;
 
 use game::{
     MINIMAP_UNEXPLORED_RGB, MapBuilding, MapExplore, MapMarkerKind, MapState, MinimapCampSite,
-    MinimapConfig, MinimapCorner, TEXELS_PER_CHUNK, clip_segment_to_circle,
+    MinimapConfig, MinimapCorner, MapMarker, TEXELS_PER_CHUNK, clip_segment_to_circle,
     collect_minimap_camp_outlines, collect_minimap_markers, collect_minimap_zombies,
     minimap_chunk_window, minimap_circle, minimap_patch_bounds, minimap_player_axes,
-    render_minimap_patch, smooth_explored_coverage, world_to_minimap_offset,
+    render_minimap_patch, smooth_explored_coverage, world_to_minimap_offset, MinimapScale,
 };
 use glam::{IVec2, Vec2};
 
@@ -72,9 +72,8 @@ fn filters_markers_and_pins_camp_and_waypoint() {
         [Vec2::new(120.0, 0.0)],
         &[],
         Vec2::ZERO,
-        60.0,
-        86.0,
-        78.0,
+        MinimapScale { radius_metres: 60.0, radius_px: 86.0, rim_radius_px: 78.0 },
+        &[],
     );
     let buildings: Vec<_> = markers
         .iter()
@@ -167,4 +166,15 @@ fn smooth_exploration_patch_has_terrain_and_dark_unexplored_pixels() {
     let empty = MapExplore::new();
     render_minimap_patch(&empty, min, max, 16, |_| Some(green.as_slice()), &mut rgba);
     assert_eq!(&rgba[0..3], &MINIMAP_UNEXPLORED_RGB);
+}
+
+#[test]
+fn job_screen_minimap_scale_struct_keeps_markers() {
+    let map = MapState::new();
+    let scale = MinimapScale { radius_metres: 60.0, radius_px: 86.0, rim_radius_px: 78.0 };
+    let base = collect_minimap_markers(&map, [], &[], Vec2::ZERO, scale, &[]);
+    let pin = MapMarker::new(MapMarkerKind::Job, Vec2::new(10.0, 0.0), "", false);
+    let with_pin = collect_minimap_markers(&map, [], &[], Vec2::ZERO, scale, &[pin]);
+    assert_eq!(with_pin.len(), base.len() + 1);
+    assert!(with_pin.iter().any(|m| m.kind == MapMarkerKind::Job));
 }
