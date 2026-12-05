@@ -93,7 +93,8 @@ pub fn init(
         args.value("--save-dir")
             .map(std::path::PathBuf::from)
             .unwrap_or_else(save::default_base_dir),
-    );
+    )
+    .with_backups(super::save_load::backup_keep_count());
     let settings_file = match args.value("--save-dir") {
         Some(dir) => std::path::PathBuf::from(dir).join("settings.json"),
         None => settings::settings_path(),
@@ -116,7 +117,7 @@ pub fn init(
         }
     }
     if let Some(n) = args.value("--load").and_then(|v| v.parse::<usize>().ok()) {
-        match slots.read(n) {
+        match super::save_load::read_slot_logged(&slots, n) {
             Ok(f) => {
                 session.active_slot = n as u8;
                 save_file = Some(f);
