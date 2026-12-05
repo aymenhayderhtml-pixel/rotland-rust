@@ -7,7 +7,7 @@ use glam::{IVec2, Vec2};
 use serde::{Deserialize, Serialize};
 use world::WorldGenerator;
 
-use super::markers::{MapMarkerKind, collect_markers};
+use super::markers::{MapMarker, MapMarkerKind, collect_markers};
 use super::math::world_to_screen;
 use super::state::MapState;
 use crate::bounties::BountyDef;
@@ -115,18 +115,28 @@ pub fn minimap_player_axes(yaw_rad: f32) -> (Vec2, Vec2) {
     )
 }
 
+/// The mini-map's size: its radius in metres and in pixels, and the rim where pins stop (R60-07).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MinimapScale {
+    pub radius_metres: f32,
+    pub radius_px: f32,
+    pub rim_radius_px: f32,
+}
+
+/// Markers for the mini-map. `extra` (job pins, R60-07) is added after the normal markers.
 pub fn collect_minimap_markers(
     map_state: &MapState,
     camps: impl IntoIterator<Item = Vec2>,
     bounties: &[BountyDef],
     player_xz: Vec2,
-    radius_metres: f32,
-    radius_px: f32,
-    rim_radius_px: f32,
+    scale: MinimapScale,
+    extra: &[MapMarker],
 ) -> Vec<MinimapMarker> {
+    let MinimapScale { radius_metres, radius_px, rim_radius_px } = scale;
     let mut out = Vec::new();
     let limit = rim_radius_px.max(0.0);
-    for marker in collect_markers(map_state, camps, bounties) {
+    let all = collect_markers(map_state, camps, bounties).into_iter().chain(extra.iter().cloned());
+    for marker in all {
         let raw = world_to_minimap_offset(marker.position, player_xz, radius_metres, radius_px);
         let dist = raw.length();
         let dir = if dist > 1e-4 {
