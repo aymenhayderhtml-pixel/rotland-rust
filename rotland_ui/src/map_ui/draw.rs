@@ -176,7 +176,7 @@ pub fn draw_map(
                     let letter = game::letter_for(&marker.building_type);
                     draw_building_icon(&painter, at, letter, marker.dim);
                 }
-                game::MapMarkerKind::Bounty => draw_bounty_icon(&painter, at),
+                game::MapMarkerKind::Bounty | game::MapMarkerKind::Job => draw_bounty_icon(&painter, at),
                 game::MapMarkerKind::Death => draw_death_icon(&painter, at),
                 game::MapMarkerKind::Waypoint => draw_waypoint_icon(&painter, at),
                 game::MapMarkerKind::Car => draw_car_icon(&painter, at),
