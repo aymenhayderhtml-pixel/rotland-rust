@@ -31,4 +31,20 @@ Two picture flags that only PARSE in this round: `--storage=car|saddlebags|hold`
 - No logging except the one warning in `mod.rs` (use the same `log::warn!` style as neighbours).
 
 ## Worker notes
-- (fill in: files, the flag struct field names, the parse helper you used for the bool, the LEAD LINE you need (none expected: test is inline, so `game/tests/all/main.rs` is untouched; say so))
+- Files: `rotland/src/app/test_flags/storage_flags.rs` (new, about 75 lines: `StorageDemo`, `STORAGE_NAMES`, `parse_storage`, `storage_flag_warning`, inline tests), `rotland/src/app/test_flags/mod.rs` (added `mod storage_flags;`, `pub(crate) use storage_flags::StorageDemo;`, two struct fields, one `let storage = ...` parse block with a warning, two lines in the `Self { ... }` literal), this task file.
+- Flag struct fields: `pub storage: Option<StorageDemo>` (from `args.value("--storage")`, trimmed, warns with `log::warn!` on a bad name, `None` stays None) and `pub noise_demo: bool` (from `args.flag("--noise-demo")`, the same bool helper as `--job-demo`).
+- Defaults: `TestFlags` derives `Default`, so `storage` is None and `noise_demo` is false with no extra code. Tested in `storage_flag_default_is_none_and_noise_off`.
+- Tests: inline in `storage_flags.rs` (`rotland` is a binary; `cargo test` runs its inline tests, the gate ran 4 tests with filter `storage_flag_`). `game/tests/all/main.rs` untouched. No lead lines needed for the gate.
+- Nothing applies the flags yet (tasks 08 and 10 read these two fields).
+- Lead lines: none.
+- Known issues: none. `mod.rs` is now about 390 lines (was 372), as the task allowed.
+
+## Gate report
+- date: 2026-12-05
+- base: main
+- files changed (3): rotland/src/app/test_flags/mod.rs, rotland/src/app/test_flags/storage_flags.rs, tasks/R61-07-test-flags.md
+- tests passed: 2800
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
