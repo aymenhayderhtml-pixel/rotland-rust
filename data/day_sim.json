@@ -1,0 +1,15 @@
+{
+  "days": 30,
+  "seed": 94,
+  "playerActionsPerDay": 6,
+  "maxUnitsPerAction": 3,
+  "foodId": "canned_beans",
+  "startTillDollars": 300,
+  "consumePerPerson": 0.1,
+  "towns": [
+    { "name": "Dusthollow", "population": 40, "foodProduction": 6 },
+    { "name": "Blackwater", "population": 25, "foodProduction": 4 },
+    { "name": "Halden", "population": 60, "foodProduction": 9 }
+  ],
+  "starvingTown": { "name": "Ghosttown", "population": 30, "foodProduction": 0 }
+}
