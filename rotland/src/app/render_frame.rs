@@ -220,6 +220,7 @@ pub fn render_frame(
         lod: ui.dev_panel.zombie_lod,
         influence: ui.dev_panel.zombie_influence,
         herd_routes: ui.dev_panel.zombie_herd_routes,
+        tactics: ui.dev_panel.zombie_tactics,
     };
     match actors.zombies.as_ref() {
         Some(z) if flags.any() => z.fill_debug_views(actors.player, flags, 0.35, &mut render.zombie_views),

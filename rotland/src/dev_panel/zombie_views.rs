@@ -9,6 +9,8 @@ use super::DevPanelState;
 use crate::app::state::RenderState;
 use super::light_radii::to_screen;
 
+use crate::zombies::debug_views::TacticRouteKind;
+
 const NEAR_COLOUR: Color32 = Color32::from_rgb(110, 220, 110);
 const FAR_COLOUR: Color32 = Color32::from_rgb(255, 150, 60);
 const CIRCLE_COLOUR: Color32 = Color32::from_rgb(230, 230, 230);
@@ -19,9 +21,13 @@ const NOISE_COLOUR: Color32 = Color32::from_rgb(250, 220, 60);
 const KILL_COLOUR: Color32 = Color32::from_rgb(230, 50, 50);
 const HERD_ROUTE_COLOUR: Color32 = Color32::from_rgb(255, 145, 50);
 const HERD_LURED_COLOUR: Color32 = Color32::from_rgb(255, 65, 190);
+const TACTIC_MAIN_COLOUR: Color32 = Color32::from_rgb(120, 200, 255);
+const TACTIC_FLANK_COLOUR: Color32 = Color32::from_rgb(255, 220, 60);
+const TACTIC_WEAK_COLOUR: Color32 = Color32::from_rgb(255, 75, 75);
+const TACTIC_CLIMB_COLOUR: Color32 = Color32::from_rgb(90, 245, 150);
 
 impl DevPanelState {
-    /// Switches on the zombie F1 view called `name` ("influence", "flow", "colliders", "lod", or "herd_routes"). Other names
+    /// Switches on the zombie F1 view called `name` ("influence", "flow", "colliders", "lod", "herd_routes", or "tactics"). Other names
     /// are ignored. Used by `--f1-view=<name>` for pictures.
     pub fn turn_on_zombie_view(&mut self, name: &str) {
         match name {
@@ -30,6 +36,7 @@ impl DevPanelState {
             "colliders" => self.zombie_colliders = true,
             "lod" => self.zombie_lod = true,
             "herd_routes" | "herds" => self.zombie_herd_routes = true,
+            "tactics" => self.zombie_tactics = true,
             _ => {}
         }
     }
@@ -40,7 +47,8 @@ pub fn draw(ctx: &egui::Context, render: &RenderState, state: &DevPanelState) {
         || state.zombie_flow
         || state.zombie_lod
         || state.zombie_influence
-        || state.zombie_herd_routes)
+        || state.zombie_herd_routes
+        || state.zombie_tactics)
     {
         return;
     }
@@ -108,6 +116,53 @@ pub fn draw(ctx: &egui::Context, render: &RenderState, state: &DevPanelState) {
                     format!("Herd ({size}){}", if lured { " [LURED]" } else { "" }),
                     egui::FontId::proportional(13.0),
                     col,
+                );
+            }
+        }
+    }
+    if state.zombie_tactics {
+        for r in &render.zombie_views.tactic_routes {
+            let col = match r.kind {
+                TacticRouteKind::Main => TACTIC_MAIN_COLOUR,
+                TacticRouteKind::Flank => TACTIC_FLANK_COLOUR,
+                TacticRouteKind::WeakWall => TACTIC_WEAK_COLOUR,
+                TacticRouteKind::Climb => TACTIC_CLIMB_COLOUR,
+            };
+            if let Some(wp) = r.waypoint {
+                if let (Some(a), Some(b)) = (to_screen(view_proj, r.from, rect), to_screen(view_proj, wp, rect)) {
+                    painter.line_segment([a, b], Stroke::new(1.8, col));
+                }
+                if let (Some(b), Some(c)) = (to_screen(view_proj, wp, rect), to_screen(view_proj, r.to, rect)) {
+                    painter.line_segment([b, c], Stroke::new(1.8, col));
+                }
+            } else if let (Some(a), Some(c)) = (to_screen(view_proj, r.from, rect), to_screen(view_proj, r.to, rect)) {
+                painter.line_segment([a, c], Stroke::new(1.4, col));
+            }
+            if let Some(c) = to_screen(view_proj, r.to, rect) {
+                painter.circle_filled(c, 3.0, col);
+            }
+        }
+        if let Some(weak) = render.zombie_views.weakest_wall
+            && let Some(c) = to_screen(view_proj, weak, rect)
+        {
+            painter.circle_stroke(c, 12.0, Stroke::new(2.4, TACTIC_WEAK_COLOUR));
+            painter.text(
+                c + egui::vec2(0.0, -16.0),
+                egui::Align2::CENTER_BOTTOM,
+                "WEAK WALL",
+                egui::FontId::proportional(12.0),
+                TACTIC_WEAK_COLOUR,
+            );
+        }
+        for &(pos, base_n, climb_n) in &render.zombie_views.pile_spots {
+            if let Some(c) = to_screen(view_proj, pos, rect) {
+                painter.circle_stroke(c, 10.0, Stroke::new(2.2, TACTIC_CLIMB_COLOUR));
+                painter.text(
+                    c + egui::vec2(0.0, -14.0),
+                    egui::Align2::CENTER_BOTTOM,
+                    format!("Pile {base_n} (+{climb_n})"),
+                    egui::FontId::proportional(12.0),
+                    TACTIC_CLIMB_COLOUR,
                 );
             }
         }

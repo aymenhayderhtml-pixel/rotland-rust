@@ -3,6 +3,8 @@
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
+use super::learning::SiegeMemory;
+
 /// Type of camp-night attack.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -11,14 +13,16 @@ pub enum NightKind {
     Siege,
 }
 
-/// Persistent camp-night schedule and breach state stored in save files.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// Persistent camp-night schedule, breach state, and S16 siege memory stored in save files.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct CampNightsSave {
     pub next_siege_day: i32,
     pub last_night_day: i32,
     pub pending_yard: bool,
     pub breached: bool,
+    #[serde(default)]
+    pub learning: SiegeMemory,
 }
 
 /// Snapshot of one living zombie near the camp for a single simulation tick.

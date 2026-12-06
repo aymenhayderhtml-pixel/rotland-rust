@@ -65,6 +65,11 @@ impl InfluenceMaps {
         &self.sectors
     }
 
+    /// Mutable access to camp wall sectors so callers can feed wall health and guard defence.
+    pub fn sectors_mut(&mut self) -> &mut CampSectors {
+        &mut self.sectors
+    }
+
     /// The player is at `pos`: leave a scent drop each `drop_every_metres` walked.
     pub fn on_player(&mut self, pos: Vec3) {
         let p = flat(pos);

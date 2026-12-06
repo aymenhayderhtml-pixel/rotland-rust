@@ -194,6 +194,8 @@ pub struct ZombieBrain {
     pub(super) ring_angle: f32,
     /// R81: when true, skip Rapier feeler raycasts and ORCA crowd push while far.
     pub(super) far_kinematic: bool,
+    /// R83: true for zombies that climbed over the camp wall so they can chase inside camp.
+    pub(super) ignores_safe_zone: bool,
 }
 
 /// A fixed bearing in [0, 2*PI) from a seed (a splitmix step, so nearby seeds differ).
@@ -279,6 +281,7 @@ impl ZombieBrain {
             player_facing: Vec3::ZERO,
             motion,
             far_kinematic: false,
+            ignores_safe_zone: false,
         };
         brain.enter_idle();
         brain
@@ -323,7 +326,7 @@ impl ZombieBrain {
             };
         }
 
-        let effective_target = if ctx.player_in_safe_zone {
+        let effective_target = if self.effective_safe_zone(ctx) {
             None
         } else {
             ctx.target
@@ -365,13 +368,17 @@ impl ZombieBrain {
         }
     }
 
+    pub(super) fn effective_safe_zone(&self, ctx: &BrainInput<'_>) -> bool {
+        ctx.player_in_safe_zone && !self.ignores_safe_zone
+    }
+
     pub(super) fn is_staggered(&self) -> bool {
         self.stagger_timer > 0.0
     }
 
     fn think(&mut self, ctx: &BrainInput<'_>, dt: f32) -> Step {
         self.time_in_state += dt;
-        let effective_target = if ctx.player_in_safe_zone {
+        let effective_target = if self.effective_safe_zone(ctx) {
             None
         } else {
             ctx.target

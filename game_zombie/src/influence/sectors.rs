@@ -49,6 +49,16 @@ impl CampSectors {
         self.breaches.get(sector).copied().unwrap_or(0.0)
     }
 
+    /// Current defence value for `sector` (0 if out of range).
+    pub fn defence(&self, sector: usize) -> f32 {
+        self.defence.get(sector).copied().unwrap_or(0.0)
+    }
+
+    /// Slices of `(breaches, defence)` across all sectors.
+    pub fn sector_scores(&self) -> (&[f32], &[f32]) {
+        (&self.breaches, &self.defence)
+    }
+
     pub fn scale(&mut self, factor: f32) {
         let f = factor.clamp(0.0, 1.0);
         self.breaches.iter_mut().for_each(|b| *b *= f);
@@ -64,6 +74,22 @@ impl CampSectors {
             }
         }
         best.map(|(i, _)| i)
+    }
+
+    /// Returns the weakest sector even when no breaches exceed defence yet (picks the lowest
+    /// `defence - breaches` across all sectors).
+    pub fn weakest_or_least_defended(&self) -> usize {
+        if let Some(w) = self.weakest() {
+            return w;
+        }
+        let mut best = (0usize, f32::NEG_INFINITY);
+        for (i, (b, d)) in self.breaches.iter().zip(&self.defence).enumerate() {
+            let score = b - d;
+            if score > best.1 {
+                best = (i, score);
+            }
+        }
+        best.0
     }
 }
 

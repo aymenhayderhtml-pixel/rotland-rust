@@ -66,7 +66,17 @@ pub fn step(
     };
     let d = state.tick(cfg, z.position, player, z.special_los, z.special_hit_wall, dt, roll);
     z.special_vulnerable = d.vulnerable;
-    apply(&d, z.id, z.position, out, frame, calls);
+    // R83: crawlers ordered toward a camp wall (Investigate/Bang) keep crawling steadily instead of
+    // freezing outside lurk_range when they lack line of sight.
+    let siege_approach = z.kind == "crawler"
+        && matches!(
+            z.brain.state(),
+            game::zombie::ZombieState::Investigate | game::zombie::ZombieState::Bang
+        )
+        && d.pose == SpecialPose::Lurk;
+    if !siege_approach {
+        apply(&d, z.id, z.position, out, frame, calls);
+    }
 }
 
 /// Builds a `ToxicBurst` at `position` with the standard bloater tuning values.

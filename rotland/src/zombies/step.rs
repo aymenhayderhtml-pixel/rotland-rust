@@ -99,7 +99,9 @@ impl Zombies {
         for z in &mut self.list {
             let dead = z.health.is_dead();
             let dist_xz = player.map(|p| Vec2::new(z.position.x - p.x, z.position.z - p.z).length());
-            let force_step = dead || z.pending_hit.is_some() || z.idle_lock_timer > 0.0;
+            let pile_ov = self.pile_overrides.get(&z.id).copied();
+            let force_step =
+                dead || z.pending_hit.is_some() || z.idle_lock_timer > 0.0 || pile_ov.is_some();
             let (step_dt, is_far) = match advance_schedule(
                 &mut z.is_far,
                 &mut z.far_dt_acc,
@@ -221,7 +223,19 @@ impl Zombies {
             z.knock *= (1.0 - 6.0 * step_dt).max(0.0);
 
             let t_move = Instant::now();
-            if is_far && !dead && z.knock.length_squared() < 1e-4 {
+            if let Some(ov) = pile_ov
+                && !dead
+            {
+                z.position = ov.position;
+                z.velocity = Vec3::ZERO;
+                z.on_floor = false;
+                out.yaw = ov.yaw;
+                out.anim = if ov.crossing {
+                    AnimClip::Walk
+                } else {
+                    AnimClip::Bang
+                };
+            } else if is_far && !dead && z.knock.length_squared() < 1e-4 {
                 let flow = &mut self.flow;
                 let fallback_height = |x: f32, z_pos: f32| physics.ground_height(x, z_pos);
                 let height_fn: &dyn Fn(f32, f32) -> Option<f32> =

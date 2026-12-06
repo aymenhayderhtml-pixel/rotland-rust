@@ -178,6 +178,10 @@ pub struct TestFlags {
     pub mega_herd: Option<String>,
     /// R81: `setup.siege_count` (spawn N siege attackers arriving from several sides).
     pub siege_count: Option<usize>,
+    /// R83: `setup.siege_focus` (`north`, `east`, `south`, `west`).
+    pub siege_focus: Option<game::horde_tactics::CampSide>,
+    /// R83: `setup.siege_mode` (`flank_and_pile`).
+    pub siege_mode: Option<String>,
 }
 
 impl TestFlags {

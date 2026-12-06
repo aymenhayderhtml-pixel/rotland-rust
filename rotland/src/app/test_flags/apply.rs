@@ -142,7 +142,14 @@ pub fn apply_startup(
         teleport_player_and_stream(gpu, render, world, actors, session, xz, yaw);
     }
     if let Some(count) = session.test_flags.siege_count {
-        super::siege_horde::apply_siege_horde(world, actors, play, count);
+        super::siege_horde::apply_siege_horde(
+            world,
+            actors,
+            play,
+            count,
+            session.test_flags.siege_focus,
+            session.test_flags.siege_mode.as_deref(),
+        );
     }
 }
 

@@ -117,6 +117,10 @@ pub struct SceneSetup {
     pub mega_herd: Option<String>,
     /// R81: spawn this many siege attackers arriving from several sides around camp.
     pub siege_count: Option<usize>,
+    /// R83: pre-set learned focus side for the scene's siege (`north`, `east`, `south`, `west`).
+    pub siege_focus: Option<String>,
+    /// R83: optional siege layout mode (`flank_and_pile` places attackers close to show flanking + wall pile-up).
+    pub siege_mode: Option<String>,
 }
 
 /// Camera position in metres, yaw and pitch in radians (yaw 0 looks toward -Z).

@@ -36,4 +36,23 @@ impl Zombies {
             }
         }
     }
+
+    /// Feeds real wall health, guards, and player base parts into `CampSectors` defence
+    /// (fixing the R79 gap) and returns `[North, East, South, West]` defence scores.
+    pub(crate) fn update_camp_defence(
+        &mut self,
+        inputs: &game::horde_tactics::DefenceInputs<'_>,
+    ) -> [f32; 4] {
+        let defence_cfg = self.tactics_cfg.defence.clone();
+        let sectors = self.influence.sectors_mut();
+        game::horde_tactics::compute_sector_defences(sectors, inputs, &defence_cfg);
+        game::horde_tactics::side_defences_from_sectors(sectors)
+    }
+
+    /// Weakest (or least-defended) cardinal side of camp from `CampSectors`.
+    pub(crate) fn weakest_camp_side(&self) -> game::horde_tactics::CampSide {
+        let sectors = self.influence.sectors();
+        let idx = sectors.weakest_or_least_defended();
+        game::horde_tactics::sector_to_side(idx, sectors.count())
+    }
 }

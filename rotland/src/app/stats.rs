@@ -285,5 +285,65 @@ pub fn get_stats(
     s.insert("inPark".into(), in_park.into());
     s.insert("bloodMarks".into(), render.blood_pool.marks().len().into());
     s.insert("hitPaused".into(), actors.hit_pause.is_paused().into());
+    if let (Some(play_state), Some(z)) = (&play.play, &actors.zombies)
+        && (!z.siege_routes.is_empty() || play_state.camp.nights.attack_active())
+    {
+        let center = z.camp_center.unwrap_or(actors.player);
+        let yaw = world
+            .world_gen
+            .as_ref()
+            .and_then(|g| g.settlements().first())
+            .map_or(0.0, |st| st.yaw);
+        let positions: Vec<glam::Vec3> = z
+            .list
+            .iter()
+            .filter(|q| !q.health.is_dead() && z.siege_routes.contains_key(&q.id))
+            .map(|q| q.position)
+            .collect();
+        let pos_split = game::horde_tactics::count_by_side(&positions, center, yaw);
+        let mut target_split = [0usize; 4];
+        for r in z.siege_routes.values() {
+            target_split[r.target_side.index()] += 1;
+        }
+        let climbers = z.pile_tracker.active_climber_count();
+        let climbed_over = z.pile_tracker.climbed_over_count();
+        let focus = play_state
+            .camp
+            .nights
+            .attack_focus_side()
+            .map_or("none", |f| f.key());
+        s.insert(
+            "siegeAttackersBySide".into(),
+            serde_json::json!({
+                "north": pos_split[0],
+                "east": pos_split[1],
+                "south": pos_split[2],
+                "west": pos_split[3],
+            }),
+        );
+        s.insert(
+            "siegeTargetsBySide".into(),
+            serde_json::json!({
+                "north": target_split[0],
+                "east": target_split[1],
+                "south": target_split[2],
+                "west": target_split[3],
+            }),
+        );
+        s.insert("siegeClimbersActive".into(), climbers.into());
+        s.insert("siegeClimbedOver".into(), climbed_over.into());
+        s.insert("siegeFocusSide".into(), focus.into());
+        if let Some(hint) = play_state.camp.nights.pre_siege_hint() {
+            s.insert("siegePreHint".into(), hint.into());
+        }
+        println!(
+            "SIEGE SPLIT focus={} pos=[N:{} E:{} S:{} W:{}] targets=[N:{} E:{} S:{} W:{}] climbers={} climbed_over={}",
+            focus,
+            pos_split[0], pos_split[1], pos_split[2], pos_split[3],
+            target_split[0], target_split[1], target_split[2], target_split[3],
+            climbers,
+            climbed_over
+        );
+    }
     s
 }

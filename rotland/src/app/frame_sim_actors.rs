@@ -51,9 +51,30 @@ pub(super) fn step_camp_guards(
             len < 0.5 || physics.raycast(a, d / len, len - 0.3).is_none()
         };
         let gf = g.update(dt, &guard_posts, &guard_targets, &clear);
+        let total_shots = g.total_shots_fired();
         for shot in gf.shots {
-            let kb = (shot.to - shot.from).normalize_or_zero() * 2.0;
-            z.hit_unclaimed(shot.target_id, shot.damage, kb);
+            let crawler_evaded = z
+                .list
+                .iter()
+                .find(|q| q.id == shot.target_id)
+                .is_some_and(|q| {
+                    if !q.brain.is_crawler() {
+                        return false;
+                    }
+                    let dist = shot.from.distance(shot.to);
+                    let roll = game::horde_tactics::id_unit_hash(
+                        shot.target_id.wrapping_mul(131).wrapping_add(u64::from(total_shots)),
+                    );
+                    game::horde_tactics::crawler_evades_far_shot(
+                        dist,
+                        roll,
+                        &z.tactics_cfg.crawler,
+                    )
+                });
+            if !crawler_evaded {
+                let kb = (shot.to - shot.from).normalize_or_zero() * 2.0;
+                z.hit_unclaimed(shot.target_id, shot.damage, kb);
+            }
         }
         if let Some(a) = audio.audio.as_mut() {
             for (id, at) in &gf.sounds {

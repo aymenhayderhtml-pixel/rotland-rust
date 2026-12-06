@@ -196,8 +196,17 @@ pub(super) fn hud_panel(
                 crate::siege_view::draw_base_alert(ctx, siege.alert_fraction());
             }
             let mut night_bottom = None;
+            let pre_hint = play_state.camp.nights.pre_siege_hint();
             if let Some(h) = play_state.camp.nights.hud() {
-                night_bottom = crate::camp_night_view::draw_camp_night_panel(ctx, &h.text, h.wall_fraction, h.danger);
+                night_bottom = crate::camp_night_view::draw_camp_night_panel(
+                    ctx,
+                    &h.text,
+                    h.wall_fraction,
+                    h.danger,
+                    pre_hint.as_deref(),
+                );
+            } else if let Some(h) = pre_hint.as_deref() {
+                night_bottom = crate::camp_night_view::draw_camp_night_panel(ctx, "", None, false, Some(h));
             }
             if !super::super::frame_siege::menu_open(ui) && !on_main
                 && let Some((name, fraction)) = super::super::frame_siege::aimed_damaged_part(&play.build_mode.base, &play.build_mode.config, &render.camera)

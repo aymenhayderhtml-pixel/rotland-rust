@@ -68,6 +68,18 @@ pub struct Zombies {
     pub(super) far_cfg: game::far_lod::FarZombieConfig,
     /// R81: frame counter for deterministic staggered far ticks.
     pub(super) frame_index: u64,
+    /// R83: horde tactics & pile-up config (`data/horde_tactics.json`).
+    pub tactics_cfg: game::horde_tactics::HordeTacticsConfig,
+    /// R83: active siege attacker routes by zombie id.
+    pub siege_routes: std::collections::HashMap<u64, game::horde_tactics::AttackerRoute>,
+    /// R83: wall pile-up and climb-over state machine.
+    pub pile_tracker: game::horde_tactics::PileTracker,
+    /// R83: per-frame pile pose overrides applied in `step.rs`.
+    pub pile_overrides: std::collections::HashMap<u64, game::horde_tactics::PilePoseOverride>,
+    /// R83: active pile cluster spots for F1 debug view.
+    pub pile_spots: Vec<game::horde_tactics::PileSpotInfo>,
+    /// R83: current weakest camp wall spot for F1 debug view.
+    pub weakest_wall_spot: Option<Vec3>,
     /// Duration in seconds of the white hit-flash on player hits (data/hit_feel.json flashDurationSec).
     pub hit_flash_duration: f32,
     /// Queued `(position, died_now)` blood events recorded when zombies take damage.
@@ -164,6 +176,12 @@ impl Zombies {
             anim_cfg: game::zombie::anim_fade::ZombieAnimConfig::from_repo().unwrap_or_default(),
             far_cfg: game::far_lod::FarZombieConfig::load_default().unwrap_or_default(),
             frame_index: 0,
+            tactics_cfg: game::horde_tactics::HordeTacticsConfig::load_default().unwrap_or_default(),
+            siege_routes: std::collections::HashMap::new(),
+            pile_tracker: game::horde_tactics::PileTracker::new(),
+            pile_overrides: std::collections::HashMap::new(),
+            pile_spots: Vec::new(),
+            weakest_wall_spot: None,
             hit_flash_duration: load_flash_duration(),
             blood_events: Vec::new(),
             stalker_cfg: stalker_spawn::load_stalker_cfg(),
@@ -225,6 +243,12 @@ impl Zombies {
             anim_cfg: game::zombie::anim_fade::ZombieAnimConfig::default(),
             far_cfg: game::far_lod::FarZombieConfig::default(),
             frame_index: 0,
+            tactics_cfg: game::horde_tactics::HordeTacticsConfig::default(),
+            siege_routes: std::collections::HashMap::new(),
+            pile_tracker: game::horde_tactics::PileTracker::new(),
+            pile_overrides: std::collections::HashMap::new(),
+            pile_spots: Vec::new(),
+            weakest_wall_spot: None,
             hit_flash_duration,
             blood_events: Vec::new(),
             stalker_cfg: None,

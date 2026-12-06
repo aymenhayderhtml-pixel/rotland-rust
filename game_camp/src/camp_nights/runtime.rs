@@ -3,10 +3,11 @@
 use glam::{Vec2, Vec3};
 
 use super::config::CampNightsConfig;
+use super::learning::{SiegeLearningConfig, SiegeMemory, SiegeSide};
 use super::messages::{build_hud, build_map_warning};
 use super::rules::{
     away_siege_damage, bang_wall_damage, first_siege_day, guard_anchor_point, hours_until_siege,
-    inside_ring, is_night_hour, night_day, wall_attack_spot,
+    inside_ring, is_night_hour, night_day, to_local, wall_attack_spot,
 };
 use super::state::{
     AttackerOrder, CampNightEvent, CampNightHud, CampNightInput, CampNightOut, CampNightsSave,
@@ -31,19 +32,52 @@ pub struct CampNights {
     map: Option<String>,
     smoke: bool,
     anchor: Option<Vec3>,
+    learn_cfg: SiegeLearningConfig,
+    side_defences: [f32; 4],
+    siege_hits: [f32; 4],
+    siege_undefended: [f32; 4],
+    active_focus: Option<SiegeSide>,
+    recorded_this_siege: bool,
 }
 
 impl CampNights {
     /// Creates a new camp-nights controller with the given config.
     pub fn new(cfg: CampNightsConfig) -> Self {
+        let learn_cfg = SiegeLearningConfig::from_repo().unwrap_or_default();
         Self {
             cfg, save: CampNightsSave::default(), test_mode: false, attack: None, timer: 0.0,
             attackers: Vec::new(), banged: Vec::new(), spawned: false, breach: false, warned: false,
             hud: None, map: None, smoke: false, anchor: None,
+            learn_cfg, side_defences: [0.0; 4], siege_hits: [0.0; 4], siege_undefended: [0.0; 4],
+            active_focus: None, recorded_this_siege: false,
         }
     }
 
     pub fn config(&self) -> &CampNightsConfig { &self.cfg }
+    pub fn siege_memory(&self) -> &SiegeMemory { &self.save.learning }
+    pub fn set_side_defences(&mut self, defences: [f32; 4]) { self.side_defences = defences; }
+    pub fn set_next_siege_focus(&mut self, side: Option<SiegeSide>) {
+        self.save.learning.next_focus = side;
+        self.active_focus = side;
+    }
+    pub fn next_siege_focus(&self) -> Option<SiegeSide> {
+        self.save.learning.next_focus
+    }
+    pub fn attack_focus_side(&self) -> Option<SiegeSide> {
+        self.active_focus.or(self.save.learning.next_focus)
+    }
+    /// Short pre-siege hint text (e.g. `"They are coming from the east gate"`) during warning or pending siege.
+    pub fn pre_siege_hint(&self) -> Option<String> {
+        let pending_siege = matches!(self.attack, Some((NightKind::Siege, false)));
+        if !self.warned && !pending_siege {
+            return None;
+        }
+        let side = self
+            .active_focus
+            .or(self.save.learning.next_focus)
+            .unwrap_or_else(|| self.save.learning.pick_focus(&self.side_defences, &self.learn_cfg));
+        Some(self.learn_cfg.format_hint(side))
+    }
     pub fn set_test_mode(&mut self, on: bool) { self.test_mode = on; }
     pub fn attack_kind(&self) -> Option<NightKind> { self.attack.map(|(k, _)| k) }
     pub fn attack_active(&self) -> bool { matches!(self.attack, Some((_, true))) }
@@ -82,6 +116,16 @@ impl CampNights {
         self.save.last_night_day = nd;
         self.save.next_siege_day = nd + every;
         self.clear_attack();
+        let focus = self
+            .save
+            .learning
+            .next_focus
+            .unwrap_or_else(|| self.save.learning.pick_focus(&self.side_defences, &self.learn_cfg));
+        self.active_focus = Some(focus);
+        self.save.learning.next_focus = Some(focus);
+        self.siege_hits = [0.0; 4];
+        self.siege_undefended = [0.0; 4];
+        self.recorded_this_siege = false;
         self.attack = Some((NightKind::Siege, true));
         self.set_attackers(ids);
         self.warned = false;
@@ -105,6 +149,11 @@ impl CampNights {
         let warning = hours_left > 0.0 && hours_left <= self.cfg.warning_hours;
         if warning && !self.warned {
             self.warned = true;
+            if self.save.learning.next_focus.is_none() {
+                self.save.learning.next_focus = Some(
+                    self.save.learning.pick_focus(&self.side_defences, &self.learn_cfg),
+                );
+            }
             out.events.push(CampNightEvent::WarningStarted { hours_left });
         } else if !warning {
             self.warned = false;
@@ -146,6 +195,9 @@ impl CampNights {
         {
             self.set_breach(true);
             just_breached = true;
+            if matches!(self.attack, Some((NightKind::Siege, true))) {
+                self.record_siege_outcome();
+            }
             out.events.push(CampNightEvent::WallsBreached);
         }
         if self.breach && !just_breached && !self.save.pending_yard && !just_spawned_yard && !any_inside && self.attackers.is_empty() {
@@ -182,6 +234,18 @@ impl CampNights {
             };
             let spawn_dist = if self.test_mode { self.cfg.test_mode.spawn_dist_m } else { self.cfg.spawn_dist_m };
             self.clear_attack();
+            if kind == NightKind::Siege {
+                let focus = self
+                    .save
+                    .learning
+                    .next_focus
+                    .unwrap_or_else(|| self.save.learning.pick_focus(&self.side_defences, &self.learn_cfg));
+                self.active_focus = Some(focus);
+                self.save.learning.next_focus = Some(focus);
+                self.siege_hits = [0.0; 4];
+                self.siege_undefended = [0.0; 4];
+                self.recorded_this_siege = false;
+            }
             self.attack = Some((kind, true));
             out.events.push(CampNightEvent::SpawnAttack { kind, size, brutes, spawn_dist });
             return false;
@@ -192,6 +256,17 @@ impl CampNights {
             0.0
         };
         out.wall_damage += wall_damage;
+        if kind == NightKind::Siege {
+            if wall_damage > 0.0 {
+                let focus = self
+                    .save
+                    .learning
+                    .next_focus
+                    .unwrap_or_else(|| self.save.learning.pick_focus(&self.side_defences, &self.learn_cfg));
+                self.siege_hits[focus.index()] += wall_damage;
+            }
+            self.record_siege_outcome();
+        }
         out.events.push(CampNightEvent::AwayResolved { kind, wall_damage });
         self.clear_attack();
         if kind == NightKind::Siege && input.walls_level > 0 && input.wall_hp - out.wall_damage <= 0.0 && !self.breach {
@@ -242,15 +317,30 @@ impl CampNights {
             }
             let spot = wall_attack_spot(input.camp_center, input.camp_yaw, input.wall_radius, z.position, self.cfg.attack_spot_out_m);
             out.orders.push((id, AttackerOrder::BangAt(spot)));
-            out.wall_damage += bang_wall_damage(&self.cfg, input, z, dt, mult, &mut bangers);
+            let dmg = bang_wall_damage(&self.cfg, input, z, dt, mult, &mut bangers);
+            out.wall_damage += dmg;
+            if kind == NightKind::Siege && dmg > 0.0 {
+                let local = to_local(input.camp_center, input.camp_yaw, z.position);
+                let side = SiegeSide::from_local(local.x, local.y);
+                self.siege_hits[side.index()] += dmg;
+            }
             if once && z.banging {
                 started.push(id);
+            }
+        }
+        if kind == NightKind::Siege && dt > 0.0 {
+            let max_def = self.side_defences.iter().copied().fold(0.0_f32, f32::max);
+            for i in 0..4 {
+                self.siege_undefended[i] += (max_def - self.side_defences[i]).max(0.0) * dt;
             }
         }
         self.banged.extend(started);
         self.attackers.retain(|id| !finished.contains(id));
 
         if (self.spawned && self.attackers.is_empty()) || !is_night {
+            if kind == NightKind::Siege {
+                self.record_siege_outcome();
+            }
             out.events.push(CampNightEvent::AttackOver { kind });
             self.clear_attack();
         }
@@ -267,12 +357,26 @@ impl CampNights {
         self.map = build_map_warning(self.breach, attack_started, warning, hours_left);
     }
 
+    fn record_siege_outcome(&mut self) {
+        if self.recorded_this_siege {
+            return;
+        }
+        self.recorded_this_siege = true;
+        self.save.learning.record_siege(
+            self.siege_hits,
+            self.siege_undefended,
+            &self.side_defences,
+            &self.learn_cfg,
+        );
+    }
+
     fn clear_attack(&mut self) {
         self.attack = None;
         self.timer = 0.0;
         self.attackers.clear();
         self.banged.clear();
         self.spawned = false;
+        self.active_focus = None;
     }
 
     fn set_breach(&mut self, breached: bool) {

@@ -76,7 +76,7 @@ impl ZombieBrain {
     }
 
     pub(super) fn check_herd(&mut self, ctx: &BrainInput<'_>, dt: f32) -> bool {
-        if ctx.player_in_safe_zone {
+        if self.effective_safe_zone(ctx) {
             return false;
         }
         self.herd_timer -= dt;

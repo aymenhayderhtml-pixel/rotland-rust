@@ -1,6 +1,6 @@
 # STATUS (read this first; keep it under ~80 lines)
 
-Updated: 2026-12-05 by Claude (R81 far zombies).
+Updated: 2026-12-05 by Claude (R83 horde tactics).
 
 ## Where we are
 - **v1.1 tagged (New Halden, R38-R47, `docs/PLAN_1.1.md`). v1.2 tagged = boats + horse**, R49-R54: `docs/PLAN_1.2.md`.
@@ -20,12 +20,12 @@ Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_ca
 - Older round rows: `docs/archive/STATUS_HISTORY.md`.
 
 
-- 2026-12-06: R79 MERGED (one Haiku helper): **smell + heat maps + 100/200-zombie test**. Crowd clump loosened (spacing ring, attack ring). Influence maps in `game_zombie/src/influence/` (scent, noise heat, kill zones, camp sectors; `data/influence.json`; zombies hunt by scent/noise; F1 view). Per-phase CPU timers in the benchmark JSON; scenes `crowd100/200` (`tools/perf_scenes.sh --set crowds`). 3043 tests, 0 clippy warnings, play build OK. **Result (docs/PERFORMANCE.md): 100 real zombies = 42.8 avg FPS, 200 = 23.1.** Cost is zombie collision movement (12.6 of 23 ms), not AI (0.9), animation (0.1) or drawing (2.4) -> **R81 + R82 shrink to ONE round: far zombies skip collision work (not VAT first).** LEFT: GPU time not measured; maps not saved; camp weak-sector has no defence input yet; not played; `zombies/mod.rs` ~490 lines.
 - 2026-12-06: R80 MERGED (**Gemini 4 Hydrogen**, one helper): **wandering mega-herds**. 4 herds per world, 35-85 zombies each, kept as cheap group data walking map routes (`pathfinding` crate, MIT/Apache, no Bevy); real zombies spawn in within 110 m and merge back past 145 m; noise lures them; warning banner + minimap/map marker within 170 m; saved/loaded (old saves load). `data/mega_herds.json`, `game_zombie/src/wandering_herds/`, F1 route view, scene `mega_herd`. 3053 tests, 0 clippy warnings, play build OK. Helper FPS avg: zombies 47, horde20 53, metro 25, siege 59, night_camp 27, mega_herd 52 (**metro and night_camp fell from 46/43; not investigated, maybe other programs**). LEFT: not played (luring, spawn-in/merge-back).
 - 2026-12-06: R81 MERGED (**Gemini 4 Hydrogen**, one helper; replaces old R81+R82, no VAT): **cheap far zombies**. Real zombies beyond 35 m (back at 28 m) skip the full physics mover: simple terrain-snapped steps with a grid obstacle check, throttled by distance (`data/far_zombies.json`, `game_zombie/src/far_lod/`). New scene `siege100` (100-zombie siege): **47 avg FPS**; crowd200 30.5 -> 34.3 (helper before/after run), crowd100 about the same. Stress: zombies 52, horde20 47, metro 40, siege 51, night_camp 30. `zombies/mod.rs` and `brain_actions.rs` split. 3061 tests, 0 clippy warnings, play build OK. LEFT: only ~52 zombies alive at the siege100 measure point (12 far); not played; no GPU timers on this driver; VAT not needed (animation 0.05 ms).
+- 2026-12-06: R83 MERGED (**Gemini 4 Hydrogen**, one helper): **horde tactics + learning**. Runners flank (65% loop around corners), brutes hit the weakest wall (real defence score: wall health, guards, companions), crawlers are low and harder to shoot from afar, zombies pile up at a wall and a few climb over (caps). The camp remembers where sieges hit; the next siege sends more from the least-defended side (max share 70%) with a hint text; saved (old saves load). `data/horde_tactics.json`, `game_zombie/src/horde_tactics/`, `game_camp/src/camp_nights/learning.rs`, scene `siege_tactics`, F1 `--f1-view=tactics`. 3072 tests, 0 clippy warnings, play build OK. Helper FPS avg (busy laptop): zombies 47, horde20 52, metro 39, siege 56, night_camp 31, crowd200 38, siege100 56. LEFT: not played (do the pile-ups feel fair?).
 
 ## Next
-1. **R62-R69 removed by the owner (2026-12-05); new big update v2.0 planned** (see `docs/LOCKED_AFTER_R61.md`): 27 rounds R70-R96 in `docs/PLAN_2.0.md`, **OK'd by the owner 2026-12-05**. R70-R81 done (R82 merged into R81). **Owner (2026-12-05): run rounds back to back up to R90, one Haiku helper per round, lead trusts its build.** Next: R83 (helpers from R80: Gemini 4 Hydrogen, owner 2026-12-06).
+1. **R62-R69 removed by the owner (2026-12-05); new big update v2.0 planned** (see `docs/LOCKED_AFTER_R61.md`): 27 rounds R70-R96 in `docs/PLAN_2.0.md`, **OK'd by the owner 2026-12-05**. R70-R83 done (R82 merged into R81). **Owner (2026-12-05): run rounds back to back up to R90, one Haiku helper per round, lead trusts its build.** Next: R84 (helpers from R80: Gemini 4 Hydrogen, owner 2026-12-06).
 2. Owner: run `tools/owner_fps.sh` once for v1.2 (graphics High) when convenient.
 
 ## How rounds run (since 2026-11-28 weekly review)

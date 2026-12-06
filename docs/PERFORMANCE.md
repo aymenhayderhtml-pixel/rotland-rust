@@ -7,6 +7,26 @@ How the numbers are made:
 - "Avg FPS" is the average frame rate. "1% Low FPS" is the average of the slowest 1% of frames (a stutter measure).
 - Older rounds (R30, R30.5) used the release build and other scene lengths; the table notes say which.
 
+## R83 (2026-12-06, play + release builds, 1920x1080, 30 s per scene, horde tactics + learning)
+
+Hardware: Intel i5-10310U, Intel UHD Graphics (Vulkan, Mesa), 14 GB RAM. Note on load: the laptop was busy during parts of these runs (`load average: 4.35, 5.40, 4.24` on `stress`; `1.87, 3.79, 3.84` on `crowds` + `siege100`).
+
+### Stress + crowds (`tools/perf_scenes.sh`, play build) + `siege100` (release build)
+
+| Set / Scene | Avg FPS | 1% Low FPS | Worst Frame (ms) | p95 (ms) | Draws (Shadow) | Target (>= 20 FPS) |
+|---|---:|---:|---:|---:|---|---|
+| stress / `zombies` | 46.8 | 10.0 | 161.4 | 34.8 | 68 (25) | PASS |
+| stress / `horde20` | 51.9 | 29.0 | 174.6 | 25.5 | 69 (20) | PASS |
+| stress / `metro` | 39.0 | 14.8 | 267.2 | 36.3 | 152 (43) | PASS |
+| stress / `siege` | 56.0 | 23.6 | 289.5 | 25.1 | 95 (0) | PASS |
+| stress / `night_camp` | 31.3 | 13.6 | 126.0 | 51.5 | 73 (0) | PASS |
+| crowds / `crowd100` | 47.3 | 23.9 | 135.1 | 28.3 | 71 (32) | PASS |
+| crowds / `crowd200` | 37.5 | 28.0 | 107.7 | 32.5 | 71 (32) | PASS |
+| `siege100` (release, 1920x980) | 55.7 | 35.0 | — (p99 24.8) | 23.6 | 92 (0) | PASS |
+
+Notes:
+- `siege100` (`data/scenes/siege100.json`, 30 s, 100 night siege attackers, `game update (all)` 2.93 ms, `physics` 2.36 ms, `zombie moves` 1.70 ms, `zombie AI` 0.09 ms, `zombiesAlive` 52, `zombiesFar` 29): **55.7 avg FPS** (up from 47.0 in R81, well above the 20 FPS floor), with `SIEGE SPLIT focus=south pos=[N:4 E:14 S:20 W:14] targets=[N:23 E:25 S:27 W:25] climbers=2 climbed_over=3`.
+
 ## R81 (2026-12-06, release build, 1920x1080, 30 s per scene, far zombies kinematic LOD)
 
 Hardware: Intel i5-10310U, Intel UHD Graphics (Vulkan, Mesa), 14 GB RAM. Real zombies beyond `enterDistanceM` (35 m; hysteresis back to near below `exitDistanceM` 28 m) skip `move_and_slide`, ORCA crowd push, and feeler raycasts, stepping kinematically every 2nd-4th tick with terrain snapping and `FlowField::is_cell_blocked` checks (`data/far_zombies.json`).

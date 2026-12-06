@@ -12,7 +12,7 @@ const MAX_WANDER_TIME: f32 = 15.0;
 
 impl ZombieBrain {
     pub(super) fn think_idle(&mut self, ctx: &BrainInput<'_>, dt: f32) -> Step {
-        if !ctx.player_in_safe_zone && self.senses.can_see() {
+        if !self.effective_safe_zone(ctx) && self.senses.can_see() {
             self.spot_player(ctx.target);
             return Step::default();
         }
@@ -36,7 +36,7 @@ impl ZombieBrain {
     }
 
     pub(super) fn think_wander(&mut self, ctx: &BrainInput<'_>, dt: f32) -> Step {
-        if !ctx.player_in_safe_zone && self.senses.can_see() {
+        if !self.effective_safe_zone(ctx) && self.senses.can_see() {
             self.spot_player(ctx.target);
             return Step::default();
         }
@@ -61,7 +61,7 @@ impl ZombieBrain {
     }
 
     pub(super) fn think_investigate(&mut self, ctx: &BrainInput<'_>, dt: f32) -> Step {
-        if !ctx.player_in_safe_zone && self.senses.can_see() && !self.bang_on_arrive && !ctx.target_unreachable {
+        if !self.effective_safe_zone(ctx) && self.senses.can_see() && !self.bang_on_arrive && !ctx.target_unreachable {
             self.spot_player(ctx.target);
             return Step::default();
         }
@@ -95,7 +95,7 @@ impl ZombieBrain {
     }
 
     pub(super) fn think_chase(&mut self, ctx: &BrainInput<'_>, dt: f32) -> Step {
-        if ctx.player_in_safe_zone {
+        if self.effective_safe_zone(ctx) {
             self.enter_wander(ctx.position);
             return Step::default();
         }
@@ -186,7 +186,7 @@ impl ZombieBrain {
     }
 
     pub(super) fn think_eat(&mut self, ctx: &BrainInput<'_>, dt: f32) -> Step {
-        if !ctx.player_in_safe_zone && self.senses.can_see() {
+        if !self.effective_safe_zone(ctx) && self.senses.can_see() {
             self.spot_player(ctx.target);
             return Step::default();
         }
@@ -198,7 +198,7 @@ impl ZombieBrain {
     }
 
     pub(super) fn think_bang(&mut self, ctx: &BrainInput<'_>, dt: f32) -> Step {
-        if !ctx.player_in_safe_zone && self.senses.can_see() && !ctx.target_unreachable {
+        if !self.effective_safe_zone(ctx) && self.senses.can_see() && !ctx.target_unreachable {
             self.spot_player(ctx.target);
             return Step::default();
         }

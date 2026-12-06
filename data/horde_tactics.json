@@ -1,0 +1,59 @@
+{
+  "runner": {
+    "flankShare": 0.65,
+    "flankWaypointOutM": 10.0,
+    "waypointReachM": 3.5,
+    "flankSpreadM": 4.0
+  },
+  "brute": {
+    "targetWeakest": true,
+    "routeMarginM": 8.0
+  },
+  "crawler": {
+    "hitboxHeightM": 0.42,
+    "hitboxRadiusM": 0.25,
+    "headRadiusM": 0.12,
+    "guardMissBonus": 0.35
+  },
+  "defence": {
+    "wallHealthWeight": 1.0,
+    "guardWeight": 1.5,
+    "towerGuardWeight": 2.0,
+    "guardCoverRangeM": 26.0,
+    "basePartWeight": 0.25,
+    "basePartRangeM": 8.0
+  },
+  "pile": {
+    "clusterRadiusM": 2.8,
+    "wallBandM": 3.5,
+    "minCountToStack": 4,
+    "maxStackHeightM": 3.4,
+    "woodWallHeightM": 2.6,
+    "metalWallHeightM": 3.0,
+    "concreteWallHeightM": 3.2,
+    "climbRateMps": 1.1,
+    "fallRateMps": 4.0,
+    "crossSpeedMps": 2.4,
+    "insideInsetM": 1.6,
+    "maxActiveClimbers": 4,
+    "maxClimbersPerSpot": 2,
+    "maxClimbOversPerSiege": 6,
+    "spotCooldownSec": 3.0,
+    "layerStepM": 0.85
+  },
+  "learning": {
+    "focusShare": 0.55,
+    "maxFocusShare": 0.70,
+    "minFocusShare": 0.25,
+    "hitWeight": 1.0,
+    "weaknessWeight": 1.5,
+    "sideDecay": 0.65,
+    "hintTemplate": "They are coming from the {side}",
+    "sideLabels": {
+      "north": "north gate",
+      "east": "east gate",
+      "south": "south gate",
+      "west": "west gate"
+    }
+  }
+}

@@ -241,13 +241,20 @@ impl PlayState {
         }
     }
 
-    /// Spawns camp-night attackers around `camp_center` at distance `spawn_dist`, returning their IDs.
+    /// Spawns camp-night attackers around `camp_center` at distance `spawn_dist`, biased toward
+    /// `focus_side` (if any) and assigned S15 tactical routes (`siege_routes`). Returns their IDs.
+    #[allow(clippy::too_many_arguments)]
     pub fn spawn_camp_night_attack(
         &mut self,
         size: usize,
         brutes: usize,
         spawn_dist: f32,
         camp_center: Vec3,
+        camp_yaw: f32,
+        wall_radius: f32,
+        spot_out: f32,
+        focus_side: Option<game::horde_tactics::CampSide>,
+        weakest_side: game::horde_tactics::CampSide,
         zombies: &mut Zombies,
         physics: &PhysicsWorld,
     ) -> Vec<u64> {
@@ -255,22 +262,46 @@ impl PlayState {
         if count == 0 {
             return Vec::new();
         }
-        let a = self.spawner.rng.range(0.0, std::f32::consts::TAU);
-        let center = camp_center + Vec3::new(a.cos(), 0.0, a.sin()) * spawn_dist;
+        let tactics_cfg = zombies.tactics_cfg.clone();
+        let side_counts = if spawn_dist > 0.0 {
+            game::horde_tactics::siege_side_counts(count, focus_side, &tactics_cfg)
+        } else {
+            [count, 0, 0, 0]
+        };
+        let main_side = focus_side.unwrap_or_else(|| {
+            let a = self.spawner.rng.range(0.0, std::f32::consts::TAU);
+            game::horde_tactics::CampSide::from_local(Vec2::new(a.cos(), a.sin()))
+        });
+        let mut spawn_sides = Vec::with_capacity(count);
+        for (idx, &n) in side_counts.iter().enumerate() {
+            let side = game::horde_tactics::CampSide::from_index(idx);
+            for _ in 0..n {
+                spawn_sides.push(side);
+            }
+        }
+
         let mut spawned_ids = Vec::with_capacity(count);
-        for i in 0..count {
-            let offset_angle = i as f32 * 2.4;
-            let offset_dist = (i as f32).sqrt() * 1.5;
-            let pt = center
-                + Vec3::new(
-                    offset_angle.cos() * offset_dist,
-                    0.0,
-                    offset_angle.sin() * offset_dist,
-                );
-            let ground_pt = physics
-                .ground_height(pt.x, pt.z)
-                .map(|y| Vec3::new(pt.x, y + 0.1, pt.z))
-                .unwrap_or(pt);
+        for (i, side) in spawn_sides.into_iter().enumerate() {
+            let ground_pt = if spawn_dist <= 0.0 {
+                let offset_angle = i as f32 * 2.4;
+                let offset_dist = (i as f32).sqrt() * 1.5;
+                let pt = camp_center
+                    + Vec3::new(offset_angle.cos() * offset_dist, 0.0, offset_angle.sin() * offset_dist);
+                physics
+                    .ground_height(pt.x, pt.z)
+                    .map(|y| Vec3::new(pt.x, y + 0.1, pt.z))
+                    .unwrap_or(pt)
+            } else {
+                let local_angle = side.local_angle() + self.spawner.rng.range(-0.42, 0.42);
+                let dist = spawn_dist + self.spawner.rng.range(-4.0, 4.0);
+                let local_x = local_angle.cos() * dist;
+                let local_z = local_angle.sin() * dist;
+                let pt = game::horde_tactics::to_camp_world(camp_center, camp_yaw, local_x, local_z);
+                physics
+                    .ground_height(pt.x, pt.z)
+                    .map(|y| Vec3::new(pt.x, y + 0.1, pt.z))
+                    .unwrap_or(pt)
+            };
             let kind = if i < brutes {
                 "brute"
             } else {
@@ -279,6 +310,21 @@ impl PlayState {
                     .pick_type_id_core(&mut self.spawner.rng, true, false)
             };
             if let Some(id) = zombies.spawn_kind(kind, ground_pt) {
+                if spawn_dist > 0.0 {
+                    let route = game::horde_tactics::plan_attacker_route(
+                        id,
+                        kind,
+                        ground_pt,
+                        camp_center,
+                        camp_yaw,
+                        wall_radius,
+                        spot_out,
+                        main_side,
+                        weakest_side,
+                        &tactics_cfg,
+                    );
+                    zombies.siege_routes.insert(id, route);
+                }
                 spawned_ids.push(id);
             }
         }

@@ -2,6 +2,7 @@
 //! and the LOD band (near = thought every frame, far = thought on a timer). Read-only; only filled while a
 //! view is switched on in the F1 panel. Range and grid: `ARROW_RANGE`, `ARROW_STEP` below.
 
+use game::horde_tactics::RouteRole;
 use game::influence::InfluenceKind;
 use glam::{Vec2, Vec3};
 
@@ -28,11 +29,18 @@ pub struct ViewFlags {
     pub influence: bool,
     /// R80: wandering mega-herd routes and positions.
     pub herd_routes: bool,
+    /// R83: attacker target walls, flanking waypoints, weak-wall targets, and pile spots.
+    pub tactics: bool,
 }
 
 impl ViewFlags {
     pub fn any(&self) -> bool {
-        self.colliders || self.flow || self.lod || self.influence || self.herd_routes
+        self.colliders
+            || self.flow
+            || self.lod
+            || self.influence
+            || self.herd_routes
+            || self.tactics
     }
 }
 
@@ -52,6 +60,24 @@ pub struct ZombieDot {
     pub radius: f32,
 }
 
+/// Route role colour selector for the R83 F1 tactics debug view.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TacticRouteKind {
+    Main,
+    Flank,
+    WeakWall,
+    Climb,
+}
+
+/// One attacker route polyline (`from -> waypoint? -> to`) for the R83 F1 tactics debug view.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TacticRouteLine {
+    pub from: Vec3,
+    pub waypoint: Option<Vec3>,
+    pub to: Vec3,
+    pub kind: TacticRouteKind,
+}
+
 /// The filled view data for one frame.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ZombieViews {
@@ -64,6 +90,12 @@ pub struct ZombieViews {
     pub herd_routes: Vec<(Vec3, Vec3)>,
     /// R80: wandering mega-herd markers `(pos, size, lured)`.
     pub herd_markers: Vec<(Vec3, u32, bool)>,
+    /// R83: attacker target walls and corner waypoints.
+    pub tactic_routes: Vec<TacticRouteLine>,
+    /// R83: weakest camp wall marker.
+    pub weakest_wall: Option<Vec3>,
+    /// R83: pile-up spots `(pos, base_count, climber_count)`.
+    pub pile_spots: Vec<(Vec3, usize, usize)>,
 }
 
 impl ZombieViews {
@@ -73,6 +105,9 @@ impl ZombieViews {
         self.influence.clear();
         self.herd_routes.clear();
         self.herd_markers.clear();
+        self.tactic_routes.clear();
+        self.weakest_wall = None;
+        self.pile_spots.clear();
     }
 }
 
@@ -109,6 +144,43 @@ impl Zombies {
                         out.arrows.push((p, d * step * 0.4));
                     }
                 }
+            }
+        }
+        if flags.tactics {
+            self.fill_tactics(out);
+        }
+    }
+
+    fn fill_tactics(&self, out: &mut ZombieViews) {
+        out.weakest_wall = self.weakest_wall_spot;
+        for s in &self.pile_spots {
+            out.pile_spots.push((s.pos, s.base_count, s.climber_count));
+        }
+        for z in &self.list {
+            if z.health.is_dead() {
+                continue;
+            }
+            if let Some(ov) = self.pile_overrides.get(&z.id) {
+                out.tactic_routes.push(TacticRouteLine {
+                    from: z.position,
+                    waypoint: None,
+                    to: ov.position + Vec3::Y * 0.5,
+                    kind: TacticRouteKind::Climb,
+                });
+                continue;
+            }
+            if let Some(route) = self.siege_routes.get(&z.id) {
+                let kind = match route.role {
+                    RouteRole::Main => TacticRouteKind::Main,
+                    RouteRole::Flank => TacticRouteKind::Flank,
+                    RouteRole::WeakWall => TacticRouteKind::WeakWall,
+                };
+                out.tactic_routes.push(TacticRouteLine {
+                    from: z.position,
+                    waypoint: route.waypoint,
+                    to: route.wall_spot,
+                    kind,
+                });
             }
         }
     }
@@ -150,9 +222,10 @@ mod tests {
 
     #[test]
     fn any_view_on_is_detected() {
-        assert!(ViewFlags { colliders: false, flow: true, lod: false, influence: false, herd_routes: false }.any());
-        assert!(ViewFlags { colliders: false, flow: false, lod: true, influence: false, herd_routes: false }.any());
-        assert!(ViewFlags { colliders: false, flow: false, lod: false, influence: true, herd_routes: false }.any());
-        assert!(ViewFlags { colliders: false, flow: false, lod: false, influence: false, herd_routes: true }.any());
+        assert!(ViewFlags { flow: true, ..Default::default() }.any());
+        assert!(ViewFlags { lod: true, ..Default::default() }.any());
+        assert!(ViewFlags { influence: true, ..Default::default() }.any());
+        assert!(ViewFlags { herd_routes: true, ..Default::default() }.any());
+        assert!(ViewFlags { tactics: true, ..Default::default() }.any());
     }
 }

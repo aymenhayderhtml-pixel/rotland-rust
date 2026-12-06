@@ -169,7 +169,7 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `rotland/src/props/`: recycle_batches, PropLibrary, LodFades, lod_fade, PropModel, Placed
 - `rotland/src/scene/`: BenchConfig, load_config, BenchRow, row_from_stats, summary_json, run_cli, SceneFile, GoldenConfig, +19 more
 - `rotland/src/shooting/`: aim_fov, ShootInput, ShootEvents, Shooting, TargetWorld
-- `rotland/src/zombies/`: ViewFlags, InfluenceDot, ZombieDot, ZombieViews, Zombies, PendingCall, step, bloater_burst_at, +13 more
+- `rotland/src/zombies/`: ViewFlags, InfluenceDot, ZombieDot, TacticRouteKind, TacticRouteLine, ZombieViews, Zombies, PendingCall, +15 more
 
 ### `rotland_ui` (108 files, 12 folders with public types)
 
@@ -228,26 +228,27 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `game_core/src/skills/`: SkillDef, SkillRegistry, combat_xp_for_kill, AgilityTracker, SkillProgress, SkillSystem
 - `game_core/src/weapons/`: AttachSlot, AttachEffects, AttachmentDef, AttachmentLoadError, AttachmentRegistry, can_fit, kick_mult, effective_stats, +18 more
 
-### `game_zombie` (67 files, 9 folders with public types)
+### `game_zombie` (71 files, 10 folders with public types)
 
 - `game_zombie/src/`: count_chasing_near, CrowdConfig, Neighbour, spread_velocity, hold_pull, FlowField, cell_centre, ScanGrid, +46 more
 - `game_zombie/src/director/`: DirectorStateConfig, DirectorRulesConfig, SpecialZombieConfig, HordeConfigData, DirectorConfig, PressureConfig, PressureMemory, blend, +8 more
 - `game_zombie/src/far_lod/`: FarZombieConfig, FarStepDecision, FarMoveOutput, update_far_flag, throttle_stride, should_step_tick, advance_schedule, walk_direction_kinematic, +1 more
 - `game_zombie/src/horde/`: flat_unit, steer_leader, steer_follower, Horde, HordeSaveState, HordeSet
+- `game_zombie/src/horde_tactics/`: RunnerTacticsConfig, BruteTacticsConfig, CrawlerTacticsConfig, DefenceWeightsConfig, PileTacticsConfig, LearningTacticsConfig, HordeTacticsConfig, PileMember, +23 more
 - `game_zombie/src/influence/`: GridNumbers, ScentNumbers, NoiseNumbers, KillZoneNumbers, CampSectorNumbers, HuntNumbers, InfluenceConfig, Grid, +3 more
 - `game_zombie/src/poi_zombies/`: PoiZombies, to_save_visited_pois, from_save_visited_pois, PoiZombieSite, PoiSpawn
 - `game_zombie/src/wandering_herds/`: TypeWeight, MegaHerdConfig, MegaHerdSpawn, MegaHerdOrders, MegaHerdWarning, MegaHerdManager, RouteGraph, MegaHerd, +4 more
 - `game_zombie/src/zombie/`: ZombieAnimConfig, AnimFade, clip_key, locomotion_rate, death_clip, AttackHit, ZombieAttack, BrainInput, +53 more
 - `game_zombie/src/zombie_voices/`: ActiveVoice, ZombieVoices, VoiceState, VoiceZombie, VoiceEvent
 
-### `game_camp` (120 files, 17 folders with public types)
+### `game_camp` (121 files, 17 folders with public types)
 
 - `game_camp/src/`: RescueConfig, RescueLoadError, RescueBlocker, RescueState, RescueSave, FloorRescueSeed, is_climb_floor_poi, floor_rescue_spots, +17 more
 - `game_camp/src/bounties/`: BountyBoard, BountyTemplateData, BountyConfigData, BountyLoadError, BountyConfig, BountyReward, BountyAcceptError, BountyClaimError, +9 more
 - `game_camp/src/building/`: SnapTarget, BuildPartDef, BuildConfig, Invalid, PlacementError, Placement, rot_to_yaw, neighbor_cell, +11 more
 - `game_camp/src/camp/`: CampChatBubble, CampChat, CampLifeData, CampLifeConfig, CampLifeDirector, SettlementGuard, tower_indices_for_level, tower_guard_positions, +13 more
 - `game_camp/src/camp_guards/`: CampGuardConfig, GuardState, CampGuards, GuardPost, GuardTarget, GuardShot, GuardFrame, GuardRifle
-- `game_camp/src/camp_nights/`: CampNightsTestMode, CampNightsConfig, event_message, event_is_danger, is_night_hour, night_day, first_siege_day, hours_until_siege, +18 more
+- `game_camp/src/camp_nights/`: CampNightsTestMode, CampNightsConfig, SiegeSide, SiegeLearningConfig, SiegeMemory, event_message, event_is_danger, is_night_hour, +21 more
 - `game_camp/src/camp_upgrades/`: WallLevelDef, GuardLevelDef, WorkshopLevelDef, TraderLevelDef, GunsmithLevelDef, CampUpgradesConfig, CommonLevelDef, can_start, +14 more
 - `game_camp/src/campfire/`: CampfireInteractResult, Campfire, near_campfire, find_lit_near, settlement_campfire_from_markers, CampfireManager, PlaceCampfireError, is_flat, +6 more
 - `game_camp/src/crafting/`: RecipeItem, RecipeXp, RecipeDef, RecipeLoadError, RecipeRegistry, CraftProgress, CraftFinishResult, CancelReason, +3 more
@@ -309,11 +310,11 @@ boats, boosts, bounties, budgets, bug_snapshot, build_parts, camp_layout, camp_l
 camp_upgrades, car_anim, carry, city, city_ground, climb_floors, companions, crash, crows,
 death_anim, difficulty, director, dog, downed, economy, effects, far_zombies, farming, fishing,
 foot_ik, fp_motion, free_fly, golden_check, graphics_presets, grips, ground_detail, guild, gun_feel,
-gunsmith, hints, hit_feel, hit_react, horse, horse_care, horse_danger, horse_herds, horse_ride,
-horse_solids, horse_targeting, hud, incline, influence, island_content, items, jobs, ladder_anim,
-lake, lamps, loot_tables, map, mega_herds, melee_guard, melee_moves, metro, minimap, motion,
-motor_boat, noise_rings, park, poi, poi_loot, poi_pad, post_look, posture, radio, recipes, rescue,
-riding_weapons, river_boat, rivers, roads, rooftop_trader, safe_house, save_backup, scatter,
+gunsmith, hints, hit_feel, hit_react, horde_tactics, horse, horse_care, horse_danger, horse_herds,
+horse_ride, horse_solids, horse_targeting, hud, incline, influence, island_content, items, jobs,
+ladder_anim, lake, lamps, loot_tables, map, mega_herds, melee_guard, melee_moves, metro, minimap,
+motion, motor_boat, noise_rings, park, poi, poi_loot, poi_pad, post_look, posture, radio, recipes,
+rescue, riding_weapons, river_boat, rivers, roads, rooftop_trader, safe_house, save_backup, scatter,
 scatter_clutter, scene_bench, settlements, siege, skills, sky, sounds, spawning, special_zombies,
 stadium, stadium_horde, stalker, stances, stars, start_inventory, subway, subway_dark, survival,
 swim_anim, swimming, team_anim, temperature, towns, upscale, vault, vehicles, weapon_mounts,

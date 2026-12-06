@@ -41,6 +41,7 @@ mod gun_feel;
 mod gun_tests;
 mod new_weapons;
 mod hints_tests;
+mod horde_tactics_tests;
 mod horde_tests;
 mod horse_care_tests;
 mod horse_clip_tests;

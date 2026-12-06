@@ -60,8 +60,14 @@ pub fn panel_top_right_offset(scale: f32) -> egui::Vec2 {
 /// Draws the camp-night panel top right, under the clock. Draws nothing when `text` is empty.
 /// Returns the panel's bottom edge in screen points (`None` when nothing was drawn), so the
 /// guild task tracker can sit under it.
-pub fn draw_camp_night_panel(ctx: &egui::Context, text: &str, wall_fraction: Option<f32>, danger: bool) -> Option<f32> {
-    if text.is_empty() {
+pub fn draw_camp_night_panel(
+    ctx: &egui::Context,
+    text: &str,
+    wall_fraction: Option<f32>,
+    danger: bool,
+    hint: Option<&str>,
+) -> Option<f32> {
+    if text.is_empty() && hint.is_none_or(str::is_empty) {
         return None;
     }
 
@@ -81,8 +87,14 @@ pub fn draw_camp_night_panel(ctx: &egui::Context, text: &str, wall_fraction: Opt
                 .inner_margin(scaled_margin(PANEL_PAD_X, PANEL_PAD_Y, scale))
                 .show(ui, |ui| {
                     ui.vertical_centered(|ui| {
-                        let main = egui::RichText::new(text).size(theme::FONT_BODY * scale).color(theme::TEXT_PRIMARY);
-                        ui.add(egui::Label::new(main).wrap_mode(egui::TextWrapMode::Extend));
+                        if !text.is_empty() {
+                            let main = egui::RichText::new(text).size(theme::FONT_BODY * scale).color(theme::TEXT_PRIMARY);
+                            ui.add(egui::Label::new(main).wrap_mode(egui::TextWrapMode::Extend));
+                        }
+                        if let Some(h) = hint.filter(|s| !s.is_empty()) {
+                            let sub = egui::RichText::new(h).size(theme::FONT_HELP * scale).color(theme::ACCENT);
+                            ui.add(egui::Label::new(sub).wrap_mode(egui::TextWrapMode::Extend));
+                        }
                         if let Some(frac) = bar {
                             ui.add_space(BAR_GAP * scale);
                             ui.horizontal(|ui| {
@@ -152,7 +164,7 @@ mod tests {
         ];
         for (text, wall_fraction, danger) in cases {
             ctx.run_pass(Default::default(), |c| {
-                draw_camp_night_panel(c, text, wall_fraction, danger);
+                draw_camp_night_panel(c, text, wall_fraction, danger, Some("They are coming from the east gate"));
             })
             .textures_delta
             .clear();

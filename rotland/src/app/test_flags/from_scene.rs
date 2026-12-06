@@ -183,6 +183,16 @@ pub fn check_scene_setup(s: &SceneSetup) -> Result<(), String> {
     {
         return Err(format!("setup.siege_count {n} must be from 1 to 500"));
     }
+    if let Some(raw) = &s.siege_focus
+        && game::horde_tactics::CampSide::parse(raw).is_none()
+    {
+        return Err(format!("setup.siege_focus '{raw}' must be north|east|south|west"));
+    }
+    if let Some(raw) = &s.siege_mode
+        && !matches!(raw.trim().to_ascii_lowercase().as_str(), "flank_and_pile")
+    {
+        return Err(format!("setup.siege_mode '{raw}' must be flank_and_pile"));
+    }
     Ok(())
 }
 
@@ -233,6 +243,8 @@ fn apply_batch_three(flags: &mut TestFlags, s: &SceneSetup) {
     flags.graphics = s.graphics.as_deref().and_then(|g| parse_graphics_flag(Some(g)));
     flags.mega_herd = s.mega_herd.as_deref().map(|v| v.trim().to_ascii_lowercase());
     flags.siege_count = s.siege_count;
+    flags.siege_focus = s.siege_focus.as_deref().and_then(game::horde_tactics::CampSide::parse);
+    flags.siege_mode = s.siege_mode.as_deref().map(|v| v.trim().to_ascii_lowercase());
 }
 
 /// The combat and camp settings (batch 2). Derived values (camp night run, wall start, pen judge)

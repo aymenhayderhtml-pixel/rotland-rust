@@ -59,6 +59,8 @@ pub struct DevPanelState {
     pub zombie_influence: bool,
     /// R80: wandering mega-herd routes and positions (off by default).
     pub zombie_herd_routes: bool,
+    /// R83: attacker target walls, flanking routes, weak-wall marker, and pile spots (off by default).
+    pub zombie_tactics: bool,
     pub fly: Option<crate::free_fly::FlyPose>,
     pub copy_wanted: bool,
     /// Free-fly tuning from `data/free_fly.json`.
@@ -108,6 +110,7 @@ impl DevPanelState {
             zombie_lod: false,
             zombie_influence: false,
             zombie_herd_routes: false,
+            zombie_tactics: false,
             fly: None,
             copy_wanted: false,
             fly_cfg: crate::free_fly::FlyConfig::load(),
