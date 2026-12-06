@@ -3,6 +3,7 @@ mod config;
 mod rules;
 mod trader;
 mod rooftop_stock;
+mod supply_demand;
 mod wallet;
 
 pub use bank::{Bank, BANK_MAX_WEIGHT, BANK_SAVE_ID, DEFAULT_BANK_SLOTS};
@@ -13,3 +14,4 @@ pub use rules::{
 pub use trader::{TraderStock, TRADER_SAVE_ID};
 pub use wallet::{Wallet, WALLET_SAVE_ID};
 pub use rooftop_stock::RooftopTraderConfig;
+pub use supply_demand::{adjusted_price, price_multiplier, stock_after_sale, SupplyDemand};
