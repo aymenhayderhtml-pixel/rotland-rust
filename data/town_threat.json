@@ -1,0 +1,6 @@
+{
+  "riseRatePerDay": 0.01,
+  "caravanRelief": 0.05,
+  "overrunAt": 1.0,
+  "startThreat": 0.0
+}

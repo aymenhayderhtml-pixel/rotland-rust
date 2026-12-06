@@ -7,6 +7,8 @@ use game_core::items::{Inventory, ItemDef, ItemRegistry};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BuyBlocker {
     SoldOut,
+    /// The trader's town was overrun (R95).
+    Closed,
     NotEnoughDollars,
     TooHeavy,
     BagIsFull,
@@ -16,6 +18,7 @@ impl BuyBlocker {
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::SoldOut => "Sold out",
+            Self::Closed => "Overrun",
             Self::NotEnoughDollars => "Not enough dollars",
             Self::TooHeavy => "Too heavy",
             Self::BagIsFull => "Bag is full",
@@ -66,12 +69,19 @@ pub fn sell_price(def: &ItemDef, sell_rate: f32) -> i32 {
 }
 
 /// What the player pays for one unit from this shelf: base price x supply and demand multiplier.
+/// A closed trader (its town was overrun, R95) sells at no price, so buy and sell refuse.
 pub fn buy_price_now(stock: &TraderStock, def: &ItemDef, buy_rate: f32) -> i32 {
+    if stock.is_closed() {
+        return 0;
+    }
     adjusted_price(buy_price(def, buy_rate), stock.price_multiplier_for(&def.id))
 }
 
 /// What the trader pays for one unit now: base sell price x multiplier. 0 stays 0.
 pub fn sell_price_now(stock: &TraderStock, def: &ItemDef, sell_rate: f32) -> i32 {
+    if stock.is_closed() {
+        return 0;
+    }
     adjusted_price(sell_price(def, sell_rate), stock.price_multiplier_for(&def.id))
 }
 
@@ -85,6 +95,9 @@ pub fn buy_blocker(
     buy_rate: f32,
     registry: &ItemRegistry,
 ) -> Option<BuyBlocker> {
+    if stock.is_closed() {
+        return Some(BuyBlocker::Closed);
+    }
     if stock.qty(id) == 0 {
         return Some(BuyBlocker::SoldOut);
     }

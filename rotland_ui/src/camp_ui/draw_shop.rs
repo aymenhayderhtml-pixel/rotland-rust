@@ -26,6 +26,10 @@ fn draw_buy_column(
 ) -> Option<CampAction> {
     let mut action = None;
     shop_ui::draw_column_header(ui, "For sale (buy)");
+    // R95: an overrun trader town closes the shop (buy and sell greyed out, row text says Overrun)
+    if view.trader_stock.is_some_and(|s| s.is_closed()) {
+        ui.label("Overrun: this trader is closed.");
+    }
     ScrollArea::vertical()
         .id_salt("shop_buy_scroll")
         .max_height(380.0)

@@ -21,6 +21,9 @@ pub struct TraderStock {
     /// Supply and demand settings from the camp config. Set by the camp, not saved.
     #[serde(skip, default)]
     supply: SupplyDemand,
+    /// True when the trader's town is overrun (R95). Set by the camp each frame, not saved.
+    #[serde(skip, default)]
+    closed: bool,
 }
 
 fn default_restock_mult() -> f32 {
@@ -66,7 +69,18 @@ impl TraderStock {
             base_stock,
             restock_mult: 1.0,
             supply: SupplyDemand::default(),
+            closed: false,
         }
+    }
+
+    /// Closes or opens the shop (R95: the trader's town was overrun). A closed shop buys and sells nothing.
+    pub fn set_closed(&mut self, closed: bool) {
+        self.closed = closed;
+    }
+
+    /// True when the shop is closed.
+    pub fn is_closed(&self) -> bool {
+        self.closed
     }
 
     /// Sets the restock multiplier (the camp's stock tier). Used by the next refill.
