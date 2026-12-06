@@ -146,6 +146,10 @@ pub fn update_camp_and_stats(
             }
         }
         let morning = play_state.camp.tick(play.clock.day, play.hour);
+        // Living world (R95): caravan and overrun news goes to the HUD message line (its own timer)
+        if let Some(note) = play_state.camp.living_note.take() {
+            ui.hud.notify(note, crate::hud::NotificationKind::Info);
+        }
         // Radio Distress: dawn offers, and rescued calls drop out with a notice (R60-06)
         let radio_notices = crate::distress_play::sync(&mut play_state.camp, play.rescue.as_ref(), morning, play.clock.day);
         for line in radio_notices {
