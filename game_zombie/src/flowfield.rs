@@ -4,7 +4,7 @@
 use glam::Vec3;
 use physics::PhysicsWorld;
 
-use crate::flowfield_scan::{cell_centre, scan_blocked, ScanGrid};
+use crate::flowfield_scan::{cell_blocked_cached, cell_centre, scan_blocked, ScanGrid};
 
 /// Step costs as integers (14 is about 10 × √2), so the search never needs floats.
 const STRAIGHT: u32 = 10;
@@ -78,6 +78,23 @@ impl FlowField {
     /// Centres the grid on `target`, marks the blocked cells from the physics world and searches
     /// outward from the target's cell once.
     pub fn rebuild(&mut self, physics: &PhysicsWorld, target: Vec3) {
+        let changed = self.scan_grid(physics, target);
+        // Same grid, same obstacles: the distances from the last search are still right.
+        if changed || !self.searched {
+            self.search();
+            self.searched = true;
+        }
+    }
+
+    /// Updates only the blocked-cell scan grid around `target` without running Dijkstra.
+    /// Used when zombies do not chase (e.g. safe zone) so far obstacle checks stay O(1).
+    pub fn scan_only(&mut self, physics: &PhysicsWorld, target: Vec3) {
+        if self.scan_grid(physics, target) {
+            self.searched = false;
+        }
+    }
+
+    fn scan_grid(&mut self, physics: &PhysicsWorld, target: Vec3) -> bool {
         let tx = (target.x / self.cell).floor() as i32;
         let tz = (target.z / self.cell).floor() as i32;
         let half = self.half_size as i32;
@@ -86,12 +103,29 @@ impl FlowField {
         // The target's cell is always the grid's centre cell.
         self.target_idx = self.half_size * self.side + self.half_size;
         std::mem::swap(&mut self.scan, &mut self.prev_scan);
-        let changed = scan_blocked(physics, self.min, self.cell, self.side, &self.prev_scan, &mut self.scan, &mut self.cache);
-        // Same grid, same obstacles: the distances from the last search are still right.
-        if changed || !self.searched {
-            self.search();
-            self.searched = true;
+        scan_blocked(
+            physics,
+            self.min,
+            self.cell,
+            self.side,
+            &self.prev_scan,
+            &mut self.scan,
+            &mut self.cache,
+        )
+    }
+
+    /// Cheap cell-level obstacle check for far kinematic zombies.
+    /// Reads the already-scanned grid in O(1) inside the grid, else uses the cached cell table.
+    pub fn is_cell_blocked(&mut self, physics: &PhysicsWorld, pos: Vec3) -> bool {
+        if let Some((i, j)) = self.cell_at(pos) {
+            let u = j * self.side + i;
+            if self.scan.known[u] {
+                return self.scan.blocked[u];
+            }
         }
+        let wx = (pos.x / self.cell).floor() as i32;
+        let wz = (pos.z / self.cell).floor() as i32;
+        cell_blocked_cached(physics, wx, wz, self.cell, &mut self.cache)
     }
 
     /// Forgets the remembered obstacle answers. Call when something solid appears or disappears in a

@@ -402,8 +402,13 @@ pub fn process_input(
                 &mut play.build_mode,
                 play.play.as_mut().map(|p| &mut p.inventory),
             );
-            if placed && let Some(ps) = play.play.as_mut() {
-                ps.anim_cue = Some(humanoid::ActionCue::Build);
+            if placed {
+                if let Some(z) = actors.zombies.as_mut() {
+                    z.forget_flow();
+                }
+                if let Some(ps) = play.play.as_mut() {
+                    ps.anim_cue = Some(humanoid::ActionCue::Build);
+                }
             }
             if placed
                 && let (Some(toast), Some(play_state)) = (
@@ -419,24 +424,30 @@ pub fn process_input(
                 &mut play.build_mode,
                 play.play.as_mut().map(|p| &mut p.inventory),
             );
-            if removed
-                && let (Some(toast), Some(play_state)) = (
+            if removed {
+                if let Some(z) = actors.zombies.as_mut() {
+                    z.forget_flow();
+                }
+                if let (Some(toast), Some(play_state)) = (
                     play.build_mode.toast.clone(),
                     play.play.as_mut(),
-                )
-            {
-                play_state.show_toast(toast);
+                ) {
+                    play_state.show_toast(toast);
+                }
             }
         }
         if input.pressed(keys.interact) {
             let toggled = build_mode::try_toggle_door(&mut play.build_mode);
-            if toggled
-                && let (Some(toast), Some(play_state)) = (
+            if toggled {
+                if let Some(z) = actors.zombies.as_mut() {
+                    z.forget_flow();
+                }
+                if let (Some(toast), Some(play_state)) = (
                     play.build_mode.toast.clone(),
                     play.play.as_mut(),
-                )
-            {
-                play_state.show_toast(toast);
+                ) {
+                    play_state.show_toast(toast);
+                }
             }
         }
         build_mode::update_raycast(&mut play.build_mode, &render.camera, &world.physics);

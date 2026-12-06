@@ -141,6 +141,9 @@ pub fn apply_startup(
     {
         teleport_player_and_stream(gpu, render, world, actors, session, xz, yaw);
     }
+    if let Some(count) = session.test_flags.siege_count {
+        super::siege_horde::apply_siege_horde(world, actors, play, count);
+    }
 }
 
 /// `--boat=<spot>`: teleports to a lake picture spot (R49-01). Spawns no boat.

@@ -44,6 +44,11 @@ impl ZombieBrain {
         self.hunt_goal = goal;
     }
 
+    /// R81: switches far kinematic mode (skips feeler raycasts and ORCA while far).
+    pub fn set_far_kinematic(&mut self, far: bool) {
+        self.far_kinematic = far;
+    }
+
     pub fn alert_chase(&mut self, target_pos: Vec3) {
         if self.state == ZombieState::Dead {
             return;

@@ -260,7 +260,7 @@ pub fn update_sim(
             render.pack.as_ref(),
             play,
             &mut world.physics,
-            Some(&*z),
+            Some(&mut *z),
             actors.player,
             alive,
         );

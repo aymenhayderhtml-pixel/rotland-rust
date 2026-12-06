@@ -51,6 +51,7 @@ pub use from_scene::check_scene_setup;
 mod pose;
 mod recruits;
 mod safehouse;
+mod siege_horde;
 mod subway;
 mod tunnel;
 mod tick;
@@ -175,6 +176,8 @@ pub struct TestFlags {
     pub fixed_dt: bool,
     /// R80: `setup.mega_herd` (`approaching`).
     pub mega_herd: Option<String>,
+    /// R81: `setup.siege_count` (spawn N siege attackers arriving from several sides).
+    pub siege_count: Option<usize>,
 }
 
 impl TestFlags {

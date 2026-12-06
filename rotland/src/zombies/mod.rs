@@ -9,41 +9,36 @@ mod specials;
 mod spawning;
 mod stalker_eyes;
 mod stalker_spawn;
+mod step;
 pub mod types;
 
 use std::sync::Arc;
-use std::time::Instant;
 
-use game::zombie::{
-    AnimClip, BrainInput, BrainOutput, HerdZombie, Noise, SpatialGrid, SpecialConfig,
-    ZombieCorpses, ZombieDefs,
-};
+use game::zombie::{SpatialGrid, SpecialConfig, ZombieCorpses, ZombieDefs};
 use game::FlowField;
 use glam::Vec3;
-use physics::{CharacterMover, PhysicsWorld};
-use specials::PendingCall;
+use physics::CharacterMover;
 
 pub use types::{
-    Look, Zombie, ZombieEvent, ZombieEventTracker, ZombieFrame, BODY_RADIUS,
-    CORPSE_SECONDS, FAR_DISTANCE, FAR_THINK_INTERVAL, FIRST_ID, FLOW_EVERY, GRAVITY,
+    Look, Zombie, ZombieEvent, ZombieEventTracker, BODY_RADIUS, FIRST_ID,
 };
 
 pub struct Zombies {
     pub(super) looks: Vec<Look>,
     pub list: Vec<Zombie>,
     pub(super) defs: ZombieDefs,
-    mover: CharacterMover,
-    crawler_mover: CharacterMover,
-    flow: FlowField,
-    flow_timer: f32,
+    pub(super) mover: CharacterMover,
+    pub(super) crawler_mover: CharacterMover,
+    pub(super) flow: FlowField,
+    pub(super) flow_timer: f32,
     pub(super) next_id: u64,
     pub(super) rng: u64,
     /// Types of the zombies the player killed since the last `take_kills`.
     pub(super) kills: Vec<(String, bool)>,
-    spatial_grid: SpatialGrid,
-    nearby_buf: Vec<HerdZombie>,
+    pub(super) spatial_grid: SpatialGrid,
+    pub(super) nearby_buf: Vec<game::zombie::HerdZombie>,
     pub(super) corpses: ZombieCorpses,
-    corpse_buf: Vec<Vec3>,
+    pub(super) corpse_buf: Vec<Vec3>,
     pub(super) game_time: f64,
     /// Safe zone input: while true, zombies do not target the player (Godot ZombiePlayerLink / SealsOff).
     pub player_in_safe_zone: bool,
@@ -69,6 +64,10 @@ pub struct Zombies {
     pub special_cfg: Option<Arc<SpecialConfig>>,
     /// data/zombie_anim.json: crossfade times, speed-matched rates and death angles.
     pub anim_cfg: game::zombie::anim_fade::ZombieAnimConfig,
+    /// R81: data/far_zombies.json kinematic LOD tuning.
+    pub(super) far_cfg: game::far_lod::FarZombieConfig,
+    /// R81: frame counter for deterministic staggered far ticks.
+    pub(super) frame_index: u64,
     /// Duration in seconds of the white hit-flash on player hits (data/hit_feel.json flashDurationSec).
     pub hit_flash_duration: f32,
     /// Queued `(position, died_now)` blood events recorded when zombies take damage.
@@ -163,11 +162,23 @@ impl Zombies {
             influence: new_influence(),
             special_cfg,
             anim_cfg: game::zombie::anim_fade::ZombieAnimConfig::from_repo().unwrap_or_default(),
+            far_cfg: game::far_lod::FarZombieConfig::load_default().unwrap_or_default(),
+            frame_index: 0,
             hit_flash_duration: load_flash_duration(),
             blood_events: Vec::new(),
             stalker_cfg: stalker_spawn::load_stalker_cfg(),
             player_facing: glam::Vec3::ZERO,
         }
+    }
+
+    /// Invalidates cached flow/obstacle cells (call when doors or walls change).
+    pub fn forget_flow(&mut self) {
+        self.flow.forget();
+    }
+
+    /// Number of living zombies currently in the far kinematic LOD band.
+    pub fn far_count(&self) -> usize {
+        self.list.iter().filter(|z| !z.health.is_dead() && z.is_far).count()
     }
 
     /// Drains queued `(position, died_now)` blood events from hits since the last call.
@@ -212,271 +223,13 @@ impl Zombies {
             influence: new_influence(),
             special_cfg: None,
             anim_cfg: game::zombie::anim_fade::ZombieAnimConfig::default(),
+            far_cfg: game::far_lod::FarZombieConfig::default(),
+            frame_index: 0,
             hit_flash_duration,
             blood_events: Vec::new(),
             stalker_cfg: None,
             player_facing: glam::Vec3::ZERO,
         }
-    }
-
-    /// Runs every brain and body for one frame using stored safe zone / unreachable settings.
-    pub fn update(
-        &mut self,
-        dt: f32,
-        player: Option<Vec3>,
-        noises: &[Noise],
-        physics: &PhysicsWorld,
-    ) -> ZombieFrame {
-        let unreachable = self.player_unreachable;
-        let safe = self.player_in_safe_zone;
-        self.update_full(dt, player, noises, physics, unreachable, safe, None)
-    }
-
-    /// Full update taking explicit unreachable and safe-zone flags, and the lake water depth
-    /// sampler (None = no water limit) that zombies wade by.
-    #[allow(clippy::too_many_arguments)] // one value per frame input, as the callers pass them
-    pub fn update_full(
-        &mut self,
-        dt: f32,
-        player: Option<Vec3>,
-        noises: &[Noise],
-        physics: &PhysicsWorld,
-        player_unreachable: bool,
-        player_in_safe_zone: bool,
-        water_depth: Option<&dyn Fn(Vec3) -> f32>,
-    ) -> ZombieFrame {
-        let mut frame = ZombieFrame::default();
-        self.game_time += dt as f64;
-        self.player_unreachable = player_unreachable;
-        self.player_in_safe_zone = player_in_safe_zone;
-
-        let effective_player = if player_in_safe_zone { None } else { player };
-        self.influence_frame(dt, effective_player, noises);
-
-        self.flow_timer -= dt;
-        if let (Some(p), true) = (effective_player, self.flow_timer <= 0.0) {
-            self.flow.rebuild(physics, p);
-            self.flow_timer = FLOW_EVERY;
-        }
-
-        // 0. Update active hordes
-        self.hordes.remove_dead_with(|id| {
-            self.list.iter().any(|z| z.id == id && !z.health.is_dead())
-        });
-        for horde in self.hordes.hordes_mut() {
-            if let Some(leader) = self.list.iter().find(|z| z.id == horde.leader && !z.health.is_dead()) {
-                horde.set_leader_pos(leader.position);
-            }
-        }
-        self.hordes.merge_meeting(self.defs.behaviour.horde_spacing * 4.0);
-
-        // 1. Rebuild spatial grid of active zombies once per frame into reused buffer
-        self.spatial_grid.clear();
-        for z in &self.list {
-            if !z.health.is_dead() {
-                let walk = z.last_out.map_or(Vec3::ZERO, |o| o.velocity);
-                self.spatial_grid.insert(
-                    HerdZombie::new(z.position, z.brain.state(), z.brain.last_seen()).with_velocity(walk),
-                );
-            }
-        }
-
-        // 2. Collect recent corpse positions into reused buffer
-        self.corpses.recent_positions(
-            self.defs.behaviour.corpse_spot_seconds,
-            self.game_time,
-            &mut self.corpse_buf,
-        );
-
-        let mut nearby_buf = std::mem::take(&mut self.nearby_buf);
-        let facing = self.player_facing;
-        let mut calls: Vec<PendingCall> = Vec::new();
-        let mut roll_state = (self.game_time.to_bits() ^ self.rng) | 1;
-
-        Self::tick_hit_flash(&mut self.list, dt);
-        self.influence_breaches(dt);
-        let (mut cpu_ai, mut cpu_move, mut cpu_anim) = (0.0f64, 0.0f64, 0.0f64);
-        for z in &mut self.list {
-            let dead = z.health.is_dead();
-            let distance = effective_player.map_or(0.0, |p| z.position.distance(p));
-            let far = effective_player.is_some() && distance > FAR_DISTANCE;
-            z.think_accumulator += dt;
-
-            let t_ai = Instant::now();
-            let mut out = if far && z.think_accumulator < FAR_THINK_INTERVAL && !dead {
-                z.last_out.unwrap_or(BrainOutput {
-                    velocity: Vec3::ZERO,
-                    yaw: z.yaw,
-                    state: z.brain.state(),
-                    attack_hit: None,
-                    anim: AnimClip::Walk,
-                    staggered: false,
-                    scream: false,
-                    teleport: None,
-                })
-            } else {
-                let elapsed = if far { z.think_accumulator } else { dt };
-                z.think_accumulator = 0.0;
-                z.brain.set_player_facing(facing);
-                z.brain.set_hunt_goal(self.influence.hunt_goal(z.position));
-
-                self.spatial_grid.query_nearby(z.position, &mut nearby_buf);
-
-                let took_hit = z.pending_hit.take();
-                let is_leg_hit = took_hit.as_ref().is_some_and(|h| h.leg_hit);
-
-                // Compute horde steering if member of a horde
-                let horde_steer = self.hordes.hordes().iter()
-                    .find(|h| h.contains(z.id))
-                    .map(|h| h.steer_member(z.id, z.position, |pos| self.flow.direction(pos)));
-                z.brain.set_horde_steer(horde_steer);
-
-                let input = BrainInput {
-                    position: z.position,
-                    yaw: z.yaw,
-                    on_floor: z.on_floor,
-                    target: effective_player,
-                    heard: noises,
-                    flow_dir: effective_player.and_then(|_| self.flow.direction(z.position)),
-                    took_damage: took_hit,
-                    is_dead: dead,
-                    world: physics,
-                    nearby_zombies: &nearby_buf,
-                    corpses: &self.corpse_buf,
-                    target_unreachable: player_unreachable,
-                    leg_hit: is_leg_hit,
-                    player_in_safe_zone,
-                    water_depth,
-                };
-                let mut o = z.brain.update(&input, elapsed);
-                if z.herd_route.is_some()
-                    && !dead
-                    && matches!(
-                        z.brain.state(),
-                        game::zombie::ZombieState::Idle | game::zombie::ZombieState::Wander
-                    )
-                    && let Some(h) = self.hordes.hordes().iter().find(|h| h.contains(z.id))
-                {
-                    let steer = h.steer_member(z.id, z.position, |_| None);
-                    o.velocity = steer;
-                    o.anim = AnimClip::Walk;
-                    if steer.x * steer.x + steer.z * steer.z > 1e-4 {
-                        o.yaw = (-steer.x).atan2(-steer.z);
-                    }
-                }
-                z.last_out = Some(o);
-                o
-            };
-
-            cpu_ai += ms_since(t_ai);
-            if z.idle_lock_timer > 0.0 && !dead {
-                // Showcase spawns (`--spawn-zombie`) stand still for a few seconds (R32-07).
-                z.idle_lock_timer = (z.idle_lock_timer - dt).max(0.0);
-                out.velocity = Vec3::ZERO;
-                out.yaw = z.yaw;
-                out.anim = AnimClip::Idle;
-                out.attack_hit = None;
-                out.scream = false;
-            } else if let (Some(cfg), Some(p), false, true) =
-                (self.special_cfg.as_deref(), effective_player, dead, z.special.is_some())
-            {
-                let roll = specials::next_roll(&mut roll_state);
-                specials::step(z, cfg, physics, p, dt, roll, &mut out, &mut frame, &mut calls);
-            }
-            // Bloaters burst into a toxic cloud on death (R32-07).
-            specials::maybe_bloater_burst(z, false, &mut frame);
-            if let Some(bite) = out.attack_hit {
-                frame.bites.push(bite);
-            }
-            if out.scream {
-                frame.noises.push(Noise {
-                    position: z.position,
-                    radius: self.defs.behaviour.scream_alert_radius,
-                });
-                frame.screams.push(z.position);
-                if z.kind == "screamer" || z.brain.is_screamer() {
-                    calls.push(PendingCall {
-                        source: z.id,
-                        origin: z.position,
-                        target: effective_player.unwrap_or(z.position),
-                        radius: specials::LEGACY_CALL_RADIUS,
-                        max: usize::MAX,
-                    });
-                }
-            }
-
-            let walk = if dead {
-                Vec3::ZERO
-            } else {
-                Vec3::new(out.velocity.x, 0.0, out.velocity.z)
-            };
-            z.knock *= (1.0 - 6.0 * dt).max(0.0);
-            let fall = if z.on_floor {
-                -1.0
-            } else {
-                z.velocity.y - GRAVITY * dt
-            };
-            let wanted = walk + z.knock + Vec3::new(0.0, fall, 0.0);
-
-            let mover = if z.brain.is_crawler() {
-                &self.crawler_mover
-            } else {
-                &self.mover
-            };
-            let t_move = Instant::now();
-            let moved = mover.move_and_slide(physics, z.position, wanted, dt);
-            cpu_move += ms_since(t_move);
-            specials::note_wall(z, walk, moved.position, dt);
-            z.position = moved.position;
-            z.velocity = moved.velocity;
-            z.on_floor = moved.on_floor;
-            z.yaw = out.yaw;
-            let t_anim = Instant::now();
-            let prev_anim = z.anim;
-            if out.anim != z.anim {
-                z.anim = out.anim;
-                z.anim_time = if game::zombie::variation::keeps_phase(out.anim) { z.anim_phase } else { 0.0 };
-            }
-            z.anim_time += dt;
-            let look = &self.looks[z.look];
-            let name = types::resolved_clip_name(z, look);
-            let speed = glam::Vec2::new(z.velocity.x, z.velocity.z).length();
-            let rate = self
-                .anim_cfg
-                .ref_speed(name)
-                .map_or(1.0, |ref_s| {
-                    game::zombie::anim_fade::locomotion_rate(speed, ref_s, &self.anim_cfg)
-                });
-            let fade_secs = self.anim_cfg.fade_seconds_for(prev_anim, z.anim);
-            z.fade.update(dt, game::zombie::anim_fade::clip_key(name), rate, fade_secs);
-            cpu_anim += ms_since(t_anim);
-            if dead {
-                z.dead_for += dt;
-            }
-        }
-
-        for (name, ms) in [("zombie AI", cpu_ai), ("zombie moves", cpu_move), ("zombie anim", cpu_anim)] {
-            engine::timing::record_phase(name, ms);
-        }
-        specials::apply_calls(&mut self.list, &calls);
-
-        self.nearby_buf = nearby_buf;
-        self.list.retain(|z| z.dead_for < CORPSE_SECONDS);
-
-        self.tracker.evaluate(
-            self.hordes.hordes(),
-            &self.list,
-            player,
-            player_in_safe_zone,
-            self.camp_center,
-            self.camp_wall_radius,
-            60.0, // data: hud.json horde_events near_distance_m
-            30.0, // data: hud.json horde_events special_seen_distance_m
-            5,    // data: hud.json horde_events horde_min_size
-            &mut frame.events,
-        );
-
-        frame
     }
 }
 
@@ -484,9 +237,4 @@ impl Zombies {
 fn new_influence() -> game::influence::InfluenceMaps {
     let cfg = game::influence::InfluenceConfig::load_default().expect("data/influence.json must load");
     game::influence::InfluenceMaps::new(cfg, Vec3::ZERO)
-}
-
-/// Milliseconds since `start` (R79 CPU timers for the benchmark's per-phase split).
-fn ms_since(start: Instant) -> f64 {
-    start.elapsed().as_secs_f64() * 1000.0
 }

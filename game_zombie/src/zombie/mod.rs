@@ -5,6 +5,7 @@ pub mod attack;
 pub mod brain;
 mod brain_actions;
 mod brain_extras;
+mod brain_helpers;
 mod brain_motion;
 mod brain_stalker;
 pub mod corpses;

@@ -94,6 +94,7 @@ pub fn get_stats(
     if let Some(z) = &actors.zombies {
         s.insert("zombies".into(), z.list.len().into());
         s.insert("zombiesAlive".into(), z.alive().into());
+        s.insert("zombiesFar".into(), z.far_count().into());
     }
     if let Some(st) = &world.streamer {
         s.insert(

@@ -1,0 +1,25 @@
+{
+  "id": "siege100",
+  "title": "Benchmark: camp siege at night with 100 zombies arriving from several sides (R81)",
+  "place": "camp siege at night, 100 zombies from 6 sides",
+  "hour": 21,
+  "seed": 42,
+  "flags": [
+    "--god-mode"
+  ],
+  "size": [
+    1920,
+    1080
+  ],
+  "setup": {
+    "camp_night": "siege_view",
+    "camp_pose": "inside",
+    "camp_levels": "1,0,0,0,0",
+    "siege_count": 100,
+    "camera": {
+      "pos": [96.0, 22.0, -76.0],
+      "yaw": 3.14159,
+      "pitch": -0.445
+    }
+  }
+}

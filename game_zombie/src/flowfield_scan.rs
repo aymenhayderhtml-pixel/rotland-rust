@@ -99,6 +99,30 @@ pub fn scan_blocked(
 /// About 40 full grids of cells; past this the memory is simply dropped and rebuilt as needed.
 const CACHE_LIMIT: usize = 650_000;
 
+/// Looks up or probes whether world cell `(wx, wz)` is blocked, caching known cells.
+pub(crate) fn cell_blocked_cached(
+    physics: &PhysicsWorld,
+    wx: i32,
+    wz: i32,
+    cell: f32,
+    cache: &mut HashMap<(i32, i32), bool>,
+) -> bool {
+    if let Some(&b) = cache.get(&(wx, wz)) {
+        return b;
+    }
+    if cache.len() > CACHE_LIMIT {
+        cache.clear();
+    }
+    let min_up = MAX_FLOOR_ANGLE_DEG.to_radians().cos();
+    let x = (wx as f32 + 0.5) * cell;
+    let z = (wz as f32 + 0.5) * cell;
+    let Some(b) = cell_blocked(physics, x, z, min_up) else {
+        return false;
+    };
+    cache.insert((wx, wz), b);
+    b
+}
+
 /// Some(true) if a walker cannot stand at (x, z): a slope too steep, or something solid in the body
 /// band above the ground. None when there is no ground there (yet).
 fn cell_blocked(physics: &PhysicsWorld, x: f32, z: f32, min_up: f32) -> Option<bool> {

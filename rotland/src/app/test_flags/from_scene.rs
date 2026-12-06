@@ -178,6 +178,11 @@ pub fn check_scene_setup(s: &SceneSetup) -> Result<(), String> {
     {
         return Err(format!("setup.mega_herd '{raw}' must be approaching"));
     }
+    if let Some(n) = s.siege_count
+        && !(1..=500).contains(&n)
+    {
+        return Err(format!("setup.siege_count {n} must be from 1 to 500"));
+    }
     Ok(())
 }
 
@@ -227,6 +232,7 @@ fn apply_batch_three(flags: &mut TestFlags, s: &SceneSetup) {
     flags.job_demo = s.job_demo;
     flags.graphics = s.graphics.as_deref().and_then(|g| parse_graphics_flag(Some(g)));
     flags.mega_herd = s.mega_herd.as_deref().map(|v| v.trim().to_ascii_lowercase());
+    flags.siege_count = s.siege_count;
 }
 
 /// The combat and camp settings (batch 2). Derived values (camp night run, wall start, pen judge)

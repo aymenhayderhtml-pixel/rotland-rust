@@ -147,7 +147,7 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `engine/src/render/`: BloomPass, Camera, view_matrix, ortho, Curve, filmic, mul3, inverse3, +46 more
 - `engine/src/render/lit/`: Lighting, SpotLight, SpotLightUniform
 
-### `rotland` (321 files, 21 folders with public types)
+### `rotland` (323 files, 21 folders with public types)
 
 - `rotland/src/`: AttachmentView, BackpackKind, BackpackAttach, BackpackConfig, backpack_local_matrix, backpack_world_matrix, select_backpack, BackpackView, +276 more
 - `rotland/src/app/`: PoseSpec, PoseLayer, AnimShotState, weapon_hand_change, apply_pose, apply_pending_pose, BenchStepResult, BenchOutput, +126 more
@@ -228,10 +228,11 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `game_core/src/skills/`: SkillDef, SkillRegistry, combat_xp_for_kill, AgilityTracker, SkillProgress, SkillSystem
 - `game_core/src/weapons/`: AttachSlot, AttachEffects, AttachmentDef, AttachmentLoadError, AttachmentRegistry, can_fit, kick_mult, effective_stats, +18 more
 
-### `game_zombie` (63 files, 8 folders with public types)
+### `game_zombie` (67 files, 9 folders with public types)
 
 - `game_zombie/src/`: count_chasing_near, CrowdConfig, Neighbour, spread_velocity, hold_pull, FlowField, cell_centre, ScanGrid, +46 more
 - `game_zombie/src/director/`: DirectorStateConfig, DirectorRulesConfig, SpecialZombieConfig, HordeConfigData, DirectorConfig, PressureConfig, PressureMemory, blend, +8 more
+- `game_zombie/src/far_lod/`: FarZombieConfig, FarStepDecision, FarMoveOutput, update_far_flag, throttle_stride, should_step_tick, advance_schedule, walk_direction_kinematic, +1 more
 - `game_zombie/src/horde/`: flat_unit, steer_leader, steer_follower, Horde, HordeSaveState, HordeSet
 - `game_zombie/src/influence/`: GridNumbers, ScentNumbers, NoiseNumbers, KillZoneNumbers, CampSectorNumbers, HuntNumbers, InfluenceConfig, Grid, +3 more
 - `game_zombie/src/poi_zombies/`: PoiZombies, to_save_visited_pois, from_save_visited_pois, PoiZombieSite, PoiSpawn
@@ -306,8 +307,8 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 action_anim, aim, airborne, animals, animation, armor, attachments, backpack, biomes, boat_hull,
 boats, boosts, bounties, budgets, bug_snapshot, build_parts, camp_layout, camp_life, camp_nights,
 camp_upgrades, car_anim, carry, city, city_ground, climb_floors, companions, crash, crows,
-death_anim, difficulty, director, dog, downed, economy, effects, farming, fishing, foot_ik,
-fp_motion, free_fly, golden_check, graphics_presets, grips, ground_detail, guild, gun_feel,
+death_anim, difficulty, director, dog, downed, economy, effects, far_zombies, farming, fishing,
+foot_ik, fp_motion, free_fly, golden_check, graphics_presets, grips, ground_detail, guild, gun_feel,
 gunsmith, hints, hit_feel, hit_react, horse, horse_care, horse_danger, horse_herds, horse_ride,
 horse_solids, horse_targeting, hud, incline, influence, island_content, items, jobs, ladder_anim,
 lake, lamps, loot_tables, map, mega_herds, melee_guard, melee_moves, metro, minimap, motion,

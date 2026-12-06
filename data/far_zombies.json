@@ -1,0 +1,12 @@
+{
+  "_why": "R81 far-zombie kinematic LOD: zombies past enterDistanceM skip physics move_and_slide and run throttled.",
+  "enterDistanceM": 35.0,
+  "exitDistanceM": 28.0,
+  "tier2DistanceM": 60.0,
+  "tier3DistanceM": 90.0,
+  "tier1Stride": 2,
+  "tier2Stride": 3,
+  "tier3Stride": 4,
+  "bodyRadiusM": 0.35,
+  "maxTerrainSnapDeltaM": 2.5
+}

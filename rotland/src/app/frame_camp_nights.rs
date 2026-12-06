@@ -44,6 +44,7 @@ pub(super) fn update_camp_nights(
 
     static FORCED: AtomicBool = AtomicBool::new(false);
     if let Some(flag) = session.test_flags.camp_night
+        && session.test_flags.siege_count.is_none()
         && !FORCED.swap(true, Ordering::Relaxed)
     {
         play_state.camp.nights.set_test_mode(true);
@@ -133,6 +134,9 @@ pub(super) fn update_camp_nights(
                     zombies,
                     &world.physics,
                 );
+            }
+            CampNightEvent::WallsBreached => {
+                zombies.forget_flow();
             }
             _ => {}
         }

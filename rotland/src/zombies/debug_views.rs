@@ -5,13 +5,15 @@
 use game::influence::InfluenceKind;
 use glam::{Vec2, Vec3};
 
-use super::{Zombies, FAR_DISTANCE};
+use super::Zombies;
 
 /// Cells weaker than this are not drawn (the maps are faint far from their source).
 pub const INFLUENCE_SHOW: f32 = 0.02; // new: DECISIONS 2026-12-06 (F1 influence cell threshold)
 
 /// Zombies and arrows are drawn only this close to the player (metres).
 pub const VIEW_RANGE: f32 = 40.0; // new: DECISIONS 2026-12-06 (F1 debug view range)
+/// R81: wider range for F1 LOD dots so both near (green) and far (orange) zombies show.
+const LOD_VIEW_RANGE: f32 = 100.0; // new: DECISIONS 2026-12-06 (F1 LOD view shows near+far band)
 /// Arrow grid: spacing in metres and how many cells each way from the player.
 pub const ARROW_STEP: f32 = 4.0; // new: DECISIONS 2026-12-06 (F1 debug view grid)
 pub const ARROW_CELLS: i32 = 5; // new: DECISIONS 2026-12-06 (F1 debug view grid)
@@ -82,14 +84,15 @@ impl Zombies {
             return;
         }
         if flags.colliders || flags.lod {
+            let max_range = if flags.lod { LOD_VIEW_RANGE } else { VIEW_RANGE };
             for z in &self.list {
                 let offset = Vec3::new(z.position.x - player.x, 0.0, z.position.z - player.z);
-                if z.health.is_dead() || offset.length() > VIEW_RANGE {
+                if z.health.is_dead() || offset.length() > max_range {
                     continue;
                 }
                 out.dots.push(ZombieDot {
                     pos: z.position,
-                    far: offset.length() > FAR_DISTANCE,
+                    far: z.is_far,
                     radius: body_radius,
                 });
             }

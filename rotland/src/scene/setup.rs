@@ -115,6 +115,8 @@ pub struct SceneSetup {
     pub camera: Option<CameraPose>,
     /// R80: wandering mega-herd pose (`approaching`).
     pub mega_herd: Option<String>,
+    /// R81: spawn this many siege attackers arriving from several sides around camp.
+    pub siege_count: Option<usize>,
 }
 
 /// Camera position in metres, yaw and pitch in radians (yaw 0 looks toward -Z).

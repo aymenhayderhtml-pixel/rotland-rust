@@ -17,10 +17,6 @@ pub const CORPSE_SECONDS: f32 = 12.0;
 pub const BODY_RADIUS: f32 = 0.35;
 /// Zombie ids start here (the player is 1).
 pub const FIRST_ID: u64 = 100;
-/// Distant zombies farther than this from player have throttled brain updates (Godot Zombie.cs:17).
-pub const FAR_DISTANCE: f32 = 60.0;
-/// Distant zombies update thinking every 0.5 s instead of every frame (Godot Zombie.cs:18).
-pub const FAR_THINK_INTERVAL: f32 = 0.5;
 
 /// One zombie look: mesh, skeleton and clips.
 pub struct Look {
@@ -65,8 +61,10 @@ pub struct Zombie {
     pub last_knock: Vec3,
     pub dead_for: f32,
     pub pending_hit: Option<DamageInfo>,
-    /// Accumulated delta time for distant throttled thinking (Godot Zombie.cs:285).
-    pub think_accumulator: f32,
+    /// R81: true while in the far kinematic LOD band (with hysteresis).
+    pub is_far: bool,
+    /// R81: accumulated dt across skipped far ticks, flushed on step or far->near switch.
+    pub far_dt_acc: f32,
     pub last_out: Option<BrainOutput>,
     /// Special zombie state (None for plain walkers and runners, zero cost).
     pub special: Option<SpecialState>,

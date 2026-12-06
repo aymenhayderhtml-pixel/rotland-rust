@@ -42,7 +42,7 @@ pub fn update_siege(
     pack: Option<&pack::ModelPack>,
     play: &mut PlaySide,
     physics: &mut PhysicsWorld,
-    zombies: Option<&Zombies>,
+    zombies: Option<&mut Zombies>,
     player: Vec3,
     alive: bool,
 ) {
@@ -61,6 +61,7 @@ pub fn update_siege(
 
     // Living zombies become attackers; the siege system decides who is close and chasing
     let attackers: Vec<SiegeAttacker<'_>> = zombies
+        .as_deref()
         .map(|z| {
             z.list
                 .iter()
@@ -91,6 +92,9 @@ pub fn update_siege(
         && let Some(pack) = pack
     {
         sync_colliders(&mut play.build_mode, physics, pack);
+        if let Some(z) = zombies {
+            z.forget_flow();
+        }
     }
 }
 

@@ -192,6 +192,8 @@ pub struct ZombieBrain {
     pub(super) hunt_goal: Option<Vec3>,
     /// R79: this zombie's own bearing round the target (radians), fixed by its seed.
     pub(super) ring_angle: f32,
+    /// R81: when true, skip Rapier feeler raycasts and ORCA crowd push while far.
+    pub(super) far_kinematic: bool,
 }
 
 /// A fixed bearing in [0, 2*PI) from a seed (a splitmix step, so nearby seeds differ).
@@ -276,6 +278,7 @@ impl ZombieBrain {
             stalker: None,
             player_facing: Vec3::ZERO,
             motion,
+            far_kinematic: false,
         };
         brain.enter_idle();
         brain

@@ -94,7 +94,7 @@ impl ZombieBrain {
     /// Attackers are pushed too (that is where a crowd stacks round the player). Not on a bite frame and
     /// not while staggered, so a landing hit is never moved out of its reach that same frame.
     fn crowd_push_allowed(&self, ctx: &BrainInput<'_>, step: &Step) -> bool {
-        !ctx.nearby_zombies.is_empty() && step.hit.is_none() && !self.is_staggered()
+        !self.far_kinematic && !ctx.nearby_zombies.is_empty() && step.hit.is_none() && !self.is_staggered()
     }
 }
 

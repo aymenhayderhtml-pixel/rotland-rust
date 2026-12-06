@@ -7,6 +7,26 @@ How the numbers are made:
 - "Avg FPS" is the average frame rate. "1% Low FPS" is the average of the slowest 1% of frames (a stutter measure).
 - Older rounds (R30, R30.5) used the release build and other scene lengths; the table notes say which.
 
+## R81 (2026-12-06, release build, 1920x1080, 30 s per scene, far zombies kinematic LOD)
+
+Hardware: Intel i5-10310U, Intel UHD Graphics (Vulkan, Mesa), 14 GB RAM. Real zombies beyond `enterDistanceM` (35 m; hysteresis back to near below `exitDistanceM` 28 m) skip `move_and_slide`, ORCA crowd push, and feeler raycasts, stepping kinematically every 2nd-4th tick with terrain snapping and `FlowField::is_cell_blocked` checks (`data/far_zombies.json`).
+
+### Before vs After (crowds + new 100-zombie siege)
+
+| Scene | Phase | Avg FPS | p99 frame ms | Game update ms | Physics ms | Zombie moves ms | Zombie AI ms | Zombie anim ms | Render submit ms | UI ms | Draw calls (shadow) | Alive (Far) at end |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| crowd100 | Before | 44.5 | 30.6 | 7.98 | 7.60 | 6.20 | 0.51 | 0.07 | 1.47 | 0.85 | 71 (32) | 40 (0) |
+| crowd100 | After | 43.7 | 41.2 | 6.94 | 6.56 | 5.19 | 0.41 | 0.06 | 1.43 | 0.89 | 71 (32) | 40 (14) |
+| crowd200 | Before | 30.5 | 42.9 | 15.55 | 15.22 | 13.14 | 1.18 | 0.10 | 1.45 | 0.98 | 71 (32) | 136 (0) |
+| crowd200 | After | 34.3 | 35.4 | 12.73 | 12.42 | 10.64 | 0.90 | 0.09 | 1.27 | 0.86 | 71 (32) | 135 (48) |
+| siege100 | After | 47.0 | 33.8 | 4.50 | 4.04 | 3.11 | 0.24 | 0.04 | 1.68 | 1.12 | 91 (0) | 52 (12) |
+
+Notes:
+- `tools/perf_scenes.sh --set crowds` (separate run): `crowd100` 46.3 avg FPS (1% low 32.0, p95 26.4 ms, 71 (32) draws); `crowd200` 25.8 avg FPS (1% low 16.5, p95 50.0 ms, 70 (32) draws). Load average varied during the session (1.94 before vs 7.66 right after release build during the first after-run).
+- `siege100` (`data/scenes/siege100.json`, 100 night siege attackers arriving from 6 sides at 45-95 m): **47.0 avg FPS** (target >= 20 FPS).
+- Stress scenes (`tools/perf_scenes.sh --set stress --seconds 30`): `zombies` 52.1, `horde20` 47.4, `metro` 39.5, `siege` 50.8, `night_camp` 30.3 avg FPS (all >= 20 FPS).
+- Per-phase CPU ms show `zombie anim` (0.04-0.09 ms) and `render submit` (1.27-1.68 ms) are NOT the bottleneck; collision movement (`zombie moves`) remains the main CPU cost for near (< 28-35 m) zombies, and `surface acquire` (~11.4-12.2 ms) is the GPU/present wait. VAT texture work is not needed yet.
+
 ## R79 (2026-12-06, release build, 1920x1080, 30 s per scene, one run each)
 
 Hardware: Intel i5-10310U, Intel UHD Graphics (Vulkan, Mesa), 14 GB RAM. Other programs were open (AI tools, builds), so numbers are rough. Command per scene: `target/release/rotland --scene=data/scenes/<scene>.json --no-picture --size=1920x1080 --warmup=2 --seconds=30`. Scene `crowd100` and `crowd200` are new: N zombies on a standing player, with `--god-mode` so the player survives the whole run.

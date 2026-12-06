@@ -284,4 +284,11 @@ impl PlayState {
         }
         spawned_ids
     }
+
+    /// Picks a core zombie kind id from `spawner` (used by `setup.siege_count`).
+    pub fn pick_core_zombie_kind(&mut self, night: bool) -> &str {
+        self.spawner
+            .config
+            .pick_type_id_core(&mut self.spawner.rng, night, false)
+    }
 }

@@ -53,7 +53,10 @@ pub(super) fn step_zombies_and_events(
     z.player_facing = player_ctrl
         .as_deref()
         .map_or(glam::Vec3::ZERO, |p| glam::Vec3::new(-p.yaw.sin(), 0.0, -p.yaw.cos()));
-    let frame = z.update_full(
+    let terrain_h = |x: f32, z_pos: f32| world_gen.map(|g| g.height(x, z_pos));
+    let terrain_sampler: Option<&dyn Fn(f32, f32) -> Option<f32>> =
+        world_gen.is_some().then_some(&terrain_h);
+    let frame = z.update_world(
         dt,
         alive.then_some(player),
         &heard,
@@ -61,6 +64,7 @@ pub(super) fn step_zombies_and_events(
         player_unreachable,
         player_in_safe_zone,
         water,
+        terrain_sampler,
     );
     *heard_scratch = heard;
     scream_noises.extend(frame.noises.iter().cloned());

@@ -75,6 +75,18 @@ impl CampNights {
         self.warned = false;
     }
 
+    /// Starts an immediate active siege with already-spawned attacker IDs (used by scene `setup.siege_count`).
+    pub fn start_siege_with_attackers(&mut self, day: i32, hour: f32, ids: Vec<u64>) {
+        let nd = night_day(day, hour);
+        let every = self.cfg.siege_every_nights.max(1);
+        self.save.last_night_day = nd;
+        self.save.next_siege_day = nd + every;
+        self.clear_attack();
+        self.attack = Some((NightKind::Siege, true));
+        self.set_attackers(ids);
+        self.warned = false;
+    }
+
     /// Advances the camp-nights simulation by `input.dt` seconds.
     pub fn tick(&mut self, input: CampNightInput<'_>) -> CampNightOut {
         let mut out = CampNightOut::default();
