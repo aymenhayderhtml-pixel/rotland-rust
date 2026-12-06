@@ -272,6 +272,8 @@ pub struct PlaySide {
     pub water: super::frame_water::WaterPlay,
     /// Base siege simulation (zombies hitting the player's walls); `None` when data/siege.json fails to load.
     pub siege: Option<game::building::siege::SiegeSystem>,
+    /// R84 breaching: settings from data/breaching.json, the boarding job, the break log.
+    pub breach: crate::breach_play::BreachPlay,
     /// Hired teammates' runtime bodies (R23-N5); `None` when data/companions.json fails to load.
     pub companions: Option<game::guild::companion::CompanionSquad>,
     /// Reused buffers and the guild sync key for the teammates.
@@ -318,6 +320,7 @@ impl Default for PlaySide {
             build_mode: super::frame_input::build_mode::BuildModeState::new(),
             water: super::frame_water::WaterPlay::default(),
             siege: super::frame_siege::load_system(),
+            breach: crate::breach_play::BreachPlay::load(),
             companions: super::frame_team::load_squad(),
             team: super::frame_team::TeamScratch::default(),
             guild_hooks: super::frame_guild::load_hooks(),

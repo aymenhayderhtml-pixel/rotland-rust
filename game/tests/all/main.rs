@@ -76,6 +76,7 @@ mod profile_stats_tests;
 mod projectiles_tests;
 mod rescue;
 mod siege_tests;
+mod breach_tests;
 mod special_zombie_tests;
 mod skills_tests;
 mod spawner_city_tests;

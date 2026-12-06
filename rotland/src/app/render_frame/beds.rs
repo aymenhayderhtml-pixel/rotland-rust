@@ -59,6 +59,7 @@ pub(super) fn base_parts(
             &mut render.library,
             beds,
             &mut world.physics,
+            play.breach.cfg.as_ref(),
         );
     }
 }

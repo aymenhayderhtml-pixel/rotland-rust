@@ -193,6 +193,20 @@ pub fn check_scene_setup(s: &SceneSetup) -> Result<(), String> {
     {
         return Err(format!("setup.siege_mode '{raw}' must be flank_and_pile"));
     }
+    if let Some(b) = &s.breach {
+        let part = b.part.as_deref().unwrap_or("wall_window");
+        if !matches!(part, "wall_window" | "wall_door" | "barricade") {
+            return Err(format!("setup.breach.part '{part}' must be wall_window|wall_door|barricade"));
+        }
+        // new: DECISIONS 2026-12-06 (a showcase crowd of up to 40, up to 3 boards)
+        if b.pushers.is_some_and(|n| n > 40) || b.boards.is_some_and(|n| n > 3) {
+            return Err("setup.breach: pushers must be 0-40 and boards 0-3".to_string());
+        }
+        // new: DECISIONS 2026-12-06 (health fraction from almost broken to full)
+        if b.hp_frac.is_some_and(|f| !(0.05..=1.0).contains(&f)) {
+            return Err("setup.breach.hpFrac must be from 0.05 to 1".to_string());
+        }
+    }
     Ok(())
 }
 
@@ -245,6 +259,7 @@ fn apply_batch_three(flags: &mut TestFlags, s: &SceneSetup) {
     flags.siege_count = s.siege_count;
     flags.siege_focus = s.siege_focus.as_deref().and_then(game::horde_tactics::CampSide::parse);
     flags.siege_mode = s.siege_mode.as_deref().map(|v| v.trim().to_ascii_lowercase());
+    flags.breach = s.breach.clone();
 }
 
 /// The combat and camp settings (batch 2). Derived values (camp night run, wall start, pen judge)

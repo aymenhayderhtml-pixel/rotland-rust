@@ -1,0 +1,38 @@
+# R84 round: breaking and blocking
+
+Plan: `docs/PLAN_2.0.md` (R84 row). Lead: one worker agent (main checkout, no worktree, no commit).
+Rules: `AGENTS.md`.
+
+Files: .commandcode/taste/taste.md, .commandcode/taste/taste/, model, data/breaching.json, data/scenes/breach.json, docs/CODEMAP.md, docs/DECISIONS.md, game/src/lib.rs, game/tests/all/breach_tests.rs, game/tests/all/main.rs, game/tests/all/building_tests.rs, game_camp/src/building/breach/, game_camp/src/building/mod.rs, game_camp/src/building/siege.rs, game_camp/src/building/state.rs, rotland/src/app/frame_siege.rs, rotland/src/app/frame_ui/hud.rs, rotland/src/app/frame_world.rs, rotland/src/app/frame_world/boarding_prompt.rs, rotland/src/app/render_frame/beds.rs, rotland/src/app/state.rs, rotland/src/app/stats.rs, rotland/src/app/test_flags/apply.rs, rotland/src/app/test_flags/breach_scene.rs, rotland/src/app/test_flags/from_scene.rs, rotland/src/app/test_flags/mod.rs, rotland/src/breach_play.rs, rotland/src/breach_view.rs, rotland/src/build_mode/breach_render.rs, rotland/src/build_mode/mod.rs, rotland/src/build_mode/render.rs, rotland/src/build_mode/colliders.rs, rotland/src/build_mode/state.rs, rotland/src/dev_panel/draw.rs, rotland/src/dev_panel/mod.rs, rotland/src/main.rs, rotland/src/scene/setup.rs, save/src/systems/base.rs, save/tests/saves.rs, tasks/R84-round.md, tools/README_TOOLS.md
+
+Test: breach
+
+## Goal
+1. Group pushing (S18): zombies pressing on the same door, window or barricade add their damage together, with a bonus per extra pusher and caps (`data/breaching.json`, `game_camp/src/building/breach/crowd.rs`). `SiegeSystem::with_breach` turns it on; walls keep the old single-hit damage. A broken part is removed (a real gap), the collider and flow field are rebuilt, and a toast names the break.
+2. Damage states (`states.rs`): cracked, bent, broken; shown with loose or bent boards on the existing plank model (`build_mode/breach_render.rs`).
+3. Boarding (`breach/boards.rs`, `frame_world/boarding_prompt.rs`): E at a window or door in front (within reach) boards it up with timed progress (`breach/job.rs`); E on a damaged part repairs it with wood; Shift+E takes a board off. Boards add health up to 3 layers; boards are saved (`PlacedPart.boards`, serde default).
+4. Scene `data/scenes/breach.json` (`setup.breach`), F1 "Object health" toggle (off by default), stats lines `breachBroken` / `BREACH ... broken at N s with M pushers`.
+
+## Worker notes
+- **Group pushing** (`game_camp/src/building/breach/crowd.rs`, `siege.rs`): each candidate's target is found once per tick, zombies on the same door/window/barricade are counted, and a breakable hit = base damage x door multiplier x kind multiplier (`kindDamageMult`) x crowd multiplier (1 + 0.1 per extra pusher, max 8 pushers, cap 1.7). Walls keep the old single-hit damage. Break time (solo, window 120 hp): 1 zombie about 60 s, 4 about 11 s, 8 about 4-5 s (unit test `seconds_until_broken`).
+- **Damage states** (`states.rs`): cracked below 0.66, bent below 0.33 of the maximum. The visuals are a loose plank (cracked) or two bent planks (bent) above the boards, on the existing `roof_plank_4` model (`build_mode/breach_render.rs`). No crack texture exists, so cracks are shown with planks.
+- **Boarding** (`breach/boards.rs`, `breach/job.rs`, `frame_world/boarding_prompt.rs`): E at a window or closed door in reach (2.5 m, facing 0.5) starts a 2.0 s job (progress in the prompt; walking away cancels it). Each board costs 1 wood, adds 40 HP and raises the maximum (3 boards). E on a damaged part repairs 25 HP per wood. Shift+E takes a board off and gives the wood back. Barricades can be repaired, not boarded. All texts are in `data/breaching.json`.
+- **Saves**: `PlacedPart.boards` and `BasePartSaveData.boards` with serde defaults. Old save copy with a window in the old format (no `boards`) loads cleanly (`--load=1` from a scratch copy of slot 1 with a base added; no warning, exit 0). The real save has no base parts.
+- **Scene and F1**: `data/scenes/breach.json` (`setup.breach` part wall_window, pushers 8, boards 2, hpFrac 1.0): a pen of walls around the player, the window in the front wall, 8 walkers outside. F1 "Object health (R84)" lists parts within 15 m (off by default). Stats: `breachBroken`, `breachPushers`, and stdout `BREACH <part> broken at N s with M pushers`.
+- **Time to break** (scene, window with 0 boards, seconds from scene start, includes the crowd walking up): 8 pushers 10.8 s; 4 pushers 27.5 s; 8 pushers with 2 boards 23.2 s; 1 pusher not broken in 150 s (see below).
+- **Known issue (not fixed)**: a lone zombie targets whichever wall piece is nearest in reach, so in the pen it stays on a side or corner wall and never presses on the window. Crowds of 4+ reach the window. Needs a look at the owner's feel: a single zombie may need to walk to the window.
+- **Boards and colliders**: boards sit inside the window's own collider (the wall_window model's collider already blocks the opening), so no separate collider. Planks are drawn, not separately collided.
+- **Checks**: quick gate passes (28 tests with filter `breach`). Golden: run 1 FAILED `night_camp` (2.4% pixels changed, limit 0.1%); run 2 PASSED all 6. A fresh-folder render of night_camp matches the golden picture exactly (0 changed), so the first failure came from the shared scratch save folder state, not the breaching code. Not explained further.
+- **Benchmarks** (30 s, release, 1080p, load average about 1-3, `uptime` checked): zombies 52.4, horde20 59.5, metro 38.9, siege 64.6, night_camp 39.0; crowd100 52.0, crowd200 37.6; siege100 56.9 (scene run by hand with the script's flags, not in a set).
+- **Pictures**: `/tmp/r84/sheet.jpg` (intact at 2 s, damaged at 17 s, broken at 30 s; `/tmp/r84/pics/f60.png`, `f500.png`, `f900.png`). The boards are small at this distance; cracks show as loose planks.
+- **Not done**: no owner-style play test of boarding in the real camp (only the scene); the "before" picture of the old behaviour was not rendered; `Shift+E` removal is not in any prompt test; no R84 change to walls.
+
+## Gate report
+- date: 2026-12-06
+- base: main
+- files changed (45): .commandcode/taste/taste.md, .commandcode/taste/taste/taste.md, data/breaching.json, data/scenes/breach.json, docs/CODEMAP.md, docs/DECISIONS.md, game_camp/src/building/breach/boards.rs, game_camp/src/building/breach/config.rs, game_camp/src/building/breach/crowd.rs, game_camp/src/building/breach/job.rs, game_camp/src/building/breach/mod.rs, game_camp/src/building/breach/states.rs, game_camp/src/building/mod.rs, game_camp/src/building/siege.rs, game_camp/src/building/state.rs, game/tests/all/breach_tests.rs, game/tests/all/building_tests.rs, game/tests/all/main.rs, model, rotland/src/app/frame_siege.rs, rotland/src/app/frame_ui/hud.rs, rotland/src/app/frame_world/boarding_prompt.rs, rotland/src/app/frame_world.rs, rotland/src/app/render_frame/beds.rs, rotland/src/app/state.rs, rotland/src/app/stats.rs, rotland/src/app/test_flags/apply.rs, rotland/src/app/test_flags/breach_scene.rs, rotland/src/app/test_flags/from_scene.rs, rotland/src/app/test_flags/mod.rs, rotland/src/breach_play.rs, rotland/src/breach_view.rs, rotland/src/build_mode/breach_render.rs, rotland/src/build_mode/colliders.rs, rotland/src/build_mode/mod.rs, rotland/src/build_mode/render.rs, rotland/src/build_mode/state.rs, rotland/src/dev_panel/draw.rs, rotland/src/dev_panel/mod.rs, rotland/src/main.rs, rotland/src/scene/setup.rs, save/src/systems/base.rs, save/tests/saves.rs, tasks/R84-round.md, tools/README_TOOLS.md
+- tests passed: 3088
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

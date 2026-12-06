@@ -5,6 +5,7 @@ use glam::Vec3;
 
 use super::state::{ActorsState, PlaySide, RenderState, SessionState, UiState, WorldState};
 
+mod boarding_prompt;
 mod car_interact;
 mod corpse_fire;
 mod focus;
@@ -114,6 +115,8 @@ pub fn update_world_interactions(
         corpse_fire::fire_block(play, ui, &mut focus);
         world_prompts::world_block(dt, session, audio, play, actors, world, ui, &mut focus);
         npc_prompts::npc_block(input, play, actors, world, ui, &mut focus);
+        // R84: board up or repair a window, door or barricade in front (before the wall repair prompt)
+        boarding_prompt::boarding_block(dt, input, play, ui, &mut focus);
         wall_repair_prompt::repair_block(play, actors, world, ui, &mut focus);
         recruit_revive_prompt::recruit_revive_block(input, dt, actors, play, ui, &focus);
         // Horses come last: only when no other prompt is showing and E is unused (R51-06b)

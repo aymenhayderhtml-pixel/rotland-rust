@@ -285,6 +285,18 @@ pub fn get_stats(
     s.insert("inPark".into(), in_park.into());
     s.insert("bloodMarks".into(), render.blood_pool.marks().len().into());
     s.insert("hitPaused".into(), actors.hit_pause.is_paused().into());
+    // R84: doors, windows and barricades that broke this run, with seconds into the run and the scene's crowd size
+    let breaks: Vec<serde_json::Value> = play
+        .breach
+        .broken
+        .iter()
+        .map(|(part, at)| serde_json::json!({ "part": part, "atSec": at }))
+        .collect();
+    s.insert("breachBroken".into(), breaks.into());
+    s.insert("breachPushers".into(), play.breach.scene_pushers.into());
+    if let Some((part, at)) = play.breach.broken.first() {
+        println!("BREACH {part} broken at {at:.1} s with {} pushers", play.breach.scene_pushers.unwrap_or(0));
+    }
     if let (Some(play_state), Some(z)) = (&play.play, &actors.zombies)
         && (!z.siege_routes.is_empty() || play_state.camp.nights.attack_active())
     {

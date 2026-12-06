@@ -2,6 +2,7 @@
 //! and picks the damaged part the player is looking at for the HUD health label.
 
 use engine::render::Camera;
+use game::building::breach::BreachConfig;
 use game::building::siege::{SiegeAttacker, SiegeConfig, SiegeSystem};
 use game::building::{BaseState, BuildConfig};
 use game::zombie::ZombieState;
@@ -19,7 +20,7 @@ const PART_HEALTH_LOOK_RANGE: f32 = 4.0;
 /// Loads `data/siege.json`. A broken or missing file logs a warning and turns the feature off.
 pub fn load_system() -> Option<SiegeSystem> {
     match SiegeConfig::from_repo() {
-        Ok(cfg) => Some(SiegeSystem::new(cfg)),
+        Ok(cfg) => Some(SiegeSystem::new(cfg).with_breach(BreachConfig::from_repo().unwrap_or_default())),
         Err(e) => {
             log::warn!("base siege disabled: could not load data/siege.json: {e}");
             None
@@ -32,6 +33,8 @@ pub fn clear(play: &mut PlaySide) {
     if let Some(siege) = play.siege.as_mut() {
         siege.clear();
     }
+    // R84: a boarding job in progress is dropped too
+    play.breach.clear_job();
 }
 
 /// Runs one siege step: zombies that are alive and near the base hit blocking parts.
@@ -46,6 +49,7 @@ pub fn update_siege(
     player: Vec3,
     alive: bool,
 ) {
+    play.breach.sim_seconds += dt.max(0.0);
     let Some(siege) = play.siege.as_mut() else {
         return;
     };
@@ -77,16 +81,26 @@ pub fn update_siege(
         })
         .unwrap_or_default();
 
-    let geometry_changed = {
-        let frame = siege.tick(
-            &mut play.build_mode.base,
-            &play.build_mode.config,
-            &attackers,
-            player,
-            dt,
-        );
-        frame.geometry_changed
-    };
+    let frame = siege.tick(
+        &mut play.build_mode.base,
+        &play.build_mode.config,
+        &attackers,
+        player,
+        dt,
+    );
+    let geometry_changed = frame.geometry_changed;
+    // R84: a break gets a toast (text from breaching.json) and a line in the break log for the stats
+    for kind in &frame.broken_parts {
+        let text = play
+            .breach
+            .cfg
+            .as_ref()
+            .map_or_else(|| format!("The {kind} broke!"), |c| c.broken_message(kind));
+        play.breach.broken.push((kind.clone(), play.breach.sim_seconds));
+        if let Some(ps) = play.play.as_mut() {
+            ps.show_toast(text);
+        }
+    }
 
     if geometry_changed
         && let Some(pack) = pack

@@ -105,6 +105,7 @@ mod tests {
         let pack = pack::ModelPack::new(Vec::new());
 
         state.base.parts.push(game::building::PlacedPart {
+            boards: 0,
             id: 1,
             part: "wall".into(),
             cell: glam::IVec2::ZERO,

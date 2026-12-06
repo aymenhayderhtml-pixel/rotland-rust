@@ -1,6 +1,7 @@
 //! Player base building system: part picker, grid-snapped ghost preview,
 //! placement validation, physics colliders, and egui build mode UI.
 
+mod breach_render;
 mod colliders;
 mod logic;
 mod render;

@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 
+use super::breach::{count_pushers, hit_amount, BreachConfig};
 use super::def::BuildConfig;
 use super::state::BaseState;
 
@@ -150,6 +151,8 @@ pub enum SiegeEvent {
 pub struct SiegeFrame {
     pub events: Vec<SiegeEvent>,
     pub geometry_changed: bool,
+    /// Part ids of the breakable parts (`breaching.json`) that broke this tick, for the toast.
+    pub broken_parts: Vec<String>,
 }
 
 /// Tracks per-zombie hit cadence and the player's base-under-attack alert timer.
@@ -162,6 +165,12 @@ pub struct SiegeSystem {
     candidates: Vec<(usize, f32)>,
     alert_remaining: f32,
     tick_stamp: u64,
+    /// R84 group pushing settings; the default (zero) turns crowd damage and kind multipliers off.
+    breach: BreachConfig,
+    /// Part each candidate pushes on this tick (parallel to `candidates`).
+    targets: Vec<Option<u32>>,
+    /// Number of attackers pushing on each part this tick.
+    pushers: HashMap<u32, u32>,
 }
 
 impl SiegeSystem {
@@ -173,7 +182,16 @@ impl SiegeSystem {
             candidates: Vec::new(),
             alert_remaining: 0.0,
             tick_stamp: 0,
+            breach: BreachConfig::default(),
+            targets: Vec::new(),
+            pushers: HashMap::new(),
         }
+    }
+
+    /// Turns on R84 group pushing and kind multipliers (from `data/breaching.json`).
+    pub fn with_breach(mut self, breach: BreachConfig) -> Self {
+        self.breach = breach;
+        self
     }
 
     /// Advances base-siege timers, applies hits to blocking parts, and returns frame events.
@@ -236,18 +254,26 @@ impl SiegeSystem {
             timers,
             candidates,
             alert_remaining,
+            breach,
+            targets,
+            pushers,
             ..
         } = self;
 
+        // R84: the part each candidate pushes on, and how many pile onto the same part
+        targets.clear();
         for &(idx, _) in candidates.iter() {
+            targets.push(find_target_part(base, build, attackers[idx].position, player, cfg.reach));
+        }
+        count_pushers(targets.as_slice(), pushers);
+
+        for (k, &(idx, _)) in candidates.iter().enumerate() {
             if base.is_empty() {
                 break;
             }
             let attacker = &attackers[idx];
 
-            let Some(target_id) =
-                find_target_part(base, build, attacker.position, player, cfg.reach)
-            else {
+            let Some(target_id) = targets[k] else {
                 continue;
             };
 
@@ -286,10 +312,13 @@ impl SiegeSystem {
                 .and_then(|p| build.get(&p.part))
                 .is_some_and(|d| d.is_door);
             let base_damage = cfg.damage_for(attacker.kind);
-            let amount = if is_door {
-                base_damage * cfg.door_multiplier.max(0.0)
-            } else {
-                base_damage
+            let door_mult = if is_door { cfg.door_multiplier.max(0.0) } else { 1.0 };
+            // R84: breakable parts (door, window, barricade) take the crowd bonus; walls do not
+            let breakable = base.get(target_id).and_then(|p| breach.kind_mult(&p.part));
+            let pushing = pushers.get(&target_id).copied().unwrap_or(1);
+            let amount = match breakable {
+                Some(kind_mult) => hit_amount(base_damage * door_mult, kind_mult, pushing, breach),
+                None => base_damage * door_mult,
             };
             if amount <= 0.0 {
                 continue;
@@ -312,6 +341,9 @@ impl SiegeSystem {
             *alert_remaining = cfg.alert_seconds.max(0.0);
 
             if broken {
+                if let Some(p) = base.get(target_id) {
+                    frame.broken_parts.push(p.part.clone());
+                }
                 base.parts.retain(|p| p.id != target_id);
                 frame.events.push(SiegeEvent::Broken {
                     part_id: target_id,

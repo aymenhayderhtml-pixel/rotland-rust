@@ -731,6 +731,7 @@ fn roundtrip_base_parts() {
                 door_open: false,
                 position: Vec3Data::new(0.0, 0.0, 0.0),
                 yaw: 0.0,
+                boards: 0,
             },
             BasePartSaveData {
                 id: 2,
@@ -743,6 +744,7 @@ fn roundtrip_base_parts() {
                 door_open: false,
                 position: Vec3Data::new(1.0, 0.0, 0.0),
                 yaw: -std::f32::consts::FRAC_PI_2,
+                boards: 0,
             },
             BasePartSaveData {
                 id: 3,
@@ -755,6 +757,7 @@ fn roundtrip_base_parts() {
                 door_open: true,
                 position: Vec3Data::new(0.0, 0.0, 1.0),
                 yaw: 0.0,
+                boards: 0,
             },
         ],
     });

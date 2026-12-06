@@ -61,6 +61,8 @@ pub struct DevPanelState {
     pub zombie_herd_routes: bool,
     /// R83: attacker target walls, flanking routes, weak-wall marker, and pile spots (off by default).
     pub zombie_tactics: bool,
+    /// R84: list doors, windows and barricades near the player with health and boards (off by default).
+    pub object_health: bool,
     pub fly: Option<crate::free_fly::FlyPose>,
     pub copy_wanted: bool,
     /// Free-fly tuning from `data/free_fly.json`.
@@ -111,6 +113,7 @@ impl DevPanelState {
             zombie_influence: false,
             zombie_herd_routes: false,
             zombie_tactics: false,
+            object_health: false,
             fly: None,
             copy_wanted: false,
             fly_cfg: crate::free_fly::FlyConfig::load(),

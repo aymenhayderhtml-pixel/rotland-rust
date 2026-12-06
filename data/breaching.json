@@ -1,0 +1,59 @@
+{
+  "pushBonusPerExtra": 0.1,
+  "maxPushers": 8,
+  "pushBonusCap": 1.7,
+  "kindDamageMult": {
+    "wall_door": 1.0,
+    "wall_window": 1.2,
+    "barricade": 1.0
+  },
+  "boardable": [
+    "wall_window",
+    "wall_door"
+  ],
+  "crackedBelow": 0.66,
+  "bentBelow": 0.33,
+  "boardHp": 40.0,
+  "maxBoards": 3,
+  "boardWood": 1,
+  "boardSeconds": 2.0,
+  "repairHpPerWood": 25.0,
+  "reachM": 2.5,
+  "facingDot": 0.5,
+  "partNames": {
+    "wall_window": "window",
+    "wall_door": "door",
+    "barricade": "barricade"
+  },
+  "messages": {
+    "wall_window": "The window smashed open!",
+    "wall_door": "The door broke open!",
+    "barricade": "The barricade gave way!"
+  },
+  "prompts": {
+    "board": "[E] Board up the {part}  (boards {boards}/{max}, wood {wood})",
+    "needWood": "Board up the {part}: needs {cost} wood (you have {wood})",
+    "doorOpen": "Close the door to board it up",
+    "boarding": "Boarding up the {part}... {percent}%",
+    "boarded": "The {part} is boarded up ({boards}/{max} boards)",
+    "repair": "[E] Repair the {part}  {hp}/{max}  (wood {wood})",
+    "repairNeedWood": "Repair the {part}: bring wood  ({hp}/{max})",
+    "repaired": "The {part} is repaired: +{hp} HP",
+    "unboarded": "Took a board off the {part} (boards {boards}/{max})",
+    "unboardHint": "[Shift+E] Take a board off the {part}  (boards {boards}/{max})"
+  },
+  "visual": {
+    "boardBaseY": 0.9,
+    "boardStepY": 0.3,
+    "boardLengthM": 2.0,
+    "boardThicknessM": 0.12,
+    "boardHeightM": 0.22,
+    "plankSize": [
+      1.22,
+      1.02,
+      4.1
+    ],
+    "crackTilt": 0.12,
+    "bentTilt": 0.45
+  }
+}

@@ -3,6 +3,7 @@
 mod def;
 mod plan;
 mod state;
+pub mod breach;
 pub mod siege;
 
 pub use def::*;

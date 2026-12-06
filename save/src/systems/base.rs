@@ -18,6 +18,8 @@ pub struct BasePartSaveData {
     pub door_open: bool,
     pub position: Vec3Data,
     pub yaw: f32,
+    /// Boards over a window or door (R84); missing in old saves, so it reads as 0.
+    pub boards: u32,
 }
 
 /// Base building system save data.

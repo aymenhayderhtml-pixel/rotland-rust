@@ -121,6 +121,19 @@ pub struct SceneSetup {
     pub siege_focus: Option<String>,
     /// R83: optional siege layout mode (`flank_and_pile` places attackers close to show flanking + wall pile-up).
     pub siege_mode: Option<String>,
+    /// R84: a base part (window, door or barricade) with boards and damage, and a crowd pressing on it.
+    pub breach: Option<BreachSetup>,
+}
+
+/// R84 `setup.breach`: `part` (`wall_window`, `wall_door`, `barricade`), `pushers` (zombies pressing on it),
+/// `boards` (0-3), `hpFrac` (health as a fraction of the maximum, 0.05-1).
+#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields, default, rename_all = "camelCase")]
+pub struct BreachSetup {
+    pub part: Option<String>,
+    pub pushers: Option<usize>,
+    pub boards: Option<u32>,
+    pub hp_frac: Option<f32>,
 }
 
 /// Camera position in metres, yaw and pitch in radians (yaw 0 looks toward -Z).

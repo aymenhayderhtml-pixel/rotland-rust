@@ -151,6 +151,9 @@ pub fn apply_startup(
             session.test_flags.siege_mode.as_deref(),
         );
     }
+    if let Some(setup) = session.test_flags.breach.as_ref() {
+        super::breach_scene::apply_breach_scene(world, actors, play, setup);
+    }
 }
 
 /// `--boat=<spot>`: teleports to a lake picture spot (R49-01). Spawns no boat.

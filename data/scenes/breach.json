@@ -1,0 +1,38 @@
+{
+  "id": "breach",
+  "title": "R84: eight zombies press on a boarded window (2 boards) until it smashes open",
+  "place": "open ground, one base window in front of the player, crowd outside",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 900,
+  "picture": "breach.png",
+  "size": [
+    1920,
+    1080
+  ],
+  "flags": [
+    "--god-mode"
+  ],
+  "setup": {
+    "start_at": [
+      0.0,
+      0.0
+    ],
+    "breach": {
+      "part": "wall_window",
+      "pushers": 8,
+      "boards": 2,
+      "hpFrac": 1.0
+    },
+    "camera": {
+      "pos": [
+        1.6,
+        1.9,
+        -7.0
+      ],
+      "yaw": 2.68,
+      "pitch": -0.25
+    }
+  }
+}

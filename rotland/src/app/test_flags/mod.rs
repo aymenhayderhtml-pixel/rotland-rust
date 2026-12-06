@@ -52,6 +52,7 @@ mod pose;
 mod recruits;
 mod safehouse;
 mod siege_horde;
+mod breach_scene;
 mod subway;
 mod tunnel;
 mod tick;
@@ -182,6 +183,8 @@ pub struct TestFlags {
     pub siege_focus: Option<game::horde_tactics::CampSide>,
     /// R83: `setup.siege_mode` (`flank_and_pile`).
     pub siege_mode: Option<String>,
+    /// R84: `setup.breach` (a base window, door or barricade with boards, damage and a crowd).
+    pub breach: Option<crate::scene::setup::BreachSetup>,
 }
 
 impl TestFlags {

@@ -213,6 +213,16 @@ pub(super) fn hud_panel(
             {
                 crate::siege_view::draw_part_health(ctx, &name, fraction);
             }
+            // R84 F1 view: object health list (off by default)
+            if ui.dev_panel.object_health && !super::super::frame_siege::menu_open(ui) {
+                crate::breach_view::draw_object_health(
+                    ctx,
+                    &play.build_mode.base,
+                    &play.build_mode.config,
+                    play.breach.cfg.as_ref(),
+                    actors.player,
+                );
+            }
             // Hired teammates: party panel and name tags (R23-N5)
             let aspect = {
                 let r = ctx.content_rect();

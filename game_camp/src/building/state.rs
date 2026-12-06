@@ -38,6 +38,9 @@ pub struct PlacedPart {
     pub position: Vec3,
     #[serde(default)]
     pub yaw: f32,
+    /// Boards nailed over a window or door (R84); old saves load with none.
+    #[serde(default)]
+    pub boards: u32,
 }
 
 impl Default for PlacedPart {
@@ -52,6 +55,7 @@ impl Default for PlacedPart {
             door_open: false,
             position: Vec3::ZERO,
             yaw: 0.0,
+            boards: 0,
         }
     }
 }
@@ -101,6 +105,7 @@ impl BaseState {
             door_open: false,
             position: placement.position,
             yaw: placement.yaw,
+            boards: 0,
         };
         self.parts.push(placed);
         id

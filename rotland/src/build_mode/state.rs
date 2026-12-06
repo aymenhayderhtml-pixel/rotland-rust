@@ -81,6 +81,7 @@ impl BuildModeState {
                 door_open: p.door_open,
                 position: save::Vec3Data::new(p.position.x, p.position.y, p.position.z),
                 yaw: p.yaw,
+                boards: p.boards,
             })
             .collect();
         save::BaseSaveData::new(self.base.next_id, parts)
@@ -101,6 +102,7 @@ impl BuildModeState {
                 door_open: p.door_open,
                 position: glam::Vec3::new(p.position.x, p.position.y, p.position.z),
                 yaw: p.yaw,
+                boards: p.boards,
             });
         }
         self.part_colliders.clear();
@@ -276,6 +278,7 @@ mod tests {
         let mut state = BuildModeState::new();
         state.base.next_id = 4;
         state.base.parts.push(game::building::PlacedPart {
+            boards: 0,
             id: 1,
             part: "floor".into(),
             cell: glam::IVec2::new(1, 2),
@@ -287,6 +290,7 @@ mod tests {
             yaw: 0.0,
         });
         state.base.parts.push(game::building::PlacedPart {
+            boards: 0,
             id: 2,
             part: "wall".into(),
             cell: glam::IVec2::new(1, 2),
@@ -298,6 +302,7 @@ mod tests {
             yaw: -std::f32::consts::FRAC_PI_2,
         });
         state.base.parts.push(game::building::PlacedPart {
+            boards: 0,
             id: 3,
             part: "wall_door".into(),
             cell: glam::IVec2::new(1, 3),

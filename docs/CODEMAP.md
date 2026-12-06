@@ -147,16 +147,16 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `engine/src/render/`: BloomPass, Camera, view_matrix, ortho, Curve, filmic, mul3, inverse3, +46 more
 - `engine/src/render/lit/`: Lighting, SpotLight, SpotLightUniform
 
-### `rotland` (323 files, 21 folders with public types)
+### `rotland` (328 files, 21 folders with public types)
 
-- `rotland/src/`: AttachmentView, BackpackKind, BackpackAttach, BackpackConfig, backpack_local_matrix, backpack_world_matrix, select_backpack, BackpackView, +276 more
+- `rotland/src/`: AttachmentView, BackpackKind, BackpackAttach, BackpackConfig, backpack_local_matrix, backpack_world_matrix, select_backpack, BackpackView, +278 more
 - `rotland/src/app/`: PoseSpec, PoseLayer, AnimShotState, weapon_hand_change, apply_pose, apply_pending_pose, BenchStepResult, BenchOutput, +126 more
 - `rotland/src/app/frame_ui/`: distress_info, distress_names, tab_for_flag, apply_job_tab_flag, job_pins, pins_from_parts
 - `rotland/src/app/test_flags/`: apply_startup, find_biome_point, BoatFlag, BoatFlagPose, boat_flag_pose, BrokenLoopFlag, CampNightFlag, start_wall_frac, +47 more
 - `rotland/src/boat_trip/`: motor_trip_target, motor_trip_input, trip_keys
 - `rotland/src/boat_world/`: motor_hud_info, motor_key_names, motor_key_help, MotorKeys, MotorOutcome, prompt_text, pour_result, motor_interact, +18 more
 - `rotland/src/bug_snapshot/`: TimedLines, recent_since, init, push, recent_now, SnapshotState, snapshot_folder_name, create_snapshot_folder, +5 more
-- `rotland/src/build_mode/`: sync_colliders, update_raycast, try_place, try_remove, try_toggle_door, render_placed_and_ghost, BuildModeState, part_model_name, +2 more
+- `rotland/src/build_mode/`: push_breach_planks, sync_colliders, update_raycast, try_place, try_remove, try_toggle_door, render_placed_and_ghost, BuildModeState, +3 more
 - `rotland/src/dev_panel/`: DevAction, apply_dev_actions, maintain_god_mode, maintain_landing, BoatSpot, boat_spots, seat_in_river_boat, draw_row, +9 more
 - `rotland/src/ground_detail/`: BuildingFootprint, footprints, inside_any, changed, near_any
 - `rotland/src/gunsmith_play/`: DealerProp, dealer_props, dealer_figure_shapes, dealer_prop_place, Scenery, GunsmithWorld
@@ -167,7 +167,7 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `rotland/src/horse_view/`: Local, blend_seconds, ease, blend_into, Pose, drawn_local, ClipBlend, step_blend, +18 more
 - `rotland/src/metro_render/`: Detail, tower_mesh, to_world, spot_seed, mix, cut_by_holes, curb_chunk_vertices, curb_chunk_mesh, +22 more
 - `rotland/src/props/`: recycle_batches, PropLibrary, LodFades, lod_fade, PropModel, Placed
-- `rotland/src/scene/`: BenchConfig, load_config, BenchRow, row_from_stats, summary_json, run_cli, SceneFile, GoldenConfig, +19 more
+- `rotland/src/scene/`: BenchConfig, load_config, BenchRow, row_from_stats, summary_json, run_cli, SceneFile, GoldenConfig, +20 more
 - `rotland/src/shooting/`: aim_fov, ShootInput, ShootEvents, Shooting, TargetWorld
 - `rotland/src/zombies/`: ViewFlags, InfluenceDot, ZombieDot, TacticRouteKind, TacticRouteLine, ZombieViews, Zombies, PendingCall, +15 more
 
@@ -241,11 +241,12 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `game_zombie/src/zombie/`: ZombieAnimConfig, AnimFade, clip_key, locomotion_rate, death_clip, AttackHit, ZombieAttack, BrainInput, +53 more
 - `game_zombie/src/zombie_voices/`: ActiveVoice, ZombieVoices, VoiceState, VoiceZombie, VoiceEvent
 
-### `game_camp` (121 files, 17 folders with public types)
+### `game_camp` (127 files, 18 folders with public types)
 
 - `game_camp/src/`: RescueConfig, RescueLoadError, RescueBlocker, RescueState, RescueSave, FloorRescueSeed, is_climb_floor_poi, floor_rescue_spots, +17 more
 - `game_camp/src/bounties/`: BountyBoard, BountyTemplateData, BountyConfigData, BountyLoadError, BountyConfig, BountyReward, BountyAcceptError, BountyClaimError, +9 more
 - `game_camp/src/building/`: SnapTarget, BuildPartDef, BuildConfig, Invalid, PlacementError, Placement, rot_to_yaw, neighbor_cell, +11 more
+- `game_camp/src/building/breach/`: max_hp, BreachError, BoardOutcome, RepairOutcome, board_up, remove_board, repair_with_wood, BoardVisual, +9 more
 - `game_camp/src/camp/`: CampChatBubble, CampChat, CampLifeData, CampLifeConfig, CampLifeDirector, SettlementGuard, tower_indices_for_level, tower_guard_positions, +13 more
 - `game_camp/src/camp_guards/`: CampGuardConfig, GuardState, CampGuards, GuardPost, GuardTarget, GuardShot, GuardFrame, GuardRifle
 - `game_camp/src/camp_nights/`: CampNightsTestMode, CampNightsConfig, SiegeSide, SiegeLearningConfig, SiegeMemory, event_message, event_is_danger, is_night_hour, +21 more
@@ -306,17 +307,17 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 ## 8. Data files (`data/`)
 
 action_anim, aim, airborne, animals, animation, armor, attachments, backpack, biomes, boat_hull,
-boats, boosts, bounties, budgets, bug_snapshot, build_parts, camp_layout, camp_life, camp_nights,
-camp_upgrades, car_anim, carry, city, city_ground, climb_floors, companions, crash, crows,
-death_anim, difficulty, director, dog, downed, economy, effects, far_zombies, farming, fishing,
-foot_ik, fp_motion, free_fly, golden_check, graphics_presets, grips, ground_detail, guild, gun_feel,
-gunsmith, hints, hit_feel, hit_react, horde_tactics, horse, horse_care, horse_danger, horse_herds,
-horse_ride, horse_solids, horse_targeting, hud, incline, influence, island_content, items, jobs,
-ladder_anim, lake, lamps, loot_tables, map, mega_herds, melee_guard, melee_moves, metro, minimap,
-motion, motor_boat, noise_rings, park, poi, poi_loot, poi_pad, post_look, posture, radio, recipes,
-rescue, riding_weapons, river_boat, rivers, roads, rooftop_trader, safe_house, save_backup, scatter,
-scatter_clutter, scene_bench, settlements, siege, skills, sky, sounds, spawning, special_zombies,
-stadium, stadium_horde, stalker, stances, stars, start_inventory, subway, subway_dark, survival,
-swim_anim, swimming, team_anim, temperature, towns, upscale, vault, vehicles, weapon_mounts,
-weapon_wear, weapons, weather, wind, world_layout, wound_anim, zombie_anim, zombies, places/,
-scenes/
+boats, boosts, bounties, breaching, budgets, bug_snapshot, build_parts, camp_layout, camp_life,
+camp_nights, camp_upgrades, car_anim, carry, city, city_ground, climb_floors, companions, crash,
+crows, death_anim, difficulty, director, dog, downed, economy, effects, far_zombies, farming,
+fishing, foot_ik, fp_motion, free_fly, golden_check, graphics_presets, grips, ground_detail, guild,
+gun_feel, gunsmith, hints, hit_feel, hit_react, horde_tactics, horse, horse_care, horse_danger,
+horse_herds, horse_ride, horse_solids, horse_targeting, hud, incline, influence, island_content,
+items, jobs, ladder_anim, lake, lamps, loot_tables, map, mega_herds, melee_guard, melee_moves,
+metro, minimap, motion, motor_boat, noise_rings, park, poi, poi_loot, poi_pad, post_look, posture,
+radio, recipes, rescue, riding_weapons, river_boat, rivers, roads, rooftop_trader, safe_house,
+save_backup, scatter, scatter_clutter, scene_bench, settlements, siege, skills, sky, sounds,
+spawning, special_zombies, stadium, stadium_horde, stalker, stances, stars, start_inventory, subway,
+subway_dark, survival, swim_anim, swimming, team_anim, temperature, towns, upscale, vault, vehicles,
+weapon_mounts, weapon_wear, weapons, weather, wind, world_layout, wound_anim, zombie_anim, zombies,
+places/, scenes/

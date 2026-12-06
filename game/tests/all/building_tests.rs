@@ -803,6 +803,7 @@ fn building_parts_in_radius() {
 fn building_place_part_direct_and_helpers() {
     let mut state = BaseState::default();
     let part = PlacedPart {
+        boards: 0,
         id: 0,
         part: "wall".to_string(),
         cell: IVec2::new(1, 2),
@@ -859,6 +860,7 @@ fn building_from_json_and_error_display() {
 fn building_raycast_part_finds_aimed_part() {
     let mut state = BaseState::default();
     let part1 = PlacedPart {
+        boards: 0,
         id: 1,
         part: "wall".into(),
         cell: IVec2::new(0, 0),
@@ -870,6 +872,7 @@ fn building_raycast_part_finds_aimed_part() {
         yaw: 0.0,
     };
     let part2 = PlacedPart {
+        boards: 0,
         id: 2,
         part: "floor".into(),
         cell: IVec2::new(0, 5),
