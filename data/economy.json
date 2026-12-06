@@ -5,6 +5,13 @@
   "restockHour": 6,
   "bankSlots": 40,
   "interactRange": 4,
+  "supplyDemand": {
+    "enabled": true,
+    "minMult": 0.5,
+    "maxMult": 2.0,
+    "sensitivity": 1.0,
+    "sellCapFactor": 1.5
+  },
   "stock": [
     { "id": "fuel_can", "qty": 2 },
     { "id": "canned_beans", "qty": 6 },

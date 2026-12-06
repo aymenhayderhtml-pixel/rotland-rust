@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::economy::config::{EconomyConfigData, EconomyLoadError, StockEntry};
+use crate::economy::supply_demand::SupplyDemand;
 
 pub const TRADER_SAVE_ID: &str = "trader";
 
@@ -17,6 +18,9 @@ pub struct TraderStock {
     /// Multiplier on each restock quantity (camp stock tier). Set by the camp each tick, not saved.
     #[serde(skip, default = "default_restock_mult")]
     restock_mult: f32,
+    /// Supply and demand settings from the camp config. Set by the camp, not saved.
+    #[serde(skip, default)]
+    supply: SupplyDemand,
 }
 
 fn default_restock_mult() -> f32 {
@@ -61,12 +65,31 @@ impl TraderStock {
             last_restock_day: 0,
             base_stock,
             restock_mult: 1.0,
+            supply: SupplyDemand::default(),
         }
     }
 
     /// Sets the restock multiplier (the camp's stock tier). Used by the next refill.
     pub fn set_restock_mult(&mut self, mult: f32) {
         self.restock_mult = mult;
+    }
+
+    /// Copies the supply and demand settings (the camp sets them each tick).
+    pub fn set_supply_demand(&mut self, cfg: &SupplyDemand) {
+        self.supply = cfg.clone();
+    }
+
+    /// The supply and demand settings in use.
+    pub fn supply_demand(&self) -> &SupplyDemand {
+        &self.supply
+    }
+
+    /// The base (full shelf) count of an item from the config. 0 if the id is unknown.
+    pub fn base_qty(&self, id: &str) -> u32 {
+        self.base_stock
+            .iter()
+            .find(|entry| entry.id == id)
+            .map_or(0, |entry| entry.qty)
     }
 
     /// The in-game day of the last refill (0 before the first one).
