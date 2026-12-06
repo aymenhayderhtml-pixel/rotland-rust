@@ -136,9 +136,18 @@ mod tests {
     use crate::generator::WorldGenerator;
 
     #[test]
-    fn house_interiors_json_has_three_house_types_and_valid_models() {
+    fn r93_house_interiors_json_has_seven_house_types_and_valid_models() {
         let cfg = house_interiors_config();
-        for id in ["house_small", "cabin", "adobe_house"] {
+        assert_eq!(cfg.buildings.len(), 7, "expected 7 furnished house types");
+        for id in [
+            "house_small",
+            "cabin",
+            "adobe_house",
+            "log_cabin_snow",
+            "stilt_shack",
+            "motel",
+            "ranger_station",
+        ] {
             let def = cfg.buildings.get(id).unwrap_or_else(|| panic!("missing {id}"));
             assert!(!def.furniture.is_empty(), "{id} should have furniture");
             for f in &def.furniture {
@@ -185,5 +194,16 @@ mod tests {
         assert_eq!(loot.len(), 5, "house_small (3) + adobe_house (2) loot spots");
         assert!(loot.iter().all(|s| s.table.as_deref() == Some("house")));
         assert!(loot.iter().all(|s| s.model.as_deref().is_some_and(|m| m.starts_with("kenney_furn_"))));
+    }
+
+    #[test]
+    fn r93_towns_furnished_types_skip_old_interior() {
+        // generator_contents.rs only calls towns::interior::place when has_building() is false.
+        for id in ["log_cabin_snow", "stilt_shack", "motel", "ranger_station"] {
+            assert!(has_building(id), "{id} should use the furnished house layout");
+        }
+        for id in ["desert_store", "bait_shop", "research_station"] {
+            assert!(!has_building(id), "{id} should keep the old interior");
+        }
     }
 }

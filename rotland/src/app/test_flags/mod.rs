@@ -21,6 +21,7 @@ mod pen_run_feed;
 #[cfg(test)]
 mod pen_run_tests;
 mod pen_setup;
+mod wild_spawn;
 mod squad_flags;
 #[cfg(test)]
 mod squad_flags_tests;
@@ -152,6 +153,8 @@ pub struct TestFlags {
     pub wetness: Option<f32>,
     /// R89: `setup.fire` in a scene: a fire that starts at the start (see `FireFlag`).
     pub fire: Option<FireFlag>,
+    /// R93: `setup.wild_spawn` in a scene: animals and zombies placed in front of the player.
+    pub wild_spawn: Option<crate::scene::setup::WildSpawnSetup>,
     /// `--broken-loops=bounty|water|cars|ammo|pins`: test pose for one R56 loop (R56-01).
     pub broken_loop: Option<BrokenLoopFlag>,
     /// `--broken-loops-wood=<n>`: wood in the bag for the bounty pose (default 2) (R56-08).

@@ -47,6 +47,18 @@ pub struct AnimalSpeciesData {
     pub zigzag: bool,
     #[serde(default)]
     pub danger: bool,
+    /// R93: the species runs from live zombies within `zombie_sense_range`, like a noise.
+    #[serde(default)]
+    pub flees_zombies: bool,
+    /// R93: metres (flat) at which a live zombie startles this species (`fleesZombies` only).
+    #[serde(default)]
+    pub zombie_sense_range: f32,
+    /// R93: a charge also alerts the whole herd, so a pack charges together.
+    #[serde(default)]
+    pub pack_hunt: bool,
+    /// R93: when the model has no clip with this name, play the mapped clip instead (`clipFallbacks`).
+    #[serde(default)]
+    pub clip_fallbacks: HashMap<String, String>,
     #[serde(default = "default_charge_speed")]
     pub charge_speed: f32,
     #[serde(default = "default_attack_range")]

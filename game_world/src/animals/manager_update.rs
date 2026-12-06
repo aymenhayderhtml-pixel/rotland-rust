@@ -4,6 +4,7 @@
 use glam::Vec3;
 use physics::PhysicsWorld;
 use super::manager::{AnimalFrame, AnimalUpdateContext, Animals};
+use super::zombie_sense::flee_from_zombies;
 use super::motion::AnimalMotion;
 use super::spawner::{pick_spawn_spot, plan_herd};
 
@@ -90,6 +91,21 @@ impl Animals {
                             sounds.push((snd, animal.position));
                         }
                     }
+                }
+            }
+        }
+
+        // 2b. R93: deer and other `fleesZombies` species run from live zombies nearby
+        for animal in &mut self.list {
+            if animal.is_valid_and_alive()
+                && let Some(out) = flee_from_zombies(&mut animal.ai, animal.position, &animal.species_data, &b, ctx.zombies)
+            {
+                if let Some(threat) = out.herd_alarm
+                    && let Some(hid) = animal.herd_id {
+                        alarms.push((hid, threat));
+                    }
+                if let Some(snd) = out.sound_id {
+                    sounds.push((snd, animal.position));
                 }
             }
         }

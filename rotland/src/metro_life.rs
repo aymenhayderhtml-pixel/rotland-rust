@@ -83,12 +83,14 @@ impl MetroLife {
     }
 
     /// Updates cached chunk life, active crow flocks, and high circlers.
+    #[allow(clippy::too_many_arguments)] // R93 adds the zombie list; a struct would be bigger than this
     pub fn update(
         &mut self,
         dt: f32,
         player_pos: Vec3,
         player_running: bool,
         gunshot_at: Option<Vec3>,
+        zombies: &[Vec3],
         streamer: Option<&Streamer>,
         world_gen: Option<&WorldGenerator>,
     ) {
@@ -156,7 +158,7 @@ impl MetroLife {
         }
 
         for flock in self.flocks.values_mut() {
-            flock.update(dt, player_pos, player_running, gunshot_at, &self.cfg);
+            flock.update(dt, player_pos, player_running, gunshot_at, zombies, &self.cfg);
         }
         if let Some(circlers) = self.circlers.as_mut() {
             circlers.update(dt);

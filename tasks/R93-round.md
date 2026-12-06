@@ -62,4 +62,55 @@ data/house_interiors.json, data/towns.json (read only), data/scenes/motel_inside
 Shared (lead writes at merge): `game/tests/all/main.rs` (mod line), `game_world/src/lib.rs` if a new module needs export.
 
 ## Worker notes
-(helper fills in: changes, shared lines added to main.rs/lib.rs, clip check result for dog_dark, scene setup keys used, open questions)
+
+**Round 2 rework (lead's message):** all four asks done. Full gate `GATE: PASS` (3234 tests).
+
+**1. Wolf clips (data-driven):**
+- `data/animals.json` wolf: `"clipFallbacks": {"charge": "run", "attack": "run", "alert": "idle"}`. New field `clip_fallbacks` on `AnimalSpeciesData`.
+- `game_world/src/animals/clip_alias.rs` (new): `resolve_clip(wanted, fallbacks, has)` = the clip itself, else the species fallback, else `idle`. `rotland/src/wildlife.rs` pose uses it.
+- Tests: `r93_wolf_clips_resolve_in_dog_dark` (reads the clip names from `dog_dark.glb`, all 7 wolf clips resolve; charge->run, attack->run, alert->idle), `r93_resolve_clip_prefers_clip_then_fallback_then_idle` in `clip_alias.rs`.
+
+**2. Scenes (real positions, new setup key):**
+- New setup key `setup.wild_spawn` = `{animals: [...], zombies: [...]}`, groups of `{id, count, offsetM [side, ahead], spreadM}`. Code: `rotland/src/scene/setup.rs` (structs), `rotland/src/app/test_flags/wild_spawn.rs` (new), wired in `from_scene.rs`, `test_flags/mod.rs`, `test_flags/apply.rs`. Animals in a group of 2+ share one herd (`Animals::spawn_herd_at`, appended to `game_world/src/animals/manager.rs`).
+- `motel_inside`: Dusthollow motel lot at (-897.23, 3531.52), yaw -1.839. Door (local 0,-0.35/1.425) and start inside at (-896.85, 3531.26). Camera y 4.9 (ground there is 3.22 m). Found by probing `towns()` lots and `height()` (temporary probes, removed).
+- `stilt_shack_inside`: Blackwater stilt lot at (3414.19, 828.80), yaw 2.884. Start (3414.14, 828.99), camera y 2.8. Ground 0.48 m, floor 1.2 m.
+- `animals_flee_zombies`: `start_at` [300, 0] (plains, 200 m from camp; `biome` removed because the biome teleport goes back near camp). `wild_spawn`: 1 deer at offset (0, 16), 4 walkers in a line at (0, 26) spread 5. Stats show animals 1, zombies 4.
+- `wolf_pack`: `wild_spawn`: 3 wolves at offset (0, 12), spread 2.5. Spawns on frame 0, no 10 s wait. Stats show animals 3.
+
+**3. Shared line:** `game/tests/all/main.rs` now has `mod animals_flee_zombies_tests;` after `mod animals_tests;` (committed).
+
+**4. Pictures:** `/tmp/r93-sheet.jpg` (debug build, 240 frames for animal scenes). Looked at all four:
+- motel: inside the room, bed and wall visible; camera is close (fine, not tuned).
+- stilt shack: inside, bed, table, stove, and one zombie standing in view of the camera (not tuned).
+- animals_flee_zombies: plains with 4 zombies visible in the distance. The deer is not clearly visible in the frame (small, far). Not tuned.
+- wolf_pack: 240 frames is 8 s, so the wolves have charged in; in frame the wolves are small and partly behind trees. A wolf at frame 40 is visible behind a tree trunk.
+
+**FPS (release build, 1920x1080, 20 s, `--no-picture`, `--warmup=2`):**
+- `wolf_pack`: avgFps 49.5 (1% low 29.5)
+- `animals_flee_zombies`: avgFps 53.0 (1% low 30.4)
+Both above the 20 FPS floor. These runs are not the owner's real check.
+
+**Crows:** not in `animals_flee_zombies`. The crows only exist in the metro world (perches), and the setup key does not place them. Crows are still covered by the unit test `r93_crow_startles_from_zombie`.
+
+**Other edits this round:** `rotland/src/wildlife.rs` clip lookup; `game_world/src/animals/config.rs` (`clip_fallbacks`); `game_world/src/animals/mod.rs` exports; `scene/setup.rs` `wild_spawn` and `SceneSetup` field (SceneSetup is `deny_unknown_fields`, so the field is required).
+
+**Open questions for the lead:**
+1. Check the pictures for the motel camera (very close) and the stilt camera (zombie in view). Tune if you want.
+2. Crows in the flee scene need a metro setup, a separate scene.
+3. Wolves: the `dog_dark` model has no `charge`/`attack`/`alert` clips. The fallbacks make them run and idle. A real wolf model is still the better fix.
+
+**Helper mistakes to log in docs/JESTER.md (I did not edit docs):**
+- First gate run failed clippy `too_many_arguments` on `metro_life::update` (fixed with a documented allow).
+- A background gate run wrote nothing, so the full gate was re-run in the foreground.
+- First scene attempts (motel, stilt, animal scenes) used guessed positions and showed sky or camp. Probing the real lot positions with `towns()` and `height()` fixed it.
+- `biome` in a scene teleports the player near camp, which overrides `start_at`.
+
+## Gate report
+- date: 2026-12-06
+- base: main
+- files changed (31): data/animals.json, data/crows.json, data/house_interiors.json, data/scenes/animals_flee_zombies.json, data/scenes/motel_inside.json, data/scenes/stilt_shack_inside.json, data/scenes/wolf_pack.json, game/tests/all/animals_flee_zombies_tests.rs, game/tests/all/animals_tests.rs, game/tests/all/main.rs, game_world/src/animals/ai.rs, game_world/src/animals/clip_alias.rs, game_world/src/animals/config.rs, game_world/src/animals/manager.rs, game_world/src/animals/manager_update.rs, game_world/src/animals/mod.rs, game_world/src/animals/zombie_sense.rs, game_world/src/crows/flock.rs, game_world/src/crows/mod.rs, game_world/src/crows/tests.rs, game_world/src/crows/zombie_scare.rs, rotland/src/app/frame_sim.rs, rotland/src/app/test_flags/apply.rs, rotland/src/app/test_flags/from_scene.rs, rotland/src/app/test_flags/mod.rs, rotland/src/app/test_flags/wild_spawn.rs, rotland/src/metro_life.rs, rotland/src/scene/setup.rs, rotland/src/wildlife.rs, tasks/R93-round.md, world/src/house_interiors.rs
+- tests passed: 3234
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

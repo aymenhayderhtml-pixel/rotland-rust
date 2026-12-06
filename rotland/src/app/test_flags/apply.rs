@@ -3,6 +3,7 @@
 use engine::Gpu;
 
 use crate::app::metro_flags::yaw_facing;
+use super::wild_spawn::apply_wild_spawn;
 use crate::app::state::{ActorsState, PlaySide, RenderState, SessionState, UiState, WorldState};
 use crate::horse_ride::picture::{CamSide, RidePicture};
 use game::horses::danger::HorseHealth;
@@ -75,6 +76,9 @@ pub fn apply_startup(
         && let (Some(zombies), Some(pc)) = (actors.zombies.as_mut(), actors.player_ctrl.as_ref())
     {
         zombies.spawn_in_front_of_player(kind, pc.position, pc.yaw, &world.physics);
+    }
+    if let Some(ws) = session.test_flags.wild_spawn.as_ref() {
+        apply_wild_spawn(actors, world, ws);
     }
     if session.test_flags.tp_rescue {
         apply_tp_rescue(gpu, render, world, actors, play, session);

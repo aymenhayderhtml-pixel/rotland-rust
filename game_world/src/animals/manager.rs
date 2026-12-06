@@ -254,3 +254,16 @@ impl Animals {
         // Godot does not save transient wild animals in save files
     }
 }
+
+impl Animals {
+    /// R93: spawns one animal of `species_id` at each spot. Two or more spots share one herd id, so a
+    /// pack (`packHunt`) alarms together. Used by scene setups.
+    pub fn spawn_herd_at(&mut self, species_id: &str, spots: &[Vec3]) -> Vec<u64> {
+        let herd_id = (spots.len() > 1).then(|| {
+            let hid = self.next_herd_id;
+            self.next_herd_id += 1;
+            hid
+        });
+        spots.iter().filter_map(|p| self.spawn_at(species_id, *p, herd_id, None)).collect()
+    }
+}
