@@ -46,5 +46,9 @@
   { "id": "hand_warmer", "name": "Hand Warmer", "station": "hand",
     "inputs": [ { "id": "scrap_metal", "count": 1 }, { "id": "cloth", "count": 1 } ],
     "outputs": [ { "id": "hand_warmer", "count": 1 } ],
-    "time": 3 }
+    "time": 3 },
+  { "id": "molotov", "name": "Molotov", "station": "hand",
+    "inputs": [ { "id": "water_bottle", "count": 1 }, { "id": "cloth", "count": 1 }, { "id": "fuel_can", "count": 1 } ],
+    "outputs": [ { "id": "molotov", "count": 1 } ],
+    "time": 4 }
 ]

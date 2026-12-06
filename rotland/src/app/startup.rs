@@ -44,7 +44,9 @@ pub fn init(
     play.clock = world::time::Clock::new();
     play.clock.set_time(start);
     play.hour = start;
-    play.clock_frozen = session.scene != "play" || forced_hour.is_some();
+    // R89: a scene with `run_clock` lets time pass from its hour (fire and rain need it)
+    let run_clock = args.flag("--run-clock");
+    play.clock_frozen = session.scene != "play" || (forced_hour.is_some() && !run_clock);
     render.flashlight_on = crate::scene::active().flashlight;
     session.free_cam = args.flag("--free");
     session.autowalk = crate::scene::active().autowalk;

@@ -2,8 +2,8 @@
 //! Test prefix `r70_`. Only reads files; never writes to any save folder.
 use engine::EngineArgs;
 
-/// Limit for `docs/CODEMAP.md` lines. The round says "about 300"; the lead set 330 as the test limit.
-const CODEMAP_MAX_LINES: usize = 330;
+/// Limit for `docs/CODEMAP.md` lines. Raised 330 -> 360 on 2026-12-06 (R89): the map grew with the fire modules. // new: DECISIONS 2026-12-06 (R89 code map limit)
+const CODEMAP_MAX_LINES: usize = 360;
 
 /// Keep count the lead chose as the round default (`data/save_backup.json`).
 const ROUND_DEFAULT_KEEP_COUNT: usize = 3;

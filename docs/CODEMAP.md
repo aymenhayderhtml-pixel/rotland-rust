@@ -147,18 +147,19 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `engine/src/render/`: BloomPass, Camera, view_matrix, ortho, Curve, filmic, mul3, inverse3, +49 more
 - `engine/src/render/lit/`: Lighting, SpotLight, SpotLightUniform
 
-### `rotland` (347 files, 26 folders with public types)
+### `rotland` (351 files, 27 folders with public types)
 
 - `rotland/src/`: AttachmentView, BackpackKind, BackpackAttach, BackpackConfig, backpack_local_matrix, backpack_world_matrix, select_backpack, BackpackView, +278 more
-- `rotland/src/app/`: PoseSpec, PoseLayer, AnimShotState, weapon_hand_change, apply_pose, apply_pending_pose, BenchStepResult, BenchOutput, +129 more
+- `rotland/src/app/`: PoseSpec, PoseLayer, AnimShotState, weapon_hand_change, apply_pose, apply_pending_pose, BenchStepResult, BenchOutput, +131 more
 - `rotland/src/app/frame_ui/`: distress_info, distress_names, tab_for_flag, apply_job_tab_flag, job_pins, pins_from_parts
-- `rotland/src/app/test_flags/`: apply_startup, find_biome_point, BoatFlag, BoatFlagPose, boat_flag_pose, BrokenLoopFlag, CampNightFlag, start_wall_frac, +47 more
+- `rotland/src/app/test_flags/`: apply_startup, find_biome_point, BoatFlag, BoatFlagPose, boat_flag_pose, BrokenLoopFlag, CampNightFlag, start_wall_frac, +48 more
 - `rotland/src/boat_trip/`: motor_trip_target, motor_trip_input, trip_keys
 - `rotland/src/boat_world/`: motor_hud_info, motor_key_names, motor_key_help, MotorKeys, MotorOutcome, prompt_text, pour_result, motor_interact, +18 more
 - `rotland/src/bug_snapshot/`: TimedLines, recent_since, init, push, recent_now, SnapshotState, snapshot_folder_name, create_snapshot_folder, +5 more
 - `rotland/src/build_mode/`: push_breach_planks, sync_colliders, update_raycast, try_place, try_remove, try_toggle_door, render_placed_and_ghost, BuildModeState, +3 more
 - `rotland/src/bullet_holes/`: HoleFx, HoleRenderer, disc_vertices
 - `rotland/src/dev_panel/`: DevAction, apply_dev_actions, maintain_god_mode, maintain_landing, BoatSpot, boat_spots, seat_in_river_boat, draw_row, +9 more
+- `rotland/src/fire_play/`: FirePlay, camp_xz, fuel_at
 - `rotland/src/footprints/`: FootprintFx
 - `rotland/src/ground_detail/`: BuildingFootprint, footprints, inside_any, changed, near_any
 - `rotland/src/ground_discs/`: GroundDisc, GroundDiscs, disc_vertices
@@ -172,7 +173,7 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `rotland/src/particle_fx/`: FireEmitters, ParticleFx
 - `rotland/src/props/`: recycle_batches, PropLibrary, LodFades, lod_fade, PropModel, Placed
 - `rotland/src/puddles/`: PuddleFx
-- `rotland/src/scene/`: BenchConfig, load_config, BenchRow, row_from_stats, summary_json, run_cli, SceneFile, GoldenConfig, +20 more
+- `rotland/src/scene/`: BenchConfig, load_config, BenchRow, row_from_stats, summary_json, run_cli, SceneFile, GoldenConfig, +21 more
 - `rotland/src/shooting/`: aim_fov, ShootInput, ShootEvents, ShotImpact, Shooting, TargetWorld
 - `rotland/src/zombies/`: ViewFlags, InfluenceDot, ZombieDot, TacticRouteKind, TacticRouteLine, ZombieViews, ZombieGore, GoreEvent, +21 more
 
@@ -223,10 +224,11 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `game/src/`: pulled_spring_length, body_hidden, CameraRig, InputBindings, actions_from_input, keyboard_look_delta
 - `game/src/keybinds/`: BindableAction, find_action, godot_code_to_key, key_to_godot_code, describe_godot_code, KeyBindings
 
-### `game_core` (73 files, 16 folders with public types)
+### `game_core` (77 files, 17 folders with public types)
 
 - `game_core/src/`: Actions, ArmorItemDef, ArmorConfig, armor_reduction, apply_armor_damage, DamageInfo, FpsHistory, parse_at_flag, +31 more
 - `game_core/src/difficulty/`: DifficultyPresetData, DeathRuleData, DifficultyConfigData, DeathRule, DeathPenaltyResult, tally_inventory, RunDifficulty, DifficultySettings
+- `game_core/src/fire/`: FuelKind, FuelDef, FuelTable, FireDamage, MolotovFire, FireDraw, FireConfig, CellState, +7 more
 - `game_core/src/footprints/`: FootprintConfig, Surface, Footprint, StepTrail, step_due, FootprintPool
 - `game_core/src/gore/`: GoreConfigError, LimbDef, GoreConfig, LimbCut, LostLimb, LossOutcome, LimbState, pick_limb, +8 more
 - `game_core/src/hints/`: HintConfigData, HintConfig, HintContext, HintDef, HintSystem, split, parse_number, split_npc, +1 more
@@ -321,8 +323,8 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 ## 8. Data files (`data/`)
 
 action_anim, aim, airborne, animals, animation, armor, attachments, backpack, biomes, boat_hull, boats, boosts, bounties, breaching, budgets, bug_snapshot, build_parts, camp_layout, camp_life,
-camp_nights, camp_upgrades, car_anim, carry, city, city_ground, climb_floors, companions, crash, crows, death_anim, difficulty, director, dog, downed, economy, effects, far_zombies, farming, fishing,
-foot_ik, footprints, fp_motion, free_fly, golden_check, gore, graphics_presets, grips, ground_detail, guild, gun_feel, gunsmith, hints, hit_feel, hit_react, horde_tactics, horse, horse_care,
+camp_nights, camp_upgrades, car_anim, carry, city, city_ground, climb_floors, companions, crash, crows, death_anim, difficulty, director, dog, downed, economy, effects, far_zombies, farming, fire,
+fishing, foot_ik, footprints, fp_motion, free_fly, golden_check, gore, graphics_presets, grips, ground_detail, guild, gun_feel, gunsmith, hints, hit_feel, hit_react, horde_tactics, horse, horse_care,
 horse_danger, horse_herds, horse_ride, horse_solids, horse_targeting, hud, impact_marks, incline, influence, island_content, items, jobs, ladder_anim, lake, lamps, loot_tables, map, mega_herds,
 melee_guard, melee_moves, metro, minimap, motion, motor_boat, noise_rings, park, particles, poi, poi_loot, poi_pad, post_look, posture, radio, ragdoll, recipes, rescue, riding_weapons, river_boat,
 rivers, roads, rooftop_trader, safe_house, save_backup, scatter, scatter_clutter, scene_bench, settlements, siege, skills, sky, sounds, spawning, special_zombies, springs, stadium, stadium_horde,

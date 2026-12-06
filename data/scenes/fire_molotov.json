@@ -1,0 +1,42 @@
+{
+  "id": "fire_molotov",
+  "title": "R89: molotov just thrown, flame pool on the ground, zombie in the fire",
+  "place": "open field, 100 m east of camp",
+  "hour": 12,
+  "run_clock": true,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 25,
+  "picture": "fire_molotov.png",
+  "size": [
+    1920,
+    1080
+  ],
+  "flags": [
+    "--god-mode"
+  ],
+  "setup": {
+    "biome": "plains",
+    "start_at": [
+      156.0,
+      -34.6
+    ],
+    "camera": {
+      "pos": [
+        148.0,
+        13.0,
+        -34.6
+      ],
+      "yaw": -1.5708,
+      "pitch": -0.75
+    },
+    "fire": {
+      "offsetM": [
+        9,
+        0
+      ],
+      "molotov": true
+    },
+    "spawn_zombie": "walker"
+  }
+}

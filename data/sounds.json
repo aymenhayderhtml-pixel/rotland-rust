@@ -135,7 +135,8 @@
     "revolver": { "shot": "pistol_shot" },
     "hunting_rifle": { "shot": "rifle_shot" },
     "crossbow": { "shot": "swing_light" },
-    "grenade": { "swing": "swing_light" }
+    "grenade": { "swing": "swing_light" },
+    "molotov": { "swing": "swing_light" }
   },
   "events": {
     "dryFire": { "sound": "dry_fire" },

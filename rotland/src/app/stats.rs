@@ -297,6 +297,11 @@ pub fn get_stats(
     // R88: puddle discs and footprints alive, and the ground wetness (0..1)
     s.insert("puddles".into(), render.wet.puddles.count().into());
     s.insert("footprints".into(), render.wet.footprints.count().into());
+    // R89: grass fire cells burning now (flames included), char marks, and flame pools
+    let fire = render.wet.fire.counts();
+    s.insert("burningCells".into(), fire.burning.into());
+    s.insert("burntCells".into(), fire.burnt.into());
+    s.insert("firePools".into(), fire.pools.into());
     s.insert("wetness".into(), play.weather.as_ref().map_or(0.0, |w| w.wetness()).into());
     s.insert("hitPaused".into(), actors.hit_pause.is_paused().into());
     // R84: doors, windows and barricades that broke this run, with seconds into the run and the scene's crowd size

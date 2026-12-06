@@ -1,0 +1,45 @@
+{
+  "_source": "new: DECISIONS 2026-12-06 (R89 fire spread; Claude defaults, tune by eye)",
+  "cell_m": 2.0,
+  "road_half_m": 4.0,
+  "camp_safe_m": 25.0,
+  "sim_radius_m": 60.0,
+  "max_burning": 150,
+  "max_burnt": 600,
+  "ignite_intensity": 0.25,
+  "spread_per_s": 0.35,
+  "wind_ref_mps": 4.0,
+  "wind_downwind_k": 1.2,
+  "wind_upwind_k": 0.6,
+  "rise_per_s": 0.8,
+  "douse_per_s": 1.5,
+  "wet_out": 0.5,
+  "wet_slow": 0.7,
+  "fuel": {
+    "grass": { "burnable": true, "burn_s": 6.0, "spread_mul": 1.0 },
+    "bush": { "burnable": true, "burn_s": 12.0, "spread_mul": 0.8 },
+    "wood": { "burnable": true, "burn_s": 25.0, "spread_mul": 0.6 },
+    "bare": { "burnable": false, "burn_s": 0.0, "spread_mul": 0.0 },
+    "road": { "burnable": false, "burn_s": 0.0, "spread_mul": 0.0 },
+    "water": { "burnable": false, "burn_s": 0.0, "spread_mul": 0.0 },
+    "stone": { "burnable": false, "burn_s": 0.0, "spread_mul": 0.0 },
+    "snow": { "burnable": false, "burn_s": 0.0, "spread_mul": 0.0 }
+  },
+  "damage": {
+    "min_intensity": 0.3,
+    "zombie_per_s": 25.0,
+    "player_per_s": 6.0
+  },
+  "explosion_radius_m": 4.0,
+  "molotov": {
+    "radius_m": 2.5,
+    "pool_s": 4.0
+  },
+  "draw": {
+    "flame_cells_max": 40,
+    "lights_max": 4,
+    "decal_radius_m": 1.0,
+    "mark_lift_m": 0.03,
+    "char_color": [28, 26, 24, 255]
+  }
+}

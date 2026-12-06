@@ -20,6 +20,13 @@ use world::{BiomeId, TowerStyle};
 
 /// Checks every value of a scene `setup`. Returns the first problem as text.
 pub fn check_scene_setup(s: &SceneSetup) -> Result<(), String> {
+    if let Some(f) = &s.fire {
+        let r = f.radius_m.unwrap_or(3.0);
+        let finite = f.offset_m.is_none_or(|o| o.iter().all(|v| v.is_finite() && v.abs() <= 200.0));
+        if !(0.5..=60.0).contains(&r) || !finite {
+            return Err("setup.fire: radiusM must be 0.5-60 and offsetM within 200 m".to_string());
+        }
+    }
     if let Some(cam) = &s.camera
         && !(cam.pos.iter().all(|v| v.is_finite()) && cam.yaw.is_finite() && cam.pitch.is_finite())
     {
@@ -273,6 +280,11 @@ fn apply_batch_two(flags: &mut TestFlags, s: &SceneSetup) {
     flags.hit_feel = s.hit_feel.as_deref().and_then(HitFeelFlag::parse);
     flags.gore_low = s.gore.as_deref().is_some_and(|g| g.trim().eq_ignore_ascii_case("low"));
     flags.wetness = s.wetness.map(|v| v.clamp(0.0, 1.0));
+    flags.fire = s.fire.as_ref().map(|f| super::FireFlag {
+        offset: f.offset_m.unwrap_or([0.0, 0.0]),
+        radius_m: f.radius_m.unwrap_or(3.0),
+        molotov: f.molotov.unwrap_or(false),
+    });
     flags.broken_loop = s.broken_loop.as_deref().and_then(BrokenLoopFlag::parse);
     flags.broken_loop_wood = s.broken_loop_wood;
     flags.camp_pose = s.camp_pose.as_deref().and_then(CampPose::parse);

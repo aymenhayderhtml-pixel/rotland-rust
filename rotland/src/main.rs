@@ -9,6 +9,7 @@ mod r70_checks_tests;
 mod bug_snapshot;
 mod bullet_holes;
 mod footprints; // new: R88 footprints in snow and mud
+mod fire_play; // new: R89 grass fire
 mod ground_discs; // new: R88 flat discs for puddles and prints
 mod puddles; // new: R88 puddles on wet ground
 mod gore_view;
@@ -238,6 +239,7 @@ impl Game for R0 {
 
         app::frame_warmth::update_weather_and_warmth(dt, &mut self.play, &self.world, &mut self.actors);
         app::frame_wet::update_wet_world(dt, &self.play, &mut self.render.wet, &self.world, &self.actors);
+        app::frame_fire::update_fire(dt, &self.play, &mut self.render, &self.world, &mut self.actors);
 
         app::frame_gore::sync_limb_flag(&mut self.actors, &self.ui, &self.session);
         app::frame_world::update_world_interactions(

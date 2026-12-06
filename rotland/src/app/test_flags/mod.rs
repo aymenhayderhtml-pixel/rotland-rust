@@ -81,6 +81,14 @@ use rotland_ui::graphics_presets::Preset;
 use world::{BiomeId, TowerStyle};
 
 
+/// R89 scene fire: where it starts (metres from the player), how wide, and whether it is a molotov.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct FireFlag {
+    pub offset: [f32; 2],
+    pub radius_m: f32,
+    pub molotov: bool,
+}
+
 /// Parsed dev-only test flags.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct TestFlags {
@@ -141,6 +149,8 @@ pub struct TestFlags {
     pub gore_low: bool,
     /// R88: `setup.wetness` in a scene: the ground's wetness at the start (0-1).
     pub wetness: Option<f32>,
+    /// R89: `setup.fire` in a scene: a fire that starts at the start (see `FireFlag`).
+    pub fire: Option<FireFlag>,
     /// `--broken-loops=bounty|water|cars|ammo|pins`: test pose for one R56 loop (R56-01).
     pub broken_loop: Option<BrokenLoopFlag>,
     /// `--broken-loops-wood=<n>`: wood in the bag for the bounty pose (default 2) (R56-08).

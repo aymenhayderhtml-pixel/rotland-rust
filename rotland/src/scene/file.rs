@@ -30,8 +30,11 @@ pub struct SceneFile {
     /// What the place is, in words (documentation only).
     #[serde(default)]
     pub place: String,
-    /// In-game hour the clock is frozen at (0-24).
+    /// In-game hour the clock is frozen at (0-24), unless `run_clock` is set.
     pub hour: f32,
+    /// R89: true lets the clock run from `hour` (fire and weather need game time to move in a picture).
+    #[serde(default)]
+    pub run_clock: bool,
     pub seed: u64,
     /// Seconds of game time per frame (the same every run). Absent: the wall clock (benchmarks).
     #[serde(default)]
@@ -126,6 +129,9 @@ impl SceneFile {
         ];
         if let Some(dt) = self.fixed_dt {
             args.push(format!("--fixed-dt={dt}"));
+        }
+        if self.run_clock {
+            args.push("--run-clock".to_string());
         }
         if let (true, Some(frames)) = (with_frames, self.frames) {
             args.push(format!("--frames={frames}"));

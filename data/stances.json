@@ -258,6 +258,7 @@
     "machete": "melee_1h",
     "pipe": "melee_1h",
     "grenade": "melee_1h",
+    "molotov": "melee_1h",
     "bat": "melee_2h",
     "axe": "melee_2h",
     "fire_axe": "melee_2h",

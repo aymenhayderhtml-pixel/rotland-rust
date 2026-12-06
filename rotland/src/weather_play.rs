@@ -116,6 +116,11 @@ impl WeatherPlay {
         self.wetness.set(value);
     }
 
+    /// R89: true while rain or a storm is falling (fire goes out in it).
+    pub fn raining(&self) -> bool {
+        rain_strength(&self.wet_cfg, self.state.kind, self.state.intensity) > 0.0
+    }
+
     /// R88: the wind now (x, z in m/s), for the zombies' smell and sound.
     pub fn wind(&self) -> Vec2 {
         self.state.wind

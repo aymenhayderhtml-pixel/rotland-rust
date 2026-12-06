@@ -5,6 +5,8 @@ use glam::Vec2;
 
 use super::state::{ActorsState, PlaySide, WorldState};
 use crate::footprints::FootprintFx;
+use crate::fire_play::FirePlay;
+use crate::ground_discs::{GroundDisc, GroundDiscs};
 use crate::puddles::PuddleFx;
 
 /// The puddles and footprints of the world, kept in the render state so they can be drawn.
@@ -12,6 +14,12 @@ use crate::puddles::PuddleFx;
 pub struct WetWorld {
     pub puddles: PuddleFx,
     pub footprints: FootprintFx,
+    /// R89: grass fires (cells, molotov pools); the char marks are `fire_marks`.
+    pub fire: FirePlay,
+    /// R89: char marks of burnt cells, rebuilt by `frame_fire` when a cell burns out.
+    pub fire_marks: Vec<GroundDisc>,
+    /// R89: the disc renderer for the char marks (made on first draw).
+    pub fire_char: Option<GroundDiscs>,
 }
 
 impl WetWorld {
@@ -19,7 +27,22 @@ impl WetWorld {
     pub fn clear(&mut self) {
         self.puddles.clear();
         self.footprints.clear();
+        self.fire.clear();
+        self.fire_marks.clear();
     }
+}
+
+/// R89: the char-mark batch for drawing (None when nothing has burnt). Borrows only the two
+/// fields it needs, so the other draws can still use the rest of the wet world.
+pub fn fire_char_batch<'a>(
+    renderer: &'a mut Option<GroundDiscs>,
+    marks: &[GroundDisc],
+    color: Option<[u8; 4]>,
+    device: &wgpu::Device,
+) -> Option<engine::render::SkinnedBatch<'a>> {
+    let color = color?;
+    let renderer = renderer.get_or_insert_with(|| GroundDiscs::new("fire char marks", color));
+    renderer.batch(device, marks.iter().copied(), 0.0)
 }
 
 /// Updates puddles and footprints for this frame. Needs a weather system and the world generator.

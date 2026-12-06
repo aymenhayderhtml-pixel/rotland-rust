@@ -577,6 +577,11 @@ pub fn render_frame(
     if let Some(batch) = render.wet.footprints.batch(&gpu.device) {
         main.push(batch);
     }
+    // R89: char marks of burnt grass
+    let char_color = render.wet.fire.char_color();
+    if let Some(batch) = crate::app::frame_wet::fire_char_batch(&mut render.wet.fire_char, &render.wet.fire_marks, char_color, &gpu.device) {
+        main.push(batch);
+    }
     main.extend(render.gore_view.batches(&gpu.device, &gore_draws));
     if let Some(pack) = render.pack.as_ref() {
         render.metro_life.pose(&gpu.device, pack, actors.player, session.time, &mut main);

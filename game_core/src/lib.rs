@@ -4,6 +4,7 @@ pub mod damage;
 pub mod dev_panel;
 pub mod difficulty;
 pub mod dir;
+pub mod fire; // new: R89 fire spread
 pub mod footprints; // new: R88 footprints in snow and mud
 pub mod gore;
 pub mod health;

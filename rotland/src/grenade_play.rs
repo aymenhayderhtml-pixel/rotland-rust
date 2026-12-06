@@ -38,6 +38,39 @@ pub struct GrenadePlay {
     pub aiming: bool,
     pub arc_points: Vec<Vec3>,
     pub active: Vec<game::grenade::ActiveGrenade>,
+    /// R89: molotovs in flight (they burst into flame where they land, no blast).
+    pub molotovs: Vec<game::grenade::ActiveGrenade>,
+}
+
+/// The thrown item in hand (`grenade` or `molotov`) and its fuse in seconds, when not dead,
+/// downed or in a car.
+fn held_throwable(actors: &ActorsState) -> Option<(&'static str, f32)> {
+    let w = actors.combat.as_ref().and_then(|c| c.weapon_def())?;
+    if w.id == "grenade" {
+        Some(("grenade", FUSE_SECONDS))
+    } else if w.id == "molotov" {
+        Some(("molotov", w.fuse))
+    } else {
+        None
+    }
+}
+
+/// Moves each grenade one step. Returns where the ones that went off this step are; the rest stay.
+fn step_list(list: &mut Vec<game::grenade::ActiveGrenade>, dt: f32, world: &WorldState) -> Vec<Vec3> {
+    let mut exploded = Vec::new();
+    let mut kept = Vec::with_capacity(list.len());
+    for mut g in list.drain(..) {
+        let boom = game::grenade::step_grenade(&mut g, dt, GRAVITY, BOUNCE_RESTITUTION, |orig, dir, dist| {
+            world.physics.raycast(orig, dir, dist).map(|h| (h.point, h.normal))
+        });
+        if boom {
+            exploded.push(g.position);
+        } else {
+            kept.push(g);
+        }
+    }
+    *list = kept;
+    exploded
 }
 
 impl GrenadePlay {
@@ -76,25 +109,17 @@ impl GrenadePlay {
         play: &mut PlaySide,
         audio: &mut Option<audio::Audio>,
     ) {
-        let holding_grenade = !dead
-            && !downed
-            && !in_car
-            && actors
-                .combat
-                .as_ref()
-                .and_then(|c| c.weapon_def())
-                .is_some_and(|w| w.id == "grenade");
-
-        if !holding_grenade {
+        let held = if dead || downed || in_car { None } else { held_throwable(actors) };
+        let Some((item, fuse)) = held else {
             self.aiming = false;
             self.arc_points.clear();
             return;
-        }
+        };
 
         let count = play
             .play
             .as_ref()
-            .map_or(0, |pl| pl.inventory.count("grenade"));
+            .map_or(0, |pl| pl.inventory.count(item));
         if let Some(play_state) = play.play.as_mut() {
             play_state.last_shot.ammo = (count, u32::MAX);
             play_state.gun = actors.combat.as_ref().and_then(|c| c.weapon_def().cloned());
@@ -123,9 +148,9 @@ impl GrenadePlay {
             self.arc_points.clear();
 
             if let Some(play_state) = play.play.as_mut() {
-                play_state.inventory.remove("grenade", 1);
+                play_state.inventory.remove(item, 1);
                 play_state.hotbar.on_inventory_changed(&play_state.inventory);
-                if play_state.inventory.count("grenade") == 0 {
+                if play_state.inventory.count(item) == 0 {
                     if let Some(c) = actors.combat.as_mut() {
                         c.set_weapon(None);
                     }
@@ -134,12 +159,17 @@ impl GrenadePlay {
                 }
             }
 
-            self.active.push(game::grenade::ActiveGrenade {
+            let thrown = game::grenade::ActiveGrenade {
                 position: origin,
                 velocity: vel,
-                fuse_remaining: FUSE_SECONDS,
+                fuse_remaining: fuse,
                 bounced: false,
-            });
+            };
+            if item == "molotov" {
+                self.molotovs.push(thrown);
+            } else {
+                self.active.push(thrown);
+            }
             if let Some(pv) = actors.player_visual.as_mut() {
                 pv.animator.play_action("grenade_throw", 1.0);
             }
@@ -158,34 +188,16 @@ impl GrenadePlay {
         actors: &mut ActorsState,
         audio: &mut Option<audio::Audio>,
     ) {
-        if self.active.is_empty() {
-            return;
-        }
-        let mut exploded = Vec::new();
-        let mut kept = Vec::with_capacity(self.active.len());
-        for mut g in self.active.drain(..) {
-            let boom = game::grenade::step_grenade(
-                &mut g,
-                dt,
-                GRAVITY,
-                BOUNCE_RESTITUTION,
-                |orig, dir, dist| {
-                    world
-                        .physics
-                        .raycast(orig, dir, dist)
-                        .map(|h| (h.point, h.normal))
-                },
-            );
-            if boom {
-                exploded.push(g.position);
-            } else {
-                kept.push(g);
-            }
-        }
-        self.active = kept;
-
+        let exploded = step_list(&mut self.active, dt, world);
+        let bursts = step_list(&mut self.molotovs, dt, world);
         for pos in exploded {
             self.detonate(pos, render, world, actors, audio);
+        }
+        // R89: a molotov lights the dry ground where it lands
+        if let Some(wg) = world.world_gen.as_deref() {
+            for pos in bursts {
+                render.wet.fire.ignite_molotov(pos, wg);
+            }
         }
     }
 
@@ -198,6 +210,10 @@ impl GrenadePlay {
         audio: &mut Option<audio::Audio>,
     ) {
         crate::explosion_view::ExplosionView::spawn(&mut render.explosion_view, pos, EXPLOSION_RADIUS);
+        // R89: the blast lights dry grass and bushes near it
+        if let Some(wg) = world.world_gen.as_deref() {
+            render.wet.fire.ignite_blast(pos, wg);
+        }
         let cfg = game::grenade::GrenadeConfig {
             blast_radius: EXPLOSION_RADIUS,
             max_damage: EXPLOSION_MAX_DAMAGE,
@@ -279,10 +295,10 @@ impl GrenadePlay {
         library: &mut PropLibrary,
         out: &mut Vec<Placed>,
     ) {
-        if !self.active.is_empty()
+        if !(self.active.is_empty() && self.molotovs.is_empty())
             && let Some(slot) = library.get(device, pack, "grenade", false)
         {
-            for g in &self.active {
+            for g in self.active.iter().chain(self.molotovs.iter()) {
                 out.push(Placed {
                     model: slot,
                     matrix: Mat4::from_translation(g.position),

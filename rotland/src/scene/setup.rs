@@ -127,6 +127,18 @@ pub struct SceneSetup {
     pub siege_mode: Option<String>,
     /// R84: a base part (window, door or barricade) with boards and damage, and a crowd pressing on it.
     pub breach: Option<BreachSetup>,
+    /// R89: a grass fire (or a molotov burst) that starts next to the player.
+    pub fire: Option<FireSetup>,
+}
+
+/// R89 `setup.fire`: `offsetM` (x, z from the player, metres; default 0,0), `radiusM` (0.5-60,
+/// default 3), `molotov` (true = a molotov burst with its flame pool; false = dry cells only).
+#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields, default, rename_all = "camelCase")]
+pub struct FireSetup {
+    pub offset_m: Option<[f32; 2]>,
+    pub radius_m: Option<f32>,
+    pub molotov: Option<bool>,
 }
 
 /// R84 `setup.breach`: `part` (`wall_window`, `wall_door`, `barricade`), `pushers` (zombies pressing on it),

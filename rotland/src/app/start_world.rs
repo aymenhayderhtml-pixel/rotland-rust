@@ -472,6 +472,15 @@ pub fn start_world(
     );
     world.streamer = Some(streamer);
     world.world_gen = Some(world_gen);
+    // R89: a scene can start a grass fire (or a molotov burst) next to the player
+    if let (Some(f), Some(wg)) = (session.test_flags.fire.clone(), world.world_gen.as_deref()) {
+        let at = actors.player + glam::Vec3::new(f.offset[0], 0.0, f.offset[1]);
+        if f.molotov {
+            render.wet.fire.ignite_molotov(at, wg);
+        } else {
+            render.wet.fire.ignite(at, f.radius_m, 0.0, wg);
+        }
+    }
     // R32-03: weather (fog, sky tint, particles, zombie senses) and R32-05: body warmth.
     match world::weather::WeatherData::load() {
         Ok(weather_data) => {

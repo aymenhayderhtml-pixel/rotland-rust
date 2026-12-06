@@ -39,6 +39,7 @@ mod frame_squad_keys;
 mod frame_team_view;
 pub mod frame_ui;
 pub mod frame_warmth;
+pub mod frame_fire; // new: R89 grass fire per frame
 pub mod frame_wet; // new: R88 puddles and footprints
 pub(crate) mod metro_flags;
 mod metro_flags_r41;
