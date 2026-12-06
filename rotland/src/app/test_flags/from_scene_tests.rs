@@ -138,9 +138,19 @@ fn setup_refuses_bad_batch_three_values() {
         (r#"{"job_tab":"nope"}"#, "job_tab"),
         (r#"{"graphics":"ultra"}"#, "graphics"),
         (r#"{"mods":{"weapon":"rifle","mods":[]}}"#, "mods"),
+        (r#"{"mega_herd":"flying"}"#, "mega_herd"),
     ];
     for (json, word) in bad {
         let err = check_scene_setup(&setup(json)).expect_err(json);
         assert!(err.contains(word), "{json}: {err}");
     }
+}
+
+#[test]
+fn setup_maps_mega_herd() {
+    let s = setup(r#"{"mega_herd":"Approaching"}"#);
+    assert!(check_scene_setup(&s).is_ok());
+    let mut flags = TestFlags::default();
+    apply_scene_setup(&mut flags, &s);
+    assert_eq!(flags.mega_herd.as_deref(), Some("approaching"));
 }

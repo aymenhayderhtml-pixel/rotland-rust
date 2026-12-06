@@ -182,6 +182,7 @@ pub(super) fn hud_panel(
             state.motor_boat = Some(info);
         }
         ui.hud.populate_state(&mut state);
+        state.mega_herd_warning = play_state.mega_herds.hud_banner().map(str::to_string);
         state.downed = crate::downed_play::hud_info(&actors.downed, play_state);
         state.warmth = play.temperature.as_ref().map(|t| t.hud_info(t.hud_tier));
         hud::draw_hud(ctx, &state, &mut ui.icons);

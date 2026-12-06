@@ -24,6 +24,7 @@ pub mod zombie_voices;
 pub mod chasing;
 pub mod crowd;
 pub mod influence;
+pub mod wandering_herds;
 
 pub use director::*;
 pub use flowfield::FlowField;

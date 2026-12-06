@@ -85,6 +85,9 @@ pub fn save_now(
     if let Some(v) = play_state.metro_herds.to_save() {
         file.systems.extra.insert("street_herds".into(), v);
     }
+    if let Some(v) = play_state.mega_herds.to_save() {
+        file.systems.extra.insert("mega_herds".into(), v);
+    }
     if let Some(v) = play.metro_radio.to_save() {
         file.systems.extra.insert("metro_radio".into(), v);
     }

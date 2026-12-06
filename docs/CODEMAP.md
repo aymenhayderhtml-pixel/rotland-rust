@@ -147,9 +147,9 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `engine/src/render/`: BloomPass, Camera, view_matrix, ortho, Curve, filmic, mul3, inverse3, +46 more
 - `engine/src/render/lit/`: Lighting, SpotLight, SpotLightUniform
 
-### `rotland` (320 files, 21 folders with public types)
+### `rotland` (321 files, 21 folders with public types)
 
-- `rotland/src/`: AttachmentView, BackpackKind, BackpackAttach, BackpackConfig, backpack_local_matrix, backpack_world_matrix, select_backpack, BackpackView, +274 more
+- `rotland/src/`: AttachmentView, BackpackKind, BackpackAttach, BackpackConfig, backpack_local_matrix, backpack_world_matrix, select_backpack, BackpackView, +276 more
 - `rotland/src/app/`: PoseSpec, PoseLayer, AnimShotState, weapon_hand_change, apply_pose, apply_pending_pose, BenchStepResult, BenchOutput, +126 more
 - `rotland/src/app/frame_ui/`: distress_info, distress_names, tab_for_flag, apply_job_tab_flag, job_pins, pins_from_parts
 - `rotland/src/app/test_flags/`: apply_startup, find_biome_point, BoatFlag, BoatFlagPose, boat_flag_pose, BrokenLoopFlag, CampNightFlag, start_wall_frac, +47 more
@@ -181,7 +181,7 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `rotland_ui/src/gunsmith_ui/`: GunsmithSlot, GunsmithAction, draw_buy, draw_repair, draw_sell, draw_upgrade, GunsmithView, GunsmithBuyItem, +12 more
 - `rotland_ui/src/hub_ui/`: DogCommand, HubAction, parse_hex_color, draw, draw_bag, draw_details_panel, HubJobAction, hub_tab_allows_action, +27 more
 - `rotland_ui/src/hud/`: format_ammo_text, draw_ammo, MotorHudInfo, MotorKeyNames, MotorNoticeFlags, MotorNotice, fuel_label, hull_label, +67 more
-- `rotland_ui/src/map_ui/`: MapAction, map_height_for_screen, draw_map, MapStreetsConfig, draw_city_and_road, draw_camp_icon, draw_camp_warning, draw_pen_label, +12 more
+- `rotland_ui/src/map_ui/`: MapAction, map_height_for_screen, draw_map, MapStreetsConfig, draw_city_and_road, draw_camp_icon, draw_camp_warning, draw_pen_label, +13 more
 - `rotland_ui/src/menus/`: draw, ButtonTone, ui_scale, radius, margin, with_menu_style, panel_frame, paint_top_accent, +5 more
 - `rotland_ui/src/menus/menus_draw/`: draw_settings, format_play_time, format_saved_at, draw_slot_picker, draw_delete_confirm
 - `rotland_ui/src/metro_ui/`: MetroMapConfig, R45MapLabels, r45_label_for, R46aMapLabels, r46a_label_for, RooftopMapLabels, rooftop_label_for, draw_metro_map, +14 more
@@ -228,13 +228,14 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `game_core/src/skills/`: SkillDef, SkillRegistry, combat_xp_for_kill, AgilityTracker, SkillProgress, SkillSystem
 - `game_core/src/weapons/`: AttachSlot, AttachEffects, AttachmentDef, AttachmentLoadError, AttachmentRegistry, can_fit, kick_mult, effective_stats, +18 more
 
-### `game_zombie` (58 files, 7 folders with public types)
+### `game_zombie` (63 files, 8 folders with public types)
 
 - `game_zombie/src/`: count_chasing_near, CrowdConfig, Neighbour, spread_velocity, hold_pull, FlowField, cell_centre, ScanGrid, +46 more
 - `game_zombie/src/director/`: DirectorStateConfig, DirectorRulesConfig, SpecialZombieConfig, HordeConfigData, DirectorConfig, PressureConfig, PressureMemory, blend, +8 more
 - `game_zombie/src/horde/`: flat_unit, steer_leader, steer_follower, Horde, HordeSaveState, HordeSet
 - `game_zombie/src/influence/`: GridNumbers, ScentNumbers, NoiseNumbers, KillZoneNumbers, CampSectorNumbers, HuntNumbers, InfluenceConfig, Grid, +3 more
 - `game_zombie/src/poi_zombies/`: PoiZombies, to_save_visited_pois, from_save_visited_pois, PoiZombieSite, PoiSpawn
+- `game_zombie/src/wandering_herds/`: TypeWeight, MegaHerdConfig, MegaHerdSpawn, MegaHerdOrders, MegaHerdWarning, MegaHerdManager, RouteGraph, MegaHerd, +4 more
 - `game_zombie/src/zombie/`: ZombieAnimConfig, AnimFade, clip_key, locomotion_rate, death_clip, AttackHit, ZombieAttack, BrainInput, +53 more
 - `game_zombie/src/zombie_voices/`: ActiveVoice, ZombieVoices, VoiceState, VoiceZombie, VoiceEvent
 
@@ -309,8 +310,8 @@ death_anim, difficulty, director, dog, downed, economy, effects, farming, fishin
 fp_motion, free_fly, golden_check, graphics_presets, grips, ground_detail, guild, gun_feel,
 gunsmith, hints, hit_feel, hit_react, horse, horse_care, horse_danger, horse_herds, horse_ride,
 horse_solids, horse_targeting, hud, incline, influence, island_content, items, jobs, ladder_anim,
-lake, lamps, loot_tables, map, melee_guard, melee_moves, metro, minimap, motion, motor_boat,
-noise_rings, park, poi, poi_loot, poi_pad, post_look, posture, radio, recipes, rescue,
+lake, lamps, loot_tables, map, mega_herds, melee_guard, melee_moves, metro, minimap, motion,
+motor_boat, noise_rings, park, poi, poi_loot, poi_pad, post_look, posture, radio, recipes, rescue,
 riding_weapons, river_boat, rivers, roads, rooftop_trader, safe_house, save_backup, scatter,
 scatter_clutter, scene_bench, settlements, siege, skills, sky, sounds, spawning, special_zombies,
 stadium, stadium_horde, stalker, stances, stars, start_inventory, subway, subway_dark, survival,

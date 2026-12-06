@@ -1,0 +1,20 @@
+{
+  "id": "mega_herd",
+  "title": "Wandering mega-herd approaching on an outer road (R80)",
+  "place": "mega-herd approaching on outer road",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 120,
+  "picture": "mega_herd.png",
+  "size": [
+    1280,
+    720
+  ],
+  "flags": [
+    "--god-mode"
+  ],
+  "setup": {
+    "mega_herd": "approaching"
+  }
+}

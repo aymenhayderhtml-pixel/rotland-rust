@@ -17,6 +17,7 @@ pub use game_zombie::{
 };
 pub use game_zombie::chasing; // new: R44 safe house travel check
 pub use game_zombie::influence; // new: R79 influence maps (scent, noise, kill zones, camp sectors)
+pub use game_zombie::wandering_herds; // new: R80 wandering mega-herds (S4)
 pub use game_zombie::horse_target; // new: R53-06 (shared line)
 pub use game_camp::{
     bounties, building, camp, camp_guards, camp_nights, camp_upgrades, campfire, crafting, economy, farming,

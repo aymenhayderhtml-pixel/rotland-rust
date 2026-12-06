@@ -383,6 +383,30 @@ pub(super) fn draw_horse_mark(
     }
 }
 
+/// R80: draws an orange warning dot (clamped to the minimap rim if just outside radius) for nearby mega-herds.
+pub(super) fn draw_mega_herd_marks(
+    painter: &egui::Painter,
+    centre: Pos2,
+    mega_herds: &[(Vec2, String)],
+    player_xz: Vec2,
+    radius_metres: f32,
+    radius_px: f32,
+    rim_px: f32,
+    scale: f32,
+) {
+    let col = Color32::from_rgb(249, 115, 22);
+    for (pos, _label) in mega_herds {
+        let mut off = game::world_to_minimap_offset(*pos, player_xz, radius_metres, radius_px);
+        let len = off.length();
+        if len > rim_px && len > 1e-4 {
+            off = off / len * rim_px;
+        }
+        let at = Pos2::new(centre.x + off.x, centre.y + off.y);
+        painter.circle_stroke(at, 6.0 * scale, Stroke::new(1.8 * scale, col));
+        painter.circle_filled(at, 2.5 * scale, col);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

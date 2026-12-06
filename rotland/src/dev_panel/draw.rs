@@ -85,6 +85,7 @@ fn draw_fly_section(ui: &mut egui::Ui, state: &mut DevPanelState) {
     ui.checkbox(&mut state.zombie_flow, "Zombie flow-field arrows (R78)");
     ui.checkbox(&mut state.zombie_lod, "Zombie LOD colours: green near, orange far (R78)");
     ui.checkbox(&mut state.zombie_influence, "Influence maps: scent blue, noise yellow, kill zones red (R79)");
+    ui.checkbox(&mut state.zombie_herd_routes, "Mega-herd routes & positions (R80)");
     if state.fly_wanted && ui.button("Copy camera to scene file").clicked() {
         state.copy_wanted = true;
     }

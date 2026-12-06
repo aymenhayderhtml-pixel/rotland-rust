@@ -44,6 +44,18 @@ pub fn draw_hud(ctx: &egui::Context, s: &HudState, icons: &mut IconCache) {
 
             // 5. "Safe zone" label below compass when inside settlement
             safe_zone::draw_safe_zone(painter, &screen, s.in_safe_zone, scale);
+            if let Some(warning) = &s.mega_herd_warning
+                && !s.dead
+            {
+                text::draw_outline_text(
+                    painter,
+                    pos2(screen.center().x, screen.min.y + 98.0 * scale),
+                    Align2::CENTER_TOP,
+                    warning,
+                    FontId::proportional(19.0 * scale),
+                    Color32::from_rgb(255, 130, 60),
+                );
+            }
             region_banner::draw_region_banner(painter, &screen, s.region_banner.as_ref(), scale);
 
             // 6. Crosshair in screen center (hidden when holding melee, scoped, driving, downed, or dead)

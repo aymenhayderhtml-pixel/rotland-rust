@@ -268,6 +268,9 @@ pub fn start_world(
             if let Some(v) = file.systems.extra.get("street_herds") {
                 play_state.metro_herds.restore_save(v);
             }
+            if let Some(v) = file.systems.extra.get("mega_herds") {
+                play_state.mega_herds.restore_save(v);
+            }
             if let Some(v) = file.systems.extra.get("metro_radio") {
                 play.metro_radio.restore_save(v);
             }

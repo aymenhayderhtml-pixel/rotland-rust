@@ -173,6 +173,8 @@ pub struct TestFlags {
     pub no_fps: bool,
     /// `--fixed-dt=S` is given: chunks load in a fixed order (scene runs, R71).
     pub fixed_dt: bool,
+    /// R80: `setup.mega_herd` (`approaching`).
+    pub mega_herd: Option<String>,
 }
 
 impl TestFlags {

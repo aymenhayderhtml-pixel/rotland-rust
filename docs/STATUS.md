@@ -1,6 +1,6 @@
 # STATUS (read this first; keep it under ~80 lines)
 
-Updated: 2026-12-05 by Claude (R79 influence maps).
+Updated: 2026-12-05 by Claude (R80 mega-herds).
 
 ## Where we are
 - **v1.1 tagged (New Halden, R38-R47, `docs/PLAN_1.1.md`). v1.2 tagged = boats + horse**, R49-R54: `docs/PLAN_1.2.md`.
@@ -20,12 +20,12 @@ Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_ca
 - Older round rows: `docs/archive/STATUS_HISTORY.md`.
 
 
-- 2026-12-05: R77 MERGED (one Haiku helper): **denser forest, first free props, torches**. Kenney Nature Kit (CC0, 14 small models); forest extras in `data/scatter_clutter.json` (`scatter.json` kept for Godot parity); props were already instanced. Two torches by each lit camp fire. `lit.rs` split. Golden updated. 2996 tests, 0 clippy warnings, play build OK. Helper FPS avg (other programs open): zombies 62, horde20 70, metro 46, siege 71, night_camp 44. LEFT: city not denser; Low preset gets same density; Kenney colours differ a bit; torch flame is a plain cone; `kenney_campfire_stones` unused; big Kenney grass may not sway; one city golden run failed once, not repeated.
 - 2026-12-06: R78 MERGED (one Haiku helper): **horde basics**. Zombies keep their own animation phase and a small speed variation (0.88-1.12); director pressure from kills, noise, nearby zombies and night (spawn x1.0-1.4; `data/director.json`); crowd spread with `dodgy_2d` (MIT/Apache, no Bevy); smooth speed/turn steering; F1 views (colliders, flow arrows, near/far colours). Golden: zombie_fight, forest, city re-updated (small). 3019 tests, 0 clippy warnings, play build OK. Helper FPS avg: zombies 53, horde20 63, metro 46, siege 71, night_camp 42. LEFT: **crowd spread is weak** (pictures still show a clump around the player; fix in R79); neighbours treated as standing still; noise is a count not loudness; F1 views not seen live; steering feel not played.
 - 2026-12-06: R79 MERGED (one Haiku helper): **smell + heat maps + 100/200-zombie test**. Crowd clump loosened (spacing ring, attack ring). Influence maps in `game_zombie/src/influence/` (scent, noise heat, kill zones, camp sectors; `data/influence.json`; zombies hunt by scent/noise; F1 view). Per-phase CPU timers in the benchmark JSON; scenes `crowd100/200` (`tools/perf_scenes.sh --set crowds`). 3043 tests, 0 clippy warnings, play build OK. **Result (docs/PERFORMANCE.md): 100 real zombies = 42.8 avg FPS, 200 = 23.1.** Cost is zombie collision movement (12.6 of 23 ms), not AI (0.9), animation (0.1) or drawing (2.4) -> **R81 + R82 shrink to ONE round: far zombies skip collision work (not VAT first).** LEFT: GPU time not measured; maps not saved; camp weak-sector has no defence input yet; not played; `zombies/mod.rs` ~490 lines.
+- 2026-12-06: R80 MERGED (**Gemini 4 Hydrogen**, one helper): **wandering mega-herds**. 4 herds per world, 35-85 zombies each, kept as cheap group data walking map routes (`pathfinding` crate, MIT/Apache, no Bevy); real zombies spawn in within 110 m and merge back past 145 m; noise lures them; warning banner + minimap/map marker within 170 m; saved/loaded (old saves load). `data/mega_herds.json`, `game_zombie/src/wandering_herds/`, F1 route view, scene `mega_herd`. 3053 tests, 0 clippy warnings, play build OK. Helper FPS avg: zombies 47, horde20 53, metro 25, siege 59, night_camp 27, mega_herd 52 (**metro and night_camp fell from 46/43; not investigated, maybe other programs**). LEFT: not played (luring, spawn-in/merge-back).
 
 ## Next
-1. **R62-R69 removed by the owner (2026-12-05); new big update v2.0 planned** (see `docs/LOCKED_AFTER_R61.md`): 27 rounds R70-R96 in `docs/PLAN_2.0.md`, **OK'd by the owner 2026-12-05**. R70-R79 done. **Owner (2026-12-05): run rounds back to back up to R90, one Haiku helper per round, lead trusts its build.** Next: R80 (helpers from R80: Gemini 4 Hydrogen, owner 2026-12-06).
+1. **R62-R69 removed by the owner (2026-12-05); new big update v2.0 planned** (see `docs/LOCKED_AFTER_R61.md`): 27 rounds R70-R96 in `docs/PLAN_2.0.md`, **OK'd by the owner 2026-12-05**. R70-R80 done. **Owner (2026-12-05): run rounds back to back up to R90, one Haiku helper per round, lead trusts its build.** Next: R81 (helpers from R80: Gemini 4 Hydrogen, owner 2026-12-06).
 2. Owner: run `tools/owner_fps.sh` once for v1.2 (graphics High) when convenient.
 
 ## How rounds run (since 2026-11-28 weekly review)

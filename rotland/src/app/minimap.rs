@@ -12,7 +12,8 @@ use crate::play::PlayState;
 
 pub use super::minimap_cache::MinimapState;
 use super::minimap_draw::{
-    draw_camp_outlines, draw_horse_mark, draw_lake_features, draw_marker, draw_player, draw_streets_and_road,
+    draw_camp_outlines, draw_horse_mark, draw_lake_features, draw_marker, draw_mega_herd_marks,
+    draw_player, draw_streets_and_road,
 };
 use super::minimap_metro::draw_metro_streets;
 use super::minimap_noise::{MinimapRings, draw_noise_rings};
@@ -78,6 +79,7 @@ pub fn draw_minimap_hud(
 
     let boat_marks = actors.boats.as_ref().map(|b| b.map_marks()).unwrap_or_default();
     let horse_mark = actors.horses.as_ref().and_then(|v| crate::horse_care_play::horse_map_mark(&v.sim));
+    let mega_herd_marks = play_state.mega_herds.nearby_map_markers(player_xz);
     let shapes = MinimapShapes {
         horse: horse_mark,
         city: world.world_gen.as_ref().and_then(|g| g.city()),
@@ -86,6 +88,7 @@ pub fn draw_minimap_hud(
         boats: &boat_marks,
         job_pins: &job_pins,
         noise_rings: &actors.noise_rings,
+        mega_herds: &mega_herd_marks,
     };
 
     draw_minimap_overlay(
@@ -113,6 +116,8 @@ struct MinimapShapes<'a> {
     job_pins: &'a [MapMarker],
     /// Gun, car and scream noise rings (R61-10).
     noise_rings: &'a MinimapRings,
+    /// R80: nearby wandering mega-herd centres `(world_xz, label)`.
+    mega_herds: &'a [(Vec2, String)],
 }
 
 fn draw_minimap_overlay(
@@ -124,7 +129,7 @@ fn draw_minimap_overlay(
     player_xz: Vec2,
     yaw: f32,
 ) {
-    let MinimapShapes { city, lake, metro, boats, horse, job_pins, noise_rings } = shapes;
+    let MinimapShapes { city, lake, metro, boats, horse, job_pins, noise_rings, mega_herds } = shapes;
     egui::Area::new(egui::Id::unique("rotland_minimap_hud"))
         .fixed_pos(pos2(0.0, 0.0))
         .interactable(false)
@@ -250,6 +255,16 @@ fn draw_minimap_overlay(
                 let at = pos2(centre.x + marker.offset_px.x, centre.y + marker.offset_px.y);
                 draw_marker(painter, at, marker, scale);
             }
+            draw_mega_herd_marks(
+                painter,
+                centre,
+                mega_herds,
+                player_xz,
+                cfg.radius_metres,
+                radius,
+                rim,
+                scale,
+            );
             if cfg.show_zombies {
                 let dots = game::collect_minimap_zombies(
                     state.zombies_scratch.iter().copied(),

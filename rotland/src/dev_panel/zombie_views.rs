@@ -17,9 +17,11 @@ const CIRCLE_SEGMENTS: usize = 12;
 const SCENT_COLOUR: Color32 = Color32::from_rgb(70, 140, 255);
 const NOISE_COLOUR: Color32 = Color32::from_rgb(250, 220, 60);
 const KILL_COLOUR: Color32 = Color32::from_rgb(230, 50, 50);
+const HERD_ROUTE_COLOUR: Color32 = Color32::from_rgb(255, 145, 50);
+const HERD_LURED_COLOUR: Color32 = Color32::from_rgb(255, 65, 190);
 
 impl DevPanelState {
-    /// Switches on the zombie F1 view called `name` ("influence", "flow", "colliders" or "lod"). Other names
+    /// Switches on the zombie F1 view called `name` ("influence", "flow", "colliders", "lod", or "herd_routes"). Other names
     /// are ignored. Used by `--f1-view=<name>` for pictures.
     pub fn turn_on_zombie_view(&mut self, name: &str) {
         match name {
@@ -27,13 +29,19 @@ impl DevPanelState {
             "flow" => self.zombie_flow = true,
             "colliders" => self.zombie_colliders = true,
             "lod" => self.zombie_lod = true,
+            "herd_routes" | "herds" => self.zombie_herd_routes = true,
             _ => {}
         }
     }
 }
 
 pub fn draw(ctx: &egui::Context, render: &RenderState, state: &DevPanelState) {
-    if !(state.zombie_colliders || state.zombie_flow || state.zombie_lod || state.zombie_influence) {
+    if !(state.zombie_colliders
+        || state.zombie_flow
+        || state.zombie_lod
+        || state.zombie_influence
+        || state.zombie_herd_routes)
+    {
         return;
     }
     let rect = ctx.content_rect();
@@ -81,6 +89,26 @@ pub fn draw(ctx: &egui::Context, render: &RenderState, state: &DevPanelState) {
             let end = start + dir;
             if let (Some(a), Some(b)) = (to_screen(view_proj, start, rect), to_screen(view_proj, end, rect)) {
                 painter.line_segment([a, b], Stroke::new(1.2, ARROW_COLOUR));
+            }
+        }
+    }
+    if state.zombie_herd_routes {
+        for &(start, end) in &render.zombie_views.herd_routes {
+            if let (Some(a), Some(b)) = (to_screen(view_proj, start, rect), to_screen(view_proj, end, rect)) {
+                painter.line_segment([a, b], Stroke::new(2.0, HERD_ROUTE_COLOUR));
+            }
+        }
+        for &(pos, size, lured) in &render.zombie_views.herd_markers {
+            if let Some(c) = to_screen(view_proj, pos, rect) {
+                let col = if lured { HERD_LURED_COLOUR } else { HERD_ROUTE_COLOUR };
+                painter.circle_stroke(c, 10.0, Stroke::new(2.2, col));
+                painter.text(
+                    c + egui::vec2(0.0, -14.0),
+                    egui::Align2::CENTER_BOTTOM,
+                    format!("Herd ({size}){}", if lured { " [LURED]" } else { "" }),
+                    egui::FontId::proportional(13.0),
+                    col,
+                );
             }
         }
     }

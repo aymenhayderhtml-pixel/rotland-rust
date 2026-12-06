@@ -113,6 +113,8 @@ pub struct SceneSetup {
     pub camp_levels: Option<String>,
     /// A fixed camera pose (the one "copy camera to scene file" writes, R73).
     pub camera: Option<CameraPose>,
+    /// R80: wandering mega-herd pose (`approaching`).
+    pub mega_herd: Option<String>,
 }
 
 /// Camera position in metres, yaw and pitch in radians (yaw 0 looks toward -Z).

@@ -99,6 +99,8 @@ pub struct HudState {
     pub downed: Option<DownedHudInfo>,
     /// Active medical boosts and night-vision battery (R41-09).
     pub boosts: Option<super::boosts::BoostsHudInfo>,
+    /// R80: clear HUD warning while a wandering mega-herd is near.
+    pub mega_herd_warning: Option<String>,
 }
 
 impl Default for HudState {
@@ -141,6 +143,7 @@ impl Default for HudState {
             horde_indicators: None,
             downed: None,
             boosts: None,
+            mega_herd_warning: None,
         }
     }
 }

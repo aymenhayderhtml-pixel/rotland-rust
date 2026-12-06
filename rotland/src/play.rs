@@ -104,6 +104,7 @@ pub struct PlayState {
     pub boosts: game::Boosts,
     pub night_vision: game::NightVision,
     pub metro_herds: crate::play_metro::MetroHerdRuntime,
+    pub mega_herds: crate::mega_herd_play::MegaHerdRuntime,
     pub stadium_horde: crate::stadium_horde_play::StadiumHordeRuntime, // R45-05
     pub surgery: crate::play_metro::SurgeryUse,
 }
@@ -208,6 +209,7 @@ impl PlayState {
             boosts: game::Boosts::new(),
             night_vision: game::NightVision::new(),
             metro_herds: crate::play_metro::MetroHerdRuntime::default(),
+            mega_herds: crate::mega_herd_play::MegaHerdRuntime::default(),
             stadium_horde: crate::stadium_horde_play::StadiumHordeRuntime::default(), // R45-05
             surgery: crate::play_metro::SurgeryUse::default(),
         })

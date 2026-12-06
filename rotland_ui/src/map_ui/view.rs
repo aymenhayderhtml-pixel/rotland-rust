@@ -24,5 +24,7 @@ pub struct MapView<'a> {
     pub job_pins: &'a [game::MapMarker],
     /// R60-10: notices for jobs that have no pin yet, drawn top-left on the map.
     pub job_notes: &'a [String],
+    /// R80: nearby wandering mega-herds `(world_xz, label)`.
+    pub mega_herds: &'a [(Vec2, String)],
 }
 

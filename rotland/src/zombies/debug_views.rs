@@ -24,11 +24,13 @@ pub struct ViewFlags {
     pub lod: bool,
     /// R79: the scent, noise and kill-zone maps as coloured cells.
     pub influence: bool,
+    /// R80: wandering mega-herd routes and positions.
+    pub herd_routes: bool,
 }
 
 impl ViewFlags {
     pub fn any(&self) -> bool {
-        self.colliders || self.flow || self.lod || self.influence
+        self.colliders || self.flow || self.lod || self.influence || self.herd_routes
     }
 }
 
@@ -56,6 +58,10 @@ pub struct ZombieViews {
     pub arrows: Vec<(Vec3, Vec3)>,
     /// R79: influence map cells near the player.
     pub influence: Vec<InfluenceDot>,
+    /// R80: wandering mega-herd route segments `(start, end)`.
+    pub herd_routes: Vec<(Vec3, Vec3)>,
+    /// R80: wandering mega-herd markers `(pos, size, lured)`.
+    pub herd_markers: Vec<(Vec3, u32, bool)>,
 }
 
 impl ZombieViews {
@@ -63,6 +69,8 @@ impl ZombieViews {
         self.dots.clear();
         self.arrows.clear();
         self.influence.clear();
+        self.herd_routes.clear();
+        self.herd_markers.clear();
     }
 }
 
@@ -139,8 +147,9 @@ mod tests {
 
     #[test]
     fn any_view_on_is_detected() {
-        assert!(ViewFlags { colliders: false, flow: true, lod: false, influence: false }.any());
-        assert!(ViewFlags { colliders: false, flow: false, lod: true, influence: false }.any());
-        assert!(ViewFlags { colliders: false, flow: false, lod: false, influence: true }.any());
+        assert!(ViewFlags { colliders: false, flow: true, lod: false, influence: false, herd_routes: false }.any());
+        assert!(ViewFlags { colliders: false, flow: false, lod: true, influence: false, herd_routes: false }.any());
+        assert!(ViewFlags { colliders: false, flow: false, lod: false, influence: true, herd_routes: false }.any());
+        assert!(ViewFlags { colliders: false, flow: false, lod: false, influence: false, herd_routes: true }.any());
     }
 }

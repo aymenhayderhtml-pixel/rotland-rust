@@ -92,6 +92,7 @@ mod rescue_view;
 mod rooftop_npcs;
 mod safe_house_play;
 mod safe_house_travel;
+mod mega_herd_play;
 mod stadium_horde_play;
 mod river_view;
 mod session;

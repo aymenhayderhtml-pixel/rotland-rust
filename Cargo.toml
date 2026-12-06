@@ -40,6 +40,7 @@ postcard = { version = "1.1", features = ["alloc", "use-std"] }
 gltf = { version = "1.4", features = ["import", "names", "utils"] }
 pack = { path = "pack" }
 fastnoise-lite = "1.1"
+pathfinding = "4.17.0"
 rayon = "1.12"
 egui = { version = "0.37", features = ["default_fonts"] }  # 0.37 ships no font unless asked
 egui-wgpu = "0.37"

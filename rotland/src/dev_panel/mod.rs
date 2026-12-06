@@ -57,6 +57,8 @@ pub struct DevPanelState {
     pub zombie_lod: bool,
     /// R79: influence maps (scent blue, noise yellow, kill zones red) as coloured cells.
     pub zombie_influence: bool,
+    /// R80: wandering mega-herd routes and positions (off by default).
+    pub zombie_herd_routes: bool,
     pub fly: Option<crate::free_fly::FlyPose>,
     pub copy_wanted: bool,
     /// Free-fly tuning from `data/free_fly.json`.
@@ -105,6 +107,7 @@ impl DevPanelState {
             zombie_flow: false,
             zombie_lod: false,
             zombie_influence: false,
+            zombie_herd_routes: false,
             fly: None,
             copy_wanted: false,
             fly_cfg: crate::free_fly::FlyConfig::load(),

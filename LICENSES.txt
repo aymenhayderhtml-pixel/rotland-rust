@@ -39,3 +39,6 @@ dodgy_2d 0.5.5 (R78, crowd spreading in game_zombie/src/crowd.rs): ORCA solver f
   Licence: MIT OR Apache-2.0 (crates.io metadata; the crate's original_license.txt is the Apache 2.0 text,
   copied from the RVO2 licence). Source: crates.io, https://github.com/andriyDev/dodgy. Deps: glam 0.29, rand 0.9.
   No Bevy dependency. Used as a library only; no code copied into this repo.
+pathfinding 4.17.0 (R80, map route pathfinding in game_zombie/src/wandering_herds/route.rs): A* shortest paths on road routes.
+  Licence: Apache-2.0/MIT (crates.io metadata). Source: crates.io, https://github.com/evenfurther/pathfinding.
+  Deps: deprecate-until, indexmap, num-traits, rustc-hash, thiserror. No Bevy dependency. Used as a library only; no code copied into this repo.

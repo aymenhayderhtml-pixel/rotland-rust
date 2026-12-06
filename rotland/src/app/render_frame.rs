@@ -219,10 +219,20 @@ pub fn render_frame(
         flow: ui.dev_panel.zombie_flow,
         lod: ui.dev_panel.zombie_lod,
         influence: ui.dev_panel.zombie_influence,
+        herd_routes: ui.dev_panel.zombie_herd_routes,
     };
     match actors.zombies.as_ref() {
         Some(z) if flags.any() => z.fill_debug_views(actors.player, flags, 0.35, &mut render.zombie_views),
         _ => render.zombie_views.clear(),
+    }
+    if ui.dev_panel.zombie_herd_routes
+        && let Some(play_state) = play.play.as_ref()
+    {
+        let (routes, markers) = play_state
+            .mega_herds
+            .debug_overlay(render.camera.position, world.world_gen.as_deref());
+        render.zombie_views.herd_routes = routes;
+        render.zombie_views.herd_markers = markers;
     }
     let shadows_on = renderer.shadows.enabled && lighting.sun_energy > 0.01;
     let sun_frustum = shadows_on.then(|| {

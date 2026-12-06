@@ -135,6 +135,12 @@ pub fn apply_startup(
             hub.map_ui.zoom_index = super::broken_loops::PINS_MAP_ZOOM;
         }
     }
+    if session.test_flags.mega_herd.is_some()
+        && let (Some(world_gen), Some(play_state)) = (world.world_gen.clone(), play.play.as_mut())
+        && let Some((xz, yaw)) = play_state.mega_herds.setup_approaching_pose(&world_gen, session.seed as u64)
+    {
+        teleport_player_and_stream(gpu, render, world, actors, session, xz, yaw);
+    }
 }
 
 /// `--boat=<spot>`: teleports to a lake picture spot (R49-01). Spawns no boat.

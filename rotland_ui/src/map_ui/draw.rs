@@ -11,7 +11,7 @@ use crate::metro_ui::draw_metro_map;
 use super::draw_lake::draw_lake;
 use super::draw_icons::{
     draw_bounty_icon, draw_building_icon, draw_camp_icon, draw_camp_warning, draw_car_icon,
-    draw_death_icon, draw_pen_label, draw_player_icon, draw_waypoint_icon,
+    draw_death_icon, draw_mega_herd_icon, draw_pen_label, draw_player_icon, draw_waypoint_icon,
 };
 use super::state::MapUiState;
 use super::view::MapView;
@@ -30,7 +30,7 @@ const JOB_PIN_RGB: [u8; 3] = [70, 170, 235]; // new: DECISIONS 2026-12-05 (job p
 
 const LEGEND_TEXT: &str =
     "Arrow: you | House: camp | C H G B S T: cabin, house, gas, barn, shed, tower (grey = searched) \
-    | Red ring: bounty | Blue square: job | Skull: death | Grey car: parked car | Red rings at camp: siege warning | Gold diamond: waypoint. \
+    | Red ring: bounty | Blue square: job | Orange ring: mega-herd | Skull: death | Grey car: parked car | Red rings at camp: siege warning | Gold diamond: waypoint. \
     Drag to pan, wheel to zoom, right-click to set or clear waypoint.";
 
 /// Pure: the map page height for a screen of the given height, in points (R60-11 fix 2).
@@ -225,6 +225,11 @@ pub fn draw_map(
 
         if let (Some(text), Some(camp)) = (view.camp_warning, view.camps.first()) {
             draw_camp_warning(&painter, to_screen_pos(*camp), text);
+        }
+
+        // R80: nearby wandering mega-herd hints.
+        for (pos, label) in view.mega_herds {
+            draw_mega_herd_icon(&painter, to_screen_pos(*pos), label);
         }
 
         // Draw player arrow

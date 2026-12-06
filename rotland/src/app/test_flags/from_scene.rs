@@ -173,6 +173,11 @@ pub fn check_scene_setup(s: &SceneSetup) -> Result<(), String> {
     {
         return Err(format!("setup.down_at {t} must be 0 or more"));
     }
+    if let Some(raw) = &s.mega_herd
+        && !raw.trim().eq_ignore_ascii_case("approaching")
+    {
+        return Err(format!("setup.mega_herd '{raw}' must be approaching"));
+    }
     Ok(())
 }
 
@@ -221,6 +226,7 @@ fn apply_batch_three(flags: &mut TestFlags, s: &SceneSetup) {
     flags.job_tab = s.job_tab.as_deref().and_then(parse_job_tab);
     flags.job_demo = s.job_demo;
     flags.graphics = s.graphics.as_deref().and_then(|g| parse_graphics_flag(Some(g)));
+    flags.mega_herd = s.mega_herd.as_deref().map(|v| v.trim().to_ascii_lowercase());
 }
 
 /// The combat and camp settings (batch 2). Derived values (camp night run, wall start, pen judge)

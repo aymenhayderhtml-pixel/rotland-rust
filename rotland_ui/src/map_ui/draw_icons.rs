@@ -105,6 +105,23 @@ pub fn draw_bounty_icon(painter: &egui::Painter, at: Pos2) {
     painter.circle_filled(at, 2.5, bounty_col);
 }
 
+// R80: nearby wandering mega-herd ring + label on the map.
+pub fn draw_mega_herd_icon(painter: &egui::Painter, at: Pos2, label: &str) {
+    let col = Color32::from_rgb(249, 115, 22);
+    painter.circle_stroke(at, 13.0, Stroke::new(2.5, col));
+    painter.circle_stroke(at, 17.5, Stroke::new(1.5, col));
+    painter.circle_filled(at, 3.5, col);
+    let pos = at + vec2(0.0, 19.0);
+    painter.text(
+        pos + vec2(1.0, 1.0),
+        Align2::CENTER_TOP,
+        label,
+        FontId::proportional(13.0),
+        Color32::from_black_alpha(220),
+    );
+    painter.text(pos, Align2::CENTER_TOP, label, FontId::proportional(13.0), col);
+}
+
 // Parked car (R56): grey body with two dark wheels.
 pub fn draw_car_icon(painter: &egui::Painter, at: Pos2) {
     let body_col = Color32::from_rgb(150, 150, 150);

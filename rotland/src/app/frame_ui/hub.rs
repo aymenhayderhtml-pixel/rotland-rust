@@ -63,6 +63,7 @@ pub(super) fn hub_panel(
         // R60-10: job pins and notices for the map (accepted guild and distress jobs)
         let player_xz = glam::Vec2::new(actors.player.x, actors.player.z);
         let (job_pins, job_notes) = super::job_view::job_pins(play_state, world, player_xz);
+        let mega_herds = play_state.mega_herds.nearby_map_markers(player_xz);
         let action = {
             let view = hub_ui::HubView {
                 inventory: Some(&play_state.inventory),
@@ -118,6 +119,7 @@ pub(super) fn hub_panel(
                     camp_warning: play_state.camp.nights.map_warning(),
                     job_pins: &job_pins,
                     job_notes: &job_notes,
+                    mega_herds: &mega_herds,
                 }),
                 health: actors
                     .combat

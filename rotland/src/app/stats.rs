@@ -264,6 +264,14 @@ pub fn get_stats(
     s.insert("stadiumHordeOutside".into(), split.map_or(0, |v| v.outside).into());
     let real = play.play.as_ref().map_or(0, |p| p.stadium_horde.real_count());
     s.insert("stadiumHordeReal".into(), real.into());
+    let (mh_count, mh_total, mh_real, mh_near) = play.play.as_ref().map_or((0, 0, 0, 0), |p| {
+        p.mega_herds
+            .stats_counts(glam::Vec2::new(actors.player.x, actors.player.z))
+    });
+    s.insert("megaHerds".into(), mh_count.into());
+    s.insert("megaHerdZombiesTotal".into(), mh_total.into());
+    s.insert("megaHerdZombiesReal".into(), mh_real.into());
+    s.insert("megaHerdsNear".into(), mh_near.into());
     let night = !(6.0..20.0).contains(&play.hour);
     let density = match (world.world_gen.as_ref(), play.play.as_ref().and_then(|p| p.metro_spawn_cfg()), actors.player_ctrl.as_ref()) {
         (Some(w), Some(cfg), Some(_)) => crate::play_metro::metro_profile_at(w, actors.player, night, cfg)

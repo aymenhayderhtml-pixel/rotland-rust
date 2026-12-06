@@ -80,6 +80,21 @@ pub fn update_sim(
         pl.camp.settlements.update(actors.player, g.settlements(), g.config());
     }
     if let Some(z) = actors.zombies.as_mut() {
+        if let (Some(play_state), Some(w)) = (play.play.as_mut(), world.world_gen.as_ref()) {
+            crate::mega_herd_play::step_frame(
+                dt,
+                play_state,
+                z,
+                actors.player,
+                player_in_safe_zone,
+                &noises_scratch,
+                &actors.scream_noises,
+                &world.physics,
+                w,
+                session.seed as u64,
+                &mut ui.hud,
+            );
+        }
         let mut bites = std::mem::take(&mut actors.bites_scratch);
         bites.clear();
 
