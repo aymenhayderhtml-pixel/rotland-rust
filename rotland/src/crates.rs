@@ -303,4 +303,44 @@ mod tests {
         spot.table = Some("metro_army".into());
         assert_eq!(crate_table(&spot, &reg), reg.get("metro_army").unwrap());
     }
+
+    #[test]
+    fn house_small_interior_container_can_be_looted() {
+        let wgen = world::WorldGenerator::from_data_dir(42, paths::repo_path("data"))
+            .expect("WorldGenerator::from_data_dir");
+        let poi = world::PoiInstance::new("test_house_1", "house_small", Vec3::new(0.0, 1.0, 0.0), 0.0);
+        let spots = world::house_interiors::loot_for_pois(&wgen, &[poi]);
+        assert!(!spots.is_empty(), "house_small must have interior loot spots");
+
+        let target = &spots[0];
+        let player_pos = target.position + Vec3::new(0.8, 0.0, 0.0);
+        let facing = (target.position - player_pos).normalize();
+
+        let mut inv = Inventory::default();
+        let mut loot_state = LootState::default();
+        let mut world_items = WorldItems::default();
+        let loot_tables = LootTableRegistry::from_repo().expect("loot_tables.json");
+        let items = ItemRegistry::from_repo().expect("items.json");
+
+        let res = interact(
+            player_pos,
+            facing,
+            &mut inv,
+            &mut loot_state,
+            &spots,
+            &mut world_items,
+            42,
+            &loot_tables,
+            &items,
+            1.0,
+        );
+        match res {
+            InteractResult::OpenedCrate { crate_id, items: rolled, .. } => {
+                assert_eq!(crate_id, target.crate_id);
+                assert!(!rolled.is_empty(), "house loot roll should yield items");
+                assert!(loot_state.is_looted(&target.crate_id));
+            }
+            other => panic!("expected OpenedCrate, got {other:?}"),
+        }
+    }
 }

@@ -56,7 +56,7 @@ impl Streamer {
 
     pub(super) fn shapes_of(&mut self, pack: &pack::ModelPack, id: &str) -> &Vec<Vec<[f32; 3]>> {
         self.shapes.entry(id.to_string()).or_insert_with(|| {
-            if is_no_collider_prop(id) {
+            if is_no_collider_prop(id) || (id.starts_with("kenney_furn_") && id.contains("rug")) {
                 return Vec::new();
             }
             let Some(m) = pack.find(id) else {
@@ -65,6 +65,9 @@ impl Streamer {
             let cols: Vec<Vec<[f32; 3]>> = m.colliders.iter().map(|c| c.points.clone()).collect();
             if is_walkable_deck_model(id) && needs_deck_fallback(&cols) {
                 return vec![deck_box_points(m.bounds_min, m.bounds_max)];
+            }
+            if id.starts_with("kenney_furn_") && cols.is_empty() {
+                return vec![aabb_points(m.bounds_min.into(), m.bounds_max.into())];
             }
             cols
         })

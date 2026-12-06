@@ -1,0 +1,32 @@
+{
+  "id": "cabin_inside",
+  "title": "R92: Furnished cabin interior (CC0 Kenney bed, table, chair, bookcase, rug)",
+  "place": "inside cabin at (-464.32, -82.41)",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 10,
+  "picture": "cabin_inside.png",
+  "size": [
+    1280,
+    720
+  ],
+  "flags": [
+    "--god-mode"
+  ],
+  "setup": {
+    "start_at": [
+      -460.0,
+      -82.4
+    ],
+    "camera": {
+      "pos": [
+        -462.4,
+        -3.05,
+        -82.41
+      ],
+      "yaw": 1.5708,
+      "pitch": -0.20
+    }
+  }
+}

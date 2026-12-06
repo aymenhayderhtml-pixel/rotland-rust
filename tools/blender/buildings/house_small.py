@@ -54,18 +54,7 @@ def build(model):
     for x in (-4.3, 4.2):
         k.solid((x, 3.2, F), (x + 0.15, 3.35, 2.4), "bark_dark", base="post")
 
-    # Kitchen (left room)
-    k.solid((-4.3, -3.35, F), (-1.5, -2.75, 0.95), "white", base="counter")
-    k.box((-4.3, -3.35, 0.95), (-1.5, -2.75, 1.0), "wood_crate")
-    k.solid((-4.3, -1.8, F), (-3.6, -1.2, 1.9), "metal", base="fridge")
-    k.solid((-2.6, 0.2, F), (-1.4, 1.0, 0.75), "bark_dark", base="table")
-
-    # Living room and bedroom (right room)
-    k.solid((1.2, -2.9, F), (3.4, -2.2, 0.45), "shirt_blue", base="couch")
-    k.solid((1.2, -2.9, 0.45), (3.4, -2.7, 0.95), "shirt_blue", base="couch_back")
-    k.solid((2.0, 0.2, F), (3.4, 2.4, 0.45), "bark_dark", base="bed")
-    k.box((2.05, 0.25, 0.45), (3.35, 2.35, 0.62), "white")
-    k.box((2.3, 2.0, 0.62), (3.1, 2.3, 0.72), "white")
+    # Interior furniture is placed by data/house_interiors.json (R92)
 
     # Detail (visual plan step 7): white trim, boarded windows, ridge cap, chimney, porch rail
     def frame(opening, face, sign, color="white", t=0.08, depth=0.05, sill=True):

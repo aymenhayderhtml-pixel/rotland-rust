@@ -151,6 +151,7 @@ impl WorldGenerator {
             self.append_bridge_props(coord, &mut props);
             self.append_signpost_props(coord, &mut props);
         }
+        props.extend(crate::house_interiors::place_for_pois(&pois));
         if let Some(metro) = self.metro_world() {
             props.extend(crate::metro::jam_props_in_chunk(&metro.jam, coord, &|x, z| self.height(x, z)));
             let chunk = (coord.x, coord.y);
@@ -321,14 +322,16 @@ impl WorldGenerator {
                         )
                         .with_loot_table(&lot.loot_table),
                     );
-                    props.extend(
-                        crate::towns::interior::place(lot, &self.towns_data, self.seed)
-                            .into_iter()
-                            .map(|mut p| {
-                                p.position.y += y;
-                                p
-                            }),
-                    );
+                    if !crate::house_interiors::has_building(&lot.building) {
+                        props.extend(
+                            crate::towns::interior::place(lot, &self.towns_data, self.seed)
+                                .into_iter()
+                                .map(|mut p| {
+                                    p.position.y += y;
+                                    p
+                                }),
+                        );
+                    }
                 }
             }
             props.extend(crate::towns::clutter::place_in_chunk(
@@ -410,6 +413,7 @@ impl WorldGenerator {
             crates.extend(crate::lake::island_loot::island_loot_in_chunk(self, lake, coord)); // R50-05
         }
         crates.extend(crate::poi_loot::cabin_crates(self, pois)); // R54-03
+        crates.extend(crate::house_interiors::loot_for_pois(self, pois)); // R92
         if let Some(metro) = self.metro_world() {
             let chunk = (coord.x, coord.y);
             let hfn = &|x: f32, z: f32| self.height(x, z);

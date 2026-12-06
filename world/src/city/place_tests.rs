@@ -76,7 +76,7 @@ fn city_no_wild_poi_or_non_park_scatter_inside_city() {
 
             for prop in props {
                 let p = Vec2::new(prop.position.x, prop.position.z);
-                if city.contains(p) && !is_street_prop(&prop.model) {
+                if city.contains(p) && !is_street_prop(&prop.model) && !prop.model.starts_with("kenney_furn_") {
                     let district = city.district_at(p);
                     assert_eq!(
                         district,

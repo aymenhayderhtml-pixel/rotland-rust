@@ -10,6 +10,7 @@ mod generator_world;
 pub mod ground_detail;
 pub mod ground_paint;
 pub mod horse_spots;
+pub mod house_interiors;
 pub mod lake;
 pub mod lamps;
 pub mod loot;

@@ -1,0 +1,32 @@
+{
+  "id": "house_small_inside",
+  "title": "R92: Furnished house_small interior (CC0 Kenney kitchen, dining, loot box)",
+  "place": "inside house_small at (-715.03, -173.85)",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 10,
+  "picture": "house_small_inside.png",
+  "size": [
+    1280,
+    720
+  ],
+  "flags": [
+    "--god-mode"
+  ],
+  "setup": {
+    "start_at": [
+      -717.0,
+      -175.8
+    ],
+    "camera": {
+      "pos": [
+        -716.2,
+        1.55,
+        -176.2
+      ],
+      "yaw": 2.95,
+      "pitch": -0.18
+    }
+  }
+}

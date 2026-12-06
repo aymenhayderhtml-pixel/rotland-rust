@@ -37,13 +37,7 @@ def build(model):
     k.gable([(-3.2, 2.36, 2.26), (3.2, 2.36, 2.26), (0.0, 2.36, 3.16)], (0.0, 0.12, 0.0), "bark_dark", roof=True)
     k.gable([(-3.2, -2.48, 2.26), (3.2, -2.48, 2.26), (0.0, -2.48, 3.16)], (0.0, 0.12, 0.0), "bark_dark", roof=True)
 
-    # Inside: table, bed frame with mattress, shelf against the back wall
-    k.solid((1.0, -0.4, F), (2.0, 0.4, 0.75), "bark_dark", base="table")
-    k.solid((-2.8, -2.2, F), (-1.6, -0.2, 0.45), "bark_dark", base="bed")
-    k.box((-2.75, -2.15, 0.45), (-1.65, -0.25, 0.62), "white")
-    k.solid((-1.0, -2.35, F), (0.4, -2.0, 1.8), "bark_dark", base="shelf")
-    for z in (0.95, 1.45):
-        k.box((-1.0, -2.0, z), (0.4, -1.98, z + 0.05), "wood_crate")
+    # Interior furniture is placed by data/house_interiors.json (R92)
 
     # Detail (visual plan step 7): frames, a boarded window, log-end corner posts, ridge cap, chimney
     def clean_frame(opening, face, sign, color="bark_dark", t=0.08, depth=0.05, sill=True):

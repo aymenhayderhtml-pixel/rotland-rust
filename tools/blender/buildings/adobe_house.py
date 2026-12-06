@@ -56,12 +56,7 @@ def build(model):
     k.frame(win_front, 2.52, 1, "bark_dark")
     k.frame(win_left, -3.52, -1, "bark_dark")
 
-    # Interior: bed, table, shelf, crate
-    k.solid((-3.2, -2.2, F), (-1.9, -0.3, 0.45), "bark_dark", base="bed")
-    k.box((-3.15, -2.15, 0.45), (-1.95, -0.35, 0.62), "sand_light")
-    k.solid((1.2, -0.8, F), (2.4, 0.2, 0.75), "bark_light", base="table")
-    k.solid((-0.4, -2.3, F), (1.0, -1.9, 1.7), "bark_dark", base="shelf")
-    k.crate(2.8, -1.9, 0.55, z=F)
+    # Interior furniture is placed by data/house_interiors.json (R92)
 
     k.empty("lot_size", (0.0, 0.0, 0.0), scale=(7.0, 5.0, 1.0))
     k.empty("door_1", (0.0, 2.425, F))
