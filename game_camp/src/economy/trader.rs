@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::economy::config::{EconomyConfigData, EconomyLoadError, StockEntry};
-use crate::economy::supply_demand::SupplyDemand;
+use crate::economy::supply_demand::{price_multiplier, stock_after_sale, SupplyDemand};
 
 pub const TRADER_SAVE_ID: &str = "trader";
 
@@ -90,6 +90,22 @@ impl TraderStock {
             .iter()
             .find(|entry| entry.id == id)
             .map_or(0, |entry| entry.qty)
+    }
+
+    /// Price multiplier for one item from its shelf (1.0 for unknown items).
+    pub fn price_multiplier_for(&self, id: &str) -> f32 {
+        price_multiplier(self.qty(id), self.base_qty(id), &self.supply)
+    }
+
+    /// Puts `units` sold by the player back on the shelf, up to the cap.
+    /// Items the shop does not list (base count 0) are never kept.
+    pub fn receive(&mut self, id: &str, units: u32) {
+        let base = self.base_qty(id);
+        if base == 0 || units == 0 {
+            return;
+        }
+        let next = stock_after_sale(self.qty(id), base, units, &self.supply);
+        self.qty.insert(id.to_string(), next);
     }
 
     /// The in-game day of the last refill (0 before the first one).

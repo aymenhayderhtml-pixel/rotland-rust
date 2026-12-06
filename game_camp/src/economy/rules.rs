@@ -1,3 +1,4 @@
+use crate::economy::supply_demand::adjusted_price;
 use crate::economy::trader::TraderStock;
 use crate::economy::wallet::Wallet;
 use game_core::items::{Inventory, ItemDef, ItemRegistry};
@@ -64,6 +65,16 @@ pub fn sell_price(def: &ItemDef, sell_rate: f32) -> i32 {
     }
 }
 
+/// What the player pays for one unit from this shelf: base price x supply and demand multiplier.
+pub fn buy_price_now(stock: &TraderStock, def: &ItemDef, buy_rate: f32) -> i32 {
+    adjusted_price(buy_price(def, buy_rate), stock.price_multiplier_for(&def.id))
+}
+
+/// What the trader pays for one unit now: base sell price x multiplier. 0 stays 0.
+pub fn sell_price_now(stock: &TraderStock, def: &ItemDef, sell_rate: f32) -> i32 {
+    adjusted_price(sell_price(def, sell_rate), stock.price_multiplier_for(&def.id))
+}
+
 /// Why one unit cannot be bought right now, or None when it can.
 /// // Godot: TradeRules.cs BuyBlocker
 pub fn buy_blocker(
@@ -80,7 +91,7 @@ pub fn buy_blocker(
     let Some(def) = registry.get(id) else {
         return Some(BuyBlocker::SoldOut);
     };
-    if wallet.dollars() < buy_price(def, buy_rate) {
+    if wallet.dollars() < buy_price_now(stock, def, buy_rate) {
         return Some(BuyBlocker::NotEnoughDollars);
     }
     if bag.can_add_with(id, 1, registry) {
@@ -108,7 +119,7 @@ pub fn buy(
     let Some(def) = registry.get(id) else {
         return 0;
     };
-    let price = buy_price(def, buy_rate);
+    let price = buy_price_now(stock, def, buy_rate);
     if price <= 0 {
         return 0;
     }
@@ -158,13 +169,42 @@ pub fn sell_with_unloader(
     let Some(def) = registry.get(id) else {
         return 0;
     };
-    let n = amount.min(bag.count(id));
-    if n == 0 {
-        return 0;
-    }
-
     let price = sell_price(def, sell_rate);
-    if price == 0 {
+    sell_units(wallet, bag, id, amount, def, price, unloader)
+}
+
+/// Sells to the trader at the shelf price. The sold units go back on the shelf (up to the cap),
+/// so selling into an empty shelf lowers the next sell price. Returns how many were sold.
+pub fn sell_to_trader(
+    wallet: &mut Wallet,
+    bag: &mut Inventory,
+    stock: &mut TraderStock,
+    id: &str,
+    amount: u32,
+    sell_rate: f32,
+    registry: &ItemRegistry,
+) -> u32 {
+    let Some(def) = registry.get(id) else {
+        return 0;
+    };
+    let price = sell_price_now(stock, def, sell_rate);
+    let n = sell_units(wallet, bag, id, amount, def, price, &mut NoUnloader);
+    stock.receive(id, n);
+    n
+}
+
+/// Removes up to amount units from the bag and pays `price` for each. Returns how many.
+fn sell_units(
+    wallet: &mut Wallet,
+    bag: &mut Inventory,
+    id: &str,
+    amount: u32,
+    def: &ItemDef,
+    price: i32,
+    unloader: &mut impl WeaponUnloader,
+) -> u32 {
+    let n = amount.min(bag.count(id));
+    if n == 0 || price == 0 {
         return 0;
     }
     for _ in 0..n {

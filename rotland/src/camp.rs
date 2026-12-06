@@ -116,6 +116,7 @@ impl Camp {
     pub fn tick(&mut self, day: i32, hour: f32) -> bool {
         let restock_mult = self.effects().trader_restock_mult;
         self.trader.set_restock_mult(restock_mult);
+        self.trader.set_supply_demand(&self.economy.supply_demand);
         self.trader.tick_with_config(day, hour as u32, &self.economy);
         self.gunsmith.tick_with_config(day, hour as u32, &self.gunsmith_config);
         self.bounties.on_hour_changed(day, hour);

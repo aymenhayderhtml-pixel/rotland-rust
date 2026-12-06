@@ -44,4 +44,25 @@ Connect the pure price model (R94-01) to the real trader in the game loop. Buy a
 - Read only: `game_camp/src/economy/supply_demand.rs`, `rotland/src/camp/actions.rs`, `rotland_ui/src/camp_ui/view.rs`
 
 ## Worker notes
-(fill in: the exact lines you changed in `mod.rs` and `main.rs`; the `*_now` signatures; the fallback when `view.trader_stock` is None; whether the rooftop trader prices changed; open questions)
+- Shared line for main.rs (added only to run the gate, then reverted): `mod supply_wiring_tests;`
+- Shared edit in `game_camp/src/economy/mod.rs` (kept): the `rules` re-export now also lists `buy_price_now`, `sell_price_now`, `sell_to_trader`. No other mod.rs change.
+- Signatures: `buy_price_now(stock: &TraderStock, def: &ItemDef, buy_rate: f32) -> i32` and `sell_price_now(stock, def, sell_rate)`. The key is `def.id` (no extra id argument).
+- `buy`, `buy_blocker` now use the shelf price. `buy` charges one price for the whole press, read before the units come off the shelf (same as before).
+- `rotland/src/camp.rs`: one line in `tick`, `self.trader.set_supply_demand(&self.economy.supply_demand);`.
+- `draw_shop.rs`: buy price text uses `buy_price_now(stock, ...)`. The `let-else` already returns when there is no stock, so no fallback code was needed.
+- `receive`: items the shop does not list are never kept. It does not touch `order` (listed items are already in it).
+
+**Open question for the lead (needs your OK, file not in my list):** `sell()` has no stock argument, so selling cannot move prices yet. I added `game::sell_to_trader(wallet, bag, stock, id, amount, sell_rate, registry)` in `rules.rs`. To turn it on, change one line in `rotland/src/camp/actions.rs` line 15 from `game::sell(&mut self.wallet, bag, &item, count, self.economy.sell_rate, items)` to `game::sell_to_trader(&mut self.wallet, bag, &mut self.trader, &item, count, self.economy.sell_rate, items)`. I did not edit that file. Until then, selling is unchanged and the sell price text in the shop is also unchanged, so the number shown matches the money paid.
+
+- Rooftop trader: its buy path now uses the shelf price (default model on). Its sell path is unchanged. Gunsmith unchanged.
+- Open questions: the one-line `actions.rs` change above; the spec's `sell` signature cannot be kept if selling should move prices.
+
+## Gate report
+- date: 2026-12-06
+- base: main
+- files changed (18): data/day_sim.json, data/economy.json, game_camp/src/economy/config.rs, game_camp/src/economy/day_sim.rs, game_camp/src/economy/mod.rs, game_camp/src/economy/rules.rs, game_camp/src/economy/supply_demand.rs, game_camp/src/economy/trader.rs, game/tests/all/day_simulator_tests.rs, game/tests/all/main.rs, game/tests/all/supply_demand_tests.rs, game/tests/all/supply_economy_tests.rs, game/tests/all/supply_wiring_tests.rs, rotland/src/camp.rs, rotland_ui/src/camp_ui/draw_shop.rs, tasks/R94-01-supply-demand-logic.md, tasks/R94-02-economy-data-town-stock.md, tasks/R94-03-day-simulator.md
+- tests passed: 3241
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
