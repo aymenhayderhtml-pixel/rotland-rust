@@ -1,0 +1,9 @@
+{
+  "_source": "new: DECISIONS 2026-12-06 (R88 wind carries smell and sound; Claude defaults, tune by eye)",
+  "min_wind_mps": 2.0,
+  "full_wind_mps": 4.0,
+  "downwind_noise_mul": 1.5,
+  "upwind_noise_mul": 0.6,
+  "scent_drift_m_per_mps": 0.8,
+  "scent_drift_max_m": 6.0
+}

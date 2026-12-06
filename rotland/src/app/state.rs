@@ -135,6 +135,8 @@ pub struct RenderState {
     pub blood_scratch: Vec<crate::blood_marks::BloodSplatInstance>,
     /// R85: bullet holes on walls and ground (pool, timing and batch).
     pub hole_fx: crate::bullet_holes::HoleFx,
+    /// R88: puddles on wet ground and footprints in snow and mud.
+    pub wet: crate::app::frame_wet::WetWorld,
     /// R87: wound marks, stumps and flying limb pieces.
     pub(crate) gore_view: crate::gore_view::GoreView,
     /// R85: sparks, smoke, dust and fire on the GPU particle system.

@@ -272,6 +272,7 @@ fn apply_batch_three(flags: &mut TestFlags, s: &SceneSetup) {
 fn apply_batch_two(flags: &mut TestFlags, s: &SceneSetup) {
     flags.hit_feel = s.hit_feel.as_deref().and_then(HitFeelFlag::parse);
     flags.gore_low = s.gore.as_deref().is_some_and(|g| g.trim().eq_ignore_ascii_case("low"));
+    flags.wetness = s.wetness.map(|v| v.clamp(0.0, 1.0));
     flags.broken_loop = s.broken_loop.as_deref().and_then(BrokenLoopFlag::parse);
     flags.broken_loop_wood = s.broken_loop_wood;
     flags.camp_pose = s.camp_pose.as_deref().and_then(CampPose::parse);

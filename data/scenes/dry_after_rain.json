@@ -1,0 +1,21 @@
+{
+  "id": "dry_after_rain",
+  "title": "R88: the camp after the rain, ground almost dry (compare with rain_camp)",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 240,
+  "picture": "dry_after_rain.png",
+  "size": [
+    1920,
+    1080
+  ],
+  "flags": [
+    "--god-mode"
+  ],
+  "weather": "clear",
+  "setup": {
+    "wetness": 0.05
+  }
+}

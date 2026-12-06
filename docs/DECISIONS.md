@@ -151,3 +151,19 @@ Note: The game is now built in Rust (custom wgpu engine, see docs/archive/RUST_P
 - **No music; minimal sound.**
 - **Action over horror.**
 - **Difficulty curve: hard from the start, easier as the player grows.** (Danger rings outside the home core were added 2026-11-25, see the "0.3 World" row.) The player's power grows through skills, gear, camp upgrades, the dog and the car.
+
+## R88 (2026-12-06): weather over days, wet world, wind carry
+| Date | Choice |
+|---|---|
+| 2026-12-06 | R88 storm fronts: a front lasts 3 days (build-up 30%, clearing 30%, peak in between, peak strength 0.6-1.0); kinds calm 0.4, rain 0.3, storm 0.15, snow 0.15; the first two days are calm; all in `data/weather_fronts.json` (Claude's defaults, tune by eye) |
+| 2026-12-06 | Storm is a 6th weather kind: rain streaks with 8 m/s wind, tint 0.5-0.62, fog 0.6, visibility 0.6, noise mask 0.45, cloud cover 0.95, 4 C colder (`data/weather.json`, `sky.json`, `temperature.json`) |
+| 2026-12-06 | Fronts replace the random spells while on; `--weather=<kind>` still forces a kind for pictures |
+| 2026-12-06 | Wind carries sound: downwind hearing range x1.5, upwind x0.6 at full strength (4 m/s); a breeze under 2 m/s carries nothing so dry weather is unchanged (`data/wind_carry.json`) |
+| 2026-12-06 | Scent drops drift downwind 0.8 m per m/s of wind, at most 6 m |
+| 2026-12-06 | Rain muffles hearing by the weather noise mask (rain 0.35, storm 0.45 of the range), applied to zombies now |
+| 2026-12-06 | Wetness rises 0.02 per game second in full rain (storm 1.5x), dries 0.003 per second in daylight and 0.001 in the dark (`data/wetness.json`); not saved (a loaded world starts from its weather) |
+| 2026-12-06 | Wet ground is darkened up to 28% on flat ground (a shader term; the hue stays green) |
+| 2026-12-06 | Puddles: at most 40 within 36 m, placed per 6 m cell with a chance that grows with wetness (60% at full), radius 0.6-2.0 m at full wetness, shrinking as the ground dries. R88 fix: the first version needed a low spot, and the flat camp had none, so the low-spot test was dropped |
+| 2026-12-06 | Prints and puddles sit 0.10 m above the generator ground: at 0.03 m the snow hid them (found by close-up pictures, R88 fix) |
+| 2026-12-06 | Footprints: a print every 0.8 m walked (1.1 m sprinting), 160 at most, 60 s life, last 15 s fading; snow and swamp always, other ground when wetness is 0.5 or more; zombies leave none yet (`data/footprints.json`) |
+| 2026-12-06 | Puddle and print colours are dark (`rotland/src/puddles`, `footprints`): chosen by eye, not from data |

@@ -142,6 +142,8 @@ pub fn render_frame(
     // R75: wind for the sway of grass, bushes and leaves (time, weather wind; data/wind.json).
     let wind_now = play.weather.as_ref().map_or([0.0, 0.0], |w| [w.state.wind.x, w.state.wind.y]);
     (lighting.wind, lighting.wind2) = rotland_ui::wind::cached().uniforms(session.time, wind_now);
+    // R88: wet ground darkens (data/wetness.json wet_look_darken)
+    lighting.wetness = play.weather.as_ref().map_or(0.0, |w| w.wet_darken());
     if let (Some(sky), Some(generator)) = (play.sky.as_ref(), world.world_gen.as_ref()) {
         sky.apply_biome_fog(&mut lighting, actors.player, generator);
     }
@@ -566,6 +568,13 @@ pub fn render_frame(
         main.push(batch);
     }
     if let Some(batch) = render.hole_fx.batch(&gpu.device) {
+        main.push(batch);
+    }
+    // R88: puddles and footprints on the ground
+    if let Some(batch) = render.wet.puddles.batch(&gpu.device) {
+        main.push(batch);
+    }
+    if let Some(batch) = render.wet.footprints.batch(&gpu.device) {
         main.push(batch);
     }
     main.extend(render.gore_view.batches(&gpu.device, &gore_draws));

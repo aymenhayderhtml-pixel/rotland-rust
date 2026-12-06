@@ -11,7 +11,9 @@ impl Zombies {
     /// Start of the zombie frame: the trail of the (not hidden) player, this frame's sounds, decay timer.
     pub(super) fn influence_frame(&mut self, dt: f32, player: Option<Vec3>, noises: &[Noise]) {
         if let Some(p) = player {
-            self.influence.on_player(p);
+            // R88: the scent drop drifts downwind
+            let drift = self.wind_cfg.scent_drift(self.wind);
+            self.influence.on_player(p + glam::Vec3::new(drift.x, 0.0, drift.y));
         }
         for n in noises {
             self.influence.on_noise(n.position, n.radius);

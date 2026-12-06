@@ -294,6 +294,10 @@ pub fn get_stats(
     // R85: bullet holes on screen and live particles (sparks, smoke, dust, fire)
     s.insert("bulletHoles".into(), render.hole_fx.visible_count().into());
     s.insert("particlesLive".into(), render.particle_fx.live().into());
+    // R88: puddle discs and footprints alive, and the ground wetness (0..1)
+    s.insert("puddles".into(), render.wet.puddles.count().into());
+    s.insert("footprints".into(), render.wet.footprints.count().into());
+    s.insert("wetness".into(), play.weather.as_ref().map_or(0.0, |w| w.wetness()).into());
     s.insert("hitPaused".into(), actors.hit_pause.is_paused().into());
     // R84: doors, windows and barricades that broke this run, with seconds into the run and the scene's crowd size
     let breaks: Vec<serde_json::Value> = play

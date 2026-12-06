@@ -170,10 +170,10 @@ fn parse_weather(raw: HashMap<String, SkyWeatherDef>) -> Result<[SkyWeatherDef; 
     if !missing.is_empty() {
         return Err(format!("missing weather key(s) in sky.json: {}", missing.join(", ")));
     }
-    let [Some(clear), Some(rain), Some(snow), Some(sandstorm), Some(fog)] = slots else {
+    let [Some(clear), Some(rain), Some(snow), Some(sandstorm), Some(fog), Some(storm)] = slots else {
         return Err("internal error assembling sky weather table".to_string());
     };
-    Ok([clear, rain, snow, sandstorm, fog])
+    Ok([clear, rain, snow, sandstorm, fog, storm])
 }
 
 fn parse_biome_tints(raw: HashMap<String, [u8; 3]>) -> Result<[Vec3; BiomeId::COUNT], String> {

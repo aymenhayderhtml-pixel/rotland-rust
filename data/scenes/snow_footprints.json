@@ -1,0 +1,22 @@
+{
+  "id": "snow_footprints",
+  "title": "R88: walking in snow leaves footprints",
+  "place": "snow biome walk",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 240,
+  "picture": "snow_footprints.png",
+  "size": [
+    1920,
+    1080
+  ],
+  "flags": [
+    "--god-mode"
+  ],
+  "weather": "clear",
+  "setup": {
+    "biome": "snow",
+    "autowalk": true
+  }
+}

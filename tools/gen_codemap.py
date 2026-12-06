@@ -100,7 +100,7 @@ def build_generated(repo):
     for member in workspace_members(repo):
         out += crate_lines(repo, repo / member)
     out += ["## 8. Data files (`data/`)", ""]
-    out += textwrap.wrap(", ".join(data_names(repo)), width=100)
+    out += textwrap.wrap(", ".join(data_names(repo)), width=200)
     return "\n".join(out) + "\n"
 
 

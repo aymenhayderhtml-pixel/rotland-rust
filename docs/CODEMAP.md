@@ -147,10 +147,10 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `engine/src/render/`: BloomPass, Camera, view_matrix, ortho, Curve, filmic, mul3, inverse3, +49 more
 - `engine/src/render/lit/`: Lighting, SpotLight, SpotLightUniform
 
-### `rotland` (343 files, 23 folders with public types)
+### `rotland` (347 files, 26 folders with public types)
 
 - `rotland/src/`: AttachmentView, BackpackKind, BackpackAttach, BackpackConfig, backpack_local_matrix, backpack_world_matrix, select_backpack, BackpackView, +278 more
-- `rotland/src/app/`: PoseSpec, PoseLayer, AnimShotState, weapon_hand_change, apply_pose, apply_pending_pose, BenchStepResult, BenchOutput, +127 more
+- `rotland/src/app/`: PoseSpec, PoseLayer, AnimShotState, weapon_hand_change, apply_pose, apply_pending_pose, BenchStepResult, BenchOutput, +129 more
 - `rotland/src/app/frame_ui/`: distress_info, distress_names, tab_for_flag, apply_job_tab_flag, job_pins, pins_from_parts
 - `rotland/src/app/test_flags/`: apply_startup, find_biome_point, BoatFlag, BoatFlagPose, boat_flag_pose, BrokenLoopFlag, CampNightFlag, start_wall_frac, +47 more
 - `rotland/src/boat_trip/`: motor_trip_target, motor_trip_input, trip_keys
@@ -159,7 +159,9 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `rotland/src/build_mode/`: push_breach_planks, sync_colliders, update_raycast, try_place, try_remove, try_toggle_door, render_placed_and_ghost, BuildModeState, +3 more
 - `rotland/src/bullet_holes/`: HoleFx, HoleRenderer, disc_vertices
 - `rotland/src/dev_panel/`: DevAction, apply_dev_actions, maintain_god_mode, maintain_landing, BoatSpot, boat_spots, seat_in_river_boat, draw_row, +9 more
+- `rotland/src/footprints/`: FootprintFx
 - `rotland/src/ground_detail/`: BuildingFootprint, footprints, inside_any, changed, near_any
+- `rotland/src/ground_discs/`: GroundDisc, GroundDiscs, disc_vertices
 - `rotland/src/gunsmith_play/`: DealerProp, dealer_props, dealer_figure_shapes, dealer_prop_place, Scenery, GunsmithWorld
 - `rotland/src/horse_care_play/`: try_bandage, feed, bandage
 - `rotland/src/horse_danger/`: NoticeText, notices, notice_for, take_notices, run, push_events, flee_target, flee_move, +7 more
@@ -169,6 +171,7 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `rotland/src/metro_render/`: Detail, tower_mesh, to_world, spot_seed, mix, cut_by_holes, curb_chunk_vertices, curb_chunk_mesh, +22 more
 - `rotland/src/particle_fx/`: FireEmitters, ParticleFx
 - `rotland/src/props/`: recycle_batches, PropLibrary, LodFades, lod_fade, PropModel, Placed
+- `rotland/src/puddles/`: PuddleFx
 - `rotland/src/scene/`: BenchConfig, load_config, BenchRow, row_from_stats, summary_json, run_cli, SceneFile, GoldenConfig, +20 more
 - `rotland/src/shooting/`: aim_fov, ShootInput, ShootEvents, ShotImpact, Shooting, TargetWorld
 - `rotland/src/zombies/`: ViewFlags, InfluenceDot, ZombieDot, TacticRouteKind, TacticRouteLine, ZombieViews, ZombieGore, GoreEvent, +21 more
@@ -196,7 +199,7 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 
 - `baker/src/`: bake_glb, FrameBudget, Budgets, parse_budgets_json, calculate_folder_cap, ModelBudgetReport, check_model_budget, sample_palette_nearest, +7 more
 
-### `world` (131 files, 11 folders with public types)
+### `world` (135 files, 12 folders with public types)
 
 - `world/src/`: Color, SkyColors, sun_angle, sun_elevation, sun_direction, sun_energy, day_factor, sky_at, +65 more
 - `world/src/biome/`: ambient_temperature, SectorConfig, TierConfig, WorldLayoutData, BiomeSample, WorldLayout, BiomeId, BiomeGround, +3 more
@@ -209,6 +212,7 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `world/src/roads/`: RoadKind, Road, RoadsData, RoadNetwork
 - `world/src/towns/`: ClutterData, place, place_in_chunk, HorseDealerSpot, HorseDealerPlace, horse_dealer_spawn, InteriorsConfig, InteriorBuilding, +16 more
 - `world/src/weather/`: WeatherWeight, WeatherKindDef, WeatherData, WeatherKind, WeatherState
+- `world/src/weather/front/`: FrontWeight, FrontKind, FrontConfig, FrontSample, unit_hash, smooth01, envelope, sample, +1 more
 
 ### `physics` (5 files, 1 folders with public types)
 
@@ -219,10 +223,11 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `game/src/`: pulled_spring_length, body_hidden, CameraRig, InputBindings, actions_from_input, keyboard_look_delta
 - `game/src/keybinds/`: BindableAction, find_action, godot_code_to_key, key_to_godot_code, describe_godot_code, KeyBindings
 
-### `game_core` (65 files, 13 folders with public types)
+### `game_core` (73 files, 16 folders with public types)
 
 - `game_core/src/`: Actions, ArmorItemDef, ArmorConfig, armor_reduction, apply_armor_damage, DamageInfo, FpsHistory, parse_at_flag, +31 more
 - `game_core/src/difficulty/`: DifficultyPresetData, DeathRuleData, DifficultyConfigData, DeathRule, DeathPenaltyResult, tally_inventory, RunDifficulty, DifficultySettings
+- `game_core/src/footprints/`: FootprintConfig, Surface, Footprint, StepTrail, step_due, FootprintPool
 - `game_core/src/gore/`: GoreConfigError, LimbDef, GoreConfig, LimbCut, LostLimb, LossOutcome, LimbState, pick_limb, +8 more
 - `game_core/src/hints/`: HintConfigData, HintConfig, HintContext, HintDef, HintSystem, split, parse_number, split_npc, +1 more
 - `game_core/src/items/`: DataError, load_world_generator, ItemCategory, ItemEffects, ItemDef, HotbarAction, Hotbar, Inventory, +12 more
@@ -234,6 +239,8 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `game_core/src/skills/`: SkillDef, SkillRegistry, combat_xp_for_kill, AgilityTracker, SkillProgress, SkillSystem
 - `game_core/src/springs/`: SpringConfigError, SpringConfig, substeps, Spring1, Spring3, shove_kick, step_shove
 - `game_core/src/weapons/`: AttachSlot, AttachEffects, AttachmentDef, AttachmentLoadError, AttachmentRegistry, can_fit, kick_mult, effective_stats, +18 more
+- `game_core/src/wetness/`: PuddleConfig, WetnessConfig, rain_strength, Wetness, Puddle, fill, puddle_spots
+- `game_core/src/wind_carry/`: WindCarryConfig
 
 ### `game_zombie` (71 files, 10 folders with public types)
 
@@ -313,18 +320,11 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 
 ## 8. Data files (`data/`)
 
-action_anim, aim, airborne, animals, animation, armor, attachments, backpack, biomes, boat_hull,
-boats, boosts, bounties, breaching, budgets, bug_snapshot, build_parts, camp_layout, camp_life,
-camp_nights, camp_upgrades, car_anim, carry, city, city_ground, climb_floors, companions, crash,
-crows, death_anim, difficulty, director, dog, downed, economy, effects, far_zombies, farming,
-fishing, foot_ik, fp_motion, free_fly, golden_check, gore, graphics_presets, grips, ground_detail,
-guild, gun_feel, gunsmith, hints, hit_feel, hit_react, horde_tactics, horse, horse_care,
-horse_danger, horse_herds, horse_ride, horse_solids, horse_targeting, hud, impact_marks, incline,
-influence, island_content, items, jobs, ladder_anim, lake, lamps, loot_tables, map, mega_herds,
-melee_guard, melee_moves, metro, minimap, motion, motor_boat, noise_rings, park, particles, poi,
-poi_loot, poi_pad, post_look, posture, radio, ragdoll, recipes, rescue, riding_weapons, river_boat,
-rivers, roads, rooftop_trader, safe_house, save_backup, scatter, scatter_clutter, scene_bench,
-settlements, siege, skills, sky, sounds, spawning, special_zombies, springs, stadium, stadium_horde,
-stalker, stances, stars, start_inventory, subway, subway_dark, survival, swim_anim, swimming,
-team_anim, temperature, towns, upscale, vault, vehicles, weapon_mounts, weapon_wear, weapons,
-weather, wind, world_layout, wound_anim, zombie_anim, zombies, places/, scenes/
+action_anim, aim, airborne, animals, animation, armor, attachments, backpack, biomes, boat_hull, boats, boosts, bounties, breaching, budgets, bug_snapshot, build_parts, camp_layout, camp_life,
+camp_nights, camp_upgrades, car_anim, carry, city, city_ground, climb_floors, companions, crash, crows, death_anim, difficulty, director, dog, downed, economy, effects, far_zombies, farming, fishing,
+foot_ik, footprints, fp_motion, free_fly, golden_check, gore, graphics_presets, grips, ground_detail, guild, gun_feel, gunsmith, hints, hit_feel, hit_react, horde_tactics, horse, horse_care,
+horse_danger, horse_herds, horse_ride, horse_solids, horse_targeting, hud, impact_marks, incline, influence, island_content, items, jobs, ladder_anim, lake, lamps, loot_tables, map, mega_herds,
+melee_guard, melee_moves, metro, minimap, motion, motor_boat, noise_rings, park, particles, poi, poi_loot, poi_pad, post_look, posture, radio, ragdoll, recipes, rescue, riding_weapons, river_boat,
+rivers, roads, rooftop_trader, safe_house, save_backup, scatter, scatter_clutter, scene_bench, settlements, siege, skills, sky, sounds, spawning, special_zombies, springs, stadium, stadium_horde,
+stalker, stances, stars, start_inventory, subway, subway_dark, survival, swim_anim, swimming, team_anim, temperature, towns, upscale, vault, vehicles, weapon_mounts, weapon_wear, weapons, weather,
+weather_fronts, wetness, wind, wind_carry, world_layout, wound_anim, zombie_anim, zombies, places/, scenes/

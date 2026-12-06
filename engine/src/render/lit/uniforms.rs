@@ -23,7 +23,7 @@ pub(super) struct SceneUniforms {
     spots: [SpotLightUniform; 3],
     wind: [f32; 4],
     wind2: [f32; 4],
-    /// R76: x = number of small lights in the storage buffer.
+    /// R76: x = number of small lights in the storage buffer. R88: y = wet-ground darkening.
     lamp_info: [f32; 4],
 }
 
@@ -64,7 +64,8 @@ impl LitRenderer {
             spots,
             wind: light.wind,
             wind2: light.wind2,
-            lamp_info: [lamp_count as f32, 0.0, 0.0, 0.0],
+            // R88: y = wet-ground darkening (see `Lighting::wetness`)
+            lamp_info: [lamp_count as f32, light.wetness, 0.0, 0.0],
         };
         gpu.queue.write_buffer(&self.scene_buf, 0, bytemuck::bytes_of(&scene));
     }

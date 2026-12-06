@@ -1,0 +1,18 @@
+{
+  "_source": "new: DECISIONS 2026-12-06 (R88 wet world; Claude defaults, tune by eye)",
+  "rain_rate_per_s": 0.02,
+  "storm_rate_mul": 1.5,
+  "dry_sun_per_s": 0.003,
+  "dry_dark_per_s": 0.001,
+  "wet_look_darken": 0.28,
+  "puddles": {
+    "max": 40,
+    "cell_m": 6.0,
+    "range_m": 36.0,
+    "min_wetness": 0.3,
+    "chance_at_full": 0.6,
+    "radius_min_m": 0.6,
+    "radius_max_m": 2.0,
+    "lift_m": 0.1
+  }
+}

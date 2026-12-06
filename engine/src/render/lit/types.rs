@@ -33,6 +33,8 @@ pub struct Lighting {
     pub wind: [f32; 4],
     /// Wind shape (R75): [angular speed, phase per metre, full-bend height m, unused].
     pub wind2: [f32; 4],
+    /// R88: how much wet ground darkens (0 dry .. about 0.28 soaked), used by the ground shader.
+    pub wetness: f32,
     /// R76: small lights, nearest first. `None` slots are unused. A cone of 180 degrees or more is omni.
     pub lamps: [Option<SpotLight>; MAX_LAMPS],
 }

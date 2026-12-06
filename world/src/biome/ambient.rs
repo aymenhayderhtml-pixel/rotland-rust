@@ -15,6 +15,8 @@ struct WeatherOffsets {
     snow: f32,
     sandstorm: f32,
     fog: f32,
+    // new: DECISIONS 2026-12-06 (R88 storm front)
+    storm: f32,
 }
 
 impl Default for WeatherOffsets {
@@ -30,6 +32,8 @@ impl Default for WeatherOffsets {
             sandstorm: 2.0,
             // data: temperature.json weather_offset_c.fog
             fog: -1.0,
+            // data: temperature.json weather_offset_c.storm
+            storm: -4.0,
         }
     }
 }
@@ -42,6 +46,7 @@ impl WeatherOffsets {
             WeatherKind::Snow => self.snow,
             WeatherKind::Sandstorm => self.sandstorm,
             WeatherKind::Fog => self.fog,
+            WeatherKind::Storm => self.storm,
         }
     }
 }

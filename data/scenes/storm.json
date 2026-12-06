@@ -1,0 +1,22 @@
+{
+  "id": "storm",
+  "title": "R88: storm front on open plains (dark sky, slanted rain, strong wind)",
+  "place": "open plains, storm",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 240,
+  "picture": "storm.png",
+  "size": [
+    1920,
+    1080
+  ],
+  "flags": [
+    "--god-mode"
+  ],
+  "weather": "storm",
+  "setup": {
+    "biome": "plains",
+    "wetness": 0.5
+  }
+}

@@ -97,6 +97,9 @@ impl Zombies {
         self.influence_breaches(dt);
         let (mut cpu_ai, mut cpu_move, mut cpu_anim) = (0.0f64, 0.0f64, 0.0f64);
 
+        // R88: sound from each zombie's place: downwind farther, upwind shorter, rain muffles (per zombie copy)
+        let shaped = self.noise_muffle > 0.0 || self.wind.length() >= self.wind_cfg.min_wind_mps;
+        let mut carried: Vec<Noise> = Vec::new();
         for z in &mut self.list {
             let dead = z.health.is_dead();
             let dist_xz = player.map(|p| Vec2::new(z.position.x - p.x, z.position.z - p.z).length());
@@ -150,7 +153,18 @@ impl Zombies {
                 yaw: z.yaw,
                 on_floor: z.on_floor,
                 target: effective_player,
-                heard: noises,
+                heard: if shaped && !noises.is_empty() {
+                    carried.clear();
+                    carried.extend(noises.iter().map(|n| Noise {
+                        position: n.position,
+                        radius: n.radius
+                            * self.wind_cfg.noise_factor(self.wind, flat(n.position), flat(z.position))
+                            * (1.0 - self.noise_muffle),
+                    }));
+                    &carried
+                } else {
+                    noises
+                },
                 flow_dir: effective_player.and_then(|_| self.flow.direction(z.position)),
                 took_damage: took_hit,
                 is_dead: dead,
@@ -330,4 +344,9 @@ impl Zombies {
 /// Milliseconds since `start` (R79 CPU timers for the benchmark's per-phase split).
 fn ms_since(start: Instant) -> f64 {
     start.elapsed().as_secs_f64() * 1000.0
+}
+
+/// R88: the ground-plane (x, z) point of a position.
+fn flat(p: Vec3) -> glam::Vec2 {
+    glam::Vec2::new(p.x, p.z)
 }

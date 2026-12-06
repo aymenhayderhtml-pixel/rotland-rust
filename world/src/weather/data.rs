@@ -202,11 +202,11 @@ fn parse_kinds(
         ));
     }
 
-    let [Some(clear), Some(rain), Some(snow), Some(sandstorm), Some(fog)] = slots else {
+    let [Some(clear), Some(rain), Some(snow), Some(sandstorm), Some(fog), Some(storm)] = slots else {
         return Err("internal error assembling weather kind table".to_string());
     };
 
-    Ok([clear, rain, snow, sandstorm, fog])
+    Ok([clear, rain, snow, sandstorm, fog, storm])
 }
 
 fn validate_kind_def(key: &str, def: &WeatherKindDef) -> Result<(), String> {

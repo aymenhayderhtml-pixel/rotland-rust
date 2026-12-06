@@ -139,6 +139,8 @@ pub struct TestFlags {
     pub hit_feel: Option<HitFeelFlag>,
     /// R87: `setup.gore = low` in a scene (wound marks only, no limb loss).
     pub gore_low: bool,
+    /// R88: `setup.wetness` in a scene: the ground's wetness at the start (0-1).
+    pub wetness: Option<f32>,
     /// `--broken-loops=bounty|water|cars|ammo|pins`: test pose for one R56 loop (R56-01).
     pub broken_loop: Option<BrokenLoopFlag>,
     /// `--broken-loops-wood=<n>`: wood in the bag for the bounty pose (default 2) (R56-08).

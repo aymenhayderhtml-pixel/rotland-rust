@@ -55,6 +55,8 @@ pub struct SceneSetup {
     pub hit_feel: Option<String>,
     /// Gore level for the pictures: `normal` (default) or `low` (wound marks only, R87).
     pub gore: Option<String>,
+    /// Wetness of the ground at the start, 0-1 (R88): 1 = soaked (puddles), 0 = dry.
+    pub wetness: Option<f32>,
     /// Broken-loop test pose (`bounty`, `water`, `cars`, `ammo`, `pins`).
     pub broken_loop: Option<String>,
     /// Wood in the bag for the bounty pose (default 2).

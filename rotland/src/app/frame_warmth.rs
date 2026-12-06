@@ -12,8 +12,11 @@ pub fn update_weather_and_warmth(dt: f32, play: &mut PlaySide, world: &WorldStat
     };
     let player = actors.player;
     let dt_game = if play.clock_frozen { 0.0 } else { dt };
+    // R88: game day with the hour as a fraction (day 1 at 00:00 is 0.0) for the storm fronts
+    let day_f = (play.clock.day - 1) as f32 + play.hour / 24.0;
+    let hour = play.hour;
     if let Some(weather) = play.weather.as_mut() {
-        weather.tick(dt_game, player, generator);
+        weather.tick(dt_game, player, generator, day_f, hour);
     }
     if let Some(sky) = play.sky.as_mut() {
         sky.tick(dt_game, play.weather.as_ref().map(|w| &w.state));

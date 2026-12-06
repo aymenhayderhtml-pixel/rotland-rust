@@ -38,6 +38,7 @@ pub fn start_world(
     }
     // R86: bullet holes from the old world are gone.
     render.hole_fx.clear();
+    render.wet.clear(); // R88: a new world starts dry
     world.physics = physics::PhysicsWorld::default();
     world.streamer = None;
     actors.zombies = None;
@@ -477,6 +478,10 @@ pub fn start_world(
             let mut weather = crate::weather_play::WeatherPlay::new(gpu, session.seed, weather_data);
             if let Some(file) = session.loaded_save.as_ref() {
                 weather.apply_save(file.systems.world.as_ref().and_then(|w| w.weather.as_ref()));
+            }
+            // R88: a scene can start the ground wet or dry
+            if let Some(wet) = session.test_flags.wetness {
+                weather.set_wetness(wet);
             }
             play.weather = Some(weather);
         }

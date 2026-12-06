@@ -39,6 +39,7 @@
     "rain": -3.0,
     "snow": -3.0,
     "sandstorm": 2.0,
-    "fog": -1.0
+    "fog": -1.0,
+    "storm": -4.0
   }
 }

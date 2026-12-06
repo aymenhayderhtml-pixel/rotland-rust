@@ -33,6 +33,12 @@
       "grey": 0.55,
       "speed_mult": 2.2
     },
+    "storm": {
+      "_why": "R88 storm front: a near-solid black-grey cloud deck racing with the wind.",
+      "cover": 0.95,
+      "grey": 0.92,
+      "speed_mult": 2.0
+    },
     "fog": {
       "_why": "Heavy still overcast trapping damp mist.",
       "cover": 0.90,

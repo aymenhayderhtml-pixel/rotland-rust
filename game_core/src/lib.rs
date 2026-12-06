@@ -4,6 +4,7 @@ pub mod damage;
 pub mod dev_panel;
 pub mod difficulty;
 pub mod dir;
+pub mod footprints; // new: R88 footprints in snow and mud
 pub mod gore;
 pub mod health;
 pub mod hints;
@@ -15,6 +16,8 @@ pub mod particles;
 pub mod profile_stats;
 pub mod ragdoll;
 pub mod skills;
+pub mod wetness; // new: R88 wet world
+pub mod wind_carry; // new: R88 wind carries smell and sound
 pub mod springs;
 pub mod weapons;
 

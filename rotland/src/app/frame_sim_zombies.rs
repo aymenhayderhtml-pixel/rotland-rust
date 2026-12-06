@@ -56,6 +56,10 @@ pub(super) fn step_zombies_and_events(
     let terrain_h = |x: f32, z_pos: f32| world_gen.map(|g| g.height(x, z_pos));
     let terrain_sampler: Option<&dyn Fn(f32, f32) -> Option<f32>> =
         world_gen.is_some().then_some(&terrain_h);
+    // R88: wind and rain for the smell and sound of this frame
+    let (wind, muffle) = play.weather.as_ref().map_or((glam::Vec2::ZERO, 0.0), |w| (w.wind(), w.noise_mask()));
+    z.wind = wind;
+    z.noise_muffle = muffle;
     let frame = z.update_world(
         dt,
         alive.then_some(player),

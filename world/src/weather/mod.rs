@@ -7,6 +7,8 @@ use crate::biome::BiomeId;
 use crate::random::DotnetRandom;
 
 pub mod data;
+pub mod front; // new: R88 storm fronts (data/weather_fronts.json)
+mod follow; // new: R88 front-driven kind and intensity
 
 pub use data::{WeatherData, WeatherKindDef, WeatherWeight};
 
@@ -43,11 +45,13 @@ pub enum WeatherKind {
     Sandstorm = 3,
     // new: DECISIONS 2026-11-25
     Fog = 4,
+    // new: DECISIONS 2026-12-06 (R88 storm front: heavy rain, strong wind, dark sky)
+    Storm = 5,
 }
 
 impl WeatherKind {
-    // new: DECISIONS 2026-11-25
-    pub const COUNT: usize = 5;
+    // new: DECISIONS 2026-12-06 (R88 adds Storm)
+    pub const COUNT: usize = 6;
 
     // new: DECISIONS 2026-11-25
     pub const ALL: [WeatherKind; Self::COUNT] = [
@@ -56,6 +60,7 @@ impl WeatherKind {
         WeatherKind::Snow,
         WeatherKind::Sandstorm,
         WeatherKind::Fog,
+        WeatherKind::Storm,
     ];
 
     pub const fn key(self) -> &'static str {
@@ -65,6 +70,7 @@ impl WeatherKind {
             WeatherKind::Snow => "snow",
             WeatherKind::Sandstorm => "sandstorm",
             WeatherKind::Fog => "fog",
+            WeatherKind::Storm => "storm",
         }
     }
 
@@ -75,6 +81,7 @@ impl WeatherKind {
             "snow" => Some(WeatherKind::Snow),
             "sandstorm" => Some(WeatherKind::Sandstorm),
             "fog" => Some(WeatherKind::Fog),
+            "storm" => Some(WeatherKind::Storm),
             _ => None,
         }
     }
@@ -97,6 +104,8 @@ impl WeatherKind {
             WeatherKind::Sandstorm => (0.3, 0.4, 0.5),
             // data: weather.json fog
             WeatherKind::Fog => (0.4, 0.5, 0.1),
+            // data: weather.json storm
+            WeatherKind::Storm => (0.6, 0.5, 0.45),
         }
     }
 }

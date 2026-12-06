@@ -1,0 +1,17 @@
+{
+  "_source": "new: DECISIONS 2026-12-06 (R88 storm fronts; Claude defaults, tune by eye)",
+  "_why": "Weather moves as fronts over the days. A front lasts period_days: build-up, peak, clearing. The first front (and any front starting in calm_first_days) is calm, so a new world starts calm. Front kinds are resolved per biome in weather_for (snow is rain outside cold biomes; rain and storm are sandstorms in deserts).",
+  "period_days": 3.0,
+  "calm_first_days": 2.0,
+  "build_share": 0.3,
+  "clear_share": 0.3,
+  "peak_min": 0.6,
+  "table": [
+    { "front": "calm", "weight": 0.4 },
+    { "front": "rain", "weight": 0.3 },
+    { "front": "storm", "weight": 0.15 },
+    { "front": "snow", "weight": 0.15 }
+  ],
+  "cold_biomes": ["snow", "mountains"],
+  "desert_biomes": ["desert"]
+}

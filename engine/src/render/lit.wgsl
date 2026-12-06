@@ -202,7 +202,9 @@ fn shade_fragment(i: VsOut) -> vec4<f32> {
     let ambient = mix(scene.ground_horizon.rgb, scene.sky_top.rgb * 0.5 + scene.sky_horizon.rgb * 0.5, up) * scene.fog.w;
     // The moon lights the night without shadows (like Godot's moon light), the spots light the dark (flashlight + car headlights)
     let moon = scene.moon_color.rgb * scene.moon_dir.w * max(dot(n, scene.moon_dir.xyz), 0.0);
-    var color = i.albedo * (sun + moon + ambient + spot_lights(i.world, n) + small_lights(i.world, n)) + i.albedo * i.glow * 3.0;
+    // R88: wet ground is a little darker (flat up-facing surfaces only; the hue stays the same).
+    let albedo = i.albedo * (1.0 - scene.lamp_info.y * smoothstep(0.6, 0.95, n.y));
+    var color = albedo * (sun + moon + ambient + spot_lights(i.world, n) + small_lights(i.world, n)) + albedo * i.glow * 3.0;
     let fog = smoothstep(scene.fog.x, scene.fog.y, dist / i.fog_scale) * scene.fog.z;
     color = mix(color, scene.fog_color.rgb, fog);
     color = mix(color, vec3(1.0), clamp(i.hit_flash, 0.0, 1.0));

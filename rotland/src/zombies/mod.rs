@@ -69,6 +69,11 @@ pub struct Zombies {
     pub camp_wall_radius: f32,
     /// R79: scent, noise, kill-zone and camp-sector maps (`data/influence.json`).
     pub influence: game::influence::InfluenceMaps,
+    /// R88: wind now (m/s, x and z) and the wind-carry numbers (`data/wind_carry.json`).
+    pub wind: glam::Vec2,
+    pub wind_cfg: game::wind_carry::WindCarryConfig,
+    /// R88: 0..1, how much hearing rain takes away (the weather's noise mask).
+    pub noise_muffle: f32,
     /// data/special_zombies.json, loaded once; None if it failed (specials then act as plain zombies).
     pub special_cfg: Option<Arc<SpecialConfig>>,
     /// data/zombie_anim.json: crossfade times, speed-matched rates and death angles.
@@ -186,6 +191,9 @@ impl Zombies {
             camp_center: None,
             camp_wall_radius: 20.0, // data: hud.json horde_events camp_wall_radius_m
             influence: new_influence(),
+            wind: glam::Vec2::ZERO,
+            wind_cfg: new_wind_cfg(),
+            noise_muffle: 0.0,
             special_cfg,
             anim_cfg: game::zombie::anim_fade::ZombieAnimConfig::from_repo().unwrap_or_default(),
             far_cfg: game::far_lod::FarZombieConfig::load_default().unwrap_or_default(),
@@ -257,6 +265,9 @@ impl Zombies {
             camp_center: None,
             camp_wall_radius: 20.0,
             influence: new_influence(),
+            wind: glam::Vec2::ZERO,
+            wind_cfg: new_wind_cfg(),
+            noise_muffle: 0.0,
             special_cfg: None,
             anim_cfg: game::zombie::anim_fade::ZombieAnimConfig::default(),
             far_cfg: game::far_lod::FarZombieConfig::default(),
@@ -279,6 +290,11 @@ impl Zombies {
 }
 
 /// R79: the influence maps from `data/influence.json`, centred on the origin until the first frame.
+/// R88: the wind-carry numbers; a broken file panics at start, like the other data files.
+fn new_wind_cfg() -> game::wind_carry::WindCarryConfig {
+    game::wind_carry::WindCarryConfig::load().unwrap_or_else(|e| panic!("failed to load data/wind_carry.json: {e}"))
+}
+
 fn new_influence() -> game::influence::InfluenceMaps {
     let cfg = game::influence::InfluenceConfig::load_default().expect("data/influence.json must load");
     game::influence::InfluenceMaps::new(cfg, Vec3::ZERO)

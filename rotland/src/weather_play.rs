@@ -5,8 +5,10 @@ use engine::render::weather::{WeatherParams, WeatherRenderer};
 use engine::render::Camera;
 use engine::{FrameTarget, Gpu};
 use glam::{Vec2, Vec3};
+use game::wetness::{rain_strength, Wetness, WetnessConfig};
 use save::systems::world::WeatherSaveData;
 use world::generator::WorldGenerator;
+use world::weather::front::{weather_for, FrontConfig};
 use world::weather::{WeatherData, WeatherKind, WeatherState};
 
 use crate::light::{self, WeatherLight};
@@ -21,6 +23,8 @@ pub fn weather_kind_index(kind: WeatherKind) -> u32 {
         WeatherKind::Snow => 2,
         WeatherKind::Sandstorm => 3,
         WeatherKind::Fog => 4,
+        // new: DECISIONS 2026-12-06 (R88 storm draws the rain streaks; the darker tint and wind make it a storm)
+        WeatherKind::Storm => 1,
     }
 }
 
@@ -30,12 +34,31 @@ pub struct WeatherPlay {
     pub data: WeatherData,
     pub renderer: WeatherRenderer,
     forced: Option<WeatherKind>,
+    /// R88: the world seed (fronts and puddles come from it).
+    seed: i32,
+    /// R88: storm fronts over the days (None: the old random spells).
+    fronts: Option<FrontConfig>,
+    /// R88: wetness of the ground (not saved; a loaded world starts from the weather).
+    wetness: Wetness,
+    wet_cfg: WetnessConfig,
 }
 
 impl WeatherPlay {
     /// Creates a new weather controller backed by `data/weather.json` and a GPU particle renderer.
     pub fn new(gpu: &Gpu, seed: i32, data: WeatherData) -> Self {
+        let fronts = match FrontConfig::load() {
+            Ok(c) => Some(c),
+            Err(e) => {
+                log::error!("weather fronts: {e}");
+                None
+            }
+        };
+        let wet_cfg = WetnessConfig::load().unwrap_or_else(|e| panic!("failed to load data/wetness.json: {e}"));
         Self {
+            seed,
+            fronts,
+            wetness: Wetness::dry(),
+            wet_cfg,
             state: WeatherState::new(seed),
             data,
             renderer: WeatherRenderer::new(gpu, engine::target::SCENE_FORMAT, engine::gpu::DEPTH_FORMAT),
@@ -52,13 +75,50 @@ impl WeatherPlay {
         self.state.wind = Vec2::new(wind_speed, 0.0);
     }
 
-    /// Advances weather using the player's primary biome unless locked by `--weather`.
-    pub fn tick(&mut self, dt_game: f32, player_pos: Vec3, generator: &WorldGenerator) {
-        if self.forced.is_some() {
-            return;
-        }
+    /// Advances the weather unless locked by `--weather`. `day_f` is the game day with the hour as a
+    /// fraction (day 1 at 00:00 is 0.0); `hour` is the clock. R88: the storm fronts set the weather
+    /// from the day; without fronts the old random spells run. Wetness rises in rain and dries in sun.
+    pub fn tick(&mut self, dt_game: f32, player_pos: Vec3, generator: &WorldGenerator, day_f: f32, hour: f32) {
         let biome = generator.biome(player_pos.x, player_pos.z);
-        self.state.update(dt_game, biome, &self.data);
+        if self.forced.is_none() {
+            match &self.fronts {
+                Some(cfg) => {
+                    let front = world::weather::front::sample(cfg, self.seed, day_f);
+                    let (kind, intensity) = weather_for(cfg, &front, biome.key());
+                    let angle = (kind != WeatherKind::Clear).then_some(front.wind_angle);
+                    self.state.follow_front(kind, intensity, angle, dt_game, &self.data);
+                }
+                None => self.state.update(dt_game, biome, &self.data),
+            }
+        }
+        let rain = rain_strength(&self.wet_cfg, self.state.kind, self.state.intensity);
+        let sunny = (6.0..19.0).contains(&hour);
+        self.wetness.step(dt_game, rain, sunny, &self.wet_cfg);
+    }
+
+    /// R88: the world seed.
+    pub fn seed(&self) -> i32 {
+        self.seed
+    }
+
+    /// R88: wetness of the ground, 0..1.
+    pub fn wetness(&self) -> f32 {
+        self.wetness.value()
+    }
+
+    /// R88: how much the wet ground darkens (0 dry .. `wet_look_darken` soaked).
+    pub fn wet_darken(&self) -> f32 {
+        self.wetness.darken(&self.wet_cfg)
+    }
+
+    /// R88: sets the wetness (scenes; the weather then dries or wets it from there).
+    pub fn set_wetness(&mut self, value: f32) {
+        self.wetness.set(value);
+    }
+
+    /// R88: the wind now (x, z in m/s), for the zombies' smell and sound.
+    pub fn wind(&self) -> Vec2 {
+        self.state.wind
     }
 
     /// Builds GPU shader parameters for the current weather frame.

@@ -1,0 +1,13 @@
+{
+  "_source": "new: DECISIONS 2026-12-06 (R88 footprints in snow and mud; Claude defaults)",
+  "max_footprints": 160,
+  "lifetime_sec": 60.0,
+  "fade_sec": 15.0,
+  "stride_m": 0.8,
+  "sprint_stride_m": 1.1,
+  "side_offset_m": 0.09,
+  "size_m": 0.13,
+  "lift_m": 0.1,
+  "far_skip_m": 30.0,
+  "wet_ground_min": 0.5
+}
