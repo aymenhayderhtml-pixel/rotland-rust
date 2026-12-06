@@ -20,6 +20,12 @@ pub struct LivingTown {
     pub name: String,
     pub initial_food: u32,
     pub target_food: u32,
+    /// Food the town makes each day (data/living_world.json foodProduction, copied from day_sim.json).
+    #[serde(default)]
+    pub food_production: u32,
+    /// Food the town eats each day (data/living_world.json foodEaten, copied from day_sim.json).
+    #[serde(default)]
+    pub food_eaten: u32,
 }
 
 /// Shape of data/living_world.json.
@@ -141,6 +147,7 @@ impl LivingWorld {
         }
         self.last_step_day = day;
         let mut report = StepReport::default();
+        self.make_and_eat(cfg);
         self.land_trips(day, threat, &mut report);
         self.dispatch(day, cfg, &mut report);
         for town in &mut self.towns {
@@ -149,6 +156,15 @@ impl LivingWorld {
             }
         }
         report
+    }
+
+    /// Each town makes its food and eats its share for the day (never below 0).
+    fn make_and_eat(&mut self, cfg: &LivingConfig) {
+        for town in &mut self.towns {
+            let Some(town_cfg) = cfg.town(&town.id) else { continue };
+            let next = i64::from(town.food) + i64::from(town_cfg.food_production) - i64::from(town_cfg.food_eaten);
+            town.food = u32::try_from(next.max(0)).unwrap_or(u32::MAX);
+        }
     }
 
     /// Lands every caravan whose day has come. Its food joins the destination.

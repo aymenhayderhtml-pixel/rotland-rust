@@ -36,7 +36,7 @@ fn r95_living_json_loads() {
     assert_eq!(cfg.caravans.routes.len(), 3);
     let food = |id: &str| cfg.town(id).map(|t| (t.initial_food, t.target_food));
     assert_eq!(food("dusthollow"), Some((40, 40)));
-    assert_eq!(food("blackwater"), Some((25, 25)));
+    assert_eq!(food("blackwater"), Some((10, 25)), "Blackwater starts short");
     assert_eq!(food("halden"), Some((60, 60)));
 }
 
@@ -237,4 +237,35 @@ fn r95_event_lines_name_the_town() {
     assert_eq!(event_line(&arrived, &cfg), "Caravan brought 3 food to Blackwater");
     let fell = ThreatEvent::TownFell { town: "halden".into() };
     assert_eq!(event_line(&fell, &cfg), "Halden has been overrun");
+}
+
+#[test]
+fn r95_live_towns_change_food_daily() {
+    // No caravans here: each town's food moves by its production minus what it eats, once a day.
+    let text = r#"{"traderTown":"a","towns":[
+        {"id":"a","name":"A","initialFood":40,"targetFood":40,"foodProduction":6,"foodEaten":4},
+        {"id":"b","name":"B","initialFood":10,"targetFood":25,"foodProduction":4,"foodEaten":2}],
+        "caravans":{"maxUnitsPerTrip":3,"routes":[]}}"#;
+    let cfg = LivingConfig::from_json(text).expect("test living config parses");
+    let mut world = LivingWorld::new(&cfg, &threat_cfg());
+    world.daily_step(1, &cfg, &threat_cfg());
+    assert_eq!(world.food("a"), 42, "day 1: 40 + 6 - 4");
+    assert_eq!(world.food("b"), 12, "day 1: 10 + 4 - 2");
+    world.daily_step(1, &cfg, &threat_cfg());
+    assert_eq!(world.food("a"), 42, "same day again changes nothing");
+    world.daily_step(2, &cfg, &threat_cfg());
+    assert_eq!(world.food("a"), 44, "day 2 changes it again");
+    assert_eq!(world.food("b"), 14, "day 2 changes it again");
+}
+
+#[test]
+fn r95_live_short_town_gets_a_caravan_in_play() {
+    // The shipped data: Blackwater starts short, so Halden and Dusthollow send food on day 1.
+    let cfg = LivingConfig::from_repo().expect("living_world.json loads");
+    let threat = threat_cfg();
+    let mut world = LivingWorld::new(&cfg, &threat);
+    let report = world.daily_step(1, &cfg, &threat);
+    assert!(report.trips_started > 0, "a short town starts a caravan");
+    assert!(!world.trips().is_empty());
+    assert!(world.trips().iter().all(|t| t.to == "blackwater"), "the short town is the destination");
 }

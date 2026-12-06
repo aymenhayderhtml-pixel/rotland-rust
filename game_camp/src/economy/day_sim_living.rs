@@ -29,6 +29,9 @@ impl SimLiving {
                 name: t.name.clone(),
                 initial_food: t.initial_food,
                 target_food: t.target_food,
+                // The sim makes and eats food in run_day, so the living world adds none itself.
+                food_production: 0,
+                food_eaten: 0,
             })
             .collect();
         let living = LivingConfig {

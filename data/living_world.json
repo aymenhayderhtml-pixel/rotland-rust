@@ -1,9 +1,10 @@
 {
   "traderTown": "halden",
+  "numbersNote": "foodProduction and foodEaten are copied from data/day_sim.json (eaten = population x consumePerPerson 0.1, rounded down). Blackwater starts short (10 of 25) so a caravan has a trip in play. new: DECISIONS 2026-12-06 (live start stock; the sim numbers stay as they are)",
   "towns": [
-    { "id": "dusthollow", "name": "Dusthollow", "initialFood": 40, "targetFood": 40 },
-    { "id": "blackwater", "name": "Blackwater", "initialFood": 25, "targetFood": 25 },
-    { "id": "halden", "name": "Halden", "initialFood": 60, "targetFood": 60 }
+    { "id": "dusthollow", "name": "Dusthollow", "initialFood": 40, "targetFood": 40, "foodProduction": 6, "foodEaten": 4 },
+    { "id": "blackwater", "name": "Blackwater", "initialFood": 10, "targetFood": 25, "foodProduction": 4, "foodEaten": 2 },
+    { "id": "halden", "name": "Halden", "initialFood": 60, "targetFood": 60, "foodProduction": 9, "foodEaten": 6 }
   ],
   "caravans": {
     "maxUnitsPerTrip": 3,

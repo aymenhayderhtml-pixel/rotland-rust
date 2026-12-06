@@ -89,11 +89,17 @@ All in `data/living_world.json` and `data/town_threat.json` (new files, see comm
 - In the arrival test I expected no second caravan on the arrival day. Wrong: the leftover surplus and deficit start one at once, which is correct. Found by the quick gate; fixed the test.
 - A compound bash command (`cd && sed && cat > ...`) was refused by the sandbox. Re-did the writes with separate tool calls.
 
+**Fix pass (gaps 1 and 2):**
+- Gap 1 fixed: `LivingTown` has `food_production` and `food_eaten` (serde default 0). `daily_step` runs `make_and_eat` first each day. `data/living_world.json` towns now carry `foodProduction` (6/4/9) and `foodEaten` (4/2/6), copied from `data/day_sim.json` (eaten = population x 0.1, rounded down). Blackwater `initialFood` is 10 (target 25), so a caravan leaves on day 1. The JSON has a `numbersNote` row (JSON cannot hold `//` tags): new: DECISIONS 2026-12-06 (lead, please add the row to docs/DECISIONS.md). The sim keeps its own food change (its town literals set production and eaten to 0).
+- Gap 2 fixed: `rotland/src/app/frame_camp.rs` takes `camp.living_note` after `camp.tick` and shows it with `ui.hud.notify` (the existing HUD message line, its own timer). The note is taken once, so it is cleared on hand-off.
+- Tests: `r95_live_towns_change_food_daily`, `r95_live_short_town_gets_a_caravan_in_play` (new). `r95_living_json_loads` now expects Blackwater (10, 25).
+- Files changed for this pass: `data/living_world.json`, `game_camp/src/economy/living_world.rs`, `game_camp/src/economy/day_sim_living.rs`, `game/tests/all/living_world_tests.rs`, `rotland/src/app/frame_camp.rs`, `tasks/R95-01-living-world.md`. Shared line added and to be reverted by the lead: `game/tests/all/main.rs` (`mod day_simulator_tests;` and `mod living_world_tests;`).
+
 ## Gate report
 - date: 2026-12-06
 - base: main
-- files changed (18): data/day_sim.json, data/living_world.json, data/town_threat.json, game_camp/src/economy/caravan.rs, game_camp/src/economy/day_sim_living.rs, game_camp/src/economy/day_sim.rs, game_camp/src/economy/living_world.rs, game_camp/src/economy/mod.rs, game_camp/src/economy/rules.rs, game_camp/src/economy/town_threat.rs, game_camp/src/economy/trader.rs, game/tests/all/day_simulator_tests.rs, game/tests/all/living_world_tests.rs, game/tests/all/main.rs, rotland/src/camp/persist.rs, rotland/src/camp.rs, rotland_ui/src/camp_ui/draw_shop.rs, tasks/R95-01-living-world.md
-- tests passed: 3259
+- files changed (7): data/living_world.json, game_camp/src/economy/day_sim_living.rs, game_camp/src/economy/living_world.rs, game/tests/all/living_world_tests.rs, game/tests/all/main.rs, rotland/src/app/frame_camp.rs, tasks/R95-01-living-world.md
+- tests passed: 3261
 - clippy: PASS
 - test: PASS
 - checks: PASS
