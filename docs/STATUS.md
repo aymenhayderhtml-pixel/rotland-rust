@@ -1,6 +1,6 @@
 # STATUS (read this first; keep it under ~80 lines)
 
-Updated: 2026-12-06 by Claude (R94 changing prices + day simulator).
+Updated: 2026-12-06 by Claude (R95 living world).
 
 ## Where we are
 - **v1.1 tagged (New Halden, R38-R47, `docs/PLAN_1.1.md`). v1.2 tagged = boats + horse**, R49-R54: `docs/PLAN_1.2.md`.
@@ -17,6 +17,7 @@ Build after a 1-line change: ~2 s (was 4.4 s), test build 28 s (was 56 s): `docs
 Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_camp`, `game_player`, `game_world`; UI moved to `rotland_ui`.
 
 ## Round rows (last 3)
+- 2026-12-06: R95 MERGED (one Haiku helper + one fix-pass helper): **living world**. Caravans carry food from towns above target to towns below (`data/living_world.json`, `economy/caravan.rs`); towns make and eat food daily (copied from `data/day_sim.json`). Town threat rises 0.01 a day, a caravan visit lowers it 0.05; at 1.0 the town is overrun for good (`data/town_threat.json`, `economy/town_threat.rs`). An overrun trader is closed (buy and sell refuse, shop says "Overrun"). State saved under `livingWorld`; old saves load fresh. The 30-day simulator now also runs caravans and threat. R94 sim tests were never registered before; now they run. 3261 tests, 0 clippy warnings, play build OK. LEFT: not played; only one trader (halden) so only halden can fall in the live game; selling to a trader still does not move prices.
 - Older round rows: `docs/archive/STATUS_HISTORY.md`.
 - 2026-12-06: R94 MERGED (one Haiku helper): **changing prices + day simulator**. Trader buy and sell prices follow stock (low stock = dearer, overstock = cheaper), bounds and sensitivity in `data/economy.json` `supplyDemand`; food is not refilled daily (starvation can happen). 30-day seeded simulator (`data/day_sim.json`, `game_camp/src/economy/day_sim.rs`) checks money, stock, prices, starvation and crashes. 3234 tests, 0 clippy warnings, play build OK. LEFT: not played; selling to the trader does NOT move prices yet (owner question below); per-town trade waits for R95 (one camp trader today).
 - 2026-12-06: R90 MERGED (one Gemini 4 Hydrogen helper): **path finding**. Walkable-map (navmesh, `rerecast` + `landmass`, no Bevy) built from the real colliders in 24 m tiles, rebuilt in a background thread when things change. Dogs, squad companions and blocked camp survivors follow paths through town doors (closed doors open on approach; boarded ones block), around walls and trees; zombies keep flow fields. F1 box: navmesh + path lines (`--f1-view=nav`). `data/navigation.json`, `game_core/src/nav/`, scenes `nav_dog_door`, `nav_town`. 3213 tests, 0 clippy warnings, play build OK. Helper FPS avg: zombies 56, horde20 65, siege 68, night_camp 39, crowd100 51, crowd200 37, live town 80. Golden pictures unchanged. LEFT: not played; no bridges test; no water/stairs tests; gate scope check lists the 3 untouched .commandcode/model paths.
@@ -25,7 +26,7 @@ Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_ca
 - 2026-12-06: R93 MERGED (Haiku helper): **furnished houses B + animals**. Log cabin, stilt shack, motel, ranger station furnished (Kenney models, `data/house_interiors.json`). Deer flee from live zombies (20 m), crows startle from zombies (15 m), new wolf packs of 3-4 (`data/animals.json`, `game_world/src/animals/zombie_sense.rs`, `clip_alias.rs`), setup key `wild_spawn`. 3234 tests, 0 clippy warnings, play build OK. Helper FPS avg: wolf_pack 49.5, animals_flee_zombies 53. LEFT: not played; wolves reuse `dog_dark` (no charge/attack clips, mapped to run/idle: a real wolf model is better); crows not in the flee scene; motel/stilt picture framing rough.
 
 ## Next
-1. **v2.0 (`docs/PLAN_2.0.md`)**: Next: **R95 living world** (see `docs/PLAN_2.0.md`).
+1. **v2.0 (`docs/PLAN_2.0.md`)**: Next: **R96 polish + tag v2.0** (owner play-test fixes, long-file splits, owner FPS check).
 2. Owner: run `tools/owner_fps.sh` once for v1.2 (graphics High) when convenient.
 
 ## How rounds run (since 2026-11-28 weekly review)

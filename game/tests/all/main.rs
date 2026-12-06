@@ -136,3 +136,5 @@ mod water_rule_tests;
 mod shop_fixes_tests;
 mod storage_tests;
 mod smart_companions_tests;
+mod day_simulator_tests;
+mod living_world_tests;
