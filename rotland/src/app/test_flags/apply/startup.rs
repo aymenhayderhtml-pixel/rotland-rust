@@ -1,0 +1,146 @@
+use super::*;
+
+/// Applies startup dev flags (`--biome`, `--weather`, `--tp-rescue`, `--team`, `--gunsmith*`, `--wear`, `--mods`) after the world is initialized.
+pub fn apply_startup(
+    gpu: &Gpu,
+    render: &mut RenderState,
+    world: &mut WorldState,
+    actors: &mut ActorsState,
+    play: &mut PlaySide,
+    ui: &mut UiState,
+    session: &SessionState,
+) {
+    if let Some(biome) = session.test_flags.biome {
+        apply_biome_tp(gpu, render, world, actors, session, biome);
+    }
+    if let Some(key) = session.test_flags.town.as_deref() {
+        apply_town_tp(gpu, render, world, actors, session, key);
+    }
+    if let Some(key) = session.test_flags.metro.as_deref() {
+        apply_metro_tp(gpu, render, world, actors, play, session, key);
+    }
+    if let Some(flag) = session.test_flags.boat {
+        apply_boat_tp(gpu, render, world, actors, session, flag);
+    }
+    if let Some(flag) = session.test_flags.horse {
+        if flag == HorseFlag::Care {
+            apply_care_scene(gpu, render, world, actors, play, session);
+        } else {
+            apply_horse_tp(gpu, render, world, actors, session, flag);
+            // R53-08 picture: the weapon in hand for the saddle fight (pistol unless --horse-weapon says)
+            if flag == HorseFlag::Fight {
+                equip_test_weapon(render, world, actors, play, fight_weapon_id(session.test_flags.horse_weapon));
+            }
+        }
+    }
+    crate::storage_play::apply_storage_demo(session.test_flags.storage.as_ref(), actors, ui);
+    super::super::safehouse::apply_safehouse_flags(play, ui, session);
+    apply_subway_flags(play, render, session);
+    apply_tunnel_flags(play, render, session);
+    if let Some(index) = session.test_flags.trailhead {
+        apply_trailhead_tp(gpu, render, world, actors, session, index);
+    }
+    if let Some(index) = session.test_flags.bridge {
+        apply_bridge_tp(gpu, render, world, actors, session, index);
+    }
+    if let Some(index) = session.test_flags.river {
+        apply_river_tp(gpu, render, world, actors, session, index);
+    }
+    if let (Some(kind), Some(weather)) = (session.test_flags.weather, play.weather.as_mut()) {
+        weather.force(kind);
+    }
+    if let Some(kind) = session.test_flags.spawn_zombie.as_deref()
+        && let (Some(zombies), Some(pc)) = (actors.zombies.as_mut(), actors.player_ctrl.as_ref())
+    {
+        zombies.spawn_in_front_of_player(kind, pc.position, pc.yaw, &world.physics);
+    }
+    if let Some(ws) = session.test_flags.wild_spawn.as_ref() {
+        apply_wild_spawn(actors, world, ws);
+    }
+    if session.test_flags.tp_rescue {
+        apply_tp_rescue(gpu, render, world, actors, play, session);
+    }
+    if session.test_flags.team > 0 {
+        apply_team(actors, play, session.test_flags.team);
+    }
+    apply_wear_and_mods(render, world, actors, play, session);
+    if let Some(key) = session.test_flags.gunsmith_town.as_deref() {
+        apply_gunsmith_town(gpu, render, world, actors, play, ui, session, key);
+    } else if let Some(tab) = session.test_flags.gunsmith {
+        let tier = play
+            .play
+            .as_ref()
+            .map_or(0, |p| p.camp.upgrades.level(game::UpgradeLine::Gunsmith));
+        ui.gunsmith = Some(crate::gunsmith_play::GunsmithSession::new(
+            tab,
+            game::ShopKind::Camp { tier },
+            None,
+        ));
+        ui.cursor_captured = false;
+    }
+    if let Some(pose) = session.test_flags.camp_pose {
+        apply_camp_pose(gpu, render, world, actors, play, ui, session, pose);
+    }
+    // After the camp pose, so a test animal starts next to the player inside camp (R59-08)
+    super::super::pen_setup::apply_pen_test_animals(world, actors, session);
+    apply_noise_demo(actors, session);
+    if let Some(frac) = session.test_flags.wall_hp_frac
+        && let Some(p) = play.play.as_mut()
+    {
+        let max = p.camp.effects().wall_hp_max;
+        p.camp.upgrades.wall_hp = max * frac;
+    }
+    if session.test_flags.nvg
+        && let Some(play_state) = play.play.as_mut()
+    {
+        play_state.inventory.add(game::BATTERY_ITEM, 2);
+        play_state
+            .night_vision
+            .toggle(&mut play_state.inventory, &play_state.boosts_cfg.night_vision);
+        play_state.hotbar.on_inventory_changed(&play_state.inventory);
+    }
+    if session.test_flags.map && ui.gunsmith.is_none() && ui.hub.is_none() {
+        ui.hub = Some(crate::hub_ui::HubUiState::new(
+            crate::hub_ui::HubScreen::Tab(crate::hub_ui::HubTab::Map),
+        ));
+        ui.cursor_captured = false;
+    }
+    if let Some(flag) = session.test_flags.hit_feel {
+        super::super::hit_feel::apply_hit_feel_flag(gpu, render, world, actors, play, ui, session, flag);
+    }
+    if let Some(flag) = session.test_flags.broken_loop {
+        super::super::broken_loops::apply_broken_loop_flag(gpu, render, world, actors, play, session, flag);
+        if flag == super::super::BrokenLoopFlag::Pins
+            && let Some(hub) = ui.hub.as_mut()
+        {
+            hub.map_ui.zoom_index = super::super::broken_loops::PINS_MAP_ZOOM;
+        }
+    }
+    if session.test_flags.mega_herd.is_some()
+        && let (Some(world_gen), Some(play_state)) = (world.world_gen.clone(), play.play.as_mut())
+        && let Some((xz, yaw)) = play_state.mega_herds.setup_approaching_pose(&world_gen, session.seed as u64)
+    {
+        teleport_player_and_stream(gpu, render, world, actors, session, xz, yaw);
+    }
+    if let Some(count) = session.test_flags.siege_count {
+        super::super::siege_horde::apply_siege_horde(
+            world,
+            actors,
+            play,
+            count,
+            session.test_flags.siege_focus,
+            session.test_flags.siege_mode.as_deref(),
+        );
+    }
+    if let Some(setup) = session.test_flags.breach.as_ref() {
+        super::super::breach_scene::apply_breach_scene(world, actors, play, setup);
+    }
+    if session.test_flags.nav_view {
+        ui.dev_panel.nav_paths = true;
+    }
+    if session.test_flags.nav_door_demo {
+        super::super::nav_scene::apply_nav_door_demo(render, world, actors, play);
+    } else if session.test_flags.nav_view {
+        world.nav.warm_around(actors.player, 60.0, world.world_gen.as_deref(), &world.physics, &play.build_mode);
+    }
+}

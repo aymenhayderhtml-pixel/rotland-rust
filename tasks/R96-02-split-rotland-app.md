@@ -73,4 +73,13 @@ Hub `run.rs` keeps `use` lines, `mod` lines, and `pub use` for every old `pub` i
 - Commit once: `git add` only the files in `Files:`. Message: `R96-02: split rotland app and horse run long files`.
 
 ## Worker notes
-(helper fills this in: new files and line counts, item check result, shared lines, anything that did not move cleanly)
+- Done (5 of 6 files split): hub line counts
+  - metro_flags.rs 65; metro_flags/spot.rs 183, geometry.rs 97, towers.rs 69, pose.rs 186. `metro_pose` kept in pose.rs (not split further).
+  - frame_actors_combat.rs 80; frame_actors_combat/melee.rs 153, guard.rs 69, ranged.rs 254. Items are `pub(in crate::app)` (same visibility as before via `pub(super)` on the hub).
+  - test_flags/apply.rs 39; apply/startup.rs 146, noise.rs 16, boat_tp.rs 101, care.rs 55, horse_tp.rs 84, danger.rs 113. `fight_weapon_id` is `pub(in crate::app::test_flags)`. Body `super::` paths became `super::super::` (test_flags siblings).
+  - start_world.rs 79 (hub keeps the signature and calls the phases in the original order); start_world/reset.rs 65, entities.rs 110, restore.rs 103, camp_setup.rs 126, stream_start.rs 73, finish.rs 65. Phase fns are new names (reset_world, spawn_entities, restore_saved_game, camp_setup, start_streaming, finish_world); bodies are the original lines. `spawn_entities` and `start_streaming` have `#[allow]` only if clippy needed it (clippy passes).
+  - horse_tame_play/run.rs 38 (hub: consts re-exported, all `pub` items reachable at the old path); run/consts.rs 54, plan.rs 30, tame_run.rs 80, update.rs 124, report.rs 66, helpers.rs 16, home_route.rs 52, place.rs 59, input.rs 56. Body `super::` became `super::super::`.
+- NOT SPLIT: rotland/src/app/render_frame.rs stays 625 lines, unchanged. Problem: `render_frame` is one ~600-line function. It holds `renderer` (from render) and `streamer` (from world) from the `let ... else { return; }` at line ~64 until the end, plus `items`, `main`, `shadow` and `lighting`. Cutting it into phase functions needs those borrows and the early return to change shape, which is a logic change. Per rule 7 I stopped. Lead decides (e.g. a context struct in a later round).
+- Shared lines needed: none.
+- Item check: all old items of the 5 split files appear exactly once (extra entries are only the new phase fns in start_world and split `impl` blocks).
+- Gate `--quick` PASS. Full gate: clippy PASS, test PASS (3261). Scope/numbers: see R96-01 notes (per-task scope limit).

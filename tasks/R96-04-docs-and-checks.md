@@ -20,4 +20,12 @@ Files: tasks/R96-04-docs-and-checks.md
 6. Helper log: if any helper in R96-01..03 made a mistake worth keeping (a shared line, a wrong include path, a broken test), note it under Worker notes so the lead can log it in `docs/JESTER.md`.
 
 ## Worker notes
-(helper fills this in: size table of the 13 files with new hub line counts, gate result (last line), play build result, data check result, helper mistakes)
+- Run on the R96 branch (not on main; lead merge comes first). Size table (hubs, new files, all under 400):
+  - hubs: app.rs 92, water.rs 94, motion.rs 42, foot_ik.rs 39, physics world.rs 141, metro_flags.rs 65, frame_actors_combat.rs 80, test_flags/apply.rs 39, start_world.rs 79, horse_tame_play/run.rs 38, manager.rs 110, climb.rs 46. All under 300.
+  - children: largest is water/renderer.rs 279 and frame_actors_combat/ranged.rs 254, frame.rs 254. All under 400.
+  - NOT under 400: rotland/src/app/render_frame.rs 625 (unchanged, see R96-02 notes).
+- Gate (full, on the branch): clippy PASS, test PASS (3261 passed). Last line of the gate is not GATE: PASS because of the scope/numbers checks described in R96-01 notes.
+- Play build (`flock ... cargo build --profile play`): NOT run by this helper (the round lead runs it).
+- Data check: `git diff 96f45f53 --stat -- data/` shows no changes (PASS).
+- Helper mistakes worth logging in docs/JESTER.md: (1) a `s06` split script was re-run on an already split file and rewrote the hub with duplicated `mod` lines; fixed by restoring the file from git HEAD and re-running the split from the original. (2) A `pub use` of a `pub(super)`/private item was flagged by clippy (3 cases); fixed by changing hub `pub use` to `use`. (4) Child `super::` paths in moved bodies needed `super::super::` (test_flags/apply, metro_flags, horse run, start_world); missed once in horse run and fixed by the compiler.
+- Pictures and FPS: none (pure move), not run.

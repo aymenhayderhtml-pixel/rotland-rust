@@ -39,4 +39,9 @@ Consts used by several children: make them `pub(super)`.
 - Commit once: `git add` only the files in `Files:`. Message: `R96-03: split herds manager and metro climb long files`.
 
 ## Worker notes
-(helper fills this in: new files and line counts, item check result, shared lines, anything that did not move cleanly)
+- Done (2 of 2 files split):
+  - game_zombie/src/wandering_herds/manager.rs 110 (hub: uses, consts, structs, `new`, getters); manager/rng.rs 21, spawn.rs 124, goals.rs 91, noise.rs 84, step.rs 185, save.rs 63. Hub has `use goals::advance_towards; use rng::xorshift_unit;` (private, for the children). Moved methods are `pub(super)`.
+  - world/src/metro/climb.rs 46 (hub: uses, consts, `pub use` of every old public item); climb/types.rs 64, config.rs 88, towers.rs 129, stops.rs 40, chunk.rs 176. Hub has `pub(crate) use chunk::module_size_at;` (was `pub(crate)`) and `use chunk::mix_seed;` (used by towers.rs).
+- Shared lines needed: none (no parent mod.rs or lib.rs change).
+- Item check: all old items appear once (extras are only split `impl` blocks).
+- Gate `--quick` PASS. Full gate run as part of R96-01 (clippy PASS, test PASS). Scope check: see R96-01 notes.
