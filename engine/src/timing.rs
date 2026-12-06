@@ -198,6 +198,7 @@ pub fn init_spike_recorder(path: Option<&Path>) {
 }
 
 pub fn start_frame() {
+    crate::timing_totals::frame_started();
     SPIKE_RECORDER.with(|r| {
         let mut st = r.borrow_mut();
         st.active = Some(ActiveFrame {
@@ -234,7 +235,9 @@ pub fn record_phase(phase: &str, ms: f64) {
             act.phases.record_phase(phase, ms);
         }
     });
+    crate::timing_totals::add_phase(phase, ms);
 }
+
 
 pub fn count_event(event: &str) {
     SPIKE_RECORDER.with(|r| {

@@ -1,0 +1,16 @@
+{
+  "id": "zombies100",
+  "title": "Benchmark: 100 zombies in the town walk (R79 CPU split)",
+  "place": "100 zombies in the town walk",
+  "hour": 12,
+  "seed": 42,
+  "zombies": 100,
+  "flags": [],
+  "size": [
+    1920,
+    1080
+  ],
+  "setup": {
+    "autowalk": true
+  }
+}

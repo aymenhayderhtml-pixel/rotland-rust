@@ -48,6 +48,7 @@ impl Zombies {
             z.pending_hit = Some(damage);
         }
         if result.died_now {
+            self.influence.on_kill(z.position);
             self.total_kills += 1;
             self.kills.push((z.kind.clone(), headshot));
             self.corpses.record(z.position, self.game_time);

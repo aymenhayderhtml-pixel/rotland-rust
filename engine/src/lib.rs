@@ -14,6 +14,7 @@ pub mod render;
 pub mod stats;
 pub mod target;
 pub mod timing;
+pub mod timing_totals;
 pub mod ui;
 
 pub use app::{check_display_change, run, DisplayChange, DisplayRequest, Game, GameStats};

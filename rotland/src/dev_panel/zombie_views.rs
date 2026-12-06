@@ -2,6 +2,7 @@
 //! Circles: body radius on the ground. Arrows: flow-field direction. Colours: green near, orange far.
 
 use engine::egui::{self, Color32, LayerId, Pos2, Stroke};
+use game::influence::InfluenceKind;
 use glam::Vec3;
 
 use super::DevPanelState;
@@ -13,9 +14,26 @@ const FAR_COLOUR: Color32 = Color32::from_rgb(255, 150, 60);
 const CIRCLE_COLOUR: Color32 = Color32::from_rgb(230, 230, 230);
 const ARROW_COLOUR: Color32 = Color32::from_rgb(90, 170, 255);
 const CIRCLE_SEGMENTS: usize = 12;
+const SCENT_COLOUR: Color32 = Color32::from_rgb(70, 140, 255);
+const NOISE_COLOUR: Color32 = Color32::from_rgb(250, 220, 60);
+const KILL_COLOUR: Color32 = Color32::from_rgb(230, 50, 50);
+
+impl DevPanelState {
+    /// Switches on the zombie F1 view called `name` ("influence", "flow", "colliders" or "lod"). Other names
+    /// are ignored. Used by `--f1-view=<name>` for pictures.
+    pub fn turn_on_zombie_view(&mut self, name: &str) {
+        match name {
+            "influence" => self.zombie_influence = true,
+            "flow" => self.zombie_flow = true,
+            "colliders" => self.zombie_colliders = true,
+            "lod" => self.zombie_lod = true,
+            _ => {}
+        }
+    }
+}
 
 pub fn draw(ctx: &egui::Context, render: &RenderState, state: &DevPanelState) {
-    if !(state.zombie_colliders || state.zombie_flow || state.zombie_lod) {
+    if !(state.zombie_colliders || state.zombie_flow || state.zombie_lod || state.zombie_influence) {
         return;
     }
     let rect = ctx.content_rect();
@@ -42,6 +60,20 @@ pub fn draw(ctx: &egui::Context, render: &RenderState, state: &DevPanelState) {
                     .collect();
                 painter.add(egui::Shape::line(points, Stroke::new(1.0, CIRCLE_COLOUR)));
             }
+        }
+    }
+    if state.zombie_influence {
+        for dot in &render.zombie_views.influence {
+            let Some(c) = to_screen(view_proj, dot.pos, rect) else { continue };
+            let colour = match dot.kind {
+                InfluenceKind::Scent => SCENT_COLOUR,
+                InfluenceKind::Noise => NOISE_COLOUR,
+                InfluenceKind::KillZone => KILL_COLOUR,
+            };
+            // faint cells stay visible: 90 at the threshold, full at value 1
+            let alpha = (90.0 + dot.value.clamp(0.0, 1.0) * 165.0) as u8;
+            let fill = Color32::from_rgba_unmultiplied(colour.r(), colour.g(), colour.b(), alpha);
+            painter.rect_filled(egui::Rect::from_center_size(c, egui::vec2(6.0, 6.0)), 0.0, fill);
         }
     }
     if state.zombie_flow {

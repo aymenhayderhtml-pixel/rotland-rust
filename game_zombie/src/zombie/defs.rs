@@ -59,6 +59,17 @@ pub struct ZombieBehaviourDef {
     pub crowd_max_neighbours: usize,
     /// Fastest sideways push a crowd can ask for (m/s).
     pub crowd_max_push: f32,
+    /// R79: zombies closer than this (m) push apart even when standing still.
+    pub crowd_min_spacing: f32,
+    /// R79: an attacker holds at this fraction of its attack range; beyond it a pull of this many m/s per m.
+    pub attack_hold_fraction: f32,
+    pub attack_pull_per_metre: f32,
+    /// R79: chance an idle zombie follows scent or noise instead of wandering.
+    pub hunt_chance_on_idle: f32,
+    /// R79: a chaser within `attack_ring_zone` m of its target (with others near) walks to its own spot on
+    /// a ring of `attack_ring_fraction` x attack range, so a horde spreads round the player.
+    pub attack_ring_fraction: f32,
+    pub attack_ring_zone_metres: f32,
     /// A hit this strong staggers the zombie.
     pub strong_hit_damage: f32,
     pub stagger_fallback_seconds: f32,

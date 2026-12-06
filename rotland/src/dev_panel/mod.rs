@@ -55,6 +55,8 @@ pub struct DevPanelState {
     pub zombie_colliders: bool,
     pub zombie_flow: bool,
     pub zombie_lod: bool,
+    /// R79: influence maps (scent blue, noise yellow, kill zones red) as coloured cells.
+    pub zombie_influence: bool,
     pub fly: Option<crate::free_fly::FlyPose>,
     pub copy_wanted: bool,
     /// Free-fly tuning from `data/free_fly.json`.
@@ -102,6 +104,7 @@ impl DevPanelState {
             zombie_colliders: false,
             zombie_flow: false,
             zombie_lod: false,
+            zombie_influence: false,
             fly: None,
             copy_wanted: false,
             fly_cfg: crate::free_fly::FlyConfig::load(),

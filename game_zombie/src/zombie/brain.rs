@@ -136,6 +136,11 @@ pub(super) struct Numbers {
     pub(super) eat_near_corpse_chance: f32,
     pub(super) corpse_spot_radius: f32,
     pub(super) herd_radius: f32,
+    /// R79: chance an idle zombie follows the scent or noise (when it has one) instead of wandering.
+    pub(super) hunt_chance: f32,
+    /// R79: ring spot for chasers near a crowd: ring radius (m) and the zone (m) where it applies.
+    pub(super) ring_radius: f32,
+    pub(super) ring_zone: f32,
     pub(super) herd_check_seconds: f32,
     pub(super) bang_seconds: f32,
 }
@@ -183,6 +188,19 @@ pub struct ZombieBrain {
     pub(super) player_facing: Vec3,
     /// R78: crowd push, speed and turn limits, seeded speed scale.
     pub(super) motion: MotionNumbers,
+    /// R79: where scent and noise lead this zombie this frame (set by the caller), None when nothing.
+    pub(super) hunt_goal: Option<Vec3>,
+    /// R79: this zombie's own bearing round the target (radians), fixed by its seed.
+    pub(super) ring_angle: f32,
+}
+
+/// A fixed bearing in [0, 2*PI) from a seed (a splitmix step, so nearby seeds differ).
+fn seed_angle(seed: u64) -> f32 {
+    let mut z = seed.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^= z >> 31;
+    (z >> 11) as f32 / (1u64 << 53) as f32 * std::f32::consts::TAU
 }
 
 impl ZombieBrain {
@@ -209,6 +227,9 @@ impl ZombieBrain {
             eat_near_corpse_chance: tuning.eat_near_corpse_chance,
             corpse_spot_radius: tuning.corpse_spot_radius,
             herd_radius: tuning.herd_radius,
+            hunt_chance: tuning.hunt_chance_on_idle,
+            ring_radius: def.attack_range * tuning.attack_ring_fraction,
+            ring_zone: tuning.attack_ring_zone_metres,
             herd_check_seconds: tuning.herd_check_seconds,
             bang_seconds: tuning.bang_seconds,
         };
@@ -249,6 +270,8 @@ impl ZombieBrain {
             is_screamer,
             has_screamed: false,
             horde_steer: None,
+            hunt_goal: None,
+            ring_angle: seed_angle(seed),
             lure: None,
             stalker: None,
             player_facing: Vec3::ZERO,

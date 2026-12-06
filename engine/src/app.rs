@@ -392,6 +392,12 @@ impl<G: Game> App<G> {
             );
             obj.insert("args".into(), self.args.all.clone().into());
             obj.insert("gpuPassMs".into(), gpu_pass_json(crate::gpu_timing::snapshot().1));
+            // R79: CPU milliseconds per frame for each named phase (the benchmark's split of the cost)
+            let cpu: serde_json::Map<String, serde_json::Value> = crate::timing_totals::cumulative_phase_averages_ms()
+                .into_iter()
+                .map(|(k, v)| (k, serde_json::Value::from(v)))
+                .collect();
+            obj.insert("cpuPhaseMsAvg".into(), serde_json::Value::Object(cpu));
             obj.insert("game".into(), serde_json::Value::Object(self.game.stats()));
         }
         if let Some(dir) = path.parent() {

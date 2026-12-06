@@ -7,7 +7,7 @@ use super::brain::{BrainInput, Step, ZombieBrain};
 use super::defs::ZombieBehaviourDef;
 use super::smooth::{steer_velocity, turn_toward};
 use super::variation;
-use crate::crowd::{spread_velocity, CrowdConfig};
+use crate::crowd::{spread_velocity, CrowdConfig, Neighbour};
 
 /// Motion tuning for one brain, from `data/zombies.json`.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -18,6 +18,8 @@ pub(super) struct MotionNumbers {
     pub(super) crowd: CrowdConfig,
     pub(super) speed_min: f32,
     pub(super) speed_max: f32,
+    pub(super) hold_fraction: f32,
+    pub(super) pull_per_metre: f32,
 }
 
 impl MotionNumbers {
@@ -32,9 +34,12 @@ impl MotionNumbers {
                 neighbour_range: t.crowd_neighbour_range,
                 max_neighbours: t.crowd_max_neighbours,
                 max_push: t.crowd_max_push,
+                min_spacing: t.crowd_min_spacing,
             },
             speed_min: t.speed_variation_min,
             speed_max: t.speed_variation_max,
+            hold_fraction: t.attack_hold_fraction,
+            pull_per_metre: t.attack_pull_per_metre,
         }
     }
 
@@ -50,13 +55,16 @@ impl ZombieBrain {
         let mut wish = step.wish;
         if self.crowd_push_allowed(ctx, step) {
             let me = glam::Vec2::new(ctx.position.x, ctx.position.z);
-            let others: Vec<glam::Vec2> = ctx
+            let others: Vec<Neighbour> = ctx
                 .nearby_zombies
                 .iter()
-                .map(|z| glam::Vec2::new(z.position.x, z.position.z))
+                .map(|z| Neighbour {
+                    pos: to_d2(glam::Vec2::new(z.position.x, z.position.z)),
+                    vel: to_d2(glam::Vec2::new(z.velocity.x, z.velocity.z)),
+                })
                 .collect();
             let pref = glam::Vec2::new(wish.x, wish.z);
-            let pushed = spread_velocity(to_d2(me), to_d2(pref), &to_d2_all(&others), &self.motion.crowd, dt);
+            let pushed = spread_velocity(to_d2(me), to_d2(pref), &others, &self.motion.crowd, dt);
             wish = Vec3::new(pushed.x, 0.0, pushed.y);
         }
         steer_velocity(
@@ -94,6 +102,3 @@ fn to_d2(v: glam::Vec2) -> dodgy_2d::Vec2 {
     dodgy_2d::Vec2::new(v.x, v.y)
 }
 
-fn to_d2_all(v: &[glam::Vec2]) -> Vec<dodgy_2d::Vec2> {
-    v.iter().map(|p| to_d2(*p)).collect()
-}

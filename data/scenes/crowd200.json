@@ -1,0 +1,15 @@
+{
+  "id": "crowd200",
+  "title": "Benchmark: 200 zombies round a standing player (R79 CPU split)",
+  "place": "200 zombies round a standing player",
+  "hour": 12,
+  "seed": 42,
+  "zombies": 200,
+  "flags": [
+    "--god-mode"
+  ],
+  "size": [
+    1920,
+    1080
+  ]
+}

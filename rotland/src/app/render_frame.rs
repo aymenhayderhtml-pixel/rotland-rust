@@ -218,6 +218,7 @@ pub fn render_frame(
         colliders: ui.dev_panel.zombie_colliders,
         flow: ui.dev_panel.zombie_flow,
         lod: ui.dev_panel.zombie_lod,
+        influence: ui.dev_panel.zombie_influence,
     };
     match actors.zombies.as_ref() {
         Some(z) if flags.any() => z.fill_debug_views(actors.player, flags, 0.35, &mut render.zombie_views),

@@ -3,6 +3,7 @@
 
 mod combat_glue;
 pub mod debug_views;
+mod influence_glue;
 mod rendering;
 mod specials;
 mod spawning;
@@ -11,6 +12,7 @@ mod stalker_spawn;
 pub mod types;
 
 use std::sync::Arc;
+use std::time::Instant;
 
 use game::zombie::{
     AnimClip, BrainInput, BrainOutput, HerdZombie, Noise, SpatialGrid, SpecialConfig,
@@ -61,6 +63,8 @@ pub struct Zombies {
     pub camp_center: Option<Vec3>,
     /// Camp wall radius for attack detection.
     pub camp_wall_radius: f32,
+    /// R79: scent, noise, kill-zone and camp-sector maps (`data/influence.json`).
+    pub influence: game::influence::InfluenceMaps,
     /// data/special_zombies.json, loaded once; None if it failed (specials then act as plain zombies).
     pub special_cfg: Option<Arc<SpecialConfig>>,
     /// data/zombie_anim.json: crossfade times, speed-matched rates and death angles.
@@ -156,6 +160,7 @@ impl Zombies {
             tracker: ZombieEventTracker::new(),
             camp_center: None,
             camp_wall_radius: 20.0, // data: hud.json horde_events camp_wall_radius_m
+            influence: new_influence(),
             special_cfg,
             anim_cfg: game::zombie::anim_fade::ZombieAnimConfig::from_repo().unwrap_or_default(),
             hit_flash_duration: load_flash_duration(),
@@ -204,6 +209,7 @@ impl Zombies {
             tracker: ZombieEventTracker::new(),
             camp_center: None,
             camp_wall_radius: 20.0,
+            influence: new_influence(),
             special_cfg: None,
             anim_cfg: game::zombie::anim_fade::ZombieAnimConfig::default(),
             hit_flash_duration,
@@ -245,6 +251,7 @@ impl Zombies {
         self.player_in_safe_zone = player_in_safe_zone;
 
         let effective_player = if player_in_safe_zone { None } else { player };
+        self.influence_frame(dt, effective_player, noises);
 
         self.flow_timer -= dt;
         if let (Some(p), true) = (effective_player, self.flow_timer <= 0.0) {
@@ -267,11 +274,10 @@ impl Zombies {
         self.spatial_grid.clear();
         for z in &self.list {
             if !z.health.is_dead() {
-                self.spatial_grid.insert(HerdZombie::new(
-                    z.position,
-                    z.brain.state(),
-                    z.brain.last_seen(),
-                ));
+                let walk = z.last_out.map_or(Vec3::ZERO, |o| o.velocity);
+                self.spatial_grid.insert(
+                    HerdZombie::new(z.position, z.brain.state(), z.brain.last_seen()).with_velocity(walk),
+                );
             }
         }
 
@@ -288,12 +294,15 @@ impl Zombies {
         let mut roll_state = (self.game_time.to_bits() ^ self.rng) | 1;
 
         Self::tick_hit_flash(&mut self.list, dt);
+        self.influence_breaches(dt);
+        let (mut cpu_ai, mut cpu_move, mut cpu_anim) = (0.0f64, 0.0f64, 0.0f64);
         for z in &mut self.list {
             let dead = z.health.is_dead();
             let distance = effective_player.map_or(0.0, |p| z.position.distance(p));
             let far = effective_player.is_some() && distance > FAR_DISTANCE;
             z.think_accumulator += dt;
 
+            let t_ai = Instant::now();
             let mut out = if far && z.think_accumulator < FAR_THINK_INTERVAL && !dead {
                 z.last_out.unwrap_or(BrainOutput {
                     velocity: Vec3::ZERO,
@@ -309,6 +318,7 @@ impl Zombies {
                 let elapsed = if far { z.think_accumulator } else { dt };
                 z.think_accumulator = 0.0;
                 z.brain.set_player_facing(facing);
+                z.brain.set_hunt_goal(self.influence.hunt_goal(z.position));
 
                 self.spatial_grid.query_nearby(z.position, &mut nearby_buf);
 
@@ -358,6 +368,7 @@ impl Zombies {
                 o
             };
 
+            cpu_ai += ms_since(t_ai);
             if z.idle_lock_timer > 0.0 && !dead {
                 // Showcase spawns (`--spawn-zombie`) stand still for a few seconds (R32-07).
                 z.idle_lock_timer = (z.idle_lock_timer - dt).max(0.0);
@@ -412,12 +423,15 @@ impl Zombies {
             } else {
                 &self.mover
             };
+            let t_move = Instant::now();
             let moved = mover.move_and_slide(physics, z.position, wanted, dt);
+            cpu_move += ms_since(t_move);
             specials::note_wall(z, walk, moved.position, dt);
             z.position = moved.position;
             z.velocity = moved.velocity;
             z.on_floor = moved.on_floor;
             z.yaw = out.yaw;
+            let t_anim = Instant::now();
             let prev_anim = z.anim;
             if out.anim != z.anim {
                 z.anim = out.anim;
@@ -435,11 +449,15 @@ impl Zombies {
                 });
             let fade_secs = self.anim_cfg.fade_seconds_for(prev_anim, z.anim);
             z.fade.update(dt, game::zombie::anim_fade::clip_key(name), rate, fade_secs);
+            cpu_anim += ms_since(t_anim);
             if dead {
                 z.dead_for += dt;
             }
         }
 
+        for (name, ms) in [("zombie AI", cpu_ai), ("zombie moves", cpu_move), ("zombie anim", cpu_anim)] {
+            engine::timing::record_phase(name, ms);
+        }
         specials::apply_calls(&mut self.list, &calls);
 
         self.nearby_buf = nearby_buf;
@@ -460,4 +478,15 @@ impl Zombies {
 
         frame
     }
+}
+
+/// R79: the influence maps from `data/influence.json`, centred on the origin until the first frame.
+fn new_influence() -> game::influence::InfluenceMaps {
+    let cfg = game::influence::InfluenceConfig::load_default().expect("data/influence.json must load");
+    game::influence::InfluenceMaps::new(cfg, Vec3::ZERO)
+}
+
+/// Milliseconds since `start` (R79 CPU timers for the benchmark's per-phase split).
+fn ms_since(start: Instant) -> f64 {
+    start.elapsed().as_secs_f64() * 1000.0
 }

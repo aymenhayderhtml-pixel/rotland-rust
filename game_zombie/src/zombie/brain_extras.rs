@@ -39,6 +39,11 @@ impl ZombieBrain {
         self.horde_steer = steer;
     }
 
+    /// R79: the point scent and noise lead this zombie to this frame, or None.
+    pub fn set_hunt_goal(&mut self, goal: Option<Vec3>) {
+        self.hunt_goal = goal;
+    }
+
     pub fn alert_chase(&mut self, target_pos: Vec3) {
         if self.state == ZombieState::Dead {
             return;

@@ -5,7 +5,7 @@
 # pass/fail against the floor in data/scene_bench.json).
 #
 # Usage: tools/perf_scenes.sh [--bin <path>] [--seconds <n>] [--out <file>] [--json <file>] [--scale <f>]
-#                             [--set <default|biomes|metro|island|river|plains|ride|danger|horde20|cars|camp_max|siege|stalker|stress|all>]
+#                             [--set <default|biomes|metro|island|river|plains|ride|danger|horde20|cars|camp_max|siege|stalker|crowds|stress|all>]
 # Old options still work: --set metro --seconds 20 --bin target/play/rotland (used by tools/owner_fps.sh).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -58,6 +58,7 @@ case "$SET" in
   camp_max) SCENES=(camp_max) ;;
   siege)   SCENES=(siege) ;;
   stalker) SCENES=(stalker) ;;
+  crowds)  SCENES=(crowd100 crowd200) ;;  # R79: 100 and 200 real zombies round a standing player (god mode); CPU split in cpuPhaseMsAvg
   stress)  read -r -a SCENES <<<"$STRESS" ;;
   all)     SCENES=(camp forest city night zombies desert snow swamp mountains town_desert town_snow metro) ;;
   *)

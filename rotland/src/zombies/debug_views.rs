@@ -2,9 +2,13 @@
 //! and the LOD band (near = thought every frame, far = thought on a timer). Read-only; only filled while a
 //! view is switched on in the F1 panel. Range and grid: `ARROW_RANGE`, `ARROW_STEP` below.
 
-use glam::Vec3;
+use game::influence::InfluenceKind;
+use glam::{Vec2, Vec3};
 
 use super::{Zombies, FAR_DISTANCE};
+
+/// Cells weaker than this are not drawn (the maps are faint far from their source).
+pub const INFLUENCE_SHOW: f32 = 0.02; // new: DECISIONS 2026-12-06 (F1 influence cell threshold)
 
 /// Zombies and arrows are drawn only this close to the player (metres).
 pub const VIEW_RANGE: f32 = 40.0; // new: DECISIONS 2026-12-06 (F1 debug view range)
@@ -18,12 +22,22 @@ pub struct ViewFlags {
     pub colliders: bool,
     pub flow: bool,
     pub lod: bool,
+    /// R79: the scent, noise and kill-zone maps as coloured cells.
+    pub influence: bool,
 }
 
 impl ViewFlags {
     pub fn any(&self) -> bool {
-        self.colliders || self.flow || self.lod
+        self.colliders || self.flow || self.lod || self.influence
     }
+}
+
+/// One drawn cell of an influence map: where (ground, metres), which map and how strong (0..).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct InfluenceDot {
+    pub pos: Vec3,
+    pub kind: InfluenceKind,
+    pub value: f32,
 }
 
 /// One zombie to draw: where, whether it is in the far (throttled) band, and its body radius.
@@ -40,12 +54,15 @@ pub struct ZombieViews {
     pub dots: Vec<ZombieDot>,
     /// (start, direction) on the ground plane; drawn short.
     pub arrows: Vec<(Vec3, Vec3)>,
+    /// R79: influence map cells near the player.
+    pub influence: Vec<InfluenceDot>,
 }
 
 impl ZombieViews {
     pub fn clear(&mut self) {
         self.dots.clear();
         self.arrows.clear();
+        self.influence.clear();
     }
 }
 
@@ -69,6 +86,9 @@ impl Zombies {
                 });
             }
         }
+        if flags.influence {
+            self.fill_influence(player, out);
+        }
         if flags.flow {
             let step = ARROW_STEP;
             for ix in -ARROW_CELLS..=ARROW_CELLS {
@@ -76,6 +96,30 @@ impl Zombies {
                     let p = Vec3::new(player.x + ix as f32 * step, player.y, player.z + iz as f32 * step);
                     if let Some(d) = self.flow.direction(p) {
                         out.arrows.push((p, d * step * 0.4));
+                    }
+                }
+            }
+        }
+    }
+}
+
+impl Zombies {
+    /// The three influence grids, every cell above `INFLUENCE_SHOW` within `VIEW_RANGE` of the player.
+    fn fill_influence(&self, player: Vec3, out: &mut ZombieViews) {
+        for kind in [InfluenceKind::Scent, InfluenceKind::Noise, InfluenceKind::KillZone] {
+            let grid = self.influence.grid(kind);
+            let n = grid.cells_per_side();
+            for iz in 0..n {
+                for ix in 0..n {
+                    let value = grid.value(ix, iz);
+                    let c: Vec2 = grid.cell_centre(ix, iz);
+                    let offset = Vec2::new(c.x - player.x, c.y - player.z);
+                    if value >= INFLUENCE_SHOW && offset.length() <= VIEW_RANGE {
+                        out.influence.push(InfluenceDot {
+                            pos: Vec3::new(c.x, player.y, c.y),
+                            kind,
+                            value,
+                        });
                     }
                 }
             }
@@ -95,7 +139,8 @@ mod tests {
 
     #[test]
     fn any_view_on_is_detected() {
-        assert!(ViewFlags { colliders: false, flow: true, lod: false }.any());
-        assert!(ViewFlags { colliders: false, flow: false, lod: true }.any());
+        assert!(ViewFlags { colliders: false, flow: true, lod: false, influence: false }.any());
+        assert!(ViewFlags { colliders: false, flow: false, lod: true, influence: false }.any());
+        assert!(ViewFlags { colliders: false, flow: false, lod: false, influence: true }.any());
     }
 }

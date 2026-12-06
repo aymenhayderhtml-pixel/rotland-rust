@@ -7,6 +7,37 @@ How the numbers are made:
 - "Avg FPS" is the average frame rate. "1% Low FPS" is the average of the slowest 1% of frames (a stutter measure).
 - Older rounds (R30, R30.5) used the release build and other scene lengths; the table notes say which.
 
+## R79 (2026-12-06, release build, 1920x1080, 30 s per scene, one run each)
+
+Hardware: Intel i5-10310U, Intel UHD Graphics (Vulkan, Mesa), 14 GB RAM. Other programs were open (AI tools, builds), so numbers are rough. Command per scene: `target/release/rotland --scene=data/scenes/<scene>.json --no-picture --size=1920x1080 --warmup=2 --seconds=30`. Scene `crowd100` and `crowd200` are new: N zombies on a standing player, with `--god-mode` so the player survives the whole run.
+
+CPU ms are per frame, averaged over the run (`cpuPhaseMsAvg` in each stats file). "physics" contains "zombie moves" (the zombie mover `move_and_slide`). "zombie AI" is the brains and crowd push; "zombie anim" the clip fades. GPU time is NOT measured: this Intel driver gave no GPU pass timers (`gpuPassMs` empty), so the GPU column is missing.
+
+| Scene | Avg FPS | p99 frame ms | Game update ms | Physics ms | Zombie moves ms | Zombie AI ms | Zombie anim ms | Render submit ms | UI ms | Draw calls (shadow) | Zombies alive at end |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| crowd100 | 42.8 | 30 | 15.9 | 15.4 | 12.6 | 0.9 | 0.1 | 2.4 | 1.4 | 71 (32) | 39 |
+| crowd200 | 23.1 | 52 | 34.9 | 34.2 | 30.1 | 2.2 | 0.1 | 2.5 | 1.5 | 71 (32) | 136 |
+| zombies100 | 45.1 | 50 | 4.2 | 3.9 | 3.1 | 0.2 | 0.0 | 1.0 | 0.7 | 68 (25) | 13 |
+| zombies200 | 28.9 | 100 | 17.9 | 17.5 | 15.3 | 0.8 | 0.1 | 1.6 | 1.6 | 69 (25) | 57 |
+| zombies | 48.7 | 100 | 9.9 | 9.3 | 7.4 | 0.2 | 0.0 | 2.6 | 2.2 | 69 (24) | 8 |
+| horde20 | 65.4 | 20 | 5.9 | 5.3 | 3.7 | 0.2 | 0.0 | 2.7 | 1.5 | 69 (20) | 8 |
+| metro | 45.7 | 93 | 2.0 | 1.2 | 0.4 | 0.0 | 0.0 | 3.4 | 2.7 | 155 (40) | 7 |
+| siege | 66.1 | 19 | 5.6 | 5.1 | 3.3 | 0.3 | 0.0 | 2.6 | 2.0 | 95 (0) | 24 |
+| night_camp | 42.7 | 42 | 3.5 | 3.0 | 1.3 | 0.1 | 0.0 | 2.0 | 1.3 | 73 (0) | 24 |
+
+Notes:
+- `zombies100` and `zombies200` (autowalk town walk) lose most of their zombies within 30 s as the player walks away (no kills, 13 and 57 left). They are not a steady 100 or 200 crowd, so use `crowd100` and `crowd200` for the answer.
+- `p99 frame ms` of 100 is the same cap seen in older runs, not a real 100 ms frame in every case.
+- Single runs, other programs open: expect about +/- 10% between runs.
+
+**Answer 1: do 100 real zombies already run at average FPS >= 20?** Yes. `crowd100` averages 42.8 FPS (23 ms per frame) with 100 zombies round the player. `crowd200` averages 23.1 FPS, just over the floor.
+
+**Answer 2: what costs most, AI, animation or drawing?** Neither AI nor animation. The biggest cost is zombie movement: `zombie moves` (the per-zombie collision mover) takes 12.6 ms of the 23 ms frame at 100 zombies and 30.1 ms of 43 ms at 200. Zombie AI is 0.9 ms and animation 0.1 ms. Drawing on the CPU (render submit) is 2.4 ms. GPU cost is unknown (not measured).
+
+**Decision for R81 and R82 (VAT far zombies):** R81 and R82 **shrink to one round**, and VAT is not the first fix. Baked animation (VAT) would save about 0.1 ms of animation, and drawing is only 2.4 ms of CPU submit. The real lever is far zombies that skip the per-zombie collision mover (group movement from R80, or cheap far steps) so that only the zombies near the player pay for `move_and_slide`. Do VAT only if a GPU timer later shows drawing as the limit.
+
+Also measured in R79: `horde20` 65.4, `zombies` 48.7 (walk), `metro` 45.7, `siege` 66.1, `night_camp` 42.7 (all >= 20). Earlier R78 helper numbers were 53, 63, 46, 71, 42.
+
 ## R37 (2026-11-26, play build, 20 s per scene)
 
 | Scene | Avg FPS | 1% Low FPS |

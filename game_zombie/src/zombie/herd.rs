@@ -10,6 +10,8 @@ pub struct HerdZombie {
     pub position: Vec3,
     pub state: ZombieState,
     pub last_seen: Vec3,
+    /// R79: the last walk velocity of this zombie (m/s), so neighbours are not treated as still.
+    pub velocity: Vec3,
 }
 
 impl HerdZombie {
@@ -18,7 +20,13 @@ impl HerdZombie {
             position,
             state,
             last_seen,
+            velocity: Vec3::ZERO,
         }
+    }
+
+    /// The same zombie with its walk velocity set.
+    pub fn with_velocity(self, velocity: Vec3) -> Self {
+        Self { velocity, ..self }
     }
 
     /// Whether this zombie is currently chasing or attacking (matches Zombie.IsChasing).

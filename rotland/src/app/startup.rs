@@ -144,6 +144,12 @@ pub fn init(
     session.slot_cards = crate::session::summaries(&slots);
     session.slots = Some(slots);
     ui.dev_panel.open = args.flag("--dev-panel");
+    // R79: `--god-mode` keeps the player at full health (benchmark scenes with a standing crowd)
+    ui.dev_panel.god_mode = args.flag("--god-mode");
+    // R79: `--f1-view=influence` (or flow, colliders, lod) switches a zombie F1 view on, for pictures
+    if let Some(view) = args.value("--f1-view") {
+        ui.dev_panel.turn_on_zombie_view(view);
+    }
     session.start_at = crate::scene::active().start_at.map(|[x, z]| (x, z));
     session.snapshot_after_s = crate::scene::active().bug_snapshot_after_s;
     if session.bench.is_some() {
