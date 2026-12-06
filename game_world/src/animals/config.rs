@@ -56,6 +56,9 @@ pub struct AnimalSpeciesData {
     /// R93: a charge also alerts the whole herd, so a pack charges together.
     #[serde(default)]
     pub pack_hunt: bool,
+    /// R93: when the model has no clip with this name, play the mapped clip instead (`clipFallbacks`).
+    #[serde(default)]
+    pub clip_fallbacks: HashMap<String, String>,
     #[serde(default = "default_charge_speed")]
     pub charge_speed: f32,
     #[serde(default = "default_attack_range")]

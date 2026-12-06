@@ -1,7 +1,7 @@
 {
   "id": "motel_inside",
-  "title": "R93: Furnished motel rooms in Dusthollow (CC0 Kenney beds, sofa, fridge, loot)",
-  "place": "Dusthollow town street, motel rooms",
+  "title": "R93: Furnished motel room in Dusthollow (CC0 Kenney bed, sofa, fridge, loot)",
+  "place": "inside the Dusthollow motel, first room (door at (-895.8, 3531.6))",
   "hour": 12,
   "seed": 42,
   "fixed_dt": 0.0333333,
@@ -12,10 +12,11 @@
   "setup": {
     "biome": "desert",
     "town": "dusthollow",
+    "start_at": [-896.85, 3531.26],
     "camera": {
-      "pos": [0.0, 1.6, -4.0],
-      "yaw": 0.0,
-      "pitch": -0.12
+      "pos": [-896.56, 4.9, 3531.34],
+      "yaw": 1.3026,
+      "pitch": -0.1
     }
   }
 }

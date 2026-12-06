@@ -135,6 +135,28 @@ pub struct SceneSetup {
     /// R90: spawn an enclosed house + closed door demo with dog/companion outside and player inside.
     #[serde(default)]
     pub nav_door_demo: bool,
+    /// R93: animals and zombies placed in lines in front of the player (scene pictures).
+    pub wild_spawn: Option<WildSpawnSetup>,
+}
+
+/// R93 `setup.wild_spawn`: `animals` (species ids) and `zombies` (zombie kinds) groups.
+#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields, default, rename_all = "camelCase")]
+pub struct WildSpawnSetup {
+    pub animals: Vec<WildSpawnGroup>,
+    pub zombies: Vec<WildSpawnGroup>,
+}
+
+/// One R93 `wild_spawn` group: `id` (species or zombie kind), `count`, `offsetM` (`[side, ahead]` in
+/// metres from the player), `spreadM` (gap between members along the side; default 0). Two or more
+/// animals in one group form one herd.
+#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields, default, rename_all = "camelCase")]
+pub struct WildSpawnGroup {
+    pub id: String,
+    pub count: usize,
+    pub offset_m: [f32; 2],
+    pub spread_m: Option<f32>,
 }
 
 /// R89 `setup.fire`: `offsetM` (x, z from the player, metres; default 0,0), `radiusM` (0.5-60,

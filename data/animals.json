@@ -76,7 +76,8 @@
       "walkSpeed": 1.5, "runSpeed": 9, "detectRange": 30, "herd": [3, 4],
       "packHunt": true, "danger": true, "chargeSpeed": 8,
       "attackRange": 1.8, "attackDamage": 12, "attackCooldown": 1.2, "attackKnockback": 4,
-      "xp": 40, "meat": 3, "hide": 1
+      "xp": 40, "meat": 3, "hide": 1,
+      "clipFallbacks": {"charge": "run", "attack": "run", "alert": "idle"}
     }
   }
 }

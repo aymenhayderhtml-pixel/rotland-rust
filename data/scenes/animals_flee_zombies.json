@@ -1,7 +1,7 @@
 {
   "id": "animals_flee_zombies",
-  "title": "R93: Deer and crows run from walking zombies on the plains (no player shot)",
-  "place": "plains, open ground near the metro crows",
+  "title": "R93: A deer runs from 4 walking zombies on the plains (no player shot)",
+  "place": "plains, open ground",
   "hour": 12,
   "seed": 42,
   "fixed_dt": 0.0333333,
@@ -10,7 +10,10 @@
   "size": [1280, 720],
   "flags": ["--god-mode"],
   "setup": {
-    "biome": "plains",
-    "spawn_zombie": "walker"
+    "start_at": [300.0, 0.0],
+    "wild_spawn": {
+      "animals": [{ "id": "deer", "count": 1, "offsetM": [0, 16] }],
+      "zombies": [{ "id": "walker", "count": 4, "offsetM": [0, 26], "spreadM": 5 }]
+    }
   }
 }

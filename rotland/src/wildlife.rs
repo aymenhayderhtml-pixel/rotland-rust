@@ -71,7 +71,11 @@ impl Wildlife {
             }
             let Some(&li) = self.look_index.get(&a.model_id) else { continue };
             let look = &self.looks[li];
-            let Some(clip) = look.clips.iter().find(|c| c.name == a.anim_clip).or_else(|| look.clips.iter().find(|c| c.name == "idle")) else {
+            // R93: the species' clipFallbacks map (wolf charge plays run) before falling back to idle
+            let Some(name) = game::animals::resolve_clip(&a.anim_clip, &a.species_data.clip_fallbacks, |n| look.clips.iter().any(|c| c.name == n)) else {
+                continue;
+            };
+            let Some(clip) = look.clips.iter().find(|c| c.name == name) else {
                 continue;
             };
             // Death plays once and holds its last pose; everything else loops

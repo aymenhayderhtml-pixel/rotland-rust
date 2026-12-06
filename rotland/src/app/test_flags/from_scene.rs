@@ -282,6 +282,7 @@ fn apply_batch_two(flags: &mut TestFlags, s: &SceneSetup) {
     flags.hit_feel = s.hit_feel.as_deref().and_then(HitFeelFlag::parse);
     flags.gore_low = s.gore.as_deref().is_some_and(|g| g.trim().eq_ignore_ascii_case("low"));
     flags.wetness = s.wetness.map(|v| v.clamp(0.0, 1.0));
+    flags.wild_spawn = s.wild_spawn.clone();
     flags.fire = s.fire.as_ref().map(|f| super::FireFlag {
         offset: f.offset_m.unwrap_or([0.0, 0.0]),
         radius_m: f.radius_m.unwrap_or(3.0),

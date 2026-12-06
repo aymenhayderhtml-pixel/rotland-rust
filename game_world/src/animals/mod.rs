@@ -19,6 +19,7 @@ mod senses;
 mod spawner;
 mod state;
 mod zombie_sense;
+mod clip_alias;
 
 pub use ai::{AnimalAI, AnimalAIOutput};
 pub use butcher::AnimalButcher;
@@ -41,3 +42,4 @@ pub use spawner::{
 };
 pub use state::AnimalState;
 pub use zombie_sense::{flee_from_zombies, nearest_live_zombie};
+pub use clip_alias::resolve_clip;

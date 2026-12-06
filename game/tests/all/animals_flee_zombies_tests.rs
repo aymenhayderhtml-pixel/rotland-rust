@@ -1,5 +1,5 @@
 //! R93: deer run from live zombies, wolf packs charge together, wolf data loads.
-use game::animals::{flee_from_zombies, nearest_live_zombie, AnimalAI, AnimalConfigData, AnimalState};
+use game::animals::{flee_from_zombies, nearest_live_zombie, resolve_clip, AnimalAI, AnimalConfigData, AnimalState};
 use glam::Vec3;
 
 fn config() -> AnimalConfigData {
@@ -89,4 +89,34 @@ fn r93_wolf_species_loads() {
         let list = c.spawn.biomes.get(biome).expect("biome list");
         assert!(list.iter().any(|s| s == "wolf"), "{biome} spawns wolves");
     }
+}
+
+/// Clip names stored in the GLB's JSON chunk (the model the wolf uses).
+fn dog_dark_clips() -> Vec<String> {
+    let path = paths::repo_path("assets/models/animals/dog_dark.glb");
+    let bytes = std::fs::read(&path).expect("dog_dark.glb exists");
+    let len = u32::from_le_bytes(bytes[12..16].try_into().expect("4 bytes")) as usize;
+    let json: serde_json::Value = serde_json::from_slice(&bytes[20..20 + len]).expect("glb json chunk");
+    json["animations"]
+        .as_array()
+        .expect("animations array")
+        .iter()
+        .filter_map(|a| a["name"].as_str().map(String::from))
+        .collect()
+}
+
+#[test]
+fn r93_wolf_clips_resolve_in_dog_dark() {
+    let clips = dog_dark_clips();
+    let c = config();
+    let wolf = c.species("wolf").expect("wolf species");
+    let has = |n: &str| clips.iter().any(|c| c == n);
+    for wanted in ["idle", "walk", "run", "charge", "attack", "die", "alert"] {
+        let got = resolve_clip(wanted, &wolf.clip_fallbacks, has).expect("a wolf clip resolves");
+        assert!(has(got), "{wanted} resolves to {got}, which dog_dark does not have");
+    }
+    // Charge and attack must move the wolf (run); alert stays still (idle).
+    assert_eq!(resolve_clip("charge", &wolf.clip_fallbacks, has), Some("run"));
+    assert_eq!(resolve_clip("attack", &wolf.clip_fallbacks, has), Some("run"));
+    assert_eq!(resolve_clip("alert", &wolf.clip_fallbacks, has), Some("idle"));
 }

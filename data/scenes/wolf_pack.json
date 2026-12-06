@@ -10,6 +10,9 @@
   "size": [1280, 720],
   "flags": ["--god-mode"],
   "setup": {
-    "biome": "forest"
+    "biome": "forest",
+    "wild_spawn": {
+      "animals": [{ "id": "wolf", "count": 3, "offsetM": [0, 12], "spreadM": 2.5 }]
+    }
   }
 }
