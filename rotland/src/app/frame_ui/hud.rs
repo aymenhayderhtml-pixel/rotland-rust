@@ -7,17 +7,36 @@ use glam::Vec3;
 use super::super::state::{ActorsState, PlaySide, RenderState, SessionState, UiState, WorldState};
 use crate::{bubbles, hud};
 
-/// Speech bubbles over camp people chatting near the player (Godot CampChatBubble).
-pub(super) fn speech_bubbles(ctx: &egui::Context, render: &RenderState, actors: &ActorsState, on_main: bool) {
-    if let (Some(npcs), false) = (actors.camp_npcs.as_ref(), on_main) {
+/// Speech bubbles over camp people and companions near the player (Godot CampChatBubble + R91).
+pub(super) fn speech_bubbles(
+    ctx: &egui::Context,
+    render: &RenderState,
+    actors: &ActorsState,
+    companions: Option<&game::guild::companion::CompanionSquad>,
+    on_main: bool,
+) {
+    if on_main {
+        return;
+    }
+    let mut list: Vec<(Vec3, &str, f32)> = Vec::new();
+    if let Some(npcs) = actors.camp_npcs.as_ref() {
         let range = npcs.director.data.bubble_range;
-        let list: Vec<(Vec3, &str, f32)> = npcs
-            .director
-            .residents()
-            .iter()
-            .filter(|r| r.visible && r.bubble.is_saying() && r.position.distance(actors.player) < range)
-            .map(|r| (r.position + Vec3::Y * 2.0, r.bubble.text.as_str(), r.bubble.alpha()))
-            .collect();
+        list.extend(
+            npcs.director
+                .residents()
+                .iter()
+                .filter(|r| r.visible && r.bubble.is_saying() && r.position.distance(actors.player) < range)
+                .map(|r| (r.position + Vec3::Y * 2.0, r.bubble.text.as_str(), r.bubble.alpha())),
+        );
+    }
+    if let Some(squad) = companions {
+        list.extend(
+            squad
+                .active_bubbles()
+                .filter(|(pos, _, _)| pos.distance(actors.player) <= 35.0),
+        );
+    }
+    if !list.is_empty() {
         let r = ctx.content_rect();
         bubbles::draw_bubbles(
             ctx,

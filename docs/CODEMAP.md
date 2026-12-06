@@ -258,7 +258,7 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `game_zombie/src/zombie/`: ZombieAnimConfig, AnimFade, clip_key, locomotion_rate, death_clip, AttackHit, ZombieAttack, BrainInput, +53 more
 - `game_zombie/src/zombie_voices/`: ActiveVoice, ZombieVoices, VoiceState, VoiceZombie, VoiceEvent
 
-### `game_camp` (127 files, 18 folders with public types)
+### `game_camp` (133 files, 18 folders with public types)
 
 - `game_camp/src/`: RescueConfig, RescueLoadError, RescueBlocker, RescueState, RescueSave, FloorRescueSeed, is_climb_floor_poi, floor_rescue_spots, +17 more
 - `game_camp/src/bounties/`: BountyBoard, BountyTemplateData, BountyConfigData, BountyLoadError, BountyConfig, BountyReward, BountyAcceptError, BountyClaimError, +9 more
@@ -274,7 +274,7 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `game_camp/src/economy/`: Bank, StockEntry, EconomyLoadError, EconomyConfigData, EconomyConfig, RooftopTraderConfig, BuyBlocker, WeaponUnloader, +8 more
 - `game_camp/src/farming/`: FarmXpData, FarmConfigData, FarmLoadError, FarmConfig, CropStage, CropDef, PlotAction, TillError, +8 more
 - `game_camp/src/guild/`: GuildAcceptError, GuildClaimError, GuildBoard, GuildRankDef, ItemRewardDef, TaskTemplateDef, RecruitDef, ShopItemDef, +31 more
-- `game_camp/src/guild/companion/`: CompanionConfig, next_order, cycles, order_message, order_label, in_order_range, CompanionSquad, CompanionAnim, +4 more
+- `game_camp/src/guild/companion/`: UtilityWeights, RoleMultipliers, CompanionAiConfig, CompanionBtAction, CompanionBtBlackboard, build_companion_bt, step_companion_bt, CompanionConfig, +27 more
 - `game_camp/src/gunsmith/`: GunsmithError, BuyResult, SellResult, check_shop_offer, buy_check, buy, sell_value, sell, +23 more
 - `game_camp/src/jobs/`: TrackerConfig, JobSource, JobRow, job_rows, cap_rows
 - `game_camp/src/map/`: PoiSiteInfo, is_segment_explored, is_segment_any_explored, explored_segment_spans, is_road_discovered, city_center, is_city_center_revealed, is_district_revealed, +53 more
@@ -324,10 +324,10 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 ## 8. Data files (`data/`)
 
 action_anim, aim, airborne, animals, animation, armor, attachments, backpack, biomes, boat_hull, boats, boosts, bounties, breaching, budgets, bug_snapshot, build_parts, camp_layout, camp_life,
-camp_nights, camp_upgrades, car_anim, carry, city, city_ground, climb_floors, companions, crash, crows, death_anim, difficulty, director, dog, downed, economy, effects, far_zombies, farming, fire,
-fishing, foot_ik, footprints, fp_motion, free_fly, golden_check, gore, graphics_presets, grips, ground_detail, guild, gun_feel, gunsmith, hints, hit_feel, hit_react, horde_tactics, horse, horse_care,
-horse_danger, horse_herds, horse_ride, horse_solids, horse_targeting, hud, impact_marks, incline, influence, island_content, items, jobs, ladder_anim, lake, lamps, loot_tables, map, mega_herds,
-melee_guard, melee_moves, metro, minimap, motion, motor_boat, navigation, noise_rings, park, particles, poi, poi_loot, poi_pad, post_look, posture, radio, ragdoll, recipes, rescue, riding_weapons,
-river_boat, rivers, roads, rooftop_trader, safe_house, save_backup, scatter, scatter_clutter, scene_bench, settlements, siege, skills, sky, sounds, spawning, special_zombies, springs, stadium,
-stadium_horde, stalker, stances, stars, start_inventory, subway, subway_dark, survival, swim_anim, swimming, team_anim, temperature, towns, upscale, vault, vehicles, weapon_mounts, weapon_wear,
-weapons, weather, weather_fronts, wetness, wind, wind_carry, world_layout, wound_anim, zombie_anim, zombies, places/, scenes/
+camp_nights, camp_upgrades, car_anim, carry, city, city_ground, climb_floors, companion_ai, companion_lines, companions, crash, crows, death_anim, difficulty, director, dog, downed, economy, effects,
+far_zombies, farming, fire, fishing, foot_ik, footprints, fp_motion, free_fly, golden_check, gore, graphics_presets, grips, ground_detail, guild, gun_feel, gunsmith, hints, hit_feel, hit_react,
+horde_tactics, horse, horse_care, horse_danger, horse_herds, horse_ride, horse_solids, horse_targeting, hud, impact_marks, incline, influence, island_content, items, jobs, ladder_anim, lake, lamps,
+loot_tables, map, mega_herds, melee_guard, melee_moves, metro, minimap, motion, motor_boat, navigation, noise_rings, park, particles, poi, poi_loot, poi_pad, post_look, posture, radio, ragdoll,
+recipes, rescue, riding_weapons, river_boat, rivers, roads, rooftop_trader, safe_house, save_backup, scatter, scatter_clutter, scene_bench, settlements, siege, skills, sky, sounds, spawning,
+special_zombies, springs, stadium, stadium_horde, stalker, stances, stars, start_inventory, subway, subway_dark, survival, swim_anim, swimming, team_anim, temperature, towns, upscale, vault, vehicles,
+weapon_mounts, weapon_wear, weapons, weather, weather_fronts, wetness, wind, wind_carry, world_layout, wound_anim, zombie_anim, zombies, places/, scenes/

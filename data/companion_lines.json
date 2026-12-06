@@ -1,0 +1,205 @@
+{
+  "rules": [
+    {
+      "id": "out_of_ammo",
+      "criteria": [
+        { "key": "event", "op": "eq", "value": "out_of_ammo" }
+      ],
+      "responses": [
+        "Out of ammo! Going melee!",
+        "Dry! Switching to close range!"
+      ],
+      "priority": 10,
+      "cooldownS": 18.0
+    },
+    {
+      "id": "low_ammo",
+      "criteria": [
+        { "key": "event", "op": "eq", "value": "low_ammo" }
+      ],
+      "responses": [
+        "Low on ammo!",
+        "Running low on rounds!"
+      ],
+      "priority": 6,
+      "cooldownS": 16.0
+    },
+    {
+      "id": "reloading_in_cover",
+      "criteria": [
+        { "key": "event", "op": "eq", "value": "reloading" },
+        { "key": "in_cover", "op": "eq", "value": true }
+      ],
+      "responses": [
+        "In cover, reloading!",
+        "Swapping mags behind cover!"
+      ],
+      "priority": 5,
+      "cooldownS": 12.0
+    },
+    {
+      "id": "reloading",
+      "criteria": [
+        { "key": "event", "op": "eq", "value": "reloading" }
+      ],
+      "responses": [
+        "Cover me, reloading!",
+        "Reloading!"
+      ],
+      "priority": 4,
+      "cooldownS": 12.0
+    },
+    {
+      "id": "healing_low_hp",
+      "criteria": [
+        { "key": "event", "op": "eq", "value": "healing" },
+        { "key": "hp_frac", "op": "lte", "value": 0.35 }
+      ],
+      "responses": [
+        "Bleeding bad—patching up!",
+        "Need a bandage right now!"
+      ],
+      "priority": 8,
+      "cooldownS": 14.0
+    },
+    {
+      "id": "healing",
+      "criteria": [
+        { "key": "event", "op": "eq", "value": "healing" }
+      ],
+      "responses": [
+        "Patching myself up!",
+        "Using a medkit, hold on!"
+      ],
+      "priority": 5,
+      "cooldownS": 14.0
+    },
+    {
+      "id": "retreating_scavenger",
+      "criteria": [
+        { "key": "event", "op": "eq", "value": "retreating" },
+        { "key": "role", "op": "eq", "value": "scavenger" }
+      ],
+      "responses": [
+        "Too close! Getting clear!",
+        "I'm not built for this—falling back!"
+      ],
+      "priority": 7,
+      "cooldownS": 12.0
+    },
+    {
+      "id": "retreating",
+      "criteria": [
+        { "key": "event", "op": "eq", "value": "retreating" }
+      ],
+      "responses": [
+        "Too many! Falling back!",
+        "Pulling back for space!"
+      ],
+      "priority": 6,
+      "cooldownS": 12.0
+    },
+    {
+      "id": "taking_cover",
+      "criteria": [
+        { "key": "event", "op": "eq", "value": "taking_cover" }
+      ],
+      "responses": [
+        "Taking cover!",
+        "Getting behind cover!"
+      ],
+      "priority": 4,
+      "cooldownS": 14.0
+    },
+    {
+      "id": "protecting_guard",
+      "criteria": [
+        { "key": "event", "op": "eq", "value": "protecting" },
+        { "key": "role", "op": "eq", "value": "guard" }
+      ],
+      "responses": [
+        "Stay behind me—I've got them!",
+        "Holding the line for you!"
+      ],
+      "priority": 7,
+      "cooldownS": 12.0
+    },
+    {
+      "id": "protecting",
+      "criteria": [
+        { "key": "event", "op": "eq", "value": "protecting" }
+      ],
+      "responses": [
+        "Watch your back, I've got them!",
+        "Keeping them off you!"
+      ],
+      "priority": 6,
+      "cooldownS": 12.0
+    },
+    {
+      "id": "spotted_brute",
+      "criteria": [
+        { "key": "event", "op": "eq", "value": "spotted_brute" },
+        { "key": "has_brute", "op": "eq", "value": true }
+      ],
+      "responses": [
+        "Brute coming!",
+        "Watch out—big one ahead!"
+      ],
+      "priority": 12,
+      "cooldownS": 20.0
+    },
+    {
+      "id": "spotted_horde",
+      "criteria": [
+        { "key": "event", "op": "eq", "value": "spotted_horde" },
+        { "key": "zombies_near", "op": "gte", "value": 5.0 }
+      ],
+      "responses": [
+        "Whole pack incoming!",
+        "They're swarming us!"
+      ],
+      "priority": 8,
+      "cooldownS": 20.0
+    },
+    {
+      "id": "player_low_hp",
+      "criteria": [
+        { "key": "event", "op": "eq", "value": "player_low_hp" },
+        { "key": "player_hp_frac", "op": "lte", "value": 0.35 }
+      ],
+      "responses": [
+        "You're hurt bad—fall back!",
+        "Patch up! I'll cover you!"
+      ],
+      "priority": 9,
+      "cooldownS": 20.0
+    },
+    {
+      "id": "weather_storm",
+      "criteria": [
+        { "key": "event", "op": "eq", "value": "weather_storm" },
+        { "key": "is_storm", "op": "eq", "value": true }
+      ],
+      "responses": [
+        "Storm's hitting hard—stay close!",
+        "Can barely see in this rain!"
+      ],
+      "priority": 3,
+      "cooldownS": 45.0
+    },
+    {
+      "id": "night_time",
+      "criteria": [
+        { "key": "event", "op": "eq", "value": "night_time" },
+        { "key": "is_night", "op": "eq", "value": true }
+      ],
+      "responses": [
+        "Dark out here. Eyes open.",
+        "Nightfall—keep your light ready."
+      ],
+      "priority": 2,
+      "cooldownS": 45.0
+    }
+  ]
+}

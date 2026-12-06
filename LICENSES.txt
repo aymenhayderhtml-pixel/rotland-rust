@@ -48,3 +48,6 @@ rerecast 1.0.0 (R90, navmesh voxelization/polygon generation in game_core/src/na
 landmass 0.9.3 (R90, navmesh islands, pathfinding, and corridor steering in game_core/src/nav/): pure-Rust crowd/navmesh query library.
   Licence: MIT OR Apache-2.0 (crates.io metadata). Source: crates.io, https://github.com/andriyDev/landmass.
   Deps include dodgy_2d, kdtree, geo, spade, i_overlay, rstar (all MIT/Apache-2.0/ISC). No Bevy dependency. Used as a library only; no code copied into this repo.
+bonsai-bt 0.14.0 (R91, companion behavior tree in game_camp/src/guild/companion/bt.rs): pure-Rust behavior tree library.
+  Licence: MIT (crates.io metadata). Source: crates.io, https://github.com/sollimann/bonsai.
+  No Bevy dependency. Used as a library only; no code copied into this repo.

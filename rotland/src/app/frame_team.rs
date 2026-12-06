@@ -5,8 +5,8 @@
 use std::collections::HashMap;
 
 use game::guild::companion::{
-    CompanionConfig, CompanionDraw, CompanionEvent, CompanionSquad, CompanionTarget,
-    CompanionWorld,
+    CompanionConfig, CompanionContext, CompanionDraw, CompanionEvent, CompanionSquad,
+    CompanionTarget, CompanionWorld,
 };
 use game::guild::companion::order_keys::order_label;
 use game::guild::GuildRecruit;
@@ -64,6 +64,11 @@ pub struct TeamScratch {
     pub reviving_player: bool,
     /// R59: the downed recruit the player is holding E on, with seconds held so far.
     pub recruit_revive: Option<(String, f32)>,
+    /// R91: world context passed into smart companion AI each frame.
+    pub player_health_frac: f32,
+    pub is_night: bool,
+    pub is_storm: bool,
+    pub is_rain: bool,
 }
 
 impl TeamScratch {
@@ -184,10 +189,27 @@ pub fn update(
         camp,
         zombies: &team.targets,
     };
+    let has_brute_near = z.list.iter().any(|q| {
+        !q.health.is_dead()
+            && q.special
+                .as_ref()
+                .is_some_and(|s| s.kind() == game::zombie::SpecialKind::Brute)
+            && planar_dist(q.position, frame.player) <= 25.0
+    });
+    let smart_ctx = CompanionContext {
+        smart_enabled: true,
+        allow_ranged: true,
+        player_health_frac: team.player_health_frac,
+        is_night: team.is_night,
+        is_storm: team.is_storm,
+        is_rain: team.is_rain,
+        has_brute_near,
+        cover_candidates: &[],
+    };
     let mover = CharacterMover::new(BODY_RADIUS, BODY_HEIGHT);
     let dt = frame.dt;
     let mut step_fn = |from: Vec3, step: Vec3| move_teammate(&mover, physics, from, step, dt);
-    squad.tick_with_nav(&world, &mut step_fn, dt, &mut team.events, Some(nav), Some(physics));
+    squad.tick_smart(&world, &smart_ctx, &mut step_fn, dt, &mut team.events, Some(nav), Some(physics));
 
     // Zombies in attack reach of a living teammate hit it at their own damage rate (cheap, no brain change)
     team.names.clear();
@@ -301,6 +323,7 @@ fn announce(ev: CompanionEvent, hud: &mut Hud) {
         }
         CompanionEvent::Hit { .. } => {}
         CompanionEvent::Revived { .. } => {}
+        CompanionEvent::Spoke { .. } => {}
     }
 }
 

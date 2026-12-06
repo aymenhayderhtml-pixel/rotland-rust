@@ -23,6 +23,8 @@
 
 # Moved from STATUS in the R48 weekly review (2026-11-29)
 
+- 2026-12-06: R88 MERGED (one Haiku helper): **weather over days + wet world**. Weather follows 3-day fronts (calm first 2 days, then build-up/peak/clearing; new Storm kind: heavy rain, 8 m/s wind, dark sky; `data/weather_fronts.json`). Wind carries sound (x1.5 downwind, x0.6 upwind) and scent; rain muffles zombie hearing. Wetness (rises in rain, dries in sun): wet ground up to 28% darker, puddles (40 in rain camp), the player's footprints in snow, mud and wet ground. Scenes `rain_camp`, `storm`, `snow_footprints`, `mud_footprints`, `dry_after_rain`; stats counters puddles/footprints/wetness. 3188 tests, 0 clippy warnings, play build OK. Helper FPS avg: zombies 55, horde20 64, metro 46, siege 60, night_camp 39, crowd200 35, siege100 58, rain_camp 53-67, storm 77. LEFT: snow trail not photographed (one print seen); zombies leave no prints; no snowmelt, lightning or forecast text; wetness not saved; wet darkening hard to see; `gen_codemap.py` at its line limit; not played.
+
 ## Older numbers (release, plugged in, 2026-11-21)
 Camp: avg 114 FPS, worst 1% 68. Ashford core (`--at=-384,1792`, seed 42, 18 zombies): avg 90, p99 15 ms, worst 1% 49-55; 211k tris (budget 228k), 159k shadow tris (over the 121k budget, FPS still fine), 56 draw calls.
 60 FPS triangle limit (bench): 380k-700k (`data/budgets.json`, `docs/BUDGETS.md`).

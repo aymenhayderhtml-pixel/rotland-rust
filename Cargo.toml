@@ -43,6 +43,7 @@ fastnoise-lite = "1.1"
 pathfinding = "4.17.0"
 rerecast = { version = "1.0.0", default-features = false, features = ["std"] }
 landmass = "0.9.3"
+bonsai-bt = { version = "0.14.0", features = ["f32"] }
 rayon = "1.12"
 egui = { version = "0.37", features = ["default_fonts"] }  # 0.37 ships no font unless asked
 egui-wgpu = "0.37"

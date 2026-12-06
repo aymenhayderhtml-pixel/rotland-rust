@@ -307,6 +307,16 @@ pub fn update_sim(
         );
 
         // Hired teammates walk with the player, guard the camp and fight; zombies hit them back (R23-N5)
+        play.team.player_health_frac = actors.combat.as_ref().map_or(1.0, |c| {
+            (c.health.current() / c.health.max().max(1.0)).clamp(0.0, 1.0)
+        });
+        play.team.is_night = !(6.0..20.0).contains(&play.hour);
+        let wkind = play.weather.as_ref().map(|w| w.state.kind);
+        play.team.is_storm = wkind == Some(world::weather::WeatherKind::Storm);
+        play.team.is_rain = matches!(
+            wkind,
+            Some(world::weather::WeatherKind::Rain | world::weather::WeatherKind::Storm)
+        );
         super::frame_team::update(
             &super::frame_team::TeamFrame {
                 dt,

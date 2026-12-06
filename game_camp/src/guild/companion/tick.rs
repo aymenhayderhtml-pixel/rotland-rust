@@ -5,10 +5,11 @@ use glam::Vec3;
 
 use super::geometry::*;
 use super::order_hold;
+use super::smart_step::{execute_smart_intent, plan_smart_intent, try_ranged_shot};
 use super::squad::CompanionSquad;
 use super::targeting::*;
 use super::tuning::*;
-use super::types::{CompanionAnim, CompanionEvent, CompanionWorld};
+use super::types::{CompanionAnim, CompanionContext, CompanionEvent, CompanionWorld};
 use crate::guild::recruits::{RecruitOrder, RecruitRole};
 
 impl CompanionSquad {
@@ -33,10 +34,27 @@ impl CompanionSquad {
         nav: Option<&dyn game_core::nav::NavQuery>,
         physics: Option<&physics::PhysicsWorld>,
     ) {
+        let ctx = CompanionContext::default();
+        self.tick_smart(world, &ctx, move_body, dt, events, nav, physics);
+    }
+
+    /// Advances all teammates with S7 smart tactical AI (utility + `bonsai-bt`) and S8 context lines.
+    #[allow(clippy::too_many_arguments)]
+    pub fn tick_smart(
+        &mut self,
+        world: &CompanionWorld<'_>,
+        ctx: &CompanionContext<'_>,
+        move_body: &mut dyn FnMut(Vec3, Vec3) -> Vec3,
+        dt: f32,
+        events: &mut Vec<CompanionEvent>,
+        nav: Option<&dyn game_core::nav::NavQuery>,
+        physics: Option<&physics::PhysicsWorld>,
+    ) {
         let dt = if dt.is_finite() && dt > 0.0 { dt } else { 0.0 };
         if self.members.is_empty() {
             return;
         }
+        self.global_speech_cooldown = (self.global_speech_cooldown - dt).max(0.0);
 
         let player_fwd_xz = normalize_xz_or(world.player_forward, Vec2::new(0.0, -1.0));
         let player_right_xz = Vec2::new(-player_fwd_xz.y, player_fwd_xz.x);
@@ -53,6 +71,9 @@ impl CompanionSquad {
         }
 
         let cfg = &self.cfg;
+        let ai_cfg = &self.ai_cfg;
+        let lines_cfg = &self.lines_cfg;
+        let global_speech_cd = &mut self.global_speech_cooldown;
         let guard_anchor = self.guard_anchor;
         let mut follower_slot = 0usize;
 
@@ -165,6 +186,36 @@ impl CompanionSquad {
                 &self.positions_scratch,
             );
 
+            if ctx.smart_enabled {
+                plan_smart_intent(
+                    member,
+                    world,
+                    ctx,
+                    ai_cfg,
+                    lines_cfg,
+                    global_speech_cd,
+                    physics,
+                    dt,
+                    events,
+                );
+                if execute_smart_intent(
+                    member,
+                    slot,
+                    world,
+                    cfg,
+                    ai_cfg,
+                    sep,
+                    dt,
+                    move_body,
+                    nav,
+                    physics,
+                    events,
+                ) {
+                    self.positions_scratch[slot].0 = member.position;
+                    continue;
+                }
+            }
+
             // Scavenger flee vs cornered defense.
             if member.role == RecruitRole::Scavenger
                 && member.order != RecruitOrder::Stay
@@ -248,6 +299,12 @@ impl CompanionSquad {
                         );
                         apply_step(member, step, move_body);
                     }
+                    self.positions_scratch[slot].0 = member.position;
+                    continue;
+                } else if ctx.allow_ranged
+                    && dist <= ai_cfg.ranged_range_m
+                    && try_ranged_shot(member, target, cfg, ai_cfg, events)
+                {
                     self.positions_scratch[slot].0 = member.position;
                     continue;
                 } else if !order_hold::holds_ground(member.order) {

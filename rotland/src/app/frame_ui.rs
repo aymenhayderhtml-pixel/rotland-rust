@@ -106,7 +106,7 @@ pub fn draw_ui(
         )
     });
 
-    hud::speech_bubbles(ctx, render, actors, on_main);
+    hud::speech_bubbles(ctx, render, actors, play.companions.as_ref(), on_main);
     hud::hud_panel(ctx, render, world, actors, play, ui, session, on_main);
 
     if !on_main {

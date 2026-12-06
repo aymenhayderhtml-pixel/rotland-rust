@@ -27,6 +27,45 @@ pub struct CompanionWorld<'a> {
     pub zombies: &'a [CompanionTarget],
 }
 
+/// Extended world & tactical context for smart companion AI (S7) and context lines (S8).
+#[derive(Clone, Copy, Debug)]
+pub struct CompanionContext<'a> {
+    pub smart_enabled: bool,
+    pub player_health_frac: f32,
+    pub is_night: bool,
+    pub is_storm: bool,
+    pub is_rain: bool,
+    pub has_brute_near: bool,
+    pub allow_ranged: bool,
+    pub cover_candidates: &'a [Vec3],
+}
+
+impl Default for CompanionContext<'_> {
+    fn default() -> Self {
+        Self {
+            smart_enabled: false,
+            player_health_frac: 1.0,
+            is_night: false,
+            is_storm: false,
+            is_rain: false,
+            has_brute_near: false,
+            allow_ranged: false,
+            cover_candidates: &[],
+        }
+    }
+}
+
+impl<'a> CompanionContext<'a> {
+    /// Smart mode with utility scoring, behavior tree, ranged fire, and context lines enabled.
+    pub fn smart() -> Self {
+        Self {
+            smart_enabled: true,
+            allow_ranged: true,
+            ..Self::default()
+        }
+    }
+}
+
 /// Gameplay events produced by companions during [`CompanionSquad::tick`], `damage`, or `on_morning`.
 #[derive(Clone, Debug, PartialEq)]
 pub enum CompanionEvent {
@@ -44,6 +83,11 @@ pub enum CompanionEvent {
     /// R59: a recruit revived a downed teammate (player or another recruit).
     Revived {
         companion: String,
+    },
+    /// R91: companion spoke a context-driven text line (S8).
+    Spoke {
+        companion: String,
+        line: String,
     },
 }
 

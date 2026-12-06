@@ -1,0 +1,59 @@
+{
+  "magSize": 12,
+  "initialReserveAmmo": 48,
+  "lowAmmoFraction": 0.25,
+  "rangedRangeM": 11.0,
+  "rangedCooldownS": 0.9,
+  "rangedDamageMultiplier": 0.85,
+  "reloadDurationS": 1.6,
+  "initialMedkits": 2,
+  "healDurationS": 2.2,
+  "healAmountFraction": 0.35,
+  "healThresholdFraction": 0.55,
+  "healSafeDistanceM": 4.0,
+  "retreatThresholdFraction": 0.28,
+  "retreatDangerRadiusM": 5.5,
+  "protectPlayerRadiusM": 6.0,
+  "protectPlayerLowHpFraction": 0.45,
+  "coverSearchRadiusM": 10.0,
+  "coverSafeOffsetM": 1.4,
+  "hysteresisBonus": 0.12,
+  "bubbleDurationS": 3.2,
+  "bubbleFadeS": 0.6,
+  "speakerCooldownS": 6.0,
+  "globalCooldownS": 2.5,
+  "utilityWeights": {
+    "protect": 0.88,
+    "retreat": 0.95,
+    "heal": 0.80,
+    "reload": 0.78,
+    "cover": 0.62,
+    "combat": 0.45
+  },
+  "roleMultipliers": {
+    "fighter": {
+      "protect": 1.0,
+      "retreat": 0.85,
+      "heal": 0.9,
+      "reload": 1.0,
+      "cover": 0.9,
+      "combat": 1.15
+    },
+    "guard": {
+      "protect": 1.25,
+      "retreat": 0.75,
+      "heal": 0.95,
+      "reload": 1.0,
+      "cover": 1.05,
+      "combat": 1.0
+    },
+    "scavenger": {
+      "protect": 0.7,
+      "retreat": 1.25,
+      "heal": 1.1,
+      "reload": 1.0,
+      "cover": 1.15,
+      "combat": 0.75
+    }
+  }
+}

@@ -1,11 +1,17 @@
 //! Teammate runtime bodies and the squad controller: sync with guild, damage, morning, saving.
 
+use bonsai_bt::BT;
 use glam::Vec3;
 
+use super::ai_config::CompanionAiConfig;
+use super::bt::{CompanionBtAction, CompanionBtBlackboard, build_companion_bt};
 use super::config::CompanionConfig;
 use super::geometry::camp_slot_offset;
+use super::lines::{CompanionLinesConfig, DialogSpeakerState};
 use super::tuning::*;
 use super::types::{CompanionAnim, CompanionDraw, CompanionEvent};
+use super::utility::CompanionIntent;
+use crate::camp::CampChatBubble;
 use crate::guild::recruits::{GuildRecruit, RecruitOrder, RecruitRole, RecruitState};
 
 #[derive(Clone, Debug)]
@@ -32,12 +38,27 @@ pub(super) struct MemberBody {
     /// R59: runtime hold point for the Hold order (not saved); `None` means the camp slot.
     pub(super) hold_point: Option<Vec3>,
     pub(super) nav_path: game_core::nav::NavPathFollower,
+    // R91: S7 smart tactical state + S8 context speech bubble.
+    pub(super) mag_ammo: u32,
+    pub(super) reserve_ammo: u32,
+    pub(super) medkits: u32,
+    pub(super) reload_timer: f32,
+    pub(super) heal_timer: f32,
+    pub(super) intent: CompanionIntent,
+    pub(super) cover_spot: Option<Vec3>,
+    pub(super) in_cover: bool,
+    pub(super) bt: BT<CompanionBtAction, CompanionBtBlackboard>,
+    pub(super) bubble: CampChatBubble,
+    pub(super) speaker: DialogSpeakerState,
 }
 
 /// Runtime controller holding one body per hired guild teammate.
 #[derive(Clone, Debug)]
 pub struct CompanionSquad {
     pub(super) cfg: CompanionConfig,
+    pub(super) ai_cfg: CompanionAiConfig,
+    pub(super) lines_cfg: CompanionLinesConfig,
+    pub(super) global_speech_cooldown: f32,
     pub(super) members: Vec<MemberBody>,
     /// Reusable snapshot of `(position, downed)` for separation checks without per-tick allocation.
     pub(super) positions_scratch: Vec<(Vec3, bool)>,
@@ -50,8 +71,22 @@ pub struct CompanionSquad {
 impl CompanionSquad {
     /// Creates an empty companion squad with the given configuration.
     pub fn new(cfg: CompanionConfig) -> Self {
+        let ai_cfg = CompanionAiConfig::from_repo().unwrap_or_default();
+        let lines_cfg = CompanionLinesConfig::from_repo().unwrap_or_default();
+        Self::with_ai_configs(cfg, ai_cfg, lines_cfg)
+    }
+
+    /// Creates an empty companion squad with explicit AI and dialog configs (useful for deterministic tests).
+    pub fn with_ai_configs(
+        cfg: CompanionConfig,
+        ai_cfg: CompanionAiConfig,
+        lines_cfg: CompanionLinesConfig,
+    ) -> Self {
         Self {
             cfg,
+            ai_cfg,
+            lines_cfg,
+            global_speech_cooldown: 0.0,
             members: Vec::new(),
             positions_scratch: Vec::new(),
             spawn_overrides: Vec::new(),
@@ -154,6 +189,17 @@ impl CompanionSquad {
                     patrol_pause: 0.0,
                     hold_point: None,
                     nav_path: game_core::nav::NavPathFollower::default(),
+                    mag_ammo: self.ai_cfg.mag_size,
+                    reserve_ammo: self.ai_cfg.initial_reserve_ammo,
+                    medkits: self.ai_cfg.initial_medkits,
+                    reload_timer: 0.0,
+                    heal_timer: 0.0,
+                    intent: CompanionIntent::CombatOrOrder,
+                    cover_spot: None,
+                    in_cover: false,
+                    bt: build_companion_bt(),
+                    bubble: CampChatBubble::new(),
+                    speaker: DialogSpeakerState::default(),
                 });
             }
         }
@@ -226,6 +272,14 @@ impl CompanionSquad {
             member.cornered_blocked = false;
             member.attack_timer = 0.0;
             member.in_combat_timer = 0.0;
+            member.mag_ammo = self.ai_cfg.mag_size;
+            member.reserve_ammo = self.ai_cfg.initial_reserve_ammo;
+            member.medkits = self.ai_cfg.initial_medkits;
+            member.reload_timer = 0.0;
+            member.heal_timer = 0.0;
+            member.intent = CompanionIntent::CombatOrOrder;
+            member.cover_spot = None;
+            member.in_cover = false;
             events.push(CompanionEvent::Recovered {
                 companion: member.id.clone(),
             });
@@ -287,6 +341,47 @@ impl CompanionSquad {
             {
                 out.push(poly);
             }
+        }
+    }
+
+    /// Active floating speech bubbles `(head_pos, text, alpha)` for living companions.
+    pub fn active_bubbles(&self) -> impl Iterator<Item = (Vec3, &str, f32)> + '_ {
+        self.members
+            .iter()
+            .filter(|m| !m.downed && m.bubble.is_saying())
+            .map(|m| (m.position + Vec3::Y * 2.0, m.bubble.text.as_str(), m.bubble.alpha()))
+    }
+
+    /// Current tactical intention of a companion (R91).
+    pub fn member_intent(&self, id: &str) -> Option<CompanionIntent> {
+        self.members.iter().find(|m| m.id == id).map(|m| m.intent)
+    }
+
+    /// Current `(mag_ammo, reserve_ammo)` of a companion (R91).
+    pub fn member_ammo(&self, id: &str) -> Option<(u32, u32)> {
+        self.members
+            .iter()
+            .find(|m| m.id == id)
+            .map(|m| (m.mag_ammo, m.reserve_ammo))
+    }
+
+    /// Remaining medkits of a companion (R91).
+    pub fn member_medkits(&self, id: &str) -> Option<u32> {
+        self.members.iter().find(|m| m.id == id).map(|m| m.medkits)
+    }
+
+    /// Sets a companion's magazine and reserve ammo (useful for tests or resupply).
+    pub fn set_member_ammo(&mut self, id: &str, mag: u32, reserve: u32) {
+        if let Some(m) = self.members.iter_mut().find(|m| m.id == id) {
+            m.mag_ammo = mag.min(self.ai_cfg.mag_size);
+            m.reserve_ammo = reserve;
+        }
+    }
+
+    /// Sets a companion's medkit count (useful for tests or resupply).
+    pub fn set_member_medkits(&mut self, id: &str, medkits: u32) {
+        if let Some(m) = self.members.iter_mut().find(|m| m.id == id) {
+            m.medkits = medkits;
         }
     }
 

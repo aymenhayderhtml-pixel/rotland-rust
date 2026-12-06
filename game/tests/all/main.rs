@@ -134,3 +134,4 @@ mod river_boat_tests;
 mod water_rule_tests;
 mod shop_fixes_tests;
 mod storage_tests;
+mod smart_companions_tests;
