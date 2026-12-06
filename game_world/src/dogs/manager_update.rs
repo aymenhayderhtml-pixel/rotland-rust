@@ -48,6 +48,7 @@ impl Dogs {
                 ctx.animals,
                 &mut bites,
                 &mut sounds,
+                ctx.nav,
             );
             if was_alive && dog.is_dead() {
                 dog_died = true;

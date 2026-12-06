@@ -281,6 +281,15 @@ pub fn update_sim(
             );
         }
 
+        world.nav.update(
+            actors.player,
+            world.world_gen.as_deref(),
+            world.streamer.as_ref(),
+            &world.physics,
+            &world.trees,
+            &play.build_mode,
+            &actors.car_solids,
+        );
         step_dogs(
             dt,
             z,
@@ -309,9 +318,19 @@ pub fn update_sim(
             },
             z,
             &world.physics,
+            &world.nav.system,
             play,
             &mut ui.hud,
             actors.team_models.as_mut(),
+        );
+        let door_reach = world.nav.system.config().door_open_reach_m;
+        crate::nav_play::open_unboarded_doors_for_actors(
+            door_reach,
+            actors,
+            play.companions.as_ref(),
+            &mut play.build_mode,
+            &mut world.physics,
+            render.pack.as_ref(),
         );
         // Guild task hooks: explore places, clear and ready checks, tracker rows (R24-N6)
         super::frame_guild::update(play, world, actors.player, dt, &mut ui.hud);

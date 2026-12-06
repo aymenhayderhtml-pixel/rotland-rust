@@ -109,6 +109,8 @@ pub struct RenderState {
     pub lamp_debug: Vec<(glam::Vec3, f32)>,
     /// R78: F1 zombie views for this frame (empty unless a view is on).
     pub zombie_views: crate::zombies::debug_views::ZombieViews,
+    /// R90: F1 navigation mesh & agent path lines (filled only when nav view is active).
+    pub nav_debug: game::nav::NavDebugSnapshot,
     pub pending_weapon_model: Option<Option<String>>,
     pub car_markers: crate::car_visuals::CarMarkers,
     pub car_emissives: Option<crate::car_visuals::CarEmissiveMeshes>,
@@ -161,6 +163,7 @@ pub struct WorldState {
     pub army_line_brute_day: Option<i32>,
     pub camps: Vec<glam::Vec2>,
     pub last_chunk_count: usize,
+    pub nav: crate::nav_play::NavPlay,
 }
 
 impl WorldState {

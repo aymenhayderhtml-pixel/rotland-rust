@@ -41,13 +41,29 @@ pub fn sync_colliders(
     for part in &state.base.parts {
         active_ids.insert(part.id, part.door_open);
 
-        // Open doors do not block passage
+        // Open doors do not block passage: keep doorway frame solid for `wall_door`, remove door leaf.
         if part.door_open {
-            if let Some(handle) = state.part_colliders.remove(&part.id) {
+            if let Some(handle) = state.door_leaf_colliders.remove(&part.id) {
                 physics.remove(handle);
                 changed = true;
             }
-            continue;
+            if part.part != "wall_door" {
+                if let Some(handle) = state.part_colliders.remove(&part.id) {
+                    physics.remove(handle);
+                    changed = true;
+                }
+                continue;
+            }
+        } else if part.part == "wall_door"
+            && let std::collections::hash_map::Entry::Vacant(leaf) =
+                state.door_leaf_colliders.entry(part.id)
+        {
+            let leaf_box = vec![door_leaf_hull_points()];
+            let handle = physics.add_static(&leaf_box, part.position, part.yaw, 1.0);
+            if handle != physics::ColliderHandle::invalid() {
+                leaf.insert(handle);
+                changed = true;
+            }
         }
 
         // If part doesn't have an active collider, build one from its pack collision shapes or fallback
@@ -89,9 +105,40 @@ pub fn sync_colliders(
         }
     }
 
+    let stale_leaves: Vec<u32> = state
+        .door_leaf_colliders
+        .keys()
+        .copied()
+        .filter(|id| !active_ids.contains_key(id))
+        .collect();
+    for id in stale_leaves {
+        if let Some(handle) = state.door_leaf_colliders.remove(&id) {
+            physics.remove(handle);
+            changed = true;
+        }
+    }
+
     if changed {
         physics.update_broad_phase();
     }
+}
+
+/// Box hull points spanning the closed door leaf inside `base_wall_door` (`X: -0.46..0.46, Y: 0..2.15`).
+pub fn door_leaf_hull_points() -> Vec<[f32; 3]> {
+    // new: DECISIONS 2026-12-06 (matches base_wall_door.py doorway opening)
+    let hx = 0.46_f32;
+    let hy_top = 2.15_f32;
+    let hz = 0.08_f32;
+    vec![
+        [-hx, 0.0, -hz],
+        [hx, 0.0, -hz],
+        [hx, 0.0, hz],
+        [-hx, 0.0, hz],
+        [-hx, hy_top, -hz],
+        [hx, hy_top, -hz],
+        [hx, hy_top, hz],
+        [-hx, hy_top, hz],
+    ]
 }
 
 #[cfg(test)]

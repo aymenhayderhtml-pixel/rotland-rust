@@ -17,7 +17,7 @@ mod ragdoll_tests;
 pub use mover::CharacterMover;
 pub use ragdoll::{RagdollGround, RagdollId, RagdollSeg, RagdollWorld};
 pub use types::{Hit, MoveResult, GROUP_CHARACTER, GROUP_WORLD};
-pub use world::{PhysicsWorld, CHUNK_CELL, CHUNK_CELLS, CHUNK_SAMPLES, CHUNK_SIZE};
+pub use world::{PhysicsWorld, StaticNavShape, CHUNK_CELL, CHUNK_CELLS, CHUNK_SAMPLES, CHUNK_SIZE};
 
 // Re-export Rapier collider handles and math types for convenience
 pub use rapier3d::geometry::ColliderHandle;

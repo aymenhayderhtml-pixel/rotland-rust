@@ -284,6 +284,7 @@ pub(super) fn step_dogs(
             day: play.clock.day,
             poi_sites: dog_sites,
             world_seed: session_seed,
+            nav: Some(&world.nav.system),
         };
         let f = d.update(dt, &ctx, &world.physics);
         if let Some(pos) = d

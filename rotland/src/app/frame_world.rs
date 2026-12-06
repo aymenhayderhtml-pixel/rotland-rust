@@ -177,7 +177,7 @@ pub fn update_world_interactions(
     if let Some(c) = actors.camp_npcs.as_mut() {
         let alive = !actors.combat.as_ref().is_some_and(|cb| cb.is_dead());
         let player = alive.then_some(actors.player);
-        c.update(dt, play.hour, player);
+        c.update_with_nav(dt, play.hour, player, Some(&world.nav.system), Some(&world.physics));
     }
     if let Some(rv) = actors.rescue_view.as_mut() {
         rv.update(dt);

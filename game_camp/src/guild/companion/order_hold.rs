@@ -3,7 +3,9 @@
 use glam::{Vec2, Vec3};
 
 use super::config::CompanionConfig;
-use super::geometry::{apply_step, camp_slot_offset, xz, xz_dist, yaw_from_xz};
+use super::geometry::{
+    apply_step, camp_slot_offset, steer_xz_dir, xz, xz_dist, yaw_from_xz,
+};
 use super::squad::MemberBody;
 use super::tuning::{EPSILON_SQ, STOP_RADIUS};
 use super::types::CompanionAnim;
@@ -15,6 +17,7 @@ pub(super) fn holds_ground(order: RecruitOrder) -> bool {
 }
 
 /// Hold: walk to the hold point (or the camp slot when none is set) and stand there.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn hold_post(
     member: &mut MemberBody,
     slot: usize,
@@ -23,6 +26,8 @@ pub(super) fn hold_post(
     sep: Vec2,
     dt: f32,
     move_body: &mut dyn FnMut(Vec3, Vec3) -> Vec3,
+    nav: Option<&dyn game_core::nav::NavQuery>,
+    physics: Option<&physics::PhysicsWorld>,
 ) {
     let post_3 = member.hold_point.unwrap_or_else(|| {
         let o = camp_slot_offset(slot);
@@ -31,7 +36,7 @@ pub(super) fn hold_post(
     let to_post = xz(post_3) - xz(member.position);
     let dist = to_post.length();
     if dist > STOP_RADIUS {
-        let dir = to_post / dist;
+        let dir = steer_xz_dir(member, post_3, dt, nav, physics);
         let step = dir * (cfg.walk_speed * dt).min(dist) + sep * (cfg.walk_speed * dt);
         apply_step(member, step, move_body);
         member.yaw = yaw_from_xz(dir, member.yaw);
@@ -40,11 +45,13 @@ pub(super) fn hold_post(
         apply_step(member, sep * (cfg.walk_speed * dt), move_body);
         member.anim = CompanionAnim::Walk;
     } else {
+        member.nav_path.reset();
         member.anim = CompanionAnim::Idle;
     }
 }
 
 /// Stay back: keep `stayBackDistance` behind the player (sideways spread comes from separation).
+#[allow(clippy::too_many_arguments)]
 pub(super) fn stay_back(
     member: &mut MemberBody,
     player: Vec3,
@@ -53,15 +60,18 @@ pub(super) fn stay_back(
     sep: Vec2,
     dt: f32,
     move_body: &mut dyn FnMut(Vec3, Vec3) -> Vec3,
+    nav: Option<&dyn game_core::nav::NavQuery>,
+    physics: Option<&physics::PhysicsWorld>,
 ) {
     let spot = xz(player) - player_fwd_xz * cfg.stay_back_distance;
+    let spot_3 = Vec3::new(spot.x, player.y, spot.y);
     let to_spot = spot - xz(member.position);
     let dist = to_spot.length();
     if dist > STOP_RADIUS {
         let dist_to_player = xz_dist(member.position, player);
         let running = dist > cfg.run_distance || dist_to_player > cfg.run_distance;
         let speed = if running { cfg.run_speed } else { cfg.walk_speed };
-        let dir = to_spot / dist;
+        let dir = steer_xz_dir(member, spot_3, dt, nav, physics);
         let step = dir * (speed * dt).min(dist) + sep * (cfg.walk_speed * dt);
         apply_step(member, step, move_body);
         member.yaw = yaw_from_xz(dir, member.yaw);
@@ -74,6 +84,7 @@ pub(super) fn stay_back(
         apply_step(member, sep * (cfg.walk_speed * dt), move_body);
         member.anim = CompanionAnim::Walk;
     } else {
+        member.nav_path.reset();
         member.yaw = yaw_from_xz(player_fwd_xz, member.yaw);
         member.anim = CompanionAnim::Idle;
     }

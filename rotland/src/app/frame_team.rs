@@ -21,8 +21,8 @@ use crate::hud::{Hud, NotificationKind};
 use crate::zombies::Zombies;
 
 /// Same capsule the dogs walk with (new: DECISIONS 2026-11-23, copied from game/src/dogs/manager.rs).
-pub(super) const BODY_RADIUS: f32 = 0.3; // new: DECISIONS 2026-11-23
-pub(super) const BODY_HEIGHT: f32 = 0.8; // new: DECISIONS 2026-11-23
+pub(crate) const BODY_RADIUS: f32 = 0.3; // new: DECISIONS 2026-11-23
+pub(crate) const BODY_HEIGHT: f32 = 0.8; // new: DECISIONS 2026-11-23
 /// Shortest zombie attack cooldown used to turn a hit into damage per second.
 const MIN_ATTACK_COOLDOWN: f32 = 0.1; // new: DECISIONS 2026-11-23
 
@@ -156,6 +156,7 @@ pub fn update(
     frame: &TeamFrame,
     z: &mut Zombies,
     physics: &PhysicsWorld,
+    nav: &dyn game::nav::NavQuery,
     side: &mut PlaySide,
     hud: &mut Hud,
     models: Option<&mut CompanionModels>,
@@ -186,7 +187,7 @@ pub fn update(
     let mover = CharacterMover::new(BODY_RADIUS, BODY_HEIGHT);
     let dt = frame.dt;
     let mut step_fn = |from: Vec3, step: Vec3| move_teammate(&mover, physics, from, step, dt);
-    squad.tick(&world, &mut step_fn, dt, &mut team.events);
+    squad.tick_with_nav(&world, &mut step_fn, dt, &mut team.events, Some(nav), Some(physics));
 
     // Zombies in attack reach of a living teammate hit it at their own damage rate (cheap, no brain change)
     team.names.clear();
@@ -271,7 +272,7 @@ pub fn update(
 }
 
 /// Ground and wall check for one teammate step: slides along walls, then sits on the ground below it.
-pub(super) fn move_teammate(
+pub(crate) fn move_teammate(
     mover: &CharacterMover,
     physics: &PhysicsWorld,
     from: Vec3,

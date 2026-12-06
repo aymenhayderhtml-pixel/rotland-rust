@@ -5,6 +5,7 @@ use glam::Vec3;
 
 use game_core::health::Health;
 use game_core::items::{Inventory, ItemStack};
+use game_core::nav::NavPathFollower;
 use super::combat::DogCombat;
 use super::config::DogConfigData;
 use super::food::DogFood;
@@ -40,6 +41,7 @@ pub struct Dog {
     pub(super) motion: DogMotion,
     pub(super) combat: DogCombat,
     pub(super) steering: DogSteering,
+    pub(super) nav_path: NavPathFollower,
 }
 
 impl Dog {
@@ -67,6 +69,7 @@ impl Dog {
             motion: DogMotion::new(),
             combat: DogCombat::new(),
             steering: DogSteering::new(id),
+            nav_path: NavPathFollower::default(),
         }
     }
 
@@ -114,6 +117,11 @@ impl Dog {
 
     pub fn yaw(&self) -> f32 {
         self.yaw
+    }
+
+    /// Returns the dog's current active navmesh polyline if following a nav detour.
+    pub fn active_nav_path(&self) -> Option<Vec<Vec3>> {
+        self.nav_path.active_polyline(self.position)
     }
 
     pub fn is_dead(&self) -> bool {

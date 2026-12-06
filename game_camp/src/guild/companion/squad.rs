@@ -31,6 +31,7 @@ pub(super) struct MemberBody {
     pub(super) patrol_pause: f32,
     /// R59: runtime hold point for the Hold order (not saved); `None` means the camp slot.
     pub(super) hold_point: Option<Vec3>,
+    pub(super) nav_path: game_core::nav::NavPathFollower,
 }
 
 /// Runtime controller holding one body per hired guild teammate.
@@ -152,6 +153,7 @@ impl CompanionSquad {
                     patrol_step: slot % PATROL_WAYPOINTS,
                     patrol_pause: 0.0,
                     hold_point: None,
+                    nav_path: game_core::nav::NavPathFollower::default(),
                 });
             }
         }
@@ -275,6 +277,17 @@ impl CompanionSquad {
                 0.0
             },
         })
+    }
+
+    /// Collects active navmesh polylines of moving companions for F1 debug display.
+    pub fn active_nav_paths(&self, out: &mut Vec<Vec<Vec3>>) {
+        for m in &self.members {
+            if !m.downed
+                && let Some(poly) = m.nav_path.active_polyline(m.position)
+            {
+                out.push(poly);
+            }
+        }
     }
 
     /// Health to store back on the recruit, always at least 1 so it never becomes Dead.

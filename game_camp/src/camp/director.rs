@@ -97,15 +97,50 @@ impl CampLifeDirector {
 
     /// Ticks the camp and returns the render state of all residents for this frame.
     pub fn update(&mut self, dt: f32, game_hour: f32, player_pos: Option<Vec3>) -> Vec<ResidentOutput> {
+        self.update_with_nav(dt, game_hour, player_pos, None, None)
+    }
+
+    /// Ticks the camp with optional navmesh pathing for blocked residents.
+    pub fn update_with_nav(
+        &mut self,
+        dt: f32,
+        game_hour: f32,
+        player_pos: Option<Vec3>,
+        nav: Option<&dyn game_core::nav::NavQuery>,
+        physics: Option<&physics::PhysicsWorld>,
+    ) -> Vec<ResidentOutput> {
         if !self.manual_only {
-            self.tick(dt, game_hour, player_pos);
+            self.tick_with_nav(dt, game_hour, player_pos, nav, physics);
         }
         self.resident_outputs(player_pos)
+    }
+
+    /// Collects active navmesh polylines of detouring camp residents for F1 display.
+    pub fn active_nav_paths(&self, out: &mut Vec<Vec<Vec3>>) {
+        for r in &self.residents {
+            if r.visible
+                && let Some(poly) = r.nav_path.active_polyline(r.position)
+            {
+                out.push(poly);
+            }
+        }
     }
 
     /// Advances camp residents, chats, and guards by dt seconds.
     // Godot: CampLifeDirector.cs Tick
     pub fn tick(&mut self, dt: f32, game_hour: f32, player_pos: Option<Vec3>) {
+        self.tick_with_nav(dt, game_hour, player_pos, None, None);
+    }
+
+    /// Advances camp residents, chats, and guards with optional navmesh pathing.
+    pub fn tick_with_nav(
+        &mut self,
+        dt: f32,
+        game_hour: f32,
+        player_pos: Option<Vec3>,
+        nav: Option<&dyn game_core::nav::NavQuery>,
+        physics: Option<&physics::PhysicsWorld>,
+    ) {
         if game_hour < self.last_hour && (self.last_hour - game_hour) > 12.0 {
             self.day += 1;
         }
@@ -140,7 +175,7 @@ impl CampLifeDirector {
                 self.residents[r_idx].greet(p_pos, self.data.greet_seconds);
             }
 
-            match self.residents[r_idx].update(dt) {
+            match self.residents[r_idx].update_with_nav(dt, nav, physics) {
                 CampEvent::Arrived => self.planner.arrive(r_idx, &mut self.residents, &self.data, &mut self.rng),
                 CampEvent::TimerDone => self.planner.timer_done(r_idx, &mut self.residents, &mut self.chats, clock, &self.data, &mut self.rng),
                 CampEvent::None => {}

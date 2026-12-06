@@ -43,6 +43,7 @@ pub struct DogUpdateContext<'a> {
     pub day: i32,
     pub poi_sites: &'a [DogPoiSite],
     pub world_seed: i32,
+    pub nav: Option<&'a dyn game_core::nav::NavQuery>,
 }
 
 impl<'a> DogUpdateContext<'a> {
@@ -56,6 +57,12 @@ impl<'a> DogUpdateContext<'a> {
 
     pub fn with_forward(mut self, forward: Vec3) -> Self {
         self.player_forward = forward;
+        self
+    }
+
+    /// Attaches a navmesh query interface for wall/door/bridge pathing.
+    pub fn with_nav(mut self, nav: &'a dyn game_core::nav::NavQuery) -> Self {
+        self.nav = Some(nav);
         self
     }
 

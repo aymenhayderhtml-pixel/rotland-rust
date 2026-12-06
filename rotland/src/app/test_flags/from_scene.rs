@@ -272,6 +272,8 @@ fn apply_batch_three(flags: &mut TestFlags, s: &SceneSetup) {
     flags.siege_focus = s.siege_focus.as_deref().and_then(game::horde_tactics::CampSide::parse);
     flags.siege_mode = s.siege_mode.as_deref().map(|v| v.trim().to_ascii_lowercase());
     flags.breach = s.breach.clone();
+    flags.nav_view = s.nav_view;
+    flags.nav_door_demo = s.nav_door_demo;
 }
 
 /// The combat and camp settings (batch 2). Derived values (camp night run, wall start, pen judge)

@@ -294,3 +294,8 @@ Teleports the player to open flat plains well outside camp (`120..1200 m`), equi
 - `data/fire.json`: every fire number (cell size, spread, wind, wetness, caps, fuel table, damage, molotov, drawing budgets).
 - Fire scenes: `data/scenes/fire_spread_field.json` (early), `fire_spread_later.json` (450 frames), `fire_molotov.json`, `fire_rain.json`, `fire_big.json`. Render one: `flock /tmp/rotland-heavy.lock target/release/rotland --scene=data/scenes/fire_spread_later.json --save-dir=/tmp/r89-saves --out=/tmp/r89/pics`. Counters (`burningCells`, `burntCells`, `firePools`) are in the stats JSON under `game`.
 - Scene field `setup.fire` (`offsetM`, `radiusM`, `molotov`) starts a fire next to the player; `run_clock: true` (top level, with `hour`) lets game time pass in a picture, since a scene with `hour` otherwise freezes the clock.
+
+## Path finding (R90)
+- `data/navigation.json`: navmesh voxel/tile/agent settings (`tileSizeM`, `cellSizeM`, `agentRadiusM`, budgets, follower/repath/door-open tolerances). Built per 24 m tile on a background thread (`nav-builder`) during live play or time-sliced on `--fixed-dt`.
+- F1 overlay: checkbox "Navmesh outline & agent paths (R90)" or `--f1-view=nav` (also accepts `nav_paths` / `paths`) draws boundary outlines, tile links, and active dog/companion/survivor polylines.
+- Scenes: `data/scenes/nav_dog_door.json` (`setup.nav_view`, `setup.nav_door_demo`: house + closed door demo with dog & companion outside) and `data/scenes/nav_town.json` (`Frostmere` town with navmesh outline). Render one: `flock /tmp/rotland-heavy.lock target/release/rotland --scene=data/scenes/nav_dog_door.json --save-dir=/tmp/r90-saves --out=/tmp/r90/door`.

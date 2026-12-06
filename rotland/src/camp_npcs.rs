@@ -74,7 +74,19 @@ impl CampNpcs {
 
     /// Runs the camp's routine and advances every person's animation clock.
     pub fn update(&mut self, dt: f32, hour: f32, player: Option<Vec3>) {
-        self.director.tick(dt, hour, player);
+        self.update_with_nav(dt, hour, player, None, None);
+    }
+
+    /// Runs the camp's routine with optional navmesh pathing when residents encounter walls or doors.
+    pub fn update_with_nav(
+        &mut self,
+        dt: f32,
+        hour: f32,
+        player: Option<Vec3>,
+        nav: Option<&dyn game::nav::NavQuery>,
+        physics: Option<&physics::PhysicsWorld>,
+    ) {
+        self.director.tick_with_nav(dt, hour, player, nav, physics);
         for f in self.figures(player) {
             let entry = self.clocks.entry(f.id).or_insert_with(|| (f.clip.clone(), f.phase));
             if entry.0 != f.clip {

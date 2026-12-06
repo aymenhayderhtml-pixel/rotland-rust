@@ -129,6 +129,12 @@ pub struct SceneSetup {
     pub breach: Option<BreachSetup>,
     /// R89: a grass fire (or a molotov burst) that starts next to the player.
     pub fire: Option<FireSetup>,
+    /// R90: enable the F1 navmesh & agent path lines view.
+    #[serde(default)]
+    pub nav_view: bool,
+    /// R90: spawn an enclosed house + closed door demo with dog/companion outside and player inside.
+    #[serde(default)]
+    pub nav_door_demo: bool,
 }
 
 /// R89 `setup.fire`: `offsetM` (x, z from the player, metres; default 0,0), `radiusM` (0.5-60,

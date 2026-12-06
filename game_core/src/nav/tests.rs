@@ -1,0 +1,277 @@
+//! Pure unit tests for navmesh generation, door gaps, blocked doors, bridges, water,
+//! steep slopes, smoothing, repathing, time-slicing, multi-tile stitching, and determinism.
+
+use super::*;
+use glam::Vec3;
+
+fn flat_floor(min: [f32; 2], max: [f32; 2], y: f32) -> NavInputMesh {
+    let mut mesh = NavInputMesh::default();
+    mesh.push_terrain_grid(min, max, 1.0, &|_, _| y, &|_, _| false, None);
+    mesh
+}
+
+fn push_solid_box(mesh: &mut NavInputMesh, center: Vec3, half: Vec3) {
+    if half.x <= 0.0 || half.y <= 0.0 || half.z <= 0.0 {
+        return;
+    }
+    let min = center - half;
+    let max = center + half;
+    let verts = [
+        [min.x, min.y, min.z],
+        [max.x, min.y, min.z],
+        [max.x, min.y, max.z],
+        [min.x, min.y, max.z],
+        [min.x, max.y, min.z],
+        [max.x, max.y, min.z],
+        [max.x, max.y, max.z],
+        [min.x, max.y, max.z],
+    ];
+    const FACES: [[u32; 3]; 12] = [
+        [4, 7, 6], [4, 6, 5], [0, 1, 2], [0, 2, 3],
+        [0, 4, 5], [0, 5, 1], [1, 5, 6], [1, 6, 2],
+        [2, 6, 7], [2, 7, 3], [3, 7, 4], [3, 4, 0],
+    ];
+    mesh.push_mesh(&verts, &FACES, false);
+}
+
+fn push_walkable_box(mesh: &mut NavInputMesh, center: Vec3, half: Vec3) {
+    let min = center - half;
+    let max = center + half;
+    let verts = [
+        [min.x, min.y, min.z],
+        [max.x, min.y, min.z],
+        [max.x, min.y, max.z],
+        [min.x, min.y, max.z],
+        [min.x, max.y, min.z],
+        [max.x, max.y, min.z],
+        [max.x, max.y, max.z],
+        [min.x, max.y, max.z],
+    ];
+    const FACES: [[u32; 3]; 12] = [
+        [4, 7, 6], [4, 6, 5], [0, 1, 2], [0, 2, 3],
+        [0, 4, 5], [0, 5, 1], [1, 5, 6], [1, 6, 2],
+        [2, 6, 7], [2, 7, 3], [3, 7, 4], [3, 4, 0],
+    ];
+    mesh.push_mesh(&verts, &FACES, true);
+}
+
+fn push_house_with_door(mesh: &mut NavInputMesh, center_z: f32, boarded: bool) {
+    // South wall along center_z with a 1.2 m centered doorway around x = 12.0 (`x: 11.4..12.6`).
+    push_solid_box(mesh, Vec3::new(8.5, 1.5, center_z), Vec3::new(2.9, 1.5, 0.25));
+    push_solid_box(mesh, Vec3::new(15.5, 1.5, center_z), Vec3::new(2.9, 1.5, 0.25));
+    // Door lintel above `walkable_height_m = 1.60` (`y: 2.15..3.0`).
+    push_solid_box(mesh, Vec3::new(12.0, 2.575, center_z), Vec3::new(0.6, 0.425, 0.25));
+    // Side & back walls enclosing `[6.0..18.0] x [center_z..center_z+6.0]`.
+    push_solid_box(mesh, Vec3::new(5.85, 1.5, center_z + 3.0), Vec3::new(0.25, 1.5, 3.0));
+    push_solid_box(mesh, Vec3::new(18.15, 1.5, center_z + 3.0), Vec3::new(0.25, 1.5, 3.0));
+    push_solid_box(mesh, Vec3::new(12.0, 1.5, center_z + 6.0), Vec3::new(6.2, 1.5, 0.25));
+
+    if boarded {
+        push_solid_box(mesh, Vec3::new(12.0, 1.075, center_z), Vec3::new(0.6, 1.075, 0.2));
+    }
+}
+
+fn build_single_tile_sys(cfg: NavConfig, mesh: NavInputMesh) -> NavSystem {
+    let mut sys = NavSystem::new(cfg.clone());
+    let built = build_tile_navmesh((0, 0), &cfg, &mesh);
+    sys.apply_built_tiles(vec![BuiltNavTile {
+        coord: (0, 0),
+        revision: 0,
+        mesh: built,
+    }]);
+    sys
+}
+
+#[test]
+fn path_avoids_solid_wall_obstacle() {
+    let cfg = NavConfig::default();
+    let mut mesh = flat_floor([-2.0, -2.0], [26.0, 26.0], 0.0);
+    // Wall right across x = 6..18 at z = 12 (no door gap).
+    push_solid_box(&mut mesh, Vec3::new(12.0, 1.5, 12.0), Vec3::new(6.0, 1.5, 0.4));
+    let sys = build_single_tile_sys(cfg, mesh);
+
+    let start = Vec3::new(12.0, 0.0, 7.0);
+    let goal = Vec3::new(12.0, 0.0, 17.0);
+    let path = sys.find_path(start, goal).expect("detour path around wall");
+    assert!(path.len() >= 3, "detour should bend around wall: {path:?}");
+    // Path must go around x < 6 or x > 18 rather than straight through z = 12 at x = 12.
+    assert!(
+        path.iter().any(|p| (p.x - 12.0).abs() > 4.5),
+        "path should detour outside wall ends: {path:?}"
+    );
+}
+
+#[test]
+fn path_goes_through_open_doorway_and_blocks_when_boarded() {
+    let cfg = NavConfig::default();
+    let mut open_mesh = flat_floor([-2.0, -2.0], [26.0, 26.0], 0.0);
+    push_house_with_door(&mut open_mesh, 10.0, false);
+    let open_sys = build_single_tile_sys(cfg.clone(), open_mesh);
+
+    let outside = Vec3::new(8.5, 0.0, 7.0);
+    let inside = Vec3::new(15.0, 0.0, 13.5);
+    let path = open_sys
+        .find_path(outside, inside)
+        .expect("path must enter house through open/unboarded doorway");
+    assert!(
+        path.iter().any(|p| (p.x - 12.0).abs() < 1.2 && (p.z - 10.0).abs() < 1.5),
+        "path should pass through doorway x~12 z~10: {path:?}"
+    );
+
+    // Now board the door -> path from outside to inside must fail.
+    let mut boarded_mesh = flat_floor([-2.0, -2.0], [26.0, 26.0], 0.0);
+    push_house_with_door(&mut boarded_mesh, 10.0, true);
+    let boarded_sys = build_single_tile_sys(cfg, boarded_mesh);
+    assert!(
+        boarded_sys.find_path(outside, inside).is_none(),
+        "boarded door on sealed room must block entry"
+    );
+}
+
+#[test]
+fn path_crosses_bridge_over_water_and_avoids_open_water() {
+    let cfg = NavConfig::default();
+    let mut mesh = NavInputMesh::default();
+    // River strip running along X from z = 10..14 (`water_fn` = true inside strip).
+    mesh.push_terrain_grid(
+        [-2.0, -2.0],
+        [26.0, 26.0],
+        0.5,
+        &|_, z| if (10.0..=14.0).contains(&z) { -1.0 } else { 0.0 },
+        &|_, z| (9.8..=14.2).contains(&z),
+        None,
+    );
+    // Bridge deck centered at x = 18.0 spanning z = 9.0..15.0, slightly above water at y = 0.2.
+    push_walkable_box(&mut mesh, Vec3::new(18.0, 0.1, 12.0), Vec3::new(2.0, 0.1, 3.5));
+    let sys = build_single_tile_sys(cfg, mesh);
+
+    // Crossing at x = 6 (where there is no bridge) must route over the bridge at x ~ 18!
+    let south = Vec3::new(6.0, 0.0, 6.0);
+    let north = Vec3::new(6.0, 0.0, 18.0);
+    let path = sys
+        .find_path(south, north)
+        .expect("agent must cross river via bridge deck");
+    assert!(
+        path.iter().any(|p| (p.x - 18.0).abs() <= 2.2 && (p.z - 12.0).abs() <= 2.5),
+        "path should route across bridge at x~18: {path:?}"
+    );
+    // Water far from bridge (e.g. x = 6, z = 12) must not be walkable.
+    assert!(sys.find_path(south, Vec3::new(6.0, -1.0, 12.0)).is_none());
+}
+
+#[test]
+fn steep_slope_is_unwalkable() {
+    let cfg = NavConfig::default();
+    let mut mesh = NavInputMesh::default();
+    // 65-degree cliff at z = 10..14 rising by 8 m over 4 m.
+    mesh.push_terrain_grid(
+        [-2.0, -2.0],
+        [26.0, 26.0],
+        0.5,
+        &|_, z| {
+            if z < 10.0 {
+                0.0
+            } else if z > 14.0 {
+                8.0
+            } else {
+                (z - 10.0) * 2.0
+            }
+        },
+        &|_, _| false,
+        None,
+    );
+    let sys = build_single_tile_sys(cfg, mesh);
+    assert!(
+        sys.find_path(Vec3::new(12.0, 0.0, 5.0), Vec3::new(12.0, 8.0, 19.0))
+            .is_none(),
+        "63-deg cliff exceeds 45-deg walkable_slope_deg and must disconnect lower/upper plateaus"
+    );
+}
+
+#[test]
+fn follower_smooths_repaths_and_handles_dynamic_door() {
+    let mut sys = NavSystem::new(NavConfig::default());
+    let mut mesh_closed = flat_floor([-2.0, -2.0], [26.0, 26.0], 0.0);
+    push_house_with_door(&mut mesh_closed, 10.0, true);
+    let cfg = sys.config().clone();
+    let built_closed = build_tile_navmesh((0, 0), &cfg, &mesh_closed);
+    sys.apply_built_tiles(vec![BuiltNavTile {
+        coord: (0, 0),
+        revision: 0,
+        mesh: built_closed,
+    }]);
+
+    let mut follower = NavPathFollower::default();
+    let pos = Vec3::new(8.5, 0.0, 7.0);
+    let goal = Vec3::new(15.0, 0.0, 13.5);
+    let out1 = follower.steer_towards(pos, goal, 0.1, true, Some(&sys));
+    assert!(!out1.using_nav_path, "boarded door leaves no nav path");
+
+    // Break planks -> mark tile dirty -> rebuild via time slice -> follower automatically re-paths!
+    sys.mark_tile_dirty((0, 0));
+    let built_count = sys.step_sync_budget(pos, 1, 50.0, |_, _| {
+        let mut m = flat_floor([-2.0, -2.0], [26.0, 26.0], 0.0);
+        push_house_with_door(&mut m, 10.0, false);
+        m
+    });
+    assert_eq!(built_count, 1);
+
+    let out2 = follower.steer_towards(pos, goal, 0.1, true, Some(&sys));
+    assert!(out2.using_nav_path, "after breach, follower must re-path through doorway");
+
+    let raw = vec![
+        Vec3::new(0.0, 0.0, 0.0),
+        Vec3::new(5.0, 0.0, 0.0),
+        Vec3::new(10.0, 0.0, 0.0),
+        Vec3::new(10.0, 0.0, 10.0),
+    ];
+    let smoothed = smooth_collinear_waypoints(&raw);
+    assert_eq!(smoothed.len(), 3);
+}
+
+#[test]
+fn time_slice_budget_limits_builds_per_frame_and_stitches_tiles() {
+    let mut cfg = NavConfig {
+        active_radius_m: 36.0,
+        ..NavConfig::default()
+    };
+    cfg.max_sync_tile_builds_per_frame = 1;
+    let mut sys = NavSystem::new(cfg);
+    sys.update_focus(Vec3::new(24.0, 0.0, 12.0));
+    let total_dirty = sys.dirty_count();
+    assert!(total_dirty >= 4);
+
+    let built = sys.step_sync_budget(Vec3::new(24.0, 0.0, 12.0), 1, 50.0, |coord, c| {
+        let ([min_x, min_z], [max_x, max_z]) = tile_bounds(coord, c);
+        let pad = c.border_margin_m();
+        flat_floor([min_x - pad, min_z - pad], [max_x + pad, max_z + pad], 0.0)
+    });
+    assert_eq!(built, 1);
+    assert_eq!(sys.dirty_count(), total_dirty - 1);
+
+    // Build all remaining tiles and verify seamless path across tiles `(0, 0) -> (1, 0)`.
+    while sys.dirty_count() > 0 {
+        sys.step_sync_budget(Vec3::new(24.0, 0.0, 12.0), 4, 200.0, |coord, c| {
+            let ([min_x, min_z], [max_x, max_z]) = tile_bounds(coord, c);
+            let pad = c.border_margin_m();
+            flat_floor([min_x - pad, min_z - pad], [max_x + pad, max_z + pad], 0.0)
+        });
+    }
+    let path_across_seam = sys
+        .find_path(Vec3::new(12.0, 0.0, 12.0), Vec3::new(36.0, 0.0, 12.0))
+        .expect("adjacent tiles must stitch across border seam");
+    assert!(path_across_seam.len() >= 2);
+}
+
+#[test]
+fn build_and_path_are_deterministic() {
+    let cfg = NavConfig::default();
+    let run_once = || {
+        let mut mesh = flat_floor([-2.0, -2.0], [26.0, 26.0], 0.0);
+        push_house_with_door(&mut mesh, 10.0, false);
+        let sys = build_single_tile_sys(cfg.clone(), mesh);
+        sys.find_path(Vec3::new(8.5, 0.0, 7.0), Vec3::new(15.0, 0.0, 13.5))
+            .unwrap()
+    };
+    assert_eq!(run_once(), run_once());
+}

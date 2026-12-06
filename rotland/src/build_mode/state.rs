@@ -18,6 +18,7 @@ pub struct BuildModeState {
     pub last_error: Option<Invalid>,
     pub aimed_part_id: Option<u32>,
     pub part_colliders: HashMap<u32, ColliderHandle>,
+    pub door_leaf_colliders: HashMap<u32, ColliderHandle>,
     pub build_test_initialized: bool,
     pub save_loaded: bool,
     pub toast: Option<String>,
@@ -43,6 +44,7 @@ impl BuildModeState {
             last_error: None,
             aimed_part_id: None,
             part_colliders: HashMap::new(),
+            door_leaf_colliders: HashMap::new(),
             build_test_initialized: false,
             save_loaded: false,
             toast: None,
@@ -59,6 +61,7 @@ impl BuildModeState {
         self.last_error = None;
         self.aimed_part_id = None;
         self.part_colliders.clear();
+        self.door_leaf_colliders.clear();
         self.build_test_initialized = false;
         self.save_loaded = false;
         self.toast = None;
@@ -106,6 +109,7 @@ impl BuildModeState {
             });
         }
         self.part_colliders.clear();
+        self.door_leaf_colliders.clear();
         self.save_loaded = true;
     }
 

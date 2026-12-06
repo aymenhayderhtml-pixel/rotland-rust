@@ -154,6 +154,14 @@ pub fn apply_startup(
     if let Some(setup) = session.test_flags.breach.as_ref() {
         super::breach_scene::apply_breach_scene(world, actors, play, setup);
     }
+    if session.test_flags.nav_view {
+        ui.dev_panel.nav_paths = true;
+    }
+    if session.test_flags.nav_door_demo {
+        super::nav_scene::apply_nav_door_demo(render, world, actors, play);
+    } else if session.test_flags.nav_view {
+        world.nav.warm_around(actors.player, 60.0, world.world_gen.as_deref(), &world.physics, &play.build_mode);
+    }
 }
 
 /// `--boat=<spot>`: teleports to a lake picture spot (R49-01). Spawns no boat.

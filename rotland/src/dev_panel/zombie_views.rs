@@ -37,6 +37,7 @@ impl DevPanelState {
             "lod" => self.zombie_lod = true,
             "herd_routes" | "herds" => self.zombie_herd_routes = true,
             "tactics" => self.zombie_tactics = true,
+            "nav" | "nav_paths" | "paths" => self.nav_paths = true,
             _ => {}
         }
     }

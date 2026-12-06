@@ -162,6 +162,13 @@ impl ParkedCarSolids {
     pub fn contains(&self, id: &str) -> bool {
         self.entries.contains_key(id)
     }
+
+    /// Iterates `(id, position, yaw)` of active parked car colliders for nav tile invalidation.
+    pub fn positions_iter(&self) -> impl Iterator<Item = (&str, Vec3, f32)> + '_ {
+        self.entries
+            .iter()
+            .map(|(id, e)| (id.as_str(), e.position, e.yaw))
+    }
 }
 
 #[cfg(test)]

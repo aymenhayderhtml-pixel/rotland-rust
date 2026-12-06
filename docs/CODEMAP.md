@@ -147,16 +147,16 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `engine/src/render/`: BloomPass, Camera, view_matrix, ortho, Curve, filmic, mul3, inverse3, +49 more
 - `engine/src/render/lit/`: Lighting, SpotLight, SpotLightUniform
 
-### `rotland` (351 files, 27 folders with public types)
+### `rotland` (355 files, 27 folders with public types)
 
-- `rotland/src/`: AttachmentView, BackpackKind, BackpackAttach, BackpackConfig, backpack_local_matrix, backpack_world_matrix, select_backpack, BackpackView, +278 more
+- `rotland/src/`: AttachmentView, BackpackKind, BackpackAttach, BackpackConfig, backpack_local_matrix, backpack_world_matrix, select_backpack, BackpackView, +283 more
 - `rotland/src/app/`: PoseSpec, PoseLayer, AnimShotState, weapon_hand_change, apply_pose, apply_pending_pose, BenchStepResult, BenchOutput, +131 more
 - `rotland/src/app/frame_ui/`: distress_info, distress_names, tab_for_flag, apply_job_tab_flag, job_pins, pins_from_parts
 - `rotland/src/app/test_flags/`: apply_startup, find_biome_point, BoatFlag, BoatFlagPose, boat_flag_pose, BrokenLoopFlag, CampNightFlag, start_wall_frac, +48 more
 - `rotland/src/boat_trip/`: motor_trip_target, motor_trip_input, trip_keys
 - `rotland/src/boat_world/`: motor_hud_info, motor_key_names, motor_key_help, MotorKeys, MotorOutcome, prompt_text, pour_result, motor_interact, +18 more
 - `rotland/src/bug_snapshot/`: TimedLines, recent_since, init, push, recent_now, SnapshotState, snapshot_folder_name, create_snapshot_folder, +5 more
-- `rotland/src/build_mode/`: push_breach_planks, sync_colliders, update_raycast, try_place, try_remove, try_toggle_door, render_placed_and_ghost, BuildModeState, +3 more
+- `rotland/src/build_mode/`: push_breach_planks, sync_colliders, door_leaf_hull_points, update_raycast, try_place, try_remove, try_toggle_door, render_placed_and_ghost, +4 more
 - `rotland/src/bullet_holes/`: HoleFx, HoleRenderer, disc_vertices
 - `rotland/src/dev_panel/`: DevAction, apply_dev_actions, maintain_god_mode, maintain_landing, BoatSpot, boat_spots, seat_in_river_boat, draw_row, +9 more
 - `rotland/src/fire_play/`: FirePlay, camp_xz, fuel_at
@@ -217,14 +217,14 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 
 ### `physics` (5 files, 1 folders with public types)
 
-- `physics/src/`: CharacterMover, RagdollSeg, RagdollGround, RagdollId, RagdollWorld, Hit, MoveResult, PhysicsWorld
+- `physics/src/`: CharacterMover, RagdollSeg, RagdollGround, RagdollId, RagdollWorld, Hit, MoveResult, PhysicsWorld, +1 more
 
 ### `game` (6 files, 2 folders with public types)
 
 - `game/src/`: pulled_spring_length, body_hidden, CameraRig, InputBindings, actions_from_input, keyboard_look_delta
 - `game/src/keybinds/`: BindableAction, find_action, godot_code_to_key, key_to_godot_code, describe_godot_code, KeyBindings
 
-### `game_core` (77 files, 17 folders with public types)
+### `game_core` (82 files, 18 folders with public types)
 
 - `game_core/src/`: Actions, ArmorItemDef, ArmorConfig, armor_reduction, apply_armor_damage, DamageInfo, FpsHistory, parse_at_flag, +31 more
 - `game_core/src/difficulty/`: DifficultyPresetData, DeathRuleData, DifficultyConfigData, DeathRule, DeathPenaltyResult, tally_inventory, RunDifficulty, DifficultySettings
@@ -235,6 +235,7 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `game_core/src/items/`: DataError, load_world_generator, ItemCategory, ItemEffects, ItemDef, HotbarAction, Hotbar, Inventory, +12 more
 - `game_core/src/loot/`: LootRoller, crate_seed, scale_rolls, roll, roll_cash, LootState, BiomeKey, LootLoadError, +6 more
 - `game_core/src/marks/`: ImpactMarksConfig, BulletHole, BulletHoles, Ring
+- `game_core/src/nav/`: NavTileCoord, NavConfig, world_to_tile, tile_bounds, tile_center, RotlandCoords, NavAgentOutput, NavPathFollower, +7 more
 - `game_core/src/particles/`: PresetDef, Budgets, ParticleConfig, hash01, RateEmitter, spawn_burst, spawn_steady, Particle, +3 more
 - `game_core/src/profile_stats/`: ProfileStats
 - `game_core/src/ragdoll/`: joint_anchors, joint_offsets, joint_globals, RagdollConfigError, SegmentDef, RagdollConfig, SegmentPlan, plan_segments, +5 more
@@ -326,7 +327,7 @@ action_anim, aim, airborne, animals, animation, armor, attachments, backpack, bi
 camp_nights, camp_upgrades, car_anim, carry, city, city_ground, climb_floors, companions, crash, crows, death_anim, difficulty, director, dog, downed, economy, effects, far_zombies, farming, fire,
 fishing, foot_ik, footprints, fp_motion, free_fly, golden_check, gore, graphics_presets, grips, ground_detail, guild, gun_feel, gunsmith, hints, hit_feel, hit_react, horde_tactics, horse, horse_care,
 horse_danger, horse_herds, horse_ride, horse_solids, horse_targeting, hud, impact_marks, incline, influence, island_content, items, jobs, ladder_anim, lake, lamps, loot_tables, map, mega_herds,
-melee_guard, melee_moves, metro, minimap, motion, motor_boat, noise_rings, park, particles, poi, poi_loot, poi_pad, post_look, posture, radio, ragdoll, recipes, rescue, riding_weapons, river_boat,
-rivers, roads, rooftop_trader, safe_house, save_backup, scatter, scatter_clutter, scene_bench, settlements, siege, skills, sky, sounds, spawning, special_zombies, springs, stadium, stadium_horde,
-stalker, stances, stars, start_inventory, subway, subway_dark, survival, swim_anim, swimming, team_anim, temperature, towns, upscale, vault, vehicles, weapon_mounts, weapon_wear, weapons, weather,
-weather_fronts, wetness, wind, wind_carry, world_layout, wound_anim, zombie_anim, zombies, places/, scenes/
+melee_guard, melee_moves, metro, minimap, motion, motor_boat, navigation, noise_rings, park, particles, poi, poi_loot, poi_pad, post_look, posture, radio, ragdoll, recipes, rescue, riding_weapons,
+river_boat, rivers, roads, rooftop_trader, safe_house, save_backup, scatter, scatter_clutter, scene_bench, settlements, siege, skills, sky, sounds, spawning, special_zombies, springs, stadium,
+stadium_horde, stalker, stances, stars, start_inventory, subway, subway_dark, survival, swim_anim, swimming, team_anim, temperature, towns, upscale, vault, vehicles, weapon_mounts, weapon_wear,
+weapons, weather, weather_fronts, wetness, wind, wind_carry, world_layout, wound_anim, zombie_anim, zombies, places/, scenes/

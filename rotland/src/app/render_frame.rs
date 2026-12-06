@@ -242,6 +242,11 @@ pub fn render_frame(
         render.zombie_views.herd_routes = routes;
         render.zombie_views.herd_markers = markers;
     }
+    if ui.dev_panel.nav_paths {
+        world.nav.fill_debug_snapshot(actors, play.companions.as_ref(), &mut render.nav_debug);
+    } else {
+        render.nav_debug = Default::default();
+    }
     let shadows_on = renderer.shadows.enabled && lighting.sun_energy > 0.01;
     let sun_frustum = shadows_on.then(|| {
         let light_vp = engine::render::shadow::light_view_proj(

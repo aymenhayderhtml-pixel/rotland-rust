@@ -13,6 +13,7 @@ pub mod hud_math;
 pub mod items;
 pub mod loot;
 pub mod marks;
+pub mod nav; // new: R90 navmesh pathfinding
 pub mod particles;
 pub mod profile_stats;
 pub mod ragdoll;

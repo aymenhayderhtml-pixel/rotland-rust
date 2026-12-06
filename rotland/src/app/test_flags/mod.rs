@@ -53,6 +53,7 @@ mod recruits;
 mod safehouse;
 mod siege_horde;
 mod breach_scene;
+mod nav_scene;
 mod subway;
 mod tunnel;
 mod tick;
@@ -199,6 +200,10 @@ pub struct TestFlags {
     pub siege_mode: Option<String>,
     /// R84: `setup.breach` (a base window, door or barricade with boards, damage and a crowd).
     pub breach: Option<crate::scene::setup::BreachSetup>,
+    /// R90: turn on the F1 navmesh outline and agent path view (`setup.nav_view`).
+    pub nav_view: bool,
+    /// R90: build the enclosed house + closed door navigation demo (`setup.nav_door_demo`).
+    pub nav_door_demo: bool,
 }
 
 impl TestFlags {

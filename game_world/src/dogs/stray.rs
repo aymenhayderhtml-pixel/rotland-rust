@@ -189,7 +189,7 @@ impl Stray {
             cfg.run_speed,
             dt,
             cfg,
-            &mut self.steering,
+            Some(&mut self.steering),
             physics,
         );
         if self.flee_left <= 0.0 || !moving {

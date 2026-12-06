@@ -42,6 +42,8 @@ mod companion_view;
 mod crates;
 mod dev_panel;
 mod dog_view;
+mod nav_gather;
+mod nav_play;
 mod horse_care_play;
 mod horse_danger;
 mod horse_ride;

@@ -1,0 +1,21 @@
+{
+  "id": "nav_town",
+  "title": "R90: Frostmere town walk with F1 navmesh outline and companion paths",
+  "place": "Frostmere town street",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 60,
+  "picture": "nav_town.png",
+  "size": [
+    1920,
+    1080
+  ],
+  "flags": [],
+  "setup": {
+    "town": "frostmere",
+    "team": 1,
+    "nav_view": true,
+    "autowalk": true
+  }
+}

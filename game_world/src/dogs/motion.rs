@@ -74,7 +74,7 @@ impl DogMotion {
         speed: f32,
         dt: f32,
         cfg: &DogConfigData,
-        steering: &mut DogSteering,
+        steering: Option<&mut DogSteering>,
         physics: &PhysicsWorld,
     ) -> (Vec3, f32, bool) {
         let offset = Self::flat(target_pos - current_pos);
@@ -85,7 +85,10 @@ impl DogMotion {
         }
 
         let dir = offset / distance;
-        let heading = steering.choose(current_pos, dir, dt, physics);
+        let heading = match steering {
+            Some(s) => s.choose(current_pos, dir, dt, physics),
+            None => dir,
+        };
         let yaw = Self::face_direction(heading);
         self.moving = true;
         self.idle_seconds = 0.0;

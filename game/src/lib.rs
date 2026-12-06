@@ -8,7 +8,7 @@ pub mod input;
 pub mod keybinds;
 
 pub use game_core::{
-    armor, damage, dev_panel, difficulty, dir, health, hints, hud_math, items, loot,
+    armor, damage, dev_panel, difficulty, dir, health, hints, hud_math, items, loot, nav,
     profile_stats, skills, weapons,
 };
 pub use game_zombie::{

@@ -152,3 +152,19 @@ pub(super) fn apply_step(
         member.position = next;
     }
 }
+
+/// Computes horizontal steering direction toward `goal`, using `nav` when far or blocked.
+pub(super) fn steer_xz_dir(
+    member: &mut MemberBody,
+    goal: Vec3,
+    dt: f32,
+    nav: Option<&dyn game_core::nav::NavQuery>,
+    physics: Option<&physics::PhysicsWorld>,
+) -> Vec2 {
+    let blocked = physics.is_some_and(|p| game_core::nav::ray_blocked_xz(member.position, goal, p));
+    let out = member
+        .nav_path
+        .steer_towards(member.position, goal, dt, blocked, nav);
+    let fallback = (xz(goal) - xz(member.position)).normalize_or(Vec2::X);
+    (xz(out.steer_target) - xz(member.position)).normalize_or(fallback)
+}

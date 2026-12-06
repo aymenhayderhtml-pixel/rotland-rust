@@ -88,6 +88,7 @@ fn draw_fly_section(ui: &mut egui::Ui, state: &mut DevPanelState) {
     ui.checkbox(&mut state.zombie_herd_routes, "Mega-herd routes & positions (R80)");
     ui.checkbox(&mut state.zombie_tactics, "Horde tactics: target walls, flanks & piles (R83)");
     ui.checkbox(&mut state.object_health, "Object health: doors, windows, barricades (R84)");
+    ui.checkbox(&mut state.nav_paths, "Navmesh outline & agent paths (R90)");
     if state.fly_wanted && ui.button("Copy camera to scene file").clicked() {
         state.copy_wanted = true;
     }

@@ -5,6 +5,7 @@ pub mod boat_spots;
 pub mod draw;
 pub mod horse_spots;
 pub mod light_radii;
+pub mod nav_view;
 pub mod zombie_views;
 pub mod metro_spots;
 
@@ -63,6 +64,8 @@ pub struct DevPanelState {
     pub zombie_tactics: bool,
     /// R84: list doors, windows and barricades near the player with health and boards (off by default).
     pub object_health: bool,
+    /// R90: navmesh boundary outlines and active dog/companion/survivor path lines (off by default).
+    pub nav_paths: bool,
     pub fly: Option<crate::free_fly::FlyPose>,
     pub copy_wanted: bool,
     /// Free-fly tuning from `data/free_fly.json`.
@@ -114,6 +117,7 @@ impl DevPanelState {
             zombie_herd_routes: false,
             zombie_tactics: false,
             object_health: false,
+            nav_paths: false,
             fly: None,
             copy_wanted: false,
             fly_cfg: crate::free_fly::FlyConfig::load(),
@@ -181,6 +185,7 @@ pub fn update_dev_panel(
         light_radii::draw(ctx, render);
     }
     zombie_views::draw(ctx, render, state);
+    nav_view::draw(ctx, render, state);
     let was_open = state.open;
     if state.open {
         state.stats_timer += session.last_dt;

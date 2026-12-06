@@ -58,6 +58,7 @@ mod items_tests;
 mod keybinds_tests;
 mod ladders_tests;
 mod loot_tests;
+mod nav_dog_tests;
 mod places_loot;
 mod climb_loot;
 mod map_buildings_tests;

@@ -20,6 +20,19 @@ impl CompanionSquad {
         dt: f32,
         events: &mut Vec<CompanionEvent>,
     ) {
+        self.tick_with_nav(world, move_body, dt, events, None, None);
+    }
+
+    /// Advances all teammates with optional navmesh pathfinding (`nav` + `physics` line-of-sight).
+    pub fn tick_with_nav(
+        &mut self,
+        world: &CompanionWorld<'_>,
+        move_body: &mut dyn FnMut(Vec3, Vec3) -> Vec3,
+        dt: f32,
+        events: &mut Vec<CompanionEvent>,
+        nav: Option<&dyn game_core::nav::NavQuery>,
+        physics: Option<&physics::PhysicsWorld>,
+    ) {
         let dt = if dt.is_finite() && dt > 0.0 { dt } else { 0.0 };
         if self.members.is_empty() {
             return;
@@ -242,10 +255,11 @@ impl CompanionSquad {
                     let speed = if running { cfg.run_speed } else { cfg.walk_speed };
                     let desired_stop = (cfg.attack_range * 0.85).max(0.0); // new: DECISIONS 2026-11-23
                     let move_dist = (dist - desired_stop).max(0.0).min(speed * dt);
-                    let dir = normalize_vec2_or(to_target, fallback_dir(slot));
+                    let dir = steer_xz_dir(member, target.position, dt, nav, physics);
                     let raw_step = dir * move_dist + sep * (cfg.walk_speed * dt);
                     let step = clamp_guard_step(member, raw_step, world.camp, cfg);
                     apply_step(member, step, move_body);
+                    member.yaw = yaw_from_xz(dir, member.yaw);
                     member.anim = if running {
                         CompanionAnim::Run
                     } else {
@@ -275,7 +289,8 @@ impl CompanionSquad {
                     if dist > STOP_RADIUS {
                         let running = dist > cfg.run_distance || dist_to_player > cfg.run_distance;
                         let speed = if running { cfg.run_speed } else { cfg.walk_speed };
-                        let dir = to_spot / dist;
+                        let spot_3 = Vec3::new(spot.x, world.player.y, spot.y);
+                        let dir = steer_xz_dir(member, spot_3, dt, nav, physics);
                         let step = dir * (speed * dt).min(dist) + sep * (cfg.walk_speed * dt);
                         apply_step(member, step, move_body);
                         member.yaw = yaw_from_xz(dir, member.yaw);
@@ -288,12 +303,13 @@ impl CompanionSquad {
                         apply_step(member, sep * (cfg.walk_speed * dt), move_body);
                         member.anim = CompanionAnim::Walk;
                     } else {
+                        member.nav_path.reset();
                         member.yaw = yaw_from_xz(player_fwd_xz, member.yaw);
                         member.anim = CompanionAnim::Idle;
                     }
                 }
                 RecruitOrder::Hold => order_hold::hold_post(
-                    member, slot, world.camp, cfg, sep, dt, move_body,
+                    member, slot, world.camp, cfg, sep, dt, move_body, nav, physics,
                 ),
                 RecruitOrder::StayBack => order_hold::stay_back(
                     member,
@@ -303,6 +319,8 @@ impl CompanionSquad {
                     sep,
                     dt,
                     move_body,
+                    nav,
+                    physics,
                 ),
                 RecruitOrder::Guard if guard_anchor.is_some() => {
                     let anchor = guard_anchor.unwrap_or(world.camp);
@@ -314,14 +332,15 @@ impl CompanionSquad {
                         cfg,
                         dt,
                         move_body,
+                        nav,
+                        physics,
                     );
                 }
                 RecruitOrder::Guard => {
                     let patrol_r = (cfg.guard_radius * GUARD_PATROL_RADIUS_RATIO).max(0.0);
                     let dist_from_camp = xz_dist(member.position, world.camp);
                     if dist_from_camp > cfg.guard_radius {
-                        let to_camp = xz(world.camp) - xz(member.position);
-                        let dir = normalize_vec2_or(to_camp, fallback_dir(slot));
+                        let dir = steer_xz_dir(member, world.camp, dt, nav, physics);
                         let step = clamp_guard_step(
                             member,
                             dir * (cfg.walk_speed * dt).min(dist_from_camp)
@@ -333,6 +352,7 @@ impl CompanionSquad {
                         member.yaw = yaw_from_xz(dir, member.yaw);
                         member.anim = CompanionAnim::Walk;
                     } else if member.patrol_pause > 0.0 {
+                        member.nav_path.reset();
                         member.patrol_pause = (member.patrol_pause - dt).max(0.0);
                         member.anim = CompanionAnim::Idle;
                     } else {
@@ -342,7 +362,8 @@ impl CompanionSquad {
                         let dist = to_wp.length();
                         if dist > STOP_RADIUS {
                             let speed = cfg.walk_speed * GUARD_PATROL_SPEED_RATIO;
-                            let dir = to_wp / dist;
+                            let wp_3 = Vec3::new(waypoint.x, world.camp.y, waypoint.y);
+                            let dir = steer_xz_dir(member, wp_3, dt, nav, physics);
                             let step = clamp_guard_step(
                                 member,
                                 dir * (speed * dt).min(dist) + sep * (speed * dt),
@@ -353,6 +374,7 @@ impl CompanionSquad {
                             member.yaw = yaw_from_xz(dir, member.yaw);
                             member.anim = CompanionAnim::Walk;
                         } else {
+                            member.nav_path.reset();
                             member.patrol_step = (member.patrol_step + 1) % PATROL_WAYPOINTS;
                             member.patrol_pause = cfg.patrol_pause_seconds.max(0.0);
                             member.anim = CompanionAnim::Idle;
@@ -364,12 +386,14 @@ impl CompanionSquad {
                     let to_home = home - xz(member.position);
                     let dist = to_home.length();
                     if dist > STOP_RADIUS {
-                        let dir = to_home / dist;
+                        let home_3 = Vec3::new(home.x, world.camp.y, home.y);
+                        let dir = steer_xz_dir(member, home_3, dt, nav, physics);
                         let step = dir * (cfg.walk_speed * dt).min(dist);
                         apply_step(member, step, move_body);
                         member.yaw = yaw_from_xz(dir, member.yaw);
                         member.anim = CompanionAnim::Walk;
                     } else {
+                        member.nav_path.reset();
                         member.anim = CompanionAnim::Idle;
                     }
                 }

@@ -42,3 +42,9 @@ dodgy_2d 0.5.5 (R78, crowd spreading in game_zombie/src/crowd.rs): ORCA solver f
 pathfinding 4.17.0 (R80, map route pathfinding in game_zombie/src/wandering_herds/route.rs): A* shortest paths on road routes.
   Licence: Apache-2.0/MIT (crates.io metadata). Source: crates.io, https://github.com/evenfurther/pathfinding.
   Deps: deprecate-until, indexmap, num-traits, rustc-hash, thiserror. No Bevy dependency. Used as a library only; no code copied into this repo.
+rerecast 1.0.0 (R90, navmesh voxelization/polygon generation in game_core/src/nav/): pure-Rust Recast navmesh builder.
+  Licence: MIT OR Apache-2.0 (crates.io metadata). Source: crates.io, https://github.com/janhohenheim/rerecast.
+  No Bevy dependency (`default-features = false, features = ["std"]`). Used as a library only; no code copied into this repo.
+landmass 0.9.3 (R90, navmesh islands, pathfinding, and corridor steering in game_core/src/nav/): pure-Rust crowd/navmesh query library.
+  Licence: MIT OR Apache-2.0 (crates.io metadata). Source: crates.io, https://github.com/andriyDev/landmass.
+  Deps include dodgy_2d, kdtree, geo, spade, i_overlay, rstar (all MIT/Apache-2.0/ISC). No Bevy dependency. Used as a library only; no code copied into this repo.
