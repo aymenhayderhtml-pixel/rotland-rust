@@ -3,6 +3,7 @@ pub mod downed;
 pub mod fishing;
 pub mod fp_motion;
 pub mod gun_feel;
+pub mod gun_spring;
 pub mod guns;
 pub mod heavy_carry;
 pub mod hit_feel;

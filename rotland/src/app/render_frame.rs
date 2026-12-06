@@ -558,6 +558,9 @@ pub fn render_frame(
     ) {
         main.push(batch);
     }
+    if let Some(batch) = render.hole_fx.batch(&gpu.device) {
+        main.push(batch);
+    }
     if let Some(pack) = render.pack.as_ref() {
         render.metro_life.pose(&gpu.device, pack, actors.player, session.time, &mut main);
     }
@@ -578,6 +581,8 @@ pub fn render_frame(
     engine::gpu_timing::end(encoder, mark);
     let boat_lids = crate::boat_lid::lid_triangles_for_scene(actors.boats.as_ref(), world.world_gen.as_ref().and_then(|g| g.lake()));
     post::draw_sky_water_weather(gpu, target, encoder, &render.camera, &lighting, play.sky.as_ref(), play.subway.underground, &mut play.weather, world, actors.player, session.time, &boat_lids);
+    // R85: sparks, smoke, dust and fire after the weather
+    render.particle_fx.draw(gpu, target, encoder, &render.camera);
     if let Some(post_pass) = render.post.as_ref() {
         #[allow(clippy::let_unit_value)] // a unit value unless the gpu-profiler feature is on
         let mark = engine::gpu_timing::begin(encoder, "post tonemap");

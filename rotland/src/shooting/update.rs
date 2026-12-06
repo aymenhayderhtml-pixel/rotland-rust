@@ -165,6 +165,9 @@ impl Shooting {
                 let hits = resolve_hits(&rays, &shot_weapon, &target_list, physics, shot_weapon.range);
 
                 for hit in hits {
+                    if hit.target.is_none() {
+                        events.impacts.push(super::events::ShotImpact { point: hit.point, normal: hit.normal });
+                    }
                     if let (Some(target_id), Some(mut damage)) = (hit.target, hit.damage) {
                         events.hits += 1;
                         damage.source = Some(1);

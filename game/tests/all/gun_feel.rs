@@ -92,17 +92,26 @@ fn view_kick_and_fp_kick_recover_over_dt() {
     state.on_shot(revolver, false);
     assert!((state.view_kick_deg().0 - 5.0).abs() < 1e-5);
 
-    // After 0.12 s at 12 deg/s: 5.0 - 1.44 = 3.56 deg; FP kick decayed > 95%.
-    state.update(0.12, Some(revolver));
+    // R85: the view kick is recovered by the critically damped recoil spring (data/springs.json).
+    // After 0.12 s it is 5 (1 + w t) e^(-w t) with w = recoilOmega; FP kick decayed > 95%.
+    let springs = game::springs::SpringConfig::load().unwrap();
+    let t = 0.12_f32;
+    let w = springs.recoil_omega;
+    let expected = 5.0 * (1.0 + w * t) * (-w * t).exp();
+    state.step_kick_spring(t, &springs);
+    state.update(t, Some(revolver));
     let (pitch_mid, _) = state.view_kick_deg();
-    assert!((pitch_mid - 3.56).abs() < 1e-4, "got {pitch_mid}");
+    assert!((pitch_mid - expected).abs() < 0.1, "got {pitch_mid}, expected about {expected}");
+    assert!(pitch_mid < 5.0 && pitch_mid > 0.0);
     let (back_mid, tilt_mid) = state.fp_kick();
     assert!(back_mid < 0.005, "expected fp_back mostly recovered, got {back_mid}");
     assert!(tilt_mid < 0.2, "expected fp_tilt mostly recovered, got {tilt_mid}");
 
     // After another 1.0 s with no def (uses defaults), everything reaches 0.
+    state.step_kick_spring(1.0, &springs);
     state.update(1.0, None);
-    assert_eq!(state.view_kick_deg(), (0.0, 0.0));
+    let (p_end, y_end) = state.view_kick_deg();
+    assert!(p_end.abs() < 1e-4 && y_end.abs() < 1e-4, "spring settled: {p_end} {y_end}");
     assert_eq!(state.fp_kick(), (0.0, 0.0));
 }
 

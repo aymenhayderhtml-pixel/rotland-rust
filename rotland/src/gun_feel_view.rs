@@ -15,6 +15,8 @@ const FLASH_LEN: f32 = 0.2; // new: DECISIONS 2026-11-25
 /// Manages per-frame gun recoil view offsets, FP weapon kick, and the muzzle flash quad + light.
 pub struct GunFeelView {
     config: GunFeelConfig,
+    /// Recoil spring strengths (R85, `data/springs.json`).
+    springs: game::springs::SpringConfig,
     state: GunFeelState,
     active_weapon: Option<String>,
     aiming: bool,
@@ -36,8 +38,11 @@ impl GunFeelView {
     pub fn new() -> Self {
         let config = GunFeelConfig::load()
             .unwrap_or_else(|e| panic!("failed to load data/gun_feel.json: {e}"));
+        let springs = game::springs::SpringConfig::load()
+            .unwrap_or_else(|e| panic!("failed to load data/springs.json: {e}"));
         Self {
             config,
+            springs,
             state: GunFeelState::default(),
             active_weapon: None,
             aiming: false,
@@ -98,6 +103,7 @@ impl GunFeelView {
             .active_weapon
             .as_deref()
             .and_then(|id| self.config.get(id));
+        self.state.step_kick_spring(dt, &self.springs);
         self.state.update(dt, def);
         self.flash_timer = (self.flash_timer - dt).max(0.0);
     }

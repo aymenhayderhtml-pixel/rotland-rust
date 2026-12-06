@@ -19,7 +19,7 @@ mod tests_gun;
 mod tests_magazine;
 
 pub use aim::{aim_fov, FIRST_PERSON_AIM_FOV, THIRD_PERSON_AIM_FOV};
-pub use events::{ShootEvents, ShootInput};
+pub use events::{ShootEvents, ShootInput, ShotImpact};
 pub use targets::TargetWorld;
 
 use std::collections::HashMap;

@@ -45,6 +45,9 @@ impl Zombies {
                 z.last_knock = flat_knock;
             }
             z.knock += flat_knock;
+            if !z.is_far {
+                z.shove.kick(game::springs::shove_kick(&self.shove_cfg, knockback));
+            }
             z.pending_hit = Some(damage);
         }
         if result.died_now {
@@ -146,6 +149,7 @@ mod tests {
             idle_lock_timer: 0.0,
             herd_route: None,
             hit_flash_timer: 0.0,
+            shove: Default::default(),
         }
     }
 

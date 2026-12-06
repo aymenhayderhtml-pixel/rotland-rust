@@ -38,7 +38,7 @@ impl Zombies {
             } else {
                 look.rig.sample(clip, t, &mut bones[base..]);
             }
-            let model = Mat4::from_translation(z.position) * Mat4::from_rotation_y(z.yaw);
+            let model = Mat4::from_translation(z.position + z.shove.pos) * Mat4::from_rotation_y(z.yaw);
             let flash = zombie_flash_level(z.hit_flash_timer, self.hit_flash_duration);
             per_look[z.look].push(SkinInstance::new(model, base as u32).with_hit_flash(flash));
         }

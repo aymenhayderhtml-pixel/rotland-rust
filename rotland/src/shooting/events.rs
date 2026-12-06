@@ -25,4 +25,13 @@ pub struct ShootEvents {
     pub broken: bool,
     pub bash: bool,
     pub fired_weapon: Option<String>,
+    /// R85: where this frame's shots hit walls or ground (for bullet holes and sparks).
+    pub impacts: Vec<ShotImpact>,
+}
+
+/// One shot that hit the world (not a zombie or animal).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ShotImpact {
+    pub point: glam::Vec3,
+    pub normal: glam::Vec3,
 }

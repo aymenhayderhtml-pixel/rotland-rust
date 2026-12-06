@@ -1,0 +1,9 @@
+{
+  "_source": "new: DECISIONS 2026-12-06 (R85 bullet holes)",
+  "version": 1,
+  "maxBulletHoles": 120,
+  "holeLifetimeSec": 40.0,
+  "holeFadeSec": 6.0,
+  "holeRadiusM": 0.055,
+  "holeLiftM": 0.06
+}

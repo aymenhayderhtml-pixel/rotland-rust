@@ -32,6 +32,9 @@ pub use game_player::{
 pub use game_world::{animals, crows, dogs, grenade, guns_fire, horse_herds, horses, melee, melee_guard, pens, projectiles, radio, safe_house};
 
 pub use game_core::armor::*;
+pub use game_core::springs; // new: R85 springs (S9)
+pub use game_core::marks; // new: R85 bullet holes
+pub use game_core::particles; // new: R85 particles
 pub use game_core::damage::DamageInfo;
 pub use game_core::dev_panel::*;
 pub use game_core::difficulty::*;

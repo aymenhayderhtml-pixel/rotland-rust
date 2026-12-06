@@ -133,6 +133,10 @@ pub struct RenderState {
     pub blood_pool: game::BloodPool,
     pub blood_splat: crate::blood_marks::BloodSplatRenderer,
     pub blood_scratch: Vec<crate::blood_marks::BloodSplatInstance>,
+    /// R85: bullet holes on walls and ground (pool, timing and batch).
+    pub hole_fx: crate::bullet_holes::HoleFx,
+    /// R85: sparks, smoke, dust and fire on the GPU particle system.
+    pub particle_fx: crate::particle_fx::ParticleFx,
 }
 
 /// Terrain, streaming chunks, static physics, trees, and POI markers.

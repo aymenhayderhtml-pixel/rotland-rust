@@ -1,0 +1,11 @@
+{
+  "_source": "new: DECISIONS 2026-12-06 (R85 springs)",
+  "version": 1,
+  "recoilOmega": 22.0,
+  "recoilZeta": 1.0,
+  "hitShoveOmega": 17.0,
+  "hitShoveZeta": 0.35,
+  "hitShoveMaxM": 0.22,
+  "hitShoveImpulseM": 0.16,
+  "hitShoveKnockRefM": 4.0
+}

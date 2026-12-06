@@ -83,6 +83,8 @@ pub struct Zombie {
     pub herd_route: Option<u32>,
     /// Remaining seconds for the white hit-flash overlay (R55-03).
     pub hit_flash_timer: f32,
+    /// R85: visual hit shove (drawn offset only; never used for hits, damage or collision).
+    pub shove: game::springs::Spring3,
 }
 
 /// A toxic cloud burst emitted when a bloater dies or is hit by fire.

@@ -284,6 +284,9 @@ pub fn get_stats(
         .is_some_and(|site| world::metro::park::park_contains(&site, glam::Vec2::new(actors.player.x, actors.player.z)));
     s.insert("inPark".into(), in_park.into());
     s.insert("bloodMarks".into(), render.blood_pool.marks().len().into());
+    // R85: bullet holes on screen and live particles (sparks, smoke, dust, fire)
+    s.insert("bulletHoles".into(), render.hole_fx.visible_count().into());
+    s.insert("particlesLive".into(), render.particle_fx.live().into());
     s.insert("hitPaused".into(), actors.hit_pause.is_paused().into());
     // R84: doors, windows and barricades that broke this run, with seconds into the run and the scene's crowd size
     let breaks: Vec<serde_json::Value> = play

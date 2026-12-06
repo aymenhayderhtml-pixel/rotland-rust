@@ -25,6 +25,12 @@ pub(super) fn apply(render: &mut RenderState, world: &mut WorldState, ui: &UiSta
     }
     render.ground_detail.set_density_scale(values.ground_density);
     render.lamp_count = values.lamp_count;
+    // R85: particle budget follows the preset (fewer particles on Low)
+    render.particle_fx.set_quality(match preset {
+        Preset::Low => "low",
+        Preset::High => "high",
+        _ => "medium",
+    });
     // R74: glow follows the preset (off on Low); smooth edges follow the setting (on by default).
     let fxaa_on = ui.menus.as_ref().is_none_or(|m| m.settings.fxaa);
     let look = rotland_ui::post_look::cached();

@@ -20,6 +20,10 @@ pub(super) fn gun_block(
 ) {
     // Minimap noise rings age once per frame (R61-10); the zombies' noise is not touched
     actors.noise_rings.tick(dt);
+    // R85: holes age, and the campfires feed the particle emitters (lit fires only)
+    render.hole_fx.tick(dt);
+    let fires = play.play.as_ref().map(|p| p.camp.campfires.campfires()).unwrap_or(&[]);
+    render.particle_fx.tick(dt, fires.iter().map(|f| (f.position, f.is_lit())));
     if let (Some(play_state), Some(p)) = (play.play.as_mut(), actors.player_ctrl.as_mut()) {
         let captured = ui.cursor_captured;
         let in_car = actors.riding.car_id().is_some();
@@ -106,6 +110,7 @@ pub(super) fn gun_block(
                 render.gun_feel.set_muzzle(muzzle_pos, dir);
                 for _ in 0..ev.shots_fired {
                     render.gun_feel.on_shot(weapon_id);
+                    render.particle_fx.on_shot(muzzle_pos, dir);
                 }
             }
             // No bullets in the gun or the bag: the click swings it as a club (Godot GunBash)
@@ -141,6 +146,11 @@ pub(super) fn gun_block(
             // Each gunshot also shows as a minimap ring (R61-10); the Noise pushed below is unchanged
             if let Some(n) = ev.noise.as_ref() {
                 actors.noise_rings.push_gun(n.position, n.radius);
+            }
+            // R85: bullet holes and impact sparks/dust where shots hit the world
+            render.hole_fx.push_impacts(&ev.impacts);
+            for imp in &ev.impacts {
+                render.particle_fx.on_impact(imp.point, imp.normal);
             }
             c.noises.extend(ev.noise);
         }

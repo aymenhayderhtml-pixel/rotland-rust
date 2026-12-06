@@ -93,6 +93,7 @@ impl Zombies {
         let mut roll_state = (self.game_time.to_bits() ^ self.rng) | 1;
 
         Self::tick_hit_flash(&mut self.list, dt);
+        Self::tick_shove(&mut self.list, &self.shove_cfg, dt);
         self.influence_breaches(dt);
         let (mut cpu_ai, mut cpu_move, mut cpu_anim) = (0.0f64, 0.0f64, 0.0f64);
 

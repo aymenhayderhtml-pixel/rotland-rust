@@ -7,6 +7,8 @@ mod shader_check_tests;
 #[cfg(test)]
 mod r70_checks_tests;
 mod bug_snapshot;
+mod bullet_holes;
+mod particle_fx;
 mod breach_play;
 mod breach_view;
 mod free_fly;

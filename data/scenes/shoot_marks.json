@@ -1,0 +1,26 @@
+{
+  "id": "shoot_marks",
+  "title": "R85: autofire pistol at open ground with a walker in front: bullet holes, sparks, dust, muzzle smoke",
+  "place": "open ground in front of the player (safe camp)",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 240,
+  "picture": "shoot_marks.png",
+  "size": [
+    1920,
+    1080
+  ],
+  "flags": [
+    "--god-mode",
+    "--autoattack",
+    "--first-person"
+  ],
+  "setup": {
+    "wear": {
+      "weapon": "pistol",
+      "condition": 1.0
+    },
+    "spawn_zombie": "walker"
+  }
+}

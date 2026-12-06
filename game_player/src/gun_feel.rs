@@ -173,6 +173,8 @@ pub struct GunFeelState {
     pub fp_back: f32,
     pub fp_tilt_deg: f32,
     pub rng_state: u64,
+    /// Speeds of the view kick (pitch, yaw, climb) for the recoil spring (R85, `gun_spring.rs`).
+    pub kick_vel: [f32; 3],
 }
 
 impl Default for GunFeelState {
@@ -184,6 +186,7 @@ impl Default for GunFeelState {
             fp_back: 0.0,
             fp_tilt_deg: 0.0,
             rng_state: XORSHIFT_SEED,
+            kick_vel: [0.0; 3],
         }
     }
 }
@@ -213,19 +216,12 @@ impl GunFeelState {
         self.fp_tilt_deg += def.fp_tilt_deg * mul;
     }
 
-    /// Recovers view kick toward 0 at `recover_deg_per_sec` and springs FP kick back over ~`fp_recover_sec`.
+    /// Springs the first-person kick back over ~`fp_recover_sec` (the view kick is recovered by
+    /// `GunFeelState::step_kick_spring`, R85).
     pub fn update(&mut self, dt: f32, def: Option<&GunFeelDef>) {
         if dt <= 0.0 || !dt.is_finite() {
             return;
         }
-        let recover_rate = def
-            .map_or(DEFAULT_RECOVER_DEG_PER_SEC, |d| d.recover_deg_per_sec)
-            .max(0.0);
-        let step = recover_rate * dt;
-        self.pitch_deg = move_toward_zero(self.pitch_deg, step);
-        self.yaw_deg = move_toward_zero(self.yaw_deg, step);
-        self.climb_deg = move_toward_zero(self.climb_deg, step);
-
         let fp_recover = def
             .map_or(DEFAULT_FP_RECOVER_SEC, |d| d.fp_recover_sec)
             .max(MIN_FP_RECOVER_SEC);
@@ -265,15 +261,6 @@ impl GunFeelState {
     }
 }
 
-fn move_toward_zero(val: f32, step: f32) -> f32 {
-    if val > step {
-        val - step
-    } else if val < -step {
-        val + step
-    } else {
-        0.0
-    }
-}
 
 #[cfg(test)]
 mod tests {

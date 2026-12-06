@@ -9,8 +9,11 @@ pub mod hints;
 pub mod hud_math;
 pub mod items;
 pub mod loot;
+pub mod marks;
+pub mod particles;
 pub mod profile_stats;
 pub mod skills;
+pub mod springs;
 pub mod weapons;
 
 pub use actions::Actions;

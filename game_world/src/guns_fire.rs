@@ -67,6 +67,8 @@ pub struct GunHit {
     pub point: Vec3,
     pub distance: f32,
     pub damage: Option<DamageInfo>,
+    /// R85: surface normal where a wall was hit (zero for a target hit).
+    pub normal: Vec3,
 }
 
 /// One ray per pellet, each tilted inside the spread cone. Aiming uses the tighter aim spread
@@ -182,6 +184,7 @@ fn resolve_one(
                     headshot: head,
                     leg_hit: false,
                 }),
+                normal: Vec3::ZERO,
             })
         }
         (_, Some(w)) => Some(GunHit {
@@ -189,6 +192,7 @@ fn resolve_one(
             point: w.point,
             distance: w.distance,
             damage: None,
+            normal: w.normal,
         }),
         _ => None,
     }

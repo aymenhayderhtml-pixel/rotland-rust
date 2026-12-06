@@ -4,6 +4,7 @@
 mod combat_glue;
 pub mod debug_views;
 mod influence_glue;
+mod shove;
 mod rendering;
 mod specials;
 mod spawning;
@@ -64,6 +65,8 @@ pub struct Zombies {
     pub special_cfg: Option<Arc<SpecialConfig>>,
     /// data/zombie_anim.json: crossfade times, speed-matched rates and death angles.
     pub anim_cfg: game::zombie::anim_fade::ZombieAnimConfig,
+    /// R85: data/springs.json (the hit shove spring; drawn only, near zombies).
+    pub(super) shove_cfg: game::springs::SpringConfig,
     /// R81: data/far_zombies.json kinematic LOD tuning.
     pub(super) far_cfg: game::far_lod::FarZombieConfig,
     /// R81: frame counter for deterministic staggered far ticks.
@@ -175,6 +178,8 @@ impl Zombies {
             special_cfg,
             anim_cfg: game::zombie::anim_fade::ZombieAnimConfig::from_repo().unwrap_or_default(),
             far_cfg: game::far_lod::FarZombieConfig::load_default().unwrap_or_default(),
+            shove_cfg: game::springs::SpringConfig::load()
+                .unwrap_or_else(|e| panic!("failed to load data/springs.json: {e}")),
             frame_index: 0,
             tactics_cfg: game::horde_tactics::HordeTacticsConfig::load_default().unwrap_or_default(),
             siege_routes: std::collections::HashMap::new(),
@@ -242,6 +247,8 @@ impl Zombies {
             special_cfg: None,
             anim_cfg: game::zombie::anim_fade::ZombieAnimConfig::default(),
             far_cfg: game::far_lod::FarZombieConfig::default(),
+            shove_cfg: game::springs::SpringConfig::load()
+                .unwrap_or_else(|e| panic!("failed to load data/springs.json: {e}")),
             frame_index: 0,
             tactics_cfg: game::horde_tactics::HordeTacticsConfig::default(),
             siege_routes: std::collections::HashMap::new(),
