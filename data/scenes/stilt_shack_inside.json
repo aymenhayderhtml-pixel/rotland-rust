@@ -1,0 +1,21 @@
+{
+  "id": "stilt_shack_inside",
+  "title": "R93: Furnished stilt shack in Blackwater (CC0 Kenney stove, bed, table, loot)",
+  "place": "Blackwater town, stilt shack interior",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 10,
+  "picture": "stilt_shack_inside.png",
+  "size": [1280, 720],
+  "flags": ["--god-mode"],
+  "setup": {
+    "biome": "swamp",
+    "town": "blackwater",
+    "camera": {
+      "pos": [0.0, 2.8, 2.5],
+      "yaw": 3.14,
+      "pitch": -0.2
+    }
+  }
+}

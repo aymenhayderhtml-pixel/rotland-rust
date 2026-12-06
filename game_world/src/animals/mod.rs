@@ -18,6 +18,7 @@ mod rng;
 mod senses;
 mod spawner;
 mod state;
+mod zombie_sense;
 
 pub use ai::{AnimalAI, AnimalAIOutput};
 pub use butcher::AnimalButcher;
@@ -39,3 +40,4 @@ pub use spawner::{
     MAX_SLOPE_DEG, SLOPE_PROBE_DIST, SPAWN_ATTEMPTS_PER_TICK,
 };
 pub use state::AnimalState;
+pub use zombie_sense::{flee_from_zombies, nearest_live_zombie};

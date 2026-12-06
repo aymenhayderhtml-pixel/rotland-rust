@@ -5,7 +5,7 @@ use std::f32::consts::TAU;
 use glam::Vec3;
 
 use crate::animals::AnimalRng;
-use crate::crows::{CrowsConfig, flap_frame};
+use crate::crows::{CrowsConfig, flap_frame, zombie_startle_from};
 
 pub use crate::crows::circlers::Circlers;
 
@@ -133,6 +133,7 @@ impl CrowFlock {
         player_pos: Vec3,
         player_running: bool,
         gunshot_at: Option<Vec3>,
+        zombies: &[Vec3],
         cfg: &CrowsConfig,
     ) {
         if dt <= 0.0 || self.members.is_empty() {
@@ -143,12 +144,16 @@ impl CrowFlock {
         } else {
             cfg.startle_radius
         };
-        let startled_now = self.is_startled(player_pos, startle_r, gunshot_at, cfg.gunshot_startle_radius);
+        let player_startle = self.is_startled(player_pos, startle_r, gunshot_at, cfg.gunshot_startle_radius);
+        let zombie_from = zombie_startle_from(self.perch_pos, zombies, cfg.zombie_startle_radius);
+        let startled_now = player_startle || zombie_from.is_some();
+        // Crows fly away from the player or gunshot when those scared them, else from the zombie.
+        let startle_from = if player_startle { player_pos } else { zombie_from.unwrap_or(player_pos) };
 
         match self.state {
             FlockState::Perched => {
                 if startled_now {
-                    self.begin_startle(player_pos);
+                    self.begin_startle(startle_from);
                 } else {
                     self.tick_pecking(dt);
                 }
@@ -206,7 +211,7 @@ impl CrowFlock {
             }
             FlockState::Returning => {
                 if startled_now {
-                    self.begin_startle(player_pos);
+                    self.begin_startle(startle_from);
                     return;
                 }
                 let mut all_landed = true;

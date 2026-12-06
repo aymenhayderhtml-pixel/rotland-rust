@@ -1,0 +1,15 @@
+{
+  "id": "wolf_pack",
+  "title": "R93: Three wolves charge the player in the forest (pack hunt)",
+  "place": "forest, open ground",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 240,
+  "picture": "wolf_pack.png",
+  "size": [1280, 720],
+  "flags": ["--god-mode"],
+  "setup": {
+    "biome": "forest"
+  }
+}

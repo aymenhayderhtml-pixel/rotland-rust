@@ -350,11 +350,14 @@ pub fn update_sim(
             .filter(|(_, r)| *r >= 20.0) // new: DECISIONS 2026-11-27
             .map(|(p, _)| *p)
             .next();
+        // R93: live zombies scare crows too
+        let live_zombies: Vec<Vec3> = zombie_status.iter().filter(|z| !z.2).map(|z| z.1).collect();
         render.metro_life.update(
             dt,
             actors.player,
             player_running,
             gunshot_at,
+            &live_zombies,
             world.streamer.as_ref(),
             world.world_gen.as_deref(),
         );

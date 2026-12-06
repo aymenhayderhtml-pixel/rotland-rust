@@ -9,12 +9,12 @@
     "dayCap": 6,
     "nightCap": 3,
     "biomes": {
-      "forest": ["deer", "boar"],
+      "forest": ["deer", "boar", "wolf"],
       "plains": ["deer", "rabbit"],
       "desert": ["rabbit"],
       "snow": ["deer", "rabbit"],
       "swamp": ["boar"],
-      "mountains": ["deer", "rabbit"]
+      "mountains": ["deer", "rabbit", "wolf"]
     }
   },
   "behaviour": {
@@ -52,6 +52,7 @@
       "health": 60, "bodyRadius": 0.3, "bodyHeight": 1.1,
       "walkSpeed": 1.2, "runSpeed": 11, "detectRange": 30, "herd": [2, 4],
       "xp": 30, "meat": 4, "hide": 1, "antler": 1,
+      "fleesZombies": true, "zombieSenseRange": 20,
       "alertSound": "deer_snort"
     },
     "rabbit": {
@@ -69,6 +70,13 @@
       "fightRange": 2, "fightDamage": 15,
       "xp": 50, "meat": 5, "hide": 1,
       "alertSound": "boar_grunt", "attackSound": "boar_squeal"
+    },
+    "wolf": {
+      "name": "Wolf", "model": "dog_dark", "health": 70, "bodyRadius": 0.4, "bodyHeight": 0.95,
+      "walkSpeed": 1.5, "runSpeed": 9, "detectRange": 30, "herd": [3, 4],
+      "packHunt": true, "danger": true, "chargeSpeed": 8,
+      "attackRange": 1.8, "attackDamage": 12, "attackCooldown": 1.2, "attackKnockback": 4,
+      "xp": 40, "meat": 3, "hide": 1
     }
   }
 }

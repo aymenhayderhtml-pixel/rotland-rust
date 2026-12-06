@@ -2,6 +2,7 @@
   "_why": "R41 silent life: crows startle when the player comes close.",
   "startleRadius": 12.0,
   "startleRadiusRunning": 20.0,
+  "zombieStartleRadius": 15.0,
   "gunshotStartleRadius": 60.0,
   "takeoffSpeed": 4.0,
   "flySpeed": 9.0,

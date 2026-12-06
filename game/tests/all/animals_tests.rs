@@ -22,7 +22,7 @@ fn test_data_loads_completely() {
     let config = AnimalConfigData::from_repo().expect("data/animals.json must load");
     let mut compared = 0;
 
-    assert_eq!(config.species.len(), 3, "animals.json has 3 species");
+    assert_eq!(config.species.len(), 4, "animals.json has 4 species (R93 adds wolf)");
     compared += 1;
 
     let deer = config.species("deer").expect("deer species");
@@ -76,8 +76,8 @@ fn test_spawn_picks_on_real_data_for_fixed_seed() {
     let mut compared = 0;
     for animal in &animals.list {
         assert!(
-            animal.species_id == "deer" || animal.species_id == "boar",
-            "Forest species must be deer or boar, got {}",
+            animal.species_id == "deer" || animal.species_id == "boar" || animal.species_id == "wolf",
+            "Forest species must be deer, boar or wolf, got {}",
             animal.species_id
         );
         let dist = animal.position.length();

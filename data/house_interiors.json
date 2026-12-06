@@ -52,6 +52,70 @@
         { "idSuffix": "bedside_drawer", "model": "kenney_furn_cabinetBedDrawer", "table": "house", "x": -2.9, "y": 0.3, "yaw": 1.5707964 },
         { "idSuffix": "corner_box", "model": "kenney_furn_cardboardBoxClosed", "table": "house", "x": 2.7, "y": 1.8, "yaw": -0.3 }
       ]
+    },
+    "log_cabin_snow": {
+      "floorY": 0.1,
+      "furniture": [
+        { "model": "kenney_furn_kitchenStove", "x": -2.1, "y": 2.2, "yaw": 3.1415927 },
+        { "model": "kenney_furn_kitchenCabinet", "x": -2.95, "y": 1.0, "yaw": 1.5707964 },
+        { "model": "kenney_furn_kitchenFridge", "x": 2.1, "y": 2.2, "yaw": 3.1415927 },
+        { "model": "kenney_furn_table", "x": 2.95, "y": 1.1, "yaw": -1.5707964 },
+        { "model": "kenney_furn_chair", "x": 0.8, "y": 0.0, "yaw": -1.5707964 },
+        { "model": "kenney_furn_rugRectangle", "x": -0.2, "y": 0.2, "yaw": 0.0 },
+        { "model": "kenney_furn_bedSingle", "x": -2.1, "y": -1.4, "yaw": 1.5707964 }
+      ],
+      "loot": [
+        { "idSuffix": "kitchen_box", "model": "kenney_furn_cardboardBoxClosed", "table": "house", "x": 2.5, "y": -1.6, "yaw": 0.2 },
+        { "idSuffix": "bedside_drawer", "model": "kenney_furn_cabinetBedDrawer", "table": "house", "x": -2.9, "y": -2.2, "yaw": 1.5707964 }
+      ]
+    },
+    "stilt_shack": {
+      "floorY": 1.2,
+      "furniture": [
+        { "model": "kenney_furn_kitchenStove", "x": -0.2, "y": -2.35, "yaw": 0.0 },
+        { "model": "kenney_furn_bookcaseOpen", "x": -2.35, "y": 0.2, "yaw": -1.5707964 },
+        { "model": "kenney_furn_table", "x": -1.8, "y": -0.2, "yaw": 3.1415927 },
+        { "model": "kenney_furn_chair", "x": -1.8, "y": -1.1, "yaw": 0.0 },
+        { "model": "kenney_furn_bedSingle", "x": 1.8, "y": -0.4, "yaw": -1.5707964 },
+        { "model": "kenney_furn_pottedPlant", "x": 2.3, "y": -1.9, "yaw": 0.0 },
+        { "model": "kenney_furn_rugRound", "x": -0.1, "y": -0.7, "yaw": 0.0 }
+      ],
+      "loot": [
+        { "idSuffix": "shelf_box", "model": "kenney_furn_cardboardBoxClosed", "table": "house", "x": 1.9, "y": -2.1, "yaw": -0.2 }
+      ]
+    },
+    "motel": {
+      "floorY": 0.1,
+      "furniture": [
+        { "model": "kenney_furn_bedDouble", "x": -5.0, "y": -0.5, "yaw": 1.5707964 },
+        { "model": "kenney_furn_cabinetBedDrawer", "x": -5.0, "y": 0.6, "yaw": 1.5707964 },
+        { "model": "kenney_furn_table", "x": -2.0, "y": -0.5, "yaw": 1.5707964 },
+        { "model": "kenney_furn_chair", "x": -1.1, "y": -0.5, "yaw": -1.5707964 },
+        { "model": "kenney_furn_loungeSofa", "x": 0.95, "y": -1.5, "yaw": 0.0 },
+        { "model": "kenney_furn_kitchenFridge", "x": 3.95, "y": -1.9, "yaw": 0.0 },
+        { "model": "kenney_furn_bookcaseClosedDoors", "x": 6.95, "y": -1.9, "yaw": 0.0 },
+        { "model": "kenney_furn_rugRectangle", "x": -0.2, "y": -0.2, "yaw": 0.0 }
+      ],
+      "loot": [
+        { "idSuffix": "room_box", "model": "kenney_furn_cardboardBoxClosed", "table": "house", "x": 3.9, "y": -0.5, "yaw": 0.3 },
+        { "idSuffix": "room_drawer", "model": "kenney_furn_cabinetBedDrawer", "table": "house", "x": 6.9, "y": -0.2, "yaw": -1.5707964 }
+      ]
+    },
+    "ranger_station": {
+      "floorY": 0.1,
+      "furniture": [
+        { "model": "kenney_furn_desk", "x": -2.2, "y": 2.9, "yaw": 3.1415927 },
+        { "model": "kenney_furn_chair", "x": -2.2, "y": 2.0, "yaw": 0.0 },
+        { "model": "kenney_furn_bookcaseOpen", "x": -3.4, "y": 1.6, "yaw": 1.5707964 },
+        { "model": "kenney_furn_kitchenFridge", "x": 2.2, "y": 2.9, "yaw": 3.1415927 },
+        { "model": "kenney_furn_bedSingle", "x": 3.4, "y": 0.2, "yaw": -1.5707964 },
+        { "model": "kenney_furn_pottedPlant", "x": -3.0, "y": -1.6, "yaw": 0.0 },
+        { "model": "kenney_furn_rugRound", "x": -0.6, "y": 0.5, "yaw": 0.0 }
+      ],
+      "loot": [
+        { "idSuffix": "desk_drawer", "model": "kenney_furn_cabinetBedDrawer", "table": "house", "x": -3.3, "y": -0.4, "yaw": 1.5707964 },
+        { "idSuffix": "bunk_box", "model": "kenney_furn_cardboardBoxClosed", "table": "house", "x": 2.8, "y": 0.6, "yaw": -0.2 }
+      ]
     }
   }
 }

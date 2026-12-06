@@ -91,7 +91,7 @@ impl AnimalAI {
     // Godot: AnimalAI.cs React
     pub fn react(&mut self, threat: Vec3, from_herd: bool, sp: &AnimalSpeciesData, b: &AnimalBehaviourData) -> Option<AnimalAIOutput> {
         if sp.danger {
-            return self.begin_charge(false, sp);
+            return self.begin_charge(false, sp, threat);
         }
         if self.state != AnimalState::Calm {
             return None;
@@ -105,7 +105,7 @@ impl AnimalAI {
             return None;
         }
         if sp.danger {
-            return self.begin_charge(true, sp);
+            return self.begin_charge(true, sp, from);
         }
         self.threat = from;
         Some(self.start_flee(true, sp, b))
@@ -156,7 +156,8 @@ impl AnimalAI {
         }
     }
 
-    pub(crate) fn begin_charge(&mut self, hit: bool, sp: &AnimalSpeciesData) -> Option<AnimalAIOutput> {
+    // R93: `pos` is where this animal stands; a pack species (`packHunt`) sends it as the herd alarm.
+    pub(crate) fn begin_charge(&mut self, hit: bool, sp: &AnimalSpeciesData, pos: Vec3) -> Option<AnimalAIOutput> {
         if matches!(self.state, AnimalState::Charge | AnimalState::Attack) {
             return None;
         }
@@ -166,6 +167,7 @@ impl AnimalAI {
         Some(AnimalAIOutput {
             locomotion: "charge",
             sound_id: sp.alert_sound.clone(),
+            herd_alarm: sp.pack_hunt.then_some(pos),
             ..Default::default()
         })
     }
@@ -206,7 +208,7 @@ impl AnimalAI {
                 && AnimalSenses::notices(sp, b, animal_pos, animal_yaw, p_pos, p_crouch, p_sprint, p_stealth) {
                     if sp.danger {
                         if self.state == AnimalState::Calm
-                            && let Some(out) = self.begin_charge(false, sp) {
+                            && let Some(out) = self.begin_charge(false, sp, animal_pos) {
                                 return out;
                             }
                     } else if self.state == AnimalState::Calm {

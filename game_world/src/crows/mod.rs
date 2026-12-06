@@ -2,6 +2,7 @@
 
 pub mod flock;
 mod circlers;
+mod zombie_scare;
 #[cfg(test)]
 mod tests;
 
@@ -10,6 +11,7 @@ use std::path::Path;
 use serde::Deserialize;
 
 pub use flock::{Circlers, CrowFlock, CrowModel, CrowPose, FlockState};
+pub use zombie_scare::zombie_startle_from;
 
 /// Configuration loaded from `data/crows.json`.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -17,6 +19,7 @@ pub use flock::{Circlers, CrowFlock, CrowModel, CrowPose, FlockState};
 pub struct CrowsConfig {
     pub startle_radius: f32,
     pub startle_radius_running: f32,
+    pub zombie_startle_radius: f32,
     pub gunshot_startle_radius: f32,
     pub takeoff_speed: f32,
     pub fly_speed: f32,
@@ -38,6 +41,7 @@ impl Default for CrowsConfig {
         Self {
             startle_radius: 12.0,          // data: crows.json startleRadius
             startle_radius_running: 20.0,  // data: crows.json startleRadiusRunning
+            zombie_startle_radius: 15.0,   // data: crows.json zombieStartleRadius
             gunshot_startle_radius: 60.0,  // data: crows.json gunshotStartleRadius
             takeoff_speed: 4.0,            // data: crows.json takeoffSpeed
             fly_speed: 9.0,                // data: crows.json flySpeed

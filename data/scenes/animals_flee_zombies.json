@@ -1,0 +1,16 @@
+{
+  "id": "animals_flee_zombies",
+  "title": "R93: Deer and crows run from walking zombies on the plains (no player shot)",
+  "place": "plains, open ground near the metro crows",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 240,
+  "picture": "animals_flee_zombies.png",
+  "size": [1280, 720],
+  "flags": ["--god-mode"],
+  "setup": {
+    "biome": "plains",
+    "spawn_zombie": "walker"
+  }
+}
