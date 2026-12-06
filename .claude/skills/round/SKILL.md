@@ -20,7 +20,7 @@ The owner is not a programmer: talk in short, simple English, no jargon. Read `d
 ## 2. Normal rounds: Haiku helpers write the code (Neon stopped by the owner 2026-11-30)
 
 **Plan (only if `tasks/R<N>-*.md` don't exist yet)**
-1. Take the round's row in `docs/PLAN_1.3.md` (or the owner's words) and decide the design defaults in 5-10 lines. Ask the owner ONLY about choices that change how the game feels.
+1. Take the round's row in the current plan in `docs/` (or the owner's words) and decide the design defaults in 5-10 lines. Ask the owner ONLY about choices that change how the game feels.
 2. One Haiku **scout** (foreground) reads the code and writes `tasks/R<N>-common.md`, 4-5 parallel task files `R<N>-01..` (one of them in wave 1 = the test flags/poses + map labels, so every helper can take pictures of its own work early), one wiring task, one docs+ALL-checks task, `tasks/R<N>-round.md`, and a `docs/DECISIONS.md` row. Tell it: copy the style of the last round's files, only checked facts, each file under ~120 lines, don't commit. Do NOT read the code yourself to write prompts.
 3. Skim only what the scout flagged as risky; patch the task files if needed. Commit them AND `git push` (helper worktrees start from origin/main).
 

@@ -1,8 +1,8 @@
 # Rotland
 
-**Version 1.0**
+**Version 2.0**
 
-Rotland is a solo, offline, 3D open-world zombie survival game. You start in a walled camp. From there you go out to loot houses and crates, trade with the camp trader, and fight your way back before night falls. Battle zombies with guns, a crossbow and melee weapons. Hunt, fish, farm and cook to stay fed. Keep warm in the cold, drive a car, and bring along a companion dog. The game has its own 3D engine, written in Rust. It is built to run well on laptops with integrated graphics.
+Rotland is a solo, offline, 3D open-world zombie survival game. You start in a walled camp. From there you go out to loot houses and crates, trade with the camp trader, and fight your way back before night falls. Battle zombies with guns, a crossbow and melee weapons. Hunt, fish, farm and cook to stay fed. Keep warm in the cold, drive a car, row or motor across lakes, tame and ride a horse, and bring along a companion dog and a squad of survivors. The game has its own 3D engine, written in Rust. It is built to run well on laptops with integrated graphics.
 
 ![Rotland forest](docs/screenshots/forest.jpg)
 
@@ -12,8 +12,25 @@ Rotland is a solo, offline, 3D open-world zombie survival game. You start in a w
 - A green home land around the camp, with four other regions beyond it: desert, snow forest, swamp and mountains.
 - Four towns to visit: Dusthollow, Frostmere, Blackwater and Ridgeback Station. Each town has its own loot, zombies and gun shop.
 - Roads, long rivers with bridges, and trailheads that lead into the wild.
-- Weather that changes by region: rain, snow and sandstorms.
+- Weather that changes by region and over days: storm fronts, rain that leaves puddles, snow and mud that keep footprints, and sandstorms.
+- Richer graphics: soft glow, stars at night, grass and trees that sway in the wind, and real lights from campfires, torches, street lamps and burning cars.
 - A warmth meter. Cold slows you down and wears you out. Warm clothes, scarves and hand warmers help.
+
+**New Halden (the big city)**
+- A huge dying city of towers, avenues and parks gone wild, far from camp.
+- Climbable towers with loot floors and a radio on the roof, plus rooftop safe houses.
+- A hospital, police and fire stations, a failed army line, a wild park and a stadium with a horde.
+- Dark subway stations and tunnels you cross with a flashlight.
+
+**Boats and horses**
+- Rowing boats and a motor boat to find, fix and fuel. An island and lake places worth the trip.
+- Wild horse herds. Tame one, saddle it, ride it, feed it, and fight from the saddle.
+
+**A living world**
+- Towns trade food by caravan. Trader prices go up and down with their stock.
+- Zombie threat grows day by day. A town that is left alone can be overrun for good, and its trader closes.
+- Furnished houses you can walk into and search.
+- Deer and crows flee from zombies; wolves hunt in packs.
 
 **Survival**
 - Food, water and warmth. Keep all three up or your health drops.
@@ -28,6 +45,9 @@ Rotland is a solo, offline, 3D open-world zombie survival game. You start in a w
 - A crossbow with bolts you can pick up again.
 - Grenades with a visible throw arc. Walls block the blast.
 - Gun feel: kick, recoil, muzzle flash, and a scope in first person.
+- Big hordes of about 100 zombies, wandering mega-herds, and camp sieges every few nights.
+- Zombies flank, push through doors and windows, and climb over each other to get past walls. Board up windows to keep them out.
+- Hits feel heavy: ragdolls, visible wounds, sparks and fire that spreads in the wind.
 - Eight kinds of zombies, from fast runners and tough brutes to swamp bloaters that release toxic clouds, and frozen zombies in the snow.
 
 **Weapon shop**
@@ -41,6 +61,9 @@ Rotland is a solo, offline, 3D open-world zombie survival game. You start in a w
 - Upgrade the camp in tiers. Upgrades unlock the gunsmith tiers and more.
 - A trader who buys and sells goods.
 - Guards in watchtowers, and survivors you can rescue from houses and bring back to camp.
+- Walls that zombies wear down at night, with repairs between sieges.
+- A stable and kennel, and one job board for bounties, guild tasks and rescues.
+- Squad members take cover, heal, reload, retreat and call out ("Low on ammo!").
 
 **Car and dog**
 - Drive a car with throttle, steering, handbrake, horn and headlights. It needs fuel.
@@ -196,7 +219,7 @@ Rotland is built as a Rust workspace of small crates:
 - `engine`: the 3D renderer, window and menus, built on wgpu, winit and egui.
 - `physics`: collisions and movement, built on rapier3d.
 - `audio`: sound playback, built on kira (not used yet, see above).
-- `game`: the game rules (zombies, camp, player, world logic), kept free of graphics so it can be tested.
+- `game`: the game rules, kept free of graphics so they can be tested. It gathers five smaller crates: `game_core`, `game_zombie`, `game_camp`, `game_player` and `game_world`.
 - `world`: terrain, biomes, roads, rivers, towns and weather.
 - `humanoid`: the character rig and its animation states.
 - `rotland_ui`: the heads-up display, menus, camp and shop screens.

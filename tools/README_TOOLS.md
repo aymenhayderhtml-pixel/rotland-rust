@@ -31,10 +31,6 @@ Scripts and shell tools:
 - One scene run (R71): `target/release/rotland --scene=data/scenes/forest.json --save-dir=/tmp/r71-saves --out=/tmp/r71/forest` writes `forest.png` (if the scene has a picture) and `forest.stats.json`. Add `--no-picture --seconds=30` for a timed speed run. `--save-dir` must be a scratch folder.
 - `rotland --golden-check --new=<folder> [--golden=tests/golden]` and `rotland --bench-summary=<out.json> --inputs=name=stats.json,...` are the checks behind the two tools above (no window).
 - `tools/find_coplanar.py` — finds faces that flicker (z-fight) in a `.glb` model.
-- `python3 -I tools/neon_round/pack.py <job>` — writes one paste-ready prompt for Neon (`neon/out/<job>.md`) from `tasks/<job>.md`. Runs only in a round's worktree. How it all works: `docs/NEON_ROUND.md`.
-- `python3 -I tools/neon_round/apply.py <job> [--write] [--allow-save-change] | --undo | --fix-from <log>` — checks Neon's answer (`neon/in/<job>.md`) and writes it only if every safety check passes; can undo it, or make a fix message for Neon.
-- `python3 -I tools/neon_round/selftest.py` — proves the Neon tools accept good answers and refuse bad ones. Run it after changing them.
-- `tools/neon_round/pics_shops.sh before|after` — pictures of 9 shop screens, one sheet in `neon/pics/`.
 - `tools/play_test.sh` — the owner's play test on a copy of the saves (build first: `cargo build --profile play`).
 - `tools/audio/synth.py` — makes the old computer-generated sound effects again (sounds were removed from the game; see `assets/audio/PREVIEW.md`).
 - `tools/audio/play_all.sh` — plays all those generated sounds one after another, to listen.
@@ -130,7 +126,7 @@ The remaining `.py` files in these folders are helpers that the scripts above im
 
 ```bash
 tools/gate.sh                                  # full check + whole test suite
-tools/gate.sh --task tasks/archive/R11-01-....md       # also check scope / numbers / unused
+tools/gate.sh --task tasks/R<N>-01-....md       # also check scope / numbers / unused
 tools/gate.sh --test minimap                   # only tests whose name matches
 
 
@@ -147,7 +143,7 @@ never edit it by hand.
 ## `tools/gate_checks.py` — the three checks on their own
 
 ```bash
-python3 -I tools/gate_checks.py --base main --task tasks/archive/R11-01-....md
+python3 -I tools/gate_checks.py --base main --task tasks/R<N>-01-....md
 python3 -I tools/gate_checks.py --selftest     # quick self-test, no repo needed
 
 

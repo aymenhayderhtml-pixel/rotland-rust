@@ -1,6 +1,6 @@
 # Rust parity: open items only
 
-Full audit (done rows too): docs/archive/RUST_PARITY_FULL.md. Godot reference repo: ../zombi servival.
+Full audit (done rows too): in git history (`docs/archive/RUST_PARITY_FULL.md`, tag `v1.2`). Godot reference repo: ../zombi servival.
 Week 3 review (2026-12-03): graphics presets (R54) and guild rows removed; the guild exists (`data/guild.json`, ranks, 16 tasks, recruits, shop). Settlement watcher respawn is done (`game_camp/src/camp/watcher.rs`), dog naming is done (`rotland/src/app/frame_ui/hub.rs:177`). Most other rows are planned in `docs/PLAN_1.3.md`.
 Rows found done in the R48 review (2026-11-29) were removed. Older rows: audited before R10 (2026-11-18). R10 (zombie behaviours, saves, data sounds) may have closed more rows: grep the code before making a task from a row.
 

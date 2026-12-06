@@ -1,6 +1,6 @@
 # Decisions log
 
-Note: The game is now built in Rust (custom wgpu engine, see docs/archive/RUST_PLAN.md) and Godot-specific tech notes are history.
+Note: The game is now built in Rust (custom wgpu engine, see git history, `docs/archive/RUST_PLAN.md`) and Godot-specific tech notes are history.
 
 ## Locked
 | Date | Decision | Why |

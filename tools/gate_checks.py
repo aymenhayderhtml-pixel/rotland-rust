@@ -6,7 +6,7 @@
 
 New numbers in non-test game/, world/, humanoid/ code need a source tag on the
 same line or the line above: `// godot: <file>.cs:<line>`, `// data: <f>.json <key>`,
-`// new: DECISIONS <YYYY-MM-DD>` or `// moved: <path>`. See docs/PLAN_0.2.md ("Workflow v2").
+`// new: DECISIONS <YYYY-MM-DD>` or `// moved: <path>`. See tools/README_TOOLS.md.
 """
 
 import argparse, fnmatch, os, re, subprocess, sys
