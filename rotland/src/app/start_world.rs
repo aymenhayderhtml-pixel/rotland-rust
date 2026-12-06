@@ -36,6 +36,8 @@ pub fn start_world(
     if let Some(a) = audio.audio.as_mut() {
         a.set_car_engine(false, 0.0);
     }
+    // R86: bullet holes from the old world are gone.
+    render.hole_fx.clear();
     world.physics = physics::PhysicsWorld::default();
     world.streamer = None;
     actors.zombies = None;

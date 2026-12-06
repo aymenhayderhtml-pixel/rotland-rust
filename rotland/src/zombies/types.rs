@@ -60,6 +60,8 @@ pub struct Zombie {
     pub fade: AnimFade,
     pub last_knock: Vec3,
     pub dead_for: f32,
+    /// R86: the knockback of the killing hit, taken once by the ragdoll step (None after).
+    pub death_impulse: Option<Vec3>,
     pub pending_hit: Option<DamageInfo>,
     /// R81: true while in the far kinematic LOD band (with hysteresis).
     pub is_far: bool,

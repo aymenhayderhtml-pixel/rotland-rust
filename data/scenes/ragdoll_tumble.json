@@ -1,0 +1,25 @@
+{
+  "id": "ragdoll_tumble",
+  "title": "R86: pistol kills on open plains, bodies tumbling (2 s in)",
+  "place": "open plains outside camp, gun fight with a few walkers",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 120,
+  "picture": "ragdoll_tumble.png",
+  "size": [
+    1920,
+    1080
+  ],
+  "flags": [
+    "--god-mode",
+    "--autoattack"
+  ],
+  "setup": {
+    "hit_feel": "gun",
+    "wear": {
+      "weapon": "pistol",
+      "condition": 1.0
+    }
+  }
+}

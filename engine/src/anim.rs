@@ -120,6 +120,37 @@ impl Rig {
         }
     }
 
+    /// Model-space matrix of every joint for a local pose (parents first). Used by ragdolls (R86).
+    pub fn globals(&self, local: &[(Vec3, Quat, Vec3)]) -> Vec<Mat4> {
+        let mut global = vec![Mat4::IDENTITY; self.joint_count()];
+        for &j in &self.order {
+            let (tr, rot, sc) = local[j];
+            let m = Mat4::from_scale_rotation_translation(sc, rot, tr);
+            global[j] = match self.parents[j] {
+                Some(p) => global[p] * m,
+                None => m,
+            };
+        }
+        global
+    }
+
+    /// Skin matrices from model-space joint matrices (`globals` times the inverse bind). R86.
+    pub fn skin_from_globals(&self, globals: &[Mat4], out: &mut [Mat4]) {
+        for j in 0..self.joint_count().min(globals.len()).min(out.len()) {
+            out[j] = globals[j] * self.inverse_bind[j];
+        }
+    }
+
+    /// Parent joint index of each joint (None for roots).
+    pub fn parents(&self) -> &[Option<usize>] {
+        &self.parents
+    }
+
+    /// Joint names in rig order.
+    pub fn joint_names(&self) -> &[String] {
+        &self.names
+    }
+
     /// World-space matrix of joint `name` in the pose (for things held in a hand: weapons, the flashlight).
     pub fn joint_index(&self, name: &str) -> Option<usize> {
         self.names.iter().position(|n| n == name)

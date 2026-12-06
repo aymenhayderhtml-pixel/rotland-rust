@@ -42,6 +42,11 @@ impl HoleFx {
         }
     }
 
+    /// Removes every hole (a new world starts clean, R86).
+    pub fn clear(&mut self) {
+        self.holes.clear();
+    }
+
     /// Ages the holes by `dt` seconds.
     pub fn tick(&mut self, dt: f32) {
         self.holes.tick(dt);

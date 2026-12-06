@@ -33,6 +33,7 @@ pub use game_world::{animals, crows, dogs, grenade, guns_fire, horse_herds, hors
 
 pub use game_core::armor::*;
 pub use game_core::springs; // new: R85 springs (S9)
+pub use game_core::ragdoll; // new: R86 ragdolls (S10)
 pub use game_core::marks; // new: R85 bullet holes
 pub use game_core::particles; // new: R85 particles
 pub use game_core::damage::DamageInfo;

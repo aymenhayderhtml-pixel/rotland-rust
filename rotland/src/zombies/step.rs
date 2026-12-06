@@ -8,7 +8,7 @@ use glam::{Vec2, Vec3};
 use physics::PhysicsWorld;
 
 use super::specials::{self, PendingCall};
-use super::types::{resolved_clip_name, ZombieFrame, CORPSE_SECONDS, FLOW_EVERY, GRAVITY};
+use super::types::{resolved_clip_name, ZombieFrame, FLOW_EVERY, GRAVITY};
 use super::Zombies;
 
 impl Zombies {
@@ -305,7 +305,9 @@ impl Zombies {
         specials::apply_calls(&mut self.list, &calls);
 
         self.nearby_buf = nearby_buf;
-        self.list.retain(|z| z.dead_for < CORPSE_SECONDS);
+        self.ragdoll_frame(dt, player, physics);
+        let life = self.ragdolls.corpse_seconds();
+        self.list.retain(|z| z.dead_for < life);
 
         self.tracker.evaluate(
             self.hordes.hordes(),

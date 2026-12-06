@@ -12,6 +12,7 @@ pub mod loot;
 pub mod marks;
 pub mod particles;
 pub mod profile_stats;
+pub mod ragdoll;
 pub mod skills;
 pub mod springs;
 pub mod weapons;

@@ -11,6 +11,16 @@ pub(super) fn resolve(flag: Option<Preset>, settings_name: Option<&str>) -> Pres
     flag.or_else(|| settings_name.and_then(Preset::parse)).unwrap_or(Preset::High)
 }
 
+/// Graphics quality name for the simulation side (`low`, `medium`, `high`). R86.
+pub(super) fn quality_name(ui: &UiState, session: &SessionState) -> &'static str {
+    let settings_name = ui.menus.as_ref().map(|m| m.settings.graphics_preset.as_str());
+    match resolve(session.test_flags.graphics, settings_name) {
+        Preset::Low => "low",
+        Preset::High => "high",
+        _ => "medium",
+    }
+}
+
 /// Pushes the active preset into the renderer, the streamer and the ground layer.
 pub(super) fn apply(render: &mut RenderState, world: &mut WorldState, ui: &UiState, session: &SessionState) {
     let settings_name = ui.menus.as_ref().map(|m| m.settings.graphics_preset.as_str());

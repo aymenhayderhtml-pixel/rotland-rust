@@ -1,0 +1,25 @@
+{
+  "id": "ragdoll_settled",
+  "title": "R86: pistol kills on open plains, bodies settled (6 s in)",
+  "place": "open plains outside camp, gun fight with a few walkers",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 360,
+  "picture": "ragdoll_settled.png",
+  "size": [
+    1920,
+    1080
+  ],
+  "flags": [
+    "--god-mode",
+    "--autoattack"
+  ],
+  "setup": {
+    "hit_feel": "gun",
+    "wear": {
+      "weapon": "pistol",
+      "condition": 1.0
+    }
+  }
+}

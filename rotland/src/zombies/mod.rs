@@ -5,6 +5,8 @@ mod combat_glue;
 pub mod debug_views;
 mod influence_glue;
 mod shove;
+mod ragdoll;
+mod ragdoll_state;
 mod rendering;
 mod specials;
 mod spawning;
@@ -39,6 +41,8 @@ pub struct Zombies {
     pub(super) spatial_grid: SpatialGrid,
     pub(super) nearby_buf: Vec<game::zombie::HerdZombie>,
     pub(super) corpses: ZombieCorpses,
+    /// R86: active ragdolls and corpse poses.
+    pub ragdolls: ragdoll_state::RagdollSystem,
     pub(super) corpse_buf: Vec<Vec3>,
     pub(super) game_time: f64,
     /// Safe zone input: while true, zombies do not target the player (Godot ZombiePlayerLink / SealsOff).
@@ -165,6 +169,7 @@ impl Zombies {
             spatial_grid: SpatialGrid::new(herd_rad, 256),
             nearby_buf: Vec::with_capacity(32),
             corpses: ZombieCorpses::new(),
+            ragdolls: ragdoll_state::RagdollSystem::new(),
             corpse_buf: Vec::with_capacity(16),
             game_time: 0.0,
             player_in_safe_zone: false,
@@ -234,6 +239,7 @@ impl Zombies {
             spatial_grid: SpatialGrid::new(herd_rad, 256),
             nearby_buf: Vec::with_capacity(32),
             corpses: ZombieCorpses::new(),
+            ragdolls: ragdoll_state::RagdollSystem::new(),
             corpse_buf: Vec::with_capacity(16),
             game_time: 0.0,
             player_in_safe_zone: false,

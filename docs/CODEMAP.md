@@ -147,7 +147,7 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `engine/src/render/`: BloomPass, Camera, view_matrix, ortho, Curve, filmic, mul3, inverse3, +49 more
 - `engine/src/render/lit/`: Lighting, SpotLight, SpotLightUniform
 
-### `rotland` (334 files, 23 folders with public types)
+### `rotland` (336 files, 23 folders with public types)
 
 - `rotland/src/`: AttachmentView, BackpackKind, BackpackAttach, BackpackConfig, backpack_local_matrix, backpack_world_matrix, select_backpack, BackpackView, +278 more
 - `rotland/src/app/`: PoseSpec, PoseLayer, AnimShotState, weapon_hand_change, apply_pose, apply_pending_pose, BenchStepResult, BenchOutput, +126 more
@@ -171,7 +171,7 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `rotland/src/props/`: recycle_batches, PropLibrary, LodFades, lod_fade, PropModel, Placed
 - `rotland/src/scene/`: BenchConfig, load_config, BenchRow, row_from_stats, summary_json, run_cli, SceneFile, GoldenConfig, +20 more
 - `rotland/src/shooting/`: aim_fov, ShootInput, ShootEvents, ShotImpact, Shooting, TargetWorld
-- `rotland/src/zombies/`: ViewFlags, InfluenceDot, ZombieDot, TacticRouteKind, TacticRouteLine, ZombieViews, Zombies, PendingCall, +15 more
+- `rotland/src/zombies/`: ViewFlags, InfluenceDot, ZombieDot, TacticRouteKind, TacticRouteLine, ZombieViews, Zombies, RagdollBody, +17 more
 
 ### `rotland_ui` (108 files, 12 folders with public types)
 
@@ -210,16 +210,16 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `world/src/towns/`: ClutterData, place, place_in_chunk, HorseDealerSpot, HorseDealerPlace, horse_dealer_spawn, InteriorsConfig, InteriorBuilding, +16 more
 - `world/src/weather/`: WeatherWeight, WeatherKindDef, WeatherData, WeatherKind, WeatherState
 
-### `physics` (4 files, 1 folders with public types)
+### `physics` (5 files, 1 folders with public types)
 
-- `physics/src/`: CharacterMover, Hit, MoveResult, PhysicsWorld
+- `physics/src/`: CharacterMover, RagdollSeg, RagdollGround, RagdollId, RagdollWorld, Hit, MoveResult, PhysicsWorld
 
 ### `game` (6 files, 2 folders with public types)
 
 - `game/src/`: pulled_spring_length, body_hidden, CameraRig, InputBindings, actions_from_input, keyboard_look_delta
 - `game/src/keybinds/`: BindableAction, find_action, godot_code_to_key, key_to_godot_code, describe_godot_code, KeyBindings
 
-### `game_core` (54 files, 11 folders with public types)
+### `game_core` (59 files, 12 folders with public types)
 
 - `game_core/src/`: Actions, ArmorItemDef, ArmorConfig, armor_reduction, apply_armor_damage, DamageInfo, FpsHistory, parse_at_flag, +31 more
 - `game_core/src/difficulty/`: DifficultyPresetData, DeathRuleData, DifficultyConfigData, DeathRule, DeathPenaltyResult, tally_inventory, RunDifficulty, DifficultySettings
@@ -229,6 +229,7 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `game_core/src/marks/`: ImpactMarksConfig, BulletHole, BulletHoles, Ring
 - `game_core/src/particles/`: PresetDef, Budgets, ParticleConfig, hash01, RateEmitter, spawn_burst, spawn_steady, Particle, +3 more
 - `game_core/src/profile_stats/`: ProfileStats
+- `game_core/src/ragdoll/`: joint_anchors, joint_offsets, joint_globals, RagdollConfigError, SegmentDef, RagdollConfig, SegmentPlan, plan_segments, +4 more
 - `game_core/src/skills/`: SkillDef, SkillRegistry, combat_xp_for_kill, AgilityTracker, SkillProgress, SkillSystem
 - `game_core/src/springs/`: SpringConfigError, SpringConfig, substeps, Spring1, Spring3, shove_kick, step_shove
 - `game_core/src/weapons/`: AttachSlot, AttachEffects, AttachmentDef, AttachmentLoadError, AttachmentRegistry, can_fit, kick_mult, effective_stats, +18 more
@@ -320,9 +321,9 @@ gun_feel, gunsmith, hints, hit_feel, hit_react, horde_tactics, horse, horse_care
 horse_herds, horse_ride, horse_solids, horse_targeting, hud, impact_marks, incline, influence,
 island_content, items, jobs, ladder_anim, lake, lamps, loot_tables, map, mega_herds, melee_guard,
 melee_moves, metro, minimap, motion, motor_boat, noise_rings, park, particles, poi, poi_loot,
-poi_pad, post_look, posture, radio, recipes, rescue, riding_weapons, river_boat, rivers, roads,
-rooftop_trader, safe_house, save_backup, scatter, scatter_clutter, scene_bench, settlements, siege,
-skills, sky, sounds, spawning, special_zombies, springs, stadium, stadium_horde, stalker, stances,
-stars, start_inventory, subway, subway_dark, survival, swim_anim, swimming, team_anim, temperature,
-towns, upscale, vault, vehicles, weapon_mounts, weapon_wear, weapons, weather, wind, world_layout,
-wound_anim, zombie_anim, zombies, places/, scenes/
+poi_pad, post_look, posture, radio, ragdoll, recipes, rescue, riding_weapons, river_boat, rivers,
+roads, rooftop_trader, safe_house, save_backup, scatter, scatter_clutter, scene_bench, settlements,
+siege, skills, sky, sounds, spawning, special_zombies, springs, stadium, stadium_horde, stalker,
+stances, stars, start_inventory, subway, subway_dark, survival, swim_anim, swimming, team_anim,
+temperature, towns, upscale, vault, vehicles, weapon_mounts, weapon_wear, weapons, weather, wind,
+world_layout, wound_anim, zombie_anim, zombies, places/, scenes/

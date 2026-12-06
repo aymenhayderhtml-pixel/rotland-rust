@@ -215,6 +215,7 @@ impl Zombies {
             fade: game::zombie::anim_fade::AnimFade::default(),
             last_knock: Vec3::ZERO,
             dead_for: 0.0,
+            death_impulse: None,
             pending_hit: None,
             is_far: false,
             far_dt_acc: 0.0,

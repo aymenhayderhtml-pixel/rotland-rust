@@ -8,7 +8,7 @@ use super::combat_glue::zombie_flash_level;
 use super::types::resolved_clip_name;
 use super::Zombies;
 
-const DIE_HOLD_EPSILON: f32 = 0.01; // new: DECISIONS 2026-11-24
+pub(super) const DIE_HOLD_EPSILON: f32 = 0.01; // new: DECISIONS 2026-11-24
 
 impl Zombies {
     /// Adds every zombie's skin matrices to `bones` and returns one instanced batch per look.
@@ -18,6 +18,18 @@ impl Zombies {
             self.anim_cfg.blend_max_distance * self.anim_cfg.blend_max_distance;
         for z in &self.list {
             let look = &self.looks[z.look];
+            // R86: a ragdoll (live or frozen) draws its bones' world matrices, sunk by its death time.
+            if let Some(globals) = self.ragdolls.pose(z.id) {
+                let base = bones.len();
+                bones.resize(base + look.rig.joint_count(), Mat4::IDENTITY);
+                let sink = self.ragdolls.sink(z.dead_for);
+                let lift = Mat4::from_translation(Vec3::new(0.0, -sink, 0.0));
+                let adjusted: Vec<Mat4> = globals.iter().map(|g| lift * *g).collect();
+                look.rig.skin_from_globals(&adjusted, &mut bones[base..]);
+                let flash = zombie_flash_level(z.hit_flash_timer, self.hit_flash_duration);
+                per_look[z.look].push(SkinInstance::new(Mat4::IDENTITY, base as u32).with_hit_flash(flash));
+                continue;
+            }
             let name = resolved_clip_name(z, look);
             let Some(clip) = look.clip(name).or_else(|| look.clip("idle")) else {
                 continue;

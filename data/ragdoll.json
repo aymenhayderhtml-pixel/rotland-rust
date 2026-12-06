@@ -1,0 +1,129 @@
+{
+  "_source": "new: DECISIONS 2026-12-06 (R86 ragdolls)",
+  "version": 1,
+  "ragdollCapByPreset": {
+    "low": 0,
+    "medium": 6,
+    "high": 8
+  },
+  "nearDistanceM": 25.0,
+  "strongKnockM": 4.0,
+  "strongImpulseScale": 2.0,
+  "impulseScale": 1.0,
+  "maxSpeedMs": 7.0,
+  "settleSpeedMs": 0.15,
+  "settleSeconds": 0.6,
+  "maxRagdollSeconds": 6.0,
+  "corpseSeconds": 30.0,
+  "sinkSeconds": 3.0,
+  "sinkDepthM": 0.6,
+  "corpseCap": 40,
+  "groundHalfM": 4.0,
+  "groundCellM": 1.0,
+  "segments": [
+    {
+      "name": "pelvis",
+      "from": "hips",
+      "to": "spine",
+      "parent": null,
+      "radius": 0.14,
+      "limitDeg": 40.0,
+      "mass": 8.0
+    },
+    {
+      "name": "torso",
+      "from": "spine",
+      "to": "neck",
+      "parent": "pelvis",
+      "radius": 0.16,
+      "limitDeg": 30.0,
+      "mass": 20.0
+    },
+    {
+      "name": "head",
+      "from": "neck",
+      "to": null,
+      "length": 0.24,
+      "parent": "torso",
+      "radius": 0.11,
+      "limitDeg": 45.0,
+      "mass": 4.0
+    },
+    {
+      "name": "upperArmL",
+      "from": "upper_arm_L",
+      "to": "forearm_L",
+      "parent": "torso",
+      "radius": 0.05,
+      "limitDeg": 90.0,
+      "mass": 2.0
+    },
+    {
+      "name": "upperArmR",
+      "from": "upper_arm_R",
+      "to": "forearm_R",
+      "parent": "torso",
+      "radius": 0.05,
+      "limitDeg": 90.0,
+      "mass": 2.0
+    },
+    {
+      "name": "forearmL",
+      "from": "forearm_L",
+      "to": null,
+      "length": 0.25,
+      "parent": "upperArmL",
+      "radius": 0.045,
+      "limitDeg": 120.0,
+      "mass": 1.5
+    },
+    {
+      "name": "forearmR",
+      "from": "forearm_R",
+      "to": null,
+      "length": 0.25,
+      "parent": "upperArmR",
+      "radius": 0.045,
+      "limitDeg": 120.0,
+      "mass": 1.5
+    },
+    {
+      "name": "thighL",
+      "from": "thigh_L",
+      "to": "shin_L",
+      "parent": "pelvis",
+      "radius": 0.08,
+      "limitDeg": 90.0,
+      "mass": 6.0
+    },
+    {
+      "name": "thighR",
+      "from": "thigh_R",
+      "to": "shin_R",
+      "parent": "pelvis",
+      "radius": 0.08,
+      "limitDeg": 90.0,
+      "mass": 6.0
+    },
+    {
+      "name": "shinL",
+      "from": "shin_L",
+      "to": null,
+      "length": 0.4,
+      "parent": "thighL",
+      "radius": 0.06,
+      "limitDeg": 60.0,
+      "mass": 4.0
+    },
+    {
+      "name": "shinR",
+      "from": "shin_R",
+      "to": null,
+      "length": 0.4,
+      "parent": "thighR",
+      "radius": 0.06,
+      "limitDeg": 60.0,
+      "mass": 4.0
+    }
+  ]
+}

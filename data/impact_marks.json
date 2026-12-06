@@ -4,6 +4,6 @@
   "maxBulletHoles": 120,
   "holeLifetimeSec": 40.0,
   "holeFadeSec": 6.0,
-  "holeRadiusM": 0.055,
+  "holeRadiusM": 0.08,
   "holeLiftM": 0.06
 }

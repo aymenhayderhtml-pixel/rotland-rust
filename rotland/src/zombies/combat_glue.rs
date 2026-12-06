@@ -51,6 +51,7 @@ impl Zombies {
             z.pending_hit = Some(damage);
         }
         if result.died_now {
+            z.death_impulse = Some(knockback);
             self.influence.on_kill(z.position);
             self.total_kills += 1;
             self.kills.push((z.kind.clone(), headshot));
@@ -136,6 +137,7 @@ mod tests {
             fade: AnimFade::default(),
             last_knock: Vec3::ZERO,
             dead_for: 0.0,
+            death_impulse: None,
             pending_hit: None,
             is_far: false,
             far_dt_acc: 0.0,

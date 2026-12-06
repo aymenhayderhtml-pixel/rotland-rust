@@ -35,6 +35,11 @@ pub fn render_frame(
     audio: &mut AudioState,
 ) {
     graphics::apply(render, world, ui, session);
+    // R86: the ragdoll cap follows the graphics preset (none on Low).
+    let quality = graphics::quality_name(ui, session);
+    if let Some(z) = actors.zombies.as_mut() {
+        z.ragdolls.set_quality(quality);
+    }
     let player_pose = prep::bench_and_pose(gpu, render, world, actors, play, ui, session, audio);
     if ui.dev_panel.reload_wanted {
         ui.dev_panel.reload_wanted = false;

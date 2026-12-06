@@ -94,6 +94,9 @@ pub fn get_stats(
     if let Some(z) = &actors.zombies {
         s.insert("zombies".into(), z.list.len().into());
         s.insert("zombiesAlive".into(), z.alive().into());
+        // R86: live ragdolls (physics bodies) and corpses kept in the world
+        s.insert("ragdollsLive".into(), z.ragdolls.live().into());
+        s.insert("corpses".into(), z.list.iter().filter(|c| c.health.is_dead()).count().into());
         s.insert("zombiesFar".into(), z.far_count().into());
     }
     if let Some(st) = &world.streamer {
