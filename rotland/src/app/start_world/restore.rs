@@ -1,0 +1,103 @@
+use super::*;
+
+/// Restores a saved game: metro radio, safe house, horses, boats, the player, cars, world state and the backpack.
+pub(super) fn restore_saved_game(
+    render: &mut RenderState,
+    world: &mut WorldState,
+    actors: &mut ActorsState,
+    play: &mut PlaySide,
+    session: &mut SessionState,
+    save_file: &Option<save::SaveFile>,
+    world_gen: &WorldGenerator,
+) {
+    play.metro_radio = crate::metro_radio::MetroRadioRuntime::default();
+    play.safe_house = crate::safe_house_play::SafeHousePlay::load(world_gen, save_file.as_ref());
+    // Wild horses and the tamed horse: a new game or an old save starts with none (R51-06b)
+    if let Some(h) = actors.horses.as_mut() {
+        let ground = |x: f32, z: f32| world.physics.ground_height(x, z).unwrap_or_else(|| world.height(x, z));
+        let extra = save_file.as_ref().and_then(|f| f.systems.extra.get(crate::horse_save::KEY));
+        crate::horse_save::restore(&mut h.sim, extra, &ground);
+    }
+    // Rowing boats: where they were left (systems.extra "boats"), or the dock spots (new game, old save)
+    let boat_cfg = game::boats::BoatConfig::from_repo().unwrap_or_else(|e| {
+        log::warn!("boats.json not loaded, using defaults: {e}");
+        game::boats::BoatConfig::default()
+    });
+    let saved_boats = save_file.as_ref().and_then(|f| f.systems.extra.get(crate::boat_save::KEY));
+    actors.boats = world_gen
+        .lake()
+        .map(|lake| crate::boat_world::BoatWorld::new(lake, saved_boats, boat_cfg));
+    // The river boat (R50-08): its saved place, or moored at the mire_creek stretch (old saves too)
+    if let (Some(bw), Some(reach)) = (actors.boats.as_mut(), crate::boat_river::reach_for_world(world_gen)) {
+        bw.add_river_boat(reach, world_gen);
+    }
+    // A saved game: the player where they were, the clock, the backpack and the emptied crates
+    if let Some(file) = &save_file {
+        if let (Some(r), Some(p), Some(rig)) = (
+            crate::session::restore(file),
+            actors.player_ctrl.as_mut(),
+            actors.camera_rig.as_mut(),
+        ) {
+            p.position = r.position;
+            p.yaw = r.body_yaw;
+            rig.yaw = r.camera_yaw;
+            rig.pitch = r.camera_pitch;
+            actors.player = r.position;
+            // --hour (screenshots) wins over the saved hour
+            if !play.clock_frozen {
+                play.clock.set_time(r.hour);
+                play.hour = play.clock.hour;
+            }
+            play.clock.day = r.day.max(1);
+            session.play_time = r.play_time;
+            if let Some(c) = actors.combat.as_mut() {
+                crate::downed_play::restore_health(c, &mut actors.downed, r.health);
+            }
+        }
+        if let (Some(c), Some(v)) = (actors.cars.as_mut(), file.systems.extra.get("cars")) {
+            c.from_save(v);
+        }
+        actors.riding = game::Riding::None;
+        if let Some(ws) = &file.systems.worldstate {
+            world
+                .trees
+                .from_save(&serde_json::json!({ "fallen_trees": ws.fallen_trees }));
+            if let Some(pz) = world.poi_zombies.as_mut() {
+                pz.from_save(&serde_json::json!({ "visited_pois": ws.visited_pois }));
+            }
+        }
+        if let (Some(d), Some(v)) = (actors.dogs.as_mut(), file.systems.extra.get("dog")) {
+            d.sim.from_save(v);
+        }
+        if let Some(play_state) = play.play.as_mut() {
+            if let Some(v) = file.systems.extra.get("street_herds") {
+                play_state.metro_herds.restore_save(v);
+            }
+            if let Some(v) = file.systems.extra.get("mega_herds") {
+                play_state.mega_herds.restore_save(v);
+            }
+            if let Some(v) = file.systems.extra.get("metro_radio") {
+                play.metro_radio.restore_save(v);
+            }
+            let warnings = crate::session::restore_play(file, play_state);
+            for w in warnings {
+                play_state.show_toast(w);
+            }
+            // Loaded magazine rounds for every gun (R56-05); old saves have none and stay full
+            if let Some(w) = file.systems.weapons.as_ref() {
+                play_state.shooting_mut().restore_magazines(&w.magazines);
+            }
+            let saved_equipped = file.systems.weapons.as_ref().map(|w| w.equipped.as_str());
+            play_state.hotbar.fixup_equipped_from_save(saved_equipped, &mut play_state.inventory);
+            let change = play_state.equipped_hand_change();
+            apply_hand(
+                change,
+                render,
+                play,
+                actors,
+                world,
+            );
+        }
+    }
+    actors.climb = game::LadderClimb::default();
+}
