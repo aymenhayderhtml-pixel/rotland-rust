@@ -24,6 +24,7 @@ impl Camp {
             sys.extra.insert("guild".into(), v);
         }
         sys.extra.insert("camp_nights".into(), self.nights.to_save());
+        sys.extra.insert(game::LIVING_WORLD_SAVE_ID.into(), self.living.to_save());
         let mut visited: Vec<String> = self.settlements.visited().iter().cloned().collect();
         visited.sort();
         sys.settlements = Some(save::SettlementsSaveData {
@@ -90,6 +91,10 @@ impl Camp {
                 Ok(st) => self.guild.apply_state(st),
                 Err(e) => log::warn!("guild not loaded: {e}"),
             }
+        }
+        // R95: no key (an old save) keeps the fresh living world
+        if let Some(v) = sys.extra.get(game::LIVING_WORLD_SAVE_ID) {
+            self.living = game::LivingWorld::from_save_value(v, &self.living_cfg, &self.threat_cfg);
         }
         if let Some(v) = sys.extra.get("camp_nights")
             && !self.nights.load_save(v)

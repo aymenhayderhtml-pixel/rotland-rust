@@ -63,4 +63,38 @@ All in `data/living_world.json` and `data/town_threat.json` (new files, see comm
 8. Full gate until `GATE: PASS`. Commit.
 
 ## Worker notes
-(helper fills this in: what changed, the shared line for main.rs, anything skipped, the message-line route used, open questions. Also list your mistakes here, one line each: what went wrong, how found, fix.)
+**What changed (all six items done, full gate PASS, 3259 tests, 18 of them `r95_`, clippy clean):**
+- New data: `data/living_world.json` (towns, traderTown halden, 3 routes, cap 3), `data/town_threat.json` (0.01 / 0.05 / 1.0 / 0.0). `data/day_sim.json`: towns get `initialFood`/`targetFood`, plus `caravans` and `threat` blocks (copied numbers).
+- New Rust: `economy/caravan.rs` (pure trip rules), `economy/town_threat.rs` (threat, events, relief, overrun), `economy/living_world.rs` (state, daily step, save, `event_line`), `economy/day_sim_living.rs` (sim part).
+- `economy/day_sim.rs`: hook only (2 config fields, 2 report fields `towns_fallen` and `caravan_trips`, one `run_day` call). It is now 343 lines (was 320).
+- `economy/trader.rs`: `closed` flag (not saved), `set_closed`, `is_closed`. `economy/rules.rs`: `BuyBlocker::Closed` (text "Overrun"); `buy_price_now` and `sell_price_now` return 0 when closed, so buy and sell refuse.
+- `rotland/src/camp.rs`: fields `living`, `living_cfg`, `threat_cfg`, `living_note`; `living_tick` runs from `tick` (the step guards itself to once a day) and sets the trader closed. `rotland/src/camp/persist.rs`: `"livingWorld"` key saved and loaded (no key = fresh world).
+- `rotland_ui/src/camp_ui/draw_shop.rs`: shows "Overrun: this trader is closed." above the buy list when closed.
+
+**Shared lines (lead, please add at merge):**
+- `game/tests/all/main.rs`: `mod day_simulator_tests;` and `mod living_world_tests;` (append at the end). NOTE: `day_simulator_tests.rs` (R94) was never registered in main.rs, so the R94 sim tests never ran before. Adding it runs them too.
+- No `lib.rs` or `Cargo.toml` change was needed. `economy/mod.rs` got its own lines (done).
+
+**How to see it:** no picture needed (text only). Unit and sim tests cover it. In the game, the trader only closes if `halden` is overrun.
+
+**Open questions and gaps (please read):**
+1. **Live caravans never move.** `initialFood` = `targetFood` in the data and nothing changes live food each day (per the design). So no town is ever above or below target, and no caravan ever leaves in the real game. Threat still rises 0.01 a day, so halden falls around day 100 with no caravans. Fix options: give towns a daily food change, or set different start and target numbers. Owner or lead to decide.
+2. **Message line not shown anywhere.** `Camp.living_note` is set (text from `event_line`), but no status line reads it. I did not edit the status path (outside my file list). Needs one line in the HUD or actions code.
+3. **Sell column still shows the normal sell price while the trader is closed.** The sell button then sells nothing. Only the buy column greys out (via `BuyBlocker::Closed`).
+4. **The sim's default run shows 0 trips and 0 falls.** Every sim town makes more food than it eats, and 30 days of threat is only 0.3. The test `r95_sim_caravans_move_food_when_a_town_is_short` sets Dusthollow's production to 0 and then gets a trip (asserted > 0).
+5. Numbers with no tag: `-1` (no-step-day sentinel, not a game number). `THREAT_EPS` is tagged `// new: DECISIONS 2026-12-06`.
+
+**Helper mistakes (for JESTER):**
+- The worktree had no `assets/models.pack` (ignored file), so the gate's data test failed with "models.pack missing". Found in the full gate; fixed by copying main's pack in (not committed; removed after the gate).
+- In the arrival test I expected no second caravan on the arrival day. Wrong: the leftover surplus and deficit start one at once, which is correct. Found by the quick gate; fixed the test.
+- A compound bash command (`cd && sed && cat > ...`) was refused by the sandbox. Re-did the writes with separate tool calls.
+
+## Gate report
+- date: 2026-12-06
+- base: main
+- files changed (18): data/day_sim.json, data/living_world.json, data/town_threat.json, game_camp/src/economy/caravan.rs, game_camp/src/economy/day_sim_living.rs, game_camp/src/economy/day_sim.rs, game_camp/src/economy/living_world.rs, game_camp/src/economy/mod.rs, game_camp/src/economy/rules.rs, game_camp/src/economy/town_threat.rs, game_camp/src/economy/trader.rs, game/tests/all/day_simulator_tests.rs, game/tests/all/living_world_tests.rs, game/tests/all/main.rs, rotland/src/camp/persist.rs, rotland/src/camp.rs, rotland_ui/src/camp_ui/draw_shop.rs, tasks/R95-01-living-world.md
+- tests passed: 3259
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

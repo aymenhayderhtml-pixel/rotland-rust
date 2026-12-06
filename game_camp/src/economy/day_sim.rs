@@ -2,7 +2,10 @@ use std::collections::BTreeMap;
 
 use serde::Deserialize;
 
+use crate::economy::caravan::CaravanConfig;
+use crate::economy::day_sim_living::SimLiving;
 use crate::economy::supply_demand::{adjusted_price, price_multiplier, stock_after_sale, SupplyDemand};
+use crate::economy::town_threat::ThreatConfig;
 
 /// One town in data/day_sim.json.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -12,6 +15,11 @@ pub struct TownConfig {
     pub population: u32,
     /// Food units a day added to the town's food stock.
     pub food_production: u32,
+    /// Living-world food at the start and the level caravans aim for (0 when not a caravan town).
+    #[serde(default)]
+    pub initial_food: u32,
+    #[serde(default)]
+    pub target_food: u32,
 }
 
 /// Shape of data/day_sim.json. All simulator numbers live there.
@@ -27,6 +35,8 @@ pub struct DaySimConfig {
     pub consume_per_person: f64,
     pub towns: Vec<TownConfig>,
     pub starving_town: TownConfig,
+    pub caravans: CaravanConfig,
+    pub threat: ThreatConfig,
 }
 
 impl DaySimConfig {
@@ -39,6 +49,8 @@ impl DaySimConfig {
         if !cfg.consume_per_person.is_finite() || cfg.consume_per_person < 0.0 {
             return Err("consumePerPerson must be a finite number, 0 or more".to_string());
         }
+        cfg.caravans.validate()?;
+        cfg.threat.validate()?;
         Ok(cfg)
     }
 }
@@ -94,6 +106,10 @@ pub struct DaySimReport {
     pub starved_days: u32,
     pub trades: u32,
     pub food_eaten: u32,
+    /// Caravans that left for another town (R95).
+    pub caravan_trips: u32,
+    /// Towns overrun by threat (R95).
+    pub towns_fallen: u32,
 }
 
 /// Small seeded generator (splitmix64). No external rand crate.
@@ -125,6 +141,7 @@ struct Sim<'a> {
     report: DaySimReport,
     min_price: Option<i32>,
     max_price: Option<i32>,
+    living: SimLiving,
 }
 
 /// Runs the day sim for `cfg.days` days and returns the report. Pure and deterministic for a seed.
@@ -160,15 +177,19 @@ pub fn run_day_sim(
             starved_days: 0,
             trades: 0,
             food_eaten: 0,
+            caravan_trips: 0,
+            towns_fallen: 0,
         },
         min_price: None,
         max_price: None,
+        living: SimLiving::new(cfg),
     };
-    for _ in 0..cfg.days {
+    for day in 0..cfg.days {
         sim.restock();
         if sim.feed_towns() {
             sim.report.starved_days += 1;
         }
+        sim.living.run_day(day as i32);
         if !sim.towns.is_empty() && !sim.goods.is_empty() {
             for _ in 0..cfg.player_actions_per_day {
                 sim.random_trade();
@@ -315,6 +336,8 @@ impl Sim<'_> {
         self.report.total_money_end = self.money + till_total;
         self.report.min_price_seen = self.min_price.unwrap_or(0);
         self.report.max_price_seen = self.max_price.unwrap_or(0);
+        self.report.caravan_trips = self.living.trips;
+        self.report.towns_fallen = self.living.fallen;
         self.report
     }
 }

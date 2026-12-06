@@ -106,6 +106,36 @@ fn r94_sim_is_deterministic_for_one_seed() {
 }
 
 #[test]
+fn r95_day_sim_reports_towns_fallen() {
+    let s = setup();
+    let report = run(&s, s.cfg.seed);
+    assert_eq!(report.total_money_end, report.total_money_start);
+    assert!(!report.negative_stock);
+    assert!(!report.bad_price);
+    assert!(!report.price_out_of_bounds);
+    // threat grows 0.01 a day: 30 days reach only 0.3, so no town falls in the default run
+    assert_eq!(report.towns_fallen, 0);
+}
+
+#[test]
+fn r95_sim_caravans_move_food_when_a_town_is_short() {
+    let s = setup();
+    let mut cfg = s.cfg.clone();
+    // Dusthollow makes no food: it eats down below target, and Halden sends a caravan
+    cfg.towns[0].food_production = 0;
+    let start_money = s.economy.start_dollars as i64;
+    let report = run_day_sim(
+        cfg.seed,
+        &cfg,
+        &s.goods,
+        towns(&s, &cfg.towns),
+        &SupplyDemand::default(),
+        start_money,
+    );
+    assert!(report.caravan_trips > 0, "a short town gets a caravan");
+}
+
+#[test]
 fn r94_sim_starving_town_does_not_panic() {
     let s = setup();
     let start_money = s.economy.start_dollars as i64;

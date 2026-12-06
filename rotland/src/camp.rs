@@ -60,6 +60,12 @@ pub struct Camp {
     pub distress: game::distress::DistressState,
     /// The radio settings the distress state was built with (accept limit for messages).
     pub distress_config: game::distress::DistressConfig,
+    /// Living world (R95): town food, threat and caravans. Saved under "livingWorld".
+    pub living: game::LivingWorld,
+    pub living_cfg: game::LivingConfig,
+    pub threat_cfg: game::ThreatConfig,
+    /// The last living-world message (caravan arrived, town overrun), for the status line.
+    pub living_note: Option<String>,
 }
 
 impl Camp {
@@ -75,6 +81,8 @@ impl Camp {
             log::warn!("data/jobs.json not loaded, using default radio call settings: {e:?}");
             game::distress::DistressConfig::default()
         });
+        let living_cfg = game::LivingConfig::from_repo().map_err(|e| format!("data/living_world.json: {e}"))?;
+        let threat_cfg = game::ThreatConfig::from_repo().map_err(|e| format!("data/town_threat.json: {e}"))?;
         let mut upgrades = CampUpgradeState::default();
         if let Some(levels) = camp_upgrade_view::override_levels() {
             upgrades.walls_level = levels.walls;
@@ -106,6 +114,10 @@ impl Camp {
             player_at: Vec3::ZERO,
             distress: game::distress::DistressState::new(distress_config.clone()),
             distress_config,
+            living: game::LivingWorld::new(&living_cfg, &threat_cfg),
+            living_cfg,
+            threat_cfg,
+            living_note: None,
             difficulty_config,
             economy,
         })
@@ -118,6 +130,7 @@ impl Camp {
         self.trader.set_restock_mult(restock_mult);
         self.trader.set_supply_demand(&self.economy.supply_demand);
         self.trader.tick_with_config(day, hour as u32, &self.economy);
+        self.living_tick(day);
         self.gunsmith.tick_with_config(day, hour as u32, &self.gunsmith_config);
         self.bounties.on_hour_changed(day, hour);
         // Guild board rerolls and wages are paid once each morning
@@ -127,6 +140,17 @@ impl Camp {
             self.wallet.set(dollars);
         }
         morning
+    }
+
+    /// The living world (R95): the daily step runs once per day (it guards itself), then the
+    /// trader's shop closes or opens with its town's overrun state.
+    fn living_tick(&mut self, day: i32) {
+        let report = self.living.daily_step(day, &self.living_cfg, &self.threat_cfg);
+        if let Some(last) = report.events.last() {
+            self.living_note = Some(game::event_line(last, &self.living_cfg));
+        }
+        let closed = self.living.is_overrun(&self.living_cfg.trader_town);
+        self.trader.set_closed(closed);
     }
 
     /// Accepts a Radio Distress call from the Job Board. Returns the status line.

@@ -1,0 +1,16 @@
+{
+  "traderTown": "halden",
+  "towns": [
+    { "id": "dusthollow", "name": "Dusthollow", "initialFood": 40, "targetFood": 40 },
+    { "id": "blackwater", "name": "Blackwater", "initialFood": 25, "targetFood": 25 },
+    { "id": "halden", "name": "Halden", "initialFood": 60, "targetFood": 60 }
+  ],
+  "caravans": {
+    "maxUnitsPerTrip": 3,
+    "routes": [
+      { "from": "halden", "to": "blackwater", "travelDays": 1 },
+      { "from": "halden", "to": "dusthollow", "travelDays": 2 },
+      { "from": "dusthollow", "to": "blackwater", "travelDays": 1 }
+    ]
+  }
+}
