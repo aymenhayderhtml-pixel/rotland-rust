@@ -3,6 +3,8 @@ use serde::{Deserialize, Serialize};
 
 use game_core::items::ItemRegistry;
 
+use crate::economy::supply_demand::SupplyDemand;
+
 /// One line of the trader's full stock in data/economy.json.
 /// Port of `scripts/Economy/StockEntry.cs`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -55,6 +57,8 @@ pub struct EconomyConfigData {
     pub bank_slots: usize,
     /// Metres. A shop or bank screen closes when the player walks further than this from the NPC.
     pub interact_range: f32,
+    /// Supply and demand price model (see supply_demand.rs). Missing key means the defaults.
+    pub supply_demand: SupplyDemand,
     pub stock: Vec<StockEntry>,
 }
 
@@ -67,6 +71,7 @@ impl Default for EconomyConfigData {
             restock_hour: 6,
             bank_slots: 40,
             interact_range: 4.0,
+            supply_demand: SupplyDemand::default(),
             stock: Vec::new(),
         }
     }
@@ -104,7 +109,8 @@ impl EconomyConfigData {
             && self.buy_rate > 0.0
             && self.restock_hour < 24
             && self.bank_slots > 0
-            && self.interact_range > 0.0;
+            && self.interact_range > 0.0
+            && self.supply_demand.validate();
         if !ok {
             return Err(EconomyLoadError::Validation(
                 "economy config has a value out of range".to_string(),

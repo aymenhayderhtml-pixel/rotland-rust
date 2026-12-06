@@ -42,4 +42,18 @@ Put the supply-and-demand numbers in `data/economy.json`, load them into `Econom
 - Read only: `game_camp/src/economy/supply_demand.rs` (R94-01), `game_camp/src/economy/mod.rs`
 
 ## Worker notes
-(fill in: exact `mod` line for main.rs, the Eq choice, any test you changed in data_integrity, open questions)
+- Shared line for main.rs (added only to run the gate, then reverted): `mod supply_economy_tests;`
+- Eq choice: no change needed. `TraderStock` keeps its manual `impl Eq`; the new `supply` field is only a settings copy, so the derive still compiles.
+- Data integrity tests: no change needed. The new `supplyDemand` key passed `data_integrity.rs` and `data_link_tests.rs`.
+- `config.rs` got the field, the default, and the `validate` check. `trader.rs` got the `supply` field (skipped in saves), `set_supply_demand`, `supply_demand`, `base_qty`.
+- Open questions: none.
+
+## Gate report
+- date: 2026-12-06
+- base: main
+- files changed (9): data/economy.json, game_camp/src/economy/config.rs, game_camp/src/economy/mod.rs, game_camp/src/economy/supply_demand.rs, game_camp/src/economy/trader.rs, game/tests/all/main.rs, game/tests/all/supply_demand_tests.rs, game/tests/all/supply_economy_tests.rs, tasks/R94-01-supply-demand-logic.md
+- tests passed: 3239
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

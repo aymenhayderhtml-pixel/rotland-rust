@@ -39,4 +39,18 @@ A pure price model in a NEW file `game_camp/src/economy/supply_demand.rs`. No ga
 - Shared, revert after gate: `game/tests/all/main.rs`
 
 ## Worker notes
-(fill in: exact `mod` line you added to main.rs, any open question, any number you added without a source tag)
+- Shared line for main.rs (added only to run the gate, then reverted): `mod supply_demand_tests;`
+- Shared edit in `game_camp/src/economy/mod.rs` (kept): `mod supply_demand;` after `mod rooftop_stock;`, and `pub use supply_demand::{adjusted_price, price_multiplier, stock_after_sale, SupplyDemand};` after the rooftop line.
+- Numbers: all five defaults carry `// new: DECISIONS 2026-12-06` tags. None without a tag.
+- The full gate failed once only because `assets/models.pack` (git-ignored) was missing in the new worktree. I copied it from the main checkout. Not committed.
+- Open question: none for this task.
+
+## Gate report
+- date: 2026-12-06
+- base: main
+- files changed (5): game_camp/src/economy/mod.rs, game_camp/src/economy/supply_demand.rs, game/tests/all/main.rs, game/tests/all/supply_demand_tests.rs, tasks/R94-01-supply-demand-logic.md
+- tests passed: 3244
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS

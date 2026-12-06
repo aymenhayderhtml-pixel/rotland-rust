@@ -1,6 +1,6 @@
 //! egui 0.37 rendering for the Trader Shop screen.
 use engine::egui::{self, Color32, RichText, ScrollArea};
-use game::{BuyBlocker, buy_blocker, buy_price, sell_price};
+use game::{BuyBlocker, buy_blocker, buy_price_now, sell_price};
 use crate::hub_ui::item_text::format_shop_row;
 use crate::shop_ui;
 use super::action::CampAction;
@@ -38,7 +38,7 @@ fn draw_buy_column(
                 let qty = stock.qty(id);
                 let def = registry.get(id);
                 let name = def.map(|d| d.name.as_str()).unwrap_or(id);
-                let price = def.map(|d| buy_price(d, view.buy_rate())).unwrap_or(1);
+                let price = def.map(|d| buy_price_now(stock, d, view.buy_rate())).unwrap_or(1);
                 let icon_color =
                     super::draw::parse_hex_color(def.map(|d| d.color.as_str()).unwrap_or("#777777"));
                 let blocker = if let (Some(wallet), Some(bag)) = (view.wallet, view.inventory) {

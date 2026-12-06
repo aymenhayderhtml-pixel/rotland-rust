@@ -54,4 +54,21 @@ A pure, fast, seeded model of towns and a player trading for 30 in-game days. It
 - Read only: `game_camp/src/economy/supply_demand.rs`, `trader.rs`, `rules.rs`, `data/economy.json`, `data/items.json`
 
 ## Worker notes
-(fill in: the `mod` line for main.rs, any number you chose beyond the list above with its tag, the sim's bounds formula, open questions. Note whether `serde_json` is available to the `game` tests; if not, say so.)
+- Shared line for main.rs (added only to run the gate, then reverted): `mod day_simulator_tests;`
+- Shared edits in `game_camp/src/economy/mod.rs` (kept): `pub mod day_sim;` after `mod supply_demand;`, and `pub use day_sim::{run_day_sim, DaySimConfig, DaySimReport, SimGood, SimTown, TownConfig};` after the supply line. The re-export line is needed so the test can use the names through `game::economy`.
+- Numbers: the file values are the table in the R94-common numbers list. No extra numbers were added. Test numbers (seeds 1..=10, 20 runs, under 5 s, 25 starved days) come from this task file.
+- Decision, please check: food is NOT refilled each morning. Other goods are. Food comes only from `foodProduction`, then towns eat `population x 0.1`. If food were refilled daily, Ghosttown (food production 0) could never starve, and the starvation test would fail. Owner may want a different rule later.
+- Starved day = a day when at least one simulated town could not feed everyone.
+- Bounds used: `[max(1, floor(base x minMult)), max(1, ceil(base x maxMult))]`, with base = buy or sell base price.
+- `serde_json` and `paths` work in the `game` tests (no change needed).
+- Open questions: none for this task.
+
+## Gate report
+- date: 2026-12-06
+- base: main
+- files changed (13): data/day_sim.json, data/economy.json, game_camp/src/economy/config.rs, game_camp/src/economy/day_sim.rs, game_camp/src/economy/mod.rs, game_camp/src/economy/supply_demand.rs, game_camp/src/economy/trader.rs, game/tests/all/day_simulator_tests.rs, game/tests/all/main.rs, game/tests/all/supply_demand_tests.rs, game/tests/all/supply_economy_tests.rs, tasks/R94-01-supply-demand-logic.md, tasks/R94-02-economy-data-town-stock.md
+- tests passed: 3241
+- clippy: PASS
+- test: PASS
+- checks: PASS
+- gate: PASS
