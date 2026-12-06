@@ -105,6 +105,11 @@ impl ParticleFx {
         self.burst(dust, point, n);
     }
 
+    /// Plays the named preset from data/particles.json at `origin`, pushed along `dir` (R87 limb puffs).
+    pub fn on_puff(&mut self, name: &str, origin: Vec3, dir: Vec3) {
+        self.burst(name, origin, dir);
+    }
+
     /// Advances every particle by `dt` and feeds the campfire emitters. `fires` lists each
     /// campfire's flame base and whether it is lit.
     pub fn tick(&mut self, dt: f32, fires: impl IntoIterator<Item = (Vec3, bool)>) {

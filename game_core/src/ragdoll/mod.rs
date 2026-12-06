@@ -12,5 +12,5 @@ mod tests;
 
 pub use bones::{joint_anchors, joint_globals, joint_offsets};
 pub use config::{RagdollConfig, RagdollConfigError, SegmentDef};
-pub use layout::{plan_segments, SegmentPlan};
+pub use layout::{plan_segments, plan_segments_omitting, SegmentPlan};
 pub use pool::{corpses_to_drop, sink_offset, RagdollPool, SettleTracker};

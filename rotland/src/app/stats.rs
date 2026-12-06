@@ -97,6 +97,10 @@ pub fn get_stats(
         // R86: live ragdolls (physics bodies) and corpses kept in the world
         s.insert("ragdollsLive".into(), z.ragdolls.live().into());
         s.insert("corpses".into(), z.list.iter().filter(|c| c.health.is_dead()).count().into());
+        // R87: wound marks on living and dead zombies, lost limbs, and flying limb pieces
+        s.insert("woundMarks".into(), z.gore.per.values().map(|g| g.wounds.len()).sum::<usize>().into());
+        s.insert("limbsLost".into(), z.gore.per.values().map(|g| g.limbs.lost.len()).sum::<usize>().into());
+        s.insert("looseLimbs".into(), z.gore.loose.len().into());
         s.insert("zombiesFar".into(), z.far_count().into());
     }
     if let Some(st) = &world.streamer {

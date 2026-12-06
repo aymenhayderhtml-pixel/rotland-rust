@@ -500,10 +500,12 @@ pub fn render_frame(
         instances: b.instances.clone(),
     }));
     main.extend(keepers);
+    // R87: wound marks, stumps and flying limb pieces are collected while the zombies are posed.
+    let mut gore_draws = crate::zombies::gore_state::GoreDraws::default();
     let zombies = actors
         .zombies
         .as_ref()
-        .map(|z| z.pose(render.camera.position, &mut render.bones))
+        .map(|z| z.pose(render.camera.position, &mut render.bones, &mut gore_draws))
         .unwrap_or_default();
     let mut animals = actors
         .wildlife
@@ -566,6 +568,7 @@ pub fn render_frame(
     if let Some(batch) = render.hole_fx.batch(&gpu.device) {
         main.push(batch);
     }
+    main.extend(render.gore_view.batches(&gpu.device, &gore_draws));
     if let Some(pack) = render.pack.as_ref() {
         render.metro_life.pose(&gpu.device, pack, actors.player, session.time, &mut main);
     }

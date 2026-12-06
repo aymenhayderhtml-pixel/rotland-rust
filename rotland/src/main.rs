@@ -8,6 +8,7 @@ mod shader_check_tests;
 mod r70_checks_tests;
 mod bug_snapshot;
 mod bullet_holes;
+mod gore_view;
 mod particle_fx;
 mod breach_play;
 mod breach_view;
@@ -234,6 +235,7 @@ impl Game for R0 {
 
         app::frame_warmth::update_weather_and_warmth(dt, &mut self.play, &self.world, &mut self.actors);
 
+        app::frame_gore::sync_limb_flag(&mut self.actors, &self.ui, &self.session);
         app::frame_world::update_world_interactions(
             input,
             dt,

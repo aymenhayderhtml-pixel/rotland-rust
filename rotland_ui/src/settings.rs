@@ -34,6 +34,9 @@ pub struct Settings {
     /// Smooth edges (FXAA-style edge filter, R74). Missing in old settings files: on.
     pub fxaa: bool,
 
+    /// Gore level (R87): "normal" (wounds and limbs come off) or "low" (wounds only). Missing in old files: normal.
+    pub gore: String,
+
     #[serde(alias = "masterVolume")]
     pub master_volume: f32,
 
@@ -65,6 +68,7 @@ impl Default for Settings {
             render_scale: 1.0,
             vsync: false,
             fxaa: true, // new: DECISIONS 2026-12-05 (smooth edges on by default)
+            gore: "normal".to_string(), // new: DECISIONS 2026-12-06 (R87 gore medium: limbs come off on strong hits)
             master_volume: 1.0,
             music_volume: 1.0,
             sfx_volume: 1.0,
@@ -78,6 +82,11 @@ impl Default for Settings {
 
 impl Settings {
     /// Keeps every value within its valid range so manual edits cannot break gameplay.
+    /// True when strong hits can take limbs (Gore Normal). Gore Low: wound marks only (R87).
+    pub fn gore_limbs(&self) -> bool {
+        !self.gore.eq_ignore_ascii_case("low")
+    }
+
     pub fn clamp(&mut self) {
         self.mouse_sensitivity = self.mouse_sensitivity.clamp(MIN_SENSITIVITY, MAX_SENSITIVITY);
         self.field_of_view = self.field_of_view.clamp(MIN_FOV, MAX_FOV);
@@ -179,6 +188,23 @@ mod tests {
         assert!(loaded.fxaa, "a missing smooth-edges value is on");
         assert!(loaded.vsync);
         assert_eq!(loaded.graphics_preset, "medium");
+    }
+
+    #[test]
+    fn old_settings_without_gore_load_as_normal() {
+        let old = r#"{ "vsync": true, "graphicsPreset": "medium" }"#;
+        let loaded: Settings = serde_json::from_str(old).expect("old settings must still load");
+        assert_eq!(loaded.gore, "normal");
+        assert!(loaded.gore_limbs(), "a missing gore value keeps limbs on");
+    }
+
+    #[test]
+    fn gore_low_round_trips_and_turns_limbs_off() {
+        let s = Settings { gore: "low".to_string(), ..Settings::default() };
+        let text = serde_json::to_string(&s).expect("settings serialise");
+        let back: Settings = serde_json::from_str(&text).expect("settings parse");
+        assert_eq!(back.gore, "low");
+        assert!(!back.gore_limbs(), "Gore Low: marks only");
     }
 
     #[test]

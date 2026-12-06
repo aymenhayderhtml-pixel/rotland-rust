@@ -3,6 +3,10 @@
 
 mod combat_glue;
 pub mod debug_views;
+mod gore_frame;
+mod gore_hit;
+mod gore_pose;
+pub mod gore_state;
 mod influence_glue;
 mod shove;
 mod ragdoll;
@@ -91,6 +95,8 @@ pub struct Zombies {
     pub hit_flash_duration: f32,
     /// Queued `(position, died_now)` blood events recorded when zombies take damage.
     pub blood_events: Vec<(Vec3, bool)>,
+    /// R87: wound marks, lost limbs and flying limb pieces (`data/gore.json`).
+    pub gore: gore_state::GoreState,
 }
 
 #[derive(serde::Deserialize)]
@@ -194,6 +200,7 @@ impl Zombies {
             weakest_wall_spot: None,
             hit_flash_duration: load_flash_duration(),
             blood_events: Vec::new(),
+            gore: gore_state::GoreState::load(),
             stalker_cfg: stalker_spawn::load_stalker_cfg(),
             player_facing: glam::Vec3::ZERO,
         }
@@ -264,6 +271,7 @@ impl Zombies {
             weakest_wall_spot: None,
             hit_flash_duration,
             blood_events: Vec::new(),
+            gore: gore_state::GoreState::load(),
             stalker_cfg: None,
             player_facing: glam::Vec3::ZERO,
         }

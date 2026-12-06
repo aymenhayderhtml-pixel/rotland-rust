@@ -53,6 +53,8 @@ pub struct SceneSetup {
     pub team: Option<usize>,
     /// Hit-feel fight pose (`fight`, `gun`, `horde20`).
     pub hit_feel: Option<String>,
+    /// Gore level for the pictures: `normal` (default) or `low` (wound marks only, R87).
+    pub gore: Option<String>,
     /// Broken-loop test pose (`bounty`, `water`, `cars`, `ammo`, `pins`).
     pub broken_loop: Option<String>,
     /// Wood in the bag for the bounty pose (default 2).

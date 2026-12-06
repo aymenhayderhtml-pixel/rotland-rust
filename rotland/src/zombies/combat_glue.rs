@@ -35,7 +35,8 @@ impl Zombies {
         if let Some(special) = z.special.as_mut() {
             special.on_hit(result.died_now);
         }
-        if result.dealt > 0.0 {
+        let dealt = result.dealt > 0.0;
+        if dealt {
             if damage.source == Some(1) {
                 z.hit_flash_timer = self.hit_flash_duration;
             }
@@ -48,16 +49,26 @@ impl Zombies {
             if !z.is_far {
                 z.shove.kick(game::springs::shove_kick(&self.shove_cfg, knockback));
             }
-            z.pending_hit = Some(damage);
+            z.pending_hit = Some(damage.clone());
         }
-        if result.died_now {
+        // R87: a wound mark, and a strong hit may take a limb (a lost head kills).
+        let lethal_limb = dealt && self.gore_on_hit(id, &damage);
+        let Some(z) = self.list.iter_mut().find(|z| z.id == id) else {
+            return false;
+        };
+        let mut died_now = result.died_now;
+        if lethal_limb && !z.health.is_dead() {
+            z.health.kill();
+            died_now = true;
+        }
+        if died_now {
             z.death_impulse = Some(knockback);
             self.influence.on_kill(z.position);
             self.total_kills += 1;
             self.kills.push((z.kind.clone(), headshot));
             self.corpses.record(z.position, self.game_time);
         }
-        result.died_now
+        died_now
     }
 
     /// A shove from the player: flat push and stagger, no damage. Returns false for dead or immune zombies.

@@ -86,16 +86,18 @@ pub(super) fn step_zombies_and_events(
             .list
             .iter()
             .filter(|zz| zz.last_out.as_ref().is_some_and(|o| o.attack_hit.is_some()))
-            .map(|zz| (zz.position, zz.kind.as_str()));
+            .map(|zz| (zz.position, zz.kind.as_str(), z.gore.armless(zz.id)));
         let mut blocked_any = false;
         for b in &frame.bites {
-            let (attacker, attacker_kind) = match biters.next() {
-                Some((pos, kind)) => (Some(pos), Some(kind)),
-                None => (None, None),
+            let (attacker, attacker_kind, armless) = match biters.next() {
+                Some((pos, kind, armless)) => (Some(pos), Some(kind), armless),
+                None => (None, None, false),
             };
+            // R87: a zombie that lost an arm bites weaker (`armlessBiteMul` in data/gore.json).
+            let raw = if armless { b.damage * z.gore.cfg.armless_bite_mul } else { b.damage };
             let dmg = if let Some(pc) = player_ctrl.as_deref_mut() {
                 let (d, blocked) = guard.filter_bite(
-                    b.damage,
+                    raw,
                     pc.position,
                     pc.yaw,
                     attacker,
@@ -105,7 +107,7 @@ pub(super) fn step_zombies_and_events(
                 blocked_any |= blocked;
                 d
             } else {
-                b.damage
+                raw
             };
             if dmg > 0.0 && attacker_kind == Some("frozen") {
                 chill += FROZEN_BITE_CHILL;

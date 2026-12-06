@@ -308,6 +308,7 @@ impl Zombies {
         self.ragdoll_frame(dt, player, physics);
         let life = self.ragdolls.corpse_seconds();
         self.list.retain(|z| z.dead_for < life);
+        self.gore_frame(dt);
 
         self.tracker.evaluate(
             self.hordes.hordes(),

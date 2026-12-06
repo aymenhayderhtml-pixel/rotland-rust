@@ -180,7 +180,8 @@ fn resolve_one(
                     source: None,
                     hit_point: point,
                     direction: dir,
-                    damage_type: "bullet".to_string(),
+                    // R87: a shotgun pellet is tagged "shotgun" (strong hit for limb loss).
+                    damage_type: if def.pellets > 1 { "shotgun" } else { "bullet" }.to_string(),
                     headshot: head,
                     leg_hit: false,
                 }),

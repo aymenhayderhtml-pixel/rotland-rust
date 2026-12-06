@@ -4,6 +4,7 @@ pub mod damage;
 pub mod dev_panel;
 pub mod difficulty;
 pub mod dir;
+pub mod gore;
 pub mod health;
 pub mod hints;
 pub mod hud_math;

@@ -29,10 +29,29 @@ pub struct SegmentPlan {
 /// Builds the segment plan. `bone` gives a rig bone's model-space position by name; None if the
 /// rig lacks that bone (the layout then fails, so the zombie keeps the cheap death).
 pub fn plan_segments(cfg: &RagdollConfig, bone: &dyn Fn(&str) -> Option<Vec3>) -> Option<Vec<SegmentPlan>> {
+    plan_segments_omitting(cfg, bone, &|_| false)
+}
+
+/// Like `plan_segments`, but a segment whose start bone is `omit` (a lost limb, R87) is left out,
+/// and so is every segment hanging off an omitted one. The rest of the body is planned as usual.
+pub fn plan_segments_omitting(
+    cfg: &RagdollConfig,
+    bone: &dyn Fn(&str) -> Option<Vec3>,
+    omit: &dyn Fn(&str) -> bool,
+) -> Option<Vec<SegmentPlan>> {
     let mut plan: Vec<SegmentPlan> = Vec::with_capacity(cfg.segments.len());
+    let mut omitted: Vec<&str> = Vec::new();
     for def in &cfg.segments {
+        if omit(&def.from) {
+            omitted.push(&def.name);
+            continue;
+        }
         let from = bone(&def.from)?;
         let parent = match &def.parent {
+            Some(p) if omitted.contains(&p.as_str()) => {
+                omitted.push(&def.name);
+                continue;
+            }
             Some(p) => Some(plan.iter().position(|q| &q.name == p)?),
             None => None,
         };

@@ -137,6 +137,8 @@ pub struct TestFlags {
     pub graphics: Option<Preset>,
     /// `--hit-feel=fight|gun|horde20`: deterministic flat-plains combat poses (R55-01).
     pub hit_feel: Option<HitFeelFlag>,
+    /// R87: `setup.gore = low` in a scene (wound marks only, no limb loss).
+    pub gore_low: bool,
     /// `--broken-loops=bounty|water|cars|ammo|pins`: test pose for one R56 loop (R56-01).
     pub broken_loop: Option<BrokenLoopFlag>,
     /// `--broken-loops-wood=<n>`: wood in the bag for the bounty pose (default 2) (R56-08).

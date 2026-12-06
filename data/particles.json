@@ -4,6 +4,19 @@
   "budgets": { "low": 160, "medium": 320, "high": 600 },
   "groundNormalMinY": 0.6,
   "presets": {
+    "limbPuff": {
+      "count": 14,
+      "lifeSec": [0.25, 0.5],
+      "sizeM": [0.05, 0.09],
+      "sizeEnd": 0.12,
+      "speed": [1.2, 2.8],
+      "spreadDeg": 45.0,
+      "gravity": 4.0,
+      "drag": 1.0,
+      "additive": false,
+      "colorStart": [0.5, 0.03, 0.03, 1.0],
+      "colorEnd": [0.25, 0.01, 0.01, 0.0]
+    },
     "muzzleSpark": {
       "count": 5, "lifeSec": [0.06, 0.12], "sizeM": [0.04, 0.07], "sizeEnd": 0.3,
       "speed": [2.0, 4.0], "spreadDeg": 35.0, "gravity": 6.0, "drag": 2.0, "additive": true,

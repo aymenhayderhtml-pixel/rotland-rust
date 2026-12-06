@@ -18,6 +18,7 @@ mod frame_actors_move;
 mod frame_camp_guards;
 mod frame_camp_nights;
 pub mod frame_audio;
+pub mod frame_gore;
 pub mod frame_camp;
 pub mod frame_cars;
 pub mod frame_guild;

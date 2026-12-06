@@ -5,6 +5,7 @@ use game::zombie::AnimClip;
 use glam::{Mat4, Vec3};
 
 use super::combat_glue::zombie_flash_level;
+use super::gore_state::GoreDraws;
 use super::types::resolved_clip_name;
 use super::Zombies;
 
@@ -12,7 +13,8 @@ pub(super) const DIE_HOLD_EPSILON: f32 = 0.01; // new: DECISIONS 2026-11-24
 
 impl Zombies {
     /// Adds every zombie's skin matrices to `bones` and returns one instanced batch per look.
-    pub fn pose(&self, camera: Vec3, bones: &mut Vec<Mat4>) -> Vec<SkinnedBatch<'_>> {
+    /// `gore` gets the wound marks, stumps and flying pieces for this frame (R87).
+    pub fn pose(&self, camera: Vec3, bones: &mut Vec<Mat4>, gore: &mut GoreDraws) -> Vec<SkinnedBatch<'_>> {
         let mut per_look: Vec<Vec<SkinInstance>> = vec![Vec::new(); self.looks.len()];
         let max_blend_dist_sq =
             self.anim_cfg.blend_max_distance * self.anim_cfg.blend_max_distance;
@@ -26,6 +28,8 @@ impl Zombies {
                 let lift = Mat4::from_translation(Vec3::new(0.0, -sink, 0.0));
                 let adjusted: Vec<Mat4> = globals.iter().map(|g| lift * *g).collect();
                 look.rig.skin_from_globals(&adjusted, &mut bones[base..]);
+                let yaw_only = Mat4::from_rotation_y(z.yaw);
+                self.gore_pose(z.id, Mat4::IDENTITY, yaw_only, &mut bones[base..], gore);
                 let flash = zombie_flash_level(z.hit_flash_timer, self.hit_flash_duration);
                 per_look[z.look].push(SkinInstance::new(Mat4::IDENTITY, base as u32).with_hit_flash(flash));
                 continue;
@@ -51,9 +55,11 @@ impl Zombies {
                 look.rig.sample(clip, t, &mut bones[base..]);
             }
             let model = Mat4::from_translation(z.position + z.shove.pos) * Mat4::from_rotation_y(z.yaw);
+            self.gore_pose(z.id, model, model, &mut bones[base..], gore);
             let flash = zombie_flash_level(z.hit_flash_timer, self.hit_flash_duration);
             per_look[z.look].push(SkinInstance::new(model, base as u32).with_hit_flash(flash));
         }
+        self.gore_pose_loose(gore);
         per_look
             .into_iter()
             .zip(&self.looks)

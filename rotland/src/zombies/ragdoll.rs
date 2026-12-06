@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 use std::time::Instant;
 
-use game::ragdoll::{corpses_to_drop, joint_anchors, joint_globals, joint_offsets, plan_segments, RagdollConfig, SettleTracker};
+use game::ragdoll::{corpses_to_drop, joint_anchors, joint_globals, joint_offsets, plan_segments_omitting, RagdollConfig, SettleTracker};
 use game::zombie::AnimClip;
 use glam::{Mat4, Quat, Vec2, Vec3};
 use physics::{RagdollGround, RagdollSeg};
@@ -70,7 +70,16 @@ impl Zombies {
         };
         let local = look.rig.local_pose(clip, t);
         let globals_local = look.rig.globals(&local);
-        let plan = plan_segments(cfg, &|n: &str| look.rig.joint_index(n).map(|j| globals_local[j].w_axis.truncate()))?;
+        // R87: segments of lost limbs (and whatever hangs off them) are left out of the body.
+        let lost_names: Vec<String> = self
+            .gore
+            .per
+            .get(&z.id)
+            .map(|g| g.limbs.lost.iter().flat_map(|l| l.cut.subtree.iter().map(|&j| look.rig.joint_names()[j].clone())).collect())
+            .unwrap_or_default();
+        let plan = plan_segments_omitting(cfg, &|n: &str| look.rig.joint_index(n).map(|j| globals_local[j].w_axis.truncate()), &|n: &str| {
+            lost_names.iter().any(|o| o == n)
+        })?;
 
         let yaw_rot = Quat::from_rotation_y(z.yaw);
         let model = Mat4::from_translation(z.position) * Mat4::from_rotation_y(z.yaw);

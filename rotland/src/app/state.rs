@@ -135,6 +135,8 @@ pub struct RenderState {
     pub blood_scratch: Vec<crate::blood_marks::BloodSplatInstance>,
     /// R85: bullet holes on walls and ground (pool, timing and batch).
     pub hole_fx: crate::bullet_holes::HoleFx,
+    /// R87: wound marks, stumps and flying limb pieces.
+    pub(crate) gore_view: crate::gore_view::GoreView,
     /// R85: sparks, smoke, dust and fire on the GPU particle system.
     pub particle_fx: crate::particle_fx::ParticleFx,
 }

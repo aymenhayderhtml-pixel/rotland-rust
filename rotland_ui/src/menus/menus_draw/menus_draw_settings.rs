@@ -274,6 +274,29 @@ fn draw_video_tab(menus: &mut Menus, ui: &mut egui::Ui, row_w: f32, scale: f32) 
         },
     );
 
+    setting_row(
+        ui,
+        row_w,
+        scale,
+        "Gore",
+        Some("Normal: wounds, and strong hits can take an arm or the head. Low: wounds only."),
+        |ui| {
+            let mut normal = menus.settings.gore_limbs();
+            let before = normal;
+            egui::ComboBox::from_id_salt("gore_level")
+                .width(160.0 * scale)
+                .selected_text(if normal { "Normal" } else { "Low" })
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(&mut normal, true, "Normal");
+                    ui.selectable_value(&mut normal, false, "Low");
+                });
+            if normal != before {
+                menus.settings.gore = if normal { "normal" } else { "low" }.to_string();
+                changed = true;
+            }
+        },
+    );
+
     changed
 }
 

@@ -85,8 +85,11 @@ pub(super) fn apply_hit_feel_flag(
     let forward = game::yaw_forward(yaw);
     let face_player_yaw = yaw + std::f32::consts::PI;
 
+    // R87: a scene's `wear` weapon of "shotgun" makes the gun pose a shotgun fight; otherwise the pistol.
+    let shotgun = flag == HitFeelFlag::Gun && session.test_flags.wear.as_ref().is_some_and(|w| w.0 == "shotgun");
     let weapon = match flag {
         HitFeelFlag::Fight | HitFeelFlag::Horde20 => "bat",
+        HitFeelFlag::Gun if shotgun => "shotgun",
         HitFeelFlag::Gun => "pistol",
     };
     equip_test_weapon(render, world, actors, play, weapon);
@@ -94,9 +97,10 @@ pub(super) fn apply_hit_feel_flag(
     if flag == HitFeelFlag::Gun
         && let Some(ps) = play.play.as_mut()
     {
-        let have = ps.inventory.count("pistol_ammo");
+        let ammo = if shotgun { "shells_12g" } else { "pistol_ammo" };
+        let have = ps.inventory.count(ammo);
         if have < GUN_AMMO_COUNT {
-            ps.inventory.add("pistol_ammo", GUN_AMMO_COUNT - have);
+            ps.inventory.add(ammo, GUN_AMMO_COUNT - have);
         }
     }
 

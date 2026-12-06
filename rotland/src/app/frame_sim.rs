@@ -55,6 +55,7 @@ pub fn update_sim(
     }
     let _phase = engine::timing::PhaseScope::new("physics");
     update_blood_marks(dt, render, world, actors);
+    super::frame_gore::update_gore(render, actors);
     let alive = !actors.combat.as_ref().is_some_and(|c| c.is_dead());
     if !actors.hit_pause.is_paused() {
         let mut noises_scratch = std::mem::take(&mut actors.noises_scratch);

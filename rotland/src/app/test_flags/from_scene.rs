@@ -86,6 +86,11 @@ pub fn check_scene_setup(s: &SceneSetup) -> Result<(), String> {
     {
         return Err(format!("setup.hit_feel '{raw}' is not a known pose"));
     }
+    if let Some(raw) = &s.gore
+        && !matches!(raw.trim().to_ascii_lowercase().as_str(), "normal" | "low")
+    {
+        return Err(format!("setup.gore '{raw}' must be normal or low"));
+    }
     if let Some(raw) = &s.broken_loop
         && BrokenLoopFlag::parse(raw).is_none()
     {
@@ -266,6 +271,7 @@ fn apply_batch_three(flags: &mut TestFlags, s: &SceneSetup) {
 /// are computed here, as the command line used to do.
 fn apply_batch_two(flags: &mut TestFlags, s: &SceneSetup) {
     flags.hit_feel = s.hit_feel.as_deref().and_then(HitFeelFlag::parse);
+    flags.gore_low = s.gore.as_deref().is_some_and(|g| g.trim().eq_ignore_ascii_case("low"));
     flags.broken_loop = s.broken_loop.as_deref().and_then(BrokenLoopFlag::parse);
     flags.broken_loop_wood = s.broken_loop_wood;
     flags.camp_pose = s.camp_pose.as_deref().and_then(CampPose::parse);

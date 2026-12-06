@@ -1,0 +1,25 @@
+{
+  "id": "gore_shotgun",
+  "title": "R87: shotgun hits on open plains, strong hits take limbs (Gore Normal)",
+  "place": "open plains outside camp, gun fight with a few walkers, bright daylight",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 240,
+  "picture": "gore_shotgun.png",
+  "size": [
+    1920,
+    1080
+  ],
+  "flags": [
+    "--god-mode",
+    "--autoattack"
+  ],
+  "setup": {
+    "hit_feel": "gun",
+    "wear": {
+      "weapon": "shotgun",
+      "condition": 1.0
+    }
+  }
+}
