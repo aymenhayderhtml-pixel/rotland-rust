@@ -1,6 +1,6 @@
 # STATUS (read this first; keep it under ~80 lines)
 
-Updated: 2026-12-06 by Gemini 4 Hydrogen (R92 furnished houses A).
+Updated: 2026-12-06 by Claude (R94 changing prices + day simulator).
 
 ## Where we are
 - **v1.1 tagged (New Halden, R38-R47, `docs/PLAN_1.1.md`). v1.2 tagged = boats + horse**, R49-R54: `docs/PLAN_1.2.md`.
@@ -18,15 +18,14 @@ Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_ca
 
 ## Round rows (last 3)
 - Older round rows: `docs/archive/STATUS_HISTORY.md`.
-
-
+- 2026-12-06: R94 MERGED (one Haiku helper): **changing prices + day simulator**. Trader buy and sell prices follow stock (low stock = dearer, overstock = cheaper), bounds and sensitivity in `data/economy.json` `supplyDemand`; food is not refilled daily (starvation can happen). 30-day seeded simulator (`data/day_sim.json`, `game_camp/src/economy/day_sim.rs`) checks money, stock, prices, starvation and crashes. 3234 tests, 0 clippy warnings, play build OK. LEFT: not played; selling to the trader does NOT move prices yet (owner question below); per-town trade waits for R95 (one camp trader today).
 - 2026-12-06: R90 MERGED (one Gemini 4 Hydrogen helper): **path finding**. Walkable-map (navmesh, `rerecast` + `landmass`, no Bevy) built from the real colliders in 24 m tiles, rebuilt in a background thread when things change. Dogs, squad companions and blocked camp survivors follow paths through town doors (closed doors open on approach; boarded ones block), around walls and trees; zombies keep flow fields. F1 box: navmesh + path lines (`--f1-view=nav`). `data/navigation.json`, `game_core/src/nav/`, scenes `nav_dog_door`, `nav_town`. 3213 tests, 0 clippy warnings, play build OK. Helper FPS avg: zombies 56, horde20 65, siege 68, night_camp 39, crowd100 51, crowd200 37, live town 80. Golden pictures unchanged. LEFT: not played; no bridges test; no water/stairs tests; gate scope check lists the 3 untouched .commandcode/model paths.
 - 2026-12-06: R91 MERGED (Gemini 4 Hydrogen): **smart companions + context lines**. S7 tactical AI via utility scoring + `bonsai-bt` 0.14 (MIT, zero Bevy): cover (raycast obstacle search), medkit heal, magazine/reserve reload, low-HP retreat, protect-player, and ranged fire (`data/companion_ai.json`, `game_camp/src/guild/companion/`). S8 Elan Ruskin dynamic dialog rule matcher (`data/companion_lines.json`, `lines.rs`): specificity scoring + per-rule/speaker cooldowns driving floating 3D speech bubbles (`"Low on ammo!"`, `"Brute coming!"`, `"Cover me, reloading!"`, etc.) in `rotland`. 3221 tests (8 new in `smart_companions_tests`), 0 clippy warnings, play build OK. LEFT: not played; gate scope check lists the 3 untouched .commandcode/model paths.
 - 2026-12-06: R92 MERGED (Gemini 4 Hydrogen): **furnished houses A**. 19 CC0 Kenney Furniture Kit 2.0 `.glb` models (`kenney_furn_*.glb` in `assets/models/kenney/`, `LICENSES.txt`, checked on model sheets) baked into `assets/models.pack`; old blocky solids removed from `house_small`, `cabin`, `adobe_house`. `data/house_interiors.json` + `world/src/house_interiors.rs` furnish all 3 house types across wild POIs, city, lake village, island, and towns, with AABB colliders (not rugs) in `rotland/src/streaming_metro.rs` and searchable interior `LootSpot`s (`house` table) in `house_small` and `adobe_house` (`cabin` keeps `cabin_crates`). Scenes `house_small_inside`, `cabin_inside`. 3224 tests, 0 clippy warnings, play build OK. LEFT: not played; `house_small` terrain still pokes up slightly on one corner (no flat pad yet).
 - 2026-12-06: R93 MERGED (Haiku helper): **furnished houses B + animals**. Log cabin, stilt shack, motel, ranger station furnished (Kenney models, `data/house_interiors.json`). Deer flee from live zombies (20 m), crows startle from zombies (15 m), new wolf packs of 3-4 (`data/animals.json`, `game_world/src/animals/zombie_sense.rs`, `clip_alias.rs`), setup key `wild_spawn`. 3234 tests, 0 clippy warnings, play build OK. Helper FPS avg: wolf_pack 49.5, animals_flee_zombies 53. LEFT: not played; wolves reuse `dog_dark` (no charge/attack clips, mapped to run/idle: a real wolf model is better); crows not in the flee scene; motel/stilt picture framing rough.
 
 ## Next
-1. **v2.0 (`docs/PLAN_2.0.md`)**: Next: **R94** (see `docs/PLAN_2.0.md`).
+1. **v2.0 (`docs/PLAN_2.0.md`)**: Next: **R95 living world** (see `docs/PLAN_2.0.md`).
 2. Owner: run `tools/owner_fps.sh` once for v1.2 (graphics High) when convenient.
 
 ## How rounds run (since 2026-11-28 weekly review)
@@ -38,4 +37,5 @@ Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_ca
 
 ## Open questions for the owner
 - Final game name.
+- Does selling to the trader lower its prices? (R94 default: no, not wired yet; one-line switch in `rotland/src/camp/actions.rs` line 15.)
 
