@@ -35,3 +35,7 @@ Kenney Nature Kit 2.1 (R77): 14 low-poly .glb models in assets/models/kenney/ (k
   read from the License.txt inside the download. Source: https://kenney.nl/assets/nature-kit (download
   checked in the browser session on 2026-12-05). Only the used .glb files are in the repo; no textures.
 Torch (R77): written for this game (tools/blender/props/torch.py); no outside code or assets.
+dodgy_2d 0.5.5 (R78, crowd spreading in game_zombie/src/crowd.rs): ORCA solver for zombies stepping apart.
+  Licence: MIT OR Apache-2.0 (crates.io metadata; the crate's original_license.txt is the Apache 2.0 text,
+  copied from the RVO2 licence). Source: crates.io, https://github.com/andriyDev/dodgy. Deps: glam 0.29, rand 0.9.
+  No Bevy dependency. Used as a library only; no code copied into this repo.

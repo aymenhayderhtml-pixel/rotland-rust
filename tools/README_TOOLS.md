@@ -276,3 +276,6 @@ Teleports the player to open flat plains well outside camp (`120..1200 m`), equi
 - Kenney pack (CC0): the 14 files are already in `assets/models/kenney/` (`kenney_*.glb`); to see them: `tools/model_sheets.sh --group kenney --out /tmp/r77/model-sheets`.
 - Bake after any `.glb` change: `flock /tmp/rotland-heavy.lock cargo run --release -p baker`.
 - Torch lights and places: `data/lamps.json` `torch` (`offsets_m` = places around each lit camp fire).
+- Horde basics (R78): `data/scenes/horde_chase.json` is the 20-zombie chase picture (`--scene=data/scenes/horde_chase.json --save-dir=<scratch> --out=<folder>`, writes `horde_chase.png`).
+- F1 zombie views (R78, off by default): tick "Zombie body circles", "Zombie flow-field arrows" or "Zombie LOD colours" in the F1 panel. Circles = body radius, arrows = flow field, green = near (thought every frame), orange = far (thought on a timer). Range and grid: `rotland/src/zombies/debug_views.rs`.
+- Zombie motion numbers (R78): `data/zombies.json` behaviour `speedVariationMin/Max` (seeded speed scale), `maxAccel`, `maxBrake`, `maxTurnRate`, `crowd*` (crowd push). Director pressure: `data/director.json` `pressure`.

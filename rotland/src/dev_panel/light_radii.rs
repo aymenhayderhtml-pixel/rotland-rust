@@ -12,7 +12,7 @@ const DOT_RADIUS: f32 = 3.0;
 const RING_SEGMENTS: usize = 48;
 
 /// Screen position (egui points) of a world point, or None when it is behind the camera.
-fn to_screen(view_proj: Mat4, p: Vec3, rect: Rect) -> Option<Pos2> {
+pub(super) fn to_screen(view_proj: Mat4, p: Vec3, rect: Rect) -> Option<Pos2> {
     let c = view_proj * p.extend(1.0);
     if c.w <= 0.0 {
         return None;

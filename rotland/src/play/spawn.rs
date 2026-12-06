@@ -32,6 +32,7 @@ impl PlayState {
         zombies: &mut Zombies,
         physics: &PhysicsWorld,
         world_gen: &WorldGenerator,
+        noise_events: usize,
     ) -> Vec<HordeEvent> {
         if !self.horde_test_spawned && std::env::args().any(|a| a == "--horde-test") {
             self.horde_test_spawned = true;
@@ -68,6 +69,7 @@ impl PlayState {
             zombies_near,
             in_city,
             player_in_camp,
+            noise_events,
         };
         let prev_dir_state = self.director.state();
         let dir_out = self.director.update(&dir_input);

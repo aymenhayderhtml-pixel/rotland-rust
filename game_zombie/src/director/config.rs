@@ -67,6 +67,9 @@ pub struct DirectorConfig {
     pub rules: DirectorRulesConfig,
     pub special_zombies: HashMap<String, SpecialZombieConfig>,
     pub horde: HordeConfigData,
+    /// R78: the pressure level (`pressure` block; defaults match data/director.json).
+    #[serde(default)]
+    pub pressure: super::pressure::PressureConfig,
 }
 
 impl Default for DirectorConfig {
@@ -169,6 +172,7 @@ impl Default for DirectorConfig {
             rules,
             special_zombies,
             horde,
+            pressure: super::pressure::PressureConfig::default(),
         }
     }
 }

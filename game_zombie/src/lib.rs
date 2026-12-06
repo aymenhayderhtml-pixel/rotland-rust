@@ -22,6 +22,7 @@ mod metro_spawn_park_tests;
 pub mod zombie;
 pub mod zombie_voices;
 pub mod chasing;
+pub mod crowd;
 
 pub use director::*;
 pub use flowfield::FlowField;

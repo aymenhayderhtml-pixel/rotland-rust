@@ -141,7 +141,18 @@ fn a_first_sighting_can_trigger_a_scream_and_the_scream_alerts_a_nearby_idle_zom
         heard: &scream_noise,
         ..sense(bystander_body, &r.world, None)
     };
-    let out_bystander = run_frame(&mut bystander_brain, &mut bystander_body, bystander_ctx);
+    let mut out_bystander = run_frame(&mut bystander_brain, &mut bystander_body, bystander_ctx);
+    // R78: the speed ramps up (accel limit), so give it a few frames to reach a walking speed
+    for _ in 0..30 {
+        if out_bystander.velocity.length() > 0.1 {
+            break;
+        }
+        let again = BrainInput {
+            heard: &scream_noise,
+            ..sense(bystander_body, &r.world, None)
+        };
+        out_bystander = run_frame(&mut bystander_brain, &mut bystander_body, again);
+    }
     assert_eq!(out_bystander.state, ZombieState::Investigate); // assert 5: alerted by scream
     assert_eq!(out_bystander.anim, AnimClip::Walk); // assert 6
     assert!(out_bystander.velocity.length() > 0.1); // assert 7: starts walking toward sound
@@ -154,8 +165,8 @@ fn a_first_sighting_can_trigger_a_scream_and_the_scream_alerts_a_nearby_idle_zom
         assert_eq!(out.state, ZombieState::Scream); // assert 8: holds scream
     }
 
-    // Once the scream ends, it enters chase (eases up over SpeedBlendRate = 8)
-    for _ in 0..10 {
+    // Once the scream ends, it enters chase (R78: the speed ramps up with the accel limit)
+    for _ in 0..40 {
         out = tick(&mut screamer_brain, &mut screamer_body, &r.world, Some(player));
     }
     assert_eq!(out.state, ZombieState::Chase); // assert 9: chases after scream
@@ -451,9 +462,9 @@ fn a_stuck_zombie_escapes() {
         let out = run_frame(&mut brain, &mut body, ctx);
         if brain.is_escaping() {
             saw_escape = true;
-            // Velocity blends toward escape wish over SpeedBlendRate = 8 (ZombieMotion.cs:14)
+            // R78: velocity ramps toward the escape wish (accel limit), so allow more frames
             let mut escape_out = out;
-            for _ in 0..10 {
+            for _ in 0..40 {
                 if escape_out.velocity.z > 0.0 {
                     break;
                 }

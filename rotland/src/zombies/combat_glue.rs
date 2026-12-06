@@ -128,6 +128,7 @@ mod tests {
             gait: "zombie_shamble".to_string(),
             anim: AnimClip::Idle,
             anim_time: 0.0,
+            anim_phase: 0.0,
             fade: AnimFade::default(),
             last_knock: Vec3::ZERO,
             dead_for: 0.0,

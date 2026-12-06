@@ -33,6 +33,20 @@
       "specialChance": 0.05
     }
   },
+  "pressure": {
+    "memorySeconds": 60.0,
+    "killsFull": 10.0,
+    "noiseFull": 3.0,
+    "nearFull": 12.0,
+    "killsWeight": 0.3,
+    "noiseWeight": 0.3,
+    "nearWeight": 0.3,
+    "nightWeight": 0.1,
+    "spawnMin": 1.0,
+    "spawnMax": 1.4,
+    "calmLongest": 1.0,
+    "calmShortest": 0.7
+  },
   "rules": {
     "lowHealthThreshold": 0.3,
     "nightHordeDelay": 30.0,

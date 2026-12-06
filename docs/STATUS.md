@@ -1,6 +1,6 @@
 # STATUS (read this first; keep it under ~80 lines)
 
-Updated: 2026-12-05 by Claude (R77 props, torches).
+Updated: 2026-12-05 by Claude (R78 horde basics).
 
 ## Where we are
 - **v1.1 tagged (New Halden, R38-R47, `docs/PLAN_1.1.md`). v1.2 tagged = boats + horse**, R49-R54: `docs/PLAN_1.2.md`.
@@ -20,12 +20,12 @@ Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_ca
 - Older round rows: `docs/archive/STATUS_HISTORY.md`.
 
 
-- 2026-12-05: R75 MERGED (one Haiku helper): **sharper Low/Medium, stars, wind**. Two-pass upscale + sharpen below full render scale (own version of the FSR 1 idea, not AMD code); HUD now full size. Stars at night (`data/stars.json`); grass/bush/flower sway (`data/wind.json`). Golden pictures updated. 2978 tests, 0 clippy warnings, play build OK. Helper FPS avg (High): zombies 62, horde20 69, metro 49, siege 85; Low gains sharpness, almost no FPS. LEFT: not seen live (sway, Low/Medium, stars); stars faint; tree leaves don't sway; Medium not benchmarked.
 - 2026-12-05: R76 MERGED (one Haiku helper): **small lights**. Up to 32 point lights (Low 16 / Medium 24 / High 32): campfires, street lamps (30% broken), burning wrecks; night only (`data/lamps.json`). F1 light-radius rings. New golden `night_camp`. 2994 tests, 0 clippy warnings, play build OK. Helper FPS avg (other programs open): zombies 54, horde20 59, metro 41, siege 66, night_camp 52. LEFT: torches (no model yet, goes into R77); burning wreck, muzzle flash and F1 rings not seen; `lit.rs` ~510 lines.
 - 2026-12-05: R77 MERGED (one Haiku helper): **denser forest, first free props, torches**. Kenney Nature Kit (CC0, 14 small models); forest extras in `data/scatter_clutter.json` (`scatter.json` kept for Godot parity); props were already instanced. Two torches by each lit camp fire. `lit.rs` split. Golden updated. 2996 tests, 0 clippy warnings, play build OK. Helper FPS avg (other programs open): zombies 62, horde20 70, metro 46, siege 71, night_camp 44. LEFT: city not denser; Low preset gets same density; Kenney colours differ a bit; torch flame is a plain cone; `kenney_campfire_stones` unused; big Kenney grass may not sway; one city golden run failed once, not repeated.
+- 2026-12-06: R78 MERGED (one Haiku helper): **horde basics**. Zombies keep their own animation phase and a small speed variation (0.88-1.12); director pressure from kills, noise, nearby zombies and night (spawn x1.0-1.4; `data/director.json`); crowd spread with `dodgy_2d` (MIT/Apache, no Bevy); smooth speed/turn steering; F1 views (colliders, flow arrows, near/far colours). Golden: zombie_fight, forest, city re-updated (small). 3019 tests, 0 clippy warnings, play build OK. Helper FPS avg: zombies 53, horde20 63, metro 46, siege 71, night_camp 42. LEFT: **crowd spread is weak** (pictures still show a clump around the player; fix in R79); neighbours treated as standing still; noise is a count not loudness; F1 views not seen live; steering feel not played.
 
 ## Next
-1. **R62-R69 removed by the owner (2026-12-05); new big update v2.0 planned** (see `docs/LOCKED_AFTER_R61.md`): 27 rounds R70-R96 in `docs/PLAN_2.0.md`, **OK'd by the owner 2026-12-05**. R70-R77 done. **Owner (2026-12-05): run rounds back to back up to R90, one Haiku helper per round, lead trusts its build.** Next: R78.
+1. **R62-R69 removed by the owner (2026-12-05); new big update v2.0 planned** (see `docs/LOCKED_AFTER_R61.md`): 27 rounds R70-R96 in `docs/PLAN_2.0.md`, **OK'd by the owner 2026-12-05**. R70-R78 done. **Owner (2026-12-05): run rounds back to back up to R90, one Haiku helper per round, lead trusts its build.** Next: R79.
 2. Owner: run `tools/owner_fps.sh` once for v1.2 (graphics High) when convenient.
 
 ## How rounds run (since 2026-11-28 weekly review)

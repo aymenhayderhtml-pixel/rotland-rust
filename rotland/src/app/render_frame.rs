@@ -213,6 +213,16 @@ pub fn render_frame(
         *dst = Some(*src);
     }
     render.lamp_debug = small.lights.iter().map(|l| (l.position, l.range)).collect();
+    // R78: F1 zombie views, filled only while one is on
+    let flags = crate::zombies::debug_views::ViewFlags {
+        colliders: ui.dev_panel.zombie_colliders,
+        flow: ui.dev_panel.zombie_flow,
+        lod: ui.dev_panel.zombie_lod,
+    };
+    match actors.zombies.as_ref() {
+        Some(z) if flags.any() => z.fill_debug_views(actors.player, flags, 0.35, &mut render.zombie_views),
+        _ => render.zombie_views.clear(),
+    }
     let shadows_on = renderer.shadows.enabled && lighting.sun_energy > 0.01;
     let sun_frustum = shadows_on.then(|| {
         let light_vp = engine::render::shadow::light_view_proj(

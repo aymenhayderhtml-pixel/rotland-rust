@@ -59,6 +59,8 @@ pub struct Zombie {
     pub gait: String,
     pub anim: AnimClip,
     pub anim_time: f32,
+    /// R78: this zombie's own clip phase (seconds). Looping clips restart here, not at 0.
+    pub anim_phase: f32,
     pub fade: AnimFade,
     pub last_knock: Vec3,
     pub dead_for: f32,

@@ -1,6 +1,7 @@
 //! Director state machine and pressure pacing logic.
 
 use super::config::{DirectorConfig, DirectorStateConfig};
+use super::pressure::{blend, PressureMemory};
 use super::state::{DirectorEvent, DirectorSaveState, DirectorState, HordeEvent, WaveKind};
 
 /// Input per frame/tick to drive the director state machine.
@@ -13,6 +14,8 @@ pub struct DirectorInput {
     pub zombies_near: usize,
     pub in_city: bool,
     pub player_in_camp: bool,
+    /// R78: noise events this tick (gunshots, melee, screams). Faded by the pressure memory.
+    pub noise_events: usize,
 }
 
 impl DirectorInput {
@@ -25,6 +28,7 @@ impl DirectorInput {
             zombies_near: 0,
             in_city: false,
             player_in_camp: false,
+            noise_events: 0,
         }
     }
 }
@@ -48,6 +52,8 @@ pub struct Director {
     night_timer: f32,
     night_horde_triggered: bool,
     was_night: bool,
+    /// R78: faded kills and noise (not saved: starts at 0 after a load).
+    pressure: PressureMemory,
 }
 
 impl Director {
@@ -59,6 +65,7 @@ impl Director {
             night_timer: 0.0,
             night_horde_triggered: false,
             was_night: false,
+            pressure: PressureMemory::default(),
         }
     }
 
@@ -137,8 +144,15 @@ impl Director {
         }
 
         self.timer += input.dt;
+        let pc = self.config.pressure;
+        self.pressure.tick(input.dt, &pc, input.recent_kills, input.noise_events as f32);
+        let level = self.pressure.level(&pc, input.zombies_near, input.is_night);
         let cur_cfg = self.state_config(self.state);
-        let duration = self.duration_for(&cur_cfg, input.is_night, input.in_city);
+        let mut duration = self.duration_for(&cur_cfg, input.is_night, input.in_city);
+        if self.state == DirectorState::Calm {
+            // R78: a quiet level makes calm longer, a hot level shorter
+            duration *= blend(level, pc.calm_longest, pc.calm_shortest);
+        }
 
         match self.state {
             DirectorState::Calm => {
@@ -186,7 +200,7 @@ impl Director {
 
         let st_cfg = self.state_config(self.state);
         DirectorOutput {
-            spawn_rate_multiplier: st_cfg.spawn_rate_multiplier,
+            spawn_rate_multiplier: st_cfg.spawn_rate_multiplier * blend(level, pc.spawn_min, pc.spawn_max),
             max_active_multiplier: st_cfg.max_active_multiplier,
             special_chance: st_cfg.special_chance,
             events,

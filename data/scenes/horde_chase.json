@@ -1,0 +1,18 @@
+{
+  "id": "horde_chase",
+  "title": "Zombie group chasing the player on the plains (R78 crowd spread)",
+  "place": "20 zombies chasing on the plains",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 240,
+  "picture": "horde_chase.png",
+  "size": [
+    1280,
+    720
+  ],
+  "flags": [],
+  "setup": {
+    "hit_feel": "horde20"
+  }
+}

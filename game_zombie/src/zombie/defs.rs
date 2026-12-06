@@ -44,6 +44,21 @@ pub struct ZombieDef {
 pub struct ZombieBehaviourDef {
     /// Walk clips a walker picks from at spawn, so groups do not move in step.
     pub gaits: Vec<String>,
+    /// R78: each zombie walks and chases at a seeded speed scale in [min, max].
+    pub speed_variation_min: f32,
+    pub speed_variation_max: f32,
+    /// R78 S5: the most a zombie can change its speed (m/s per s) and turn (rad/s).
+    pub max_accel: f32,
+    /// Braking (slowing down, a hit or a stop) is quicker than speeding up.
+    pub max_brake: f32,
+    pub max_turn_rate: f32,
+    /// R78 crowd push: body radius (m), look-ahead (s), neighbour range (m), neighbour cap.
+    pub crowd_radius: f32,
+    pub crowd_time_horizon: f32,
+    pub crowd_neighbour_range: f32,
+    pub crowd_max_neighbours: usize,
+    /// Fastest sideways push a crowd can ask for (m/s).
+    pub crowd_max_push: f32,
     /// A hit this strong staggers the zombie.
     pub strong_hit_damage: f32,
     pub stagger_fallback_seconds: f32,

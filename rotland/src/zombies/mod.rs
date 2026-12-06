@@ -2,6 +2,7 @@
 //! animated look. One flow field around the player guides every chasing zombie around obstacles.
 
 mod combat_glue;
+pub mod debug_views;
 mod rendering;
 mod specials;
 mod spawning;
@@ -420,7 +421,7 @@ impl Zombies {
             let prev_anim = z.anim;
             if out.anim != z.anim {
                 z.anim = out.anim;
-                z.anim_time = 0.0;
+                z.anim_time = if game::zombie::variation::keeps_phase(out.anim) { z.anim_phase } else { 0.0 };
             }
             z.anim_time += dt;
             let look = &self.looks[z.look];

@@ -5,6 +5,7 @@ pub mod boat_spots;
 pub mod draw;
 pub mod horse_spots;
 pub mod light_radii;
+pub mod zombie_views;
 pub mod metro_spots;
 
 pub use actions::{apply_dev_actions, maintain_god_mode};
@@ -50,6 +51,10 @@ pub struct DevPanelState {
     pub fly_wanted: bool,
     /// R76: draw a ring for each small light (campfire, street lamp, burning car) over the 3D frame.
     pub light_radii: bool,
+    /// R78: F1 zombie views (off by default): body circles, flow arrows, LOD colours.
+    pub zombie_colliders: bool,
+    pub zombie_flow: bool,
+    pub zombie_lod: bool,
     pub fly: Option<crate::free_fly::FlyPose>,
     pub copy_wanted: bool,
     /// Free-fly tuning from `data/free_fly.json`.
@@ -94,6 +99,9 @@ impl DevPanelState {
             status_msg: None,
             fly_wanted: false,
             light_radii: false,
+            zombie_colliders: false,
+            zombie_flow: false,
+            zombie_lod: false,
             fly: None,
             copy_wanted: false,
             fly_cfg: crate::free_fly::FlyConfig::load(),
@@ -160,6 +168,7 @@ pub fn update_dev_panel(
     if state.light_radii {
         light_radii::draw(ctx, render);
     }
+    zombie_views::draw(ctx, render, state);
     let was_open = state.open;
     if state.open {
         state.stats_timer += session.last_dt;

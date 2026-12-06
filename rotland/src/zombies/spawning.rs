@@ -211,6 +211,7 @@ impl Zombies {
             gait,
             anim: AnimClip::Idle,
             anim_time: phase,
+            anim_phase: phase,
             fade: game::zombie::anim_fade::AnimFade::default(),
             last_knock: Vec3::ZERO,
             dead_for: 0.0,

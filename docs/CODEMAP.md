@@ -147,7 +147,7 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `engine/src/render/`: BloomPass, Camera, view_matrix, ortho, Curve, filmic, mul3, inverse3, +46 more
 - `engine/src/render/lit/`: Lighting, SpotLight, SpotLightUniform
 
-### `rotland` (317 files, 21 folders with public types)
+### `rotland` (319 files, 21 folders with public types)
 
 - `rotland/src/`: AttachmentView, BackpackKind, BackpackAttach, BackpackConfig, backpack_local_matrix, backpack_world_matrix, select_backpack, BackpackView, +274 more
 - `rotland/src/app/`: PoseSpec, PoseLayer, AnimShotState, weapon_hand_change, apply_pose, apply_pending_pose, BenchStepResult, BenchOutput, +126 more
@@ -169,7 +169,7 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `rotland/src/props/`: recycle_batches, PropLibrary, LodFades, lod_fade, PropModel, Placed
 - `rotland/src/scene/`: BenchConfig, load_config, BenchRow, row_from_stats, summary_json, run_cli, SceneFile, GoldenConfig, +19 more
 - `rotland/src/shooting/`: aim_fov, ShootInput, ShootEvents, Shooting, TargetWorld
-- `rotland/src/zombies/`: Zombies, PendingCall, step, bloater_burst_at, maybe_bloater_burst, note_wall, apply_calls, next_roll, +9 more
+- `rotland/src/zombies/`: ViewFlags, ZombieDot, ZombieViews, Zombies, PendingCall, step, bloater_burst_at, maybe_bloater_burst, +12 more
 
 ### `rotland_ui` (108 files, 12 folders with public types)
 
@@ -228,13 +228,13 @@ One line per folder: its `pub struct|enum|trait|type|fn` names at column 0 (file
 - `game_core/src/skills/`: SkillDef, SkillRegistry, combat_xp_for_kill, AgilityTracker, SkillProgress, SkillSystem
 - `game_core/src/weapons/`: AttachSlot, AttachEffects, AttachmentDef, AttachmentLoadError, AttachmentRegistry, can_fit, kick_mult, effective_stats, +18 more
 
-### `game_zombie` (48 files, 6 folders with public types)
+### `game_zombie` (53 files, 6 folders with public types)
 
-- `game_zombie/src/`: count_chasing_near, FlowField, cell_centre, ScanGrid, scan_blocked, TargetConfig, ZombieTarget, pick_target, +42 more
-- `game_zombie/src/director/`: DirectorStateConfig, DirectorRulesConfig, SpecialZombieConfig, HordeConfigData, DirectorConfig, DirectorState, WaveKind, DirectorEvent, +5 more
+- `game_zombie/src/`: count_chasing_near, CrowdConfig, spread_velocity, FlowField, cell_centre, ScanGrid, scan_blocked, TargetConfig, +44 more
+- `game_zombie/src/director/`: DirectorStateConfig, DirectorRulesConfig, SpecialZombieConfig, HordeConfigData, DirectorConfig, PressureConfig, PressureMemory, blend, +8 more
 - `game_zombie/src/horde/`: flat_unit, steer_leader, steer_follower, Horde, HordeSaveState, HordeSet
 - `game_zombie/src/poi_zombies/`: PoiZombies, to_save_visited_pois, from_save_visited_pois, PoiZombieSite, PoiSpawn
-- `game_zombie/src/zombie/`: ZombieAnimConfig, AnimFade, clip_key, locomotion_rate, death_clip, AttackHit, ZombieAttack, BrainInput, +48 more
+- `game_zombie/src/zombie/`: ZombieAnimConfig, AnimFade, clip_key, locomotion_rate, death_clip, AttackHit, ZombieAttack, BrainInput, +53 more
 - `game_zombie/src/zombie_voices/`: ActiveVoice, ZombieVoices, VoiceState, VoiceZombie, VoiceEvent
 
 ### `game_camp` (120 files, 17 folders with public types)
@@ -310,8 +310,8 @@ gunsmith, hints, hit_feel, hit_react, horse, horse_care, horse_danger, horse_her
 horse_solids, horse_targeting, hud, incline, island_content, items, jobs, ladder_anim, lake, lamps,
 loot_tables, map, melee_guard, melee_moves, metro, minimap, motion, motor_boat, noise_rings, park,
 poi, poi_loot, poi_pad, post_look, posture, radio, recipes, rescue, riding_weapons, river_boat,
-rivers, roads, rooftop_trader, safe_house, save_backup, scatter, scene_bench, settlements, siege,
-skills, sky, sounds, spawning, special_zombies, stadium, stadium_horde, stalker, stances, stars,
-start_inventory, subway, subway_dark, survival, swim_anim, swimming, team_anim, temperature, towns,
-upscale, vault, vehicles, weapon_mounts, weapon_wear, weapons, weather, wind, world_layout,
-wound_anim, zombie_anim, zombies, places/, scenes/
+rivers, roads, rooftop_trader, safe_house, save_backup, scatter, scatter_clutter, scene_bench,
+settlements, siege, skills, sky, sounds, spawning, special_zombies, stadium, stadium_horde, stalker,
+stances, stars, start_inventory, subway, subway_dark, survival, swim_anim, swimming, team_anim,
+temperature, towns, upscale, vault, vehicles, weapon_mounts, weapon_wear, weapons, weather, wind,
+world_layout, wound_anim, zombie_anim, zombies, places/, scenes/

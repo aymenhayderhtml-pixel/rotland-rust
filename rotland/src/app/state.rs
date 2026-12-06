@@ -107,6 +107,8 @@ pub struct RenderState {
     pub lamp_count: usize,
     /// R76: this frame's small lights as (position, range), for the F1 radii view.
     pub lamp_debug: Vec<(glam::Vec3, f32)>,
+    /// R78: F1 zombie views for this frame (empty unless a view is on).
+    pub zombie_views: crate::zombies::debug_views::ZombieViews,
     pub pending_weapon_model: Option<Option<String>>,
     pub car_markers: crate::car_visuals::CarMarkers,
     pub car_emissives: Option<crate::car_visuals::CarEmissiveMeshes>,

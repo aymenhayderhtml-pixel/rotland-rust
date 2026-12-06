@@ -81,6 +81,9 @@ pub fn draw_dev_panel(
 fn draw_fly_section(ui: &mut egui::Ui, state: &mut DevPanelState) {
     ui.checkbox(&mut state.fly_wanted, "Free-fly camera (WASD, Space/Ctrl up/down, Shift fast, right mouse turns)");
     ui.checkbox(&mut state.light_radii, "Light radii (R76): rings for the small lights in view");
+    ui.checkbox(&mut state.zombie_colliders, "Zombie body circles (R78)");
+    ui.checkbox(&mut state.zombie_flow, "Zombie flow-field arrows (R78)");
+    ui.checkbox(&mut state.zombie_lod, "Zombie LOD colours: green near, orange far (R78)");
     if state.fly_wanted && ui.button("Copy camera to scene file").clicked() {
         state.copy_wanted = true;
     }

@@ -3,13 +3,13 @@
 //! The caller moves the body by `BrainOutput::velocity`, turns it to `yaw` and applies the damage of
 //! `attack_hit`.
 
-use std::f32::consts::PI;
 use std::sync::{Arc, Mutex};
 
 use glam::Vec3;
 use physics::PhysicsWorld;
 
 use super::attack::{AttackHit, ZombieAttack};
+use super::brain_motion::MotionNumbers;
 use super::defs::{ZombieBehaviourDef, ZombieDef};
 use super::herd::{HerdZombie, ZombieHorde};
 use super::rng::Rng;
@@ -19,9 +19,7 @@ use super::stalker::StalkerConfig;
 use super::steering::ZombieSteering;
 use game_core::damage::DamageInfo;
 
-const SPEED_BLEND_RATE: f32 = 8.0;
-const TURN_SPEED: f32 = 8.0;
-const MOVING_SPEED: f32 = 0.1;
+pub(super) const MOVING_SPEED: f32 = 0.1;
 
 /// What the caller knows this frame. The brain reads it and returns a `BrainOutput`.
 pub struct BrainInput<'a> {
@@ -183,15 +181,19 @@ pub struct ZombieBrain {
     pub(super) stalker: Option<StalkerConfig>,
     /// R61-11: the player's flat facing this frame; a stalker freezes while it looks at the stalker.
     pub(super) player_facing: Vec3,
+    /// R78: crowd push, speed and turn limits, seeded speed scale.
+    pub(super) motion: MotionNumbers,
 }
 
 impl ZombieBrain {
     pub fn new(def: &ZombieDef, tuning: &ZombieBehaviourDef, home: Vec3, seed: u64) -> Self {
         let is_screamer = def.models.iter().any(|m| m.contains("screamer"));
         let is_crawler = def.models.iter().any(|m| m.contains("crawler"));
+        let motion = MotionNumbers::from_tuning(tuning);
+        let scale = motion.speed_scale(seed);
         let numbers = Numbers {
-            wander_speed: def.wander_speed,
-            chase_speed: def.chase_speed,
+            wander_speed: def.wander_speed * scale,
+            chase_speed: def.chase_speed * scale,
             attack_range: def.attack_range,
             hearing_multiplier: def.hearing_multiplier,
             strong_hit_damage: tuning.strong_hit_damage,
@@ -250,6 +252,7 @@ impl ZombieBrain {
             lure: None,
             stalker: None,
             player_facing: Vec3::ZERO,
+            motion,
         };
         brain.enter_idle();
         brain
@@ -321,9 +324,8 @@ impl ZombieBrain {
             self.think(ctx, dt)
         };
 
-        let blend = 1.0 - (-SPEED_BLEND_RATE * dt).exp();
-        self.walk_velocity = self.walk_velocity.lerp(step.wish, blend);
-        let yaw = self.turn(ctx, dt);
+        self.walk_velocity = self.next_walk_velocity(ctx, &step, dt);
+        let yaw = self.next_yaw(ctx, dt);
         let teleport = self.steering.take_teleport();
         BrainOutput {
             velocity: self.walk_velocity,
@@ -337,7 +339,7 @@ impl ZombieBrain {
         }
     }
 
-    fn is_staggered(&self) -> bool {
+    pub(super) fn is_staggered(&self) -> bool {
         self.stagger_timer > 0.0
     }
 
@@ -366,20 +368,6 @@ impl ZombieBrain {
             ZombieState::Bang => self.think_bang(ctx, dt),
             ZombieState::Dead => Step::default(),
         }
-    }
-
-    fn turn(&self, ctx: &BrainInput<'_>, dt: f32) -> f32 {
-        let look = match self.look_point {
-            Some(p) => p - ctx.position,
-            None => self.walk_velocity,
-        };
-        let flat = Vec3::new(look.x, 0.0, look.z);
-        if flat.length_squared() < 1e-4 {
-            return ctx.yaw;
-        }
-        let target = (-flat.x).atan2(-flat.z);
-        let blend = 1.0 - (-TURN_SPEED * dt).exp();
-        ctx.yaw + wrap_angle(target - ctx.yaw) * blend
     }
 
     fn anim_clip(&self, flinched: bool, wish: Vec3) -> AnimClip {
@@ -413,6 +401,3 @@ fn forward(yaw: f32) -> Vec3 {
     Vec3::new(-yaw.sin(), 0.0, -yaw.cos())
 }
 
-fn wrap_angle(a: f32) -> f32 {
-    (a + PI).rem_euclid(2.0 * PI) - PI
-}

@@ -5,6 +5,7 @@ pub mod attack;
 pub mod brain;
 mod brain_actions;
 mod brain_extras;
+mod brain_motion;
 mod brain_stalker;
 pub mod corpses;
 pub mod defs;
@@ -19,8 +20,10 @@ mod specials_brute;
 mod specials_crawler;
 mod specials_screamer;
 pub mod stalker;
+pub mod smooth;
 pub mod state;
 pub mod steering;
+pub mod variation;
 pub mod water_rule;
 
 pub use attack::{AttackHit, ZombieAttack};

@@ -131,7 +131,9 @@ pub fn update_world_interactions(
     ) {
         let forward = game::yaw_forward(p.yaw);
         let night = !(6.0..20.0).contains(&play.hour);
-        play_state.spawn_tick(dt, actors.player, forward, night, z, &world.physics, w);
+        // R78: noise this frame (combat noises and screams) feeds the director's pressure
+        let noise_events = actors.noises_scratch.len() + actors.scream_noises.len();
+        play_state.spawn_tick(dt, actors.player, forward, night, z, &world.physics, w, noise_events);
         play_state.metro_herds.tick(
             session.play_time,
             play.clock.day,
