@@ -5,7 +5,7 @@ use engine::egui::{
     vec2,
 };
 
-use super::theme::{self, ButtonTone};
+use crate::menus::theme::{self, ButtonTone};
 use crate::menus::{MenuAction, Menus, Screen, SlotMode, SlotState, SlotSummary};
 
 /// Formats play time seconds as "h:mm".

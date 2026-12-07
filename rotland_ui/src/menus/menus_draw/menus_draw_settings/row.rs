@@ -2,7 +2,7 @@
 
 use engine::egui::{self, Align, Layout, RichText, TextWrapMode};
 
-use super::super::theme;
+use crate::menus::theme;
 
 /// Renders one settings row: label on the left, control on the right, optional muted help line below.
 pub(super) fn setting_row(

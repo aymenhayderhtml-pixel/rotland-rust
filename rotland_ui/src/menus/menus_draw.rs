@@ -4,12 +4,11 @@ use engine::egui::{
     self, Align2, Color32, FontFamily, FontId, Id, Order, RichText, Sense, TextWrapMode, pos2, vec2,
 };
 
+use super::theme;
 use super::{MenuAction, Menus, Screen, SlotSummary};
 
 mod menus_draw_settings;
 mod menus_draw_slots;
-#[path = "theme.rs"]
-pub mod theme;
 
 #[cfg(test)]
 pub use menus_draw_slots::{format_play_time, format_saved_at};

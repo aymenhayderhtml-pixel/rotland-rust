@@ -2,7 +2,7 @@
 
 use engine::egui::{self, Frame, RichText, Stroke, TextWrapMode};
 
-use super::super::theme;
+use crate::menus::theme;
 use super::row::setting_row;
 use crate::menus::Menus;
 
