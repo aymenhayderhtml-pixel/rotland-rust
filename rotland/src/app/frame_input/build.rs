@@ -1,0 +1,121 @@
+//! Build mode input: slot selection, placing, removing, and doors.
+
+use engine::Input;
+use winit::event::MouseButton;
+use winit::keyboard::KeyCode;
+
+use super::build_mode;
+use super::super::state::{ActorsState, PlaySide, RenderState, UiState, WorldState};
+
+/// Build-mode keys and mouse actions for this frame (only while build mode is on).
+pub(super) fn handle_build_mode(
+    input: &Input,
+    render: &RenderState,
+    world: &WorldState,
+    actors: &mut ActorsState,
+    play: &mut PlaySide,
+    ui: &mut UiState,
+) {
+    if play.build_mode.active
+        && !ui.screen_open()
+        && !ui.menus.as_ref().is_some_and(|m| m.is_open())
+    {
+        select_slot(input, play);
+        place_and_remove(input, render, world, actors, play, ui);
+    }
+}
+
+/// Wheel and digit keys pick the part; R turns it.
+fn select_slot(input: &Input, play: &mut PlaySide) {
+    if input.wheel > 0.0 {
+        play.build_mode.cycle_next();
+    } else if input.wheel < 0.0 {
+        play.build_mode.cycle_prev();
+    }
+    for (idx, key) in [
+        KeyCode::Digit1,
+        KeyCode::Digit2,
+        KeyCode::Digit3,
+        KeyCode::Digit4,
+        KeyCode::Digit5,
+        KeyCode::Digit6,
+        KeyCode::Digit7,
+        KeyCode::Digit8,
+        KeyCode::Digit9,
+    ]
+    .iter()
+    .enumerate()
+    {
+        if input.pressed(*key) {
+            play.build_mode.select_slot(idx);
+        }
+    }
+    if input.pressed(KeyCode::KeyR) {
+        play.build_mode.rotate_90();
+    }
+}
+
+/// Mouse clicks place and remove parts, the interact key toggles doors, then the raycast updates.
+fn place_and_remove(
+    input: &Input,
+    render: &RenderState,
+    world: &WorldState,
+    actors: &mut ActorsState,
+    play: &mut PlaySide,
+    ui: &mut UiState,
+) {
+    if ui.cursor_captured && input.mouse_pressed(MouseButton::Left) {
+        let placed = build_mode::try_place(
+            &mut play.build_mode,
+            play.play.as_mut().map(|p| &mut p.inventory),
+        );
+        if placed {
+            if let Some(z) = actors.zombies.as_mut() {
+                z.forget_flow();
+            }
+            if let Some(ps) = play.play.as_mut() {
+                ps.anim_cue = Some(humanoid::ActionCue::Build);
+            }
+        }
+        if placed
+            && let (Some(toast), Some(play_state)) = (
+                play.build_mode.toast.clone(),
+                play.play.as_mut(),
+            )
+        {
+            play_state.show_toast(toast);
+        }
+    }
+    if ui.cursor_captured && input.mouse_pressed(MouseButton::Right) {
+        let removed = build_mode::try_remove(
+            &mut play.build_mode,
+            play.play.as_mut().map(|p| &mut p.inventory),
+        );
+        if removed {
+            if let Some(z) = actors.zombies.as_mut() {
+                z.forget_flow();
+            }
+            if let (Some(toast), Some(play_state)) = (
+                play.build_mode.toast.clone(),
+                play.play.as_mut(),
+            ) {
+                play_state.show_toast(toast);
+            }
+        }
+    }
+    if input.pressed(ui.keys.interact) {
+        let toggled = build_mode::try_toggle_door(&mut play.build_mode);
+        if toggled {
+            if let Some(z) = actors.zombies.as_mut() {
+                z.forget_flow();
+            }
+            if let (Some(toast), Some(play_state)) = (
+                play.build_mode.toast.clone(),
+                play.play.as_mut(),
+            ) {
+                play_state.show_toast(toast);
+            }
+        }
+    }
+    build_mode::update_raycast(&mut play.build_mode, &render.camera, &world.physics);
+}
