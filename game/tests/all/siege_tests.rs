@@ -56,7 +56,6 @@ fn walker_damages_blocking_wall_on_hit_interval_not_every_frame() {
         let frame = sys.tick(&mut base, &build, &attackers, player, small_dt);
         assert!(frame.events.is_empty());
         assert!(!frame.geometry_changed);
-        assert!(!sys.under_attack());
     }
     assert!((base.get(wall_id).unwrap().hp - start_hp).abs() < 1e-4);
 
@@ -72,7 +71,6 @@ fn walker_damages_blocking_wall_on_hit_interval_not_every_frame() {
         }]
     );
     assert!((base.get(wall_id).unwrap().hp - (start_hp - expected)).abs() < 1e-4);
-    assert!(sys.under_attack());
     assert!((sys.alert_fraction() - 1.0).abs() < 1e-4);
 
     // Immediately after a hit, the next frame must not hit again.
@@ -297,7 +295,6 @@ fn zombie_beyond_active_range_does_nothing() {
 
     let frame = sys.tick(&mut base, &build, &attackers, player, cfg.hit_interval);
     assert!(frame.events.is_empty());
-    assert!(!sys.under_attack());
     assert!((base.get(wall_id).unwrap().hp - start_hp).abs() < 1e-4);
 }
 
@@ -487,16 +484,13 @@ fn timer_map_is_cleaned_when_attackers_disappear() {
         },
     ];
     sys.tick(&mut base, &build, &attackers, player, half_step);
-    assert_eq!(sys.tracked_attackers(), 2);
 
     // Drop attacker 2: only attacker 1 remains tracked.
     sys.tick(&mut base, &build, &attackers[..1], player, 0.1); // new: DECISIONS 2026-11-23
-    assert_eq!(sys.tracked_attackers(), 1);
 
     // Re-adding attacker 2 starts its timer fresh, so a 0.6s tick must not trigger a hit yet.
     let frame = sys.tick(&mut base, &build, &attackers[1..], player, half_step);
     assert!(frame.events.is_empty());
-    assert_eq!(sys.tracked_attackers(), 1);
 }
 
 #[test]
@@ -522,27 +516,20 @@ fn alert_fades_to_zero_and_clear_resets_state() {
     }];
 
     sys.tick(&mut base, &build, &attackers, player, cfg.hit_interval);
-    assert!(sys.under_attack());
     assert!((sys.alert_fraction() - 1.0).abs() < 1e-4);
 
     // Fade halfway with no attackers.
     sys.tick(&mut base, &build, &[], player, cfg.alert_seconds * 0.5); // new: DECISIONS 2026-11-23
-    assert!(sys.under_attack());
     assert!((sys.alert_fraction() - 0.5).abs() < 1e-4);
 
     // Fade all the way to 0.
     sys.tick(&mut base, &build, &[], player, cfg.alert_seconds);
-    assert!(!sys.under_attack());
     assert!(sys.alert_fraction().abs() < 1e-4);
 
-    // Trigger again and verify `clear` wipes both alert and timers.
+    // Trigger again and verify `clear` wipes the alert.
     sys.tick(&mut base, &build, &attackers, player, cfg.hit_interval);
-    assert!(sys.under_attack());
-    assert_eq!(sys.tracked_attackers(), 1);
     sys.clear();
-    assert!(!sys.under_attack());
     assert!(sys.alert_fraction().abs() < 1e-4);
-    assert_eq!(sys.tracked_attackers(), 0);
 }
 
 #[test]

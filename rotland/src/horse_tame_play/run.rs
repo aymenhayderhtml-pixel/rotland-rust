@@ -29,7 +29,8 @@ pub use consts::{
     RUN_LIMIT_S, START_APPLES, STAND_M,
 };
 use consts::{MOUSE_SENSITIVITY, SIDE_M, SPEED_WINDOW_S, TEST_TAMED_ID, TURN_GAIN, TURN_MAX_PX, WAYPOINT_REACH_M};
-pub use helpers::{food_count, yaw_facing};
+pub use game::yaw_facing;
+pub use helpers::food_count;
 use helpers::box_dist;
 pub use home_route::{home_route, start_home};
 pub use input::{aim_input, script_input};

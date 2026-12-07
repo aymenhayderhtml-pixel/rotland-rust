@@ -40,7 +40,8 @@ impl SkinInstance {
         self
     }
 
-    pub fn hit_flash(&self) -> f32 {
+    #[cfg(test)]
+    fn hit_flash(&self) -> f32 {
         f32::from_bits(self._pad[1])
     }
 

@@ -17,16 +17,6 @@ pub const SPAWN_ATTEMPTS_PER_TICK: usize = 12;
 /// A chasing zombie is kept this much farther than the normal despawn distance.
 pub const CHASE_KEEP_FACTOR: f32 = 1.5;
 
-/// All special zombie kind ids, including biome specials.
-pub const SPECIAL_KINDS: &[&str] = &[
-    "brute",
-    "screamer",
-    "crawler",
-    "frozen",
-    "husk",
-    "bloater",
-];
-
 /// Global (non-biome) specials rolled at night or in cities.
 const GLOBAL_SPECIAL_KINDS: &[&str] = &["brute", "screamer", "crawler"];
 

@@ -26,13 +26,3 @@ pub fn count_pushers(targets: &[Option<u32>], out: &mut HashMap<u32, u32>) {
         *out.entry(*part).or_insert(0) += 1;
     }
 }
-
-/// Seconds for a crowd of `pushers` to break a part with `hp` health, when each zombie hits for
-/// `hit_damage` every `interval` seconds. `None` when nothing pushes or the interval is not positive.
-pub fn seconds_to_break(hp: f32, hit_damage: f32, interval: f32, pushers: u32, cfg: &BreachConfig) -> Option<f32> {
-    if pushers == 0 || interval <= 0.0 || hit_damage <= 0.0 {
-        return None;
-    }
-    let per_second = hit_amount(hit_damage, 1.0, pushers, cfg) * pushers.min(cfg.max_pushers.max(1)) as f32 / interval;
-    (per_second > 0.0).then(|| hp.max(0.0) / per_second)
-}

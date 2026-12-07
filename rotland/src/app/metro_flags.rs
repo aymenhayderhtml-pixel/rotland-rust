@@ -51,9 +51,10 @@ mod pose;
 mod spot;
 mod towers;
 
+pub use game::yaw_facing;
 pub use geometry::{
     core_pose, edge_pose, highway_pose, nearest_avenue, top_pose, tower_front_dir,
-    town_view_pose, yaw_facing, MetroPose, TopView,
+    town_view_pose, MetroPose, TopView,
 };
 pub use pose::metro_pose;
 pub use spot::MetroSpot;

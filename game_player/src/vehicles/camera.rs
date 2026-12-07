@@ -111,15 +111,6 @@ impl CarCamera {
         self.mode
     }
 
-    pub fn toggle_hood(&mut self) {
-        self.mode = if self.mode == CarCameraMode::Hood {
-            CarCameraMode::Chase
-        } else {
-            CarCameraMode::Hood
-        };
-        self.snap = true;
-    }
-
     pub fn orbit(&mut self, relative_pixels: Vec2) {
         if relative_pixels.length_squared() <= 1e-4 {
             return;
@@ -277,10 +268,6 @@ mod tests {
         assert_eq!(cam.cycle_mode(), CarCameraMode::Close);
         assert_eq!(cam.cycle_mode(), CarCameraMode::Hood);
         assert_eq!(cam.cycle_mode(), CarCameraMode::Chase);
-        cam.toggle_hood();
-        assert_eq!(cam.mode(), CarCameraMode::Hood);
-        cam.toggle_hood();
-        assert_eq!(cam.mode(), CarCameraMode::Chase);
         assert_eq!(cam.mode().label(), "CHASE");
         assert_eq!(CarCameraMode::Close.label(), "CLOSE");
         assert_eq!(CarCameraMode::Hood.label(), "HOOD");

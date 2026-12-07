@@ -1,4 +1,5 @@
 use super::*;
+use game::yaw_facing;
 
 /// Camera settings for the `top` spot: the rig's pitch (radians, negative = down) and spring length.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -14,11 +15,6 @@ pub struct MetroPose {
     pub yaw: f32,
     pub top: Option<TopView>,
     pub y: Option<f32>,
-}
-
-/// Yaw that faces along `dir` (world XZ): forward = (-sin yaw, -cos yaw).
-pub fn yaw_facing(dir: Vec2) -> f32 {
-    (-dir.x).atan2(-dir.y)
 }
 
 /// Rig spring length that puts the camera `height` metres above the feet when the camera looks

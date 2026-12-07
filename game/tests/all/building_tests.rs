@@ -848,12 +848,10 @@ fn building_from_json_and_error_display() {
     let cfg = BuildConfig::from_json(json).unwrap();
     assert_eq!(cfg.grid_size, 2.0);
 
-    // Display implementation checks for Invalid / PlacementError
+    // Display implementation checks for Invalid
     let err = Invalid::NeedsFloorBelow;
     let err_str = format!("{err}");
     assert_eq!(err_str, "Needs a floor below");
-
-    let _alias_check: PlacementError = Invalid::SlopeTooSteep;
 }
 
 #[test]

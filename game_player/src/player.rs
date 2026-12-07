@@ -205,9 +205,8 @@ impl Player {
 
         // Camera-relative wish direction
         let input = actions.move_vec;
-        let (sy, cy) = camera_yaw.sin_cos();
-        let forward = Vec3::new(-sy, 0.0, -cy);
-        let right = Vec3::new(cy, 0.0, -sy);
+        let forward = game_core::dir::yaw_forward(camera_yaw);
+        let right = game_core::dir::yaw_right(camera_yaw);
         let mut wish = right * input.x + forward * (-input.y);
         wish.y = 0.0;
         if wish.length_squared() > 1.0 {

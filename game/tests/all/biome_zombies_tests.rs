@@ -1,4 +1,4 @@
-use game::spawner::{Spawner, SPECIAL_KINDS};
+use game::spawner::Spawner;
 use game::spawner_config::SpawnConfig;
 use game::zombie::defs::ZombieDefs;
 use game::zombie::specials::*;
@@ -46,7 +46,6 @@ fn biome_zombie_data_loads() {
     assert!(!spawn_cfg.biome_specials.contains_key("forest"));
 
     for kind in ["frozen", "husk", "bloater"] {
-        assert!(SPECIAL_KINDS.contains(&kind), "SPECIAL_KINDS missing {kind}");
         assert!(SpecialKind::from_id(kind).is_some(), "SpecialKind::from_id missing {kind}");
     }
 }

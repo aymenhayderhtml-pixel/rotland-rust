@@ -14,13 +14,6 @@ pub struct ClockChanges {
     pub day_break: bool,
 }
 
-impl ClockChanges {
-    /// True if at least one new day started during this step.
-    pub fn new_day(&self) -> bool {
-        !self.days_started.is_empty()
-    }
-}
-
 /// The in-game clock.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Clock {
@@ -54,21 +47,9 @@ impl Clock {
         }
     }
 
-    pub fn with_minutes_per_game_hour(minutes: f32) -> Self {
-        Self {
-            minutes_per_game_hour: minutes,
-            ..Self::new()
-        }
-    }
-
     /// Night runs from 20:00 to 05:00.
     pub fn is_night(&self) -> bool {
         self.hour >= Self::NIGHT_START_HOUR as f32 || self.hour < Self::DAY_BREAK_HOUR as f32
-    }
-
-    /// Day runs from 05:00 to 20:00.
-    pub fn is_day(&self) -> bool {
-        !self.is_night()
     }
 
     /// Jumps straight to an hour (wrapped to [0, 24)) without raising events.
@@ -146,7 +127,6 @@ mod tests {
         assert_eq!(clock.day, 1);
         assert_eq!(clock.elapsed_hours, 0.0);
         assert_eq!(clock.minutes_per_game_hour, 1.0);
-        assert!(clock.is_day());
         assert!(!clock.is_night());
         assert_eq!(clock.format(), "08:00");
     }
@@ -178,7 +158,6 @@ mod tests {
         assert_eq!(clock.hour, 8.5);
         assert_eq!(clock.elapsed_hours, 0.5);
         assert!(changes.hours_passed.is_empty());
-        assert!(!changes.new_day());
     }
 
     #[test]
@@ -199,7 +178,6 @@ mod tests {
         assert_eq!(clock.hour, 20.5);
         assert!(changes.night_started);
         assert!(clock.is_night());
-        assert!(!clock.is_day());
     }
 
     #[test]
@@ -210,7 +188,6 @@ mod tests {
         let changes = clock.advance_hours(1.5);
         assert_eq!(clock.hour, 5.5);
         assert!(changes.day_break);
-        assert!(clock.is_day());
         assert!(!clock.is_night());
     }
 
@@ -222,13 +199,12 @@ mod tests {
         assert_eq!(clock.hour, 1.0);
         assert_eq!(clock.day, 2);
         assert_eq!(changes.days_started, vec![2]);
-        assert!(changes.new_day());
         assert_eq!(changes.hours_passed, vec![0, 1]);
     }
 
     #[test]
     fn advance_with_real_seconds() {
-        let mut clock = Clock::with_minutes_per_game_hour(1.0);
+        let mut clock = Clock::new();
         // 60 real seconds = 1 game hour (since minutes_per_game_hour = 1.0)
         let changes = clock.advance(60.0);
         assert_eq!(clock.hour, 9.0);

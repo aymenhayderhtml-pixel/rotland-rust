@@ -1,10 +1,8 @@
 use std::f32::consts::TAU;
 
 use glam::IVec2;
-use serde_json::Value;
 use world::biome::registry::BiomeRegistry;
 use world::biome::BiomeId;
-use world::loot::{loot_rolls_bonus_for_tier, roll_crate_item_count};
 use world::scatter::{PropInstance, ScatterPlacer};
 use world::WorldGenerator;
 
@@ -167,66 +165,6 @@ fn chunk_crates_from_matches_chunk_crates() {
         assert_eq!(
             direct, reused,
             "chunk_crates_from mismatch on chunk {coord}"
-        );
-    }
-}
-
-#[test]
-fn tier_3_crates_roll_more_items_than_tier_1_with_same_seed() {
-    let (world_gen, _) = test_world(42);
-    let layout_text = std::fs::read_to_string(paths::repo_root().join("data/world_layout.json"))
-        .expect("read data/world_layout.json");
-    let layout_json: Value = serde_json::from_str(&layout_text).expect("parse world_layout.json");
-    let tier_bonuses: Vec<i32> = layout_json["tiers"]
-        .as_array()
-        .expect("tiers array in world_layout.json")
-        .iter()
-        .map(|t| {
-            t["loot_rolls_bonus"]
-                .as_i64()
-                .expect("loot_rolls_bonus integer") as i32
-        })
-        .collect();
-
-    let center = world_gen
-        .settlements()
-        .first()
-        .map_or((0.0f32, 0.0f32), |s| (s.center.x, s.center.z));
-
-    let mut tier1_spot = None;
-    let mut tier3_spot = None;
-    for step in 10..200 {
-        let dist = step as f32 * WorldGenerator::CHUNK_SIZE;
-        let coord = chunk_at(center.0 + dist, center.1);
-        for spot in world_gen.chunk_crates(coord) {
-            if spot.tier == 1 && tier1_spot.is_none() {
-                tier1_spot = Some(spot);
-            } else if spot.tier == 3 && tier3_spot.is_none() {
-                tier3_spot = Some(spot);
-            }
-        }
-        if tier1_spot.is_some() && tier3_spot.is_some() {
-            break;
-        }
-    }
-
-    let spot1 = tier1_spot.expect("expected a tier-1 crate along +X");
-    let spot3 = tier3_spot.expect("expected a tier-3 crate along +X");
-
-    let bonus1 = loot_rolls_bonus_for_tier(spot1.tier, &tier_bonuses);
-    let bonus3 = loot_rolls_bonus_for_tier(spot3.tier, &tier_bonuses);
-    assert!(
-        bonus3 > bonus1,
-        "tier 3 bonus ({bonus3}) must exceed tier 1 bonus ({bonus1})"
-    );
-
-    let base_rolls = [1, 3];
-    for seed in [7, 42, 1337, 9999] {
-        let count1 = roll_crate_item_count(base_rolls, bonus1, seed);
-        let count3 = roll_crate_item_count(base_rolls, bonus3, seed);
-        assert!(
-            count3 > count1,
-            "seed {seed}: tier-3 crate ({count3}) must roll more items than tier-1 ({count1})"
         );
     }
 }

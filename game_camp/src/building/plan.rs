@@ -35,9 +35,6 @@ impl std::fmt::Display for Invalid {
 
 impl std::error::Error for Invalid {}
 
-/// Alias for Invalid as placement error.
-pub type PlacementError = Invalid;
-
 /// Successful placement plan output.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Placement {

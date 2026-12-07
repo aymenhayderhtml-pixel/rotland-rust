@@ -245,8 +245,7 @@ impl VaultState {
             return None;
         }
 
-        let (sy, cy) = player.yaw.sin_cos();
-        let forward = Vec3::new(-sy, 0.0, -cy); // new: DECISIONS 2026-11-24
+        let forward = game_core::dir::yaw_forward(player.yaw);
         let plan = find_vault(physics, player.position, forward, cfg)?;
 
         if !player.stamina.try_jump() {

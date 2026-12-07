@@ -54,7 +54,7 @@ pub(super) fn restore_saved_game(
                 crate::downed_play::restore_health(c, &mut actors.downed, r.health);
             }
         }
-        if let (Some(c), Some(v)) = (actors.cars.as_mut(), file.systems.extra.get("cars")) {
+        if let (Some(c), Some(v)) = (actors.cars.as_mut(), file.systems.extra.get(game::CAR_SYSTEM_ID)) {
             c.from_save(v);
         }
         actors.riding = game::Riding::None;
@@ -66,7 +66,7 @@ pub(super) fn restore_saved_game(
                 pz.from_save(&serde_json::json!({ "visited_pois": ws.visited_pois }));
             }
         }
-        if let (Some(d), Some(v)) = (actors.dogs.as_mut(), file.systems.extra.get("dog")) {
+        if let (Some(d), Some(v)) = (actors.dogs.as_mut(), file.systems.extra.get(game::DOG_SAVE_ID)) {
             d.sim.from_save(v);
         }
         if let Some(play_state) = play.play.as_mut() {

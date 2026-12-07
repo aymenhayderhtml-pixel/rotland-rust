@@ -5,7 +5,7 @@ use glam::Vec3;
 
 use game::building::breach::{
     board_up, damage_state, fill, max_hp, push_multiplier, remove_board, repair_with_wood,
-    seconds_to_break, BoardingJob, BreachConfig, BreachError, DamageState,
+    BoardingJob, BreachConfig, BreachError, DamageState,
 };
 use game::building::siege::{SiegeAttacker, SiegeConfig, SiegeSystem};
 use game::building::{BaseState, BuildConfig, PlacedPart};
@@ -88,16 +88,6 @@ fn weak_barricade_gives_way_sooner_than_a_boarded_window() {
     let barricade = seconds_until_broken(8, "barricade", 0);
     let boarded = seconds_until_broken(8, "wall_window", 3);
     assert!(barricade < boarded, "the weak barricade ({barricade} s) should give way before the boarded window ({boarded} s)");
-}
-
-#[test]
-fn seconds_to_break_matches_the_simulation_shape() {
-    let cfg = load_breach();
-    let one = seconds_to_break(120.0, 2.0, 1.2, 1, &cfg).expect("one pusher");
-    let eight = seconds_to_break(120.0, 2.0, 1.2, 8, &cfg).expect("eight pushers");
-    assert!(eight < one / 5.0);
-    assert_eq!(seconds_to_break(120.0, 2.0, 1.2, 0, &cfg), None);
-    assert_eq!(seconds_to_break(120.0, 2.0, 0.0, 3, &cfg), None);
 }
 
 #[test]

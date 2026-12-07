@@ -242,19 +242,6 @@ pub fn compute_hud_layout(screen_w: f32, screen_h: f32) -> HudLayoutRects {
     }
 }
 
-/// Checks if any persistent HUD elements overlap at the given screen size.
-/// Returns true if an overlap was detected.
-pub fn hud_elements_overlap(screen_w: f32, screen_h: f32) -> bool {
-    let l = compute_hud_layout(screen_w, screen_h);
-    // Test pairs that could potentially collide:
-    l.minimap_reserved.overlaps(&l.fps)
-        || l.minimap_reserved.overlaps(&l.compass)
-        || l.compass.overlaps(&l.clock)
-        || l.compass.overlaps(&l.fps)
-        || l.vitals.overlaps(&l.hotbar)
-        || l.hotbar.overlaps(&l.ammo)
-}
-
 // =========================================================================
 // R16-09 HUD Polish Math: damage direction, arc rendering, vital trails
 // =========================================================================
@@ -301,17 +288,6 @@ pub fn damage_direction_angle_rad(
 #[inline]
 pub fn damage_screen_direction(angle_rad: f32) -> (f32, f32) {
     (angle_rad.sin(), -angle_rad.cos())
-}
-
-/// Computes a point on the screen edge ellipse for a given damage direction angle and edge margin.
-#[inline]
-pub fn damage_screen_point(screen_w: f32, screen_h: f32, angle_rad: f32, margin: f32) -> (f32, f32) {
-    let cx = screen_w * 0.5;
-    let cy = screen_h * 0.5;
-    let rx = (cx - margin).max(1.0);
-    let ry = (cy - margin).max(1.0);
-    let (dx, dy) = damage_screen_direction(angle_rad);
-    (cx + rx * dx, cy + ry * dy)
 }
 
 /// Generates a series of 2D screen points along an elliptical arc centered at (center_x, center_y).

@@ -94,16 +94,6 @@ impl Hud {
         );
     }
 
-    /// Triggered when an event notification should be displayed at a specific timestamp.
-    pub fn notify_at(&mut self, text: impl Into<String>, kind: NotificationKind, now: f64) {
-        self.notifications.push_with_duration(
-            text,
-            kind,
-            now,
-            self.config.notifications.duration_s,
-        );
-    }
-
     /// Ticks transient HUD effects, cleans up expired elements, and updates smooth vital trails.
     pub fn update(&mut self, dt: f32, now: f64, player_pos: glam::Vec3, camera_yaw: f32) {
         self.last_time = now;
@@ -198,10 +188,8 @@ mod tests {
 
         // 3. Notifications queue
         hud.notify("Upgrade finished", NotificationKind::Info);
-        hud.notify_at("Horde incoming", NotificationKind::Danger, 12.0);
-        hud.notify_at("Bounty complete", NotificationKind::Warning, 12.0);
         hud.notifications.push_at("Push at test", NotificationKind::Info, 10.0);
-        assert_eq!(hud.notifications.len(), 3);
+        assert_eq!(hud.notifications.len(), 2);
         assert!(!hud.notifications.is_empty());
 
         // 4. Update vitals trail via Hud API

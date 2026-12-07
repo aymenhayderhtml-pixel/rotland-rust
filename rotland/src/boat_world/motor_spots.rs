@@ -31,10 +31,7 @@ fn water_dir(centre: Vec2, toward: Vec2) -> Vec2 {
     (toward - centre).try_normalize().unwrap_or(Vec2::Y)
 }
 
-/// The yaw that makes the bow point along `dir` (AGENTS rule 7: forward is (-sin yaw, -cos yaw)).
-pub fn yaw_facing(dir: Vec2) -> f32 {
-    (-dir.x).atan2(-dir.y)
-}
+use game::yaw_facing;
 
 /// The wreck's spot and yaw (bow out to the water). `None` when the lake has no island.
 pub fn island_beach_spot(lake: &LakeLayout) -> Option<(Vec2, f32)> {

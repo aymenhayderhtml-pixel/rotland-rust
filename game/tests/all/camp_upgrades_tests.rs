@@ -264,7 +264,6 @@ fn camp_upgrades_empty_json_loads_as_level_0() {
     assert_eq!(loaded.gunsmith_level, 0);
     assert!(loaded.in_progress.is_none());
     assert_eq!(loaded.wall_hp, 0.0);
-    assert!(!loaded.has_walls());
     assert_eq!(loaded.wall_hp(), 0.0);
 }
 
@@ -282,7 +281,6 @@ fn camp_upgrades_wall_damage_repair_breached() {
     tick(&mut state, &cfg, 2.0);
     assert_eq!(state.walls_level, 1);
     assert_eq!(state.wall_hp, 500.0);
-    assert!(state.has_walls());
     assert!(!walls_breached(&state));
 
     // Damage walls by 200
