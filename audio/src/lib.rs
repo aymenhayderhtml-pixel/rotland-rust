@@ -15,8 +15,31 @@ use kira::{AudioManager, AudioManagerSettings, Decibels, DefaultBackend, Panning
 pub use library::{EventDef, SoundData, SoundDef};
 pub use mix::{distance_db, linear_to_db, pan};
 
-/// Seconds for the day/night ambience to cross over (AmbienceMixer.FadeSeconds).
+/// Seconds for the day/night ambience to cross over.
+// godot: Audio/AmbienceMixer.cs:11
 const AMBIENCE_FADE: f32 = 3.0;
+// new: DECISIONS 2026-12-07 (v2.0.1 audit: day/night ambience volume tween ms)
+const AMBIENCE_TWEEN_MS: u64 = 100;
+// new: DECISIONS 2026-12-07 (v2.0.1 audit: car engine stop fade-out tween ms)
+const CAR_ENGINE_STOP_FADE_MS: u64 = 150;
+// new: DECISIONS 2026-12-07 (v2.0.1 audit: car engine min load volume dB)
+const CAR_ENGINE_VOLUME_DB_MIN: f32 = -7.0;
+// new: DECISIONS 2026-12-07 (v2.0.1 audit: car engine load volume dB range)
+const CAR_ENGINE_VOLUME_DB_RANGE: f32 = 6.5;
+// new: DECISIONS 2026-12-07 (v2.0.1 audit: car engine min playback rate)
+const CAR_ENGINE_RATE_MIN: f32 = 0.72;
+// new: DECISIONS 2026-12-07 (v2.0.1 audit: car engine playback rate range)
+const CAR_ENGINE_RATE_RANGE: f32 = 1.18;
+// new: DECISIONS 2026-12-07 (v2.0.1 audit: car engine volume/rate tween ms)
+const CAR_ENGINE_TWEEN_MS: u64 = 80;
+
+/// Maps normalised engine RPM `[0, 1]` to `(load_db, playback_rate)`.
+fn car_engine_mix(rpm: f32) -> (f32, f32) {
+    let rpm = rpm.clamp(0.0, 1.0);
+    let load_db = CAR_ENGINE_VOLUME_DB_MIN + rpm * CAR_ENGINE_VOLUME_DB_RANGE;
+    let rate = CAR_ENGINE_RATE_MIN + rpm * CAR_ENGINE_RATE_RANGE;
+    (load_db, rate)
+}
 
 pub struct Audio {
     manager: Option<AudioManager<DefaultBackend>>,
@@ -196,7 +219,7 @@ impl Audio {
             let Some(h) = handle else { continue };
             let base = self.data.sounds.get(id).map_or(0.0, |d| d.volume_db);
             let bus = linear_to_db(self.master) + linear_to_db(self.music);
-            h.set_volume(Decibels(base + bus + linear_to_db(gain)), Tween { duration: Duration::from_millis(100), ..Default::default() });
+            h.set_volume(Decibels(base + bus + linear_to_db(gain)), Tween { duration: Duration::from_millis(AMBIENCE_TWEEN_MS), ..Default::default() });
         }
     }
 
@@ -209,7 +232,7 @@ impl Audio {
         if !active {
             if let Some(mut h) = self.car_engine.take() {
                 h.stop(Tween {
-                    duration: Duration::from_millis(150),
+                    duration: Duration::from_millis(CAR_ENGINE_STOP_FADE_MS),
                     ..Default::default()
                 });
             }
@@ -220,12 +243,10 @@ impl Audio {
             self.car_engine = self.start_loop("car_engine_loop");
         }
         if let Some(h) = self.car_engine.as_mut() {
-            let rpm = rpm.clamp(0.0, 1.0);
             let base = self.data.sounds.get("car_engine_loop").map_or(0.0, |d| d.volume_db);
-            let load_db = -7.0 + rpm * 6.5;
-            let rate = 0.72 + rpm * 1.18;
+            let (load_db, rate) = car_engine_mix(rpm);
             let tween = Tween {
-                duration: Duration::from_millis(80),
+                duration: Duration::from_millis(CAR_ENGINE_TWEEN_MS),
                 ..Default::default()
             };
             h.set_volume(Decibels(base + bus + load_db), tween);
@@ -255,5 +276,20 @@ mod tests {
         audio.set_car_engine(true, 1.0);
         audio.set_car_engine(false, 0.0);
         assert!(!audio.is_car_engine_active());
+    }
+
+    #[test]
+    fn car_engine_rate_stays_in_range() {
+        let (db_min, rate_min) = car_engine_mix(0.0);
+        assert_eq!(db_min, CAR_ENGINE_VOLUME_DB_MIN);
+        assert_eq!(rate_min, CAR_ENGINE_RATE_MIN);
+
+        let (db_max, rate_max) = car_engine_mix(1.0);
+        assert!((db_max - (CAR_ENGINE_VOLUME_DB_MIN + CAR_ENGINE_VOLUME_DB_RANGE)).abs() < 1e-6);
+        assert!((rate_max - (CAR_ENGINE_RATE_MIN + CAR_ENGINE_RATE_RANGE)).abs() < 1e-6);
+
+        // Out-of-range RPM values clamp cleanly to [min, max].
+        assert_eq!(car_engine_mix(-0.5), (db_min, rate_min));
+        assert_eq!(car_engine_mix(1.5), (db_max, rate_max));
     }
 }

@@ -2,6 +2,26 @@
 
 use super::state::{ActorsState, AudioState, PlaySide, RenderState, UiState};
 
+// godot: Audio/Footsteps.cs:11
+const WALK_STEP_INTERVAL_S: f32 = 0.5;
+// godot: Audio/Footsteps.cs:12
+const SPRINT_STEP_INTERVAL_S: f32 = 0.33;
+// godot: Audio/Footsteps.cs:13
+const MIN_STEP_SPEED_MPS: f32 = 0.5;
+
+fn footstep_interval(is_sprinting: bool) -> f32 {
+    if is_sprinting {
+        SPRINT_STEP_INTERVAL_S
+    } else {
+        WALK_STEP_INTERVAL_S
+    }
+}
+
+fn is_night(hour: f32) -> bool {
+    // Reuses the single source of truth for day/night hours (20:00..06:00).
+    game::camp_nights::is_night_hour(hour)
+}
+
 pub fn footsteps_tick(
     dt: f32,
     audio: &mut audio::Audio,
@@ -10,10 +30,10 @@ pub fn footsteps_tick(
     alive: bool,
 ) {
     *step_timer -= dt;
-    if player_ctrl.on_floor && player_ctrl.horizontal_speed() >= 0.5 && alive {
+    if player_ctrl.on_floor && player_ctrl.horizontal_speed() >= MIN_STEP_SPEED_MPS && alive {
         if *step_timer <= 0.0 {
             audio.play_ui("footstep_grass");
-            *step_timer = if player_ctrl.is_sprinting { 0.33 } else { 0.5 };
+            *step_timer = footstep_interval(player_ctrl.is_sprinting);
         }
     } else {
         *step_timer = 0.0;
@@ -39,7 +59,7 @@ pub fn update_audio(
                 m.settings.sfx_volume,
             );
         }
-        a.tick(dt, !(6.0..20.0).contains(&play.hour));
+        a.tick(dt, is_night(play.hour));
         if let Some(p) = actors.player_ctrl.as_ref() {
             footsteps_tick(dt, a, &mut audio.step_timer, p, alive);
         }
@@ -53,5 +73,27 @@ pub fn update_audio(
             _ => (false, 0.0),
         };
         a.set_car_engine(engine_on, rpm);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn night_starts_at_the_configured_hours() {
+        assert!(is_night(0.0));
+        assert!(is_night(5.99));
+        assert!(!is_night(6.0));
+        assert!(!is_night(12.0));
+        assert!(!is_night(19.99));
+        assert!(is_night(20.0));
+        assert!(is_night(23.5));
+    }
+
+    #[test]
+    fn footstep_intervals_match_godot_constants() {
+        assert_eq!(footstep_interval(false), 0.5);
+        assert_eq!(footstep_interval(true), 0.33);
     }
 }
