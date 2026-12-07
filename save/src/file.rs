@@ -26,18 +26,7 @@ pub fn format_utc_timestamp(total_seconds: u64) -> String {
     let hours = ((total_seconds / 3600) % 24) as u32;
     let days = (total_seconds / 86400) as i64;
 
-    // Howard Hinnant's civil date algorithm
-    let z = days + 719468;
-    let era = if z >= 0 { z } else { z - 146096 } / 146097;
-    let doe = (z - era * 146097) as u64;
-    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-    let y = (yoe as i64) + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
-    let m = (if mp < 10 { mp + 3 } else { mp - 9 }) as u32;
-    let y = if m <= 2 { y + 1 } else { y };
-
+    let (y, m, d) = crash_report::folder::civil_from_days(days);
     format!("{y:04}-{m:02}-{d:02}T{hours:02}:{minutes:02}:{seconds:02}Z")
 }
 
@@ -142,5 +131,23 @@ impl SaveFile {
 
     pub fn to_json_pretty(&self) -> Result<String, SaveError> {
         Ok(serde_json::to_string_pretty(self)?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn format_utc_timestamp_matches_known_dates() {
+        assert_eq!(format_utc_timestamp(0), "1970-01-01T00:00:00Z");
+        assert_eq!(
+            format_utc_timestamp(11_016 * 86_400),
+            "2000-02-29T00:00:00Z"
+        );
+        assert_eq!(
+            format_utc_timestamp(20_794 * 86_400 + 3_661),
+            "2026-12-07T01:01:01Z"
+        );
     }
 }

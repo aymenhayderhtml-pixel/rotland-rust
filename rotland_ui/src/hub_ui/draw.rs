@@ -19,19 +19,7 @@ use super::view::HubView;
 pub const PANEL_WIDTH: f32 = 900.0;
 pub const PANEL_HEIGHT: f32 = 620.0;
 
-/// Parses a 6-hex-digit color string ("#RRGGBB" or "RRGGBB") into egui Color32.
-pub fn parse_hex_color(hex: &str) -> Color32 {
-    let s = hex.trim_start_matches('#');
-    if s.len() == 6
-        && let Ok(r) = u8::from_str_radix(&s[0..2], 16)
-        && let Ok(g) = u8::from_str_radix(&s[2..4], 16)
-        && let Ok(b) = u8::from_str_radix(&s[4..6], 16)
-    {
-        Color32::from_rgb(r, g, b)
-    } else {
-        Color32::from_rgb(120, 120, 120)
-    }
-}
+pub use crate::color::parse_hex_color;
 
 /// Central drawing function for the player hub and related modal screens.
 /// Returns an action if an interactive button was activated, or None otherwise.

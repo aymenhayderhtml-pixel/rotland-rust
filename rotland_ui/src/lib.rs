@@ -1,4 +1,5 @@
 pub mod camp_ui;
+pub mod color;
 pub mod display;
 pub mod gunsmith_ui;
 pub mod graphics_presets;

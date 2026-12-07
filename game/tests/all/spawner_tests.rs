@@ -1,20 +1,9 @@
 use game::spawner::{
     ActiveZombie, SettlementSite, SpawnConfig, SpawnContext, Spawner,
 };
-use glam::{IVec2, Vec3};
-use physics::{PhysicsWorld, CHUNK_SAMPLES};
+use glam::Vec3;
 
-/// Flat ground over a 7x7 chunk area centered on (0, 0), so spawns up to 150+ m land on ground.
-fn flat_world() -> PhysicsWorld {
-    let mut world = PhysicsWorld::new();
-    let heights = vec![0.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
-    for cz in -3..=3 {
-        for cx in -3..=3 {
-            world.add_ground_chunk(IVec2::new(cx, cz), &heights);
-        }
-    }
-    world
-}
+use crate::test_util::flat_world_range;
 
 fn fast_test_config() -> SpawnConfig {
     let mut cfg = SpawnConfig::load_default().expect("data/spawning.json must load");
@@ -59,7 +48,7 @@ fn missing_key_in_json_is_an_error_not_a_silent_default() {
 
 #[test]
 fn spawns_fill_up_to_the_cap_over_time_and_never_exceed_it() {
-    let world = flat_world();
+    let world = flat_world_range(3);
     let mut config = fast_test_config();
     config.max_active = 5;
 
@@ -93,7 +82,7 @@ fn spawns_fill_up_to_the_cap_over_time_and_never_exceed_it() {
 
 #[test]
 fn cap_is_higher_at_night_and_scaled_by_difficulty() {
-    let world = flat_world();
+    let world = flat_world_range(3);
     let config = fast_test_config(); // max_active = 20, night_multiplier = 1.6
     let spawner = Spawner::new(config, 202);
     let alive: Vec<ActiveZombie> = Vec::new();
@@ -129,7 +118,7 @@ fn cap_is_higher_at_night_and_scaled_by_difficulty() {
 
 #[test]
 fn every_spawn_is_between_min_and_max_distance_and_out_of_view() {
-    let world = flat_world();
+    let world = flat_world_range(3);
     let mut config = fast_test_config();
     config.max_active = 200;
 
@@ -176,7 +165,7 @@ fn every_spawn_is_between_min_and_max_distance_and_out_of_view() {
 
 #[test]
 fn no_spawn_lands_inside_camp_safe_zone_even_when_player_stands_in_camp() {
-    let world = flat_world();
+    let world = flat_world_range(3);
     let mut config = fast_test_config();
     config.max_active = 200;
 
@@ -214,7 +203,7 @@ fn no_spawn_lands_inside_camp_safe_zone_even_when_player_stands_in_camp() {
 
 #[test]
 fn zombies_farther_than_despawn_distance_are_ordered_despawned() {
-    let world = flat_world();
+    let world = flat_world_range(3);
     let config = fast_test_config(); // despawn_dist = 120.0, chase factor = 1.5 -> 180.0
     let mut spawner = Spawner::new(config, 505);
     let player = Vec3::ZERO;
@@ -243,7 +232,7 @@ fn zombies_farther_than_despawn_distance_are_ordered_despawned() {
 
 #[test]
 fn night_mix_produces_runners() {
-    let world = flat_world();
+    let world = flat_world_range(3);
     let mut config = fast_test_config();
     config.max_active = 500;
 
@@ -282,7 +271,7 @@ fn night_mix_produces_runners() {
 
 #[test]
 fn same_seed_gives_the_same_spawns() {
-    let world = flat_world();
+    let world = flat_world_range(3);
     let config = fast_test_config();
 
     let mut spawner_a = Spawner::new(config.clone(), 777);
@@ -326,7 +315,7 @@ fn same_seed_gives_the_same_spawns() {
 
 #[test]
 fn daytime_camp_proximity_halves_the_spawn_cap() {
-    let world = flat_world();
+    let world = flat_world_range(3);
     let config = fast_test_config();
     let spawner = Spawner::new(config, 909);
     let settlements = vec![SettlementSite::new("camp_1", Vec3::ZERO, 0.0)];

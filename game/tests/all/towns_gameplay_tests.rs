@@ -13,21 +13,11 @@ use game::loot::LootTableRegistry;
 use game::rescue::RescueConfig;
 use game::rescue_place::place_town_survivors;
 use game::spawner::{ActiveZombie, SettlementSite, SpawnConfig, SpawnContext, Spawner};
-use glam::{IVec2, Vec2, Vec3};
-use physics::{PhysicsWorld, CHUNK_SAMPLES};
+use glam::{Vec2, Vec3};
 use world::towns::{TownLot, TownSite};
 use world::BiomeId;
 
-fn flat_world() -> PhysicsWorld {
-    let mut world = PhysicsWorld::new();
-    let heights = vec![0.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
-    for cz in -2..=2 {
-        for cx in -2..=2 {
-            world.add_ground_chunk(IVec2::new(cx, cz), &heights);
-        }
-    }
-    world
-}
+use crate::test_util::flat_world_range;
 
 fn sample_towns() -> Vec<TownSite> {
     vec![
@@ -120,7 +110,7 @@ fn town_spawner_density_is_above_one_and_scales_cap() {
         config.town_density
     );
 
-    let world = flat_world();
+    let world = flat_world_range(2);
     let spawner = Spawner::new(config, 42);
     let alive: Vec<ActiveZombie> = Vec::new();
     let settlements: Vec<SettlementSite> = Vec::new();

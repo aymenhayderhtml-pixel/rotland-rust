@@ -1,18 +1,13 @@
-use glam::{IVec2, Vec2, Vec3};
-use physics::{CharacterMover, PhysicsWorld, CHUNK_SAMPLES};
+use glam::{Vec2, Vec3};
+use physics::CharacterMover;
 
 use game::{Actions, CameraRig, Player, SPRINT_SPEED, WALK_SPEED};
 
-fn setup_flat_world() -> PhysicsWorld {
-    let mut world = PhysicsWorld::new();
-    let heights = vec![0.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
-    world.add_ground_chunk(IVec2::new(0, 0), &heights);
-    world
-}
+use crate::test_util::flat_world;
 
 #[test]
 fn test_walking_forward_moves_at_4_mps() {
-    let world = setup_flat_world();
+    let world = flat_world();
     let mover = CharacterMover::default();
     let mut player = Player::new(Vec3::new(10.0, 0.0, 10.0));
 
@@ -44,7 +39,7 @@ fn test_walking_forward_moves_at_4_mps() {
 
 #[test]
 fn test_sprinting_moves_at_7_mps() {
-    let world = setup_flat_world();
+    let world = flat_world();
     let mover = CharacterMover::default();
     let mut player = Player::new(Vec3::new(10.0, 0.0, 10.0));
 
@@ -79,7 +74,7 @@ fn test_sprinting_moves_at_7_mps() {
 
 #[test]
 fn test_jumping_leaves_the_ground_and_lands() {
-    let world = setup_flat_world();
+    let world = flat_world();
     let mover = CharacterMover::default();
     let mut player = Player::new(Vec3::new(10.0, 0.0, 10.0));
 
@@ -139,7 +134,7 @@ fn test_jumping_leaves_the_ground_and_lands() {
 
 #[test]
 fn test_player_cannot_walk_through_box() {
-    let mut world = setup_flat_world();
+    let mut world = flat_world();
 
     // 2x2x20 box centered at (10.0, 1.0, 10.0) -> West face is at x = 9.0
     let box_points = vec![
@@ -185,7 +180,7 @@ fn test_player_cannot_walk_through_box() {
 
 #[test]
 fn test_camera_pulls_in_when_wall_behind_player() {
-    let mut world = setup_flat_world();
+    let mut world = flat_world();
 
     let player_pos = Vec3::new(10.0, 0.0, 10.0);
     let mut rig = CameraRig::new();

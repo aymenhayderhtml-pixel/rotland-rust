@@ -30,7 +30,7 @@ pub fn crash_folder_name(unix_secs: u64) -> String {
 }
 
 /// Howard Hinnant's civil date algorithm: days since 1970-01-01 to (year, month, day).
-fn civil_from_days(days: i64) -> (i64, u64, u64) {
+pub fn civil_from_days(days: i64) -> (i64, u64, u64) {
     let z = days + 719468; // new: DECISIONS 2026-12-05 (UTC calendar maths)
     let era = if z >= 0 { z } else { z - 146096 } / 146097; // new: DECISIONS 2026-12-05 (UTC calendar maths)
     let doe = (z - era * 146097) as u64; // new: DECISIONS 2026-12-05 (UTC calendar maths)
@@ -149,6 +149,15 @@ mod tests {
     fn crash_folder_name_is_utc_stamp() {
         assert_eq!(crash_folder_name(0), "1970-01-01_00-00-00");
         assert_eq!(crash_folder_name(1_800_000_000), "2027-01-15_08-00-00");
+    }
+
+    #[test]
+    fn civil_from_days_matches_known_dates() {
+        assert_eq!(civil_from_days(0), (1970, 1, 1));
+        assert_eq!(civil_from_days(-1), (1969, 12, 31));
+        assert_eq!(civil_from_days(11_016), (2000, 2, 29));
+        assert_eq!(civil_from_days(20_794), (2026, 12, 7));
+        assert_eq!(civil_from_days(47_541), (2100, 3, 1));
     }
 
     #[test]

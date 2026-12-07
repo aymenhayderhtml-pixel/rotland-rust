@@ -5,12 +5,12 @@ use game::vehicles::{
 };
 use glam::Vec3;
 
-use crate::vehicles_tests::flat_world;
+use crate::test_util::flat_world_range;
 
 #[test]
 fn test_enter_and_exit_spots() {
     let config = VehicleConfigData::from_repo().expect("data/vehicles.json must load");
-    let world = flat_world();
+    let world = flat_world_range(3);
     let mut cars = Cars::new(config);
 
     cars.spawn_car("enter_test", "blue", Vec3::ZERO, 0.0, 40.0, 300.0);
@@ -169,7 +169,7 @@ fn test_repair_from_scrap_metal_restores_wrecked_car() {
     let entered = cars.try_enter(Vec3::new(-1.5, 0.0, 0.0), Vec3::X);
     assert_eq!(entered.as_deref(), Some("repair_test"));
     // Get back out so the repair-to-full case is tested on a parked car
-    cars.exit("repair_test", &flat_world());
+    cars.exit("repair_test", &flat_world_range(3));
 
     // Repairing a car at full health fails and does not consume scrap metal
     cars.get_mut("repair_test").unwrap().condition.set(300.0);
@@ -182,7 +182,7 @@ fn test_repair_from_scrap_metal_restores_wrecked_car() {
 #[test]
 fn test_door_swings_open_when_getting_in_and_trunk_swings_open() {
     let config = VehicleConfigData::from_repo().expect("data/vehicles.json must load");
-    let world = flat_world();
+    let world = flat_world_range(3);
     let mut cars = Cars::new(config);
     cars.spawn_car("door_test", "red", Vec3::ZERO, 0.0, 40.0, 300.0);
 

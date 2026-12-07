@@ -9,15 +9,10 @@ use game::skills::{combat_xp_for_kill, AgilityTracker, SkillRegistry, SkillSyste
 use game::survival::{apply_item_effects, NeedStat, SurvivalData};
 use game::zombie::ZombieDefs;
 use game::{Actions, Player, Stamina, WeaponRegistry, WALK_SPEED};
-use glam::{IVec2, Vec2, Vec3};
-use physics::{CharacterMover, PhysicsWorld, CHUNK_SAMPLES};
+use glam::{Vec2, Vec3};
+use physics::CharacterMover;
 
-fn flat_world() -> PhysicsWorld {
-    let mut world = PhysicsWorld::new();
-    let heights = vec![0.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
-    world.add_ground_chunk(IVec2::new(0, 0), &heights);
-    world
-}
+use crate::test_util::flat_world;
 
 fn skills_at_zero_bonus() -> SkillSystem {
     let reg = Arc::new(SkillRegistry::from_repo().expect("data/skills.json"));
