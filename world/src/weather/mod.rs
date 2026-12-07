@@ -4,6 +4,7 @@ use glam::Vec2;
 use serde::{Deserialize, Serialize};
 
 use crate::biome::BiomeId;
+use crate::math::{lerp, smooth_step};
 use crate::random::DotnetRandom;
 
 pub mod data;
@@ -195,7 +196,7 @@ impl WeatherState {
 
     /// Advances the weather simulation by `dt_game_seconds` inside `biome`.
     pub fn update(&mut self, dt_game_seconds: f32, biome: BiomeId, data: &WeatherData) {
-        let expected_intensity = smoothstep_01(self.fade_t);
+        let expected_intensity = smooth_step(0.0, 1.0, self.fade_t);
         if (expected_intensity - self.intensity).abs() > SYNC_EPSILON {
             self.fade_t = self.intensity.clamp(0.0, 1.0);
         }
@@ -281,19 +282,19 @@ impl WeatherState {
     /// Fog distance multiplier blended between clear (`1.0`) and the current kind by `intensity`.
     pub fn fog_mult(&self) -> f32 {
         let (clear_fog, _, _, kind_fog, _, _) = self.active_metrics();
-        lerp_f32(clear_fog, kind_fog, self.intensity.clamp(0.0, 1.0))
+        lerp(clear_fog, kind_fog, self.intensity.clamp(0.0, 1.0))
     }
 
     /// Sight range multiplier (`0.0..=1.0`) blended between clear and the current kind by `intensity`.
     pub fn visibility(&self) -> f32 {
         let (_, clear_vis, _, _, kind_vis, _) = self.active_metrics();
-        lerp_f32(clear_vis, kind_vis, self.intensity.clamp(0.0, 1.0))
+        lerp(clear_vis, kind_vis, self.intensity.clamp(0.0, 1.0))
     }
 
     /// Acoustic masking factor (`0.0..=1.0`) blended between clear and the current kind by `intensity`.
     pub fn noise_mask(&self) -> f32 {
         let (_, _, clear_noise, _, _, kind_noise) = self.active_metrics();
-        lerp_f32(clear_noise, kind_noise, self.intensity.clamp(0.0, 1.0))
+        lerp(clear_noise, kind_noise, self.intensity.clamp(0.0, 1.0))
     }
 
     fn enforce_biome_rules(&mut self, biome: BiomeId, data: &WeatherData) {
@@ -329,7 +330,7 @@ impl WeatherState {
 
     fn refresh_outputs(&mut self, data: &WeatherData) {
         self.fade_t = self.fade_t.clamp(0.0, 1.0);
-        self.intensity = smoothstep_01(self.fade_t).clamp(0.0, 1.0);
+        self.intensity = smooth_step(0.0, 1.0, self.fade_t).clamp(0.0, 1.0);
 
         let clear = data.kind(WeatherKind::Clear);
         let current = data.kind(self.kind);
@@ -381,7 +382,7 @@ impl WeatherState {
 
     fn roll_spell_seconds(&mut self, data: &WeatherData) -> f32 {
         let t = self.next_f32();
-        lerp_f32(data.min_spell_seconds, data.max_spell_seconds, t)
+        lerp(data.min_spell_seconds, data.max_spell_seconds, t)
     }
 
     fn pick_for_biome(&mut self, biome: BiomeId, data: &WeatherData) -> WeatherKind {
@@ -401,14 +402,4 @@ impl WeatherState {
             .last()
             .map_or(WeatherKind::Clear, |entry| entry.kind)
     }
-}
-
-fn lerp_f32(a: f32, b: f32, t: f32) -> f32 {
-    a + (b - a) * t
-}
-
-fn smoothstep_01(t: f32) -> f32 {
-    let x = t.clamp(0.0, 1.0);
-    // new: DECISIONS 2026-11-25
-    x * x * (3.0 - 2.0 * x)
 }

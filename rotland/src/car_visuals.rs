@@ -358,8 +358,8 @@ impl CarSmokeSystem {
         let mut ember = Vec::new();
         for p in &self.puffs {
             let t = (p.age / p.lifetime).clamp(0.0, 1.0);
-            let grow = smoothstep(0.0, 0.18, t);
-            let fade = 1.0 - smoothstep(0.55, 1.0, t);
+            let grow = world::math::smooth_step(0.0, 0.18, t);
+            let fade = 1.0 - world::math::smooth_step(0.55, 1.0, t);
             let scale = p.base_scale * (0.5 + 1.6 * grow) * (0.35 + 0.65 * fade);
             let matrix = Mat4::from_translation(p.pos)
                 * Mat4::from_rotation_y(p.age * p.spin)
@@ -373,11 +373,6 @@ impl CarSmokeSystem {
         }
         (light, dark, ember)
     }
-}
-
-fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
-    let t = ((x - edge0) / (edge1 - edge0)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
 }
 
 #[cfg(test)]

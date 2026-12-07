@@ -85,9 +85,7 @@ pub fn world(runs: &[Run], s: f32, lat: f32, y: f32) -> Vec3 {
 }
 
 /// Godot yaw (`forward = (-sin yaw, -cos yaw)`) that turns model +X onto the direction `dir`.
-pub(crate) fn yaw_for_dir(dir: Vec2) -> f32 {
-    (-dir.y).atan2(dir.x)
-}
+pub(crate) use crate::math::yaw_for_x as yaw_for_dir;
 
 /// Track-centre point of one platform end of `st`: index 0 is the x0 end, 1 the x1 end.
 fn end_point(st: &SubwayStation, i: usize) -> Vec2 {

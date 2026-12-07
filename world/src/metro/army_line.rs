@@ -13,6 +13,7 @@ use serde::Deserialize;
 use crate::metro::layout::{MetroBlock, MetroLayout, MetroStreet, Reserved};
 use crate::metro::loot_helpers::{in_chunk, make_spot};
 use crate::metro::state::MetroWorld;
+use crate::math::right_of;
 use crate::poi::PoiInstance;
 use crate::scatter::PropInstance;
 
@@ -290,10 +291,6 @@ fn long_side_street(
         }
     }
     plain
-}
-
-fn right_of(d: Vec2) -> Vec2 {
-    Vec2::new(-d.y, d.x)
 }
 
 /// Godot yaw that faces `dir` (forward = `(-sin yaw, -cos yaw)`).

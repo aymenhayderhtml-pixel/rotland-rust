@@ -11,6 +11,7 @@ use crate::metro::layout::{MetroBlock, MetroDistrict, MetroLayout, MetroStreet};
 use crate::metro::place::MetroSite;
 use crate::metro::state::index_towers_by_block;
 use crate::metro::towers::TowerSpot;
+pub(super) use crate::math::yaw_for_x;
 use crate::random::DotnetRandom;
 
 #[path = "damage_props.rs"]
@@ -262,7 +263,6 @@ fn obb_overlaps(pos_a: Vec2, yaw_a: f32, half_a: Vec2, pos_b: Vec2, yaw_b: f32, 
 
 pub(crate) fn x_axis(yaw: f32) -> Vec2 { Vec2::new(yaw.cos(), -yaw.sin()) }
 pub(crate) fn y_axis(yaw: f32) -> Vec2 { Vec2::new(-yaw.sin(), -yaw.cos()) }
-pub(super) fn yaw_for_x(dir: Vec2) -> f32 { (-dir.y).atan2(dir.x) }
 
 pub(super) fn mix_seed(site: &MetroSite, salt: &[u8]) -> i32 {
     let mut hash = FNV_OFFSET;

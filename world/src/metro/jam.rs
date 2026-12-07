@@ -10,6 +10,7 @@ use crate::metro::config::MetroConfig;
 use crate::metro::highway::Highway;
 use crate::metro::layout::MetroLayout;
 use crate::metro::place::MetroSite;
+use crate::math::right_of;
 
 #[path = "jam_vehicles.rs"]
 mod vehicles;
@@ -147,11 +148,6 @@ fn avenue_offsets(lane_w: f32) -> [f32; 4] {
 /// Yaw of a unit direction on the XZ plane (Godot convention, forward = -Z at yaw 0).
 pub(super) fn dir_yaw(d: Vec2) -> f32 {
     (-d.x).atan2(-d.y)
-}
-
-/// Right-hand side of a direction on the XZ plane (`Vec2.y` is world Z).
-pub(super) fn right_of(d: Vec2) -> Vec2 {
-    Vec2::new(-d.y, d.x)
 }
 
 /// A polyline with its cumulative length, sampled by distance along it.
