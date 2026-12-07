@@ -18,210 +18,232 @@ pub fn draw_hud(ctx: &egui::Context, s: &HudState, icons: &mut IconCache) {
             let time = ctx.input(|i| i.time);
             let config = HudConfig::load_default();
 
-            // 1. Rifle scope overlay when aiming scoped weapon (underlay)
-            if s.scoped && !s.dead {
-                scope::draw_scope_overlay(painter, &screen);
-            }
-
-            // 2. FPS counter (below reserved 180px top-left minimap box, #7)
-            if s.fps > 0.0 {
-                fps::draw_fps(painter, &screen, s.fps, scale);
-            }
-
-            // 3. Clock "Day N · HH:MM" top right
-            clock::draw_clock(painter, &screen, s.hour, s.day, scale);
-
-            // 4. Compass strip top centre (with camp indicator and waypoint diamond)
-            compass::draw_compass(
-                painter,
-                &screen,
-                s.heading_yaw,
-                s.in_safe_zone,
-                s.camp.as_ref(),
-                s.waypoint.as_ref(),
-                scale,
-            );
-
-            // 5. "Safe zone" label below compass when inside settlement
-            safe_zone::draw_safe_zone(painter, &screen, s.in_safe_zone, scale);
-            if let Some(warning) = &s.mega_herd_warning
-                && !s.dead
-            {
-                text::draw_outline_text(
-                    painter,
-                    pos2(screen.center().x, screen.min.y + 98.0 * scale),
-                    Align2::CENTER_TOP,
-                    warning,
-                    FontId::proportional(19.0 * scale),
-                    Color32::from_rgb(255, 130, 60),
-                );
-            }
-            region_banner::draw_region_banner(painter, &screen, s.region_banner.as_ref(), scale);
-
-            // 6. Crosshair in screen center (hidden when holding melee, scoped, driving, downed, or dead)
-            if s.vehicle.is_none()
-                && s.downed.is_none()
-                && game::hud_math::is_crosshair_visible(s.dead, s.scoped, s.held)
-            {
-                crosshair::draw_crosshair(painter, screen.center(), scale);
-            }
-
-            // 7. Vital bars (Health & Stamina) bottom left (polished with rounded ends, darker back, recent damage trail, low pulse)
-            vitals::draw_vital_bars_polished(
-                painter,
-                &screen,
-                s.health,
-                s.max_health,
-                s.stamina,
-                s.max_stamina,
-                s.vitals_trail.as_ref(),
-                time,
-                scale,
-                &config,
-            );
-
-            // 8. Need bars (Food & Water) above health (polished with rounded ends, darker back, recent damage trail, low pulse)
-            vitals::draw_need_bars_polished(
-                painter,
-                &screen,
-                time,
-                s.food,
-                s.water,
-                s.vitals_trail.as_ref(),
-                scale,
-                &config,
-            );
-
-            // 8b. Body warmth bar (R32-05)
-            warmth::draw_warmth_bar(painter, &screen, time, s.warmth.as_ref(), scale, &config);
-
-            // 8c. Active boosts and night-vision battery (R41-09)
-            boosts::draw_boosts(painter, &screen, s.boosts.as_ref(), scale, &config);
-
-            // 9. Pet Dog HUD strip above needs
-            vitals::draw_dog_hud(painter, &screen, time, s.dog.as_ref(), scale);
-            // 9b. The tamed horse's strip (R51-06b)
-            super::horse::draw_tamed_horse(painter, &screen, s.tamed_horse.as_ref(), scale);
-
-            // 10. Hotbar bottom centre with item icon pictures, counts, and weapon condition bars
-            hotbar::draw_hotbar(
-                painter,
-                ctx,
-                &screen,
-                &s.hotbar,
-                s.hotbar_item_ids.as_deref(),
-                s.hotbar_conditions.as_deref(),
-                icons,
-                scale,
-            );
-
-            // 11. Ammo readout bottom right (with dynamic key prompt), or the driving dashboard
-            if let Some(info) = &s.vehicle {
-                if !s.dead {
-                    vehicle::draw_vehicle_hud(painter, &screen, time, info, scale);
-                }
-            } else if let Some(motor) = &s.motor_boat {
-                if !s.dead {
-                    boat_motor::draw_motor_hud(painter, &screen, time, motor, scale);
-                }
-            } else {
-                ammo::draw_ammo(painter, &screen, s.ammo, &s.key_labels.attack, scale);
-            }
-
-            // 12. Key help strip bottom right above ammo
-            key_bar::draw_key_bar(painter, &screen, s.key_labels.key_help.as_deref(), scale);
-
-            // 13. Centered toast/message if active
-            if let Some(msg) = &s.message
-                && !s.dead
-                && s.downed.is_none()
-            {
-                text::draw_outline_text(
-                    painter,
-                    pos2(screen.center().x, screen.center().y + 50.0 * scale),
-                    Align2::CENTER_CENTER,
-                    msg,
-                    FontId::proportional(18.0 * scale),
-                    Color32::WHITE,
-                );
-            }
-
-            // 13b. Trust bar of the wild horse near the player, under the centre prompt (R51-06b)
-            super::horse::draw_horse_trust(painter, &screen, s.horse_trust.as_ref(), scale);
-
-            // 14. Event notifications queue top-center under compass
-            if let Some(notifs) = &s.notifications
-                && !notifs.is_empty()
-                && !s.dead
-            {
-                notification::draw_notifications(
-                    painter,
-                    &screen,
-                    notifs,
-                    time,
-                    scale,
-                    &config,
-                );
-            }
-
-            // 15. Pickup popups stacked above hotbar on the right
-            if let Some(popups) = &s.pickup_popups
-                && !popups.is_empty()
-                && !s.dead
-            {
-                pickup::draw_pickup_popups(
-                    painter,
-                    ctx,
-                    &screen,
-                    popups,
-                    icons,
-                    time,
-                    scale,
-                    &config,
-                );
-            }
-
-            // 16. Damage direction indicators (red arcs on screen edge pointing to attackers)
-            if let Some(indicators) = &s.damage_indicators
-                && !indicators.is_empty()
-                && !s.dead
-            {
-                let ppos = s.player_pos.unwrap_or(glam::Vec3::ZERO);
-                damage::draw_damage_indicators(
-                    painter,
-                    &screen,
-                    indicators,
-                    ppos,
-                    s.heading_yaw,
-                    time,
-                    scale,
-                    &config,
-                );
-            }
-
-            // 17. Horde near direction arrows
-            if let Some(horde_arrows) = &s.horde_indicators
-                && !horde_arrows.is_empty()
-                && !s.dead
-            {
-                let ppos = s.player_pos.unwrap_or(glam::Vec3::ZERO);
-                events::draw_horde_arrows(
-                    painter,
-                    &screen,
-                    horde_arrows,
-                    ppos,
-                    s.heading_yaw,
-                    time,
-                    scale,
-                    &config,
-                );
-            }
-
-            // 18. Downed bar when knocked down, or death overlay when dead
-            if s.dead {
-                death::draw_death_overlay(painter, &screen, s.message.as_deref(), scale);
-            } else if let Some(info) = &s.downed {
-                downed::draw_downed_bar(painter, &screen, info, scale);
-            }
+            draw_top_overlays(painter, &screen, s, scale);
+            draw_vitals_and_bars(painter, &screen, s, time, scale, &config);
+            draw_bottom_bar(painter, ctx, &screen, s, icons, time, scale);
+            draw_message_toast(painter, &screen, s, scale);
+            draw_queue_overlays(painter, ctx, &screen, s, icons, (time, scale), &config);
+            draw_combat_overlays(painter, &screen, s, time, scale, &config);
         });
+}
+
+/// Scope, FPS, clock, compass, safe zone, region banner and crosshair.
+fn draw_top_overlays(painter: &egui::Painter, screen: &egui::Rect, s: &HudState, scale: f32) {
+    // 1. Rifle scope overlay when aiming scoped weapon (underlay)
+    if s.scoped && !s.dead {
+        scope::draw_scope_overlay(painter, screen);
+    }
+
+    // 2. FPS counter (below reserved 180px top-left minimap box, #7)
+    if s.fps > 0.0 {
+        fps::draw_fps(painter, screen, s.fps, scale);
+    }
+
+    // 3. Clock "Day N · HH:MM" top right
+    clock::draw_clock(painter, screen, s.hour, s.day, scale);
+
+    // 4. Compass strip top centre (with camp indicator and waypoint diamond)
+    compass::draw_compass(
+        painter,
+        screen,
+        s.heading_yaw,
+        s.in_safe_zone,
+        s.camp.as_ref(),
+        s.waypoint.as_ref(),
+        scale,
+    );
+
+    // 5. "Safe zone" label below compass when inside settlement
+    safe_zone::draw_safe_zone(painter, screen, s.in_safe_zone, scale);
+    if let Some(warning) = &s.mega_herd_warning
+        && !s.dead
+    {
+        text::draw_outline_text(
+            painter,
+            pos2(screen.center().x, screen.min.y + 98.0 * scale),
+            Align2::CENTER_TOP,
+            warning,
+            FontId::proportional(19.0 * scale),
+            Color32::from_rgb(255, 130, 60),
+        );
+    }
+    region_banner::draw_region_banner(painter, screen, s.region_banner.as_ref(), scale);
+
+    // 6. Crosshair in screen center (hidden when holding melee, scoped, driving, downed, or dead)
+    if s.vehicle.is_none()
+        && s.downed.is_none()
+        && game::hud_math::is_crosshair_visible(s.dead, s.scoped, s.held)
+    {
+        crosshair::draw_crosshair(painter, screen.center(), scale);
+    }
+}
+
+/// Vitals, needs, warmth, boosts, dog and horse strips.
+fn draw_vitals_and_bars(
+    painter: &egui::Painter,
+    screen: &egui::Rect,
+    s: &HudState,
+    time: f64,
+    scale: f32,
+    config: &HudConfig,
+) {
+    // 7. Vital bars (Health & Stamina) bottom left (polished with rounded ends, darker back, recent damage trail, low pulse)
+    vitals::draw_vital_bars_polished(
+        painter,
+        screen,
+        s.health,
+        s.max_health,
+        s.stamina,
+        s.max_stamina,
+        s.vitals_trail.as_ref(),
+        time,
+        scale,
+        config,
+    );
+
+    // 8. Need bars (Food & Water) above health (polished with rounded ends, darker back, recent damage trail, low pulse)
+    vitals::draw_need_bars_polished(
+        painter,
+        screen,
+        time,
+        s.food,
+        s.water,
+        s.vitals_trail.as_ref(),
+        scale,
+        config,
+    );
+
+    // 8b. Body warmth bar (R32-05)
+    warmth::draw_warmth_bar(painter, screen, time, s.warmth.as_ref(), scale, config);
+
+    // 8c. Active boosts and night-vision battery (R41-09)
+    boosts::draw_boosts(painter, screen, s.boosts.as_ref(), scale, config);
+
+    // 9. Pet Dog HUD strip above needs
+    vitals::draw_dog_hud(painter, screen, time, s.dog.as_ref(), scale);
+    // 9b. The tamed horse's strip (R51-06b)
+    super::horse::draw_tamed_horse(painter, screen, s.tamed_horse.as_ref(), scale);
+}
+
+/// Hotbar, ammo/vehicle dashboard and the key help strip.
+fn draw_bottom_bar(
+    painter: &egui::Painter,
+    ctx: &egui::Context,
+    screen: &egui::Rect,
+    s: &HudState,
+    icons: &mut IconCache,
+    time: f64,
+    scale: f32,
+) {
+    // 10. Hotbar bottom centre with item icon pictures, counts, and weapon condition bars
+    hotbar::draw_hotbar(
+        painter,
+        ctx,
+        screen,
+        &s.hotbar,
+        s.hotbar_item_ids.as_deref(),
+        s.hotbar_conditions.as_deref(),
+        icons,
+        scale,
+    );
+
+    // 11. Ammo readout bottom right (with dynamic key prompt), or the driving dashboard
+    if let Some(info) = &s.vehicle {
+        if !s.dead {
+            vehicle::draw_vehicle_hud(painter, screen, time, info, scale);
+        }
+    } else if let Some(motor) = &s.motor_boat {
+        if !s.dead {
+            boat_motor::draw_motor_hud(painter, screen, time, motor, scale);
+        }
+    } else {
+        ammo::draw_ammo(painter, screen, s.ammo, &s.key_labels.attack, scale);
+    }
+
+    // 12. Key help strip bottom right above ammo
+    key_bar::draw_key_bar(painter, screen, s.key_labels.key_help.as_deref(), scale);
+}
+
+/// Centre toast and the wild horse trust bar.
+fn draw_message_toast(painter: &egui::Painter, screen: &egui::Rect, s: &HudState, scale: f32) {
+    // 13. Centered toast/message if active
+    if let Some(msg) = &s.message
+        && !s.dead
+        && s.downed.is_none()
+    {
+        text::draw_outline_text(
+            painter,
+            pos2(screen.center().x, screen.center().y + 50.0 * scale),
+            Align2::CENTER_CENTER,
+            msg,
+            FontId::proportional(18.0 * scale),
+            Color32::WHITE,
+        );
+    }
+
+    // 13b. Trust bar of the wild horse near the player, under the centre prompt (R51-06b)
+    super::horse::draw_horse_trust(painter, screen, s.horse_trust.as_ref(), scale);
+}
+
+/// Event notifications and pickup popups.
+fn draw_queue_overlays(
+    painter: &egui::Painter,
+    ctx: &egui::Context,
+    screen: &egui::Rect,
+    s: &HudState,
+    icons: &mut IconCache,
+    timing: (f64, f32),
+    config: &HudConfig,
+) {
+    let (time, scale) = timing;
+    // 14. Event notifications queue top-center under compass
+    if let Some(notifs) = &s.notifications
+        && !notifs.is_empty()
+        && !s.dead
+    {
+        notification::draw_notifications(painter, screen, notifs, time, scale, config);
+    }
+
+    // 15. Pickup popups stacked above hotbar on the right
+    if let Some(popups) = &s.pickup_popups
+        && !popups.is_empty()
+        && !s.dead
+    {
+        pickup::draw_pickup_popups(painter, ctx, screen, popups, icons, time, scale, config);
+    }
+}
+
+/// Damage arcs, horde arrows, and the downed/death overlay.
+fn draw_combat_overlays(
+    painter: &egui::Painter,
+    screen: &egui::Rect,
+    s: &HudState,
+    time: f64,
+    scale: f32,
+    config: &HudConfig,
+) {
+    // 16. Damage direction indicators (red arcs on screen edge pointing to attackers)
+    if let Some(indicators) = &s.damage_indicators
+        && !indicators.is_empty()
+        && !s.dead
+    {
+        let ppos = s.player_pos.unwrap_or(glam::Vec3::ZERO);
+        damage::draw_damage_indicators(painter, screen, indicators, ppos, s.heading_yaw, time, scale, config);
+    }
+
+    // 17. Horde near direction arrows
+    if let Some(horde_arrows) = &s.horde_indicators
+        && !horde_arrows.is_empty()
+        && !s.dead
+    {
+        let ppos = s.player_pos.unwrap_or(glam::Vec3::ZERO);
+        events::draw_horde_arrows(painter, screen, horde_arrows, ppos, s.heading_yaw, time, scale, config);
+    }
+
+    // 18. Downed bar when knocked down, or death overlay when dead
+    if s.dead {
+        death::draw_death_overlay(painter, screen, s.message.as_deref(), scale);
+    } else if let Some(info) = &s.downed {
+        downed::draw_downed_bar(painter, screen, info, scale);
+    }
 }

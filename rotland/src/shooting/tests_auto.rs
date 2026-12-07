@@ -4,7 +4,8 @@ use game::items::Inventory;
 use glam::Vec3;
 
 use super::aim::{aim_fov, FIRST_PERSON_AIM_FOV, THIRD_PERSON_AIM_FOV};
-use super::tests_helpers::{flat_world, load_weapons, MockWorld};
+use crate::combat::test_helpers::{flat_world, load_weapons};
+use super::tests_helpers::MockWorld;
 use super::{ShootInput, Shooting};
 
 #[test]

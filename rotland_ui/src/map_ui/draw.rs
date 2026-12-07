@@ -2,19 +2,15 @@
 //!
 //! Port of Godot C# scripts/UI/MapView.cs and scripts/UI/HubMapPage.cs.
 
-use engine::egui::{self, pos2, vec2, Color32, FontId, Key, Pos2, Rect, Sense};
+use engine::egui::{self, pos2, vec2, Color32, FontId, Key, Pos2, Rect};
 use glam::Vec2;
 
 use super::action::MapAction;
-use super::draw_city::draw_city_and_road;
-use crate::metro_ui::draw_metro_map;
-use super::draw_lake::draw_lake;
-use super::draw_icons::{
-    draw_bounty_icon, draw_building_icon, draw_camp_icon, draw_camp_warning, draw_car_icon,
-    draw_death_icon, draw_mega_herd_icon, draw_pen_label, draw_player_icon, draw_waypoint_icon,
-};
 use super::state::MapUiState;
 use super::view::MapView;
+
+mod helpers;
+use helpers::{draw_annotations, draw_header, interact_viewport, paint_map_background, paint_map_layers, paint_markers};
 
 const WAYPOINT_HIT_PIXELS: f32 = 14.0;
 
@@ -47,210 +43,39 @@ pub fn draw_map(
     state: &mut MapUiState,
     view: &MapView<'_>,
 ) -> Option<MapAction> {
-    let mut action = None;
-
     // 1. Esc key closes the map
     if ui.input(|i| i.key_pressed(Key::Escape)) {
         return Some(MapAction::Close);
     }
     ui.set_max_height(map_height_for_screen(ui.ctx().content_rect().height()));
 
+    let mut action = None;
     ui.vertical(|ui| {
         // 2. Header controls row
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
-            if ui.button("Centre on me").clicked() {
-                state.centre_on_player(view.player_pos);
-            }
-            if ui.button("Zoom in").clicked() {
-                state.zoom(1);
-            }
-            if ui.button("Zoom out").clicked() {
-                state.zoom(-1);
-            }
-            let zoom_pct = (state.scale() / game::SCALES[game::MAP_DEFAULT_ZOOM] * 100.0).round() as i32;
-            ui.label(format!("{zoom_pct}%"));
-
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("Close").clicked() {
-                    action = Some(MapAction::Close);
-                }
-            });
-        });
+        if let Some(header_action) = draw_header(ui, state, view) {
+            action = Some(header_action);
+        }
 
         ui.add_space(4.0);
 
         // 3. Main map viewport area
-        let available_size = ui.available_size() - vec2(0.0, LEGEND_RESERVE); // leave room for legend
-        let (rect, response) = ui.allocate_exact_size(
-            vec2(available_size.x.max(200.0), available_size.y.max(200.0)),
-            Sense::click_and_drag(),
-        );
-
-        let view_size = Vec2::new(rect.width(), rect.height());
-
-        // Mouse wheel zooming
-        let scroll_y = ui.input(|i| i.smooth_scroll_delta.y);
-        if response.hovered() && scroll_y.abs() > 0.0 {
-            if scroll_y > 0.0 {
-                state.zoom(1);
-            } else {
-                state.zoom(-1);
-            }
-        }
-
-        // Drag panning
-        if response.dragged() {
-            state.pan(response.drag_delta());
-        }
-
-        // Right-click waypoint toggle
-        if response.secondary_clicked()
-            && let Some(pointer_pos) = response.interact_pointer_pos()
-        {
-            let local_screen = Vec2::new(pointer_pos.x - rect.min.x, pointer_pos.y - rect.min.y);
-            if let Some(existing_wp) = view.map_state.waypoint {
-                let wp_screen = game::world_to_screen(existing_wp, state.centre, state.scale(), view_size);
-                if (wp_screen - local_screen).length() <= WAYPOINT_HIT_PIXELS {
-                    action = Some(MapAction::RemoveMarker);
-                } else {
-                    let world_pt = game::screen_to_world(local_screen, state.centre, state.scale(), view_size);
-                    action = Some(MapAction::AddMarker(world_pt));
-                }
-            } else {
-                let world_pt = game::screen_to_world(local_screen, state.centre, state.scale(), view_size);
-                action = Some(MapAction::AddMarker(world_pt));
-            }
+        let (rect, view_size, interaction) = interact_viewport(ui, state, view);
+        if interaction.is_some() {
+            action = interaction;
         }
 
         // 4. Painting
         let painter = ui.painter_at(rect);
 
-        // Unexplored parchment background
-        painter.rect_filled(
-            rect,
-            0.0,
-            Color32::from_rgb(
-                game::UNEXPLORED_COLOR[0],
-                game::UNEXPLORED_COLOR[1],
-                game::UNEXPLORED_COLOR[2],
-            ),
-        );
-
-        // Tile texture overlay
-        state.ensure_texture(ui.ctx(), view.generator, &view.map_state.explore);
-        if let (Some(texture), Some((min_world, max_world))) = (&state.texture, state.texture_bounds) {
-            let s_min = game::world_to_screen(min_world, state.centre, state.scale(), view_size);
-            let s_max = game::world_to_screen(max_world, state.centre, state.scale(), view_size);
-            let img_rect = Rect::from_min_max(
-                pos2(rect.min.x + s_min.x, rect.min.y + s_min.y),
-                pos2(rect.min.x + s_max.x, rect.min.y + s_max.y),
-            );
-            painter.image(
-                texture.id(),
-                img_rect,
-                Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
-                Color32::WHITE,
-            );
-        }
-
-        // Draw city streets, camp road, blocked street marks, and city/district labels
-        draw_city_and_road(&painter, state, view, rect, view_size);
-        // New Halden draws over the Ashford streets (outline and streets once discovered)
-        if let Some(layout) = view.generator.and_then(|g| g.metro_layout()) {
-            draw_metro_map(
-                &painter,
-                state,
-                &view.map_state.explore,
-                layout,
-                view.generator.and_then(|g| g.metro_world()),
-                &state.metro_cfg,
-                rect,
-                view_size,
-            );
-        }
-
-        // Draw lake water, shore outline, docks, village lots, fishing spots, and label
-        draw_lake(&painter, state, view, rect, view_size);
+        paint_map_background(ui, &painter, state, view, rect, view_size);
+        paint_map_layers(&painter, state, view, rect, view_size);
 
         let to_screen_pos = |world: Vec2| -> Pos2 {
             let s = game::world_to_screen(world, state.centre, state.scale(), view_size);
             pos2(rect.min.x + s.x, rect.min.y + s.y)
         };
-
-        // Draw collected markers
-        let markers = game::collect_markers(
-            view.map_state,
-            view.camps.iter().copied(),
-            view.bounties,
-        );
-
-        for marker in markers {
-            let at = to_screen_pos(marker.position);
-            match marker.kind {
-                game::MapMarkerKind::Camp => draw_camp_icon(&painter, at),
-                game::MapMarkerKind::Building => {
-                    let letter = game::letter_for(&marker.building_type);
-                    draw_building_icon(&painter, at, letter, marker.dim);
-                }
-                game::MapMarkerKind::Bounty => draw_bounty_icon(&painter, at),
-                game::MapMarkerKind::Job => draw_job_icon(&painter, at),
-                game::MapMarkerKind::Death => draw_death_icon(&painter, at),
-                game::MapMarkerKind::Waypoint => draw_waypoint_icon(&painter, at),
-                game::MapMarkerKind::Car => draw_car_icon(&painter, at),
-            }
-        }
-
-        // R60-10: job pins go over the normal markers
-        for marker in view.job_pins {
-            draw_job_icon(&painter, to_screen_pos(marker.position));
-        }
-
-        // R60-10: job notices as small muted lines in the top-left corner
-        for (i, note) in view.job_notes.iter().enumerate() {
-            painter.text(
-                rect.min + vec2(6.0, 6.0 + i as f32 * 14.0),
-                egui::Align2::LEFT_TOP,
-                note.as_str(),
-                FontId::proportional(12.0),
-                Color32::from_rgb(170, 170, 170),
-            );
-        }
-
-        for (pen, name) in view.pen_marks {
-            let at = to_screen_pos(*pen);
-            let other = view.pen_marks.iter().find(|(p, _)| p != pen).map_or(at, |(p, _)| to_screen_pos(*p));
-            draw_pen_label(&painter, at, other, name);
-        }
-
-        if let (Some(text), Some(camp)) = (view.camp_warning, view.camps.first()) {
-            draw_camp_warning(&painter, to_screen_pos(*camp), text);
-        }
-
-        // R80: nearby wandering mega-herd hints.
-        for (pos, label) in view.mega_herds {
-            draw_mega_herd_icon(&painter, to_screen_pos(*pos), label);
-        }
-
-        // Draw player arrow
-        if let Some(player_pos) = view.player_pos {
-            let at = to_screen_pos(player_pos);
-            draw_player_icon(&painter, at, view.player_yaw);
-        }
-
-        // The owned horse (R52-08): a brown dot with its label, drawn over the arrow (it stands near)
-        if let Some((pos, _yaw)) = view.horse {
-            let at = to_screen_pos(pos);
-            // new: DECISIONS 2026-12-03 (R52-08 horse mark on the big map: size and colour, as the mini-map)
-            painter.circle(at, 5.0, Color32::from_rgb(150, 90, 40), egui::Stroke::new(1.0, Color32::from_black_alpha(220)));
-            painter.text(
-                at + egui::vec2(0.0, -8.0),
-                egui::Align2::CENTER_BOTTOM,
-                "Your horse",
-                FontId::proportional(12.0),
-                Color32::WHITE,
-            );
-        }
+        paint_markers(&painter, view, &to_screen_pos);
+        draw_annotations(&painter, view, rect, &to_screen_pos);
 
         ui.add_space(4.0);
 

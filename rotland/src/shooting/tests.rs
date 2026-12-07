@@ -5,7 +5,8 @@ use game::Health;
 use glam::Vec3;
 
 use super::{ShootInput, Shooting};
-use super::tests_helpers::{flat_world, load_weapons, MockWorld, MockZombie};
+use crate::combat::test_helpers::{flat_world, load_weapons};
+use super::tests_helpers::{MockWorld, MockZombie};
 
 #[test]
 fn shot_at_zombie_in_front_hits_and_lowers_health() {
