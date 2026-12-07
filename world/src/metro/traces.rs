@@ -10,6 +10,7 @@ use crate::metro::layout::MetroStreet;
 use crate::metro::place::MetroSite;
 use crate::metro::state::MetroWorld;
 use crate::metro::styles::default_styles;
+pub(super) use crate::math::{right_of, yaw_forward_xz as forward_of};
 use crate::random::DotnetRandom;
 use crate::scatter::PropInstance;
 
@@ -117,14 +118,6 @@ pub(super) fn is_damage_street(metro: &MetroWorld, s: &MetroStreet) -> bool {
 
 pub(super) fn in_chunk(x: f32, z: f32, chunk: (i32, i32)) -> bool {
     (x / CHUNK_SIZE_M).floor() as i32 == chunk.0 && (z / CHUNK_SIZE_M).floor() as i32 == chunk.1
-}
-
-pub(super) fn forward_of(yaw: f32) -> Vec2 {
-    Vec2::new(-yaw.sin(), -yaw.cos())
-}
-
-pub(super) fn right_of(d: Vec2) -> Vec2 {
-    Vec2::new(-d.y, d.x)
 }
 
 pub(super) fn dir_yaw(d: Vec2) -> f32 {

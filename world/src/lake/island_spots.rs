@@ -7,6 +7,7 @@ use crate::generator::WorldGenerator;
 use crate::lake::island::Island;
 use crate::lake::island_content::IslandContent;
 use crate::lake::layout::LakeLayout;
+use crate::math::yaw_facing;
 
 /// Walk step when searching along a ray (a fraction of the 0.8 m wreck depth tolerance).
 // new: DECISIONS 2026-11-30 (search step for the wreck depth and the dry crate spot)
@@ -42,11 +43,6 @@ pub fn chunk_of(p: Vec2) -> IVec2 {
         (p.x / WorldGenerator::CHUNK_SIZE).floor() as i32,
         (p.y / WorldGenerator::CHUNK_SIZE).floor() as i32,
     )
-}
-
-/// Yaw that turns a prop's forward (-Z in Godot, yaw forward = (-sin, -cos)) to `dir`.
-pub fn yaw_facing(dir: Vec2) -> f32 {
-    (-dir.x).atan2(-dir.y)
 }
 
 /// Converts a point in a prop's frame (x across, z forward) to world x/z.

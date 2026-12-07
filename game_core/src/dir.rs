@@ -2,7 +2,7 @@
 //! Godot coordinate convention: yaw forward = (-sin(yaw), 0, -cos(yaw)).
 //! Facing east (+X) is yaw -PI/2.
 
-use glam::{Vec2, Vec3};
+use glam::Vec3;
 
 /// Forward unit vector for a given yaw angle in radians.
 ///
@@ -11,8 +11,8 @@ use glam::{Vec2, Vec3};
 /// - yaw -PI/2 faces east along +X: `(1, 0, 0)`
 #[inline]
 pub fn yaw_forward(yaw: f32) -> Vec3 {
-    let (sy, cy) = yaw.sin_cos();
-    Vec3::new(-sy, 0.0, -cy)
+    let xz = world::math::yaw_forward_xz(yaw);
+    Vec3::new(xz.x, 0.0, xz.y)
 }
 
 /// Right unit vector perpendicular to `yaw_forward(yaw)`.
@@ -26,17 +26,12 @@ pub fn yaw_right(yaw: f32) -> Vec3 {
     Vec3::new(cy, 0.0, -sy)
 }
 
-/// Godot yaw angle in radians whose horizontal forward vector faces `dir` (x, z).
-///
-/// Inverse of `yaw_forward` on the XZ plane: `(-dir.x).atan2(-dir.y)`.
-#[inline]
-pub fn yaw_facing(dir: Vec2) -> f32 {
-    (-dir.x).atan2(-dir.y)
-}
+pub use world::math::yaw_facing;
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use glam::Vec2;
     use std::f32::consts::{FRAC_PI_2, PI};
 
     #[test]
@@ -99,5 +94,8 @@ mod tests {
         assert!((yaw_facing(Vec2::X) + FRAC_PI_2).abs() < 1e-6);
         assert!((yaw_facing(Vec2::NEG_X) - FRAC_PI_2).abs() < 1e-6);
         assert!((yaw_facing(Vec2::Y).abs() - PI).abs() < 1e-6);
+
+        let diag = Vec2::new(3.0, -4.0);
+        assert!((yaw_facing(diag) - world::math::yaw_facing(diag)).abs() < 1e-6);
     }
 }

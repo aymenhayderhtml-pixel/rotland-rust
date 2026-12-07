@@ -9,6 +9,7 @@ use crate::metro::layout::{MetroBlock, MetroStreet};
 use crate::metro::life::{LifeConfig, dir_yaw, in_chunk, mix_seed};
 use crate::metro::state::MetroWorld;
 use crate::metro::traces::car_wall_sites;
+use crate::math::yaw_for_x;
 use crate::random::DotnetRandom;
 use crate::scatter::PropInstance;
 
@@ -58,11 +59,6 @@ pub struct PlannedPole {
 
 /// One picked avenue line `((horizontal, index), poles per segment)`, planned for the whole city.
 pub type WireLinePlan = ((bool, i32), Vec<Vec<Option<PlannedPole>>>);
-
-/// Yaw in radians so local `+X` points along `dir_w` in world XZ.
-fn yaw_for_x(dir_w: Vec2) -> f32 {
-    (-dir_w.y).atan2(dir_w.x)
-}
 
 /// Emits power poles, `power_wire_span`, and `power_wire_down` props inside `chunk`,
 /// and returns all wire spans overlapping `chunk` (for crow wire-perches).
