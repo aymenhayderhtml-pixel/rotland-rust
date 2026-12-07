@@ -1,5 +1,9 @@
 use super::*;
 
+use crate::combat::{Combat, CombatEvents};
+use crate::fp_weapon::FpSway;
+use crate::player_visual::PlayerVisual;
+
 /// A landed melee hit pauses the game and shakes the view, but not while the player drives a car (R57-08).
 pub(in crate::app) fn melee_hit_feels(hits: u32, riding_car: bool) -> bool {
     hits > 0 && !riding_car
@@ -66,56 +70,9 @@ pub(in crate::app) fn step_melee_and_respawn(
             actors.fp_sway.trigger_swing();
         }
         actors.fp_sway.update(dt, p.horizontal_speed());
-        static FP_MOTION_CFG: std::sync::OnceLock<game::FpMotionConfig> =
-            std::sync::OnceLock::new();
-        let fp_cfg = FP_MOTION_CFG
-            .get_or_init(|| game::FpMotionConfig::from_repo().unwrap_or_default());
-        let weapon_key = c.weapon_id().map_or(0, |id| {
-            use std::hash::{Hash, Hasher};
-            let mut h = std::collections::hash_map::DefaultHasher::new();
-            id.hash(&mut h);
-            h.finish().max(1)
-        });
-        let stamina_frac = if p.stamina.max > 0.0 {
-            p.stamina.current / p.stamina.max
-        } else {
-            1.0
-        };
-        let reloading = play.play.as_ref().is_some_and(|pl| pl.gun_reloading());
-        let fp_in = game::FpMotionInput {
-            yaw: rig.yaw,
-            pitch: rig.pitch,
-            horizontal_speed: p.horizontal_speed(),
-            vertical_velocity: p.velocity.y,
-            on_floor: p.on_floor,
-            sprinting: p.is_sprinting,
-            crouching: p.crouching,
-            reloading,
-            weapon_key,
-            stamina_frac,
-        };
-        actors.fp_motion.update(dt, &fp_in, fp_cfg);
-        actors.fp_sway.motion_offset = actors.fp_motion.offset();
-        actors.fp_sway.motion_rot_deg = actors.fp_motion.rot_deg();
-        if let Some(a) = audio.as_mut() {
-            if ev.swing_started.is_some()
-                && let Some(sound) = c
-                    .weapon_id()
-                    .and_then(|w| a.data.weapon_sound(w, "swing"))
-                    .map(str::to_string)
-            {
-                a.play_at(&sound, p.position);
-            }
-            if c.hits > 0 {
-                a.event("meleeHit", Some(p.position));
-            }
-        }
-        if c.hits > 0
-            && let Some(play_state) = play.play.as_mut()
-            && play_state.gun.is_none()
-        {
-            play_state.apply_equipped_hit_wear();
-        }
+        update_fp_view(dt, p, rig, c, play, &mut actors.fp_motion, &mut actors.fp_sway);
+        play_melee_audio(audio, c, &ev, p.position);
+        apply_melee_hit_wear(play, c);
         let swing_speed = if ev.swing_speed > 0.0 {
             ev.swing_speed
         } else {
@@ -125,30 +82,124 @@ pub(in crate::app) fn step_melee_and_respawn(
             pv.animator.play_action(&clip, swing_speed);
         }
         if ev.respawn {
-            actors.downed.reset();
-            // Clear the death pose, or it stays mixed into the legs after waking up
-            if let Some(pv) = actors.player_visual.as_mut() {
-                pv.animator.reset_alive();
-            }
-            if let Some(play_state) = play.play.as_mut() {
-                play_state.needs_respawn();
-            }
-            // Wake up at the camp (Godot respawns at the last settlement visited)
-            if let Some(w) = world.world_gen.as_ref() {
-                let spawn = play
-                    .play
-                    .as_ref()
-                    .and_then(|pl| {
-                        pl.camp
-                            .settlements
-                            .try_respawn_point(w.settlements(), w.config())
-                    })
-                    .unwrap_or_else(|| w.settlements()[0].respawn_point(w.config()));
-                *p = Player::new(spawn);
-                // Face where the camera looks, not the default direction
-                p.yaw = rig.yaw;
-            }
+            respawn_player(
+                &mut actors.downed,
+                &mut actors.player_visual,
+                play,
+                world,
+                p,
+                rig,
+            );
         }
     }
     swung
+}
+
+/// Updates the first-person weapon motion from the player, camera and combat state.
+fn update_fp_view(
+    dt: f32,
+    p: &Player,
+    rig: &game::CameraRig,
+    c: &Combat,
+    play: &PlaySide,
+    fp_motion: &mut game::FpMotion,
+    fp_sway: &mut FpSway,
+) {
+    static FP_MOTION_CFG: std::sync::OnceLock<game::FpMotionConfig> =
+        std::sync::OnceLock::new();
+    let fp_cfg = FP_MOTION_CFG
+        .get_or_init(|| game::FpMotionConfig::from_repo().unwrap_or_default());
+    let weapon_key = c.weapon_id().map_or(0, |id| {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        id.hash(&mut h);
+        h.finish().max(1)
+    });
+    let stamina_frac = if p.stamina.max > 0.0 {
+        p.stamina.current / p.stamina.max
+    } else {
+        1.0
+    };
+    let reloading = play.play.as_ref().is_some_and(|pl| pl.gun_reloading());
+    let fp_in = game::FpMotionInput {
+        yaw: rig.yaw,
+        pitch: rig.pitch,
+        horizontal_speed: p.horizontal_speed(),
+        vertical_velocity: p.velocity.y,
+        on_floor: p.on_floor,
+        sprinting: p.is_sprinting,
+        crouching: p.crouching,
+        reloading,
+        weapon_key,
+        stamina_frac,
+    };
+    fp_motion.update(dt, &fp_in, fp_cfg);
+    fp_sway.motion_offset = fp_motion.offset();
+    fp_sway.motion_rot_deg = fp_motion.rot_deg();
+}
+
+/// Plays this frame's melee swing and hit sounds.
+fn play_melee_audio(
+    audio: &mut Option<audio::Audio>,
+    c: &Combat,
+    ev: &CombatEvents,
+    position: Vec3,
+) {
+    if let Some(a) = audio.as_mut() {
+        if ev.swing_started.is_some()
+            && let Some(sound) = c
+                .weapon_id()
+                .and_then(|w| a.data.weapon_sound(w, "swing"))
+                .map(str::to_string)
+        {
+            a.play_at(&sound, position);
+        }
+        if c.hits > 0 {
+            a.event("meleeHit", Some(position));
+        }
+    }
+}
+
+/// Wears the equipped weapon after a melee hit (never for a gun).
+fn apply_melee_hit_wear(play: &mut PlaySide, c: &Combat) {
+    if c.hits > 0
+        && let Some(play_state) = play.play.as_mut()
+        && play_state.gun.is_none()
+    {
+        play_state.apply_equipped_hit_wear();
+    }
+}
+
+/// Wakes the player at the last visited settlement after a melee death.
+fn respawn_player(
+    downed: &mut crate::downed_play::DownedPlay,
+    player_visual: &mut Option<PlayerVisual>,
+    play: &mut PlaySide,
+    world: &WorldState,
+    p: &mut Player,
+    rig: &game::CameraRig,
+) {
+    downed.reset();
+    // Clear the death pose, or it stays mixed into the legs after waking up
+    if let Some(pv) = player_visual.as_mut() {
+        pv.animator.reset_alive();
+    }
+    if let Some(play_state) = play.play.as_mut() {
+        play_state.needs_respawn();
+    }
+    // Wake up at the camp (Godot respawns at the last settlement visited)
+    if let Some(w) = world.world_gen.as_ref() {
+        let spawn = play
+            .play
+            .as_ref()
+            .and_then(|pl| {
+                pl.camp
+                    .settlements
+                    .try_respawn_point(w.settlements(), w.config())
+            })
+            .unwrap_or_else(|| w.settlements()[0].respawn_point(w.config()));
+        *p = Player::new(spawn);
+        // Face where the camera looks, not the default direction
+        p.yaw = rig.yaw;
+    }
 }

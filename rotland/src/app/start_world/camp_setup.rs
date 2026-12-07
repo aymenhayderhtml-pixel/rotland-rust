@@ -10,7 +10,17 @@ pub(super) fn camp_setup(
     world_gen: &WorldGenerator,
     save_file: &Option<save::SaveFile>,
 ) {
-    // The camp's parked car outside the gate, half a tank (Godot CarManager.EnsureCampCar)
+    ensure_camp_car(actors, world_gen);
+    ensure_camp_visuals(gpu, render, play, session, world_gen);
+    apply_start_yaw(session, actors);
+    place_test_animals(actors, play, session, world_gen);
+    if session.scene == "play" {
+        play.rescue = crate::rescue_play::load_state(world_gen, save_file.as_ref());
+    }
+}
+
+/// The camp's parked car outside the gate, half a tank (Godot CarManager.EnsureCampCar).
+fn ensure_camp_car(actors: &mut ActorsState, world_gen: &WorldGenerator) {
     if let (Some(cars), Some(site)) = (actors.cars.as_mut(), world_gen.settlements().first())
         && !cars.has_record(game::CAMP_CAR_ID)
     {
@@ -26,6 +36,16 @@ pub(super) fn camp_setup(
             cfg.health,
         );
     }
+}
+
+/// The campfire meshes, the camp's fire and beds, and the session's starting items.
+fn ensure_camp_visuals(
+    gpu: &Gpu,
+    render: &mut RenderState,
+    play: &mut PlaySide,
+    session: &SessionState,
+    world_gen: &WorldGenerator,
+) {
     if render.campfire_meshes.is_none() {
         render.campfire_meshes = Some(campfire_mesh::CampfireMeshes::new(&gpu.device));
     }
@@ -46,6 +66,10 @@ pub(super) fn camp_setup(
         }
         play_state.hotbar.on_inventory_changed(&play_state.inventory);
     }
+}
+
+/// Faces the player and camera the way the start scene asked.
+fn apply_start_yaw(session: &SessionState, actors: &mut ActorsState) {
     if let (Some(yaw), Some(p), Some(rig)) = (
         session.start_yaw,
         actors.player_ctrl.as_mut(),
@@ -54,7 +78,29 @@ pub(super) fn camp_setup(
         p.yaw = yaw;
         rig.yaw = yaw;
     }
-    // --animals=...,campfire also lays a burning fire 4 m ahead (screenshots)
+}
+
+/// Lays out the `--animals=` test scene: campfire, dog, driven car and wild animals.
+fn place_test_animals(
+    actors: &mut ActorsState,
+    play: &mut PlaySide,
+    session: &mut SessionState,
+    world_gen: &WorldGenerator,
+) {
+    place_campfire_animal(actors, play, session, world_gen);
+    place_test_campfires(actors, play, session, world_gen);
+    place_dog(actors, play, session, world_gen);
+    seat_driver(actors, session);
+    place_wild_animals(actors, session, world_gen);
+}
+
+/// `--animals=...,campfire` also lays a burning fire 4 m ahead (screenshots).
+fn place_campfire_animal(
+    actors: &mut ActorsState,
+    play: &mut PlaySide,
+    session: &mut SessionState,
+    world_gen: &WorldGenerator,
+) {
     if let (true, Some(play_state), Some(p)) = (
         session.near_animals.iter().any(|a| a == "campfire"),
         play.play.as_mut(),
@@ -68,7 +114,15 @@ pub(super) fn camp_setup(
         )));
     }
     session.near_animals.retain(|a| a != "campfire");
-    // --campfires=N (R76, night camp scene): N lit fires spread on a ring 8-30 m around the player
+}
+
+/// `--campfires=N` (R76, night camp scene): N lit fires spread on a ring 8-30 m around the player.
+fn place_test_campfires(
+    actors: &ActorsState,
+    play: &mut PlaySide,
+    session: &SessionState,
+    world_gen: &WorldGenerator,
+) {
     if let Some(play_state) = play.play.as_mut() {
         for k in 0..session.test_campfires {
             let angle = k as f32 * 2.399_963; // golden angle: an even spread
@@ -77,7 +131,15 @@ pub(super) fn camp_setup(
             play_state.camp.campfires.add(game::Campfire::create(Vec3::new(at.x, world_gen.height(at.x, at.z), at.z)));
         }
     }
-    // ...and `dog` gives the player a grown dog beside them
+}
+
+/// `dog` gives the player a grown dog beside them.
+fn place_dog(
+    actors: &mut ActorsState,
+    play: &PlaySide,
+    session: &mut SessionState,
+    world_gen: &WorldGenerator,
+) {
     if let (true, Some(d), Some(p)) = (
         session.near_animals.iter().any(|a| a == "dog"),
         actors.dogs.as_mut(),
@@ -95,7 +157,10 @@ pub(super) fn camp_setup(
         );
     }
     session.near_animals.retain(|a| a != "dog");
-    // ...and `drive` seats the player in the camp's car (with --autowalk it drives off)
+}
+
+/// `drive` seats the player in the camp's car (with --autowalk it drives off).
+fn seat_driver(actors: &mut ActorsState, session: &mut SessionState) {
     if let (true, Some(cars)) = (
         session.near_animals.iter().any(|a| a == "drive"),
         actors.cars.as_mut(),
@@ -106,6 +171,10 @@ pub(super) fn camp_setup(
         actors.riding = game::Riding::Car(game::CAMP_CAR_ID.to_string());
     }
     session.near_animals.retain(|a| a != "drive");
+}
+
+/// Spawns each remaining `--animals=` species in a row ahead of the player.
+fn place_wild_animals(actors: &mut ActorsState, session: &SessionState, world_gen: &WorldGenerator) {
     if let (Some(w), Some(p)) = (actors.wildlife.as_mut(), actors.player_ctrl.as_ref()) {
         let ahead = game::yaw_forward(p.yaw);
         let side = game::yaw_right(p.yaw);
@@ -119,8 +188,5 @@ pub(super) fn camp_setup(
                 None,
             );
         }
-    }
-    if session.scene == "play" {
-        play.rescue = crate::rescue_play::load_state(world_gen, save_file.as_ref());
     }
 }
