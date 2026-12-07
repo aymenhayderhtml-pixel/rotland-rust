@@ -234,8 +234,7 @@ impl GuardState {
         let Some(attacker_pos) = attacker else {
             return (damage, false);
         };
-        let (sy, cy) = player_yaw.sin_cos();
-        let forward = Vec3::new(-sy, 0.0, -cy); // new: DECISIONS 2026-11-24
+        let forward = game_core::dir::yaw_forward(player_yaw);
         let offset = Vec3::new(
             attacker_pos.x - player_pos.x,
             0.0,

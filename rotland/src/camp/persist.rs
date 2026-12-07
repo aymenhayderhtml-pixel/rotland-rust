@@ -9,10 +9,10 @@ impl Camp {
         if let Ok(d) = serde_json::from_value(self.difficulty.to_save()) {
             sys.difficulty = Some(d);
         }
-        sys.extra.insert("bank".into(), self.bank.to_save());
+        sys.extra.insert(game::BANK_SAVE_ID.into(), self.bank.to_save());
         sys.extra.insert("farm".into(), self.farm.to_save());
         // NOTE(R10-09): ws.campfires is now captured in session::capture (SAVE-001 / ARCH-002)
-        sys.extra.insert("trader".into(), self.trader.to_save());
+        sys.extra.insert(game::TRADER_SAVE_ID.into(), self.trader.to_save());
         sys.extra.insert(game::GUNSMITH_SAVE_ID.into(), self.gunsmith.to_save());
         if self.upgrades.gunsmith_level > 0 {
             sys.extra.insert("gunsmith_level".into(), serde_json::json!(self.upgrades.gunsmith_level));
@@ -59,10 +59,10 @@ impl Camp {
             log::warn!("farm not loaded: {e}");
             warnings.push("Farm data was damaged and was reset".to_string());
         }
-        if let Some(v) = sys.extra.get("bank") {
+        if let Some(v) = sys.extra.get(game::BANK_SAVE_ID) {
             self.bank.from_save(v);
         }
-        if let Some(v) = sys.extra.get("trader") {
+        if let Some(v) = sys.extra.get(game::TRADER_SAVE_ID) {
             self.trader.from_save(v);
         }
         if let Some(v) = sys.extra.get(game::GUNSMITH_SAVE_ID) {

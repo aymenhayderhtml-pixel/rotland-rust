@@ -363,11 +363,6 @@ impl SiegeSystem {
         frame
     }
 
-    /// True while the base has been hit within the last `alertSeconds`.
-    pub fn under_attack(&self) -> bool {
-        self.alert_remaining > 0.0
-    }
-
     /// Alert fade factor: `1.0` immediately after a hit, fading linearly to `0.0`.
     pub fn alert_fraction(&self) -> f32 {
         if self.cfg.alert_seconds <= 0.0 || self.alert_remaining <= 0.0 {
@@ -375,11 +370,6 @@ impl SiegeSystem {
         } else {
             (self.alert_remaining / self.cfg.alert_seconds).clamp(0.0, 1.0)
         }
-    }
-
-    /// Number of attackers currently tracked in the internal timer map.
-    pub fn tracked_attackers(&self) -> usize {
-        self.timers.len()
     }
 
     /// Resets all per-attacker timers and clears the alert (call on player death or save load).

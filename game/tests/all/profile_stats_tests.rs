@@ -1,7 +1,7 @@
 //! Integration tests for profile stats counters, movement tracking, and save/load compatibility.
 //! Port of Godot `scripts/Player/PlayerStats.cs` specifications.
 
-use game::profile_stats::{ProfileStats, STATS_LOAD_ORDER, STATS_MAX_STEP_METRES, STATS_SAVE_ID};
+use game::profile_stats::{ProfileStats, STATS_MAX_STEP_METRES};
 use glam::Vec2;
 
 #[test]
@@ -22,8 +22,6 @@ fn default_stats_match_godot_initial_values() {
     assert_eq!(stats.distance_walked(), 0.0);
     assert_eq!(stats.distance_driven(), 0.0);
     assert_eq!(STATS_MAX_STEP_METRES, 5.0);
-    assert_eq!(STATS_SAVE_ID, "stats");
-    assert_eq!(STATS_LOAD_ORDER, 0);
 }
 
 #[test]

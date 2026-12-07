@@ -82,9 +82,8 @@ pub fn hit_side(player_pos: Vec3, player_yaw: f32, attacker_pos: Vec3) -> HitSid
         return HitSide::Front;
     }
 
-    let (sy, cy) = player_yaw.sin_cos();
-    let forward = Vec3::new(-sy, 0.0, -cy); // new: DECISIONS 2026-11-24
-    let right = Vec3::new(cy, 0.0, -sy); // new: DECISIONS 2026-11-24
+    let forward = game_core::dir::yaw_forward(player_yaw);
+    let right = game_core::dir::yaw_right(player_yaw);
     let fwd_dot = to_attacker.dot(forward);
     let right_dot = to_attacker.dot(right);
 
@@ -136,8 +135,7 @@ impl HitReactState {
 
         if is_big {
             self.last_flinch_time = Some(input.time);
-            let (sy, cy) = input.player_yaw.sin_cos();
-            let forward = Vec3::new(-sy, 0.0, -cy); // new: DECISIONS 2026-11-24
+            let forward = game_core::dir::yaw_forward(input.player_yaw);
             let push_flat = Vec3::new(input.knockback.x, 0.0, input.knockback.z); // new: DECISIONS 2026-11-24
             let push_forward = push_flat.dot(forward);
 

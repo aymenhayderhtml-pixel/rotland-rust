@@ -1,7 +1,5 @@
 use serde::{Deserialize, Serialize};
 
-pub const WALLET_SAVE_ID: &str = "wallet";
-
 /// The player's cash wallet.
 /// Port of `scripts/Economy/Wallet.cs` (SaveId: "wallet").
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -298,24 +298,6 @@ fn guild_recruit_hire_wage_leave() {
     assert_eq!(manager.recruits().hired()[0].health, manager.recruits().hired()[0].max_health - 20);
     manager.recruits_mut().hired[0].heal(10);
     assert_eq!(manager.recruits().hired()[0].health, manager.recruits().hired()[0].max_health - 10);
-
-    // Pay wages when funds sufficient
-    let wage = manager.recruits().hired()[0].daily_wage;
-    let pre_wage_wallet = wallet;
-    let wage_report = manager.pay_recruit_wages(&mut wallet);
-    assert_eq!(wage_report.total_wages_paid, wage);
-    assert_eq!(wage_report.paid_recruits, vec![recruit_id.clone()]);
-    assert!(wage_report.departed_recruits.is_empty());
-    assert_eq!(wallet, pre_wage_wallet - wage as i32);
-    assert_eq!(manager.recruits().hired().len(), 1);
-
-    // Pay wages when funds insufficient: recruit leaves
-    wallet = 0; // Empty funds
-    let unpaid_report = manager.pay_recruit_wages(&mut wallet);
-    assert_eq!(unpaid_report.total_wages_paid, 0);
-    assert!(unpaid_report.paid_recruits.is_empty());
-    assert_eq!(unpaid_report.departed_recruits, vec![recruit_id]);
-    assert_eq!(manager.recruits().hired().len(), 0); // Teammate left!
 }
 
 #[test]

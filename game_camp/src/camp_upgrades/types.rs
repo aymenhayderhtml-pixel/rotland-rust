@@ -118,10 +118,6 @@ impl CampUpgradeState {
         }
     }
 
-    pub fn has_walls(&self) -> bool {
-        self.walls_level > 0
-    }
-
     pub fn wall_hp(&self) -> f32 {
         self.wall_hp
     }

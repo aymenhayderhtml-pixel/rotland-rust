@@ -149,48 +149,6 @@ impl GuildTaskHooks {
         })
     }
 
-    /// Pure plan, nothing is changed. Empty when the player is farther than `hand_in_radius` from `guild_pos`.
-    /// `count` returns how many of an item the bag holds. Walks the active tasks in order.
-    pub fn plan_hand_in(
-        &self,
-        manager: &GuildManager,
-        count: impl Fn(&str) -> u32,
-        guild_pos: Vec3,
-        player: Vec3,
-    ) -> Vec<HandIn> {
-        if !within_horizontal_radius(player, guild_pos, self.cfg.hand_in_radius) {
-            return Vec::new();
-        }
-
-        let mut plan: Vec<HandIn> = Vec::new();
-        for task in manager.board().active() {
-            if task.is_done() {
-                continue;
-            }
-            let GuildTaskKind::Fetch { item_id } = &task.kind else {
-                continue;
-            };
-            let need = task.target.saturating_sub(task.progress);
-            if need == 0 {
-                continue;
-            }
-            let reserved = plan
-                .iter()
-                .filter(|entry| entry.item_id == *item_id)
-                .fold(0_u32, |acc, entry| acc.saturating_add(entry.count));
-            let bag_left = count(item_id).saturating_sub(reserved);
-            let take = need.min(bag_left);
-            if take > 0 {
-                plan.push(HandIn {
-                    task_id: task.id.clone(),
-                    item_id: item_id.clone(),
-                    count: take,
-                });
-            }
-        }
-        plan
-    }
-
     /// Call AFTER the caller removed each `HandIn`'s items from the bag.
     /// Applies progress per task and returns events (`Ready` included).
     pub fn apply_hand_in(

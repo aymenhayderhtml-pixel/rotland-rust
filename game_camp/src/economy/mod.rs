@@ -12,13 +12,13 @@ pub mod town_threat;
 mod wallet;
 
 pub use bank::{Bank, BANK_MAX_WEIGHT, BANK_SAVE_ID, DEFAULT_BANK_SLOTS};
-pub use config::{EconomyConfig, EconomyConfigData, EconomyLoadError, StockEntry};
+pub use config::{EconomyConfigData, EconomyLoadError, StockEntry};
 pub use rules::{
     buy, buy_blocker, buy_price, buy_price_now, sell, sell_price, sell_price_now, sell_to_trader,
     sell_with_unloader, BuyBlocker, WeaponUnloader,
 };
 pub use trader::{TraderStock, TRADER_SAVE_ID};
-pub use wallet::{Wallet, WALLET_SAVE_ID};
+pub use wallet::Wallet;
 pub use rooftop_stock::RooftopTraderConfig;
 pub use supply_demand::{adjusted_price, price_multiplier, stock_after_sale, SupplyDemand};
 pub use day_sim::{run_day_sim, DaySimConfig, DaySimReport, SimGood, SimTown, TownConfig};

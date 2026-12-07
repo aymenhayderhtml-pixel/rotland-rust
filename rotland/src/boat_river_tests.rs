@@ -3,12 +3,12 @@
 
 use game::boats::{BoatConfig, BoatKind, RIVER_BOAT_ID, RiverBoatConfig, distance_to_hull, is_river, river_hull_fits};
 use game::swimming::SwimmingConfig;
-use game::{Player, Riding};
+use game::{Player, Riding, yaw_facing};
 use glam::{Vec2, Vec3};
 use world::{LakeZone, WorldGenerator};
 
 use crate::boat_ride::{RiderEvent, RiderInput};
-use crate::boat_river::{RiverReach, exit_point, reach_for_world, river_spot, river_water, surface_at, yaw_for_direction};
+use crate::boat_river::{RiverReach, exit_point, reach_for_world, river_spot, river_water, surface_at};
 use crate::boat_river_ride::frame_river_rider;
 use crate::boat_world::BoatWorld;
 use crate::boat_world::seated_water::water_for_player;
@@ -31,7 +31,7 @@ fn setup() -> (WorldGenerator, BoatWorld, RiverReach) {
 /// Downstream yaw (increasing arc) at arc length `s`, and the centre point there.
 fn downstream_at(reach: &RiverReach, s: f32) -> (Vec2, f32) {
     let (p, tangent) = reach.point_at_arc(s);
-    (p, yaw_for_direction(tangent))
+    (p, yaw_facing(tangent))
 }
 
 /// Where the river boat is (index in `BoatWorld.boats`), panicking when it is missing.
@@ -46,7 +46,7 @@ fn steer_turn(reach: &RiverReach, boat: &game::boats::Boat, travel: f32) -> f32 
         return 0.0;
     };
     let (_, tangent) = reach.point_at_arc(hit.arc);
-    let desired = yaw_for_direction(tangent * travel);
+    let desired = yaw_facing(tangent * travel);
     let mut diff = desired - boat.yaw;
     while diff > std::f32::consts::PI {
         diff -= std::f32::consts::TAU;

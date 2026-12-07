@@ -1,6 +1,6 @@
 use game::items::Inventory;
 use game::vehicles::{
-    describe_gauge, car_roll, spawn_rules, CarInput, CarSpawnRules, Cars, VehicleConfigData,
+    car_roll, spawn_rules, CarInput, CarSpawnRules, Cars, VehicleConfigData,
     CAR_SYSTEM_ID,
 };
 use glam::{IVec2, Vec3};
@@ -406,18 +406,6 @@ fn car_refuel_full_test(cars: &mut Cars, bag: &mut Inventory) {
     let success2 = cars.refuel("fuel_test", bag);
     assert!(!success2, "refuel must fail when tank is full");
     assert_eq!(bag.count("fuel_can"), 1, "fuel_can item was not consumed");
-}
-
-#[test]
-fn test_gauge_describe_formatting() {
-    let text = describe_gauge(45.0, 20.0, 0.5, 300.0, 300.0, false, false);
-    assert_eq!(text, "45 km/h\nFuel [#####-----] 20.0 L\nCar 300/300");
-
-    let wrecked_text = describe_gauge(0.0, 0.0, 0.0, 0.0, 300.0, true, true);
-    assert_eq!(wrecked_text, "0 km/h\nFuel [----------] 0.0 L\nCar 0/300  WRECKED");
-
-    let no_fuel_text = describe_gauge(0.0, 0.0, 0.0, 200.0, 300.0, false, true);
-    assert_eq!(no_fuel_text, "0 km/h\nFuel [----------] 0.0 L\nCar 200/300  NO FUEL");
 }
 
 #[test]

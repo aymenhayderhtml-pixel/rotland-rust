@@ -3,14 +3,14 @@
 //! `--boat=river` and `--boat=riverrow`, using the river boat that this world holds).
 
 use engine::egui;
-use game::Riding;
+use game::{Riding, yaw_facing};
 use game::boats::RIVER_BOAT_ID;
 use glam::{Vec2, Vec3};
 
 use crate::app::state::{ActorsState, WorldState};
 use crate::app::test_flags::{BoatFlag, boat_flag_pose};
 use crate::boat_ride::{rower_yaw, seat_position};
-use crate::boat_river::{exit_point, yaw_for_direction};
+use crate::boat_river::exit_point;
 
 use super::actions::DevAction;
 
@@ -111,7 +111,7 @@ fn river_dev_pose(world: &WorldState, actors: &ActorsState) -> Option<(Vec2, Vec
     let reach = bw.river.as_ref()?;
     let boat = bw.boats[idx].clone();
     let (stand, _dry) = exit_point(&boat, wgen, &reach.cfg, bw.cfg());
-    let yaw = yaw_for_direction((boat.pos - stand).normalize_or_zero());
+    let yaw = yaw_facing((boat.pos - stand).normalize_or_zero());
     Some((stand, boat.pos, yaw))
 }
 

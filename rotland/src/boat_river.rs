@@ -145,11 +145,6 @@ impl RiverReach {
     }
 }
 
-/// The yaw whose forward direction is `dir` (AGENTS rule 7: forward = (-sin yaw, -cos yaw)).
-pub fn yaw_for_direction(dir: Vec2) -> f32 {
-    (-dir.x).atan2(-dir.y)
-}
-
 /// The river water rule: the surface height where the river is deep enough, None elsewhere.
 /// Depth is the surface minus the ground at the point (`data: river_boat.json minDepthM`).
 pub fn river_water<'a>(
@@ -209,7 +204,7 @@ fn moored_at(reach: &RiverReach, wgen: &WorldGenerator, cfg: &BoatConfig, arc: f
     let water = river_water(wgen, reach.cfg.min_depth_m);
     let in_stretch = |p: Vec2| reach.in_stretch(p);
     let (centre, tangent) = reach.point_at_arc(arc);
-    let yaw = yaw_for_direction(tangent);
+    let yaw = game::yaw_facing(tangent);
     let right = Vec2::new(-tangent.y, tangent.x);
     let max_out = |side: f32| -> f32 {
         let mut last = 0.0f32;

@@ -49,26 +49,6 @@ impl LootSpot {
     }
 }
 
-/// Maps a danger tier (0 = core, 1..=N = outer tiers) to its `loot_rolls_bonus` entry.
-pub fn loot_rolls_bonus_for_tier(tier: u8, tier_bonuses: &[i32]) -> i32 {
-    if tier == 0 || tier_bonuses.is_empty() {
-        return 0; // new: DECISIONS 2026-11-25
-    }
-    let idx = (tier as usize - 1).min(tier_bonuses.len() - 1);
-    tier_bonuses[idx].max(0)
-}
-
-/// Deterministic total loot roll count for a crate or POI given its table's `[min, max]` rolls
-/// and the danger tier's `loot_rolls_bonus`.
-pub fn roll_crate_item_count(base_rolls: [i32; 2], bonus_rolls: i32, seed: i32) -> i32 {
-    let mut rng = DotnetRandom::new(seed);
-    let min_rolls = base_rolls[0].min(base_rolls[1]).max(0);
-    let max_rolls = base_rolls[0].max(base_rolls[1]).max(min_rolls);
-    let span = max_rolls - min_rolls + 1;
-    let rolled = min_rolls + if span > 1 { rng.next(span) } else { 0 };
-    rolled + bonus_rolls.max(0)
-}
-
 /// Picks loot crate spots for one chunk from seed and rules in scatter.json.
 pub struct LootPlacer;
 

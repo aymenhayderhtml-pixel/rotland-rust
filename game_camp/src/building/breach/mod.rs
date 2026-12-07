@@ -9,6 +9,6 @@ pub mod states;
 
 pub use boards::{board_up, max_hp, remove_board, repair_with_wood, BoardOutcome, BreachError, RepairOutcome};
 pub use config::{fill, BoardVisual, BreachConfig};
-pub use crowd::{count_pushers, hit_amount, push_multiplier, seconds_to_break};
+pub use crowd::{count_pushers, hit_amount, push_multiplier};
 pub use job::BoardingJob;
 pub use states::{damage_state, DamageState};

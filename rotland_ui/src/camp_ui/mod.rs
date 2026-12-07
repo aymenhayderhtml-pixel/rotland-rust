@@ -22,7 +22,6 @@ mod tests;
 
 pub use action::{CampAction, GuildCampAction};
 pub use draw::draw;
-pub use draw_bounties::draw_bounty_tracker;
 pub use jobs::{DistressRow, DistressTabInfo, JobTab};
 pub use screen::CampScreen;
 pub use state::CampUiState;

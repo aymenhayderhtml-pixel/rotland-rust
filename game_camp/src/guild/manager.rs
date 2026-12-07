@@ -249,11 +249,6 @@ impl GuildManager {
         self.recruits.set_order(id, order)
     }
 
-    /// Manually pays recruit wages.
-    pub fn pay_recruit_wages(&mut self, funds: &mut i32) -> WageReport {
-        self.recruits.pay_wages(funds)
-    }
-
     /// Purchases an item from the shop using the player's current guild shop tier.
     pub fn buy_shop_item(
         &mut self,

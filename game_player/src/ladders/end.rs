@@ -92,13 +92,3 @@ pub fn nearest_ladder_end(
     }
     best
 }
-
-/// Returns the interaction prompt for the nearest ladder end in reach, or `None`.
-// Godot: LadderEnd.cs GetPrompt
-pub fn ladder_prompt(
-    player_pos: Vec3,
-    rails: &[LadderRail],
-    already_climbing: bool,
-) -> Option<&'static str> {
-    nearest_ladder_end(player_pos, rails, already_climbing).map(|(end, _)| end.prompt())
-}

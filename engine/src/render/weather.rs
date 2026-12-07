@@ -20,16 +20,13 @@ use wgpu::util::DeviceExt;
 use super::lit::srgb_to_linear;
 use crate::gpu::Gpu;
 
-/// Weather kind indices for `WeatherParams::kind_index` (shared names: 0 clear .. 4 fog).
-pub const KIND_CLEAR: u32 = 0; // new: DECISIONS 2026-11-25 (R32 shared names)
+/// Weather kind indices for `WeatherParams::kind_index` (shared names: 1 rain .. 3 sandstorm).
 /// Rain: thin fast streaks slanted by the wind.
 pub const KIND_RAIN: u32 = 1; // new: DECISIONS 2026-11-25 (R32 shared names)
 /// Snow: soft round flakes with a little sideways sway.
 pub const KIND_SNOW: u32 = 2; // new: DECISIONS 2026-11-25 (R32 shared names)
 /// Sandstorm: larger faint almost-horizontal blobs hugging the box bottom.
 pub const KIND_SANDSTORM: u32 = 3; // new: DECISIONS 2026-11-25 (R32 shared names)
-/// Fog draws nothing (fog is done by the lit fog params, not particles).
-pub const KIND_FOG: u32 = 4; // new: DECISIONS 2026-11-25 (R32 shared names)
 
 /// Maximum particle instances (N), made once as instanced quads.
 pub const MAX_PARTICLES: u32 = 6000; // new: DECISIONS 2026-11-25 (task R32-02: N = 6000)
@@ -282,6 +279,9 @@ impl WeatherRenderer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const KIND_CLEAR: u32 = 0;
+    const KIND_FOG: u32 = 4;
 
     #[test]
     fn instance_count_zero_without_weather() {

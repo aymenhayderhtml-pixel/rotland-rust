@@ -69,10 +69,10 @@ pub fn save_now(
     let mut file = session::capture(session.loaded_save.as_ref(), &snap);
     crate::rescue_play::save_rescued_ids(play.rescue.as_ref(), &mut file);
     if let Some(d) = &actors.dogs {
-        file.systems.extra.insert("dog".into(), d.sim.to_save());
+        file.systems.extra.insert(game::DOG_SAVE_ID.into(), d.sim.to_save());
     }
     if let Some(c) = &actors.cars {
-        file.systems.extra.insert("cars".into(), c.to_save());
+        file.systems.extra.insert(game::CAR_SYSTEM_ID.into(), c.to_save());
     }
     if let Some(h) = &actors.horses {
         file.systems.extra.insert(crate::horse_save::KEY.into(), crate::horse_save::to_extra(&h.sim));

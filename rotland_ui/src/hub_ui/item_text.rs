@@ -3,18 +3,13 @@
 use std::sync::OnceLock;
 
 use engine::egui::{self, vec2, Response, Ui, WidgetText};
-use game::{ItemDef, ItemEffects, RecipeDef, WeaponDef, WeaponRegistry, CAMPFIRE_STATION};
+use game::{ItemEffects, RecipeDef, WeaponDef, WeaponRegistry, CAMPFIRE_STATION};
 
 pub const ACTION_BTN_SIZE: egui::Vec2 = vec2(130.0, 32.0);
 
 /// Reusable action button helper for bag and details panels (Issue #10).
 pub fn action_button(ui: &mut Ui, text: impl Into<WidgetText>, enabled: bool) -> Response {
     ui.add_enabled(enabled, egui::Button::new(text).min_size(ACTION_BTN_SIZE))
-}
-
-/// Resolves an item's display name from its definition, falling back to its item ID.
-pub fn format_item_name<'a>(id: &'a str, def: Option<&'a ItemDef>) -> &'a str {
-    def.map(|d| d.name.as_str()).unwrap_or(id)
 }
 
 /// Formats an item category with capitalized first letter.
@@ -181,13 +176,6 @@ pub fn craft_blocker_reason(
 mod tests {
     use super::*;
     use game::{Inventory, RecipeItem, WeaponKind};
-
-    #[test]
-    fn test_format_item_name() {
-        let def = ItemDef { name: "Cooked Meat".to_string(), ..Default::default() };
-        assert_eq!(format_item_name("cooked_meat", Some(&def)), "Cooked Meat");
-        assert_eq!(format_item_name("wood", None), "wood");
-    }
 
     #[test]
     fn test_format_item_category() {

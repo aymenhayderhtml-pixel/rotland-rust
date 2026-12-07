@@ -77,8 +77,6 @@ impl Default for EconomyConfigData {
     }
 }
 
-pub type EconomyConfig = EconomyConfigData;
-
 impl EconomyConfigData {
     /// Loads data/economy.json from the default repository path.
     /// // Godot: EconomyConfig.cs Get

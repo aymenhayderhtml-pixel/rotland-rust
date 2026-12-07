@@ -7,14 +7,6 @@ use std::collections::HashMap;
 // Godot: PlayerStats.cs MaxStepMetres
 pub const STATS_MAX_STEP_METRES: f32 = 5.0;
 
-/// Godot save system ID.
-// Godot: PlayerStats.cs SaveId
-pub const STATS_SAVE_ID: &str = "stats";
-
-/// Godot load order.
-// Godot: PlayerStats.cs LoadOrder
-pub const STATS_LOAD_ORDER: i32 = 0;
-
 /// Lifetime numbers for the hub's Profile tab.
 /// Kills by type, headshots, deaths, highest day reached, play time and distance walked/driven.
 #[derive(Clone, Debug, PartialEq)]

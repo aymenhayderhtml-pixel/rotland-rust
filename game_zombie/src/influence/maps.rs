@@ -139,11 +139,6 @@ impl InfluenceMaps {
         let dir = pull.normalize() * self.cfg.hunt.goal_metres;
         Some(Vec3::new(pos.x + dir.x, pos.y, pos.z + dir.y))
     }
-
-    /// The camp wall sector with the most breach pressure left, if any.
-    pub fn weakest_camp_sector(&self) -> Option<usize> {
-        self.sectors.weakest()
-    }
 }
 
 #[cfg(test)]
@@ -208,15 +203,6 @@ mod tests {
         let after = maps.grid(InfluenceKind::Noise).max_value();
         let expected = before * (-cfg().noise.decay_per_second * 0.5).exp();
         assert!((after - expected).abs() < 1e-4, "after {after} expected {expected}");
-    }
-
-    #[test]
-    fn breaches_pick_the_weak_sector() {
-        let mut maps = InfluenceMaps::new(cfg(), Vec3::ZERO);
-        assert_eq!(maps.weakest_camp_sector(), None);
-        maps.on_breach(Vec2::new(10.0, 0.0), 1.0);
-        let weak = maps.weakest_camp_sector().expect("one breach");
-        assert_eq!(weak, maps.sectors().sector_of(10.0, 0.0));
     }
 
     #[test]

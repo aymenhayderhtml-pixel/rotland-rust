@@ -1,6 +1,6 @@
-//! egui 0.37 rendering for the Bounty Board screen and on-HUD Bounty Tracker.
+//! egui 0.37 rendering for the Bounty Board screen.
 
-use engine::egui::{self, pos2, vec2, Align2, Color32, CornerRadius, FontId, Frame, Margin, Pos2, RichText, ScrollArea, Stroke};
+use engine::egui::{self, Color32, CornerRadius, Frame, Margin, RichText, ScrollArea, Stroke};
 use game::CLEAR_POI;
 
 use super::action::CampAction;
@@ -135,73 +135,4 @@ pub fn draw_bounties(ui: &mut egui::Ui, _state: &mut CampUiState, view: &CampVie
     });
 
     action
-}
-
-/// Draws the small on-HUD bounty tracker below the compass.
-pub fn draw_bounty_tracker(ctx: &egui::Context, view: &CampView) {
-    let Some(mgr) = view.bounty_manager else { return };
-    let active = mgr.active();
-    if active.is_empty() {
-        return;
-    }
-
-    egui::Area::new(egui::Id::unique("bounty_tracker_hud"))
-        .fixed_pos(pos2(0.0, 0.0))
-        .interactable(false)
-        .order(egui::Order::Foreground)
-        .show(ctx, |ui| {
-            let painter = ui.painter();
-            let screen = ctx.content_rect();
-            let center_x = screen.center().x;
-            let mut y = screen.min.y + 130.0;
-
-            for bounty in active {
-                let progress_suffix = if bounty.is_done() {
-                    "(finished: return to the board)".to_string()
-                } else if bounty.bounty_type == CLEAR_POI {
-                    let dist = (view.player_pos.x - bounty.target_x)
-                        .hypot(view.player_pos.z - bounty.target_z)
-                        .round() as i32;
-                    format!("({dist} m away)")
-                } else {
-                    format!("{}/{}", bounty.progress, bounty.target)
-                };
-
-                let line = format!("{}  {progress_suffix}", bounty.text);
-                draw_outline_text(
-                    painter,
-                    pos2(center_x, y),
-                    Align2::CENTER_TOP,
-                    &line,
-                    FontId::proportional(15.0),
-                    Color32::from_rgb(255, 242, 191),
-                );
-                y += 20.0;
-            }
-        });
-}
-
-fn draw_outline_text(
-    painter: &egui::Painter,
-    pos: Pos2,
-    anchor: Align2,
-    text: &str,
-    font_id: FontId,
-    color: Color32,
-) {
-    let outline_color = Color32::from_rgba_unmultiplied(0, 0, 0, 230);
-    let offsets = [
-        vec2(-1.0, 0.0),
-        vec2(1.0, 0.0),
-        vec2(0.0, -1.0),
-        vec2(0.0, 1.0),
-        vec2(-1.0, -1.0),
-        vec2(1.0, -1.0),
-        vec2(-1.0, 1.0),
-        vec2(1.0, 1.0),
-    ];
-    for offset in offsets {
-        painter.text(pos + offset, anchor, text, font_id.clone(), outline_color);
-    }
-    painter.text(pos, anchor, text, font_id, color);
 }

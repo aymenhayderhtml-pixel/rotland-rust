@@ -2,12 +2,12 @@
 //! stretch. `river` stands on the dry bank beside it; `riverrow` also seats the player in it.
 
 use engine::Gpu;
-use game::{Riding, boats::{RIVER_BOAT_ID, is_river}};
+use game::{Riding, boats::{RIVER_BOAT_ID, is_river}, yaw_facing};
 use glam::Vec3;
 
 use crate::app::state::{ActorsState, RenderState, SessionState, WorldState};
 use crate::boat_ride::{rower_yaw, seat_position};
-use crate::boat_river::{exit_point, yaw_for_direction};
+use crate::boat_river::exit_point;
 
 use super::boat::BoatFlag;
 use super::tp::teleport_player_and_stream;
@@ -36,7 +36,7 @@ pub(super) fn apply_river_flag(
     let cfg = *bw.cfg();
     let (stand, _dry) = exit_point(&boat, &wgen, &reach.cfg, &cfg);
     let to_boat = boat.pos - stand;
-    let yaw = yaw_for_direction(to_boat.normalize_or_zero());
+    let yaw = yaw_facing(to_boat.normalize_or_zero());
     log::info!(
         "--boat={}: player on the bank at ({:.1}, {:.1}), river boat at ({:.1}, {:.1})",
         flag.key(),
