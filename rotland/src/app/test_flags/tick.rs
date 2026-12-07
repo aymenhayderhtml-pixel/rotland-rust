@@ -15,6 +15,27 @@ pub fn tick_timers(
     play: &mut PlaySide,
     audio: &mut AudioState,
 ) {
+    tick_down_at(session, render, actors, play, audio);
+    report_horse_runs(session, actors);
+    let dt = session.last_dt;
+    step_camp_night(session, play, dt);
+    tick_downed_recruit(session, world, actors, play);
+    tick_pen_run(session, world, actors, play, dt);
+    report_camp_night(session);
+
+    if session.test_flags.hold_e && actors.downed.is_down() {
+        actors.downed.set_frame_input(true, session.play_time);
+    }
+}
+
+/// `--down-at`: knocks the player down once the session time reaches it.
+fn tick_down_at(
+    session: &mut SessionState,
+    render: &mut RenderState,
+    actors: &mut ActorsState,
+    play: &mut PlaySide,
+    audio: &mut AudioState,
+) {
     if let (Some(t), Some(c)) = (session.test_flags.down_at, actors.combat.as_mut())
         && session.time >= t
     {
@@ -42,7 +63,10 @@ pub fn tick_timers(
             pv.animator.play_die();
         }
     }
+}
 
+/// The scripted horse runs print their result once and end the session (R51-06b, R51-07, R52-07a).
+fn report_horse_runs(session: &mut SessionState, actors: &mut ActorsState) {
     // The scripted `--horse=tame` run prints its result once and ends the session (R51-06b)
     if let Some(h) = actors.horses.as_mut()
         && let Some(run) = h.sim.tame.run.as_mut()
@@ -81,9 +105,10 @@ pub fn tick_timers(
         }
         session.quit = true;
     }
+}
 
-    // Step and report the scripted `--camp-night=` run once it finishes (R58-01, R58-06)
-    let dt = session.last_dt;
+/// Steps and reports the scripted `--camp-night=` run (R58-01, R58-06).
+fn step_camp_night(session: &mut SessionState, play: &mut PlaySide, dt: f32) {
     if let (Some(run), Some(play_state)) = (
         session.test_flags.camp_night_run.as_mut(),
         play.play.as_mut(),
@@ -105,9 +130,16 @@ pub fn tick_timers(
             run.note_repair(before, play_state.camp.upgrades.wall_hp);
         }
     }
+}
 
-    // `--downed-recruit` (R59-04, R59-09): hires one recruit when the camp has none, then downs the first
-    // living one. Waits for this day's morning rollover: it would lift a downed test recruit back up.
+/// `--downed-recruit` (R59-04, R59-09): hires one recruit when the camp has none, then downs the first
+/// living one. Waits for this day's morning rollover: it would lift a downed test recruit back up.
+fn tick_downed_recruit(
+    session: &mut SessionState,
+    world: &WorldState,
+    actors: &mut ActorsState,
+    play: &mut PlaySide,
+) {
     if session.test_flags.downed_recruit {
         let morning_done = play.play.as_ref().is_some_and(|p| p.camp.guild.manager().last_refresh_day() == play.clock.day);
         let hired = play.play.as_ref().map_or(0, |p| p.camp.guild.manager().recruits().hired().len());
@@ -129,8 +161,16 @@ pub fn tick_timers(
             }
         }
     }
+}
 
-    // The scripted `--pen-run=` check: one feed per frame, then it prints its result once and ends (R59-08)
+/// The scripted `--pen-run=` check: one feed per frame, then it prints its result once and ends (R59-08).
+fn tick_pen_run(
+    session: &mut SessionState,
+    world: &WorldState,
+    actors: &mut ActorsState,
+    play: &mut PlaySide,
+    dt: f32,
+) {
     if let Some(run) = session.test_flags.pen_run_state.as_mut() {
         super::pen_run_feed::feed(run, dt, world, actors, play);
     }
@@ -144,9 +184,11 @@ pub fn tick_timers(
         }
         session.quit = true;
     }
+}
 
-    // The scripted `--camp-night=` run prints its result once and ends the session (R58-01). With
-    // `--pen-run` too, it prints after the pen run (above, so the pen run has reported first) (R59-08)
+/// The scripted `--camp-night=` run prints its result once and ends the session (R58-01). With
+/// `--pen-run` too, it prints after the pen run (above, so the pen run has reported first) (R59-08).
+fn report_camp_night(session: &mut SessionState) {
     if let Some(run) = session.test_flags.camp_night_run.as_mut()
         && run.is_done()
         && !run.reported
@@ -157,10 +199,6 @@ pub fn tick_timers(
             println!("{line}");
         }
         session.quit = true;
-    }
-
-    if session.test_flags.hold_e && actors.downed.is_down() {
-        actors.downed.set_frame_input(true, session.play_time);
     }
 }
 
