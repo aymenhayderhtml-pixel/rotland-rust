@@ -40,6 +40,9 @@ pub fn runs(centreline: &[Vec3]) -> Vec<Run> {
         let b = Vec2::new(w[1].x, w[1].z);
         let d = b - a;
         let len = d.length();
+        if len <= f32::EPSILON {
+            continue;
+        }
         let dir = d / len;
         let mut lat = Vec2::new(-dir.y, dir.x);
         if lat.y < 0.0 || (lat.y == 0.0 && lat.x < 0.0) {
@@ -169,9 +172,19 @@ fn angle_deg(a: Vec2, b: Vec2) -> f32 {
 
 #[cfg(test)]
 mod tests {
+    use glam::Vec3;
+
     use crate::metro::subway_walk::{station_colliders, station_colliders_open};
-    use crate::metro::tunnel_path::open_ends_for;
+    use crate::metro::tunnel_path::{open_ends_for, runs};
     use crate::metro::tunnel_tests::built;
+
+    #[test]
+    fn zero_length_segment_is_skipped() {
+        let r = runs(&[Vec3::ZERO, Vec3::ZERO, Vec3::X]);
+        assert_eq!(r.len(), 1);
+        assert!(r[0].dir.is_finite());
+        assert!(r[0].lat.is_finite());
+    }
 
     #[test]
     fn centre_opens_both_ends_and_each_partner_one() {

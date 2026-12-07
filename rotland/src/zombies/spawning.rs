@@ -322,12 +322,9 @@ mod tests {
 
     #[test]
     fn spawn_kind_look_without_model_is_a_plain_spawn() {
-        // spawn_kind hands the same rolls and `None` to pick_spawn, so the pick must be identical.
         let kinds = models(&["zombie_01", "zombie_02", "zombie_03"]);
         let rolls = [0.42, 0.61, 0.13, 0.87];
         let plain = pick_spawn("walker", &kinds, &gaits(), None, rolls);
-        let with_none = pick_spawn("walker", &kinds, &gaits(), None, rolls);
-        assert_eq!(plain, with_none);
         assert_eq!(plain.look_name, "zombie_02", "same seed picks the same look as before");
     }
 

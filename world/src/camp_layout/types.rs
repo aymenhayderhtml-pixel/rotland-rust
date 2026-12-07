@@ -375,11 +375,28 @@ impl CampLayoutConfigData {
     }
 
     pub fn load_default() -> Self {
-        let path = Path::new("data/camp_layout.json");
+        let path = paths::repo_path("data/camp_layout.json");
         if path.is_file() {
-            Self::load_from_file(path).unwrap_or_default()
+            Self::load_from_file(&path).unwrap_or_else(|e| {
+                eprintln!("camp_layout.json: {e}");
+                Self::default()
+            })
         } else {
             Self::default()
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn load_default_uses_the_repo_layout() {
+        let path = paths::repo_path("data/camp_layout.json");
+        let from_file = CampLayoutConfigData::load_from_file(&path).expect("repo camp_layout.json loads");
+        let loaded = CampLayoutConfigData::load_default();
+        assert_eq!(loaded, from_file);
+        assert_eq!(loaded.wall_radius, 20.0);
     }
 }

@@ -26,7 +26,6 @@ pub fn camera_follow(camera: &mut engine::render::Camera, player: Vec3, yaw: f32
     camera.position = pivot - f * 4.0;
 }
 
-// TODO(R11): move to game/ with tests
 pub fn strike_trees(
     swung: Option<(game::WeaponDef, Vec3)>,
     player_pos: Vec3,

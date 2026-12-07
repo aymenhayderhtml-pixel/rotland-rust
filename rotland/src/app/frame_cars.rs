@@ -5,7 +5,6 @@ use world::{LakeZone, PoiInstance, RoadKind, RoadsData, WorldGenerator};
 
 use game::poi_cars::{self, SpotSamples};
 
-// TODO(R11): move to game/ with tests
 pub fn car_ramming(
     dt: f32,
     cars: &mut game::Cars,
