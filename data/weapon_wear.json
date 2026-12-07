@@ -23,6 +23,7 @@
     "katana": { "wearPerHit": 0.00333 },
     "dagger": { "wearPerHit": 0.004 },
     "spear": { "wearPerHit": 0.004 },
+    "double_spear": { "wearPerHit": 0.0018 },
     "hammer": { "wearPerHit": 0.0022 },
     "pipe": { "wearPerHit": 0.0028 },
     "fire_axe": { "wearPerHit": 0.0022 }

@@ -128,6 +128,7 @@
     "katana": { "swing": "swing_light" },
     "dagger": { "swing": "swing_light" },
     "spear": { "swing": "swing_light" },
+    "double_spear": { "swing": "swing_heavy" },
     "hammer": { "swing": "swing_heavy" },
     "pipe": { "swing": "swing_heavy" },
     "fire_axe": { "swing": "swing_heavy" },

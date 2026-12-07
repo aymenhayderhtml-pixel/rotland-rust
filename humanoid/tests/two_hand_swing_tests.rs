@@ -208,7 +208,7 @@ fn two_hand_list_weapon_rules_matches_weapons_json() {
             two_handed_ids += 1;
         }
     }
-    assert_eq!(two_handed_ids, 15, "weapons.json should have 15 two-handed weapons");
+    assert_eq!(two_handed_ids, 16, "weapons.json should have 16 two-handed weapons");
 
     assert!(is_two_handed("spear"));
     assert!(is_two_handed("hammer"));

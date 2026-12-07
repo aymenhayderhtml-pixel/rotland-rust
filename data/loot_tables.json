@@ -202,6 +202,7 @@
       { "id": "smg", "weight": 2, "count": [1, 1] },
       { "id": "ak47", "weight": 1, "count": [1, 1] },
       { "id": "katana", "weight": 1, "count": [1, 1] },
+      { "id": "double_spear", "weight": 1, "count": [1, 1] },
       { "id": "ammo_762", "weight": 4, "count": [3, 6] },
       { "id": "water_bottle", "weight": 12, "count": [1, 2] },
       { "id": "canned_beans", "weight": 10, "count": [1, 2] },
@@ -333,6 +334,7 @@
       { "id": "crowbar", "weight": 6, "count": [1, 1] },
       { "id": "knife", "weight": 6, "count": [1, 1] },
       { "id": "bat", "weight": 4, "count": [1, 1] },
+      { "id": "double_spear", "weight": 2, "count": [1, 1] },
       { "id": "flashlight", "weight": 4, "count": [1, 1] }
     ]
   },
