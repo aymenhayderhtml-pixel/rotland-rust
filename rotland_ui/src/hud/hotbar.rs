@@ -73,107 +73,142 @@ pub fn draw_hotbar(
             border_color
         };
 
-        // Slot background and border
-        painter.rect(
-            slot_rect,
-            4.0 * scale,
-            empty_bg,
-            Stroke::new(2.0 * scale, border),
-            StrokeKind::Inside,
-        );
-
-        // Key number (1..6) top-left
-        let key_text = (i + 1).to_string();
-        draw_outline_text(
-            painter,
-            pos2(slot_rect.min.x + 4.0 * scale, slot_rect.min.y + 2.0 * scale),
-            Align2::LEFT_TOP,
-            &key_text,
-            FontId::proportional(12.0 * scale),
-            Color32::WHITE,
-        );
+        draw_slot_background(painter, slot_rect, border, empty_bg, scale, i);
 
         // Determine item ID from explicit list or by resolving slot label
         let explicit_id = item_ids.and_then(|ids| ids.get(i).and_then(|id_opt| id_opt.as_deref()));
         let texture_id = icons.icon_or_label(ctx, explicit_id, &slot.label);
         let cond = conditions.and_then(|c| c.get(i).copied().flatten());
 
-        if let Some(tid) = texture_id {
-            // Draw item icon picture: Godot size 44x34 at offset (6, 4)
-            let icon_rect = Rect::from_min_size(
-                pos2(slot_rect.min.x + 6.0 * scale, slot_rect.min.y + 4.0 * scale),
-                vec2(44.0 * scale, 34.0 * scale),
-            );
-            painter.image(
-                tid,
-                icon_rect,
-                Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
-                Color32::WHITE,
-            );
-        } else if !slot.label.is_empty() {
-            // Fallback when PNG is missing: draw label in the middle of slot
-            draw_outline_text(
-                painter,
-                pos2(slot_rect.center().x, slot_rect.center().y - 2.0 * scale),
-                Align2::CENTER_CENTER,
-                &slot.label,
-                FontId::proportional(11.0 * scale),
-                Color32::WHITE,
-            );
-        }
+        draw_slot_icon(painter, slot, slot_rect, texture_id, scale);
+        draw_slot_overlays(painter, slot, slot_rect, texture_id, cond, scale);
+    }
+}
 
-        // Stack count bottom-right if > 1 (issue #2: stack count bottom-right)
-        if slot.count > 1 {
-            let count_text = slot.count.to_string();
-            draw_outline_text(
-                painter,
-                pos2(slot_rect.max.x - 4.0 * scale, slot_rect.max.y - 14.0 * scale),
-                Align2::RIGHT_BOTTOM,
-                &count_text,
-                FontId::proportional(12.0 * scale),
-                Color32::WHITE,
-            );
-        }
+fn draw_slot_background(
+    painter: &egui::Painter,
+    slot_rect: Rect,
+    border: Color32,
+    empty_bg: Color32,
+    scale: f32,
+    index: usize,
+) {
+    // Slot background and border
+    painter.rect(
+        slot_rect,
+        4.0 * scale,
+        empty_bg,
+        Stroke::new(2.0 * scale, border),
+        StrokeKind::Inside,
+    );
 
-        // Short item label at bottom-centre if icon was drawn
-        if texture_id.is_some() && !slot.label.is_empty() {
-            let label_y_offset = if cond.is_some() { 6.5 } else { 3.0 };
-            draw_outline_text(
-                painter,
-                pos2(slot_rect.center().x, slot_rect.max.y - label_y_offset * scale),
-                Align2::CENTER_BOTTOM,
-                &slot.label,
-                FontId::proportional(10.0 * scale),
-                Color32::WHITE,
-            );
-        }
+    // Key number (1..6) top-left
+    let key_text = (index + 1).to_string();
+    draw_outline_text(
+        painter,
+        pos2(slot_rect.min.x + 4.0 * scale, slot_rect.min.y + 2.0 * scale),
+        Align2::LEFT_TOP,
+        &key_text,
+        FontId::proportional(12.0 * scale),
+        Color32::WHITE,
+    );
+}
 
-        // Thin weapon condition bar along bottom edge of weapon slots
-        if let Some(c) = cond {
-            let clamped = c.clamp(0.0, 1.0);
-            let bar_h = (3.0 * scale).max(2.0);
-            let pad_x = 4.0 * scale;
-            let bar_rect = Rect::from_min_size(
-                pos2(slot_rect.min.x + pad_x, slot_rect.max.y - bar_h - 2.5 * scale),
-                vec2((slot_rect.width() - pad_x * 2.0).max(4.0), bar_h),
-            );
-            let color = condition_color(clamped);
-            painter.rect_filled(bar_rect, 1.0, Color32::from_rgba_unmultiplied(12, 14, 18, 220));
-            if clamped > 0.0 {
-                let fill = Rect::from_min_size(
-                    bar_rect.min,
-                    vec2((bar_rect.width() * clamped).max(2.0), bar_rect.height()),
-                );
-                painter.rect_filled(fill, 1.0, color);
-            } else {
-                painter.rect_stroke(
-                    bar_rect,
-                    1.0,
-                    Stroke::new(1.0, color),
-                    StrokeKind::Inside,
-                );
-            }
-        }
+fn draw_slot_icon(
+    painter: &egui::Painter,
+    slot: &HotbarSlot,
+    slot_rect: Rect,
+    texture_id: Option<egui::TextureId>,
+    scale: f32,
+) {
+    if let Some(tid) = texture_id {
+        // Draw item icon picture: Godot size 44x34 at offset (6, 4)
+        let icon_rect = Rect::from_min_size(
+            pos2(slot_rect.min.x + 6.0 * scale, slot_rect.min.y + 4.0 * scale),
+            vec2(44.0 * scale, 34.0 * scale),
+        );
+        painter.image(
+            tid,
+            icon_rect,
+            Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
+            Color32::WHITE,
+        );
+    } else if !slot.label.is_empty() {
+        // Fallback when PNG is missing: draw label in the middle of slot
+        draw_outline_text(
+            painter,
+            pos2(slot_rect.center().x, slot_rect.center().y - 2.0 * scale),
+            Align2::CENTER_CENTER,
+            &slot.label,
+            FontId::proportional(11.0 * scale),
+            Color32::WHITE,
+        );
+    }
+}
+
+fn draw_slot_overlays(
+    painter: &egui::Painter,
+    slot: &HotbarSlot,
+    slot_rect: Rect,
+    texture_id: Option<egui::TextureId>,
+    cond: Option<f32>,
+    scale: f32,
+) {
+    // Stack count bottom-right if > 1 (issue #2: stack count bottom-right)
+    if slot.count > 1 {
+        let count_text = slot.count.to_string();
+        draw_outline_text(
+            painter,
+            pos2(slot_rect.max.x - 4.0 * scale, slot_rect.max.y - 14.0 * scale),
+            Align2::RIGHT_BOTTOM,
+            &count_text,
+            FontId::proportional(12.0 * scale),
+            Color32::WHITE,
+        );
+    }
+
+    // Short item label at bottom-centre if icon was drawn
+    if texture_id.is_some() && !slot.label.is_empty() {
+        let label_y_offset = if cond.is_some() { 6.5 } else { 3.0 };
+        draw_outline_text(
+            painter,
+            pos2(slot_rect.center().x, slot_rect.max.y - label_y_offset * scale),
+            Align2::CENTER_BOTTOM,
+            &slot.label,
+            FontId::proportional(10.0 * scale),
+            Color32::WHITE,
+        );
+    }
+
+    // Thin weapon condition bar along bottom edge of weapon slots
+    if let Some(c) = cond {
+        draw_condition_bar(painter, slot_rect, c, scale);
+    }
+}
+
+fn draw_condition_bar(painter: &egui::Painter, slot_rect: Rect, c: f32, scale: f32) {
+    let clamped = c.clamp(0.0, 1.0);
+    let bar_h = (3.0 * scale).max(2.0);
+    let pad_x = 4.0 * scale;
+    let bar_rect = Rect::from_min_size(
+        pos2(slot_rect.min.x + pad_x, slot_rect.max.y - bar_h - 2.5 * scale),
+        vec2((slot_rect.width() - pad_x * 2.0).max(4.0), bar_h),
+    );
+    let color = condition_color(clamped);
+    painter.rect_filled(bar_rect, 1.0, Color32::from_rgba_unmultiplied(12, 14, 18, 220));
+    if clamped > 0.0 {
+        let fill = Rect::from_min_size(
+            bar_rect.min,
+            vec2((bar_rect.width() * clamped).max(2.0), bar_rect.height()),
+        );
+        painter.rect_filled(fill, 1.0, color);
+    } else {
+        painter.rect_stroke(
+            bar_rect,
+            1.0,
+            Stroke::new(1.0, color),
+            StrokeKind::Inside,
+        );
     }
 }
 
