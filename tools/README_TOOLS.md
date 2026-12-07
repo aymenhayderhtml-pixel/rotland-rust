@@ -31,6 +31,7 @@ Scripts and shell tools:
 - One scene run (R71): `target/release/rotland --scene=data/scenes/forest.json --save-dir=/tmp/r71-saves --out=/tmp/r71/forest` writes `forest.png` (if the scene has a picture) and `forest.stats.json`. Add `--no-picture --seconds=30` for a timed speed run. `--save-dir` must be a scratch folder.
 - `rotland --golden-check --new=<folder> [--golden=tests/golden]` and `rotland --bench-summary=<out.json> --inputs=name=stats.json,...` are the checks behind the two tools above (no window).
 - `tools/find_coplanar.py` — finds faces that flicker (z-fight) in a `.glb` model.
+- `tools/hidden.sh <command>` — runs a test game on an invisible screen (real graphics card), so its window never pops up over the owner's work. `tools/hidden.sh --stop` closes that screen. `ROTLAND_SHOW=1` shows the window instead. Used by `perf_scenes.sh` and `golden_check.sh`.
 - `tools/play_test.sh` — the owner's play test on a copy of the saves (build first: `cargo build --profile play`).
 - `tools/audio/synth.py` — makes the old computer-generated sound effects again (sounds were removed from the game; see `assets/audio/PREVIEW.md`).
 - `tools/audio/play_all.sh` — plays all those generated sounds one after another, to listen.

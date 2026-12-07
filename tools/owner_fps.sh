@@ -26,7 +26,7 @@ echo "Measuring the city $RUNS times ($SECONDS_PER_RUN s each). Don't touch the 
 
 vals=()
 for i in $(seq 1 "$RUNS"); do
-  line="$(flock /tmp/rotland-heavy.lock tools/perf_scenes.sh --set metro --seconds "$SECONDS_PER_RUN" --bin "$BIN" 2>/dev/null | grep -E '^\| metro \|' | tail -1)"
+  line="$(ROTLAND_SHOW=1 flock /tmp/rotland-heavy.lock tools/perf_scenes.sh --set metro --seconds "$SECONDS_PER_RUN" --bin "$BIN" 2>/dev/null | grep -E '^\| metro \|' | tail -1)"
   v="$(awk -F'|' '{gsub(/ /,"",$3); print $3}' <<<"$line")"
   if [ -z "$v" ]; then
     echo "Run $i failed (no result). Try again with everything else closed."

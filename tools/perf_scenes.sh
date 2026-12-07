@@ -89,9 +89,9 @@ lock_held_by_ancestor() {
 
 run_locked() {
   if [ "${ROTLAND_GATE_LOCKED:-}" = "1" ] || lock_held_by_ancestor; then
-    "$@"
+    tools/hidden.sh "$@"
   else
-    flock /tmp/rotland-heavy.lock "$@"
+    flock /tmp/rotland-heavy.lock tools/hidden.sh "$@"
   fi
 }
 

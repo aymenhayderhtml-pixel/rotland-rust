@@ -26,7 +26,7 @@ rm -rf "$NEW_DIR"
 mkdir -p "$NEW_DIR"
 SCENES=$(python3 -I -c 'import json; print(" ".join(json.load(open("data/golden_check.json"))["pictures"]))')
 for scene in $SCENES; do
-  flock /tmp/rotland-heavy.lock "$BIN" \
+  flock /tmp/rotland-heavy.lock tools/hidden.sh "$BIN" \
     --scene="data/scenes/$scene.json" \
     --save-dir="$SAVE_DIR" \
     --out="$NEW_DIR" >/dev/null

@@ -43,6 +43,7 @@ The owner's laptop: Intel i5-10310U, **integrated Intel UHD graphics**, 14 GB RA
 - **Never `pkill -f`:** Never kill processes blindly.
 - **Single window & flock lock:** Only one game window at a time. Run heavy commands through `flock /tmp/rotland-heavy.lock <cmd>`.
 - **Muted runs:** Scripted/automated runs (`--shot`, `--seconds`, `--frames`, `--stats`) are muted.
+- **Hidden game windows:** Every scripted/automated game run goes through `tools/hidden.sh` (an invisible screen on the real graphics card), so test windows never pop up over the owner's work. Example: `flock /tmp/rotland-heavy.lock tools/hidden.sh target/debug/rotland --save-dir=/tmp/x --shot=/tmp/x/a.png`. Only the owner's own runs (`tools/owner_fps.sh`, `tools/play_test.sh`) show a window.
 - **The ground must stay green:** Terrain rendering and grass palette must stay green and intact across changes.
 
 ## Worker task rules
@@ -72,5 +73,5 @@ cargo test                          # run all unit and golden tests (headless, n
 cargo clippy --all-targets          # lint all targets (must have 0 warnings)
 
 # Screenshot and verification run (always pass --save-dir)
-flock /tmp/rotland-heavy.lock target/debug/rotland --save-dir=/tmp/scratch_saves --shot=/tmp/x/forest.png
+flock /tmp/rotland-heavy.lock tools/hidden.sh target/debug/rotland --save-dir=/tmp/scratch_saves --shot=/tmp/x/forest.png
 ```
