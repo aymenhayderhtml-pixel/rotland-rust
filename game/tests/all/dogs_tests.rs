@@ -2,19 +2,9 @@ use game::damage::DamageInfo;
 use game::dogs::{DogBreeder, DogConfigData, DogGrowth, DogMode, DogPoiSite, DogUpdateContext, Dogs};
 use game::economy::Wallet;
 use game::items::Inventory;
-use glam::{IVec2, Vec3};
-use physics::{PhysicsWorld, CHUNK_SAMPLES};
+use glam::Vec3;
 
-fn flat_world() -> PhysicsWorld {
-    let mut world = PhysicsWorld::new();
-    let heights = vec![0.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
-    for cz in -3..=3 {
-        for cx in -3..=3 {
-            world.add_ground_chunk(IVec2::new(cx, cz), &heights);
-        }
-    }
-    world
-}
+use crate::test_util::flat_world_range;
 
 #[test]
 fn test_data_loads_completely() {
@@ -102,7 +92,7 @@ fn test_data_loads_completely() {
 
 #[test]
 fn test_following_dog_walks_toward_player() {
-    let world = flat_world();
+    let world = flat_world_range(3);
     let mut dogs = Dogs::new(DogConfigData::default());
 
     let dog_id = dogs.spawn_dog(
@@ -131,7 +121,7 @@ fn test_following_dog_walks_toward_player() {
 
 #[test]
 fn test_dog_bites_zombie_in_range() {
-    let world = flat_world();
+    let world = flat_world_range(3);
     let mut dogs = Dogs::new(DogConfigData::default());
 
     let dog_id = dogs.spawn_dog(
@@ -360,7 +350,7 @@ fn dog_home_sets_mode_and_dead_ignores() {
 
 #[test]
 fn dog_home_walks_to_camp_and_arrives_as_stay() {
-    let world = flat_world();
+    let world = flat_world_range(3);
     let cfg = DogConfigData::default();
     let mut dogs = Dogs::new(cfg.clone());
     let camp = Vec3::ZERO;

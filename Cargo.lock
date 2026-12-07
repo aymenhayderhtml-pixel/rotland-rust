@@ -3321,6 +3321,7 @@ dependencies = [
 name = "save"
 version = "0.1.0"
 dependencies = [
+ "crash_report",
  "paths",
  "serde",
  "serde_json",

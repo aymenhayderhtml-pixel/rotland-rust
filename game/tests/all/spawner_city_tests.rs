@@ -4,19 +4,9 @@ use game::spawner::{
     ActiveZombie, CitySpawnConfig, SettlementSite, SpawnConfig, SpawnContext, SpawnTypeEntry,
     Spawner, SpawnerRng,
 };
-use glam::{IVec2, Vec3};
-use physics::{PhysicsWorld, CHUNK_SAMPLES};
+use glam::Vec3;
 
-fn flat_world() -> PhysicsWorld {
-    let mut world = PhysicsWorld::new();
-    let heights = vec![0.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
-    for cz in -3..=3 {
-        for cx in -3..=3 {
-            world.add_ground_chunk(IVec2::new(cx, cz), &heights);
-        }
-    }
-    world
-}
+use crate::test_util::flat_world_range;
 
 fn fast_test_config() -> SpawnConfig {
     let mut cfg = SpawnConfig::load_default().expect("data/spawning.json must load");
@@ -42,7 +32,7 @@ fn spawner_city_config_loaded_from_json() {
 
 #[test]
 fn spawner_city_cap_day_capped_at_32_and_night_multiplier() {
-    let world = flat_world();
+    let world = flat_world_range(3);
     let config = SpawnConfig::load_default().expect("data/spawning.json must load");
     let spawner = Spawner::new(config, 101);
     let alive: Vec<ActiveZombie> = Vec::new();
@@ -82,7 +72,7 @@ fn spawner_city_cap_day_capped_at_32_and_night_multiplier() {
 
 #[test]
 fn spawner_city_cap_scaling_below_max_active() {
-    let world = flat_world();
+    let world = flat_world_range(3);
     let config = SpawnConfig::load_default().expect("data/spawning.json must load");
     let spawner = Spawner::new(config, 202);
     let alive: Vec<ActiveZombie> = Vec::new();
@@ -105,7 +95,7 @@ fn spawner_city_cap_scaling_below_max_active() {
 
 #[test]
 fn spawner_city_no_city_config_gives_today_numbers() {
-    let world = flat_world();
+    let world = flat_world_range(3);
     let mut config = SpawnConfig::load_default().expect("data/spawning.json must load");
     config.city = None; // simulate world / save without city config
 
@@ -138,7 +128,7 @@ fn spawner_city_no_city_config_gives_today_numbers() {
 
 #[test]
 fn spawner_city_core_night_picks_runners_about_60_percent() {
-    let world = flat_world();
+    let world = flat_world_range(3);
     let mut config = fast_test_config();
     config.max_active = 500;
 
@@ -228,7 +218,7 @@ fn spawner_city_day_and_outside_core_night_distribution() {
 
 #[test]
 fn spawner_city_builder_methods_and_pick_slice() {
-    let world = flat_world();
+    let world = flat_world_range(3);
     let alive: Vec<ActiveZombie> = Vec::new();
     let settlements: Vec<SettlementSite> = Vec::new();
 

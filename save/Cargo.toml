@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+crash_report = { path = "../crash_report" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 

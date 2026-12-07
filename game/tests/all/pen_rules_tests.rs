@@ -6,19 +6,9 @@ use std::f32::consts::FRAC_PI_2;
 use game::dogs::{DogConfigData, DogGrowth, DogMode, DogUpdateContext, Dogs};
 use game::horses::danger::{DangerConfig, HorseHealth};
 use game_world::pens::{PenBox, pen_heal};
-use glam::{IVec2, Vec2, Vec3};
-use physics::{CHUNK_SAMPLES, PhysicsWorld};
+use glam::{Vec2, Vec3};
 
-fn flat_world() -> PhysicsWorld {
-    let mut world = PhysicsWorld::new();
-    let heights = vec![0.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
-    for cz in -3..=3 {
-        for cx in -3..=3 {
-            world.add_ground_chunk(IVec2::new(cx, cz), &heights);
-        }
-    }
-    world
-}
+use crate::test_util::flat_world_range;
 
 fn dog_manager(cfg: DogConfigData) -> Dogs {
     let mut dogs = Dogs::new(cfg);
@@ -28,7 +18,7 @@ fn dog_manager(cfg: DogConfigData) -> Dogs {
 
 /// One update with a zombie 1.0 m away (inside bite range 1.2 m).
 fn one_tick_with_zombie(dogs: &mut Dogs) -> usize {
-    let world = flat_world();
+    let world = flat_world_range(3);
     let zombies = [(42u64, Vec3::new(0.0, 0.0, 1.0), false)];
     let ctx = DogUpdateContext::new(Vec3::new(0.0, 0.0, 2.0)).with_zombies(&zombies);
     dogs.update(0.1, &ctx, &world).bites.len()

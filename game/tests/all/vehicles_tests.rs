@@ -1,17 +1,7 @@
 use game::vehicles::{CarInput, Cars, VehicleConfigData};
-use glam::{IVec2, Vec3};
-use physics::{PhysicsWorld, CHUNK_SAMPLES};
+use glam::Vec3;
 
-pub(crate) fn flat_world() -> PhysicsWorld {
-    let mut world = PhysicsWorld::new();
-    let heights = vec![0.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
-    for cz in -3..=3 {
-        for cx in -3..=3 {
-            world.add_ground_chunk(IVec2::new(cx, cz), &heights);
-        }
-    }
-    world
-}
+use crate::test_util::flat_world_range;
 
 #[test]
 fn test_config_loads_completely() {
@@ -76,7 +66,7 @@ fn test_config_loads_completely() {
 #[test]
 fn test_parked_car_settles_at_equilibrium_ride_height() {
     let config = VehicleConfigData::from_repo().expect("data/vehicles.json must load");
-    let world = flat_world();
+    let world = flat_world_range(3);
     let mut cars = Cars::new(config.clone());
 
     // Spawn 0.6m above flat ground at y=0, with full tank
@@ -126,7 +116,7 @@ fn test_parked_car_settles_at_equilibrium_ride_height() {
 #[test]
 fn test_throttle_moves_forward_and_burns_fuel() {
     let config = VehicleConfigData::from_repo().expect("data/vehicles.json must load");
-    let world = flat_world();
+    let world = flat_world_range(3);
     let mut cars = Cars::new(config);
 
     let car = cars.spawn_car("drive_test", "red", Vec3::new(0.0, 0.6, 0.0), 0.0, 40.0, 300.0);
@@ -175,7 +165,7 @@ fn test_throttle_moves_forward_and_burns_fuel() {
 #[test]
 fn test_steering_turns_the_car() {
     let config = VehicleConfigData::from_repo().expect("data/vehicles.json must load");
-    let world = flat_world();
+    let world = flat_world_range(3);
     let mut cars = Cars::new(config);
 
     let car = cars.spawn_car("steer_test", "blue", Vec3::new(0.0, 0.6, 0.0), 0.0, 40.0, 300.0);
@@ -222,7 +212,7 @@ fn test_steering_turns_the_car() {
 #[test]
 fn test_brake_stops_moving_car() {
     let config = VehicleConfigData::from_repo().expect("data/vehicles.json must load");
-    let world = flat_world();
+    let world = flat_world_range(3);
     let mut cars = Cars::new(config);
 
     cars.driven_car_id = Some("brake_test".to_string());

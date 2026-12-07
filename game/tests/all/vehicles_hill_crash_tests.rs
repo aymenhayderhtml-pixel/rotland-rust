@@ -2,12 +2,12 @@ use game::vehicles::{CarInput, Cars, VehicleConfigData};
 use glam::{IVec2, Vec3};
 use physics::{PhysicsWorld, CHUNK_SAMPLES};
 
-use crate::vehicles_tests::flat_world;
+use crate::test_util::flat_world_range;
 
 #[test]
 fn test_draw_state_wheels_stand_on_the_ground() {
     let config = VehicleConfigData::from_repo().expect("data/vehicles.json must load");
-    let world = flat_world();
+    let world = flat_world_range(3);
     let mut cars = Cars::new(config);
     cars.spawn_car("wheel_test", "red", Vec3::new(0.0, 0.6, 0.0), 0.0, 40.0, 300.0);
 
@@ -137,7 +137,7 @@ fn test_parked_car_holds_on_hill() {
 #[test]
 fn test_handbrake_turn_induces_drift() {
     let config = VehicleConfigData::from_repo().expect("data/vehicles.json must load");
-    let world = flat_world();
+    let world = flat_world_range(3);
     let mut cars = Cars::new(config);
     let car = cars.spawn_car("drift_test", "red", Vec3::new(0.0, 0.6, 0.0), 0.0, 40.0, 300.0);
     car.set_driven(true);
@@ -189,7 +189,7 @@ fn test_handbrake_turn_induces_drift() {
 #[test]
 fn test_wall_crash_triggers_crash_event_and_damage() {
     let config = VehicleConfigData::from_repo().expect("data/vehicles.json must load");
-    let mut world = flat_world();
+    let mut world = flat_world_range(3);
 
     // Static wall ahead: z in [-8, -7], x in [-4, 4], y in [0, 3]
     let wall = [
@@ -243,7 +243,7 @@ fn test_wall_crash_triggers_crash_event_and_damage() {
 #[test]
 fn test_flip_recovery_rights_upside_down_car() {
     let config = VehicleConfigData::from_repo().expect("data/vehicles.json must load");
-    let world = flat_world();
+    let world = flat_world_range(3);
     let mut cars = Cars::new(config);
     let car = cars.spawn_car("flip_test", "red", Vec3::new(0.0, 1.2, 0.0), 0.0, 40.0, 300.0);
     car.set_driven(true);

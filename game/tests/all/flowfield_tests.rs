@@ -4,17 +4,7 @@ use glam::{IVec2, Vec3};
 use game::FlowField;
 use physics::{PhysicsWorld, CHUNK_SAMPLES};
 
-/// Flat ground over a 3 x 3 block of chunks (-64 m .. 192 m), so the 128 m grid around (10, 10) is covered.
-fn flat_world() -> PhysicsWorld {
-    let mut world = PhysicsWorld::new();
-    let heights = vec![0.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
-    for cx in -1..=1 {
-        for cz in -1..=1 {
-            world.add_ground_chunk(IVec2::new(cx, cz), &heights);
-        }
-    }
-    world
-}
+use crate::test_util::flat_world_range;
 
 /// An axis-aligned solid box from (x0, z0) to (x1, z1), standing on the ground, `h` high.
 fn add_box(world: &mut PhysicsWorld, x0: f32, z0: f32, x1: f32, z1: f32, h: f32) {
@@ -46,7 +36,7 @@ fn flat_dist(a: Vec3, b: Vec3) -> f32 {
 
 #[test]
 fn open_ground_points_straight_at_target() {
-    let world = flat_world();
+    let world = flat_world_range(1);
     let mut field = FlowField::default();
     field.rebuild(&world, Vec3::new(10.5, 0.0, 10.5));
 
@@ -60,7 +50,7 @@ fn open_ground_points_straight_at_target() {
 
 #[test]
 fn wall_between_walker_and_target_is_walked_around() {
-    let mut world = flat_world();
+    let mut world = flat_world_range(1);
     // Wall at x 19..21, z -10..30: straight line from the walker to the target goes through it.
     add_box(&mut world, 19.0, -10.0, 21.0, 30.0, 3.0);
     let target = Vec3::new(10.5, 0.0, 10.5);
@@ -82,7 +72,7 @@ fn wall_between_walker_and_target_is_walked_around() {
 
 #[test]
 fn walled_in_target_is_unreachable_from_outside() {
-    let mut world = flat_world();
+    let mut world = flat_world_range(1);
     // Closed ring around (10.5, 10.5): inside x 0..22 and z 0..22 (walls 2 m thick).
     add_ring(&mut world, 2.0, 2.0, 20.0, 20.0);
     let mut field = FlowField::default();
@@ -132,7 +122,7 @@ fn steep_cliff_separates_the_two_sides() {
 
 #[test]
 fn rebuild_of_a_128_cell_grid_is_fast() {
-    let mut world = flat_world();
+    let mut world = flat_world_range(1);
     for k in 0..40 {
         let x = 5.0 + (k % 8) as f32 * 8.0;
         let z = 5.0 + (k / 8) as f32 * 9.0;
@@ -152,7 +142,7 @@ fn rebuild_of_a_128_cell_grid_is_fast() {
 
 #[test]
 fn moved_grid_reuses_old_answers_and_matches_a_fresh_build() {
-    let mut world = flat_world();
+    let mut world = flat_world_range(1);
     add_box(&mut world, 19.0, -10.0, 21.0, 30.0, 3.0);
     add_ring(&mut world, 40.0, 40.0, 10.0, 10.0);
     let (t1, t2) = (Vec3::new(10.5, 0.0, 10.5), Vec3::new(17.5, 0.0, 4.5));

@@ -3,19 +3,9 @@ use game::animals::{
 };
 use game::damage::DamageInfo;
 use game::items::Inventory;
-use glam::{IVec2, Vec3};
-use physics::{PhysicsWorld, CHUNK_SAMPLES};
+use glam::Vec3;
 
-fn flat_world() -> PhysicsWorld {
-    let mut world = PhysicsWorld::new();
-    let heights = vec![0.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
-    for cz in -3..=3 {
-        for cx in -3..=3 {
-            world.add_ground_chunk(IVec2::new(cx, cz), &heights);
-        }
-    }
-    world
-}
+use crate::test_util::flat_world_range;
 
 #[test]
 fn test_data_loads_completely() {
@@ -59,7 +49,7 @@ fn test_data_loads_completely() {
 fn test_spawn_picks_on_real_data_for_fixed_seed() {
     let config = AnimalConfigData::from_repo().expect("data/animals.json must load");
     let mut animals = Animals::new(config, 42);
-    let physics = flat_world();
+    let physics = flat_world_range(3);
 
     let mut ctx = AnimalUpdateContext::new(Vec3::ZERO);
     ctx.player_forward = Vec3::NEG_Z;
@@ -94,7 +84,7 @@ fn test_spawn_picks_on_real_data_for_fixed_seed() {
 fn test_flee_moves_away_from_player() {
     let config = AnimalConfigData::from_repo().expect("data/animals.json must load");
     let mut animals = Animals::new(config, 100);
-    let physics = flat_world();
+    let physics = flat_world_range(3);
 
     // Spawn a deer at (0, 0, 20), player is at (0, 0, 0)
     let deer_pos = Vec3::new(0.0, 0.0, 20.0);
@@ -130,7 +120,7 @@ fn test_flee_moves_away_from_player() {
 fn test_boar_charges_and_hits() {
     let config = AnimalConfigData::from_repo().expect("data/animals.json must load");
     let mut animals = Animals::new(config, 200);
-    let physics = flat_world();
+    let physics = flat_world_range(3);
 
     // Spawn a boar at (0, 0, 6), player is at (0, 0, 0)
     let id = animals.spawn_at("boar", Vec3::new(0.0, 0.0, 6.0), None, None).expect("spawn boar");
