@@ -7,7 +7,7 @@ use engine::egui::{
 
 use super::action::{DogCommand, HubAction};
 use super::state::HubUiState;
-use super::view::HubView;
+use super::view::{DogView, HubView};
 
 pub const DOG_MENU_WIDTH: f32 = 300.0;
 pub const DOG_MENU_HEIGHT: f32 = 240.0;
@@ -131,114 +131,143 @@ pub fn draw_dog_pack(
 
                     // Two columns: Left = Bag, Right = Pack
                     ui.horizontal(|ui| {
-                        // Left: Your bag (click to store)
-                        ui.vertical(|ui| {
-                            ui.set_width(DOG_PACK_WIDTH * 0.48);
-                            ui.label(
-                                RichText::new("Your bag (click to store)")
-                                    .size(14.0)
-                                    .strong()
-                                    .color(Color32::from_rgb(204, 217, 230)),
-                            );
-                            ui.add_space(4.0);
-
-                            ScrollArea::vertical()
-                                .id_salt("dog_pack_bag_scroll")
-                                .max_height(220.0)
-                                .show(ui, |ui| {
-                                    if let Some(bag) = view.inventory {
-                                        for (i, slot) in bag.slots().iter().enumerate() {
-                                            if let Some(stack) = slot {
-                                                let item_name = view.item_name(&stack.item_id);
-                                                let btn_text = format!("{item_name}   x{}", stack.count);
-                                                let btn = egui::Button::new(btn_text)
-                                                    .min_size(vec2(ui.available_width(), 28.0));
-                                                if ui.add(btn).clicked() {
-                                                    let count = if shift_down { 1 } else { 0 };
-                                                    action = Some(HubAction::DogCommand(
-                                                        DogCommand::StorePack {
-                                                            bag_slot: i,
-                                                            count,
-                                                        },
-                                                    ));
-                                                }
-                                            }
-                                        }
-                                    }
-                                });
-                        });
+                        if let Some(a) = dog_pack_bag_column(ui, view, shift_down) {
+                            action = Some(a);
+                        }
 
                         ui.separator();
 
-                        // Right: In the pack (click to take out)
-                        ui.vertical(|ui| {
-                            ui.set_width(DOG_PACK_WIDTH * 0.48);
-                            ui.label(
-                                RichText::new("In the pack (click to take out)")
-                                    .size(14.0)
-                                    .strong()
-                                    .color(Color32::from_rgb(204, 217, 230)),
-                            );
-                            ui.add_space(4.0);
-
-                            ScrollArea::vertical()
-                                .id_salt("dog_pack_pack_scroll")
-                                .max_height(220.0)
-                                .show(ui, |ui| {
-                                    if let Some(pack) = dog.and_then(|d| d.pack_inventory) {
-                                        for (i, slot) in pack.slots().iter().enumerate() {
-                                            if let Some(stack) = slot {
-                                                let item_name = view.item_name(&stack.item_id);
-                                                let btn_text = format!("{item_name}   x{}", stack.count);
-                                                let btn = egui::Button::new(btn_text)
-                                                    .min_size(vec2(ui.available_width(), 28.0));
-                                                if ui.add(btn).clicked() {
-                                                    let count = if shift_down { 1 } else { 0 };
-                                                    action = Some(HubAction::DogCommand(
-                                                        DogCommand::TakePack {
-                                                            pack_slot: i,
-                                                            count,
-                                                        },
-                                                    ));
-                                                }
-                                            }
-                                        }
-                                    }
-                                });
-                        });
+                        if let Some(a) = dog_pack_pack_column(ui, dog, view, shift_down) {
+                            action = Some(a);
+                        }
                     });
 
-                    ui.add_space(10.0);
-
-                    // Weight line
-                    if let Some(d) = dog {
-                        let used_slots = d.pack_inventory.map(|p| p.slots().iter().filter(|s| s.is_some()).count()).unwrap_or(0);
-                        let total_weight = d.pack_inventory.map(|p| p.total_weight()).unwrap_or(0.0);
-                        ui.label(
-                            RichText::new(format!(
-                                "Pack: {used_slots} of {} slots, {total_weight:.1} of {:.0} kg",
-                                d.pack_slots, d.pack_max_weight
-                            ))
-                            .size(13.0)
-                            .color(Color32::from_rgb(200, 210, 220)),
-                        );
-                    }
-
-                    ui.label(
-                        RichText::new("Shift+click moves one.")
-                            .size(12.0)
-                            .color(Color32::from_rgb(160, 165, 170)),
-                    );
-
-                    ui.add_space(8.0);
-
-                    // Close button
-                    if ui.add(egui::Button::new("Close").min_size(vec2(100.0, 32.0))).clicked() {
-                        action = Some(HubAction::DogCommand(DogCommand::Close));
+                    if let Some(a) = dog_pack_footer(ui, dog) {
+                        action = Some(a);
                     }
                 });
         });
 
+    action
+}
+
+fn dog_pack_footer(ui: &mut egui::Ui, dog: Option<&DogView<'_>>) -> Option<HubAction> {
+    let mut action = None;
+    ui.add_space(10.0);
+
+    // Weight line
+    if let Some(d) = dog {
+        let used_slots = d.pack_inventory.map(|p| p.slots().iter().filter(|s| s.is_some()).count()).unwrap_or(0);
+        let total_weight = d.pack_inventory.map(|p| p.total_weight()).unwrap_or(0.0);
+        ui.label(
+            RichText::new(format!(
+                "Pack: {used_slots} of {} slots, {total_weight:.1} of {:.0} kg",
+                d.pack_slots, d.pack_max_weight
+            ))
+            .size(13.0)
+            .color(Color32::from_rgb(200, 210, 220)),
+        );
+    }
+
+    ui.label(
+        RichText::new("Shift+click moves one.")
+            .size(12.0)
+            .color(Color32::from_rgb(160, 165, 170)),
+    );
+
+    ui.add_space(8.0);
+
+    // Close button
+    if ui.add(egui::Button::new("Close").min_size(vec2(100.0, 32.0))).clicked() {
+        action = Some(HubAction::DogCommand(DogCommand::Close));
+    }
+    action
+}
+
+fn dog_pack_bag_column(
+    ui: &mut egui::Ui,
+    view: &HubView,
+    shift_down: bool,
+) -> Option<HubAction> {
+    let mut action = None;
+    // Left: Your bag (click to store)
+    ui.vertical(|ui| {
+        ui.set_width(DOG_PACK_WIDTH * 0.48);
+        ui.label(
+            RichText::new("Your bag (click to store)")
+                .size(14.0)
+                .strong()
+                .color(Color32::from_rgb(204, 217, 230)),
+        );
+        ui.add_space(4.0);
+
+        ScrollArea::vertical()
+            .id_salt("dog_pack_bag_scroll")
+            .max_height(220.0)
+            .show(ui, |ui| {
+                if let Some(bag) = view.inventory {
+                    for (i, slot) in bag.slots().iter().enumerate() {
+                        if let Some(stack) = slot {
+                            let item_name = view.item_name(&stack.item_id);
+                            let btn_text = format!("{item_name}   x{}", stack.count);
+                            let btn = egui::Button::new(btn_text)
+                                .min_size(vec2(ui.available_width(), 28.0));
+                            if ui.add(btn).clicked() {
+                                let count = if shift_down { 1 } else { 0 };
+                                action = Some(HubAction::DogCommand(DogCommand::StorePack {
+                                    bag_slot: i,
+                                    count,
+                                }));
+                            }
+                        }
+                    }
+                }
+            });
+    });
+    action
+}
+
+fn dog_pack_pack_column(
+    ui: &mut egui::Ui,
+    dog: Option<&DogView<'_>>,
+    view: &HubView,
+    shift_down: bool,
+) -> Option<HubAction> {
+    let mut action = None;
+    // Right: In the pack (click to take out)
+    ui.vertical(|ui| {
+        ui.set_width(DOG_PACK_WIDTH * 0.48);
+        ui.label(
+            RichText::new("In the pack (click to take out)")
+                .size(14.0)
+                .strong()
+                .color(Color32::from_rgb(204, 217, 230)),
+        );
+        ui.add_space(4.0);
+
+        ScrollArea::vertical()
+            .id_salt("dog_pack_pack_scroll")
+            .max_height(220.0)
+            .show(ui, |ui| {
+                if let Some(pack) = dog.and_then(|d| d.pack_inventory) {
+                    for (i, slot) in pack.slots().iter().enumerate() {
+                        if let Some(stack) = slot {
+                            let item_name = view.item_name(&stack.item_id);
+                            let btn_text = format!("{item_name}   x{}", stack.count);
+                            let btn = egui::Button::new(btn_text)
+                                .min_size(vec2(ui.available_width(), 28.0));
+                            if ui.add(btn).clicked() {
+                                let count = if shift_down { 1 } else { 0 };
+                                action = Some(HubAction::DogCommand(DogCommand::TakePack {
+                                    pack_slot: i,
+                                    count,
+                                }));
+                            }
+                        }
+                    }
+                }
+            });
+    });
     action
 }
 

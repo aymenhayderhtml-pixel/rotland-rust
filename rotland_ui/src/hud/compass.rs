@@ -58,8 +58,43 @@ pub fn draw_compass(
         vec2(strip_w, strip_h),
     );
 
+    draw_compass_chrome(painter, &strip_rect, center_x, scale);
+
+    let colors = CompassColors {
+        text: Color32::from_rgb(245, 245, 245),
+        north: Color32::from_rgb(255, 209, 76),
+        camp: Color32::from_rgb(178, 255, 178),
+        waypoint: Color32::from_rgb(255, 204, 51),
+    };
+
+    // 1. Degree ticks and direction labels
+    draw_degree_ticks(painter, &strip_rect, yaw_rad, strip_w, scale, &colors);
+
+    // 2. Camp indicator / Safe zone
+    draw_camp_marker(
+        painter,
+        &strip_rect,
+        strip_w,
+        in_safe_zone,
+        camp,
+        scale,
+        &colors,
+    );
+
+    // 3. Waypoint diamond indicator
+    draw_waypoint_marker(painter, &strip_rect, strip_w, waypoint, scale, &colors);
+}
+
+struct CompassColors {
+    text: Color32,
+    north: Color32,
+    camp: Color32,
+    waypoint: Color32,
+}
+
+fn draw_compass_chrome(painter: &egui::Painter, strip_rect: &Rect, center_x: f32, scale: f32) {
     // Strip background: Color(0, 0, 0, 0.62)
-    painter.rect_filled(strip_rect, 0.0, Color32::from_rgba_unmultiplied(0, 0, 0, 158));
+    painter.rect_filled(*strip_rect, 0.0, Color32::from_rgba_unmultiplied(0, 0, 0, 158));
 
     // Bottom line: Color(1, 1, 1, 0.3)
     painter.line_segment(
@@ -78,13 +113,18 @@ pub fn draw_compass(
         ],
         Stroke::new(2.0, Color32::from_rgba_unmultiplied(255, 255, 255, 178)),
     );
+}
 
-    let text_color = Color32::from_rgb(245, 245, 245);
-    let north_color = Color32::from_rgb(255, 209, 76);
-    let camp_color = Color32::from_rgb(178, 255, 178);
-    let waypoint_color = Color32::from_rgb(255, 204, 51);
-
-    // 1. Degree ticks and direction labels
+fn draw_degree_ticks(
+    painter: &egui::Painter,
+    strip_rect: &Rect,
+    yaw_rad: f32,
+    strip_w: f32,
+    scale: f32,
+    colors: &CompassColors,
+) {
+    let text_color = colors.text;
+    let north_color = colors.north;
     for bearing in (0..360).step_by(15) {
         let rel = bearing_to_view_deg(bearing as f32, yaw_rad);
         if rel.abs() > HALF_VIEW_DEG {
@@ -113,8 +153,19 @@ pub fn draw_compass(
             );
         }
     }
+}
 
-    // 2. Camp indicator / Safe zone
+fn draw_camp_marker(
+    painter: &egui::Painter,
+    strip_rect: &Rect,
+    strip_w: f32,
+    in_safe_zone: bool,
+    camp: Option<&CampHudInfo>,
+    scale: f32,
+    colors: &CompassColors,
+) {
+    let text_color = colors.text;
+    let camp_color = colors.camp;
     if in_safe_zone {
         draw_outline_text(
             painter,
@@ -157,8 +208,17 @@ pub fn draw_compass(
             text_color,
         );
     }
+}
 
-    // 3. Waypoint diamond indicator
+fn draw_waypoint_marker(
+    painter: &egui::Painter,
+    strip_rect: &Rect,
+    strip_w: f32,
+    waypoint: Option<&WaypointHudInfo>,
+    scale: f32,
+    colors: &CompassColors,
+) {
+    let waypoint_color = colors.waypoint;
     if let Some(wp) = waypoint {
         let wx = strip_rect.min.x + marker_x(wp.angle_deg, strip_w);
         let wy = strip_rect.center().y;
