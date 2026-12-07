@@ -33,7 +33,7 @@ pub(super) fn normalize_vec2_or(v: Vec2, fallback: Vec2) -> Vec2 {
 pub(super) fn yaw_from_xz(dir_xz: Vec2, fallback: f32) -> f32 {
     let len_sq = dir_xz.length_squared();
     if len_sq.is_finite() && len_sq > EPSILON_SQ {
-        (-dir_xz.x).atan2(-dir_xz.y)
+        game_core::dir::yaw_facing(dir_xz)
     } else {
         fallback
     }
@@ -167,4 +167,19 @@ pub(super) fn steer_xz_dir(
         .steer_towards(member.position, goal, dt, blocked, nav);
     let fallback = (xz(goal) - xz(member.position)).normalize_or(Vec2::X);
     (xz(out.steer_target) - xz(member.position)).normalize_or(fallback)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn yaw_from_xz_matches_yaw_facing_and_guards_degenerate() {
+        let fallback = 1.23;
+        assert_eq!(yaw_from_xz(Vec2::ZERO, fallback), fallback);
+        assert_eq!(yaw_from_xz(Vec2::NAN, fallback), fallback);
+        for dir in [Vec2::X, Vec2::NEG_Y, Vec2::new(2.0, 3.0), Vec2::new(-1.5, 0.5)] {
+            assert!((yaw_from_xz(dir, fallback) - game_core::dir::yaw_facing(dir)).abs() < 1e-6);
+        }
+    }
 }

@@ -2,54 +2,42 @@
 //! and cardinal/ordinal direction naming.
 //!
 //! Port of Godot C# scripts/UI/CompassMath.cs.
+//! Delegates shared calculations to [`game_core::hud_math`].
 
-use glam::{Vec2, Vec3};
+use glam::Vec3;
 
-// Godot: CompassMath.cs HalfViewDeg
-/// The strip shows this many degrees to each side of the view. Beyond it the marker sits at the edge.
-pub const HALF_VIEW_DEG: f32 = 90.0;
-
-// Godot: CompassMath.cs DirectionNames
-const DIRECTION_NAMES: [&str; 8] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+pub use game_core::hud_math::{
+    HALF_VIEW_DEG, bearing_to_view_deg, direction_name, marker_x,
+};
 
 /// Angle from the view direction to a target, on the flat ground. Positive is to the right.
 // Godot: CompassMath.cs RelativeAngleDeg
 pub fn relative_angle_deg(from: Vec3, target: Vec3, yaw_rad: f32) -> f32 {
-    let delta = Vec2::new(target.x - from.x, target.z - from.z);
-    let forward = Vec2::new(-yaw_rad.sin(), -yaw_rad.cos());
-    let right = Vec2::new(yaw_rad.cos(), -yaw_rad.sin());
-    delta.dot(right).atan2(delta.dot(forward)).to_degrees()
+    game_core::hud_math::relative_angle_deg(from.x, from.z, target.x, target.z, yaw_rad)
 }
 
-/// Where a bearing (0 = north) sits relative to the view, in degrees, from -180 to 180.
-// Godot: CompassMath.cs BearingToViewDeg
-pub fn bearing_to_view_deg(bearing_deg: f32, yaw_rad: f32) -> f32 {
-    // The view looks along bearing -yaw, so a bearing is shifted by the yaw
-    let raw = bearing_deg + yaw_rad.to_degrees();
-    pos_mod_f32(raw + 180.0, 360.0) - 180.0
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::f32::consts::FRAC_PI_4;
 
-/// The x position in the strip (0 at the left edge, width at the right).
-/// Angles past the view stick to the edge.
-// Godot: CompassMath.cs MarkerX
-pub fn marker_x(angle_deg: f32, width: f32) -> f32 {
-    let t = (angle_deg / HALF_VIEW_DEG).clamp(-1.0, 1.0);
-    width * 0.5 + t * width * 0.5
-}
-
-/// Short name for a bearing that is a multiple of 45 degrees: N, NE, E, and so on.
-// Godot: CompassMath.cs Name
-pub fn direction_name(bearing_deg: i32) -> &'static str {
-    let idx = (bearing_deg.rem_euclid(360) / 45) as usize % 8;
-    DIRECTION_NAMES[idx]
-}
-
-#[inline]
-fn pos_mod_f32(val: f32, m: f32) -> f32 {
-    let r = val % m;
-    if r < 0.0 {
-        r + m
-    } else {
-        r
+    #[test]
+    fn relative_angle_deg_matches_hud_math() {
+        let from = Vec3::new(12.5, 4.0, -7.25);
+        let targets = [
+            Vec3::new(12.5, 0.0, -20.0),
+            Vec3::new(25.0, 10.0, -7.25),
+            Vec3::new(-3.0, -2.0, 9.0),
+            Vec3::new(19.0, 1.0, -14.0),
+        ];
+        for yaw in [0.0, FRAC_PI_4, -FRAC_PI_4, 2.1] {
+            for target in targets {
+                let got = relative_angle_deg(from, target, yaw);
+                let expected = game_core::hud_math::relative_angle_deg(
+                    from.x, from.z, target.x, target.z, yaw,
+                );
+                assert!((got - expected).abs() < 1e-6);
+            }
+        }
     }
 }

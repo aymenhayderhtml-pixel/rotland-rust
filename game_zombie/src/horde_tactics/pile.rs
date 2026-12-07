@@ -31,7 +31,6 @@ pub enum PileRole {
     Rising {
         wall_spot: Vec3,
         inside_spot: Vec3,
-        side: CampSide,
         climb_y: f32,
         target_height: f32,
         falling: bool,
@@ -39,7 +38,6 @@ pub enum PileRole {
     /// Moving horizontally across the top of the wall into camp.
     Crossing {
         inside_spot: Vec3,
-        side: CampSide,
         climb_y: f32,
     },
     /// Dropping to ground height inside the camp after crossing the wall.
@@ -168,7 +166,6 @@ impl PileTracker {
         );
 
         self.try_promote_climbers(
-            members,
             &base_ids,
             wall_height,
             camp_center,
@@ -213,7 +210,6 @@ impl PileTracker {
                 PileRole::Rising {
                     wall_spot,
                     inside_spot,
-                    side,
                     mut climb_y,
                     target_height,
                     mut falling,
@@ -231,7 +227,7 @@ impl PileTracker {
                         let pos = Vec3::new(m.position.x, m.ground_y + climb_y, m.position.z);
                         let yaw = face_toward(pos, inside_spot);
                         out.overrides.insert(id, PilePoseOverride { position: pos, yaw, crossing: false });
-                        updates.push((id, Some(PileRole::Rising { wall_spot, inside_spot, side, climb_y, target_height, falling })));
+                        updates.push((id, Some(PileRole::Rising { wall_spot, inside_spot, climb_y, target_height, falling })));
                     } else {
                         climb_y = (climb_y + cfg.climb_rate_mps * dt).min(target_height);
                         if climb_y >= target_height && crossing_budget > 0 {
@@ -240,17 +236,17 @@ impl PileTracker {
                             let pos = Vec3::new(wall_spot.x, m.ground_y + climb_y, wall_spot.z);
                             let yaw = face_toward(pos, inside_spot);
                             out.overrides.insert(id, PilePoseOverride { position: pos, yaw, crossing: true });
-                            updates.push((id, Some(PileRole::Crossing { inside_spot, side, climb_y })));
+                            updates.push((id, Some(PileRole::Crossing { inside_spot, climb_y })));
                         } else {
                             let step_xz = move_flat_toward(m.position, wall_spot, cfg.cross_speed_mps * 0.5, dt);
                             let pos = Vec3::new(step_xz.x, m.ground_y + climb_y, step_xz.z);
                             let yaw = face_toward(pos, inside_spot);
                             out.overrides.insert(id, PilePoseOverride { position: pos, yaw, crossing: false });
-                            updates.push((id, Some(PileRole::Rising { wall_spot, inside_spot, side, climb_y, target_height, falling: false })));
+                            updates.push((id, Some(PileRole::Rising { wall_spot, inside_spot, climb_y, target_height, falling: false })));
                         }
                     }
                 }
-                PileRole::Crossing { inside_spot, side, climb_y } => {
+                PileRole::Crossing { inside_spot, climb_y } => {
                     let next_xz = move_flat_toward(m.position, inside_spot, cfg.cross_speed_mps, dt);
                     let pos = Vec3::new(next_xz.x, m.ground_y + climb_y, next_xz.z);
                     let yaw = face_toward(pos, inside_spot);
@@ -263,7 +259,7 @@ impl PileTracker {
                         updates.push((id, Some(PileRole::Descending { climb_y })));
                     } else {
                         out.overrides.insert(id, PilePoseOverride { position: pos, yaw, crossing: true });
-                        updates.push((id, Some(PileRole::Crossing { inside_spot, side, climb_y })));
+                        updates.push((id, Some(PileRole::Crossing { inside_spot, climb_y })));
                     }
                 }
                 PileRole::Descending { mut climb_y } => {
@@ -292,7 +288,6 @@ impl PileTracker {
     #[allow(clippy::too_many_arguments)]
     fn try_promote_climbers(
         &mut self,
-        members: &[PileMember],
         base_ids: &[&PileMember],
         wall_height: f32,
         camp_center: Vec3,
@@ -302,15 +297,6 @@ impl PileTracker {
         out: &mut PileStepOut,
     ) {
         let mut active_total = self.active_climber_count();
-        let active_crossing = self
-            .roles
-            .values()
-            .filter(|r| matches!(r, PileRole::Crossing { .. } | PileRole::Descending { .. }))
-            .count();
-        if self.climbed_over_count + active_total >= cfg.max_climb_overs_per_siege {
-            // Even when climb-over cap is reached, still report spots for F1 view
-            let _ = active_crossing;
-        }
 
         let mut visited: HashSet<u64> = HashSet::new();
         for seed_m in base_ids {
@@ -368,13 +354,11 @@ impl PileTracker {
                 .min_by_key(|m| m.id)
             {
                 let start_y = cfg.layer_step_m.min(wall_height * 0.5);
-                let _ = members;
                 self.roles.insert(
                     pick.id,
                     PileRole::Rising {
                         wall_spot,
                         inside_spot,
-                        side,
                         climb_y: start_y,
                         target_height: wall_height + 0.15, // new: DECISIONS 2026-12-06 (0.15 m clearance over wall top)
                         falling: false,
