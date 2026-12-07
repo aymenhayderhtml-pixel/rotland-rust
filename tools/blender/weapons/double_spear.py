@@ -1,9 +1,10 @@
 """double_spear: our own ~2.5 m double-bladed spear, a rare collector's find.
 
-A slim shaft wrapped in twisting metal bands, open filigree and a glowing blue
-stone where each blade meets the shaft. A curved crescent blade at EACH end,
-curving opposite ways (S-shape). Slightly worn and scratched so it fits a ruined
-world. Two-handed, grip at the middle.
+A pale silver-grey shaft wrapped in gold spirals, open gold vine-work and a pale
+blue gem in a gold diamond setting where each blade meets the shaft. A wide
+crescent blade at EACH end, curving opposite ways (S-shape), with a small back
+spur hook at its base. Polished silver-white steel with a lighter cutting bevel.
+Two-handed, grip at the middle.
 
 Build coordinates: +Y runs along the spear, +Z is up, +X is the blade thickness.
 """
@@ -19,10 +20,19 @@ from parts import loft_y, prism_yz  # noqa: E402
 NAME, CATEGORY, BUDGET = "double_spear", "weapons", 8000
 GRIP = (0.0, 0.0, 0.0)  # middle of the shaft, where the hands meet
 
-SHAFT_END = 0.86     # shaft stops just inside the filigree
+SHAFT_END = 0.88     # shaft stops just inside the gold cradle
 BLADE_BASE = 0.80
 BLADE_TIP_Y = 1.24
-BLADE_CURVE = 0.26   # how far the crescent sweeps sideways (Z) at the tip
+BLADE_CURVE = 0.28   # how far the crescent sweeps sideways (Z) at the tip
+BLADE_WIDE = 0.075  # half width at the blade base: a wide crescent
+
+STEEL = "rock_light"      # bright polished silver
+STEEL_EDGE = "white"       # lighter honed bevel
+STEEL_DARK = "metal"       # shadowed fuller / small wear
+GOLD = "brass"
+GOLD_LIGHT = "wheat_gold"
+SHAFT = "rock_mid"        # pale silver-grey
+GEM = "ice_blue"
 
 
 # ---------------------------------------------------------------- small helpers
@@ -40,7 +50,7 @@ def _tube(bm_rings, color):
 
 
 def helix_band(y0, y1, radius, turns, width, thick, steps, color, phase=0.0, handed=1.0):
-    """A thin metal band spiralling around the shaft between y0 and y1."""
+    """A thin band spiralling around the shaft between y0 and y1."""
     rings = []
     for i in range(steps + 1):
         t = i / steps
@@ -57,7 +67,7 @@ def helix_band(y0, y1, radius, turns, width, thick, steps, color, phase=0.0, han
 
 
 def arc_band(y, radius, thick, start, span, width, segs, color):
-    """A partial ring (an open C) around the shaft, used for the filigree."""
+    """A partial ring (an open C) around the shaft, used for the gold work."""
     rings = []
     for i in range(segs + 1):
         a = start + span * i / segs
@@ -74,174 +84,186 @@ def arc_band(y, radius, thick, start, span, width, segs, color):
 def _blade_points(sign):
     """(outer, inner) crescents for one end. sign +1 curves up (+Z), -1 mirrors through the centre."""
     outer, inner = [], []
-    steps = 24
+    steps = 26
     for i in range(steps + 1):
         t = i / steps
         y = BLADE_BASE + (BLADE_TIP_Y - BLADE_BASE) * t
         z = BLADE_CURVE * t * t
-        w = 0.055 * (1.0 - t) ** 0.72 + 0.0015
+        w = BLADE_WIDE * (1.0 - t) ** 0.66 + 0.0015
         outer.append((sign * y, sign * (z + w)))
-        inner.append((sign * y, sign * (z - w * 0.85)))
+        inner.append((sign * y, sign * (z - w * 0.86)))
     return outer, inner
 
 
 def blade(sign):
-    """One crescent blade: steel body, a bright cutting edge and a few wear nicks."""
+    """One wide crescent: silver body, lighter bevel, fuller, wear and a back spur."""
     outer, inner = _blade_points(sign)
-    body = outer + list(reversed(inner))
-    model_parts = [prism_yz(body, 0.012, "metal")]
+    parts = [prism_yz(outer + list(reversed(inner)), 0.014, STEEL)]
 
-    # Bright honed cutting edge along the inner curve, slightly proud of the body.
-    edge_out = inner
-    edge_in = []
+    # Lighter honed cutting bevel along the inner curve, slightly proud of the body.
     steps = len(inner) - 1
+    edge_in = []
     for i, (y, z) in enumerate(inner):
         t = i / steps
-        edge_in.append((y, z + sign * (0.010 * (1.0 - t) + 0.001)))
-    model_parts.append(prism_yz(edge_out + list(reversed(edge_in)), 0.014, "rock_light"))
+        edge_in.append((y, z + sign * (0.014 * (1.0 - t) + 0.001)))
+    parts.append(prism_yz(inner + list(reversed(edge_in)), 0.016, STEEL_EDGE))
 
-    # Worn nicks: dark slivers bitten out of the back edge.
-    for k, (t, size) in enumerate(((0.14, 0.010), (0.30, 0.011), (0.46, 0.009),
-                                  (0.60, 0.008), (0.74, 0.006))):
-        i = int(t * steps)
-        y, z = outer[i]
-        nick = [(y - size, z - 0.004), (y + size, z - 0.004),
-                (y + size * 0.4, z - 0.012 - size), (y - size * 0.5, z - 0.010 - size)]
-        if sign < 0:
-            nick = [(-yy, -zz) for yy, zz in nick]
-        model_parts.append(prism_yz(nick, 0.0135, "rock_dark"))
-
-    # Fine engraved fuller line down the middle of the blade.
-    fuller = []
+    # Raised centre spine, a touch darker, so the blade reads as polished steel.
+    spine = []
     for i in range(steps + 1):
         t = i / steps
         y = BLADE_BASE + (BLADE_TIP_Y - BLADE_BASE) * t
         z = BLADE_CURVE * t * t
-        fuller.append((sign * y, sign * (z + 0.006)))
+        spine.append((sign * y, sign * z))
     for i in range(steps):
-        y0, z0 = fuller[i]
-        y1, z1 = fuller[i + 1]
-        model_parts.append(prism_yz([(y0, z0 - 0.002), (y1, z1 - 0.002),
-                                    (y1, z1 + 0.002), (y0, z0 + 0.002)], 0.0132, "rock_mid"))
-    return model_parts
+        y0, z0 = spine[i]
+        y1, z1 = spine[i + 1]
+        parts.append(prism_yz([(y0, z0 - 0.003), (y1, z1 - 0.003),
+                               (y1, z1 + 0.003), (y0, z0 + 0.003)], 0.0165, STEEL_DARK))
+
+    # Small wear nicks (grey, never black: the blade stays bright). `outer` is already
+    # mirrored for the lower blade, so the offsets are mirrored with `sign` too.
+    for t, size in ((0.18, 0.008), (0.36, 0.007), (0.55, 0.006), (0.72, 0.005)):
+        i = int(t * steps)
+        y, z = outer[i]
+        nick = [(y - sign * size, z - sign * 0.003),
+                (y + sign * size, z - sign * 0.003),
+                (y + sign * size * 0.4, z - sign * (0.009 + size)),
+                (y - sign * size * 0.5, z - sign * (0.008 + size))]
+        parts.append(prism_yz(nick, 0.0155, STEEL_DARK))
+
+    # Back spur hook where the blade meets the gold cradle: a small curling horn.
+    # `outer` is already mirrored, so the offsets follow `sign` too.
+    y0, z0 = outer[0]
+    hook = [(y0 - sign * 0.02, z0 - sign * 0.015), (y0 - sign * 0.055, z0 + sign * 0.005),
+            (y0 - sign * 0.075, z0 + sign * 0.035), (y0 - sign * 0.058, z0 + sign * 0.045),
+            (y0 - sign * 0.042, z0 + sign * 0.020), (y0 - sign * 0.010, z0 + sign * 0.002)]
+    parts.append(prism_yz(hook, 0.012, STEEL_EDGE))
+    return parts
 
 
-def _scroll(sign, side, reach=1.0, lift=1.0):
-    """One open filigree scroll in the YZ plane, flanking the shaft at a blade base."""
-    pts_out, pts_in = [], []
+def _tendril(sign, phase):
+    """One curling gold tendril that cradles the blade base (a claw with gaps between the 4)."""
+    rings = []
     steps = 16
     for i in range(steps + 1):
         t = i / steps
-        y = BLADE_BASE - 0.075 * reach + 0.070 * reach * t
-        z = side * (0.020 + 0.052 * lift * math.sin(t * math.pi * 0.85))
-        curl = 0.016 * t
-        pts_out.append((sign * y, sign * (z + 0.006 - curl * 0.4)))
-        pts_in.append((sign * (y - 0.008), sign * (z - 0.008 + curl * 0.5)))
-    outline = pts_out + list(reversed(pts_in))
-    return prism_yz(outline, 0.007, "metal")
+        y = sign * (BLADE_BASE - 0.11) + sign * 0.15 * t
+        r = 0.016 + 0.040 * math.sin(t * math.pi * 0.92)
+        a = phase + 2.4 * t
+        c, s = math.cos(a), math.sin(a)
+        w = 0.0045 * (1.0 - 0.55 * t)
+        h = 0.0050 * (1.0 - 0.35 * t)
+        rings.append([
+            ((r - w) * c, y - h, (r - w) * s),
+            ((r - w) * c, y + h, (r - w) * s),
+            ((r + w) * c, y + h, (r + w) * s),
+            ((r + w) * c, y - h, (r + w) * s),
+        ])
+    return _tube(rings, GOLD)
+
+
+def _diamond_plate(center_y, offset_x):
+    """Solid gold rhombus (a diamond setting plate) offset to one side of the gem."""
+    pts = [(center_y + 0.058, 0.0), (center_y, 0.078), (center_y - 0.058, 0.0), (center_y, -0.078)]
+    bm = prism_yz(pts, 0.006, GOLD)
+    common.transform(bm, loc=(offset_x, 0.0, 0.0))
+    return bm
+
+
+def gem_setting(sign):
+    """Gold socket, diamond bezel, prongs and the pale blue gem at the blade base."""
+    base = sign * BLADE_BASE
+    parts = [
+        loft_y([(base - sign * 0.040, 0.028), (base - sign * 0.028, 0.038),
+                (base + sign * 0.006, 0.034), (base + sign * 0.018, 0.022)], GOLD, segments=10),
+        _diamond_plate(base, 0.021),
+        _diamond_plate(base, -0.021),
+        arc_band(base, 0.030, 0.004, 0.0, 2.0 * math.pi, 0.0035, 18, GOLD_LIGHT),
+    ]
+    # Four claw prongs folding over the gem from the diamond's points.
+    for dy, dz, size in ((0.052, 0.0, (0.020, 0.008, 0.008)),
+                         (-0.052, 0.0, (0.020, 0.008, 0.008)),
+                         (0.0, 0.070, (0.020, 0.008, 0.008)),
+                         (0.0, -0.070, (0.020, 0.008, 0.008))):
+        parts.append(common.make_box(size, loc=(0.0, base + dy, dz), color=GOLD_LIGHT))
+    # The gem itself, with a small bright highlight.
+    parts.append(common.make_icosphere(subdiv=2, radius=(0.026, 0.038, 0.026),
+                                       loc=(0.0, base, 0.0), color=GEM))
+    parts.append(common.make_icosphere(subdiv=1, radius=(0.009, 0.014, 0.009),
+                                       loc=(0.010, base + 0.010, 0.008), color="white"))
+    return parts
 
 
 def filigree(sign):
-    """Open metal cage between shaft and blade: socket, C-rings, scrolls and rivets."""
-    parts = []
-    base = sign * BLADE_BASE
-    # Flared socket that swallows the shaft end.
-    parts.append(loft_y([(base - sign * 0.085, 0.024), (base - sign * 0.030, 0.030),
-                         (base + sign * 0.010, 0.026), (base + sign * 0.022, 0.018)], "metal"))
-    # A dark recessed collar to break up the metal.
-    parts.append(loft_y([(base - sign * 0.050, 0.0305), (base - sign * 0.040, 0.0305)], "rock_dark"))
-    # Four open C-rings, gaps facing different sides, two widths.
-    parts.append(arc_band(base - sign * 0.062, 0.031, 0.005, 0.4, 4.6, 0.0045, 20, "rock_light"))
-    parts.append(arc_band(base - sign * 0.020, 0.030, 0.005, -0.6, 4.4, 0.0040, 20, "metal"))
-    parts.append(arc_band(base - sign * 0.044, 0.034, 0.004, 1.8, 2.9, 0.0030, 14, "brass"))
-    parts.append(arc_band(base - sign * 0.006, 0.028, 0.004, 3.6, 3.1, 0.0030, 14, "rock_dark"))
-    # Scrolls: two big in the blade plane, two smaller inner curls.
-    parts.append(_scroll(sign, 1.0))
-    parts.append(_scroll(sign, -1.0))
-    parts.append(_scroll(sign, 1.0, reach=0.55, lift=0.55))
-    parts.append(_scroll(sign, -1.0, reach=0.55, lift=0.55))
-    # Four side prongs (thin spikes fanning out) with rivet caps.
+    """Open gold vine-work between shaft and blade."""
+    parts = [_tendril(sign, k * math.pi / 2) for k in range(4)]
     for k in range(4):
-        a = math.pi / 4 + k * math.pi / 2
-        p = common.make_frustum(0.0, 0.009, 0.0, 0.060, segments=6, color="rock_light")
-        common.transform(p, rot=(0.0, a, 0.0), loc=(0.014 * math.cos(a), base - sign * 0.030,
-                                                    0.014 * math.sin(a)))
-        parts.append(p)
-    # Rivets around the socket.
-    for k in range(8):
-        a = k * math.pi / 4
-        rivet = common.make_icosphere(subdiv=1, radius=(0.0055, 0.0055, 0.0055),
-                                     loc=(0.031 * math.cos(a), base - sign * 0.040, 0.031 * math.sin(a)),
-                                     color="brass")
-        parts.append(rivet)
+        a = k * math.pi / 2 + 0.4
+        tip = (0.052 * math.cos(a), sign * (BLADE_BASE + 0.045), 0.052 * math.sin(a))
+        parts.append(common.make_icosphere(subdiv=0, radius=(0.007, 0.010, 0.007),
+                                           loc=tip, color=GOLD_LIGHT))
+    parts.extend(gem_setting(sign))
     return parts
 
 
 def _wear(model):
-    """Scratches and rust flecks so the spear looks carried through a ruined world."""
-    marks = ((0.34, 0.012, 0.5), (0.40, -0.009, -0.4), (0.48, 0.015, 0.9),
-             (0.56, -0.010, -0.7), (0.61, 0.013, 0.2), (0.67, 0.016, 0.2),
-             (0.72, -0.013, -0.5), (0.77, 0.011, 0.8))
+    """Subtle scratches and a few worn spots: bright metal, no black."""
+    marks = ((0.34, 0.013, 0.5), (0.40, -0.010, -0.4), (0.48, 0.016, 0.9),
+             (0.56, -0.011, -0.7), (0.61, 0.014, 0.2), (0.67, 0.017, 0.2),
+             (0.72, -0.014, -0.5), (0.77, 0.012, 0.8))
     for sign in (-1.0, 1.0):
         for k, (y, z, rot) in enumerate(marks):
-            bm = common.make_box((0.0035, 0.075 - (k % 4) * 0.012, 0.0035),
-                                 loc=(0.0, sign * y, sign * z), color="rock_dark")
+            bm = common.make_box((0.0030, 0.070 - (k % 4) * 0.012, 0.0030),
+                                 loc=(0.0, sign * y, sign * z), color=STEEL_DARK)
             common.transform(bm, rot=(0.0, rot, 0.0))
             model.add(bm)
-    # Rust flecks on the shaft and grip collars.
-    for y, z in ((0.30, 0.017), (-0.44, -0.015), (0.62, -0.018), (-0.66, 0.014),
-                 (0.18, -0.016), (-0.12, 0.017), (0.52, 0.016), (-0.55, -0.017)):
-        model.add(common.make_icosphere(subdiv=0, radius=(0.006, 0.010, 0.006),
-                                        loc=(0.0, y, z), color="rust"))
+    # Worn spots where the grip and collars rub.
+    for y, z in ((0.26, 0.016), (-0.30, -0.015), (0.52, -0.016), (-0.56, 0.014)):
+        model.add(common.make_icosphere(subdiv=0, radius=(0.005, 0.009, 0.005),
+                                        loc=(0.0, y, z), color=STEEL_DARK))
 
 
 # ---------------------------------------------------------------- the model
 
 def build(model):
-    # Slim tapered shaft, dead straight through the middle.
+    # Pale silver-grey shaft, dead straight through the middle.
     model.add(loft_y([
         (-SHAFT_END, 0.010), (-0.85, 0.014), (-0.70, 0.015), (-0.45, 0.0155),
         (-0.30, 0.016), (-0.10, 0.0175), (0.0, 0.018), (0.10, 0.0175),
         (0.30, 0.016), (0.45, 0.0155), (0.70, 0.015), (0.85, 0.014), (SHAFT_END, 0.010),
-    ], "gun_black", segments=10))
+    ], SHAFT, segments=10))
 
-    # Central leather grip with cord rings and metal collars.
-    model.add(loft_y([(-0.20, 0.0205), (-0.18, 0.0225), (0.18, 0.0225), (0.20, 0.0205)],
+    # Three thin gold bands spiralling the WHOLE shaft, end to end.
+    for k in range(3):
+        model.add(helix_band(-0.78, 0.78, 0.0185, 5.0, 0.0030, 0.0025, 64, GOLD,
+                             phase=k * 2.0 * math.pi / 3.0, handed=1.0))
+    # Small gold knots where the bands pass the middle.
+    for y in (-0.52, -0.16, 0.20, 0.56):
+        model.add(loft_y([(y - 0.006, 0.021), (y + 0.006, 0.021)], GOLD, segments=8))
+
+    # Wrapped middle grip with gold end rings and a fine gold wire.
+    model.add(loft_y([(-0.20, 0.0205), (-0.18, 0.0230), (0.18, 0.0230), (0.20, 0.0205)],
                      "leather", segments=12))
-    for k in range(12):
-        y = -0.18 + k * 0.033
-        model.add(loft_y([(y, 0.0235), (y + 0.010, 0.0235)], "gun_black", segments=12))
+    for k in range(10):
+        y = -0.17 + k * 0.038
+        model.add(loft_y([(y, 0.0240), (y + 0.011, 0.0240)], "bark_light", segments=12))
+    model.add(helix_band(-0.18, 0.18, 0.0245, 7.0, 0.0016, 0.0015, 30, GOLD_LIGHT, handed=-1.0))
     for y in (-0.215, 0.215):
-        model.add(loft_y([(y - 0.012, 0.021), (y + 0.012, 0.021)], "metal", segments=12))
+        model.add(loft_y([(y - 0.014, 0.0215), (y - 0.004, 0.0230),
+                          (y + 0.004, 0.0230), (y + 0.014, 0.0215)], GOLD, segments=12))
 
-    # Twisting metal bands on both halves of the shaft (crossed double helix).
-    for a, b in ((0.24, 0.70), (-0.70, -0.24)):
-        model.add(helix_band(a, b, 0.0175, 2.2, 0.0075, 0.0035, 40, "metal", phase=0.0, handed=1.0))
-        model.add(helix_band(a, b, 0.0175, 2.2, 0.0060, 0.0030, 40, "rock_light",
-                            phase=math.pi, handed=-1.0))
-        model.add(helix_band(a + 0.05, b - 0.05, 0.0185, 1.1, 0.0035, 0.0025, 24, "brass",
-                            phase=1.2, handed=1.0))
-        # Two plain binding rings anchor the spiral section.
-        for y in (a + 0.02, b - 0.02):
-            model.add(loft_y([(y - 0.006, 0.019), (y + 0.006, 0.019)], "rock_dark", segments=10))
-
-    # Each end: filigree, glowing stone, crescent blade.
+    # Each end: gold vine cradle, gem setting, wide crescent blade.
     for sign in (-1.0, 1.0):
         for part in filigree(sign):
             model.add(part)
-        # Glowing blue stone set where blade and shaft meet (bright blue: no emission in the pipeline).
-        model.add(common.make_icosphere(subdiv=2, radius=(0.030, 0.042, 0.030),
-                                        loc=(0.0, sign * BLADE_BASE, 0.0), color="water_blue"))
-        model.add(common.make_icosphere(subdiv=1, radius=(0.013, 0.018, 0.013),
-                                        loc=(0.0, sign * (BLADE_BASE + 0.012), sign * 0.012),
-                                        color="ice_blue"))
         for part in blade(sign):
             model.add(part)
 
     _wear(model)
 
     # Off-hand grip on the shaft, forward of the main hand.
-    model.add_empty("grip_L", (0.0, 0.30, 0.0))
+    model.add_empty("grip_L", (0.0, 0.28, 0.0))
 
 
 def main():

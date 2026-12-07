@@ -2,19 +2,22 @@
 
 ## What was made
 A new rare melee weapon, `double_spear` ("Twinblade Spear"): our own ~2.5 m
-double-bladed spear. A slim shaft wrapped in crossed spiral metal bands, open
-filigree, and a bright blue stone where each crescent blade meets the shaft. The
-two blades curve opposite ways (S-shape). Slightly worn: nicks, a fullered
-centre line and rust flecks. Two-handed, grip at the middle.
+double-bladed spear. A pale silver-grey shaft wrapped in three thin gold spirals
+running end to end, open gold vine-work (four curling tendrils per end) cradling
+each blade, and a pale blue gem in a gold diamond setting at each blade base.
+Each end has a wide silver-white crescent with a lighter honed cutting bevel, a
+raised spine, a few grey wear nicks and a small back spur hook. The two blades
+curve opposite ways (S-shape). The middle grip is wrapped leather with fine gold
+wire and gold end rings. Two-handed, grip at the middle.
 
 ## Files
 - `tools/blender/weapons/double_spear.py` - the model script (new).
 - `tools/blender/weapons/build_weapons.py` - added `double_spear` to the build list.
-- `assets/models/weapons/double_spear.glb` - built model, 7620 triangles (budget 8000).
+- `assets/models/weapons/double_spear.glb` - built model, 6708 triangles (budget 8000).
 - `assets/icons/double_spear.png` - inventory/hotbar icon (made by `render_icons.py -- --only=double_spear`).
 - `game/tests/all/twinblade_spear_tests.rs` - new tests.
 - `game/tests/all/main.rs` - `mod twinblade_spear_tests;`.
-- `docs/screenshots/r100/` - small preview jpgs + one in-game shot.
+- `docs/screenshots/r100/` - 800px previews (whole weapon, each blade) + an in-game close-up.
 
 ## Data (all numbers are in one DECISIONS row, 2026-12-07)
 - `data/weapons.json` `double_spear`: damage 42, range 2.8 m, arc 160 deg,
@@ -51,13 +54,14 @@ the two-handed grip and `grip_L` IK. `humanoid*.py` and the rig were not touched
 `assets/models.pack` was baked in this worktree (710 models) so the new glb is in the pack.
 It is not committed (gitignored).
 
-## Picture
-One in-game run was made (hidden screen, `--save-dir=/tmp/r100-saves`,
-`--weapon=double_spear --pose=melee_2h_b@0.35 --cam-yaw=60`). The default orbit
-distance is far, so the character is small in `docs/screenshots/r100/hold.jpg`.
-The model preview (`double_spear.jpg`, `double_spear_end.jpg`) and the icon show the
-weapon itself clearly. If a close character shot is wanted, add `--cam-dist=3`
-(no rebuild needed).
+## Pictures
+- `docs/screenshots/r100/double_spear_800.jpg` - whole weapon on mid-grey.
+- `docs/screenshots/r100/double_spear_blade_top.jpg` and `..._blade_bottom.jpg` -
+  a close-up of each blade, filigree, gem and shaft end.
+- `docs/screenshots/r100/hold_close.jpg` - in-game close-up (hidden screen,
+  `--save-dir=/tmp/r100-saves`, `--weapon=double_spear --pose=melee_2h_b@0.35
+  --cam-yaw=70 --cam-dist=2.8`), plus `hold_close_center.jpg` (centre crop).
+- `assets/icons/double_spear.png` - icon re-rendered from the silver/gold model.
 
 ## Questions
 None. The owner can tune every number in the data files.
