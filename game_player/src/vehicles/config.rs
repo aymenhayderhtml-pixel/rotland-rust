@@ -51,6 +51,18 @@ pub struct VehicleConfigData {
     pub run_over_car_damage: f32,
     #[serde(default = "default_run_over_knockback_mps")]
     pub run_over_knockback_mps: f32,
+    // data: vehicles.json runOverKnockbackPerKmh
+    #[serde(default = "default_run_over_knockback_per_kmh")]
+    pub run_over_knockback_per_kmh: f32,
+    // data: vehicles.json runOverKnockUpBase
+    #[serde(default = "default_run_over_knock_up_base")]
+    pub run_over_knock_up_base: f32,
+    // data: vehicles.json runOverKnockUpPerKmh
+    #[serde(default = "default_run_over_knock_up_per_kmh")]
+    pub run_over_knock_up_per_kmh: f32,
+    // data: vehicles.json runOverKnockUpMax
+    #[serde(default = "default_run_over_knock_up_max")]
+    pub run_over_knock_up_max: f32,
     #[serde(default = "default_hit_half_width")]
     pub hit_half_width: f32,
     #[serde(default = "default_hit_front")]
@@ -99,6 +111,87 @@ pub struct VehicleConfigData {
     /// // data: vehicles.json maxGroundSpreadM
     #[serde(default = "default_max_ground_spread_m")]
     pub max_ground_spread_m: f32,
+    // data: vehicles.json body
+    #[serde(default)]
+    pub body: VehicleBodyConfig,
+}
+
+/// Car rigid-body tuning block loaded from `data/vehicles.json` `"body"`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VehicleBodyConfig {
+    #[serde(default = "default_anti_roll_stiffness")]
+    pub anti_roll_stiffness: f32,
+    #[serde(default = "default_front_grip")]
+    pub front_grip: f32,
+    #[serde(default = "default_rear_grip")]
+    pub rear_grip: f32,
+    #[serde(default = "default_parked_hold_damping")]
+    pub parked_hold_damping: f32,
+    #[serde(default = "default_low_speed_lateral_damping")]
+    pub low_speed_lateral_damping: f32,
+    #[serde(default = "default_slip_stiffness")]
+    pub slip_stiffness: f32,
+    #[serde(default = "default_slip_min_speed")]
+    pub slip_min_speed: f32,
+    #[serde(default = "default_lateral_no_flip_frac")]
+    pub lateral_no_flip_frac: f32,
+    #[serde(default = "default_brake_cap_frac")]
+    pub brake_cap_frac: f32,
+    #[serde(default = "default_friction_circle_scale")]
+    pub friction_circle_scale: f32,
+    #[serde(default = "default_aero_drag")]
+    pub aero_drag: f32,
+    #[serde(default = "default_angular_damping_grounded")]
+    pub angular_damping_grounded: f32,
+    #[serde(default = "default_angular_damping_airborne")]
+    pub angular_damping_airborne: f32,
+    #[serde(default = "default_inertia_width")]
+    pub inertia_width: f32,
+    #[serde(default = "default_inertia_height")]
+    pub inertia_height: f32,
+    #[serde(default = "default_inertia_depth")]
+    pub inertia_depth: f32,
+}
+
+fn default_anti_roll_stiffness() -> f32 { 9500.0 }
+fn default_front_grip() -> f32 { 1.0 }
+fn default_rear_grip() -> f32 { 1.05 }
+fn default_parked_hold_damping() -> f32 { 14.0 }
+fn default_low_speed_lateral_damping() -> f32 { 12.0 }
+fn default_slip_stiffness() -> f32 { 4.5 }
+fn default_slip_min_speed() -> f32 { 2.5 }
+fn default_lateral_no_flip_frac() -> f32 { 0.85 }
+fn default_brake_cap_frac() -> f32 { 0.65 }
+fn default_friction_circle_scale() -> f32 { 1.15 }
+fn default_aero_drag() -> f32 { 0.35 }
+fn default_angular_damping_grounded() -> f32 { 1.6 }
+fn default_angular_damping_airborne() -> f32 { 2.5 }
+fn default_inertia_width() -> f32 { 1.72 }
+fn default_inertia_height() -> f32 { 1.24 }
+fn default_inertia_depth() -> f32 { 3.92 }
+
+impl Default for VehicleBodyConfig {
+    fn default() -> Self {
+        Self {
+            anti_roll_stiffness: default_anti_roll_stiffness(),
+            front_grip: default_front_grip(),
+            rear_grip: default_rear_grip(),
+            parked_hold_damping: default_parked_hold_damping(),
+            low_speed_lateral_damping: default_low_speed_lateral_damping(),
+            slip_stiffness: default_slip_stiffness(),
+            slip_min_speed: default_slip_min_speed(),
+            lateral_no_flip_frac: default_lateral_no_flip_frac(),
+            brake_cap_frac: default_brake_cap_frac(),
+            friction_circle_scale: default_friction_circle_scale(),
+            aero_drag: default_aero_drag(),
+            angular_damping_grounded: default_angular_damping_grounded(),
+            angular_damping_airborne: default_angular_damping_airborne(),
+            inertia_width: default_inertia_width(),
+            inertia_height: default_inertia_height(),
+            inertia_depth: default_inertia_depth(),
+        }
+    }
 }
 
 fn default_mass() -> f32 { 1100.0 }
@@ -124,6 +217,10 @@ fn default_run_over_min_kmh() -> f32 { 15.0 }
 fn default_run_over_damage_per_kmh() -> f32 { 1.8 }
 fn default_run_over_car_damage() -> f32 { 2.0 }
 fn default_run_over_knockback_mps() -> f32 { 5.0 }
+fn default_run_over_knockback_per_kmh() -> f32 { 0.16 }
+fn default_run_over_knock_up_base() -> f32 { 1.5 }
+fn default_run_over_knock_up_per_kmh() -> f32 { 0.025 }
+fn default_run_over_knock_up_max() -> f32 { 3.5 }
 fn default_hit_half_width() -> f32 { 1.1 }
 fn default_hit_front() -> f32 { 2.4 }
 fn default_hit_back() -> f32 { 0.6 }
@@ -176,6 +273,10 @@ impl Default for VehicleConfigData {
             run_over_damage_per_kmh: default_run_over_damage_per_kmh(),
             run_over_car_damage: default_run_over_car_damage(),
             run_over_knockback_mps: default_run_over_knockback_mps(),
+            run_over_knockback_per_kmh: default_run_over_knockback_per_kmh(),
+            run_over_knock_up_base: default_run_over_knock_up_base(),
+            run_over_knock_up_per_kmh: default_run_over_knock_up_per_kmh(),
+            run_over_knock_up_max: default_run_over_knock_up_max(),
             hit_half_width: default_hit_half_width(),
             hit_front: default_hit_front(),
             hit_back: default_hit_back(),
@@ -199,6 +300,7 @@ impl Default for VehicleConfigData {
             car_half_height: default_car_half_height(),
             car_half_length: default_car_half_length(),
             max_ground_spread_m: default_max_ground_spread_m(),
+            body: VehicleBodyConfig::default(),
         }
     }
 }
@@ -243,7 +345,10 @@ impl VehicleConfigData {
             && self.trunk_max_weight > 0.0
             && (0.0..=1.0).contains(&self.spawn_chance)
             && self.hit_half_width > 0.0
-            && self.hit_front > 0.0;
+            && self.hit_front > 0.0
+            && self.body.inertia_width > 0.0
+            && self.body.inertia_height > 0.0
+            && self.body.inertia_depth > 0.0;
         if !ok {
             return Err("vehicles.json has a value out of range".to_string());
         }

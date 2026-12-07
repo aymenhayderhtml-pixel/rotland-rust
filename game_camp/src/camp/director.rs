@@ -14,6 +14,11 @@ use crate::camp::planner::CampPlanner;
 use crate::camp::resident::{CampResident, ResidentOutput};
 use crate::camp::types::{CampClock, CampEvent, CampJob, CampState};
 
+// godot: Player/PlayerInteractor.cs:16
+const INTERACT_RANGE_M: f32 = 2.5;
+// godot: Player/PlayerInteractor.cs:18
+const INTERACT_HALF_CONE_DEG: f32 = 35.0;
+
 /// Runs the camp's living residents, marker NPCs, and guards (Godot: CampLifeDirector.cs).
 pub struct CampLifeDirector {
     pub site: SettlementSite,
@@ -33,6 +38,7 @@ impl CampLifeDirector {
     pub const GROUP_NAME: &'static str = "camp_life";
 
     pub fn new(site: SettlementSite, data: CampLifeData, cfg: &SettlementConfigData) -> Self {
+        // godot: Settlement/CampLifeDirector.cs:49
         let rng_seed = CampMath::hash(&site.id, 7) as i32;
         let rng = DotnetRandom::new(rng_seed);
         let planner = CampPlanner::new(&site, &data);
@@ -56,6 +62,7 @@ impl CampLifeDirector {
             chats: Vec::new(),
             manual_only: false,
             day: 1,
+            // godot: Settlement/CampLifeDirector.cs:196
             last_hour: 12.0,
         };
         director.spawn();
@@ -141,11 +148,13 @@ impl CampLifeDirector {
         nav: Option<&dyn game_core::nav::NavQuery>,
         physics: Option<&physics::PhysicsWorld>,
     ) {
+        // new: DECISIONS 2026-12-07 (v2.0.1 audit: half-day wrap threshold for day increment)
         if game_hour < self.last_hour && (self.last_hour - game_hour) > 12.0 {
             self.day += 1;
         }
         self.last_hour = game_hour;
 
+        // new: DECISIONS 2026-12-07 (v2.0.1 audit: camp resident sleep hours 20:00-05:00)
         let night = game_hour >= 20.0 || game_hour < 5.0;
         let clock = CampClock::from_hour(game_hour, night, self.day, self.data.fire_hour_from, self.data.fire_hour_to);
 
@@ -215,20 +224,20 @@ impl CampLifeDirector {
             return None;
         }
         let forward = forward / forward_len2.sqrt();
-        let range2 = 2.5 * 2.5;
+        let range2 = INTERACT_RANGE_M * INTERACT_RANGE_M;
 
         let mut best: Option<(String, String, String)> = None;
         let mut best_angle = f32::MAX;
 
         for npc in &self.fixed_npcs {
             if npc.can_interact() {
-                check_interactable(npc.position, &npc.id, &npc.role, &npc.prompt, player_pos, forward, range2, &mut best, &mut best_angle);
+                check_interactable(npc.position, &npc.id, &npc.role, &npc.prompt, player_pos, forward, range2, INTERACT_HALF_CONE_DEG, &mut best, &mut best_angle);
             }
         }
         for r in &self.residents {
             if r.can_interact() {
                 let prompt = format!("[E] Talk to {}", r.role);
-                check_interactable(r.position, &r.id, &r.role, &prompt, player_pos, forward, range2, &mut best, &mut best_angle);
+                check_interactable(r.position, &r.id, &r.role, &prompt, player_pos, forward, range2, INTERACT_HALF_CONE_DEG, &mut best, &mut best_angle);
             }
         }
         best
@@ -328,6 +337,7 @@ fn check_interactable(
     player_pos: Vec3,
     forward: Vec3,
     range2: f32,
+    half_cone_deg: f32,
     best: &mut Option<(String, String, String)>,
     best_angle: &mut f32,
 ) {
@@ -346,8 +356,32 @@ fn check_interactable(
         let cos_angle = (flat_to.dot(forward) / flat_len2.sqrt()).clamp(-1.0, 1.0);
         cos_angle.acos().to_degrees()
     };
-    if angle <= 35.0 && angle < *best_angle {
+    if angle <= half_cone_deg && angle < *best_angle {
         *best_angle = angle;
         *best = Some((id.to_string(), role.to_string(), prompt.to_string()));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn interact_cone_uses_config_angle() {
+        // Target 2 m away at 30 deg off forward (-Z).
+        let rad = 30.0_f32.to_radians();
+        let target = Vec3::new(2.0 * rad.sin(), 0.0, -2.0 * rad.cos());
+        let forward = Vec3::NEG_Z;
+        let range2 = INTERACT_RANGE_M * INTERACT_RANGE_M;
+
+        let mut best_wide = None;
+        let mut angle_wide = f32::MAX;
+        check_interactable(target, "npc_1", "trader", "[E] Trade", Vec3::ZERO, forward, range2, INTERACT_HALF_CONE_DEG, &mut best_wide, &mut angle_wide);
+        assert!(best_wide.is_some(), "30 deg target should fit inside 35 deg half-cone");
+
+        let mut best_narrow = None;
+        let mut angle_narrow = f32::MAX;
+        check_interactable(target, "npc_1", "trader", "[E] Trade", Vec3::ZERO, forward, range2, 20.0, &mut best_narrow, &mut angle_narrow);
+        assert!(best_narrow.is_none(), "30 deg target should be rejected by 20 deg half-cone");
     }
 }

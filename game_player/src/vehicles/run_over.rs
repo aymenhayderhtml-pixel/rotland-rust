@@ -4,6 +4,7 @@ use glam::{Quat, Vec3};
 use game_core::damage::DamageInfo;
 use crate::vehicles::config::VehicleConfigData;
 
+// godot: Vehicles/CarRunOver.cs:16
 const COOLDOWN_FRAMES: u64 = 60;
 
 /// Hits targets in the car's path (port of scripts/Vehicles/CarRunOver.cs).
@@ -64,8 +65,9 @@ impl CarRunOver {
                 away.normalize()
             };
             // Knockback scales with speed, preserving the old minimums
-            let kb_speed = cfg.run_over_knockback_mps.max(speed_kmh * 0.16);
-            let kb_up = (1.5 + speed_kmh * 0.025).min(3.5);
+            let kb_speed = cfg.run_over_knockback_mps.max(speed_kmh * cfg.run_over_knockback_per_kmh);
+            let kb_up = (cfg.run_over_knock_up_base + speed_kmh * cfg.run_over_knock_up_per_kmh)
+                .min(cfg.run_over_knock_up_max);
             let knockback = away * kb_speed + Vec3::Y * kb_up;
             let damage_amount = speed_kmh * cfg.run_over_damage_per_kmh;
 
@@ -93,11 +95,36 @@ impl CarRunOver {
     }
 
     fn prune(&mut self) {
+        // godot: Vehicles/CarRunOver.cs:91
         if self.last_hit_frame.len() < 32 {
             return;
         }
         let current_frame = self.frame;
         self.last_hit_frame
             .retain(|_, &mut f| current_frame - f < COOLDOWN_FRAMES);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn run_over_knockback_uses_config() {
+        let mut cfg = VehicleConfigData::default();
+        cfg.run_over_knockback_mps = 3.0;
+        cfg.run_over_knockback_per_kmh = 0.25;
+        cfg.run_over_knock_up_base = 2.0;
+        cfg.run_over_knock_up_per_kmh = 0.05;
+        cfg.run_over_knock_up_max = 4.0;
+
+        let mut tracker = CarRunOver::new();
+        let targets = [(1u64, Vec3::new(0.0, 0.0, -1.0))];
+        // At 60 km/h: horizontal = max(3.0, 60 * 0.25) = 15.0; up = min(2.0 + 60 * 0.05, 4.0) = 4.0
+        let hits = tracker.step(Vec3::ZERO, Quat::IDENTITY, 60.0, true, false, &cfg, &targets);
+        assert_eq!(hits.len(), 1);
+        let kb = hits[0].2;
+        assert!((kb.z + 15.0).abs() < 1e-4, "expected -15.0 along -Z, got {}", kb.z);
+        assert!((kb.y - 4.0).abs() < 1e-4, "expected 4.0 up, got {}", kb.y);
     }
 }

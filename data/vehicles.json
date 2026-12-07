@@ -22,6 +22,10 @@
   "runOverDamagePerKmh": 1.8,
   "runOverCarDamage": 2,
   "runOverKnockbackMps": 5,
+  "runOverKnockbackPerKmh": 0.16,
+  "runOverKnockUpBase": 1.5,
+  "runOverKnockUpPerKmh": 0.025,
+  "runOverKnockUpMax": 3.5,
   "hitHalfWidth": 1.1,
   "hitFront": 2.4,
   "hitBack": 0.6,
@@ -45,5 +49,23 @@
   "carHalfHeight": 1.2,
   "carHalfLength": 1.9,
   "maxGroundSpreadM": 0.6,
-  "partsRepairHp": 150
+  "partsRepairHp": 150,
+  "body": {
+    "antiRollStiffness": 9500,
+    "frontGrip": 1.0,
+    "rearGrip": 1.05,
+    "parkedHoldDamping": 14.0,
+    "lowSpeedLateralDamping": 12.0,
+    "slipStiffness": 4.5,
+    "slipMinSpeed": 2.5,
+    "lateralNoFlipFrac": 0.85,
+    "brakeCapFrac": 0.65,
+    "frictionCircleScale": 1.15,
+    "aeroDrag": 0.35,
+    "angularDampingGrounded": 1.6,
+    "angularDampingAirborne": 2.5,
+    "inertiaWidth": 1.72,
+    "inertiaHeight": 1.24,
+    "inertiaDepth": 3.92
+  }
 }
