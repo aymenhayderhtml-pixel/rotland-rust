@@ -9,8 +9,8 @@ use crate::shop_ui;
 use super::super::action::{GunsmithAction, GunsmithSlot};
 use super::super::screen::{GunsmithLayout, GunsmithUiState};
 use super::super::{
-    GunsmithModOption, GunsmithSlotState, GunsmithUpgradeWeapon, GunsmithWeaponStats, draw_item_icon,
-    draw_scrap_badge,
+    GunsmithFittedMod, GunsmithModOption, GunsmithSlotState, GunsmithUpgradeWeapon,
+    GunsmithWeaponStats, draw_item_icon, draw_scrap_badge,
 };
 
 pub(super) fn draw_slots_panel(
@@ -23,6 +23,74 @@ pub(super) fn draw_slots_panel(
 ) -> (Option<GunsmithAction>, Option<GunsmithWeaponStats>) {
     let mut action = None;
     let mut preview_stats = None;
+
+    draw_slot_buttons(ui, state, weapon, layout);
+
+    ui.add_space(4.0);
+    let scroll_h = (layout.upgrade_slots_height - 64.0).max(76.0);
+    let active_slot = state.selected_attach_slot;
+
+    ScrollArea::vertical()
+        .id_salt("gunsmith_slot_options")
+        .max_height(scroll_h)
+        .show(ui, |ui| {
+            let slot_scroll_w = (layout.upgrade_right_width - 14.0).max(200.0);
+            ui.set_width(slot_scroll_w);
+            ui.set_max_width(slot_scroll_w);
+            let Some(slot_info) = find_slot(weapon, active_slot) else {
+                ui.label("Slot unavailable.");
+                return;
+            };
+            if !slot_info.supported {
+                ui.label(
+                    RichText::new(format!(
+                        "{} does not accept {} attachments.",
+                        weapon.name,
+                        active_slot.label()
+                    ))
+                    .size(13.5)
+                    .color(theme::TEXT_MUTED),
+                );
+                return;
+            }
+
+            let row_w = (slot_scroll_w - 16.0).max(160.0);
+            if let Some(fitted) = &slot_info.fitted_mod {
+                if let Some(act) =
+                    draw_fitted_mod_card(ui, weapon, fitted, icons.as_deref_mut(), row_w)
+                {
+                    action = Some(act);
+                }
+                ui.add_space(4.0);
+            }
+
+            let (opt_action, opt_preview) = draw_mod_options(
+                ui,
+                state,
+                slot_info,
+                weapon.slot,
+                player_scrap,
+                row_w,
+                icons,
+            );
+            if opt_action.is_some() {
+                action = opt_action;
+            }
+            if opt_preview.is_some() {
+                preview_stats = opt_preview;
+            }
+        });
+
+    (action, preview_stats)
+}
+
+/// The five attachment slot buttons along the top.
+fn draw_slot_buttons(
+    ui: &mut egui::Ui,
+    state: &mut GunsmithUiState,
+    weapon: &GunsmithUpgradeWeapon,
+    layout: &GunsmithLayout,
+) {
     let slot_btn_w = ((layout.upgrade_right_width - 32.0) / 5.0).max(60.0);
 
     ui.horizontal(|ui| {
@@ -56,113 +124,105 @@ pub(super) fn draw_slots_panel(
             }
         }
     });
+}
 
-    ui.add_space(4.0);
-    let scroll_h = (layout.upgrade_slots_height - 64.0).max(76.0);
-    let active_slot = state.selected_attach_slot;
-
-    ScrollArea::vertical()
-        .id_salt("gunsmith_slot_options")
-        .max_height(scroll_h)
+/// The card for the attachment currently fitted in the selected slot.
+fn draw_fitted_mod_card(
+    ui: &mut egui::Ui,
+    weapon: &GunsmithUpgradeWeapon,
+    fitted: &GunsmithFittedMod,
+    icons: Option<&mut IconCache>,
+    row_w: f32,
+) -> Option<GunsmithAction> {
+    let mut action = None;
+    shop_ui::gunsmith_card_frame(Color32::from_rgb(28, 38, 30), theme::SAFE, 7, 5)
         .show(ui, |ui| {
-            let slot_scroll_w = (layout.upgrade_right_width - 14.0).max(200.0);
-            ui.set_width(slot_scroll_w);
-            ui.set_max_width(slot_scroll_w);
-            let Some(slot_info) = find_slot(weapon, active_slot) else {
-                ui.label("Slot unavailable.");
-                return;
-            };
-            if !slot_info.supported {
-                ui.label(
-                    RichText::new(format!(
-                        "{} does not accept {} attachments.",
-                        weapon.name,
-                        active_slot.label()
-                    ))
-                    .size(13.5)
-                    .color(theme::TEXT_MUTED),
+            ui.set_width(row_w);
+            ui.set_max_width(row_w);
+            ui.horizontal(|ui| {
+                draw_item_icon(
+                    ui,
+                    icons,
+                    &fitted.id,
+                    &fitted.name,
+                    "#68a357",
+                    vec2(28.0, 28.0),
                 );
-                return;
-            }
-
-            let row_w = (slot_scroll_w - 16.0).max(160.0);
-            if let Some(fitted) = &slot_info.fitted_mod {
-                shop_ui::gunsmith_card_frame(Color32::from_rgb(28, 38, 30), theme::SAFE, 7, 5)
-                    .show(ui, |ui| {
-                        ui.set_width(row_w);
-                        ui.set_max_width(row_w);
-                        ui.horizontal(|ui| {
-                            draw_item_icon(
-                                ui,
-                                icons.as_deref_mut(),
-                                &fitted.id,
-                                &fitted.name,
-                                "#68a357",
-                                vec2(28.0, 28.0),
-                            );
-                            ui.vertical(|ui| {
-                                ui.spacing_mut().item_spacing.y = 1.0;
-                                ui.label(
-                                    RichText::new(format!("Fitted: {}", fitted.name))
-                                        .size(13.5)
-                                        .color(theme::SAFE_HOVER)
-                                        .strong(),
-                                );
-                                if !fitted.summary.is_empty() {
-                                    ui.label(
-                                        RichText::new(&fitted.summary)
-                                            .size(11.5)
-                                            .color(theme::TEXT_MUTED),
-                                    );
-                                }
-                            });
-                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                if ui.button("Remove").clicked() {
-                                    action = Some(GunsmithAction::RemoveMod {
-                                        weapon_slot: weapon.slot,
-                                        attachment_id: fitted.id.clone(),
-                                    });
-                                }
-                            });
-                        });
-                    });
-                ui.add_space(4.0);
-            }
-
-            if slot_info.options.is_empty() {
-                ui.label(
-                    RichText::new("No attachment options available for this slot.")
-                        .size(13.0)
-                        .color(theme::TEXT_MUTED),
-                );
-            } else {
-                let mut any_hovered = false;
-                for opt in &slot_info.options {
-                    let is_fitted = slot_info.fitted_mod.as_ref().is_some_and(|m| m.id == opt.id);
-                    let (opt_act, hovered) = draw_mod_option_row(
-                        ui,
-                        weapon.slot,
-                        opt,
-                        is_fitted,
-                        player_scrap,
-                        row_w,
-                        icons.as_deref_mut(),
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 1.0;
+                    ui.label(
+                        RichText::new(format!("Fitted: {}", fitted.name))
+                            .size(13.5)
+                            .color(theme::SAFE_HOVER)
+                            .strong(),
                     );
-                    if hovered {
-                        any_hovered = true;
-                        state.hovered_mod = Some(opt.id.clone());
-                        preview_stats = Some(opt.after_stats);
+                    if !fitted.summary.is_empty() {
+                        ui.label(
+                            RichText::new(&fitted.summary)
+                                .size(11.5)
+                                .color(theme::TEXT_MUTED),
+                        );
                     }
-                    if opt_act.is_some() {
-                        action = opt_act;
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button("Remove").clicked() {
+                        action = Some(GunsmithAction::RemoveMod {
+                            weapon_slot: weapon.slot,
+                            attachment_id: fitted.id.clone(),
+                        });
                     }
-                    ui.add_space(4.0);
-                }
-                if !any_hovered {
-                    state.hovered_mod = None;
-                }
-            }
+                });
+            });
         });
+    action
+}
+
+/// The list of fit-able attachment options for the selected slot.
+fn draw_mod_options(
+    ui: &mut egui::Ui,
+    state: &mut GunsmithUiState,
+    slot_info: &GunsmithSlotState,
+    weapon_slot: usize,
+    player_scrap: u32,
+    row_w: f32,
+    mut icons: Option<&mut IconCache>,
+) -> (Option<GunsmithAction>, Option<GunsmithWeaponStats>) {
+    let mut action = None;
+    let mut preview_stats = None;
+
+    if slot_info.options.is_empty() {
+        ui.label(
+            RichText::new("No attachment options available for this slot.")
+                .size(13.0)
+                .color(theme::TEXT_MUTED),
+        );
+    } else {
+        let mut any_hovered = false;
+        for opt in &slot_info.options {
+            let is_fitted = slot_info.fitted_mod.as_ref().is_some_and(|m| m.id == opt.id);
+            let (opt_act, hovered) = draw_mod_option_row(
+                ui,
+                weapon_slot,
+                opt,
+                is_fitted,
+                player_scrap,
+                row_w,
+                icons.as_deref_mut(),
+            );
+            if hovered {
+                any_hovered = true;
+                state.hovered_mod = Some(opt.id.clone());
+                preview_stats = Some(opt.after_stats);
+            }
+            if opt_act.is_some() {
+                action = opt_act;
+            }
+            ui.add_space(4.0);
+        }
+        if !any_hovered {
+            state.hovered_mod = None;
+        }
+    }
 
     (action, preview_stats)
 }

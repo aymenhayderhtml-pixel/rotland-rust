@@ -51,9 +51,15 @@ pub fn draw(
         state.next_tab();
     }
 
-    let mut action = None;
-
     // 3. Fullscreen dim background
+    draw_background(ctx);
+
+    // 4. Centered panel frame
+    draw_panel(ctx, state, view, icons)
+}
+
+/// Fullscreen dim background behind the hub panel.
+fn draw_background(ctx: &egui::Context) {
     let screen_rect = ctx.content_rect();
     let bg_color = Color32::from_rgba_unmultiplied(0, 0, 0, 150);
     egui::Area::new(egui::Id::unique("hub_background"))
@@ -63,8 +69,16 @@ pub fn draw(
             ui.painter().rect_filled(screen_rect, 0.0, bg_color);
             ui.allocate_rect(screen_rect, Sense::click_and_drag());
         });
+}
 
-    // 4. Centered panel frame
+/// Centered hub panel: tab bar, body content, status line and footer.
+fn draw_panel(
+    ctx: &egui::Context,
+    state: &mut HubUiState,
+    view: &HubView,
+    icons: &mut crate::hud::IconCache,
+) -> Option<HubAction> {
+    let mut action = None;
     egui::Area::new(egui::Id::unique("hub_content"))
         .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
         .order(Order::Foreground)
@@ -79,110 +93,137 @@ pub fn draw(
                     ui.set_min_height(PANEL_HEIGHT - 40.0);
 
                     // --- Header: Tab Bar ---
-                    ui.horizontal(|ui| {
-                        for tab in HubTab::ALL {
-                            let is_active = state.tab == tab;
-                            let btn = egui::Button::new(
-                                RichText::new(tab.tab_name())
-                                    .size(14.0)
-                                    .color(if is_active {
-                                        Color32::from_rgb(143, 194, 74)
-                                    } else {
-                                        Color32::from_rgb(180, 185, 190)
-                                    }),
-                            );
-                            if ui.add(btn).clicked() {
-                                state.set_tab(tab);
-                            }
-                        }
-
-                        // Player cash display on the right
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            ui.label(
-                                RichText::new(format!("Your dollars: ${}", view.player_dollars()))
-                                    .size(16.0)
-                                    .strong()
-                                    .color(Color32::from_rgb(255, 230, 102)),
-                            );
-                        });
-                    });
+                    draw_tab_bar(ui, state, view);
 
                     ui.add_space(8.0);
                     ui.separator();
                     ui.add_space(8.0);
 
                     // --- Body Content ---
-                    let body_action = match state.tab {
-                        HubTab::Profile => draw_profile(ui, state, view),
-                        HubTab::Bag => draw_bag(ui, state, view, icons),
-                        HubTab::Skills => draw_skills(ui, state, view),
-                        HubTab::Bounties => draw_bounties(ui, state, view),
-                        HubTab::Map => match &view.map {
-                            // The map fills the hub's content area (not more: inside an Area the space is unbounded)
-                            Some(map) => match ui.allocate_ui(vec2(ui.available_width().min(1100.0), 560.0), |ui| crate::map_ui::draw_map(ui, &mut state.map_ui, map)).inner {
-                                Some(crate::map_ui::MapAction::Close) => Some(HubAction::Close),
-                                Some(a) => Some(HubAction::Map(a)),
-                                None => None,
-                            },
-                            None => {
-                                ui.label(RichText::new("No map yet").color(Color32::GRAY));
-                                None
-                            }
-                        },
-                        HubTab::Settings => {
-                            ui.vertical_centered(|ui| {
-                                ui.add_space(80.0);
-                                ui.label(RichText::new("Settings").size(24.0).strong().color(Color32::WHITE));
-                                ui.add_space(10.0);
-                                ui.label(
-                                    RichText::new("Game is paused while settings are open.")
-                                        .size(14.0)
-                                        .color(Color32::GRAY),
-                                );
-                            });
-                            None
-                        }
-                    };
-
-                    if let Some(act) = body_action {
+                    if let Some(act) = draw_body(ui, state, view, icons) {
                         action = Some(act);
                     }
 
                     ui.add_space(8.0);
 
                     // --- Status line ---
-                    if !state.status().is_empty() {
-                        ui.label(
-                            RichText::new(state.status())
-                                .size(14.0)
-                                .color(Color32::from_rgb(217, 242, 217)),
-                        );
-                    } else {
-                        ui.add_space(20.0);
-                    }
+                    draw_status_line(ui, state);
 
                     ui.add_space(4.0);
 
                     // --- Footer: Hints and Close button ---
-                    ui.horizontal(|ui| {
-                        ui.label(
-                            RichText::new(
-                                "Q and E switch tabs. Tab or Esc closes. Bag: click to select, right-click to use, drag to move.",
-                            )
-                            .size(12.0)
-                            .color(Color32::from_rgb(160, 165, 170)),
-                        );
-
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            let close_btn = egui::Button::new(RichText::new("Close (Esc)").size(13.0))
-                                .min_size(vec2(100.0, 30.0));
-                            if ui.add(close_btn).clicked() {
-                                action = Some(HubAction::Close);
-                            }
-                        });
-                    });
+                    if draw_footer(ui) {
+                        action = Some(HubAction::Close);
+                    }
                 });
         });
 
     action
+}
+
+/// Header row: tab buttons and the player's cash.
+fn draw_tab_bar(ui: &mut egui::Ui, state: &mut HubUiState, view: &HubView) {
+    ui.horizontal(|ui| {
+        for tab in HubTab::ALL {
+            let is_active = state.tab == tab;
+            let btn = egui::Button::new(
+                RichText::new(tab.tab_name())
+                    .size(14.0)
+                    .color(if is_active {
+                        Color32::from_rgb(143, 194, 74)
+                    } else {
+                        Color32::from_rgb(180, 185, 190)
+                    }),
+            );
+            if ui.add(btn).clicked() {
+                state.set_tab(tab);
+            }
+        }
+
+        // Player cash display on the right
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.label(
+                RichText::new(format!("Your dollars: ${}", view.player_dollars()))
+                    .size(16.0)
+                    .strong()
+                    .color(Color32::from_rgb(255, 230, 102)),
+            );
+        });
+    });
+}
+
+/// Body content for the active tab.
+fn draw_body(
+    ui: &mut egui::Ui,
+    state: &mut HubUiState,
+    view: &HubView,
+    icons: &mut crate::hud::IconCache,
+) -> Option<HubAction> {
+    match state.tab {
+        HubTab::Profile => draw_profile(ui, state, view),
+        HubTab::Bag => draw_bag(ui, state, view, icons),
+        HubTab::Skills => draw_skills(ui, state, view),
+        HubTab::Bounties => draw_bounties(ui, state, view),
+        HubTab::Map => match &view.map {
+            // The map fills the hub's content area (not more: inside an Area the space is unbounded)
+            Some(map) => match ui.allocate_ui(vec2(ui.available_width().min(1100.0), 560.0), |ui| crate::map_ui::draw_map(ui, &mut state.map_ui, map)).inner {
+                Some(crate::map_ui::MapAction::Close) => Some(HubAction::Close),
+                Some(a) => Some(HubAction::Map(a)),
+                None => None,
+            },
+            None => {
+                ui.label(RichText::new("No map yet").color(Color32::GRAY));
+                None
+            }
+        },
+        HubTab::Settings => {
+            ui.vertical_centered(|ui| {
+                ui.add_space(80.0);
+                ui.label(RichText::new("Settings").size(24.0).strong().color(Color32::WHITE));
+                ui.add_space(10.0);
+                ui.label(
+                    RichText::new("Game is paused while settings are open.")
+                        .size(14.0)
+                        .color(Color32::GRAY),
+                );
+            });
+            None
+        }
+    }
+}
+
+/// Status message under the body, or empty space when there is none.
+fn draw_status_line(ui: &mut egui::Ui, state: &HubUiState) {
+    if !state.status().is_empty() {
+        ui.label(
+            RichText::new(state.status())
+                .size(14.0)
+                .color(Color32::from_rgb(217, 242, 217)),
+        );
+    } else {
+        ui.add_space(20.0);
+    }
+}
+
+/// Footer hints and the Close button. Returns true when Close was clicked.
+fn draw_footer(ui: &mut egui::Ui) -> bool {
+    let mut close_clicked = false;
+    ui.horizontal(|ui| {
+        ui.label(
+            RichText::new(
+                "Q and E switch tabs. Tab or Esc closes. Bag: click to select, right-click to use, drag to move.",
+            )
+            .size(12.0)
+            .color(Color32::from_rgb(160, 165, 170)),
+        );
+
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let close_btn = egui::Button::new(RichText::new("Close (Esc)").size(13.0))
+                .min_size(vec2(100.0, 30.0));
+            if ui.add(close_btn).clicked() {
+                close_clicked = true;
+            }
+        });
+    });
+    close_clicked
 }

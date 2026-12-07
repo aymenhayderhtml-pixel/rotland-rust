@@ -48,11 +48,18 @@ pub fn draw(
         return draw_upgrades_screen(ctx, state, view);
     }
 
-    let mut action = None;
     let active_screen = state.screen;
 
     // 2. Fullscreen dim background
     let screen_rect = ctx.content_rect();
+    draw_background(ctx, screen_rect);
+
+    // 3. Centered panel contents
+    draw_panel(ctx, active_screen, screen_rect, state, view)
+}
+
+/// Fullscreen dim background behind the camp panel.
+fn draw_background(ctx: &egui::Context, screen_rect: egui::Rect) {
     let bg_color = Color32::from_rgba_unmultiplied(0, 0, 0, 140);
     egui::Area::new(Id::unique("camp_background"))
         .fixed_pos(screen_rect.min)
@@ -61,8 +68,17 @@ pub fn draw(
             ui.painter().rect_filled(screen_rect, 0.0, bg_color);
             ui.allocate_rect(screen_rect, Sense::click_and_drag());
         });
+}
 
-    // 3. Centered panel contents
+/// Centered camp panel: header, body, status line and footer.
+fn draw_panel(
+    ctx: &egui::Context,
+    active_screen: CampScreen,
+    screen_rect: egui::Rect,
+    state: &mut CampUiState,
+    view: &CampView,
+) -> Option<CampAction> {
+    let mut action = None;
     egui::Area::new(Id::unique("camp_content"))
         .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
         .order(Order::Foreground)
@@ -87,95 +103,127 @@ pub fn draw(
                     ui.set_min_height(panel_min_h);
 
                     // --- Header ---
-                    ui.horizontal(|ui| {
-                        ui.label(
-                            RichText::new(active_screen.title())
-                                .size(22.0)
-                                .color(Color32::WHITE)
-                                .strong(),
-                        );
-
-                        ui.add_space(16.0);
-
-                        // Tab buttons
-                        let tabs = [
-                            CampScreen::Shop,
-                            CampScreen::Bank,
-                            CampScreen::Crafting,
-                            CampScreen::Bounties,
-                            CampScreen::Upgrades,
-                            CampScreen::Guild,
-                        ];
-                        for tab in tabs {
-                            let is_active = state.screen == tab;
-                            let btn = egui::Button::new(
-                                RichText::new(tab.tab_name())
-                                    .size(14.0)
-                                    .color(if is_active {
-                                        Color32::from_rgb(143, 194, 74)
-                                    } else {
-                                        Color32::from_rgb(180, 185, 190)
-                                    }),
-                            );
-                            if ui.add(btn).clicked() {
-                                state.switch_tab(tab);
-                            }
-                        }
-
-                        // Dollars label on the right
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            ui.label(
-                                RichText::new(format!("Your dollars: ${}", view.player_dollars()))
-                                    .size(18.0)
-                                    .color(Color32::from_rgb(255, 230, 102))
-                                    .strong(),
-                            );
-                        });
-                    });
+                    draw_header(ui, active_screen, state, view);
 
                     ui.add_space(10.0);
                     ui.separator();
                     ui.add_space(10.0);
 
                     // --- Body ---
-                    let body_action = match active_screen {
-                        CampScreen::Shop => draw_shop(ui, state, view),
-                        CampScreen::Bank => draw_bank(ui, state, view),
-                        CampScreen::Crafting => draw_crafting(ui, state, view),
-                        CampScreen::Bounties => draw_jobs(ui, state, view),
-                        CampScreen::Upgrades => None,
-                        CampScreen::Guild => draw_guild(ui, state, view),
-                    };
-
-                    if let Some(act) = body_action {
+                    if let Some(act) = draw_body(ui, active_screen, state, view) {
                         action = Some(act);
                     }
 
                     ui.add_space(8.0);
 
                     // --- Status line ---
-                    if !state.status().is_empty() {
-                        ui.label(
-                            RichText::new(state.status())
-                                .size(15.0)
-                                .color(Color32::from_rgb(217, 242, 217)),
-                        );
-                    } else {
-                        ui.add_space(22.0);
-                    }
+                    draw_status_line(ui, state);
 
                     ui.add_space(6.0);
 
                     // --- Footer ---
-                    ui.horizontal(|ui| {
-                        let close_btn = egui::Button::new(RichText::new("Close (Esc)").size(14.0))
-                            .min_size(vec2(100.0, 34.0));
-                        if ui.add(close_btn).clicked() {
-                            action = Some(CampAction::Close);
-                        }
-                    });
+                    if draw_footer(ui) {
+                        action = Some(CampAction::Close);
+                    }
                 });
         });
 
     action
+}
+
+/// Header row: screen title, tab buttons and the player's dollars.
+fn draw_header(
+    ui: &mut egui::Ui,
+    active_screen: CampScreen,
+    state: &mut CampUiState,
+    view: &CampView,
+) {
+    ui.horizontal(|ui| {
+        ui.label(
+            RichText::new(active_screen.title())
+                .size(22.0)
+                .color(Color32::WHITE)
+                .strong(),
+        );
+
+        ui.add_space(16.0);
+
+        // Tab buttons
+        let tabs = [
+            CampScreen::Shop,
+            CampScreen::Bank,
+            CampScreen::Crafting,
+            CampScreen::Bounties,
+            CampScreen::Upgrades,
+            CampScreen::Guild,
+        ];
+        for tab in tabs {
+            let is_active = state.screen == tab;
+            let btn = egui::Button::new(
+                RichText::new(tab.tab_name())
+                    .size(14.0)
+                    .color(if is_active {
+                        Color32::from_rgb(143, 194, 74)
+                    } else {
+                        Color32::from_rgb(180, 185, 190)
+                    }),
+            );
+            if ui.add(btn).clicked() {
+                state.switch_tab(tab);
+            }
+        }
+
+        // Dollars label on the right
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.label(
+                RichText::new(format!("Your dollars: ${}", view.player_dollars()))
+                    .size(18.0)
+                    .color(Color32::from_rgb(255, 230, 102))
+                    .strong(),
+            );
+        });
+    });
+}
+
+/// Body content for the active camp screen.
+fn draw_body(
+    ui: &mut egui::Ui,
+    active_screen: CampScreen,
+    state: &mut CampUiState,
+    view: &CampView,
+) -> Option<CampAction> {
+    match active_screen {
+        CampScreen::Shop => draw_shop(ui, state, view),
+        CampScreen::Bank => draw_bank(ui, state, view),
+        CampScreen::Crafting => draw_crafting(ui, state, view),
+        CampScreen::Bounties => draw_jobs(ui, state, view),
+        CampScreen::Upgrades => None,
+        CampScreen::Guild => draw_guild(ui, state, view),
+    }
+}
+
+/// Status message under the body, or empty space when there is none.
+fn draw_status_line(ui: &mut egui::Ui, state: &CampUiState) {
+    if !state.status().is_empty() {
+        ui.label(
+            RichText::new(state.status())
+                .size(15.0)
+                .color(Color32::from_rgb(217, 242, 217)),
+        );
+    } else {
+        ui.add_space(22.0);
+    }
+}
+
+/// Footer with the Close button. Returns true when Close was clicked.
+fn draw_footer(ui: &mut egui::Ui) -> bool {
+    let mut close_clicked = false;
+    ui.horizontal(|ui| {
+        let close_btn = egui::Button::new(RichText::new("Close (Esc)").size(14.0))
+            .min_size(vec2(100.0, 34.0));
+        if ui.add(close_btn).clicked() {
+            close_clicked = true;
+        }
+    });
+    close_clicked
 }
