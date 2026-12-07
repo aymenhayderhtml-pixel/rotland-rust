@@ -7,6 +7,7 @@ use game::Riding;
 use winit::keyboard::KeyCode;
 
 use super::super::state::{ActorsState, PlaySide, UiState};
+use glam::Vec3;
 use super::focus::Focus;
 use crate::storage_hold::{self, HoldEvent};
 use crate::{horse_care_play, storage_play};
@@ -80,58 +81,96 @@ pub(super) fn horse_block(
     match slot {
         HorseSlot::None => {}
         HorseSlot::Tamed => {
-            let Some(t) = view.sim.tamed.as_ref() else { return };
-            let dist = flat_dist(t.position, player);
-            let stopped = t.speed <= view.sim.ride_cfg.mount_max_speed_mps;
-            // Saddled and stopped: a hold of E opens the saddlebags, a tap mounts (R61-13)
-            let bags_ok = bags::can_open(&view.sim.care, stopped) && dist <= TAMED_REACH_M;
-            let event = if bags_ok && !ui.e_used && !ui.screen_open() {
-                view.e_hold.step(input.held(ui.keys.interact), dt, storage_hold::hold_seconds())
-            } else {
-                view.e_hold.reset();
-                HoldEvent::Idle
-            };
-            if event == HoldEvent::Open {
-                storage_play::open_screen(StorageTarget::Horse.key(), &mut actors.open_trunk, &mut ui.hub);
-                ui.e_used = true;
-            }
-            // Where saddlebags are possible, the tap waits for the release (a hold never mounts first)
-            let press_now = if bags_ok { event == HoldEvent::Tap } else { press };
-            // The one E rule (R52-10): feed, saddle (with its pause), mount, or follow/stay
-            let (action, toast) = horse_care_play::tamed_e(&mut view.sim, &mut play_state.inventory, dist, feed_range, press_now);
-            let mut text = horse_care_play::tamed_prompt_for(action, &view.sim);
-            if bags_ok {
-                text.push_str("   [hold E] Saddlebags");
-            }
-            play_state.set_prompt(prompt::with_health(text, &view.sim));
-            if press_now {
-                if let Some(msg) = toast {
-                    play_state.show_toast(msg);
-                }
-                play_state.hotbar.on_inventory_changed(&play_state.inventory);
-                ui.e_used = true;
-            }
+            tamed_slot(input, dt, view, play_state, ui, &mut actors.open_trunk, player, press);
         }
         HorseSlot::AlreadyHorse => {
             play_state.set_prompt("You already have a horse".to_string());
         }
         HorseSlot::Wild => {
-            let Some((id, _)) = wild_near else { return };
-            let food = prompt::first_food(&play_state.inventory, &view.sim.config);
-            let feeds_needed = view.sim.config.feeds_needed;
-            let state = view.sim.tame.states.get(&id).cloned().unwrap_or_default();
-            play_state.set_prompt(prompt::wild_prompt(&state, food.as_deref(), feeds_needed));
-            if press {
-                if let Some(Ok(item)) = feed_nearest(&mut view.sim, player, &mut play_state.inventory) {
-                    let (feeds, needed) = view.sim.tame.states.get(&id).map_or((0, feeds_needed), |s| (s.feeds, feeds_needed));
-                    play_state.show_toast(prompt::feed_toast(&item, feeds, needed));
-                    play_state.hotbar.on_inventory_changed(&play_state.inventory);
-                }
-                ui.e_used = true;
-            }
+            wild_slot(view, play_state, ui, player, wild_near, press);
         }
     }
     // Near enough to see it (hudShowRangeM) and nothing else showing: the horse's health alone (R53-09)
+    health_prompt(slot, other_prompt, busy, ui, view, play_state, player);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn tamed_slot(
+    input: &Input,
+    dt: f32,
+    view: &mut crate::horse_view::HorseView,
+    play_state: &mut crate::play::PlayState,
+    ui: &mut UiState,
+    open_trunk: &mut Option<String>,
+    player: Vec3,
+    press: bool,
+) {
+    let feed_range = view.sim.config.feed_range_m;
+    let Some(t) = view.sim.tamed.as_ref() else { return };
+    let dist = flat_dist(t.position, player);
+    let stopped = t.speed <= view.sim.ride_cfg.mount_max_speed_mps;
+    // Saddled and stopped: a hold of E opens the saddlebags, a tap mounts (R61-13)
+    let bags_ok = bags::can_open(&view.sim.care, stopped) && dist <= TAMED_REACH_M;
+    let event = if bags_ok && !ui.e_used && !ui.screen_open() {
+        view.e_hold.step(input.held(ui.keys.interact), dt, storage_hold::hold_seconds())
+    } else {
+        view.e_hold.reset();
+        HoldEvent::Idle
+    };
+    if event == HoldEvent::Open {
+        storage_play::open_screen(StorageTarget::Horse.key(), open_trunk, &mut ui.hub);
+        ui.e_used = true;
+    }
+    // Where saddlebags are possible, the tap waits for the release (a hold never mounts first)
+    let press_now = if bags_ok { event == HoldEvent::Tap } else { press };
+    // The one E rule (R52-10): feed, saddle (with its pause), mount, or follow/stay
+    let (action, toast) = horse_care_play::tamed_e(&mut view.sim, &mut play_state.inventory, dist, feed_range, press_now);
+    let mut text = horse_care_play::tamed_prompt_for(action, &view.sim);
+    if bags_ok {
+        text.push_str("   [hold E] Saddlebags");
+    }
+    play_state.set_prompt(prompt::with_health(text, &view.sim));
+    if press_now {
+        if let Some(msg) = toast {
+            play_state.show_toast(msg);
+        }
+        play_state.hotbar.on_inventory_changed(&play_state.inventory);
+        ui.e_used = true;
+    }
+}
+
+fn wild_slot(
+    view: &mut crate::horse_view::HorseView,
+    play_state: &mut crate::play::PlayState,
+    ui: &mut UiState,
+    player: Vec3,
+    wild_near: Option<(u64, f32)>,
+    press: bool,
+) {
+    let Some((id, _)) = wild_near else { return };
+    let food = prompt::first_food(&play_state.inventory, &view.sim.config);
+    let feeds_needed = view.sim.config.feeds_needed;
+    let state = view.sim.tame.states.get(&id).cloned().unwrap_or_default();
+    play_state.set_prompt(prompt::wild_prompt(&state, food.as_deref(), feeds_needed));
+    if press {
+        if let Some(Ok(item)) = feed_nearest(&mut view.sim, player, &mut play_state.inventory) {
+            let (feeds, needed) = view.sim.tame.states.get(&id).map_or((0, feeds_needed), |s| (s.feeds, feeds_needed));
+            play_state.show_toast(prompt::feed_toast(&item, feeds, needed));
+            play_state.hotbar.on_inventory_changed(&play_state.inventory);
+        }
+        ui.e_used = true;
+    }
+}
+
+fn health_prompt(
+    slot: HorseSlot,
+    other_prompt: bool,
+    busy: bool,
+    ui: &UiState,
+    view: &crate::horse_view::HorseView,
+    play_state: &mut crate::play::PlayState,
+    player: Vec3,
+) {
     if slot == HorseSlot::None
         && !other_prompt
         && !busy

@@ -17,6 +17,8 @@ use world::metro::{
 
 use crate::zombies::Zombies;
 
+mod herd_tick;
+
 /// A herd member farther than this from the player has not noticed them, whatever its state.
 const HERD_NOTICE_M: f32 = 35.0; // new: DECISIONS 2026-11-27
 
@@ -161,96 +163,36 @@ impl MetroHerdRuntime {
         );
 
         for route in orders.despawn_routes {
-            let ids: Vec<u64> = zombies
-                .list
-                .iter()
-                .filter(|z| z.herd_route == Some(route))
-                .map(|z| z.id)
-                .collect();
-            if !ids.is_empty() {
-                zombies.despawn(&ids);
-            }
-            self.route_leader.remove(&route);
+            herd_tick::despawn_route(route, zombies, &mut self.route_leader);
         }
 
         for (route, positions) in orders.spawn {
-            let room = hard_cap.saturating_sub(zombies.alive());
-            if room == 0 || positions.is_empty() {
-                continue;
-            }
-            let take = positions.len().min(room);
-            let mut spawned_ids = Vec::with_capacity(take);
-            for pos in positions.into_iter().take(take) {
-                if let Some(id) = zombies.spawn_kind("walker", pos) {
-                    if let Some(z) = zombies.list.iter_mut().find(|z| z.id == id) {
-                        z.herd_route = Some(route);
-                        z.brain.set_wander_speed(self.speed);
-                    }
-                    spawned_ids.push(id);
-                }
-            }
-            if let Some((&leader, members)) = spawned_ids.split_first() {
-                let leader_pos = zombies
-                    .list
-                    .iter()
-                    .find(|z| z.id == leader)
-                    .map_or(player, |z| z.position);
-                let h_idx = zombies
-                    .hordes
-                    .create_horde(leader, members.to_vec(), leader_pos);
-                let target = herds.leader_target(route, world_time);
-                if let Some(h) = zombies.hordes.hordes_mut().get_mut(h_idx) {
-                    h.speed = self.speed;
-                    h.set_target_pos(Some(target));
-                }
-                self.route_leader.insert(route, leader);
-            }
+            herd_tick::spawn_route(
+                route,
+                positions,
+                hard_cap,
+                zombies,
+                self.speed,
+                &mut self.route_leader,
+                herds,
+                player,
+                world_time,
+            );
         }
 
         // Detect noticed members and update each active herd's target & speed.
         let active_routes: Vec<(u32, u64)> =
             self.route_leader.iter().map(|(&r, &l)| (r, l)).collect();
         for (route, leader) in active_routes {
-            // A member noticed the player only when it is close and hunting (horde followers can
-            // be in the chase state just from following the leader).
-            let any_noticed = zombies.list.iter().any(|z| {
-                z.herd_route == Some(route)
-                    && !z.health.is_dead()
-                    && z.position.distance(player) <= HERD_NOTICE_M
-                    && !matches!(
-                        z.brain.state(),
-                        game::zombie::ZombieState::Idle | game::zombie::ZombieState::Wander
-                    )
-            });
-            if any_noticed {
-                herds.on_noticed(route);
-            }
-
-            let chasing = herds.is_chasing(route);
-            let whole_aggro = herds.is_whole_herd_aggro(route);
-            if whole_aggro {
-                for z in &mut zombies.list {
-                    if z.herd_route == Some(route) && !z.health.is_dead() {
-                        z.brain.alert_chase(player);
-                    }
-                }
-            }
-
-            let target = if chasing {
-                player
-            } else {
-                herds.leader_target(route, world_time)
-            };
-            let speed = if chasing { CHASE_HORDE_SPEED } else { self.speed };
-            if let Some(h) = zombies
-                .hordes
-                .hordes_mut()
-                .iter_mut()
-                .find(|h| h.leader == leader)
-            {
-                h.speed = speed;
-                h.set_target_pos(Some(target));
-            }
+            herd_tick::update_active_route(
+                route,
+                leader,
+                herds,
+                zombies,
+                player,
+                world_time,
+                self.speed,
+            );
         }
     }
 

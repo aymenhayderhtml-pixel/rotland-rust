@@ -61,131 +61,145 @@ pub(super) fn r43_pose(spot: MetroSpot, metro: &MetroWorld) -> Option<MetroPose>
     let ground_y = metro.layout.site.ground_y;
     let styles = default_styles();
     match spot {
-        MetroSpot::Climb => {
-            let plan = climb_towers(metro).into_iter().next()?;
-            let t = &metro.towers[plan.tower];
-            let shaft_z = metro.config.climb.shaft_centre_z_share * t.size as f32;
-            let door_lz = shaft_z - SHAFT_HALF_Z_M;
-            let pos = tower_local_xz(t, 0.0, door_lz - CLIMB_DOOR_DIST_M);
-            let door_world = tower_local_xz(t, 0.0, door_lz);
-            Some(MetroPose {
-                pos,
-                yaw: yaw_facing(door_world - pos),
-                top: None,
-                y: Some(ground_y + LOBBY_SLAB_Y_M),
-            })
-        }
-        MetroSpot::ClimbStairs => {
-            let plan = climb_towers(metro).into_iter().next()?;
-            let t = &metro.towers[plan.tower];
-            let style = style_for(styles, t.style)?;
-            let fh = floor_height(style);
-            let mid_floor = (t.floors / 2).min(t.floors.saturating_sub(2));
-            let fy = style.base_height + mid_floor as f32 * fh;
-            let shaft_z = metro.config.climb.shaft_centre_z_share * t.size as f32;
-            let pos = tower_local_xz(t, FLIGHT_A_MID_X_M, shaft_z);
-            Some(MetroPose {
-                pos,
-                yaw: yaw_facing(tower_local_dir(t, 0.0, 1.0)),
-                top: None,
-                y: Some(ground_y + fy + FLIGHT_A_MID_Y_M + STAND_CLEAR_M),
-            })
-        }
-        MetroSpot::ClimbFloor => {
-            let plan = climb_towers(metro).into_iter().next()?;
-            let fi = *plan.stop_floors.first()?;
-            let t = &metro.towers[plan.tower];
-            let style = style_for(styles, t.style)?;
-            let fh = floor_height(style);
-            let fy = style.base_height + fi as f32 * fh;
-            let shaft_z = metro.config.climb.shaft_centre_z_share * t.size as f32;
-            let door_lz = shaft_z - SHAFT_HALF_Z_M;
-            let pos = tower_local_xz(t, 0.0, door_lz - FLOOR_IN_DIST_M);
-            Some(MetroPose {
-                pos,
-                yaw: yaw_facing(tower_local_dir(t, 0.0, -1.0)),
-                top: None,
-                y: Some(ground_y + fy + STOP_FLOOR_SLAB_T_M + STAND_CLEAR_M),
-            })
-        }
-        MetroSpot::ClimbRoof => {
-            let plans = climb_towers(metro);
-            let plan = plans
-                .iter()
-                .filter(|p| p.kind != ClimbKind::Landmark)
-                .max_by(|a, b| metro.towers[a.tower].height.total_cmp(&metro.towers[b.tower].height))?;
-            let t = &metro.towers[plan.tower];
-            let style = style_for(styles, t.style)?;
-            let deck_y = roof_deck_y(t, style, ground_y);
-            let target_xz = plans
-                .iter()
-                .find(|p| p.kind == ClimbKind::Landmark)
-                .map(|p| metro.towers[p.tower].pos)
-                .unwrap_or(metro.layout.site.center);
-            let to_target = (target_xz - t.pos).normalize_or(tower_front_dir(t.yaw));
-            let (sin_y, cos_y) = t.yaw.sin_cos();
-            let local_dir = Vec2::new(
-                to_target.x * cos_y - to_target.y * sin_y,
-                to_target.x * sin_y + to_target.y * cos_y,
-            );
-            let max_comp = local_dir.x.abs().max(local_dir.y.abs()).max(1e-4);
-            let edge_half = (t.half.x - ROOF_EDGE_INSET_M).max(1.0);
-            let local_edge = local_dir * (edge_half / max_comp);
-            let pos = tower_local_xz(t, local_edge.x, local_edge.y);
-            Some(MetroPose {
-                pos,
-                yaw: yaw_facing(target_xz - pos),
-                top: None,
-                y: Some(deck_y + ROOF_STAND_CLEAR_M),
-            })
-        }
-        MetroSpot::RoofPlanks => {
-            let link = roof_links(metro).into_iter().next()?;
-            let t = &metro.towers[link.from_tower];
-            let style = style_for(styles, t.style)?;
-            let deck_y = roof_deck_y(t, style, ground_y);
-            let dir = Vec2::new(link.plank_yaw.sin(), link.plank_yaw.cos());
-            let plank_start = link.plank_pos.xz() - dir * (link.plank_length as f32 * 0.5);
-            let pos = plank_start - dir * PLANK_BACK_DIST_M;
-            Some(MetroPose {
-                pos,
-                yaw: yaw_facing(dir),
-                top: None,
-                y: Some(deck_y + ROOF_STAND_CLEAR_M),
-            })
-        }
-        MetroSpot::FireEscape => {
-            let idx = fire_escape_towers(metro).into_iter().next()?;
-            let t = &metro.towers[idx];
-            // The escape hangs on the front (street) face, offset sideways by fe_u.
-            let u = fire_escape_u(t.size);
-            let landing = tower_local_xz(t, u, -t.half.y);
-            let pos = tower_local_xz(t, u, -(t.half.y + FIRE_ESCAPE_DIST_M));
-            Some(MetroPose {
-                pos,
-                yaw: yaw_facing(landing - pos),
-                top: None,
-                y: None,
-            })
-        }
-        MetroSpot::Radio => {
-            let plan = climb_towers(metro)
-                .into_iter()
-                .find(|p| p.kind == ClimbKind::Landmark)?;
-            let t = &metro.towers[plan.tower];
-            let style = style_for(styles, t.style)?;
-            let fh = floor_height(style);
-            let crown_y = style.base_height + t.floors as f32 * fh;
-            let plat_top = crown_y + metro.config.climb.mast.platform_y + MAST_PLATFORM_SLAB_T_M;
-            let pos = tower_local_xz(t, RADIO_STAND_LOCAL.0, RADIO_STAND_LOCAL.1);
-            let hut = tower_local_xz(t, RADIO_HUT_LOCAL.0, RADIO_HUT_LOCAL.1);
-            Some(MetroPose {
-                pos,
-                yaw: yaw_facing(hut - pos),
-                top: None,
-                y: Some(ground_y + plat_top + STAND_CLEAR_M),
-            })
-        }
+        MetroSpot::Climb => climb_pose(metro, ground_y),
+        MetroSpot::ClimbStairs => climb_stairs_pose(metro, styles, ground_y),
+        MetroSpot::ClimbFloor => climb_floor_pose(metro, styles, ground_y),
+        MetroSpot::ClimbRoof => climb_roof_pose(metro, styles, ground_y),
+        MetroSpot::RoofPlanks => roof_planks_pose(metro, styles, ground_y),
+        MetroSpot::FireEscape => fire_escape_pose(metro),
+        MetroSpot::Radio => radio_pose(metro, styles, ground_y),
         _ => None,
     }
+}
+
+fn climb_pose(metro: &MetroWorld, ground_y: f32) -> Option<MetroPose> {
+    let plan = climb_towers(metro).into_iter().next()?;
+    let t = &metro.towers[plan.tower];
+    let shaft_z = metro.config.climb.shaft_centre_z_share * t.size as f32;
+    let door_lz = shaft_z - SHAFT_HALF_Z_M;
+    let pos = tower_local_xz(t, 0.0, door_lz - CLIMB_DOOR_DIST_M);
+    let door_world = tower_local_xz(t, 0.0, door_lz);
+    Some(MetroPose {
+        pos,
+        yaw: yaw_facing(door_world - pos),
+        top: None,
+        y: Some(ground_y + LOBBY_SLAB_Y_M),
+    })
+}
+
+fn climb_stairs_pose(metro: &MetroWorld, styles: &[StyleDef], ground_y: f32) -> Option<MetroPose> {
+    let plan = climb_towers(metro).into_iter().next()?;
+    let t = &metro.towers[plan.tower];
+    let style = style_for(styles, t.style)?;
+    let fh = floor_height(style);
+    let mid_floor = (t.floors / 2).min(t.floors.saturating_sub(2));
+    let fy = style.base_height + mid_floor as f32 * fh;
+    let shaft_z = metro.config.climb.shaft_centre_z_share * t.size as f32;
+    let pos = tower_local_xz(t, FLIGHT_A_MID_X_M, shaft_z);
+    Some(MetroPose {
+        pos,
+        yaw: yaw_facing(tower_local_dir(t, 0.0, 1.0)),
+        top: None,
+        y: Some(ground_y + fy + FLIGHT_A_MID_Y_M + STAND_CLEAR_M),
+    })
+}
+
+fn climb_floor_pose(metro: &MetroWorld, styles: &[StyleDef], ground_y: f32) -> Option<MetroPose> {
+    let plan = climb_towers(metro).into_iter().next()?;
+    let fi = *plan.stop_floors.first()?;
+    let t = &metro.towers[plan.tower];
+    let style = style_for(styles, t.style)?;
+    let fh = floor_height(style);
+    let fy = style.base_height + fi as f32 * fh;
+    let shaft_z = metro.config.climb.shaft_centre_z_share * t.size as f32;
+    let door_lz = shaft_z - SHAFT_HALF_Z_M;
+    let pos = tower_local_xz(t, 0.0, door_lz - FLOOR_IN_DIST_M);
+    Some(MetroPose {
+        pos,
+        yaw: yaw_facing(tower_local_dir(t, 0.0, -1.0)),
+        top: None,
+        y: Some(ground_y + fy + STOP_FLOOR_SLAB_T_M + STAND_CLEAR_M),
+    })
+}
+
+fn climb_roof_pose(metro: &MetroWorld, styles: &[StyleDef], ground_y: f32) -> Option<MetroPose> {
+    let plans = climb_towers(metro);
+    let plan = plans
+        .iter()
+        .filter(|p| p.kind != ClimbKind::Landmark)
+        .max_by(|a, b| metro.towers[a.tower].height.total_cmp(&metro.towers[b.tower].height))?;
+    let t = &metro.towers[plan.tower];
+    let style = style_for(styles, t.style)?;
+    let deck_y = roof_deck_y(t, style, ground_y);
+    let target_xz = plans
+        .iter()
+        .find(|p| p.kind == ClimbKind::Landmark)
+        .map(|p| metro.towers[p.tower].pos)
+        .unwrap_or(metro.layout.site.center);
+    let to_target = (target_xz - t.pos).normalize_or(tower_front_dir(t.yaw));
+    let (sin_y, cos_y) = t.yaw.sin_cos();
+    let local_dir = Vec2::new(
+        to_target.x * cos_y - to_target.y * sin_y,
+        to_target.x * sin_y + to_target.y * cos_y,
+    );
+    let max_comp = local_dir.x.abs().max(local_dir.y.abs()).max(1e-4);
+    let edge_half = (t.half.x - ROOF_EDGE_INSET_M).max(1.0);
+    let local_edge = local_dir * (edge_half / max_comp);
+    let pos = tower_local_xz(t, local_edge.x, local_edge.y);
+    Some(MetroPose {
+        pos,
+        yaw: yaw_facing(target_xz - pos),
+        top: None,
+        y: Some(deck_y + ROOF_STAND_CLEAR_M),
+    })
+}
+
+fn roof_planks_pose(metro: &MetroWorld, styles: &[StyleDef], ground_y: f32) -> Option<MetroPose> {
+    let link = roof_links(metro).into_iter().next()?;
+    let t = &metro.towers[link.from_tower];
+    let style = style_for(styles, t.style)?;
+    let deck_y = roof_deck_y(t, style, ground_y);
+    let dir = Vec2::new(link.plank_yaw.sin(), link.plank_yaw.cos());
+    let plank_start = link.plank_pos.xz() - dir * (link.plank_length as f32 * 0.5);
+    let pos = plank_start - dir * PLANK_BACK_DIST_M;
+    Some(MetroPose {
+        pos,
+        yaw: yaw_facing(dir),
+        top: None,
+        y: Some(deck_y + ROOF_STAND_CLEAR_M),
+    })
+}
+
+fn fire_escape_pose(metro: &MetroWorld) -> Option<MetroPose> {
+    let idx = fire_escape_towers(metro).into_iter().next()?;
+    let t = &metro.towers[idx];
+    // The escape hangs on the front (street) face, offset sideways by fe_u.
+    let u = fire_escape_u(t.size);
+    let landing = tower_local_xz(t, u, -t.half.y);
+    let pos = tower_local_xz(t, u, -(t.half.y + FIRE_ESCAPE_DIST_M));
+    Some(MetroPose {
+        pos,
+        yaw: yaw_facing(landing - pos),
+        top: None,
+        y: None,
+    })
+}
+
+fn radio_pose(metro: &MetroWorld, styles: &[StyleDef], ground_y: f32) -> Option<MetroPose> {
+    let plan = climb_towers(metro)
+        .into_iter()
+        .find(|p| p.kind == ClimbKind::Landmark)?;
+    let t = &metro.towers[plan.tower];
+    let style = style_for(styles, t.style)?;
+    let fh = floor_height(style);
+    let crown_y = style.base_height + t.floors as f32 * fh;
+    let plat_top = crown_y + metro.config.climb.mast.platform_y + MAST_PLATFORM_SLAB_T_M;
+    let pos = tower_local_xz(t, RADIO_STAND_LOCAL.0, RADIO_STAND_LOCAL.1);
+    let hut = tower_local_xz(t, RADIO_HUT_LOCAL.0, RADIO_HUT_LOCAL.1);
+    Some(MetroPose {
+        pos,
+        yaw: yaw_facing(hut - pos),
+        top: None,
+        y: Some(ground_y + plat_top + STAND_CLEAR_M),
+    })
 }
