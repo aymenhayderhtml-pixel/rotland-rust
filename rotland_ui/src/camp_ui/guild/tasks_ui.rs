@@ -77,145 +77,188 @@ pub fn draw_tasks_column(
             .id_salt("guild_tasks_scroll")
             .max_height(max_height)
             .show(ui, |ui| {
-                // --- Active Tasks ---
-                if !active.is_empty() {
-                    ui.label(
-                        RichText::new("Active Tasks")
-                            .size(14.0)
-                            .color(Color32::from_rgb(143, 194, 74))
-                            .strong(),
-                    );
-                    ui.add_space(2.0);
-
-                    for task in active {
-                        Frame::NONE
-                            .fill(Color32::from_rgb(32, 35, 40))
-                            .inner_margin(Margin::same(8))
-                            .corner_radius(CornerRadius::same(6))
-                            .stroke(Stroke::new(
-                                1.0,
-                                if task.is_done() {
-                                    Color32::from_rgb(143, 194, 74)
-                                } else {
-                                    Color32::from_rgb(60, 65, 71)
-                                },
-                            ))
-                            .show(ui, |ui| {
-                                ui.set_width(ui.available_width()); // R60-11: cards use the column width
-                                ui.label(RichText::new(&task.title).size(14.0).strong().color(Color32::WHITE));
-                                ui.label(RichText::new(format_task_goal(task)).size(12.0).color(Color32::from_rgb(190, 190, 190)));
-
-                                let ratio = task.progress_ratio();
-                                let progress_text = format!("{}/{} ({:.0}%)", task.progress, task.target, ratio * 100.0);
-                                ui.add(ProgressBar::new(ratio).text(progress_text).animate(false));
-
-                                ui.label(
-                                    RichText::new(format!("Reward: {}", format_task_reward(task)))
-                                        .size(12.0)
-                                        .color(Color32::from_rgb(255, 230, 102)),
-                                );
-
-                                ui.horizontal(|ui| {
-                                    if task.is_done() {
-                                        let claim_btn = egui::Button::new(
-                                            RichText::new("Claim Reward")
-                                                .color(Color32::BLACK)
-                                                .strong(),
-                                        )
-                                        .fill(Color32::from_rgb(143, 194, 74));
-                                        if ui.add(claim_btn).clicked() {
-                                            action = Some(GuildCampAction::ClaimTask {
-                                                task_id: task.id.clone(),
-                                            });
-                                        }
-                                    } else {
-                                        if let GuildTaskKind::Fetch { item_id } = &task.kind {
-                                            let have = inventory.map(|inv| inv.count(item_id));
-                                            let label = match have {
-                                                Some(n) => format!("Hand in items ({n} in bag)"),
-                                                None => "Hand in items".to_string(),
-                                            };
-                                            let hand_in_btn = egui::Button::new(
-                                                RichText::new(label).size(12.0),
-                                            );
-                                            let enabled = have.is_none_or(|n| n > 0);
-                                            if ui.add_enabled(enabled, hand_in_btn).clicked() {
-                                                action = Some(GuildCampAction::HandIn {
-                                                    task_id: task.id.clone(),
-                                                });
-                                            }
-                                        }
-                                        let abandon_btn = egui::Button::new(
-                                            RichText::new("Abandon")
-                                                .size(12.0)
-                                                .color(Color32::from_rgb(214, 80, 70)),
-                                        );
-                                        if ui.add(abandon_btn).clicked() {
-                                            action = Some(GuildCampAction::AbandonTask {
-                                                task_id: task.id.clone(),
-                                            });
-                                        }
-                                    }
-                                });
-                            });
-                        ui.add_space(4.0);
-                    }
-                    ui.add_space(6.0);
+                if let Some(act) =
+                    draw_active_tasks(ui, active, inventory)
+                {
+                    action = Some(act);
                 }
-
-                // --- Offered Tasks ---
-                ui.label(
-                    RichText::new("Available Tasks")
-                        .size(14.0)
-                        .color(Color32::from_rgb(220, 220, 225))
-                        .strong(),
-                );
-                ui.add_space(2.0);
-
-                if offered.is_empty() {
-                    ui.label(
-                        RichText::new("No tasks on the board today. Check back tomorrow morning!")
-                            .size(12.0)
-                            .color(Color32::from_rgb(150, 150, 150)),
-                    );
-                }
-
-                for task in offered {
-                    Frame::NONE
-                        .fill(Color32::from_rgb(26, 28, 32))
-                        .inner_margin(Margin::same(8))
-                        .corner_radius(CornerRadius::same(6))
-                        .stroke(Stroke::new(1.0, Color32::from_rgb(50, 54, 60)))
-                        .show(ui, |ui| {
-                            ui.set_width(ui.available_width()); // R60-11: cards use the column width
-                            ui.label(RichText::new(&task.title).size(14.0).strong().color(Color32::WHITE));
-                            ui.label(RichText::new(format_task_goal(task)).size(12.0).color(Color32::from_rgb(180, 180, 180)));
-                            ui.label(
-                                RichText::new(format!("Reward: {}", format_task_reward(task)))
-                                    .size(12.0)
-                                    .color(Color32::from_rgb(255, 230, 102)),
-                            );
-
-                            ui.horizontal(|ui| {
-                                let accept_btn = egui::Button::new("Accept");
-                                if ui.add_enabled(can_accept, accept_btn).clicked() {
-                                    action = Some(GuildCampAction::AcceptTask {
-                                        task_id: task.id.clone(),
-                                    });
-                                }
-                                if !can_accept {
-                                    ui.label(
-                                        RichText::new("(Active limit reached)")
-                                            .size(11.0)
-                                            .color(Color32::from_rgb(150, 150, 150)),
-                                    );
-                                }
-                            });
-                        });
-                    ui.add_space(4.0);
+                if let Some(act) = draw_offered_tasks(ui, offered, can_accept) {
+                    action = Some(act);
                 }
             });
     });
 
     action
+}
+
+fn draw_active_tasks(
+    ui: &mut egui::Ui,
+    active: &[GuildTask],
+    inventory: Option<&Inventory>,
+) -> Option<GuildCampAction> {
+    let mut action = None;
+    // --- Active Tasks ---
+    if !active.is_empty() {
+        ui.label(
+            RichText::new("Active Tasks")
+                .size(14.0)
+                .color(Color32::from_rgb(143, 194, 74))
+                .strong(),
+        );
+        ui.add_space(2.0);
+
+        for task in active {
+            Frame::NONE
+                .fill(Color32::from_rgb(32, 35, 40))
+                .inner_margin(Margin::same(8))
+                .corner_radius(CornerRadius::same(6))
+                .stroke(Stroke::new(
+                    1.0,
+                    if task.is_done() {
+                        Color32::from_rgb(143, 194, 74)
+                    } else {
+                        Color32::from_rgb(60, 65, 71)
+                    },
+                ))
+                .show(ui, |ui| {
+                    draw_active_task(ui, task, inventory, &mut action);
+                });
+            ui.add_space(4.0);
+        }
+        ui.add_space(6.0);
+    }
+    action
+}
+
+fn draw_active_task(
+    ui: &mut egui::Ui,
+    task: &GuildTask,
+    inventory: Option<&Inventory>,
+    action: &mut Option<GuildCampAction>,
+) {
+    ui.set_width(ui.available_width()); // R60-11: cards use the column width
+    ui.label(RichText::new(&task.title).size(14.0).strong().color(Color32::WHITE));
+    ui.label(RichText::new(format_task_goal(task)).size(12.0).color(Color32::from_rgb(190, 190, 190)));
+
+    let ratio = task.progress_ratio();
+    let progress_text = format!("{}/{} ({:.0}%)", task.progress, task.target, ratio * 100.0);
+    ui.add(ProgressBar::new(ratio).text(progress_text).animate(false));
+
+    ui.label(
+        RichText::new(format!("Reward: {}", format_task_reward(task)))
+            .size(12.0)
+            .color(Color32::from_rgb(255, 230, 102)),
+    );
+
+    ui.horizontal(|ui| {
+        if task.is_done() {
+            let claim_btn = egui::Button::new(
+                RichText::new("Claim Reward")
+                    .color(Color32::BLACK)
+                    .strong(),
+            )
+            .fill(Color32::from_rgb(143, 194, 74));
+            if ui.add(claim_btn).clicked() {
+                *action = Some(GuildCampAction::ClaimTask {
+                    task_id: task.id.clone(),
+                });
+            }
+        } else {
+            if let GuildTaskKind::Fetch { item_id } = &task.kind {
+                let have = inventory.map(|inv| inv.count(item_id));
+                let label = match have {
+                    Some(n) => format!("Hand in items ({n} in bag)"),
+                    None => "Hand in items".to_string(),
+                };
+                let hand_in_btn = egui::Button::new(
+                    RichText::new(label).size(12.0),
+                );
+                let enabled = have.is_none_or(|n| n > 0);
+                if ui.add_enabled(enabled, hand_in_btn).clicked() {
+                    *action = Some(GuildCampAction::HandIn {
+                        task_id: task.id.clone(),
+                    });
+                }
+            }
+            let abandon_btn = egui::Button::new(
+                RichText::new("Abandon")
+                    .size(12.0)
+                    .color(Color32::from_rgb(214, 80, 70)),
+            );
+            if ui.add(abandon_btn).clicked() {
+                *action = Some(GuildCampAction::AbandonTask {
+                    task_id: task.id.clone(),
+                });
+            }
+        }
+    });
+}
+
+fn draw_offered_tasks(
+    ui: &mut egui::Ui,
+    offered: &[GuildTask],
+    can_accept: bool,
+) -> Option<GuildCampAction> {
+    let mut action = None;
+    // --- Offered Tasks ---
+    ui.label(
+        RichText::new("Available Tasks")
+            .size(14.0)
+            .color(Color32::from_rgb(220, 220, 225))
+            .strong(),
+    );
+    ui.add_space(2.0);
+
+    if offered.is_empty() {
+        ui.label(
+            RichText::new("No tasks on the board today. Check back tomorrow morning!")
+                .size(12.0)
+                .color(Color32::from_rgb(150, 150, 150)),
+        );
+    }
+
+    for task in offered {
+        Frame::NONE
+            .fill(Color32::from_rgb(26, 28, 32))
+            .inner_margin(Margin::same(8))
+            .corner_radius(CornerRadius::same(6))
+            .stroke(Stroke::new(1.0, Color32::from_rgb(50, 54, 60)))
+            .show(ui, |ui| {
+                draw_offered_task(ui, task, can_accept, &mut action);
+            });
+        ui.add_space(4.0);
+    }
+    action
+}
+
+fn draw_offered_task(
+    ui: &mut egui::Ui,
+    task: &GuildTask,
+    can_accept: bool,
+    action: &mut Option<GuildCampAction>,
+) {
+    ui.set_width(ui.available_width()); // R60-11: cards use the column width
+    ui.label(RichText::new(&task.title).size(14.0).strong().color(Color32::WHITE));
+    ui.label(RichText::new(format_task_goal(task)).size(12.0).color(Color32::from_rgb(180, 180, 180)));
+    ui.label(
+        RichText::new(format!("Reward: {}", format_task_reward(task)))
+            .size(12.0)
+            .color(Color32::from_rgb(255, 230, 102)),
+    );
+
+    ui.horizontal(|ui| {
+        let accept_btn = egui::Button::new("Accept");
+        if ui.add_enabled(can_accept, accept_btn).clicked() {
+            *action = Some(GuildCampAction::AcceptTask {
+                task_id: task.id.clone(),
+            });
+        }
+        if !can_accept {
+            ui.label(
+                RichText::new("(Active limit reached)")
+                    .size(11.0)
+                    .color(Color32::from_rgb(150, 150, 150)),
+            );
+        }
+    });
 }

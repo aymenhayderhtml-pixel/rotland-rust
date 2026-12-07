@@ -23,16 +23,7 @@ pub fn draw_trunk(
     let mut action = None;
     let shift_down = ctx.input(|i| i.modifiers.shift);
 
-    // Fullscreen dim background
-    let screen_rect = ctx.content_rect();
-    let bg_color = Color32::from_rgba_unmultiplied(0, 0, 0, 140);
-    egui::Area::new(egui::Id::unique("trunk_background"))
-        .fixed_pos(screen_rect.min)
-        .order(Order::Foreground)
-        .show(ctx, |ui| {
-            ui.painter().rect_filled(screen_rect, 0.0, bg_color);
-            ui.allocate_rect(screen_rect, egui::Sense::click_and_drag());
-        });
+    draw_trunk_backdrop(ctx);
 
     // Centered modal panel
     egui::Area::new(egui::Id::unique("trunk_content"))
@@ -48,13 +39,7 @@ pub fn draw_trunk(
                     ui.set_width(TRUNK_PANEL_WIDTH);
                     ui.set_min_height(TRUNK_PANEL_HEIGHT);
 
-                    // Header: Title with trunk weights
-                    let trunk_weight = view.trunk_inventory.map(|t| t.total_weight()).unwrap_or(0.0);
-                    let max_weight = view.trunk_max_weight;
-                    let title = format!("{}   ({trunk_weight:.1} / {max_weight:.0} kg)", view.storage_title);
-                    ui.vertical_centered(|ui| {
-                        ui.label(RichText::new(title).size(20.0).strong().color(Color32::WHITE));
-                    });
+                    draw_trunk_title(ui, view);
 
                     ui.add_space(8.0);
                     ui.separator();
@@ -62,137 +47,192 @@ pub fn draw_trunk(
 
                     // Columns: Left = Bag, Right = Trunk
                     ui.horizontal(|ui| {
-                        // Left: Your bag
-                        ui.vertical(|ui| {
-                            ui.set_width(TRUNK_PANEL_WIDTH * 0.48);
-                            ui.label(
-                                RichText::new("Your bag")
-                                    .size(15.0)
-                                    .strong()
-                                    .color(Color32::from_rgb(204, 217, 230)),
-                            );
-                            ui.add_space(4.0);
-
-                            ScrollArea::vertical()
-                                .id_salt("trunk_bag_scroll")
-                                .min_scrolled_height(LIST_HEIGHT)
-                                .max_height(LIST_HEIGHT)
-                                .auto_shrink([false, false])
-                                .show(ui, |ui| {
-                                    if let Some(bag) = view.inventory {
-                                        for (i, slot) in bag.slots().iter().enumerate() {
-                                            if let Some(stack) = slot {
-                                                let blocker = if let Some(trunk) = view.trunk_inventory {
-                                                    let can_fit = match view.item_registry {
-                                                        Some(reg) => trunk.can_add_with(&stack.item_id, 1, reg),
-                                                        None => trunk.can_add(&stack.item_id, 1),
-                                                    };
-                                                    if can_fit {
-                                                        None
-                                                    } else {
-                                                        Some("Trunk is full")
-                                                    }
-                                                } else {
-                                                    None
-                                                };
-                                                let name = view.item_name(&stack.item_id);
-                                                let btn_text = format_trunk_row(name, stack.count, blocker);
-                                                let btn = egui::Button::new(btn_text)
-                                                    .min_size(vec2(ui.available_width(), 28.0));
-                                                if ui.add_enabled(blocker.is_none(), btn).clicked() {
-                                                    let count = if shift_down { 1 } else { 0 };
-                                                    action = Some(HubAction::TrunkMove {
-                                                        from_trunk: false,
-                                                        slot: i,
-                                                        count,
-                                                    });
-                                                }
-                                            }
-                                        }
-                                    }
-                                });
-                        });
+                        if let Some(act) = draw_bag_column(ui, view, shift_down) {
+                            action = Some(act);
+                        }
 
                         ui.separator();
 
-                        // Right: the storage contents (car trunk, saddlebags or boat hold)
-                        ui.vertical(|ui| {
-                            ui.set_width(TRUNK_PANEL_WIDTH * 0.48);
-                            ui.label(
-                                RichText::new(view.list_label)
-                                    .size(15.0)
-                                    .strong()
-                                    .color(Color32::from_rgb(204, 217, 230)),
-                            );
-                            ui.add_space(4.0);
-
-                            ScrollArea::vertical()
-                                .id_salt("trunk_trunk_scroll")
-                                .min_scrolled_height(LIST_HEIGHT)
-                                .max_height(LIST_HEIGHT)
-                                .auto_shrink([false, false])
-                                .show(ui, |ui| {
-                                    if let Some(trunk) = view.trunk_inventory {
-                                        for (i, slot) in trunk.slots().iter().enumerate() {
-                                            if let Some(stack) = slot {
-                                                let blocker = if let Some(bag) = view.inventory {
-                                                    let can_fit = match view.item_registry {
-                                                        Some(reg) => bag.can_add_with(&stack.item_id, 1, reg),
-                                                        None => bag.can_add(&stack.item_id, 1),
-                                                    };
-                                                    if can_fit {
-                                                        None
-                                                    } else {
-                                                        Some("Bag is full")
-                                                    }
-                                                } else {
-                                                    None
-                                                };
-                                                let name = view.item_name(&stack.item_id);
-                                                let btn_text = format_trunk_row(name, stack.count, blocker);
-                                                let btn = egui::Button::new(btn_text)
-                                                    .min_size(vec2(ui.available_width(), 28.0));
-                                                if ui.add_enabled(blocker.is_none(), btn).clicked() {
-                                                    let count = if shift_down { 1 } else { 0 };
-                                                    action = Some(HubAction::TrunkMove {
-                                                        from_trunk: true,
-                                                        slot: i,
-                                                        count,
-                                                    });
-                                                }
-                                            }
-                                        }
-                                    }
-                                });
-                        });
+                        if let Some(act) = draw_storage_column(ui, view, shift_down) {
+                            action = Some(act);
+                        }
                     });
 
                     ui.add_space(10.0);
 
-                    // Status line
-                    if !state.status().is_empty() {
-                        ui.label(
-                            RichText::new(state.status())
-                                .size(13.0)
-                                .color(Color32::from_rgb(217, 242, 217)),
-                        );
-                    }
-
-                    // Hint
-                    ui.label(
-                        RichText::new("Click moves a whole stack. Shift+click moves one. E or Esc closes.")
-                            .size(12.0)
-                            .color(Color32::from_rgb(160, 165, 170)),
-                    );
-
-                    ui.add_space(8.0);
-
-                    // Footer Close button
-                    if ui.add(egui::Button::new("Close (Esc)").min_size(vec2(100.0, 32.0))).clicked() {
-                        action = Some(HubAction::Close);
-                    }
+                    draw_trunk_footer(ui, state, &mut action);
                 });
         });
 
     action
+}
+
+fn draw_trunk_backdrop(ctx: &egui::Context) {
+    // Fullscreen dim background
+    let screen_rect = ctx.content_rect();
+    let bg_color = Color32::from_rgba_unmultiplied(0, 0, 0, 140);
+    egui::Area::new(egui::Id::unique("trunk_background"))
+        .fixed_pos(screen_rect.min)
+        .order(Order::Foreground)
+        .show(ctx, |ui| {
+            ui.painter().rect_filled(screen_rect, 0.0, bg_color);
+            ui.allocate_rect(screen_rect, egui::Sense::click_and_drag());
+        });
+}
+
+fn draw_trunk_title(ui: &mut egui::Ui, view: &HubView) {
+    // Header: Title with trunk weights
+    let trunk_weight = view.trunk_inventory.map(|t| t.total_weight()).unwrap_or(0.0);
+    let max_weight = view.trunk_max_weight;
+    let title = format!("{}   ({trunk_weight:.1} / {max_weight:.0} kg)", view.storage_title);
+    ui.vertical_centered(|ui| {
+        ui.label(RichText::new(title).size(20.0).strong().color(Color32::WHITE));
+    });
+}
+
+fn draw_bag_column(
+    ui: &mut egui::Ui,
+    view: &HubView,
+    shift_down: bool,
+) -> Option<HubAction> {
+    let mut action = None;
+    // Left: Your bag
+    ui.vertical(|ui| {
+        ui.set_width(TRUNK_PANEL_WIDTH * 0.48);
+        ui.label(
+            RichText::new("Your bag")
+                .size(15.0)
+                .strong()
+                .color(Color32::from_rgb(204, 217, 230)),
+        );
+        ui.add_space(4.0);
+
+        ScrollArea::vertical()
+            .id_salt("trunk_bag_scroll")
+            .min_scrolled_height(LIST_HEIGHT)
+            .max_height(LIST_HEIGHT)
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                if let Some(bag) = view.inventory {
+                    for (i, slot) in bag.slots().iter().enumerate() {
+                        if let Some(stack) = slot {
+                            let blocker = if let Some(trunk) = view.trunk_inventory {
+                                let can_fit = match view.item_registry {
+                                    Some(reg) => trunk.can_add_with(&stack.item_id, 1, reg),
+                                    None => trunk.can_add(&stack.item_id, 1),
+                                };
+                                if can_fit {
+                                    None
+                                } else {
+                                    Some("Trunk is full")
+                                }
+                            } else {
+                                None
+                            };
+                            let name = view.item_name(&stack.item_id);
+                            let btn_text = format_trunk_row(name, stack.count, blocker);
+                            let btn = egui::Button::new(btn_text)
+                                .min_size(vec2(ui.available_width(), 28.0));
+                            if ui.add_enabled(blocker.is_none(), btn).clicked() {
+                                let count = if shift_down { 1 } else { 0 };
+                                action = Some(HubAction::TrunkMove {
+                                    from_trunk: false,
+                                    slot: i,
+                                    count,
+                                });
+                            }
+                        }
+                    }
+                }
+            });
+    });
+    action
+}
+
+fn draw_storage_column(
+    ui: &mut egui::Ui,
+    view: &HubView,
+    shift_down: bool,
+) -> Option<HubAction> {
+    let mut action = None;
+    // Right: the storage contents (car trunk, saddlebags or boat hold)
+    ui.vertical(|ui| {
+        ui.set_width(TRUNK_PANEL_WIDTH * 0.48);
+        ui.label(
+            RichText::new(view.list_label)
+                .size(15.0)
+                .strong()
+                .color(Color32::from_rgb(204, 217, 230)),
+        );
+        ui.add_space(4.0);
+
+        ScrollArea::vertical()
+            .id_salt("trunk_trunk_scroll")
+            .min_scrolled_height(LIST_HEIGHT)
+            .max_height(LIST_HEIGHT)
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                if let Some(trunk) = view.trunk_inventory {
+                    for (i, slot) in trunk.slots().iter().enumerate() {
+                        if let Some(stack) = slot {
+                            let blocker = if let Some(bag) = view.inventory {
+                                let can_fit = match view.item_registry {
+                                    Some(reg) => bag.can_add_with(&stack.item_id, 1, reg),
+                                    None => bag.can_add(&stack.item_id, 1),
+                                };
+                                if can_fit {
+                                    None
+                                } else {
+                                    Some("Bag is full")
+                                }
+                            } else {
+                                None
+                            };
+                            let name = view.item_name(&stack.item_id);
+                            let btn_text = format_trunk_row(name, stack.count, blocker);
+                            let btn = egui::Button::new(btn_text)
+                                .min_size(vec2(ui.available_width(), 28.0));
+                            if ui.add_enabled(blocker.is_none(), btn).clicked() {
+                                let count = if shift_down { 1 } else { 0 };
+                                action = Some(HubAction::TrunkMove {
+                                    from_trunk: true,
+                                    slot: i,
+                                    count,
+                                });
+                            }
+                        }
+                    }
+                }
+            });
+    });
+    action
+}
+
+fn draw_trunk_footer(
+    ui: &mut egui::Ui,
+    state: &HubUiState,
+    action: &mut Option<HubAction>,
+) {
+    // Status line
+    if !state.status().is_empty() {
+        ui.label(
+            RichText::new(state.status())
+                .size(13.0)
+                .color(Color32::from_rgb(217, 242, 217)),
+        );
+    }
+
+    // Hint
+    ui.label(
+        RichText::new("Click moves a whole stack. Shift+click moves one. E or Esc closes.")
+            .size(12.0)
+            .color(Color32::from_rgb(160, 165, 170)),
+    );
+
+    ui.add_space(8.0);
+
+    // Footer Close button
+    if ui.add(egui::Button::new("Close (Esc)").min_size(vec2(100.0, 32.0))).clicked() {
+        *action = Some(HubAction::Close);
+    }
 }
