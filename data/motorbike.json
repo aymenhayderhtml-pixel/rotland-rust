@@ -1,0 +1,44 @@
+{
+  "_note": "R98 motorbike stats, a first pass for R99 riding. Numbers are starting points; tune them after the owner play-tests. Levels are the Bike Modding skill level needed to pick a paint job at camp.",
+  "mass": 190,
+  "topSpeedKmh": 145,
+  "accelerationMps2": 8.5,
+  "brakeMps2": 13.0,
+  "leanMaxDeg": 40,
+  "leanRateDegPerSec": 150,
+  "turnRateDegPerSec": 95,
+  "wheelieTorque": 420,
+  "crashSpeedKmh": 50,
+  "health": 180,
+  "fuelLitres": 12,
+  "fuelPerKm": 0.045,
+  "riderSeatHeight": 0.96,
+  "_notes": {
+    "mass": "Lighter than the SUV (1100 kg), so it accelerates and turns faster.",
+    "topSpeedKmh": "Fast but not racing-fast; keeps the world streaming comfortable.",
+    "accelerationMps2": "Quick off the line, slower near top speed in R99.",
+    "brakeMps2": "Stronger than acceleration so stopping feels safe.",
+    "leanMaxDeg": "Deep enough for a sporty corner without the wheels clipping the body.",
+    "leanRateDegPerSec": "How fast the bike can lean over; snappier than a car's steer.",
+    "turnRateDegPerSec": "Steering rate at walking speed; lean adds most of the turn when fast.",
+    "wheelieTorque": "Torque available to lift the front wheel; tune with the wheel mass in R99.",
+    "crashSpeedKmh": "Above this a hit throws the rider off; below it is a bump.",
+    "health": "Less than the SUV (300): the bike is fragile but easy to repair.",
+    "fuelLitres": "Small tank; the red can on the back is decoration for now.",
+    "fuelPerKm": "Slightly thirstier per km than the SUV at speed.",
+    "riderSeatHeight": "Hip height of the seat_rider marker, for placing the rider in R99."
+  },
+  "models": {
+    "wheelFront": "motorbike_wheel_front",
+    "wheelRear": "motorbike_wheel_rear",
+    "wreck": "motorbike_wreck"
+  },
+  "paintJobs": [
+    {"id": "black_gold", "name": "Black Gold", "model": "motorbike_black_gold", "bikeModdingLevel": 0},
+    {"id": "rust_camo", "name": "Rust Camo", "model": "motorbike_rust_camo", "bikeModdingLevel": 1},
+    {"id": "hazard", "name": "Hazard", "model": "motorbike_hazard", "bikeModdingLevel": 2},
+    {"id": "zombie_hunter", "name": "Zombie Hunter", "model": "motorbike_zombie_hunter", "bikeModdingLevel": 3},
+    {"id": "white_race", "name": "White Race", "model": "motorbike_white_race", "bikeModdingLevel": 4},
+    {"id": "blood_red", "name": "Blood Red", "model": "motorbike_blood_red", "bikeModdingLevel": 5}
+  ]
+}

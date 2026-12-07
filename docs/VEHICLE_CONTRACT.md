@@ -72,3 +72,55 @@ Sheet A: `white` (headlights, plate), `red_paint` (tow shackles, jerry can), `me
 - the body has every marker above, with the four wheel origins at wheel-centre height (0.34 m),
 - forward is −Z (front wheels, headlights, lightbar and hood smoke at negative Godot z; tail lights, trunk and exhaust at positive z),
 - the driver seat is on the left at hip height and `exit_L` is on the left, on the ground.
+
+# Motorbike (R98 model, R99 riding)
+
+Our own full-fairing sport bike: one continuous shell from the angular nose (headlight, tinted screen) over a raised tank hump, down into a dark padded seat and up to a pointed tail with the red fuel can strapped on top. The engine bay is open under the tank over a rusty belly pan; a big silver exhaust runs from under the engine up beside the rear axle.
+
+## Files
+| File | What |
+|---|---|
+| `tools/blender/vehicles/motorbike_geo.py` | Shared helpers, dimensions and the livery colour tables |
+| `tools/blender/vehicles/motorbike_panels.py` | Continuous shell, tail wedge, padded seat, belly pan, stripes, screen, fenders |
+| `tools/blender/vehicles/motorbike_mech.py` | Frame, exposed engine, chain, straight fork, clip-ons, exhaust, fuel can, scrap plates |
+| `tools/blender/vehicles/motorbike_wheel.py` | The shared wheel builder (rounded tyre, blocky tread, riveted disc covers, hub, brake rotor) |
+| `tools/blender/vehicles/motorbike_parts.py` | Assembles the body and lists the markers |
+| `tools/blender/vehicles/build_motorbike.py` | Exports every paint job, both wheels and the wreck |
+| `assets/models/vehicles/motorbike_<livery>.glb` | Body + convex collider + markers, one per paint job |
+| `assets/models/vehicles/motorbike_wheel_front.glb` | Front wheel, origin at the wheel centre, axle along X |
+| `assets/models/vehicles/motorbike_wheel_rear.glb` | Rear wheel (wider), origin at the wheel centre, axle along X |
+| `assets/models/vehicles/motorbike_wreck.glb` | Rusted wreck lying on its right side, missing right cheek panel, flat front tyre |
+
+Paint jobs (same mesh, different palette colours): `black_gold` (default), `rust_camo`, `hazard`, `zombie_hunter`, `white_race`, `blood_red`. The paint-job unlock levels live in `data/motorbike.json`.
+
+## Size and budget
+- About **2.0 m long**, **0.45 m wide** over the bars/tank, **1.18 m to the top of the screen**.
+- Assembled bike (body + both wheels) measured **10056 triangles** (body 5592, front wheel 2232, rear wheel 2232); the owner wants 10000+ detail, budget 14000. The vehicles folder cap is 25000 per file.
+- Resting on the ground: the lowest point is **y = 0** (Blender z = 0). Wheel radius 0.33 m front, 0.34 m rear.
+
+## Axes
+- **Forward is −Z in Godot** (+Y in Blender). Left is −X, right is +X. Up is +Y.
+- Origin on the ground, centred between the axles. Wheelbase **1.44 m**: front axle at Godot z −0.72, rear axle at z +0.72.
+
+## Nodes
+| Node | File | What | Origin |
+|---|---|---|---|
+| `body` | `motorbike_<livery>.glb` | Shell, tail, seat, belly pan, frame, engine, chain, fork, clip-ons, screen, lights, exhaust, fuel can, scrap plates | Ground centre |
+| `collision-convcolonly` | `motorbike_<livery>.glb` | One box for physics (x ±0.22, z ±0.97, height 0.14 to 1.06) | Ground centre |
+| `wheel_front` | `motorbike_wheel_front.glb` | Front wheel with disc covers | Wheel centre |
+| `wheel_rear` | `motorbike_wheel_rear.glb` | Rear wheel with disc covers | Wheel centre |
+
+Both wheels spin around their X axis; the front one steers around Y (R99).
+
+## Markers (empties on the body `.glb`)
+| Name | Where (Godot metres, x, y, z) | Use |
+|---|---|---|
+| `seat_rider` | (0.00, 0.96, 0.26) | Where the rider sits (hips height) |
+| `grip_L` / `grip_R` | (−0.31, 0.925, −0.36) / (0.31, 0.925, −0.36) | Handlebar grips (hands, one-handed shooting) |
+| `wheel_front` / `wheel_rear` | (0.00, 0.33, −0.72) / (0.00, 0.34, 0.72) | Wheel centres |
+| `headlight` | (0.00, 0.72, −0.81) | Headlight glow |
+| `exhaust` | (0.205, 0.46, 0.68) | Exhaust smoke |
+| `fuel_can` | (0.00, 1.12, 0.62) | Strapped fuel can interact point |
+| `footpeg_L` / `footpeg_R` | (−0.24, 0.36, 0.16) / (0.24, 0.36, 0.16) | Rider foot positions |
+
+(Blender coordinates are the same numbers with Y forward and Z up; the exporter turns them into the Godot values above. `seat_rider` is the hips height, above the ~0.95 m seat top.)
