@@ -10,6 +10,18 @@ use crate::settings::{MAX_FOV, MAX_RENDER_SCALE, MIN_FOV, MIN_RENDER_SCALE};
 pub(super) fn draw_video_tab(menus: &mut Menus, ui: &mut egui::Ui, row_w: f32, scale: f32) -> bool {
     let mut changed = false;
 
+    changed |= draw_graphics_row(menus, ui, row_w, scale);
+    changed |= draw_fov_row(menus, ui, row_w, scale);
+    changed |= draw_render_scale_row(menus, ui, row_w, scale);
+    changed |= draw_vsync_row(menus, ui, row_w, scale);
+    changed |= draw_smooth_edges_row(menus, ui, row_w, scale);
+    changed |= draw_gore_row(menus, ui, row_w, scale);
+
+    changed
+}
+
+fn draw_graphics_row(menus: &mut Menus, ui: &mut egui::Ui, row_w: f32, scale: f32) -> bool {
+    let mut changed = false;
     setting_row(
         ui,
         row_w,
@@ -41,7 +53,11 @@ pub(super) fn draw_video_tab(menus: &mut Menus, ui: &mut egui::Ui, row_w: f32, s
             }
         },
     );
+    changed
+}
 
+fn draw_fov_row(menus: &mut Menus, ui: &mut egui::Ui, row_w: f32, scale: f32) -> bool {
+    let mut changed = false;
     setting_row(
         ui,
         row_w,
@@ -61,7 +77,11 @@ pub(super) fn draw_video_tab(menus: &mut Menus, ui: &mut egui::Ui, row_w: f32, s
             }
         },
     );
+    changed
+}
 
+fn draw_render_scale_row(menus: &mut Menus, ui: &mut egui::Ui, row_w: f32, scale: f32) -> bool {
+    let mut changed = false;
     setting_row(
         ui,
         row_w,
@@ -84,7 +104,11 @@ pub(super) fn draw_video_tab(menus: &mut Menus, ui: &mut egui::Ui, row_w: f32, s
             }
         },
     );
+    changed
+}
 
+fn draw_vsync_row(menus: &mut Menus, ui: &mut egui::Ui, row_w: f32, scale: f32) -> bool {
+    let mut changed = false;
     setting_row(
         ui,
         row_w,
@@ -97,7 +121,11 @@ pub(super) fn draw_video_tab(menus: &mut Menus, ui: &mut egui::Ui, row_w: f32, s
             }
         },
     );
+    changed
+}
 
+fn draw_smooth_edges_row(menus: &mut Menus, ui: &mut egui::Ui, row_w: f32, scale: f32) -> bool {
+    let mut changed = false;
     setting_row(
         ui,
         row_w,
@@ -110,7 +138,11 @@ pub(super) fn draw_video_tab(menus: &mut Menus, ui: &mut egui::Ui, row_w: f32, s
             }
         },
     );
+    changed
+}
 
+fn draw_gore_row(menus: &mut Menus, ui: &mut egui::Ui, row_w: f32, scale: f32) -> bool {
+    let mut changed = false;
     setting_row(
         ui,
         row_w,
@@ -133,6 +165,5 @@ pub(super) fn draw_video_tab(menus: &mut Menus, ui: &mut egui::Ui, row_w: f32, s
             }
         },
     );
-
     changed
 }

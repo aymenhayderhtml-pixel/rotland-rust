@@ -8,7 +8,8 @@ use world::metro::safehouse::{rooftop_camp_tower, safe_house_tower};
 use world::metro::stadium::stadium_site;
 use world::metro::subway::subway_stations;
 use world::metro::{
-    ClimbKind, MetroLayout, MetroWorld, Reserved, army_line_site, climb_towers, place_sites,
+    ClimbKind, MetroLayout, MetroSite, MetroWorld, Reserved, army_line_site, climb_towers,
+    place_sites,
 };
 
 use crate::map_ui::MapUiState;
@@ -43,12 +44,45 @@ pub fn draw_metro_map(
         pos2(rect.min.x + s.x, rect.min.y + s.y)
     };
 
+    draw_site_outline(painter, site, &to_screen, cfg);
+    draw_metro_streets(painter, state, explore, layout, cfg, scale, view_size, &to_screen);
+
+    let centre = to_screen(site.center);
+    if rect.contains(centre) {
+        draw_label(painter, centre, &site.name, cfg);
+    }
+
+    draw_place_labels(painter, layout, cfg, rect, &to_screen);
+    draw_transit_labels(painter, layout, cfg, rect, &to_screen);
+    draw_tunnel_lines(painter, &R46bMapLines::from_layout(layout), &to_screen, rect, cfg);
+    draw_tower_labels(painter, metro, cfg, rect, &to_screen);
+}
+
+fn draw_site_outline(
+    painter: &egui::Painter,
+    site: &MetroSite,
+    to_screen: &impl Fn(Vec2) -> Pos2,
+    cfg: &MetroMapConfig,
+) {
     let corners = site_corners(site).map(to_screen);
     let outline = Stroke::new(OUTLINE_WIDTH_PX, cfg.outline_color);
     for k in 0..corners.len() {
         painter.line_segment([corners[k], corners[(k + 1) % corners.len()]], outline);
     }
+}
 
+#[allow(clippy::too_many_arguments)]
+fn draw_metro_streets(
+    painter: &egui::Painter,
+    state: &MapUiState,
+    explore: &game::MapExplore,
+    layout: &MetroLayout,
+    cfg: &MetroMapConfig,
+    scale: f32,
+    view_size: Vec2,
+    to_screen: &impl Fn(Vec2) -> Pos2,
+) {
+    let site = &layout.site;
     let (vis_min, vis_max) =
         game::map_visible_world_bounds(state.centre, scale, view_size, CULL_MARGIN_PX / scale);
     let min_w = state.streets_cfg.street_min_px;
@@ -65,12 +99,15 @@ pub fn draw_metro_map(
             Stroke::new(stroke_w, cfg.street_color),
         );
     }
+}
 
-    let centre = to_screen(site.center);
-    if rect.contains(centre) {
-        draw_label(painter, centre, &site.name, cfg);
-    }
-
+fn draw_place_labels(
+    painter: &egui::Painter,
+    layout: &MetroLayout,
+    cfg: &MetroMapConfig,
+    rect: Rect,
+    to_screen: &impl Fn(Vec2) -> Pos2,
+) {
     for place in place_sites(layout) {
         let label = match place.kind {
             Reserved::Hospital => "Hospital",
@@ -89,6 +126,15 @@ pub fn draw_metro_map(
             draw_small_label(painter, p, "Army Line", cfg);
         }
     }
+}
+
+fn draw_transit_labels(
+    painter: &egui::Painter,
+    layout: &MetroLayout,
+    cfg: &MetroMapConfig,
+    rect: Rect,
+    to_screen: &impl Fn(Vec2) -> Pos2,
+) {
     let park_c = park_site(layout).map(|s| s.centre);
     let stadium_c = stadium_site(layout).map(|s| s.centre);
     for at in [park_c, stadium_c].into_iter().flatten() {
@@ -110,7 +156,15 @@ pub fn draw_metro_map(
             draw_small_label(painter, p, label, cfg);
         }
     }
-    draw_tunnel_lines(painter, &R46bMapLines::from_layout(layout), &to_screen, rect, cfg);
+}
+
+fn draw_tower_labels(
+    painter: &egui::Painter,
+    metro: Option<&MetroWorld>,
+    cfg: &MetroMapConfig,
+    rect: Rect,
+    to_screen: &impl Fn(Vec2) -> Pos2,
+) {
     if let Some(m) = metro {
         let safe = safe_house_tower(m);
         let camp = rooftop_camp_tower(m);
