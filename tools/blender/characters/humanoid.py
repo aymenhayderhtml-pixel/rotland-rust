@@ -461,7 +461,7 @@ def build_humanoid(variant):
     mod.object = arm_obj
 
     tris = len(mesh_obj.data.polygons)
-    print(f"Humanoid '{name}': {tris} triangles (budget 5000)")
+    print(f"Humanoid '{name}': {tris} triangles")
     return arm_obj, mesh_obj
 
 

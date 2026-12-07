@@ -44,7 +44,7 @@ import stalker_details  # noqa: E402  (R61-06: the zombie_stalker proportions an
 CHARACTERS_DIR = os.path.join(ROOT_DIR, "assets", "models", "characters")
 PREVIEWS_DIR = os.path.join(ROOT_DIR, "assets", "models", "_previews")
 FPS = 30
-BUDGET = 5000
+BUDGET = 12000  # R97 (docs/PLAN_2.1.md): detailed character bodies, hard cap 12,000 triangles
 # R52-04: rider clips are looked up by name like PLAYER_ONLY_CLIPS and go to human_player only.
 RIDE_CLIPS = poses_ride.CLIPS
 poses.ALL_CLIPS.update(RIDE_CLIPS)
@@ -67,13 +67,13 @@ VARIANTS = [
     {
         "name": "human_player",
         "skin": "skin_light",
-        "hair": "horse_dark",
+        "hair": "hair_dark",
         "hair_style": "short_swept",
-        "beard": "horse_dark",
+        "beard": "hair_dark",
         "shirt": "pants_dark",
-        "jacket": "shirt_blue",
-        "pants": "pants_denim",
-        "shoes": "horse_dark",
+        "jacket": "cloth_olive",
+        "pants": "pants_dark",
+        "shoes": "horse_brown",
         "gloves": "tire_black",
         "knee_pads": True,
         "cargo_pockets": True,
@@ -614,9 +614,16 @@ def _register_extra_roles(variant):
     zombie_looks.register()
 
 
+def _flag(name):
+    """True when the script is run with `-- <name>` (e.g. `-- --no-previews`)."""
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    return name in argv
+
+
 def build_one_character(variant):
     _register_extra_roles(variant)
     name = variant["name"]
+    previews = not _flag("--no-previews")
     common.reset_scene()
     palette.write_palette_png()
     palette.write_palette_png_b()
@@ -639,8 +646,9 @@ def build_one_character(variant):
         target_z, cam_dist_mult = 0.82, 1.0
 
     # Render rest preview before setting animation actions
-    render_rest_preview(name, arm_obj, mesh_obj, posture=variant.get("posture"),
-                        target_z=target_z, cam_dist_mult=cam_dist_mult)
+    if previews:
+        render_rest_preview(name, arm_obj, mesh_obj, posture=variant.get("posture"),
+                            target_z=target_z, cam_dist_mult=cam_dist_mult)
 
     # Keyframe this character's clips from poses.py (one action each, exported as-is)
     custom_clips = variant.get("clips", {})
@@ -650,8 +658,9 @@ def build_one_character(variant):
         # Custom clips (like crawler clips) already include ground placement, so do not add posture offset
         posture = None if clip_name in custom_clips else variant.get("posture")
         apply_pose_keyframes(arm_obj, clip_name, clip_data, posture)
-        render_contact_sheet(name, arm_obj, clip_name, clip_data,
-                             target_z=target_z, cam_dist_mult=cam_dist_mult)
+        if previews:
+            render_contact_sheet(name, arm_obj, clip_name, clip_data,
+                                 target_z=target_z, cam_dist_mult=cam_dist_mult)
 
     # Export to GLB with all actions
     os.makedirs(CHARACTERS_DIR, exist_ok=True)
