@@ -4,11 +4,12 @@ use std::collections::HashMap;
 
 use glam::Vec3;
 
-use super::super::breach::{count_pushers, hit_amount, BreachConfig};
+use super::super::breach::{count_pushers, BreachConfig};
 use super::super::def::BuildConfig;
 use super::super::state::BaseState;
 use super::config::SiegeConfig;
-use super::targeting::find_target_part;
+
+mod helpers;
 
 /// Snapshot of a single zombie that may attack the player's base during a tick.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -107,33 +108,12 @@ impl SiegeSystem {
             return frame;
         }
 
-        let active_range_sq = self.cfg.active_range * self.cfg.active_range;
-        self.candidates.clear();
-        for (idx, attacker) in attackers.iter().enumerate() {
-            if !attacker.chasing {
-                continue;
-            }
-            let dist_sq = attacker.position.distance_squared(player);
-            if dist_sq <= active_range_sq {
-                self.candidates.push((idx, dist_sq));
-            }
-        }
+        helpers::gather_candidates(&mut self.candidates, &self.cfg, attackers, player);
 
         if self.candidates.is_empty() {
             self.timers.clear();
             return frame;
         }
-
-        let cmp = |a: &(usize, f32), b: &(usize, f32)| {
-            a.1.total_cmp(&b.1)
-                .then_with(|| attackers[a.0].id.cmp(&attackers[b.0].id))
-        };
-        let max = self.cfg.max_attackers;
-        if self.candidates.len() > max {
-            self.candidates.select_nth_unstable_by(max - 1, cmp);
-            self.candidates.truncate(max);
-        }
-        self.candidates.sort_unstable_by(cmp);
 
         self.tick_stamp = self.tick_stamp.wrapping_add(1);
         let stamp = self.tick_stamp;
@@ -151,10 +131,7 @@ impl SiegeSystem {
         } = self;
 
         // R84: the part each candidate pushes on, and how many pile onto the same part
-        targets.clear();
-        for &(idx, _) in candidates.iter() {
-            targets.push(find_target_part(base, build, attackers[idx].position, player, cfg.reach));
-        }
+        helpers::fill_targets(targets, base, build, cfg, attackers, candidates, player);
         count_pushers(targets.as_slice(), pushers);
 
         for (k, &(idx, _)) in candidates.iter().enumerate() {
@@ -167,86 +144,21 @@ impl SiegeSystem {
                 continue;
             };
 
-            let mut should_hit = false;
-            if let Some((elapsed, last_stamp)) = timers.get_mut(&attacker.id) {
-                if *last_stamp == stamp {
-                    continue;
-                }
-                *last_stamp = stamp;
-                *elapsed += dt;
-                if interval <= 0.0 {
-                    *elapsed = 0.0;
-                    should_hit = true;
-                } else if *elapsed >= interval {
-                    *elapsed = (*elapsed - interval).clamp(0.0, interval);
-                    should_hit = true;
-                }
-            } else {
-                let mut elapsed = dt;
-                if interval <= 0.0 {
-                    elapsed = 0.0;
-                    should_hit = true;
-                } else if elapsed >= interval {
-                    elapsed = (elapsed - interval).clamp(0.0, interval);
-                    should_hit = true;
-                }
-                timers.insert(attacker.id, (elapsed, stamp));
-            }
-
-            if !should_hit {
+            if !helpers::cadence_due(timers, attacker.id, stamp, dt, interval) {
                 continue;
             }
 
-            let is_door = base
-                .get(target_id)
-                .and_then(|p| build.get(&p.part))
-                .is_some_and(|d| d.is_door);
-            let base_damage = cfg.damage_for(attacker.kind);
-            let door_mult = if is_door { cfg.door_multiplier.max(0.0) } else { 1.0 };
-            // R84: breakable parts (door, window, barricade) take the crowd bonus; walls do not
-            let breakable = base.get(target_id).and_then(|p| breach.kind_mult(&p.part));
-            let pushing = pushers.get(&target_id).copied().unwrap_or(1);
-            let amount = match breakable {
-                Some(kind_mult) => hit_amount(base_damage * door_mult, kind_mult, pushing, breach),
-                None => base_damage * door_mult,
-            };
-            if amount <= 0.0 {
-                continue;
-            }
-
-            let Some(part) = base.get_mut(target_id) else {
-                continue;
-            };
-            let part_pos = part.position;
-            let broken = part.hp <= amount;
-            if !broken {
-                part.hp -= amount;
-            }
-
-            frame.events.push(SiegeEvent::Hit {
-                attacker: attacker.id,
-                part_id: target_id,
-                amount,
-            });
-            *alert_remaining = cfg.alert_seconds.max(0.0);
-
-            if broken {
-                if let Some(p) = base.get(target_id) {
-                    frame.broken_parts.push(p.part.clone());
-                }
-                base.parts.retain(|p| p.id != target_id);
-                frame.events.push(SiegeEvent::Broken {
-                    part_id: target_id,
-                    position: part_pos,
-                });
-                frame.geometry_changed = true;
-
-                for collapsed_id in base.collapse_unsupported() {
-                    frame.events.push(SiegeEvent::Collapsed {
-                        part_id: collapsed_id,
-                    });
-                }
-            }
+            helpers::apply_hit(
+                base,
+                build,
+                cfg,
+                breach,
+                pushers,
+                target_id,
+                attacker,
+                &mut frame,
+                alert_remaining,
+            );
         }
 
         timers.retain(|_, (_, last_stamp)| *last_stamp == stamp);

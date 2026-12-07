@@ -97,6 +97,155 @@ pub fn canonical_edge(floor: u32, cell: IVec2, rot: u8) -> CanonicalEdge {
     CanonicalEdge { floor, cell_a, cell_b }
 }
 
+/// Runs the max-floor, camp-radius and blocked checks. Returns the cell half size.
+fn cell_bounds(
+    cfg: &BuildConfig,
+    floor: u32,
+    cell_center: Vec2,
+    blocked: impl Fn(Vec2, Vec2) -> bool,
+) -> Result<f32, Invalid> {
+    // 1. Max floors check
+    if floor >= cfg.max_floors {
+        return Err(Invalid::MaxFloorsExceeded);
+    }
+
+    // 2. Camp radius check (if onlyNearCamp is enabled)
+    if cfg.only_near_camp {
+        let dist = cell_center.distance(cfg.camp_pos_vec2());
+        if dist > cfg.camp_radius {
+            return Err(Invalid::TooFarFromCamp);
+        }
+    }
+
+    // 3. Blocked check (closure check against POI / lot footprints)
+    let half_size = cfg.grid_size * 0.5;
+    let min_xz = cell_center - Vec2::splat(half_size);
+    let max_xz = cell_center + Vec2::splat(half_size);
+    if blocked(min_xz, max_xz) {
+        return Err(Invalid::Blocked);
+    }
+    Ok(half_size)
+}
+
+/// Checks for an existing part overlapping the candidate cell.
+fn overlap_invalid(
+    state: &BaseState,
+    cell: IVec2,
+    floor: u32,
+    rot: u8,
+    is_edge: bool,
+    is_floor: bool,
+    is_roof: bool,
+) -> Option<Invalid> {
+    if is_edge {
+        if state.has_edge_part_at(floor, cell, rot) {
+            return Some(Invalid::OverlappingPart);
+        }
+    } else if is_floor {
+        if state.has_floor_at(cell, floor) {
+            return Some(Invalid::OverlappingPart);
+        }
+    } else if is_roof {
+        if state.has_roof_at(cell, floor) {
+            return Some(Invalid::OverlappingPart);
+        }
+    } else if state.has_object_at(cell, floor) {
+        return Some(Invalid::OverlappingPart);
+    }
+    None
+}
+
+/// Checks the floor-below support requirement for upper floors and roofs.
+fn support_invalid(
+    state: &BaseState,
+    cell: IVec2,
+    floor: u32,
+    rot: u8,
+    is_edge: bool,
+    is_roof: bool,
+) -> Option<Invalid> {
+    if floor > 0 {
+        if is_edge {
+            let neighbor = neighbor_cell(cell, rot);
+            let supported = state.has_floor_at(cell, floor - 1)
+                || state.has_floor_at(neighbor, floor - 1)
+                || state.has_edge_part_at(floor - 1, cell, rot);
+            if !supported {
+                return Some(Invalid::NeedsFloorBelow);
+            }
+        } else if !state.has_floor_at(cell, floor - 1) {
+            return Some(Invalid::NeedsFloorBelow);
+        }
+    }
+
+    if is_roof {
+        let has_support = if floor == 0 {
+            state.has_floor_at(cell, 0)
+        } else {
+            state.has_floor_at(cell, floor) || state.has_floor_at(cell, floor - 1)
+        };
+        if !has_support {
+            return Some(Invalid::NeedsFloorBelow);
+        }
+    }
+    None
+}
+
+/// Checks that the ground under a floor-0 placement is not too steep.
+fn slope_invalid<F: Fn(f32, f32) -> f32>(
+    cfg: &BuildConfig,
+    floor: u32,
+    cell_center: Vec2,
+    half_size: f32,
+    ground: &F,
+    ground_center: f32,
+) -> Option<Invalid> {
+    if floor != 0 {
+        return None;
+    }
+    let h0 = ground_center;
+    let h1 = ground(cell_center.x - half_size, cell_center.y - half_size);
+    let h2 = ground(cell_center.x + half_size, cell_center.y - half_size);
+    let h3 = ground(cell_center.x + half_size, cell_center.y + half_size);
+    let h4 = ground(cell_center.x - half_size, cell_center.y + half_size);
+
+    let min_h = h0.min(h1).min(h2).min(h3).min(h4);
+    let max_h = h0.max(h1).max(h2).max(h3).max(h4);
+
+    if max_h - min_h > cfg.max_slope {
+        return Some(Invalid::SlopeTooSteep);
+    }
+    None
+}
+
+/// Final world position and yaw for a placement.
+#[allow(clippy::too_many_arguments)]
+fn placement_transform(
+    cell_center: Vec2,
+    floor: u32,
+    rot: u8,
+    half_size: f32,
+    ground_center: f32,
+    is_edge: bool,
+    is_roof: bool,
+    floor_height: f32,
+) -> (Vec3, f32) {
+    let yaw = rot_to_yaw(rot);
+    let mut pos_x = cell_center.x;
+    let mut pos_z = cell_center.y;
+    let mut pos_y = ground_center + floor as f32 * floor_height;
+
+    if is_edge {
+        let (sy, cy) = yaw.sin_cos();
+        // forward = (-sy, 0, -cy)
+        pos_x += -sy * half_size;
+        pos_z += -cy * half_size;
+    } else if is_roof {
+        pos_y += floor_height;
+    }
+    (Vec3::new(pos_x, pos_y, pos_z), yaw)
+}
+
 /// Planner for placement validation.
 pub struct BuildPlan;
 
@@ -115,115 +264,64 @@ impl BuildPlan {
     ) -> Result<Placement, Invalid> {
         let def = cfg.get(part).ok_or(Invalid::UnknownPart)?;
 
-        // 1. Max floors check
-        if floor >= cfg.max_floors {
-            return Err(Invalid::MaxFloorsExceeded);
-        }
-
         // Cell center in world coordinates (X, Z)
         let cell_center = Vec2::new(
             cell.x as f32 * cfg.grid_size,
             cell.y as f32 * cfg.grid_size,
         );
 
-        // 2. Camp radius check (if onlyNearCamp is enabled)
-        if cfg.only_near_camp {
-            let dist = cell_center.distance(cfg.camp_pos_vec2());
-            if dist > cfg.camp_radius {
-                return Err(Invalid::TooFarFromCamp);
-            }
-        }
-
-        // 3. Blocked check (closure check against POI / lot footprints)
-        let half_size = cfg.grid_size * 0.5;
-        let min_xz = cell_center - Vec2::splat(half_size);
-        let max_xz = cell_center + Vec2::splat(half_size);
-        if blocked(min_xz, max_xz) {
-            return Err(Invalid::Blocked);
-        }
+        let half_size = cell_bounds(cfg, floor, cell_center, blocked)?;
 
         // 4. Overlapping part check
         let is_edge = def.snap == SnapTarget::Edge || is_edge_part(part);
-        if is_edge {
-            if state.has_edge_part_at(floor, cell, rot) {
-                return Err(Invalid::OverlappingPart);
-            }
-        } else if def.is_floor {
-            if state.has_floor_at(cell, floor) {
-                return Err(Invalid::OverlappingPart);
-            }
-        } else if def.is_roof {
-            if state.has_roof_at(cell, floor) {
-                return Err(Invalid::OverlappingPart);
-            }
-        } else if state.has_object_at(cell, floor) {
-            return Err(Invalid::OverlappingPart);
+        if let Some(invalid) = overlap_invalid(
+            state,
+            cell,
+            floor,
+            rot,
+            is_edge,
+            def.is_floor,
+            def.is_roof,
+        ) {
+            return Err(invalid);
         }
 
         // 5. Floor below support requirement (upper floors and roofs)
-        if floor > 0 {
-            if is_edge {
-                let neighbor = neighbor_cell(cell, rot);
-                let supported = state.has_floor_at(cell, floor - 1)
-                    || state.has_floor_at(neighbor, floor - 1)
-                    || state.has_edge_part_at(floor - 1, cell, rot);
-                if !supported {
-                    return Err(Invalid::NeedsFloorBelow);
-                }
-            } else if !state.has_floor_at(cell, floor - 1) {
-                return Err(Invalid::NeedsFloorBelow);
-            }
-        }
-
-        if def.is_roof {
-            let has_support = if floor == 0 {
-                state.has_floor_at(cell, 0)
-            } else {
-                state.has_floor_at(cell, floor) || state.has_floor_at(cell, floor - 1)
-            };
-            if !has_support {
-                return Err(Invalid::NeedsFloorBelow);
-            }
+        if let Some(invalid) = support_invalid(state, cell, floor, rot, is_edge, def.is_roof) {
+            return Err(invalid);
         }
 
         // 6. Slope check (on ground / floor 0)
         let ground_center = ground(cell_center.x, cell_center.y);
-        if floor == 0 {
-            let h0 = ground_center;
-            let h1 = ground(cell_center.x - half_size, cell_center.y - half_size);
-            let h2 = ground(cell_center.x + half_size, cell_center.y - half_size);
-            let h3 = ground(cell_center.x + half_size, cell_center.y + half_size);
-            let h4 = ground(cell_center.x - half_size, cell_center.y + half_size);
-
-            let min_h = h0.min(h1).min(h2).min(h3).min(h4);
-            let max_h = h0.max(h1).max(h2).max(h3).max(h4);
-
-            if max_h - min_h > cfg.max_slope {
-                return Err(Invalid::SlopeTooSteep);
-            }
+        if let Some(invalid) = slope_invalid(
+            cfg,
+            floor,
+            cell_center,
+            half_size,
+            &ground,
+            ground_center,
+        ) {
+            return Err(invalid);
         }
 
         // 7. Calculate final transform position and yaw
-        let yaw = rot_to_yaw(rot);
-        let mut pos_x = cell_center.x;
-        let mut pos_z = cell_center.y;
-        let mut pos_y = ground_center + floor as f32 * cfg.floor_height;
-
-        if is_edge {
-            let (sy, cy) = yaw.sin_cos();
-            // forward = (-sy, 0, -cy)
-            pos_x += -sy * half_size;
-            pos_z += -cy * half_size;
-        } else if def.is_roof {
-            pos_y += cfg.floor_height;
-        }
+        let (position, yaw) = placement_transform(
+            cell_center,
+            floor,
+            rot,
+            half_size,
+            ground_center,
+            is_edge,
+            def.is_roof,
+            cfg.floor_height,
+        );
 
         Ok(Placement {
             part: part.to_string(),
             cell,
             floor,
             rot: rot % 4,
-            position: Vec3::new(pos_x, pos_y, pos_z),
+            position,
             yaw,
             hp: def.hp,
             cost: def.cost.clone(),

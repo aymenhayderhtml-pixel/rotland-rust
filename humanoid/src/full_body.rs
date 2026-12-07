@@ -2,6 +2,8 @@
 
 use crate::anim_config::AnimConfig;
 
+mod advance;
+
 const DEFAULT_SPEED: f32 = 1.0; // new: DECISIONS 2026-11-23
 const MIN_PLAYBACK_SPEED: f32 = 0.05; // new: DECISIONS 2026-11-23
 const HOLD_END_EPSILON: f32 = 1e-5; // new: DECISIONS 2026-11-23
@@ -218,103 +220,14 @@ impl FullBodyState {
         let prev_time = self.clip_time;
         let just_started = self.just_started;
 
-        // Advance previous clip during crossfade
-        if let Some(p) = &mut self.prev {
-            p.elapsed += dt;
-            if p.duration > 0.0 {
-                let next = p.clip_time + dt * p.speed;
-                p.clip_time = if p.looping {
-                    next.rem_euclid(p.duration)
-                } else {
-                    next.min(p.duration)
-                };
-            }
-            if p.elapsed >= p.fade_duration {
-                self.prev = None;
-            }
+        advance::advance_prev(self, dt);
+        let raw_next_time = advance::advance_current_time(self, dt);
+
+        if let Some(step) = advance::apply_stop_fade(self, dt, prev_time, raw_next_time, just_started) {
+            return step;
         }
 
-        // Advance current clip time
-        let raw_next_time = if dt > 0.0 {
-            self.just_started = false;
-            self.elapsed += dt;
-            if self.phase == FullBodyPhase::Holding {
-                self.clip_time
-            } else {
-                self.clip_time + dt * self.options.speed
-            }
-        } else {
-            self.clip_time
-        };
-
-        if self.options.looping && self.duration > 0.0 {
-            self.clip_time = raw_next_time.rem_euclid(self.duration);
-        } else {
-            self.clip_time = raw_next_time.min(self.duration);
-        }
-
-        // Explicit stop fade-out takes priority
-        if let Some(sf) = &mut self.stop_fade {
-            sf.elapsed += dt;
-            let frac = (sf.elapsed / sf.duration).clamp(0.0, 1.0);
-            self.weight = (sf.start_weight * (1.0 - frac)).clamp(0.0, 1.0);
-            self.phase = FullBodyPhase::FadingOut;
-            let finished = sf.elapsed >= sf.duration;
-            return FullBodyStep {
-                prev_time,
-                raw_next_time,
-                duration: self.duration,
-                looping: self.options.looping,
-                just_started,
-                finished,
-            };
-        }
-
-        let in_w = if self.options.fade_in > 0.0 {
-            let frac = (self.elapsed / self.options.fade_in).clamp(0.0, 1.0);
-            (self.start_weight + (1.0 - self.start_weight) * frac).clamp(0.0, 1.0)
-        } else {
-            1.0
-        };
-
-        let finished = if self.options.looping {
-            self.weight = in_w;
-            self.phase = if self.options.fade_in > 0.0 && self.elapsed < self.options.fade_in && self.start_weight < 1.0 {
-                FullBodyPhase::FadingIn
-            } else {
-                FullBodyPhase::Playing
-            };
-            false
-        } else if self.options.hold_last {
-            self.weight = in_w;
-            if self.clip_time >= self.duration && self.duration > 0.0 {
-                self.phase = FullBodyPhase::Holding;
-            } else if self.options.fade_in > 0.0 && self.elapsed < self.options.fade_in && self.start_weight < 1.0 {
-                self.phase = FullBodyPhase::FadingIn;
-            } else {
-                self.phase = FullBodyPhase::Playing;
-            }
-            false
-        } else {
-            let remaining = ((self.duration - raw_next_time) / self.options.speed).max(0.0);
-            let out_w = if self.options.fade_out > 0.0 {
-                (remaining / self.options.fade_out).clamp(0.0, 1.0)
-            } else if raw_next_time < self.duration {
-                1.0
-            } else {
-                0.0
-            };
-            self.weight = in_w.min(out_w).clamp(0.0, 1.0);
-            let done = dt > 0.0 && raw_next_time >= self.duration;
-            if self.options.fade_out > 0.0 && remaining < self.options.fade_out {
-                self.phase = FullBodyPhase::FadingOut;
-            } else if self.options.fade_in > 0.0 && self.elapsed < self.options.fade_in && self.start_weight < 1.0 {
-                self.phase = FullBodyPhase::FadingIn;
-            } else {
-                self.phase = FullBodyPhase::Playing;
-            }
-            done
-        };
+        let finished = advance::update_playback_weight(self, dt, raw_next_time);
 
         FullBodyStep {
             prev_time,
