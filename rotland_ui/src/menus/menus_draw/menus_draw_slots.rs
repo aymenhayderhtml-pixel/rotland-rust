@@ -113,10 +113,13 @@ pub fn draw_delete_confirm(
     slot: u8,
     scale: f32,
 ) -> Option<MenuAction> {
-    let mut action = None;
-    let screen_rect = ctx.content_rect();
+    draw_delete_backdrop(ctx);
+    draw_delete_dialog(menus, ctx, slot, scale)
+}
 
-    // Dim backdrop blocking clicks outside the confirmation dialog
+/// Dim backdrop that blocks clicks outside the delete-confirmation dialog.
+fn draw_delete_backdrop(ctx: &egui::Context) {
+    let screen_rect = ctx.content_rect();
     egui::Area::new(Id::unique("menu_delete_confirm_bg"))
         .fixed_pos(screen_rect.min)
         .order(Order::Tooltip)
@@ -124,7 +127,15 @@ pub fn draw_delete_confirm(
             ui.painter().rect_filled(screen_rect, 0.0, theme::MODAL_DIM);
             ui.allocate_rect(screen_rect, Sense::click_and_drag());
         });
+}
 
+fn draw_delete_dialog(
+    menus: &mut Menus,
+    ctx: &egui::Context,
+    slot: u8,
+    scale: f32,
+) -> Option<MenuAction> {
+    let mut action = None;
     egui::Area::new(Id::unique("menu_delete_confirm"))
         .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
         .order(Order::Tooltip)

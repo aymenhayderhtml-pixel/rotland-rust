@@ -40,73 +40,88 @@ pub fn menu_button(
     if ui.is_rect_visible(rect) {
         let hovered = enabled && (response.hovered() || response.has_focus());
         let active = enabled && response.is_pointer_button_down_on();
-
-        let (accent_rest, accent_hot) = match tone {
-            ButtonTone::Default => (Color32::TRANSPARENT, ACCENT),
-            ButtonTone::Primary => (ACCENT, ACCENT_HOVER),
-            ButtonTone::Safe => (SAFE, SAFE_HOVER),
-            ButtonTone::Danger => (DANGER, DANGER_HOVER),
-        };
-
-        let bg = if !enabled {
-            BTN_DISABLED
-        } else if active {
-            BTN_ACTIVE
-        } else if hovered {
-            BTN_HOVER
-        } else {
-            BTN_BG
-        };
-
-        let border_color = if !enabled {
-            Color32::from_rgba_premultiplied(21, 23, 25, 90) // new: DECISIONS 2026-11-21
-        } else if hovered {
-            accent_hot
-        } else {
-            BORDER
-        };
-
-        let text_color = if !enabled {
-            TEXT_DISABLED
-        } else if tone == ButtonTone::Danger && hovered {
-            DANGER_HOVER
-        } else {
-            TEXT_PRIMARY
-        };
-
-        let r = radius(CORNER_CONTROL, scale);
-        let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
-        painter.rect(rect, r, bg, Stroke::new(1.0, border_color), StrokeKind::Inside);
-
-        let bar_color = if !enabled {
-            Color32::TRANSPARENT
-        } else if hovered {
-            accent_hot
-        } else {
-            accent_rest
-        };
-        if bar_color != Color32::TRANSPARENT {
-            let bar_w = if hovered { 4.5 * scale } else { 3.0 * scale }; // new: DECISIONS 2026-11-21
-            let bar_rect = Rect::from_min_max(rect.min, pos2(rect.min.x + bar_w, rect.max.y));
-            painter.rect_filled(bar_rect, 0.0, bar_color);
-        }
-
-        let font_size = if size.y < 40.0 * scale {
-            FONT_BODY * scale
-        } else {
-            FONT_BUTTON * scale
-        };
-        let pad_x = 18.0 * scale; // new: DECISIONS 2026-11-21
-        painter.text(
-            pos2(rect.left() + pad_x, rect.center().y),
-            Align2::LEFT_CENTER,
-            label,
-            FontId::new(font_size, FontFamily::Proportional),
-            text_color,
-        );
+        paint_menu_button(ui, rect, size, scale, label, tone, enabled, hovered, active);
     }
 
     response
+}
+
+/// Paints a menu button's background, accent bar and label for the current state.
+#[allow(clippy::too_many_arguments)]
+fn paint_menu_button(
+    ui: &egui::Ui,
+    rect: Rect,
+    size: Vec2,
+    scale: f32,
+    label: &str,
+    tone: ButtonTone,
+    enabled: bool,
+    hovered: bool,
+    active: bool,
+) {
+    let (accent_rest, accent_hot) = match tone {
+        ButtonTone::Default => (Color32::TRANSPARENT, ACCENT),
+        ButtonTone::Primary => (ACCENT, ACCENT_HOVER),
+        ButtonTone::Safe => (SAFE, SAFE_HOVER),
+        ButtonTone::Danger => (DANGER, DANGER_HOVER),
+    };
+
+    let bg = if !enabled {
+        BTN_DISABLED
+    } else if active {
+        BTN_ACTIVE
+    } else if hovered {
+        BTN_HOVER
+    } else {
+        BTN_BG
+    };
+
+    let border_color = if !enabled {
+        Color32::from_rgba_premultiplied(21, 23, 25, 90) // new: DECISIONS 2026-11-21
+    } else if hovered {
+        accent_hot
+    } else {
+        BORDER
+    };
+
+    let text_color = if !enabled {
+        TEXT_DISABLED
+    } else if tone == ButtonTone::Danger && hovered {
+        DANGER_HOVER
+    } else {
+        TEXT_PRIMARY
+    };
+
+    let r = radius(CORNER_CONTROL, scale);
+    let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
+    painter.rect(rect, r, bg, Stroke::new(1.0, border_color), StrokeKind::Inside);
+
+    let bar_color = if !enabled {
+        Color32::TRANSPARENT
+    } else if hovered {
+        accent_hot
+    } else {
+        accent_rest
+    };
+    if bar_color != Color32::TRANSPARENT {
+        let bar_w = if hovered { 4.5 * scale } else { 3.0 * scale }; // new: DECISIONS 2026-11-21
+        let bar_rect = Rect::from_min_max(rect.min, pos2(rect.min.x + bar_w, rect.max.y));
+        painter.rect_filled(bar_rect, 0.0, bar_color);
+    }
+
+    let font_size = if size.y < 40.0 * scale {
+        FONT_BODY * scale
+    } else {
+        FONT_BUTTON * scale
+    };
+    let pad_x = 18.0 * scale; // new: DECISIONS 2026-11-21
+    painter.text(
+        pos2(rect.left() + pad_x, rect.center().y),
+        Align2::LEFT_CENTER,
+        label,
+        FontId::new(font_size, FontFamily::Proportional),
+        text_color,
+    );
 }
 
 /// Top tab button for the Settings screen with a bottom rust-orange indicator when active.

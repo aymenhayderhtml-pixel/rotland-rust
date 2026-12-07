@@ -36,6 +36,17 @@ pub fn draw_line_icon(
         StrokeKind::Inside,
     );
 
+    draw_line_symbol(painter, rect, line, color, scale);
+}
+
+/// Paints the upgrade-line glyph inside an already-drawn icon frame.
+fn draw_line_symbol(
+    painter: &egui::Painter,
+    rect: Rect,
+    line: UpgradeLine,
+    color: Color32,
+    scale: f32,
+) {
     let w = rect.width();
     let h = rect.height();
     let pt = |nx: f32, ny: f32| pos2(rect.left() + w * nx, rect.top() + h * ny);
