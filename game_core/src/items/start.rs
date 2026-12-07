@@ -69,7 +69,5 @@ pub fn start_inventory_from_path(
     for entry in &entries {
         inventory.add(&entry.id, entry.count);
     }
-    inventory.clear_changed();
-    inventory.set_changed();
     Ok(inventory)
 }

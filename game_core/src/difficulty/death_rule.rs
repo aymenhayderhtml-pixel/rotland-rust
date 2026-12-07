@@ -10,7 +10,7 @@ pub enum DeathRule {
     /// Hardcore: everything carried is destroyed.
     #[default]
     LoseAll,
-    /// Soft: a random half of the bag's stacks (rounded down kept) are lost.
+    /// Soft: a random half of the bag's stacks are lost (keeps the bigger half on odd counts).
     KeepHalf,
     /// Relaxed: nothing is lost.
     KeepAll,
@@ -67,7 +67,7 @@ impl DeathRule {
                     .filter_map(|(i, slot)| slot.as_ref().map(|_| i))
                     .collect();
 
-                let keep = non_empty_slots.len() / 2;
+                let keep = non_empty_slots.len().div_ceil(2);
 
                 // Sort by random float, matching C# OrderBy(_ => random.Next()).Skip(keep)
                 let mut keyed: Vec<(f32, usize)> = non_empty_slots
