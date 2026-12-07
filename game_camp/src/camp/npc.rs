@@ -106,6 +106,20 @@ impl SettlementNpc {
         Self::new("guard", model_id, id, position, yaw, false)
     }
 
+    /// Pushes one non-resident NPC at a settlement-local position.
+    fn push_npc(
+        npcs: &mut Vec<Self>,
+        site: &SettlementSite,
+        role: &str,
+        model_id: String,
+        seed: &str,
+        local: Vec3,
+        yaw: f32,
+    ) {
+        let pos = site.center + site.local(local.x, local.y, local.z);
+        npcs.push(Self::new(role, model_id, seed, pos, yaw, false));
+    }
+
     /// Default settlement marker layout from settlement.glb.
     pub fn default_settlement_npcs(site: &SettlementSite, cfg: &SettlementConfigData) -> Vec<Self> {
         let mut npcs = Vec::new();
@@ -116,118 +130,46 @@ impl SettlementNpc {
 
         // npc_trader: faces the lane
         let trader_local = Vec3::new(-8.2, 0.0, -7.7);
-        let trader_pos = site.center + site.local(trader_local.x, trader_local.y, trader_local.z);
-        npcs.push(Self::new(
-            "trader",
-            resolve_model("npc_trader"),
-            "npc_trader",
-            trader_pos,
-            site.yaw - FRAC_PI_2,
-            false,
-        ));
+        Self::push_npc(&mut npcs, site, "trader", resolve_model("npc_trader"), "npc_trader", trader_local, site.yaw - FRAC_PI_2);
 
         // npc_banker: faces the counter
         let banker_local = Vec3::new(7.2, 0.0, -7.5);
-        let banker_pos = site.center + site.local(banker_local.x, banker_local.y, banker_local.z);
-        npcs.push(Self::new(
-            "banker",
-            resolve_model("npc_banker"),
-            "npc_banker",
-            banker_pos,
-            site.yaw + FRAC_PI_2,
-            false,
-        ));
+        Self::push_npc(&mut npcs, site, "banker", resolve_model("npc_banker"), "npc_banker", banker_local, site.yaw + FRAC_PI_2);
 
         // npc_guard_1 & npc_guard_2 on platforms
         let g1_local = Vec3::new(-7.3, 2.7, -17.9);
-        let g1_pos = site.center + site.local(g1_local.x, g1_local.y, g1_local.z);
-        npcs.push(Self::new(
-            "guard",
-            resolve_model("npc_guard"),
-            "npc_guard_1",
-            g1_pos,
-            site.yaw,
-            false,
-        ));
+        Self::push_npc(&mut npcs, site, "guard", resolve_model("npc_guard"), "npc_guard_1", g1_local, site.yaw);
 
         let g2_local = Vec3::new(7.3, 2.7, -17.9);
-        let g2_pos = site.center + site.local(g2_local.x, g2_local.y, g2_local.z);
-        npcs.push(Self::new(
-            "guard",
-            resolve_model("npc_guard"),
-            "npc_guard_2",
-            g2_pos,
-            site.yaw,
-            false,
-        ));
+        Self::push_npc(&mut npcs, site, "guard", resolve_model("npc_guard"), "npc_guard_2", g2_local, site.yaw);
 
         // npc_survivors round the camp
         let s1_local = Vec3::new(-9.8, 0.0, 7.6);
-        let s1_pos = site.center + site.local(s1_local.x, s1_local.y, s1_local.z);
         let s1_yaw = site.yaw + CampMath::yaw_toward(s1_local, Vec3::ZERO);
-        npcs.push(Self::new(
-            "survivor",
-            resolve_model("npc_survivor"),
-            "npc_survivor_1",
-            s1_pos,
-            s1_yaw,
-            false,
-        ));
+        Self::push_npc(&mut npcs, site, "survivor", resolve_model("npc_survivor"), "npc_survivor_1", s1_local, s1_yaw);
 
         let s2_local = Vec3::new(-2.9, 0.0, 2.2);
-        let s2_pos = site.center + site.local(s2_local.x, s2_local.y, s2_local.z);
         let s2_yaw = site.yaw + CampMath::yaw_toward(s2_local, Vec3::ZERO);
-        npcs.push(Self::new(
-            "survivor",
-            resolve_model("npc_survivor"),
-            "npc_survivor_2",
-            s2_pos,
-            s2_yaw,
-            false,
-        ));
+        Self::push_npc(&mut npcs, site, "survivor", resolve_model("npc_survivor"), "npc_survivor_2", s2_local, s2_yaw);
 
         let s3_local = Vec3::new(9.4, 0.0, 7.2);
-        let s3_pos = site.center + site.local(s3_local.x, s3_local.y, s3_local.z);
         let s3_yaw = site.yaw + CampMath::yaw_toward(s3_local, Vec3::ZERO);
-        npcs.push(Self::new(
-            "survivor",
-            resolve_model("npc_survivor"),
-            "npc_survivor_3",
-            s3_pos,
-            s3_yaw,
-            false,
-        ));
+        Self::push_npc(&mut npcs, site, "survivor", resolve_model("npc_survivor"), "npc_survivor_3", s3_local, s3_yaw);
 
         // Bounty board
         let bb_local = Vec3::new(-3.6, 0.0, -9.0);
-        let bb_pos = site.center + site.local(bb_local.x, bb_local.y, bb_local.z);
-        npcs.push(Self::new(
-            "bounty_board",
-            "bounty_board",
-            "bounty_board",
-            bb_pos,
-            site.yaw,
-            false,
-        ));
+        Self::push_npc(&mut npcs, site, "bounty_board", "bounty_board".to_string(), "bounty_board", bb_local, site.yaw);
 
         // npc_gunsmith: beside the gunsmith bench near the trader area
         // new: DECISIONS 2026-11-26
         let gunsmith_local = Vec3::new(-12.3, 0.0, -7.2);
-        let gunsmith_pos = site.center + site.local(gunsmith_local.x, gunsmith_local.y, gunsmith_local.z);
         let gunsmith_yaw = site.yaw + CampMath::yaw_toward(gunsmith_local, Vec3::new(-8.0, 0.0, -4.0));
         let gunsmith_model = cfg
             .npc_models
             .get("npc_gunsmith")
             .cloned()
             .unwrap_or_else(|| "npc_mechanic".to_string());
-        npcs.push(Self::new(
-            "gunsmith",
-            gunsmith_model,
-            "npc_gunsmith",
-            gunsmith_pos,
-            gunsmith_yaw,
-            false,
-        ));
+        Self::push_npc(&mut npcs, site, "gunsmith", gunsmith_model, "npc_gunsmith", gunsmith_local, gunsmith_yaw);
 
         npcs
     }

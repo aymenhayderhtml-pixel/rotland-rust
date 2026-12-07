@@ -15,37 +15,59 @@ impl HumanoidAnimator {
         if !dt.is_finite() || dt < 0.0 {
             return;
         }
+        let Some(step) = self.take_step(dt) else {
+            return;
+        };
+
+        self.dirty = true;
+        if self.tick_held_or_dying(step) {
+            return;
+        }
+
+        let k = 1.0 - (-self.config.blend_rate * step).exp();
+        self.blend_pos += (locomotion.speed.clamp(0.0, RUN_BLEND) - self.blend_pos) * k;
+        let (in_car, on_ladder) = self.update_mount(step, locomotion);
+        self.advance_layers(step, locomotion, in_car, on_ladder);
+        self.update_ik(step, locomotion, in_car, on_ladder);
+    }
+
+    /// Returns the step to advance by, or `None` while throttled.
+    fn take_step(&mut self, dt: f32) -> Option<f32> {
         if self.update_interval > 0.0 {
             self.accumulated_dt += dt;
             if self.accumulated_dt < self.update_interval {
-                return;
+                return None;
             }
         }
-        let step = if self.update_interval > 0.0 {
+        Some(if self.update_interval > 0.0 {
             let s = self.accumulated_dt;
             self.accumulated_dt = 0.0;
             s
         } else {
             dt
-        };
+        })
+    }
 
-        self.dirty = true;
+    /// Handles a held pose or death clip. Returns `true` when the frame is done.
+    fn tick_held_or_dying(&mut self, step: f32) -> bool {
         if self.held_pose.is_some() {
             self.foot_ik.set_active(false);
             self.foot_ik.tick(step, self.blend_pos);
             self.pose_time += step;
-            return;
+            return true;
         }
         if self.dying {
             self.foot_ik.set_active(false);
             self.foot_ik.tick(step, self.blend_pos);
             self.wound.tick(step, WoundContext { dying: true, ..Default::default() });
             self.advance_full_body(step);
-            return;
+            return true;
         }
+        false
+    }
 
-        let k = 1.0 - (-self.config.blend_rate * step).exp();
-        self.blend_pos += (locomotion.speed.clamp(0.0, RUN_BLEND) - self.blend_pos) * k;
+    /// Applies car, ladder, swim, incline and air layers. Returns `(in_car, on_ladder)`.
+    fn update_mount(&mut self, step: f32, locomotion: Locomotion) -> (bool, bool) {
         let car_event = self.car.tick(step);
         let in_car = self.car.is_seated();
         let (on_ladder, ladder_event) = if in_car {
@@ -77,53 +99,63 @@ impl HumanoidAnimator {
             self.ladder.apply_ladder(&mut self.layers, clip_len);
             self.ladder.suppress_upper(&mut self.layers);
         } else {
-            self.ladder.release_air(&mut self.layers);
-            let climb_out = self.swim.tick(step);
-            if self.swim.is_swimming() {
-                self.incline.release_air(&mut self.layers);
-                self.swim.apply_swim(&mut self.layers);
-            } else {
-                let (air_target, air_clip, landing) = if self.air_driven {
-                    let landing = self.air.tick(step, locomotion.on_floor);
-                    (self.air.air_target(), self.air.air_clip().unwrap_or("jump"), landing)
-                } else {
-                    (if locomotion.on_floor { 0.0 } else { 1.0 }, "jump", None)
-                };
-                let air_free = locomotion.on_floor && air_target <= LAYER_EPSILON;
-                let posture_busy = locomotion.crouching
-                    || self.posture.crouch_walk_weight() > LAYER_EPSILON
-                    || self.posture.sprint_weight() > LAYER_EPSILON;
-                if air_free && self.swim.wants_wade() {
-                    self.incline.release_air(&mut self.layers);
-                    self.swim.apply_wade(&mut self.layers);
-                } else if air_free
-                    && self.full_body.is_none()
-                    && !posture_busy
-                    && self.incline.wants_incline()
-                {
-                    self.swim.release_air(&mut self.layers);
-                    self.incline.apply_air(&mut self.layers);
-                } else {
-                    self.swim.release_air(&mut self.layers);
-                    self.incline.release_air(&mut self.layers);
-                    let layer = self.layers.get_mut(LayerId::Air);
-                    layer.target = air_target;
-                    if self.air_driven && layer.clip.as_deref() != Some(air_clip) {
-                        layer.clip = Some(air_clip.to_owned());
-                        layer.time = 0.0;
-                    }
-                }
-                if let Some(kind) = landing {
-                    self.start_landing(kind);
-                }
-            }
-            if climb_out {
-                self.start_climb_out();
-            }
+            self.update_air(step, locomotion);
         }
         if let Some(event) = ladder_event {
             self.start_ladder_event(event);
         }
+        (in_car, on_ladder)
+    }
+
+    /// Applies swim, incline and air layers when not in a car or on a ladder.
+    fn update_air(&mut self, step: f32, locomotion: Locomotion) {
+        self.ladder.release_air(&mut self.layers);
+        let climb_out = self.swim.tick(step);
+        if self.swim.is_swimming() {
+            self.incline.release_air(&mut self.layers);
+            self.swim.apply_swim(&mut self.layers);
+        } else {
+            let (air_target, air_clip, landing) = if self.air_driven {
+                let landing = self.air.tick(step, locomotion.on_floor);
+                (self.air.air_target(), self.air.air_clip().unwrap_or("jump"), landing)
+            } else {
+                (if locomotion.on_floor { 0.0 } else { 1.0 }, "jump", None)
+            };
+            let air_free = locomotion.on_floor && air_target <= LAYER_EPSILON;
+            let posture_busy = locomotion.crouching
+                || self.posture.crouch_walk_weight() > LAYER_EPSILON
+                || self.posture.sprint_weight() > LAYER_EPSILON;
+            if air_free && self.swim.wants_wade() {
+                self.incline.release_air(&mut self.layers);
+                self.swim.apply_wade(&mut self.layers);
+            } else if air_free
+                && self.full_body.is_none()
+                && !posture_busy
+                && self.incline.wants_incline()
+            {
+                self.swim.release_air(&mut self.layers);
+                self.incline.apply_air(&mut self.layers);
+            } else {
+                self.swim.release_air(&mut self.layers);
+                self.incline.release_air(&mut self.layers);
+                let layer = self.layers.get_mut(LayerId::Air);
+                layer.target = air_target;
+                if self.air_driven && layer.clip.as_deref() != Some(air_clip) {
+                    layer.clip = Some(air_clip.to_owned());
+                    layer.time = 0.0;
+                }
+            }
+            if let Some(kind) = landing {
+                self.start_landing(kind);
+            }
+        }
+        if climb_out {
+            self.start_climb_out();
+        }
+    }
+
+    /// Advances the layer stack, motion, action, stance, posture and full-body state.
+    fn advance_layers(&mut self, step: f32, locomotion: Locomotion, in_car: bool, on_ladder: bool) {
         if !in_car {
             self.layers.get_mut(LayerId::Crouch).target =
                 if !on_ladder && locomotion.crouching { 1.0 } else { 0.0 };
@@ -153,6 +185,10 @@ impl HumanoidAnimator {
             self.advance_posture(step);
         }
         self.advance_full_body(step);
+    }
+
+    /// Ticks wound, foot and grip IK for this step.
+    fn update_ik(&mut self, step: f32, locomotion: Locomotion, in_car: bool, on_ladder: bool) {
         let using_arms = self.action.is_some()
             || self.action_anim.is_upper_active()
             || self.stance.aim_weight() > LAYER_EPSILON

@@ -15,6 +15,8 @@ use super::tuning::*;
 use super::types::{CompanionAnim, CompanionContext, CompanionEvent, CompanionTarget, CompanionWorld};
 use super::utility::{CompanionIntent, UtilityInput, evaluate_utility};
 
+mod execute;
+
 const FLEE_SPRINT_MULT: f32 = 1.5;
 
 /// Updates speaker timers, runs utility scoring + `bonsai-bt`, and triggers S8 context lines.
@@ -125,134 +127,11 @@ pub(super) fn execute_smart_intent(
     events: &mut Vec<CompanionEvent>,
 ) -> bool {
     match member.intent {
-        CompanionIntent::Retreat => {
-            if let Some(threat) = find_nearest_zombie(world.zombies, member.position, ai_cfg.retreat_danger_radius_m * FLEE_SPRINT_MULT) {
-                let away = normalize_vec2_or(
-                    xz(member.position) - xz(threat.position),
-                    fallback_dir(slot),
-                );
-                let to_player = normalize_vec2_or(xz(world.player) - xz(member.position), away);
-                let dir = normalize_vec2_or(away + to_player * 0.5, away);
-                let step = clamp_guard_step(
-                    member,
-                    dir * (cfg.run_speed * dt) + sep * (cfg.walk_speed * dt),
-                    world.camp,
-                    cfg,
-                );
-                apply_step(member, step, move_body);
-                member.yaw = yaw_from_xz(dir, member.yaw);
-                member.anim = CompanionAnim::Run;
-                member.in_combat_timer = COMBAT_HEAL_DELAY;
-                return true;
-            }
-            false
-        }
-        CompanionIntent::Heal => {
-            if let Some(threat) = find_nearest_zombie(world.zombies, member.position, ai_cfg.heal_safe_distance_m)
-                && !member.in_cover
-            {
-                let away = normalize_vec2_or(xz(member.position) - xz(threat.position), fallback_dir(slot));
-                let step = clamp_guard_step(member, away * (cfg.walk_speed * dt), world.camp, cfg);
-                apply_step(member, step, move_body);
-                member.yaw = yaw_from_xz(away, member.yaw);
-                member.anim = CompanionAnim::Walk;
-                return true;
-            }
-            member.nav_path.reset();
-            member.anim = CompanionAnim::Idle;
-            member.heal_timer += dt;
-            if member.heal_timer >= ai_cfg.heal_duration_s && member.medkits > 0 {
-                member.medkits -= 1;
-                let restore = member.max_health * ai_cfg.heal_amount_fraction;
-                member.health = (member.health + restore).min(member.max_health);
-                member.heal_timer = 0.0;
-                member.bt.blackboard_mut().heal_done = true;
-            }
-            true
-        }
-        CompanionIntent::Reload => {
-            if let Some(cover) = member.cover_spot
-                && xz_dist(member.position, cover) > STOP_RADIUS
-            {
-                let dir = steer_xz_dir(member, cover, dt, nav, physics);
-                let step = clamp_guard_step(member, dir * (cfg.walk_speed * dt), world.camp, cfg);
-                apply_step(member, step, move_body);
-                member.yaw = yaw_from_xz(dir, member.yaw);
-                member.anim = CompanionAnim::Walk;
-            } else {
-                member.nav_path.reset();
-                member.anim = CompanionAnim::Idle;
-            }
-            member.reload_timer += dt;
-            if member.reload_timer >= ai_cfg.reload_duration_s && member.reserve_ammo > 0 {
-                let needed = ai_cfg.mag_size.saturating_sub(member.mag_ammo);
-                let loaded = needed.min(member.reserve_ammo);
-                member.mag_ammo += loaded;
-                member.reserve_ammo -= loaded;
-                member.reload_timer = 0.0;
-                member.bt.blackboard_mut().reload_done = true;
-            }
-            true
-        }
-        CompanionIntent::TakeCover => {
-            if let Some(cover) = member.cover_spot {
-                let dist = xz_dist(member.position, cover);
-                if dist > STOP_RADIUS {
-                    let dir = steer_xz_dir(member, cover, dt, nav, physics);
-                    let step = clamp_guard_step(
-                        member,
-                        dir * (cfg.run_speed * dt).min(dist) + sep * (cfg.walk_speed * dt),
-                        world.camp,
-                        cfg,
-                    );
-                    apply_step(member, step, move_body);
-                    member.yaw = yaw_from_xz(dir, member.yaw);
-                    member.anim = CompanionAnim::Run;
-                } else {
-                    member.nav_path.reset();
-                    member.in_cover = true;
-                    member.anim = CompanionAnim::Idle;
-                    if let Some(target) = find_nearest_zombie(world.zombies, member.position, ai_cfg.ranged_range_m) {
-                        try_ranged_shot(member, target, cfg, ai_cfg, events);
-                    }
-                }
-                return true;
-            }
-            false
-        }
-        CompanionIntent::Protect => {
-            if let Some(threat) = find_nearest_zombie(world.zombies, world.player, ai_cfg.protect_player_radius_m) {
-                member.target_id = Some(threat.id);
-                let dist = xz_dist(member.position, threat.position);
-                member.yaw = yaw_from_xz(xz(threat.position) - xz(member.position), member.yaw);
-                member.in_combat_timer = COMBAT_HEAL_DELAY;
-                if dist <= cfg.attack_range {
-                    member.anim = CompanionAnim::Attack;
-                    if member.attack_timer <= 0.0 {
-                        events.push(CompanionEvent::Hit {
-                            companion: member.id.clone(),
-                            zombie_id: threat.id,
-                            damage: cfg.attack_damage(member.role, member.level),
-                        });
-                        member.attack_timer = cfg.attack_cooldown.max(0.0);
-                    }
-                } else if member.mag_ammo > 0 && dist <= ai_cfg.ranged_range_m {
-                    try_ranged_shot(member, threat, cfg, ai_cfg, events);
-                } else {
-                    let dir = steer_xz_dir(member, threat.position, dt, nav, physics);
-                    let step = clamp_guard_step(
-                        member,
-                        dir * (cfg.run_speed * dt) + sep * (cfg.walk_speed * dt),
-                        world.camp,
-                        cfg,
-                    );
-                    apply_step(member, step, move_body);
-                    member.anim = CompanionAnim::Run;
-                }
-                return true;
-            }
-            false
-        }
+        CompanionIntent::Retreat => execute::retreat(member, slot, world, cfg, ai_cfg, sep, dt, move_body),
+        CompanionIntent::Heal => execute::heal(member, slot, world, cfg, ai_cfg, dt, move_body),
+        CompanionIntent::Reload => execute::reload(member, world, cfg, ai_cfg, dt, move_body, nav, physics),
+        CompanionIntent::TakeCover => execute::take_cover(member, world, cfg, ai_cfg, sep, dt, move_body, nav, physics, events),
+        CompanionIntent::Protect => execute::protect(member, world, cfg, ai_cfg, sep, dt, move_body, nav, physics, events),
         CompanionIntent::CombatOrOrder => false,
     }
 }
