@@ -1,8 +1,7 @@
-//! Shared helpers for the shooting unit tests: mock zombies, a flat physics floor and the weapon registry.
+//! Shared helpers for the shooting unit tests: mock zombies and a target world.
 
-use game::{Health, WeaponRegistry};
-use glam::{IVec2, Vec3};
-use physics::{PhysicsWorld, CHUNK_SAMPLES};
+use game::Health;
+use glam::Vec3;
 use game::guns_fire::GunTarget;
 use game::DamageInfo;
 
@@ -41,16 +40,4 @@ impl TargetWorld for MockWorld {
         let res = z.health.take_damage(damage);
         res.died_now
     }
-}
-
-pub(super) fn flat_world() -> PhysicsWorld {
-    let mut world = PhysicsWorld::new();
-    let heights = vec![0.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
-    world.add_ground_chunk(IVec2::new(0, 0), &heights);
-    world
-}
-
-pub(super) fn load_weapons() -> WeaponRegistry {
-    WeaponRegistry::load(&paths::repo_path("data/weapons.json"))
-        .expect("data/weapons.json must load")
 }

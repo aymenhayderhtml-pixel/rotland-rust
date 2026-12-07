@@ -3,7 +3,8 @@
 use game::items::Inventory;
 use glam::Vec3;
 
-use super::tests_helpers::{flat_world, load_weapons, MockWorld};
+use crate::combat::test_helpers::{flat_world, load_weapons};
+use super::tests_helpers::MockWorld;
 use super::{ShootInput, Shooting};
 
 #[test]

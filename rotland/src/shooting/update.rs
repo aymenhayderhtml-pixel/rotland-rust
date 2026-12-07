@@ -197,7 +197,7 @@ mod tests {
     use glam::Vec3;
 
     use super::super::targets::{TargetWorld, HEAD_HEIGHT_OFFSET, HEAD_RADIUS};
-    use super::super::tests_helpers::{flat_world, load_weapons};
+    use crate::combat::test_helpers::{flat_world, load_weapons};
     use super::{ShootInput, Shooting};
     use crate::zombies::BODY_RADIUS;
 
