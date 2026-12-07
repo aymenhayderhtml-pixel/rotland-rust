@@ -96,13 +96,45 @@ fn death_rule_keep_half_removes_half_stacks() {
     assert_eq!(inv.slots().iter().filter(|s| s.is_some()).count(), 4);
 
     let res = DeathRule::KeepHalf.apply_to_inventory_with_seed(&mut inv, 42);
-    // 4 stacks / 2 = 2 kept, 2 lost
+    // 4 stacks -> keep 2, lose 2
     let remaining_stacks = inv.slots().iter().filter(|s| s.is_some()).count();
     assert_eq!(remaining_stacks, 2);
 
     let (remaining_count, remaining_value) = tally_inventory(&inv);
     assert_eq!(res.lost_count + remaining_count, 36);
     assert_eq!(res.lost_value + remaining_value, 77);
+}
+
+#[test]
+fn death_rule_keep_half_rounds_up_kept_stacks() {
+    let items = ItemRegistry::from_repo().expect("items registry");
+
+    // 0 stacks -> keep 0, lose 0
+    let mut empty = Inventory::with_capacity(10, 50.0);
+    let empty_res = DeathRule::KeepHalf.apply_to_inventory_with_seed(&mut empty, 42);
+    assert_eq!(empty_res.lost_count, 0);
+    assert_eq!(empty_res.lost_value, 0);
+    assert_eq!(empty.slots().iter().filter(|s| s.is_some()).count(), 0);
+
+    // 1 stack -> keep 1, lose 0
+    let mut one = Inventory::with_capacity(10, 50.0);
+    one.add_with_registry("canned_beans", 3, &items);
+    let one_res = DeathRule::KeepHalf.apply_to_inventory_with_seed(&mut one, 42);
+    assert_eq!(one_res.lost_count, 0);
+    assert_eq!(one_res.lost_value, 0);
+    assert_eq!(one.slots().iter().filter(|s| s.is_some()).count(), 1);
+    assert_eq!(one.count("canned_beans"), 3);
+
+    // 5 stacks -> keep 3 (bigger half), lose 2
+    let mut five = create_sample_inventory();
+    five.add_with_registry("apple", 2, &items);
+    assert_eq!(five.slots().iter().filter(|s| s.is_some()).count(), 5);
+    let five_res = DeathRule::KeepHalf.apply_to_inventory_with_seed(&mut five, 42);
+    let remaining_stacks = five.slots().iter().filter(|s| s.is_some()).count();
+    assert_eq!(remaining_stacks, 3);
+    let (remaining_count, remaining_value) = tally_inventory(&five);
+    assert_eq!(five_res.lost_count + remaining_count, 38);
+    assert_eq!(five_res.lost_value + remaining_value, 83);
 }
 
 #[test]

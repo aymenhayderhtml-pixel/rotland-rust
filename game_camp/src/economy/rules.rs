@@ -148,7 +148,9 @@ pub fn buy(
     }
 
     let total_cost = (price as u32 * n) as i32;
-    wallet.try_spend(total_cost);
+    if !wallet.try_spend(total_cost) {
+        return 0;
+    }
     bag.add_with_registry(id, n, registry);
     stock.take(id, n);
     n
