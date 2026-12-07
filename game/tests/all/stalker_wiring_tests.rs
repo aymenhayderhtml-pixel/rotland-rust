@@ -5,21 +5,15 @@ use game::zombie::{
     BrainInput, StalkerConfig, ZombieBehaviourDef, ZombieBrain, ZombieDefs, ZombieState,
     is_stalker, may_spawn, pick_or_repick, stalker_step, stalker_wish,
 };
-use glam::{IVec2, Vec2, Vec3};
-use physics::{CHUNK_SAMPLES, PhysicsWorld};
+use glam::{Vec2, Vec3};
+
+use crate::test_util::flat_world;
 
 const DT: f32 = 1.0 / 60.0;
 
 fn cfg() -> StalkerConfig {
     let text = std::fs::read_to_string(paths::repo_path("data/stalker.json")).unwrap();
     StalkerConfig::from_json(&text).expect("data/stalker.json loads")
-}
-
-fn flat_world() -> PhysicsWorld {
-    let mut world = PhysicsWorld::new();
-    let heights = vec![0.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
-    world.add_ground_chunk(IVec2::new(0, 0), &heights);
-    world
 }
 
 #[test]

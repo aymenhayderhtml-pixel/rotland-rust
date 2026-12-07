@@ -1,7 +1,9 @@
 use game::melee::{gun_bash, Attacker, MeleeSwing, MeleeTarget, SwingState};
 use game::{Stamina, WeaponDef, WeaponRegistry};
-use glam::{IVec2, Vec3};
-use physics::{PhysicsWorld, CHUNK_SAMPLES};
+use glam::Vec3;
+use physics::PhysicsWorld;
+
+use crate::test_util::flat_world;
 
 const BAT: &str = "bat";
 
@@ -12,14 +14,6 @@ fn weapons() -> WeaponRegistry {
 
 fn weapon(id: &str) -> WeaponDef {
     weapons().get(id).unwrap_or_else(|| panic!("{id} in weapons.json")).clone()
-}
-
-/// Flat ground over the origin chunk, so the sight ray has something under the feet.
-fn flat_world() -> PhysicsWorld {
-    let mut world = PhysicsWorld::new();
-    let heights = vec![0.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
-    world.add_ground_chunk(IVec2::new(0, 0), &heights);
-    world
 }
 
 /// A 6 m wide, 3 m tall, 1 m thick wall centred at `at`, as convex points.

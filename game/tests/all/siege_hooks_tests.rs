@@ -1,8 +1,9 @@
 //! Integration tests for R58-05 siege hooks: director switch, zombie `bang_at`, and companion guard anchor.
 
-use glam::IVec2;
 use glam::Vec3;
-use physics::{CHUNK_SAMPLES, PhysicsWorld};
+use physics::PhysicsWorld;
+
+use crate::test_util::flat_world;
 
 use game::director::{Director, DirectorConfig, DirectorEvent, DirectorInput};
 use game::guild::companion::{
@@ -29,13 +30,6 @@ fn rig() -> Rig {
         tuning: defs.behaviour.clone(),
         world: flat_world(),
     }
-}
-
-fn flat_world() -> PhysicsWorld {
-    let mut world = PhysicsWorld::new();
-    let heights = vec![0.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
-    world.add_ground_chunk(IVec2::new(0, 0), &heights);
-    world
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

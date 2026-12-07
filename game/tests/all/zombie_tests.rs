@@ -1,19 +1,13 @@
 use game::zombie::{hears, AttackHit, Noise, Senses, ZombieAttack, ZombieDef, ZombieDefs};
-use glam::{IVec2, Vec3};
-use physics::{PhysicsWorld, CHUNK_SAMPLES};
+use glam::Vec3;
+use physics::PhysicsWorld;
+
+use crate::test_util::flat_world;
 
 const WALKER: &str = "walker";
 
 fn load_defs() -> ZombieDefs {
     ZombieDefs::load_default().expect("data/zombies.json must load")
-}
-
-/// Flat ground over the origin chunk, so the sight ray has something under the feet.
-fn flat_world() -> PhysicsWorld {
-    let mut world = PhysicsWorld::new();
-    let heights = vec![0.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
-    world.add_ground_chunk(IVec2::new(0, 0), &heights);
-    world
 }
 
 /// A 6 m wide, 3 m tall, 1 m thick wall centred at `at`, as convex points.
