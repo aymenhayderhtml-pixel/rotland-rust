@@ -171,7 +171,28 @@ impl LitRenderer {
         let light_vp = light_view_proj(camera, light.sun_toward, &self.shadows);
         self.write_scene(gpu, camera, light, view_proj, light_vp, shadows_on);
 
-        // Every item's offset at its own slot, shared by the shadow and main passes
+        self.write_item_offsets(gpu, items);
+        self.update_bones(gpu, bones);
+        self.gather_instance_ranges(instanced);
+        let main_count = self.instances_scratch.len() as u32;
+        self.append_shadow_instances(shadow_instanced, shadows_on);
+        self.instances.write(&gpu.device, &gpu.queue, bytemuck::cast_slice(&self.instances_scratch));
+
+        let mut counts = FrameCounts::default();
+        if shadows_on {
+            let (shadow_draws, shadow_triangles) =
+                self.record_shadow_pass(encoder, items, shadow_instanced, main_count, light_vp);
+            counts.shadow_draws = shadow_draws;
+            counts.shadow_triangles = shadow_triangles;
+        }
+
+        self.record_main_pass(encoder, target, items, instanced, view_proj, &mut counts);
+        self.last = counts;
+        crate::timing::record_phase("render", t_draw_start.elapsed().as_secs_f64() * 1000.0);
+    }
+
+    /// Every item's offset at its own slot, shared by the shadow and main passes.
+    fn write_item_offsets(&mut self, gpu: &Gpu, items: &[DrawItem]) {
         self.offsets_scratch.clear();
         self.offsets_scratch.resize(items.len() * DRAW_STRIDE as usize, 0);
         for (i, d) in items.iter().enumerate() {
@@ -181,9 +202,17 @@ impl LitRenderer {
         if !self.offsets_scratch.is_empty() {
             gpu.queue.write_buffer(&self.draw_buf, 0, &self.offsets_scratch);
         }
+    }
+
+    /// Uploads skin matrices and rebuilds the bone bind group when they changed.
+    fn update_bones(&mut self, gpu: &Gpu, bones: &[Mat4]) {
         if self.bones.write(&gpu.device, &gpu.queue, bytemuck::cast_slice(bones)) {
             self.bones_bind = Self::bones_bind(&gpu.device, &self.layouts.bones, &self.bones.buffer);
         }
+    }
+
+    /// Collects the normal and fading instance ranges for this frame.
+    fn gather_instance_ranges(&mut self, instanced: &[SkinnedBatch]) {
         self.instances_scratch.clear();
         self.normal_ranges.clear();
         self.fade_ranges.clear();
@@ -203,7 +232,10 @@ impl LitRenderer {
                 self.fade_ranges.push((idx, first, count));
             }
         }
-        let main_count = self.instances_scratch.len() as u32;
+    }
+
+    /// Appends the shadow batches after the camera batches when shadows are on.
+    fn append_shadow_instances(&mut self, shadow_instanced: &[SkinnedBatch], shadows_on: bool) {
         if shadows_on {
             self.instances_scratch.extend(
                 shadow_instanced
@@ -211,31 +243,47 @@ impl LitRenderer {
                     .flat_map(|b| b.instances.iter().copied()),
             );
         }
-        self.instances.write(&gpu.device, &gpu.queue, bytemuck::cast_slice(&self.instances_scratch));
+    }
 
-        let mut counts = FrameCounts::default();
-        if shadows_on {
-            let sun_frustum = Frustum::from_view_proj(&light_vp);
-            self.visible_scratch.clear();
-            self.visible_scratch.extend((0..items.len()).filter(|&i| items[i].fog_scale <= 1.0 && in_view(&sun_frustum, &items[i])));
-            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("sun shadow"),
-                color_attachments: &[],
-                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                    view: &self.shadow.view,
-                    depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Store }),
-                    stencil_ops: None,
-                }),
-                timestamp_writes: None,
-                occlusion_query_set: None,
-                multiview_mask: None,
-            });
-            let (d0, t0) = self.record_items(&mut pass, items, &self.visible_scratch, &self.pipes.shadow_mesh, &self.scene_shadow_bind);
-            let (d1, t1) = self.record_skinned(&mut pass, shadow_instanced, main_count, &self.pipes.shadow_skinned, &self.scene_shadow_bind);
-            counts.shadow_draws = d0 + d1;
-            counts.shadow_triangles = t0 + t1;
-        }
+    /// Records the sun shadow pass; returns its draw and triangle counts.
+    fn record_shadow_pass(
+        &mut self,
+        encoder: &mut wgpu::CommandEncoder,
+        items: &[DrawItem],
+        shadow_instanced: &[SkinnedBatch],
+        main_count: u32,
+        light_vp: Mat4,
+    ) -> (u32, u64) {
+        let sun_frustum = Frustum::from_view_proj(&light_vp);
+        self.visible_scratch.clear();
+        self.visible_scratch.extend((0..items.len()).filter(|&i| items[i].fog_scale <= 1.0 && in_view(&sun_frustum, &items[i])));
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("sun shadow"),
+            color_attachments: &[],
+            depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                view: &self.shadow.view,
+                depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Store }),
+                stencil_ops: None,
+            }),
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        let (d0, t0) = self.record_items(&mut pass, items, &self.visible_scratch, &self.pipes.shadow_mesh, &self.scene_shadow_bind);
+        let (d1, t1) = self.record_skinned(&mut pass, shadow_instanced, main_count, &self.pipes.shadow_skinned, &self.scene_shadow_bind);
+        (d0 + d1, t0 + t1)
+    }
 
+    /// Records the main world pass and fills its draw and triangle counts.
+    fn record_main_pass(
+        &mut self,
+        encoder: &mut wgpu::CommandEncoder,
+        target: &FrameTarget,
+        items: &[DrawItem],
+        instanced: &[SkinnedBatch],
+        view_proj: Mat4,
+        counts: &mut FrameCounts,
+    ) {
         let frustum = Frustum::from_view_proj(&view_proj);
         self.visible_scratch.clear();
         self.visible_scratch.extend((0..items.len()).filter(|&i| in_view(&frustum, &items[i])));
@@ -267,8 +315,6 @@ impl LitRenderer {
         pass.draw(0..3, 0..1);
         counts.draws = d0 + d1 + d2 + 1;
         counts.triangles = t0 + t1 + t2;
-        self.last = counts;
-        crate::timing::record_phase("render", t_draw_start.elapsed().as_secs_f64() * 1000.0);
     }
 }
 
