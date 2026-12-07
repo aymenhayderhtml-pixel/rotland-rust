@@ -12,6 +12,7 @@ pub use recruits_ui::draw_recruits_column;
 pub use shop_ui::draw_shop_column;
 pub use tasks_ui::draw_tasks_column;
 use engine::egui::{self, Color32, CornerRadius, Frame, Margin, ProgressBar, RichText, Stroke};
+use game::guild::GuildManager;
 use crate::camp_ui::action::CampAction;
 use crate::camp_ui::jobs::JobTab;
 use crate::camp_ui::screen::CampScreen;
@@ -39,9 +40,43 @@ pub fn draw_guild(
         return None;
     };
     let rank = guild.current_rank();
-    let rep = guild.reputation();
     let (curr_threshold, next_threshold) = guild.rank_progress();
+    let rep = guild.reputation();
     let player_dollars = view.player_dollars();
+    draw_guild_rank_banner(ui, guild, &rank.name, rep, curr_threshold, next_threshold);
+    ui.add_space(8.0);
+    if ui.button("Open job board (Field Contracts)").clicked() {
+        state.job_tab = JobTab::Field;
+        state.switch_tab(CampScreen::Bounties);
+    }
+    ui.add_space(8.0);
+    let avail = ui.available_size();
+    let layout = calc_guild_layout(avail);
+    let column_height = layout.body_height.min(avail.y - 10.0).max(220.0);
+    let mut action = None;
+    ui.columns(GUILD_COLUMNS, |columns| {
+        if let Some(act) =
+            draw_recruits_column(&mut columns[0], guild, player_dollars, state, column_height)
+        {
+            action = Some(act);
+        }
+        if let Some(act) = draw_shop_column(&mut columns[1], guild, state, view, column_height) {
+            action = Some(act);
+        }
+    });
+    // The frame applies the action and sets the real result (with display names) as the status.
+    action.map(CampAction::Guild)
+}
+
+/// The rank banner: rank name, reputation, progress to the next rank, shop tier and recruit slots.
+fn draw_guild_rank_banner(
+    ui: &mut egui::Ui,
+    guild: &GuildManager,
+    rank_name: &str,
+    rep: i32,
+    curr_threshold: i32,
+    next_threshold: Option<i32>,
+) {
     Frame::NONE
         .fill(Color32::from_rgb(18, 20, 24))
         .inner_margin(Margin::same(10))
@@ -50,7 +85,7 @@ pub fn draw_guild(
         .show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new(format!("Rank: {}", rank.name))
+                    RichText::new(format!("Rank: {}", rank_name))
                         .size(16.0)
                         .color(Color32::from_rgb(255, 204, 102))
                         .strong(),
@@ -93,26 +128,4 @@ pub fn draw_guild(
                 });
             });
         });
-    ui.add_space(8.0);
-    if ui.button("Open job board (Field Contracts)").clicked() {
-        state.job_tab = JobTab::Field;
-        state.switch_tab(CampScreen::Bounties);
-    }
-    ui.add_space(8.0);
-    let avail = ui.available_size();
-    let layout = calc_guild_layout(avail);
-    let column_height = layout.body_height.min(avail.y - 10.0).max(220.0);
-    let mut action = None;
-    ui.columns(GUILD_COLUMNS, |columns| {
-        if let Some(act) =
-            draw_recruits_column(&mut columns[0], guild, player_dollars, state, column_height)
-        {
-            action = Some(act);
-        }
-        if let Some(act) = draw_shop_column(&mut columns[1], guild, state, view, column_height) {
-            action = Some(act);
-        }
-    });
-    // The frame applies the action and sets the real result (with display names) as the status.
-    action.map(CampAction::Guild)
 }

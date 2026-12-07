@@ -197,8 +197,29 @@ fn draw_next_level_body(
     width: f32,
     scale: f32,
 ) -> Option<CampAction> {
-    let mut action = None;
+    draw_next_upgrade_header(ui, next, scale);
 
+    ui.add_space(2.0 * scale);
+    theme::paint_divider(ui, width, scale);
+    ui.add_space(2.0 * scale);
+
+    draw_next_costs(ui, line, next, upgrades, item_registry, width, scale);
+
+    ui.horizontal(|ui| {
+        ui.label(
+            RichText::new(format!("Build time: {}", format_hours(next.build_hours)))
+                .size(theme::FONT_HELP * scale)
+                .color(theme::TEXT_MUTED),
+        );
+    });
+
+    ui.add_space(3.0 * scale);
+
+    draw_build_button(ui, line, next, upgrades, width, scale)
+}
+
+/// The next upgrade's name and description.
+fn draw_next_upgrade_header(ui: &mut egui::Ui, next: &NextUpgradeView, scale: f32) {
     ui.horizontal(|ui| {
         ui.label(
             RichText::new(format!("Next: {}", next.name))
@@ -218,11 +239,18 @@ fn draw_next_level_body(
             .wrap_mode(egui::TextWrapMode::Wrap),
         );
     }
+}
 
-    ui.add_space(2.0 * scale);
-    theme::paint_divider(ui, width, scale);
-    ui.add_space(2.0 * scale);
-
+/// The scrollable cash and material cost rows for the next upgrade.
+fn draw_next_costs(
+    ui: &mut egui::Ui,
+    line: &UpgradeLineView,
+    next: &NextUpgradeView,
+    upgrades: &CampUpgradesView,
+    item_registry: Option<&ItemRegistry>,
+    width: f32,
+    scale: f32,
+) {
     let costs_h = (58.0 * scale).min(ui.available_height() - 44.0 * scale).max(24.0 * scale); // new: DECISIONS 2026-11-22
     ScrollArea::vertical()
         .id_salt(format!("card_costs_{}", line.line.as_str()))
@@ -260,17 +288,18 @@ fn draw_next_level_body(
                 );
             }
         });
+}
 
-    ui.horizontal(|ui| {
-        ui.label(
-            RichText::new(format!("Build time: {}", format_hours(next.build_hours)))
-                .size(theme::FONT_HELP * scale)
-                .color(theme::TEXT_MUTED),
-        );
-    });
-
-    ui.add_space(3.0 * scale);
-
+/// The Upgrade button, with its blocker reason when it cannot start.
+fn draw_build_button(
+    ui: &mut egui::Ui,
+    line: &UpgradeLineView,
+    next: &NextUpgradeView,
+    upgrades: &CampUpgradesView,
+    width: f32,
+    scale: f32,
+) -> Option<CampAction> {
+    let mut action = None;
     let blocker = effective_cant_start_reason(next, upgrades.in_progress.as_ref(), line.line);
     let can_start = blocker.is_none();
     let btn_h = 32.0 * scale; // new: DECISIONS 2026-11-22
