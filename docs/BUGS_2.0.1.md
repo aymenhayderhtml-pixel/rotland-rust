@@ -9,6 +9,7 @@ Totals: **45 entries** - bug 5, crash-risk 1, data-mismatch 2, hardcoded-number 
 ## Progress
 - Wave 1 (2026-12-07) FIXED: B001, B002, B003, B004, B005, B006, B029, B030, B032, B033, B034; B007 minimal fix (test keeps labels equal to data/difficulty.json). Owner decision done: "Keep half" keeps the bigger half (rounds up).
 - Wave 2 (2026-12-07) FIXED: B008-B023 (shared helpers in world/src/math.rs, game_core/src/dir.rs, rotland_ui/src/color.rs, save civil date; flat_world copies outside game/tests/all left).
+- Wave 3 + 4-A (2026-12-07) FIXED: B024-B028 (numbers get a source), B035, B037, B043 (splits).
 - WON'T FIX: B031 (sounds are the owner's to add).
 
 ---
