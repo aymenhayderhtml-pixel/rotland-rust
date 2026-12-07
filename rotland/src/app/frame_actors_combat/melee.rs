@@ -43,6 +43,7 @@ pub(in crate::app) fn step_melee_and_respawn(
         };
         let melee_mult = play.play.as_ref().map_or(1.0, |pl| {
             game::melee_damage_mult(pl.equipped_condition(), &pl.wear_config)
+                * (1.0 + pl.camp.skills.get_bonus("meleeDamage"))
         });
         // Noises from a paused stretch (gunshots, grenades) wait in the list until the sim reads them;
         // the melee update below clears the list, so keep them and put them back after it (R57-08)

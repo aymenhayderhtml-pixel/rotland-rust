@@ -60,8 +60,12 @@ impl PlayState {
         if self.inventory.count(item_id) == 0 {
             return None;
         }
-        // Cooking skill bonus comes with the skills wiring; 1.0 until then
-        let health = game::apply_item_effects(&def.effects, &mut self.hunger, &mut self.thirst, 1.0);
+        let food_mult = if def.category == ItemCategory::Food {
+            1.0 + self.camp.skills.get_bonus("foodValue")
+        } else {
+            1.0
+        };
+        let health = game::apply_item_effects(&def.effects, &mut self.hunger, &mut self.thirst, food_mult);
         self.inventory.remove(item_id, 1);
         self.hotbar.on_inventory_changed(&self.inventory);
         self.use_cooldown = USE_COOLDOWN;

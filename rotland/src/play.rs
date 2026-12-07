@@ -78,6 +78,8 @@ pub struct PlayState {
     pub health_full: bool,
     /// Wallet, bank, trader, skills, bounties and difficulty.
     pub camp: crate::camp::Camp,
+    /// Horizontal sprint distance accumulator for awarding Agility XP.
+    pub agility_tracker: game::skills::AgilityTracker,
     /// Something was picked up or a crate opened this frame (pickup sound).
     pub picked_up: bool,
     /// Body animation for something the player just did (taken by frame_actors).
@@ -193,6 +195,7 @@ impl PlayState {
             hand_warmer_pending: false,
             health_full: true,
             camp,
+            agility_tracker: game::skills::AgilityTracker::new(),
             picked_up: false,
             anim_cue: None,
             map: game::MapState::new(),

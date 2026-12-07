@@ -92,10 +92,12 @@ impl Camp {
             upgrades.gunsmith_level = levels.gunsmith;
             fill_override_walls(&mut upgrades, &upgrades_config);
         }
+        let mut trader = TraderStock::new(&economy);
+        trader.set_supply_demand(&economy.supply_demand);
         Ok(Self {
             wallet: Wallet::new(economy.start_dollars),
             bank: Bank::with_slots_and_registry(economy.bank_slots, items),
-            trader: TraderStock::new(&economy),
+            trader,
             gunsmith_config,
             gunsmith,
             skills: SkillSystem::from_repo().map_err(|e| format!("data/skills.json: {e}"))?,
@@ -177,6 +179,12 @@ impl Camp {
     pub fn on_zombie_killed(&mut self, kind: &str, night: bool, in_city: bool) {
         self.bounties.on_zombie_killed_night(kind, night);
         self.guild.on_kill(kind, in_city);
+    }
+
+    /// Awards Combat XP for a zombie kill using `combat_xp_for_kill`.
+    pub fn award_combat_kill_xp(&mut self, base_xp: f32, headshot: bool) {
+        let xp = game::combat_xp_for_kill(base_xp, headshot);
+        self.skills.add_xp("combat", xp);
     }
 
     /// The death penalty (Godot DeathPenalty): the wallet empties and the backpack follows the

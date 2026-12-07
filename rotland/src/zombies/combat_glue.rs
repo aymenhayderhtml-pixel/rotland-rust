@@ -101,6 +101,11 @@ impl Zombies {
         std::mem::take(&mut self.kills)
     }
 
+    /// Base Combat XP for killing a zombie of `kind` (`data/zombies.json` `xp`).
+    pub fn xp_for_kind(&self, kind: &str) -> f32 {
+        self.defs.get(kind).map_or(0.0, |d| d.xp)
+    }
+
     /// Living zombies as melee targets.
     pub fn targets(&self) -> Vec<game::melee::MeleeTarget> {
         self.list

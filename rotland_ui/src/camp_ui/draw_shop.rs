@@ -1,6 +1,6 @@
 //! egui 0.37 rendering for the Trader Shop screen.
 use engine::egui::{self, Color32, RichText, ScrollArea};
-use game::{BuyBlocker, buy_blocker, buy_price_now, sell_price};
+use game::{BuyBlocker, buy_blocker, buy_price_now, sell_price, sell_price_now};
 use crate::hub_ui::item_text::format_shop_row;
 use crate::shop_ui;
 use super::action::CampAction;
@@ -130,6 +130,7 @@ fn draw_sell_column(
     view: &CampView,
 ) -> Option<CampAction> {
     let mut action = None;
+    let closed = view.trader_stock.is_some_and(|s| s.is_closed());
     shop_ui::draw_column_header(ui, "Your bag (sell)");
     ScrollArea::vertical()
         .id_salt("shop_sell_scroll")
@@ -146,7 +147,13 @@ fn draw_sell_column(
                 let item_id = &stack.item_id;
                 let def = view.item_def(item_id);
                 let name = def.map(|d| d.name.as_str()).unwrap_or(item_id);
-                let price = def.map(|d| sell_price(d, view.sell_rate())).unwrap_or(1);
+                let price = def
+                    .map(|d| match view.trader_stock {
+                        Some(stock) => sell_price_now(stock, d, view.sell_rate()),
+                        None => sell_price(d, view.sell_rate()),
+                    })
+                    .unwrap_or(1);
+                let can_sell = !closed && price > 0;
                 let icon_color =
                     super::draw::parse_hex_color(def.map(|d| d.color.as_str()).unwrap_or("#777777"));
                 let is_selected =
@@ -155,12 +162,21 @@ fn draw_sell_column(
                     ui.horizontal(|ui| {
                         shop_ui::draw_color_swatch(ui, 24.0, icon_color);
                         let info_text = format_shop_row(name, price.max(0) as u32, stack.count);
-                        if ui.button(RichText::new(info_text).size(14.0)).clicked() {
+                        let row_text = RichText::new(info_text).size(14.0).color(if can_sell {
+                            Color32::WHITE
+                        } else {
+                            shop_ui::CAMP_DISABLED_TEXT
+                        });
+                        let mut row = ui.button(row_text);
+                        if closed {
+                            row = row.on_hover_text("Overrun");
+                        }
+                        if row.clicked() {
                             state.select_row(format!("sell_{slot_idx}_{item_id}"));
                         }
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if ui
-                                .add_enabled(stack.count >= 5, egui::Button::new("Sell 5"))
+                                .add_enabled(can_sell && stack.count >= 5, egui::Button::new("Sell 5"))
                                 .clicked()
                             {
                                 action = Some(CampAction::Sell {
@@ -168,7 +184,10 @@ fn draw_sell_column(
                                     count: 5.min(stack.count),
                                 });
                             }
-                            if ui.button("Sell 1").clicked() {
+                            if ui
+                                .add_enabled(can_sell, egui::Button::new("Sell 1"))
+                                .clicked()
+                            {
                                 action = Some(CampAction::Sell {
                                     item: item_id.clone(),
                                     count: 1,
@@ -176,7 +195,7 @@ fn draw_sell_column(
                             }
                         });
                     });
-                    if is_selected {
+                    if is_selected && can_sell {
                         state.clamp_sell(stack.count);
                         if shop_ui::draw_camp_stepper(ui, state, stack.count, "Sell") {
                             action = Some(CampAction::Sell {
