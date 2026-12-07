@@ -1,6 +1,6 @@
 //! Attacker routing by role and siege spawn-side distribution.
 
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 
 use super::super::config::HordeTacticsConfig;
 use super::camp_side::{outer_corner_waypoint, side_wall_spot, to_camp_local, CampSide};
@@ -49,77 +49,129 @@ pub fn plan_attacker_route(
     let spawn_side = CampSide::from_local(local);
     let roll = id_unit_hash(zombie_id);
     let spread_roll = id_unit_hash(zombie_id.wrapping_mul(31).wrapping_add(7)) * 2.0 - 1.0;
+    let geom = RouteGeom { camp_center, camp_yaw, wall_radius, attack_spot_out_m };
 
-    if kind == "runner" && roll < cfg.runner.flank_share.clamp(0.0, 1.0) {
-        let (left, right) = spawn_side.adjacent_sides();
-        let go_cw = zombie_id.is_multiple_of(2);
-        let flank_side = if go_cw { right } else { left };
-        let lateral = spread_roll * cfg.runner.flank_spread_m;
-        let wall_spot = side_wall_spot(
-            camp_center,
-            camp_yaw,
-            wall_radius,
-            flank_side,
-            lateral,
-            attack_spot_out_m,
-        );
-        let waypoint = outer_corner_waypoint(
-            camp_center,
-            camp_yaw,
-            wall_radius,
-            spawn_side,
-            flank_side,
-            cfg.runner.flank_waypoint_out_m,
-            go_cw,
-        );
-        return AttackerRoute {
-            role: RouteRole::Flank,
-            target_side: flank_side,
-            waypoint,
-            wall_spot,
-        };
+    if let Some(route) = plan_flank_route(zombie_id, kind, roll, spread_roll, spawn_side, &geom, cfg) {
+        return route;
     }
 
-    if kind == "brute" && cfg.brute.target_weakest {
-        let target_side = weakest_side;
-        let lateral = spread_roll * 2.0;
-        let wall_spot = side_wall_spot(
-            camp_center,
-            camp_yaw,
-            wall_radius,
-            target_side,
-            lateral,
-            attack_spot_out_m,
-        );
-        let waypoint = outer_corner_waypoint(
-            camp_center,
-            camp_yaw,
-            wall_radius,
-            spawn_side,
-            target_side,
-            cfg.brute.route_margin_m,
-            zombie_id.is_multiple_of(2),
-        );
-        return AttackerRoute {
-            role: RouteRole::WeakWall,
-            target_side,
-            waypoint,
-            wall_spot,
-        };
+    if let Some(route) =
+        plan_weak_wall_route(zombie_id, kind, spread_roll, spawn_side, weakest_side, &geom, cfg)
+    {
+        return route;
     }
 
+    plan_main_route(local, spawn_side, main_side, &geom)
+}
+
+/// Camp geometry shared by the route planners.
+struct RouteGeom {
+    camp_center: Vec3,
+    camp_yaw: f32,
+    wall_radius: f32,
+    attack_spot_out_m: f32,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn plan_flank_route(
+    zombie_id: u64,
+    kind: &str,
+    roll: f32,
+    spread_roll: f32,
+    spawn_side: CampSide,
+    geom: &RouteGeom,
+    cfg: &HordeTacticsConfig,
+) -> Option<AttackerRoute> {
+    if kind != "runner" || roll >= cfg.runner.flank_share.clamp(0.0, 1.0) {
+        return None;
+    }
+    let (left, right) = spawn_side.adjacent_sides();
+    let go_cw = zombie_id.is_multiple_of(2);
+    let flank_side = if go_cw { right } else { left };
+    let lateral = spread_roll * cfg.runner.flank_spread_m;
+    let wall_spot = side_wall_spot(
+        geom.camp_center,
+        geom.camp_yaw,
+        geom.wall_radius,
+        flank_side,
+        lateral,
+        geom.attack_spot_out_m,
+    );
+    let waypoint = outer_corner_waypoint(
+        geom.camp_center,
+        geom.camp_yaw,
+        geom.wall_radius,
+        spawn_side,
+        flank_side,
+        cfg.runner.flank_waypoint_out_m,
+        go_cw,
+    );
+    Some(AttackerRoute {
+        role: RouteRole::Flank,
+        target_side: flank_side,
+        waypoint,
+        wall_spot,
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn plan_weak_wall_route(
+    zombie_id: u64,
+    kind: &str,
+    spread_roll: f32,
+    spawn_side: CampSide,
+    weakest_side: CampSide,
+    geom: &RouteGeom,
+    cfg: &HordeTacticsConfig,
+) -> Option<AttackerRoute> {
+    if kind != "brute" || !cfg.brute.target_weakest {
+        return None;
+    }
+    let target_side = weakest_side;
+    let lateral = spread_roll * 2.0;
+    let wall_spot = side_wall_spot(
+        geom.camp_center,
+        geom.camp_yaw,
+        geom.wall_radius,
+        target_side,
+        lateral,
+        geom.attack_spot_out_m,
+    );
+    let waypoint = outer_corner_waypoint(
+        geom.camp_center,
+        geom.camp_yaw,
+        geom.wall_radius,
+        spawn_side,
+        target_side,
+        cfg.brute.route_margin_m,
+        zombie_id.is_multiple_of(2),
+    );
+    Some(AttackerRoute {
+        role: RouteRole::WeakWall,
+        target_side,
+        waypoint,
+        wall_spot,
+    })
+}
+
+fn plan_main_route(
+    local: Vec2,
+    spawn_side: CampSide,
+    main_side: CampSide,
+    geom: &RouteGeom,
+) -> AttackerRoute {
     let target_side = if spawn_side == main_side { main_side } else { spawn_side };
     let lateral = match target_side {
         CampSide::North | CampSide::South => local.x,
         CampSide::East | CampSide::West => local.y,
     };
     let wall_spot = side_wall_spot(
-        camp_center,
-        camp_yaw,
-        wall_radius,
+        geom.camp_center,
+        geom.camp_yaw,
+        geom.wall_radius,
         target_side,
         lateral,
-        attack_spot_out_m,
+        geom.attack_spot_out_m,
     );
     AttackerRoute {
         role: RouteRole::Main,

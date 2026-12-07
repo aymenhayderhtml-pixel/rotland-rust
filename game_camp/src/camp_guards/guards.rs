@@ -106,99 +106,74 @@ impl CampGuards {
         let mut frame = GuardFrame::default();
 
         for guard in guards {
-            // Look for a target before borrowing this guard's state (find_target reads self)
-            let rescan = self.guard_states.get(&guard.id).is_none_or(|s| s.scan_timer - dt <= 0.0);
-            let found = if rescan { Some(self.find_target(guard, targets, los)) } else { None };
-            let state = self
-                .guard_states
-                .entry(guard.id.clone())
-                .or_insert_with(|| GuardState {
-                    yaw: guard.yaw,
-                    ..Default::default()
-                });
-
-            // 1. Senses: sight interval scan timer countdown
-            // Godot: SettlementGuard.cs lines 55-60
-            state.scan_timer -= dt;
-            if state.scan_timer <= 0.0 {
-                state.scan_timer = self.config.guard_sight_interval;
-                state.current_target_id = found.flatten();
-            }
-
-            // 2. Validate target: dead or absent target is dropped at once
-            // Godot: SettlementGuard.cs lines 63-66
-            if let Some(target_id) = state.current_target_id {
-                let is_valid = targets
-                    .iter()
-                    .any(|t| t.id == target_id && t.alive);
-                if !is_valid {
-                    state.current_target_id = None;
-                }
-            }
-
-            // 3. When there is no target, fire timer resets to 0.0
-            // Godot: SettlementGuard.cs lines 68-72
-            let Some(target_id) = state.current_target_id else {
-                state.fire_timer = 0.0;
-                frame.yaws.push((guard.id.clone(), state.yaw));
-                continue;
-            };
-
-            let Some(target) = targets.iter().find(|t| t.id == target_id) else {
-                state.fire_timer = 0.0;
-                frame.yaws.push((guard.id.clone(), state.yaw));
-                continue;
-            };
-
-            // 4. Aim at target: Godot yaw = atan2(-offset.x, -offset.z)
-            // Godot: SettlementGuard.cs lines 74-75
-            let offset = target.position - guard.position;
-            let aim_yaw = (-offset.x).atan2(-offset.z);
-            state.yaw = aim_yaw;
-            frame.yaws.push((guard.id.clone(), aim_yaw));
-
-            // 5. Fire rate timer countdown
-            // Godot: SettlementGuard.cs lines 77-82
-            state.fire_timer -= dt;
-            if state.fire_timer <= 0.0 {
-                state.fire_timer = self.config.guard_fire_interval;
-                state.shots_fired += 1;
-
-                let head = guard.position + Vec3::new(0.0, self.config.guard_eye_height, 0.0);
-                frame.sounds.push((GuardRifle::SHOT_SOUND.to_string(), head));
-
-                // Miss chance check (Godot: SettlementGuard.cs Fire lines 110-113)
-                let miss = if self.config.guard_miss_chance <= 0.0 {
-                    false
-                } else {
-                    (self.rng.next_double() as f32) < self.config.guard_miss_chance
-                };
-
-                if !miss {
-                    let chest = target.position + Vec3::new(0.0, GuardRifle::CHEST_HEIGHT, 0.0);
-                    let to_chest = chest - head;
-                    let dir = to_chest.normalize_or_zero();
-
-                    frame.shots.push(GuardShot {
-                        guard_id: guard.id.clone(),
-                        target_id: target.id,
-                        from: head,
-                        to: chest,
-                        damage: DamageInfo {
-                            amount: self.config.guard_damage,
-                            source: None,
-                            hit_point: chest,
-                            direction: dir,
-                            damage_type: GuardRifle::DAMAGE_TYPE.to_string(),
-                            headshot: false,
-                            leg_hit: false,
-                        },
-                    });
-                }
-            }
+            self.step_guard(dt, guard, targets, los, &mut frame);
         }
 
         frame
+    }
+
+    fn step_guard(
+        &mut self,
+        dt: f32,
+        guard: &GuardPost,
+        targets: &[GuardTarget],
+        los: &dyn Fn(Vec3, Vec3) -> bool,
+        frame: &mut GuardFrame,
+    ) {
+        // Look for a target before borrowing this guard's state (find_target reads self)
+        let rescan = self.guard_states.get(&guard.id).is_none_or(|s| s.scan_timer - dt <= 0.0);
+        let found = if rescan { Some(self.find_target(guard, targets, los)) } else { None };
+        let state = self
+            .guard_states
+            .entry(guard.id.clone())
+            .or_insert_with(|| GuardState {
+                yaw: guard.yaw,
+                ..Default::default()
+            });
+
+        // 1. Senses: sight interval scan timer countdown
+        // Godot: SettlementGuard.cs lines 55-60
+        state.scan_timer -= dt;
+        if state.scan_timer <= 0.0 {
+            state.scan_timer = self.config.guard_sight_interval;
+            state.current_target_id = found.flatten();
+        }
+
+        // 2. Validate target: dead or absent target is dropped at once
+        // Godot: SettlementGuard.cs lines 63-66
+        if let Some(target_id) = state.current_target_id {
+            let is_valid = targets
+                .iter()
+                .any(|t| t.id == target_id && t.alive);
+            if !is_valid {
+                state.current_target_id = None;
+            }
+        }
+
+        // 3. When there is no target, fire timer resets to 0.0
+        // Godot: SettlementGuard.cs lines 68-72
+        let Some(target_id) = state.current_target_id else {
+            state.fire_timer = 0.0;
+            frame.yaws.push((guard.id.clone(), state.yaw));
+            return;
+        };
+
+        let Some(target) = targets.iter().find(|t| t.id == target_id) else {
+            state.fire_timer = 0.0;
+            frame.yaws.push((guard.id.clone(), state.yaw));
+            return;
+        };
+
+        // 4. Aim at target: Godot yaw = atan2(-offset.x, -offset.z)
+        // Godot: SettlementGuard.cs lines 74-75
+        let offset = target.position - guard.position;
+        let aim_yaw = (-offset.x).atan2(-offset.z);
+        state.yaw = aim_yaw;
+        frame.yaws.push((guard.id.clone(), aim_yaw));
+
+        // 5. Fire rate timer countdown
+        // Godot: SettlementGuard.cs lines 77-82
+        step_fire(dt, &self.config, &mut self.rng, guard, target, state, frame);
     }
 
     /// Convenience wrapper that assumes clear line of sight for all rays.
@@ -260,5 +235,53 @@ impl CampGuards {
         }
 
         best
+    }
+}
+
+fn step_fire(
+    dt: f32,
+    config: &CampGuardConfig,
+    rng: &mut DotnetRandom,
+    guard: &GuardPost,
+    target: &GuardTarget,
+    state: &mut GuardState,
+    frame: &mut GuardFrame,
+) {
+    state.fire_timer -= dt;
+    if state.fire_timer <= 0.0 {
+        state.fire_timer = config.guard_fire_interval;
+        state.shots_fired += 1;
+
+        let head = guard.position + Vec3::new(0.0, config.guard_eye_height, 0.0);
+        frame.sounds.push((GuardRifle::SHOT_SOUND.to_string(), head));
+
+        // Miss chance check (Godot: SettlementGuard.cs Fire lines 110-113)
+        let miss = if config.guard_miss_chance <= 0.0 {
+            false
+        } else {
+            (rng.next_double() as f32) < config.guard_miss_chance
+        };
+
+        if !miss {
+            let chest = target.position + Vec3::new(0.0, GuardRifle::CHEST_HEIGHT, 0.0);
+            let to_chest = chest - head;
+            let dir = to_chest.normalize_or_zero();
+
+            frame.shots.push(GuardShot {
+                guard_id: guard.id.clone(),
+                target_id: target.id,
+                from: head,
+                to: chest,
+                damage: DamageInfo {
+                    amount: config.guard_damage,
+                    source: None,
+                    hit_point: chest,
+                    direction: dir,
+                    damage_type: GuardRifle::DAMAGE_TYPE.to_string(),
+                    headshot: false,
+                    leg_hit: false,
+                },
+            });
+        }
     }
 }
