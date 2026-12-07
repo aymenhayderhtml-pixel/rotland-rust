@@ -9,6 +9,10 @@ use crate::metro::styles::StyleDef;
 use crate::metro::towers::TowerSpot;
 use crate::random::DotnetRandom;
 
+mod build;
+
+use build::TowerBuild;
+
 /// Fallback floor height when `StyleDef.floor_height` is unset.
 const DEFAULT_FLOOR_HEIGHT: f32 = 3.8; // new: DECISIONS 2026-11-26 (fallback for metro.json towers.floorHeight)
 
@@ -161,84 +165,20 @@ fn tower_parts_inner(
         kind: PartKind::Base,
     });
 
-    let (sin_y, cos_y) = spot.yaw.sin_cos();
-    for prop in lobby_props {
-        let lx = prop.x * base_size as f32;
-        let lz = prop.z * base_size as f32;
-        let wx = spot.pos.x + lx * cos_y + lz * sin_y;
-        let wz = spot.pos.y - lx * sin_y + lz * cos_y;
-        parts.push(TowerPart {
-            model: prop.model.clone(),
-            pos: Vec3::new(wx, ground_y, wz),
-            yaw: spot.yaw + prop.yaw,
-            kind: PartKind::Interior,
-        });
-    }
+    let build = TowerBuild {
+        spot,
+        style,
+        style_key,
+        base_size,
+        fh,
+        ground_y,
+    };
+    build.push_lobby_props(&mut parts, lobby_props);
 
     let mut rng = DotnetRandom::new((rng_seed ^ (rng_seed >> 32)) as i32); // new: DECISIONS 2026-11-26
-    let mut sb_points: Vec<(u32, u32)> = if spot.landmark {
-        setbacks
-            .iter()
-            .map(|sb| {
-                let floor = (spot.floors as f32 * sb.at_floor).round() as u32;
-                let target = base_size as f32 * sb.footprint_share;
-                let size = snap_setback_size(target, style);
-                (floor, size)
-            })
-            .collect()
-    } else {
-        Vec::new()
-    };
-    sb_points.sort_by_key(|&(f, _)| f);
-
-    for i in 0..spot.floors {
-        let active_sb = sb_points.iter().rfind(|&&(f, _)| i >= f);
-        let (cur_size, kind) = match active_sb {
-            Some(&(_, sz)) => (sz, PartKind::Setback),
-            None => (base_size, PartKind::Floor),
-        };
-        let is_damaged = match damage {
-            DamageMode::All => true,
-            DamageMode::Share(share) => share > 0.0 && rng.next_double() < f64::from(share),
-        };
-        let suffix = if is_damaged {
-            "_floor_c"
-        } else if rng.next(2) == 0 {
-            "_floor"
-        } else {
-            "_floor_b"
-        };
-        let y = ground_y + style.base_height + i as f32 * fh;
-        parts.push(TowerPart {
-            model: format!("tw_{style_key}_{cur_size}{suffix}"),
-            pos: Vec3::new(spot.pos.x, y, spot.pos.y),
-            yaw: spot.yaw,
-            kind,
-        });
-    }
-
-    let crown_y = ground_y + style.base_height + spot.floors as f32 * fh;
-    if spot.landmark {
-        let crown_model = if is_tallest_landmark {
-            TALLEST_LANDMARK_CROWN.to_string()
-        } else {
-            let idx = rng.next(LANDMARK_CROWNS.len() as i32) as usize;
-            LANDMARK_CROWNS[idx].to_string()
-        };
-        parts.push(TowerPart {
-            model: crown_model,
-            pos: Vec3::new(spot.pos.x, crown_y, spot.pos.y),
-            yaw: spot.yaw,
-            kind: PartKind::LandmarkCrown,
-        });
-    } else {
-        parts.push(TowerPart {
-            model: format!("tw_{style_key}_{base_size}_crown"),
-            pos: Vec3::new(spot.pos.x, crown_y, spot.pos.y),
-            yaw: spot.yaw,
-            kind: PartKind::Crown,
-        });
-    }
+    let sb_points = build.setback_points(setbacks);
+    build.push_floors(&mut parts, &sb_points, &mut rng, damage);
+    build.push_crown(&mut parts, &mut rng, is_tallest_landmark);
 
     parts
 }

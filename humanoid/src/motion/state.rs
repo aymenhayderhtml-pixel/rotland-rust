@@ -18,6 +18,17 @@ pub struct MotionState {
     pub(super) stop_settle: f32,
 }
 
+/// One frame's motion inputs and derived rates, shared by the `tick` helpers.
+struct MotionSample {
+    local_vel: Vec2,
+    speed: f32,
+    yaw_rate: f32,
+    forward_accel: f32,
+    snapped: bool,
+    prev_speed: f32,
+    prev_forward: f32,
+}
+
 impl Default for MotionState {
     fn default() -> Self {
         Self::new()
@@ -61,6 +72,15 @@ impl MotionState {
         if !self.has_input || !dt.is_finite() || dt <= 0.0 {
             return;
         }
+        let sample = self.sample_motion(dt);
+        self.update_weights(&sample, dt);
+        self.update_turn(&sample, on_floor, dt);
+        self.update_lean_roll(&sample, on_floor, dt);
+        self.update_pitch_settle(&sample, on_floor, dt);
+    }
+
+    /// Reads this frame's velocity and turn rates, then stores them as previous state.
+    fn sample_motion(&mut self, dt: f32) -> MotionSample {
         let local_vel = local_velocity(self.input_velocity, self.input_yaw);
         let speed = local_vel.length();
 
@@ -84,9 +104,21 @@ impl MotionState {
         self.prev_yaw = self.input_yaw;
         self.prev_local_vel = local_vel;
 
-        // 1. Smoothed 4-way movement weights.
-        let target_weights = if speed >= self.config.min_move_speed {
-            direction_weights(local_vel)
+        MotionSample {
+            local_vel,
+            speed,
+            yaw_rate,
+            forward_accel,
+            snapped,
+            prev_speed,
+            prev_forward,
+        }
+    }
+
+    /// 1. Smoothed 4-way movement weights.
+    fn update_weights(&mut self, sample: &MotionSample, dt: f32) {
+        let target_weights = if sample.speed >= self.config.min_move_speed {
+            direction_weights(sample.local_vel)
         } else {
             DirectionWeights::default()
         };
@@ -95,53 +127,59 @@ impl MotionState {
         self.weights.back += (target_weights.back - self.weights.back) * k_dir;
         self.weights.left += (target_weights.left - self.weights.left) * k_dir;
         self.weights.right += (target_weights.right - self.weights.right) * k_dir;
+    }
 
-        // 2. Turn in place: positive = turning left, negative = turning right.
+    /// 2. Turn in place: positive = turning left, negative = turning right.
+    fn update_turn(&mut self, sample: &MotionSample, on_floor: bool, dt: f32) {
         let turn_thresh = self.config.turn_in_place_deg_per_sec.to_radians();
         let target_turn = if on_floor
-            && !snapped
-            && speed < self.config.min_move_speed
+            && !sample.snapped
+            && sample.speed < self.config.min_move_speed
             && turn_thresh > 0.0
-            && yaw_rate.abs() >= turn_thresh
+            && sample.yaw_rate.abs() >= turn_thresh
         {
-            (yaw_rate / (turn_thresh * TURN_FULL_RATE_MULT)).clamp(-1.0, 1.0)
+            (sample.yaw_rate / (turn_thresh * TURN_FULL_RATE_MULT)).clamp(-1.0, 1.0)
         } else {
             0.0
         };
         let k_turn = exp_alpha(self.config.turn_step_rate, dt);
         self.turn_amount += (target_turn - self.turn_amount) * k_turn;
+    }
 
-        // 3. Turn bank roll: positive = leaning left (into left turn), negative = leaning right.
-        let move_factor = if speed >= self.config.min_move_speed {
-            (speed / WALK_BLEND).clamp(0.0, 1.0)
+    /// 3. Turn bank roll: positive = leaning left (into left turn), negative = leaning right.
+    fn update_lean_roll(&mut self, sample: &MotionSample, on_floor: bool, dt: f32) {
+        let move_factor = if sample.speed >= self.config.min_move_speed {
+            (sample.speed / WALK_BLEND).clamp(0.0, 1.0)
         } else {
             0.0
         };
-        let target_roll = if on_floor && !snapped {
-            (yaw_rate * move_factor * self.config.lean_per_rad_per_sec)
+        let target_roll = if on_floor && !sample.snapped {
+            (sample.yaw_rate * move_factor * self.config.lean_per_rad_per_sec)
                 .clamp(-self.config.lean_max_deg, self.config.lean_max_deg)
         } else {
             0.0
         };
         let k_lean = exp_alpha(self.config.lean_rate, dt);
         self.lean_roll_deg += (target_roll - self.lean_roll_deg) * k_lean;
+    }
 
-        // 4. Acceleration pitch + stop settle overshoot (positive = forward, negative = back).
+    /// 4. Acceleration pitch + stop settle overshoot (positive = forward, negative = back).
+    fn update_pitch_settle(&mut self, sample: &MotionSample, on_floor: bool, dt: f32) {
         let just_stopped = on_floor
-            && !snapped
-            && prev_speed >= self.config.min_move_speed
-            && speed < self.config.min_move_speed;
-        if just_stopped && prev_speed > DIR_EPSILON {
-            let forward_ratio = (prev_forward / prev_speed).clamp(-1.0, 1.0);
-            let stop_speed = self.recent_speed.max(prev_speed);
+            && !sample.snapped
+            && sample.prev_speed >= self.config.min_move_speed
+            && sample.speed < self.config.min_move_speed;
+        if just_stopped && sample.prev_speed > DIR_EPSILON {
+            let forward_ratio = (sample.prev_forward / sample.prev_speed).clamp(-1.0, 1.0);
+            let stop_speed = self.recent_speed.max(sample.prev_speed);
             let speed_ratio = (stop_speed / WALK_BLEND).clamp(0.0, 1.0);
             let max_settle = self.config.stop_settle_deg * E;
             self.stop_settle = (self.stop_settle + forward_ratio * speed_ratio * max_settle)
                 .clamp(-max_settle, max_settle);
             self.recent_speed = 0.0;
-        } else if speed >= self.config.min_move_speed {
+        } else if sample.speed >= self.config.min_move_speed {
             let k_recent = exp_alpha(RECENT_SPEED_RATE, dt);
-            self.recent_speed += (speed - self.recent_speed) * k_recent;
+            self.recent_speed += (sample.speed - self.recent_speed) * k_recent;
         } else {
             self.recent_speed = 0.0;
         }
@@ -149,8 +187,8 @@ impl MotionState {
             self.stop_settle = 0.0;
         }
 
-        let target_pitch = if on_floor && !snapped {
-            (forward_accel * self.config.accel_lean_per_mps2)
+        let target_pitch = if on_floor && !sample.snapped {
+            (sample.forward_accel * self.config.accel_lean_per_mps2)
                 .clamp(-self.config.accel_lean_deg, self.config.accel_lean_deg)
         } else {
             0.0

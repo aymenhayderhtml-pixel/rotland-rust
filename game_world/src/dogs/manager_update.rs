@@ -9,6 +9,7 @@ use super::mode::DogMode;
 use super::motion::DogMotion;
 use super::stray::{DogPoiSite, StrayDogSpawner};
 use super::types::{DogDrawState, DogFrame, DogUpdateContext};
+use super::combat::DogBite;
 
 impl Dogs {
     /// Advances simulation by dt and returns draw states, bites, sounds, toasts.
@@ -29,33 +30,7 @@ impl Dogs {
             dog.set_mode(DogMode::Home);
         }
 
-        // 1. Tick pet dog
-        let mut dog_died = false;
-        let mut dog_name = String::new();
-        if let Some(dog) = self.dog.as_mut() {
-            let was_alive = !dog.is_dead();
-            // R59-05: a Kennel dog walks to the kennel point instead of the camp
-            let walk_to = if dog.mode() == DogMode::Kennel { self.kennel_centre } else { ctx.camp_position };
-            dog.tick(
-                dt,
-                ctx.player_position,
-                ctx.player_forward,
-                walk_to,
-                &self.config,
-                &self.mover,
-                physics,
-                ctx.zombies,
-                ctx.animals,
-                &mut bites,
-                &mut sounds,
-                ctx.nav,
-            );
-            if was_alive && dog.is_dead() {
-                dog_died = true;
-                dog_name = dog.name.clone();
-            }
-        }
-        if dog_died {
+        if let Some(dog_name) = self.tick_pet_dog(dt, ctx, physics, &mut bites, &mut sounds) {
             self.dead_count += 1;
             toasts.push(format!("{dog_name} died. It is gone for good."));
         }
@@ -66,7 +41,53 @@ impl Dogs {
                 self.dog = None;
             }
 
-        // 2. Stray dogs spawner refresh
+        self.maybe_refresh_strays(dt, ctx);
+        self.tick_strays(dt, ctx, physics);
+
+        DogFrame {
+            draws: self.collect_draws(ctx.now_hours),
+            bites,
+            sounds,
+            toasts,
+        }
+    }
+
+    /// Ticks the pet dog; returns its name when it just died.
+    fn tick_pet_dog(
+        &mut self,
+        dt: f32,
+        ctx: &DogUpdateContext,
+        physics: &PhysicsWorld,
+        bites: &mut Vec<DogBite>,
+        sounds: &mut Vec<(String, Vec3)>,
+    ) -> Option<String> {
+        let dog = self.dog.as_mut()?;
+        let was_alive = !dog.is_dead();
+        // R59-05: a Kennel dog walks to the kennel point instead of the camp
+        let walk_to = if dog.mode() == DogMode::Kennel { self.kennel_centre } else { ctx.camp_position };
+        dog.tick(
+            dt,
+            ctx.player_position,
+            ctx.player_forward,
+            walk_to,
+            &self.config,
+            &self.mover,
+            physics,
+            ctx.zombies,
+            ctx.animals,
+            bites,
+            sounds,
+            ctx.nav,
+        );
+        if was_alive && dog.is_dead() {
+            Some(dog.name.clone())
+        } else {
+            None
+        }
+    }
+
+    /// Refreshes stray spawns on a timer while the spawner is enabled.
+    fn maybe_refresh_strays(&mut self, dt: f32, ctx: &DogUpdateContext) {
         if self.spawner_enabled && let Some(p_pos) = ctx.player_position {
             self.stray_timer -= dt;
             if self.stray_timer <= 0.0 {
@@ -74,8 +95,9 @@ impl Dogs {
                 self.refresh_strays(p_pos, ctx.world_seed, ctx.poi_sites);
             }
         }
+    }
 
-        // 3. Tick stray dogs
+    fn tick_strays(&mut self, dt: f32, ctx: &DogUpdateContext, physics: &PhysicsWorld) {
         for stray in &mut self.strays {
             stray.tick(
                 dt,
@@ -87,8 +109,10 @@ impl Dogs {
                 physics,
             );
         }
+    }
 
-        // 4. Collect draw states
+    /// Builds this frame's draw states for the pet dog and every stray.
+    fn collect_draws(&self, now_hours: f64) -> Vec<DogDrawState> {
         let mut draws = Vec::new();
         if let Some(dog) = &self.dog {
             draws.push(DogDrawState {
@@ -98,7 +122,7 @@ impl Dogs {
                 yaw: dog.yaw,
                 clip: dog.current_clip.clone(),
                 alive: !dog.is_dead(),
-                scale: dog.current_scale(ctx.now_hours, &self.config),
+                scale: dog.current_scale(now_hours, &self.config),
                 is_stray: false,
             });
         }
@@ -114,13 +138,7 @@ impl Dogs {
                 is_stray: true,
             });
         }
-
-        DogFrame {
-            draws,
-            bites,
-            sounds,
-            toasts,
-        }
+        draws
     }
 
     // Godot: StrayDogSpawner.cs Refresh

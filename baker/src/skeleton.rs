@@ -15,29 +15,43 @@ pub fn extract_skeleton_and_clips(
         return (None, Vec::new());
     }
 
-    // Read inverse bind matrices (IBM)
-    let ibm_matrices: Vec<[f32; 16]> = {
-        let reader = skin.reader(|b| Some(&buffers[b.index()]));
-        if let Some(iter) = reader.read_inverse_bind_matrices() {
-            iter.map(|mat| {
-                let mut flat = [0.0f32; 16];
-                for col in 0..4 {
-                    for row in 0..4 {
-                        flat[col * 4 + row] = mat[col][row];
-                    }
-                }
-                flat
-            })
-            .collect()
-        } else {
-            vec![Mat4::IDENTITY.to_cols_array(); skin_joints.len()]
-        }
-    };
+    let ibm_matrices = inverse_bind_matrices(&skin, buffers, skin_joints.len());
+    let joints = build_joints(doc, &skin_joints, &ibm_matrices);
+    let clips = extract_clips(doc, buffers, &skin_joints);
 
-    // Build joint hierarchy
+    (Some(Skeleton { joints }), clips)
+}
+
+fn inverse_bind_matrices(
+    skin: &gltf::Skin<'_>,
+    buffers: &[gltf::buffer::Data],
+    joint_count: usize,
+) -> Vec<[f32; 16]> {
+    let reader = skin.reader(|b| Some(&buffers[b.index()]));
+    if let Some(iter) = reader.read_inverse_bind_matrices() {
+        iter.map(|mat| {
+            let mut flat = [0.0f32; 16];
+            for col in 0..4 {
+                for row in 0..4 {
+                    flat[col * 4 + row] = mat[col][row];
+                }
+            }
+            flat
+        })
+        .collect()
+    } else {
+        vec![Mat4::IDENTITY.to_cols_array(); joint_count]
+    }
+}
+
+fn build_joints(
+    doc: &gltf::Document,
+    skin_joints: &[gltf::Node],
+    ibm_matrices: &[[f32; 16]],
+) -> Vec<Joint> {
     let mut joints = Vec::with_capacity(skin_joints.len());
     for (j_idx, joint_node) in skin_joints.iter().enumerate() {
-        let parent = find_parent_joint_index(doc, joint_node.index(), &skin_joints);
+        let parent = find_parent_joint_index(doc, joint_node.index(), skin_joints);
         let (rest_trans, rest_rot, rest_scale) = joint_node.transform().decomposed();
         let inverse_bind = ibm_matrices
             .get(j_idx)
@@ -53,79 +67,95 @@ pub fn extract_skeleton_and_clips(
             rest_scale,
         });
     }
+    joints
+}
 
-    // Extract animation clips
+fn extract_clips(
+    doc: &gltf::Document,
+    buffers: &[gltf::buffer::Data],
+    skin_joints: &[gltf::Node],
+) -> Vec<Clip> {
     let mut clips = Vec::new();
     for anim in doc.animations() {
-        let name = anim.name().unwrap_or("default").to_string();
-        let mut channels = Vec::new();
+        clips.push(extract_clip(&anim, buffers, skin_joints));
+    }
+    clips
+}
 
-        for ch in anim.channels() {
-            let target_node = ch.target().node();
-            let Some(joint_idx) = skin_joints
-                .iter()
-                .position(|j| j.index() == target_node.index())
-            else {
-                continue;
-            };
+fn extract_clip(
+    anim: &gltf::Animation<'_>,
+    buffers: &[gltf::buffer::Data],
+    skin_joints: &[gltf::Node],
+) -> Clip {
+    let name = anim.name().unwrap_or("default").to_string();
+    let mut channels = Vec::new();
 
-            let kind = match ch.target().property() {
-                gltf::animation::Property::Translation => ChannelKind::Translation,
-                gltf::animation::Property::Rotation => ChannelKind::Rotation,
-                gltf::animation::Property::Scale => ChannelKind::Scale,
-                _ => continue,
-            };
-
-            let sampler = ch.sampler();
-            let interpolation = match sampler.interpolation() {
-                gltf::animation::Interpolation::Step => Interpolation::Step,
-                _ => Interpolation::Linear,
-            };
-
-            let reader = ch.reader(|b| Some(&buffers[b.index()]));
-            let Some(times_iter) = reader.read_inputs() else {
-                continue;
-            };
-            let times: Vec<f32> = times_iter.collect();
-
-            let Some(outputs) = reader.read_outputs() else {
-                continue;
-            };
-            let values: Vec<[f32; 4]> = match outputs {
-                gltf::animation::util::ReadOutputs::Translations(iter) => {
-                    iter.map(|[x, y, z]| [x, y, z, 0.0]).collect()
-                }
-                gltf::animation::util::ReadOutputs::Scales(iter) => {
-                    iter.map(|[x, y, z]| [x, y, z, 0.0]).collect()
-                }
-                gltf::animation::util::ReadOutputs::Rotations(rotations) => {
-                    rotations.into_f32().collect()
-                }
-                _ => continue,
-            };
-
-            channels.push(Channel {
-                joint: joint_idx as u16,
-                kind,
-                interpolation,
-                times,
-                values,
-            });
+    for ch in anim.channels() {
+        if let Some(channel) = extract_channel(ch, buffers, skin_joints) {
+            channels.push(channel);
         }
-
-        let duration = channels
-            .iter()
-            .flat_map(|c| c.times.iter().copied())
-            .fold(0.0f32, f32::max);
-
-        clips.push(Clip {
-            name,
-            duration,
-            channels,
-        });
     }
 
-    (Some(Skeleton { joints }), clips)
+    let duration = channels
+        .iter()
+        .flat_map(|c| c.times.iter().copied())
+        .fold(0.0f32, f32::max);
+
+    Clip {
+        name,
+        duration,
+        channels,
+    }
+}
+
+fn extract_channel(
+    ch: gltf::animation::Channel<'_>,
+    buffers: &[gltf::buffer::Data],
+    skin_joints: &[gltf::Node],
+) -> Option<Channel> {
+    let target_node = ch.target().node();
+    let joint_idx = skin_joints
+        .iter()
+        .position(|j| j.index() == target_node.index())?;
+
+    let kind = match ch.target().property() {
+        gltf::animation::Property::Translation => ChannelKind::Translation,
+        gltf::animation::Property::Rotation => ChannelKind::Rotation,
+        gltf::animation::Property::Scale => ChannelKind::Scale,
+        _ => return None,
+    };
+
+    let sampler = ch.sampler();
+    let interpolation = match sampler.interpolation() {
+        gltf::animation::Interpolation::Step => Interpolation::Step,
+        _ => Interpolation::Linear,
+    };
+
+    let reader = ch.reader(|b| Some(&buffers[b.index()]));
+    let times_iter = reader.read_inputs()?;
+    let times: Vec<f32> = times_iter.collect();
+
+    let outputs = reader.read_outputs()?;
+    let values: Vec<[f32; 4]> = match outputs {
+        gltf::animation::util::ReadOutputs::Translations(iter) => {
+            iter.map(|[x, y, z]| [x, y, z, 0.0]).collect()
+        }
+        gltf::animation::util::ReadOutputs::Scales(iter) => {
+            iter.map(|[x, y, z]| [x, y, z, 0.0]).collect()
+        }
+        gltf::animation::util::ReadOutputs::Rotations(rotations) => {
+            rotations.into_f32().collect()
+        }
+        _ => return None,
+    };
+
+    Some(Channel {
+        joint: joint_idx as u16,
+        kind,
+        interpolation,
+        times,
+        values,
+    })
 }
 
 /// Find the parent joint index in `skin_joints` for a given joint node index.
