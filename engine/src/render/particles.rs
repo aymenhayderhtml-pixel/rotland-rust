@@ -88,102 +88,12 @@ impl ParticleRenderer {
     pub fn new(gpu: &Gpu, format: wgpu::TextureFormat, depth_format: wgpu::TextureFormat) -> Self {
         crate::timing::count_new_pipeline();
         let device = &gpu.device;
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("particles"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("particles.wgsl").into()),
-        });
-        let uniform_buf = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("particle uniforms"),
-            size: std::mem::size_of::<ParticleUniforms>() as u64,
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        let quad_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("particle quad"),
-            contents: bytemuck::cast_slice(&CORNERS),
-            usage: wgpu::BufferUsages::VERTEX,
-        });
-        let instance_buf = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("particle instances"),
-            size: (MAX_INSTANCES * std::mem::size_of::<ParticleVertex>()) as u64,
-            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("particle layout"),
-            entries: &[wgpu::BindGroupLayoutEntry {
-                binding: 0,
-                visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Uniform,
-                    has_dynamic_offset: false,
-                    min_binding_size: None,
-                },
-                count: None,
-            }],
-        });
-        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("particle bind group"),
-            layout: &layout,
-            entries: &[wgpu::BindGroupEntry { binding: 0, resource: uniform_buf.as_entire_binding() }],
-        });
-        let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("particle pipeline layout"),
-            bind_group_layouts: &[Some(&layout)],
-            immediate_size: 0,
-        });
-        let make = |label: &str, fs: &str, blend: wgpu::BlendState| {
-            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                label: Some(label),
-                layout: Some(&pipeline_layout),
-                vertex: wgpu::VertexState {
-                    module: &module,
-                    entry_point: Some("vs_main"),
-                    compilation_options: Default::default(),
-                    buffers: &[Some(CORNER_LAYOUT), Some(INSTANCE_LAYOUT)],
-                },
-                primitive: wgpu::PrimitiveState {
-                    topology: wgpu::PrimitiveTopology::TriangleList,
-                    strip_index_format: None,
-                    front_face: wgpu::FrontFace::Ccw,
-                    cull_mode: None,
-                    unclipped_depth: false,
-                    polygon_mode: wgpu::PolygonMode::Fill,
-                    conservative: false,
-                },
-                depth_stencil: Some(wgpu::DepthStencilState {
-                    format: depth_format,
-                    depth_write_enabled: Some(false),
-                    depth_compare: Some(wgpu::CompareFunction::GreaterEqual),
-                    stencil: Default::default(),
-                    bias: Default::default(),
-                }),
-                multisample: Default::default(),
-                fragment: Some(wgpu::FragmentState {
-                    module: &module,
-                    entry_point: Some(fs),
-                    compilation_options: Default::default(),
-                    targets: &[Some(wgpu::ColorTargetState {
-                        format,
-                        blend: Some(blend),
-                        write_mask: wgpu::ColorWrites::ALL,
-                    })],
-                }),
-                multiview_mask: None,
-                cache: None,
-            })
-        };
-        let alpha_pipeline = make("particles alpha", "fs_alpha", wgpu::BlendState::ALPHA_BLENDING);
-        let additive = wgpu::BlendComponent {
-            src_factor: wgpu::BlendFactor::One,
-            dst_factor: wgpu::BlendFactor::One,
-            operation: wgpu::BlendOperation::Add,
-        };
-        let add_pipeline = make(
-            "particles additive",
-            "fs_add",
-            wgpu::BlendState { color: additive, alpha: wgpu::BlendComponent::OVER },
-        );
+        let module = create_shader_module(device);
+        let (uniform_buf, quad_buf, instance_buf) = create_buffers(device);
+        let (layout, bind_group) = create_bind_group(device, &uniform_buf);
+        let pipeline_layout = create_pipeline_layout(device, &layout);
+        let (alpha_pipeline, add_pipeline) =
+            create_pipelines(device, &module, &pipeline_layout, format, depth_format);
         Self { alpha_pipeline, add_pipeline, bind_group, uniform_buf, quad_buf, instance_buf }
     }
 
@@ -229,6 +139,132 @@ impl ParticleRenderer {
             pass.draw(0..CORNERS.len() as u32, 0..add_n as u32);
         }
     }
+}
+
+fn create_shader_module(device: &wgpu::Device) -> wgpu::ShaderModule {
+    device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label: Some("particles"),
+        source: wgpu::ShaderSource::Wgsl(include_str!("particles.wgsl").into()),
+    })
+}
+
+fn create_buffers(device: &wgpu::Device) -> (wgpu::Buffer, wgpu::Buffer, wgpu::Buffer) {
+    let uniform_buf = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("particle uniforms"),
+        size: std::mem::size_of::<ParticleUniforms>() as u64,
+        usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    let quad_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+        label: Some("particle quad"),
+        contents: bytemuck::cast_slice(&CORNERS),
+        usage: wgpu::BufferUsages::VERTEX,
+    });
+    let instance_buf = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("particle instances"),
+        size: (MAX_INSTANCES * std::mem::size_of::<ParticleVertex>()) as u64,
+        usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    (uniform_buf, quad_buf, instance_buf)
+}
+
+fn create_bind_group(
+    device: &wgpu::Device,
+    uniform_buf: &wgpu::Buffer,
+) -> (wgpu::BindGroupLayout, wgpu::BindGroup) {
+    let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+        label: Some("particle layout"),
+        entries: &[wgpu::BindGroupLayoutEntry {
+            binding: 0,
+            visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
+            ty: wgpu::BindingType::Buffer {
+                ty: wgpu::BufferBindingType::Uniform,
+                has_dynamic_offset: false,
+                min_binding_size: None,
+            },
+            count: None,
+        }],
+    });
+    let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("particle bind group"),
+        layout: &layout,
+        entries: &[wgpu::BindGroupEntry { binding: 0, resource: uniform_buf.as_entire_binding() }],
+    });
+    (layout, bind_group)
+}
+
+fn create_pipeline_layout(
+    device: &wgpu::Device,
+    layout: &wgpu::BindGroupLayout,
+) -> wgpu::PipelineLayout {
+    device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+        label: Some("particle pipeline layout"),
+        bind_group_layouts: &[Some(layout)],
+        immediate_size: 0,
+    })
+}
+
+fn create_pipelines(
+    device: &wgpu::Device,
+    module: &wgpu::ShaderModule,
+    pipeline_layout: &wgpu::PipelineLayout,
+    format: wgpu::TextureFormat,
+    depth_format: wgpu::TextureFormat,
+) -> (wgpu::RenderPipeline, wgpu::RenderPipeline) {
+    let make = |label: &str, fs: &str, blend: wgpu::BlendState| {
+        device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some(label),
+            layout: Some(pipeline_layout),
+            vertex: wgpu::VertexState {
+                module,
+                entry_point: Some("vs_main"),
+                compilation_options: Default::default(),
+                buffers: &[Some(CORNER_LAYOUT), Some(INSTANCE_LAYOUT)],
+            },
+            primitive: wgpu::PrimitiveState {
+                topology: wgpu::PrimitiveTopology::TriangleList,
+                strip_index_format: None,
+                front_face: wgpu::FrontFace::Ccw,
+                cull_mode: None,
+                unclipped_depth: false,
+                polygon_mode: wgpu::PolygonMode::Fill,
+                conservative: false,
+            },
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: depth_format,
+                depth_write_enabled: Some(false),
+                depth_compare: Some(wgpu::CompareFunction::GreaterEqual),
+                stencil: Default::default(),
+                bias: Default::default(),
+            }),
+            multisample: Default::default(),
+            fragment: Some(wgpu::FragmentState {
+                module,
+                entry_point: Some(fs),
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format,
+                    blend: Some(blend),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            multiview_mask: None,
+            cache: None,
+        })
+    };
+    let alpha_pipeline = make("particles alpha", "fs_alpha", wgpu::BlendState::ALPHA_BLENDING);
+    let additive = wgpu::BlendComponent {
+        src_factor: wgpu::BlendFactor::One,
+        dst_factor: wgpu::BlendFactor::One,
+        operation: wgpu::BlendOperation::Add,
+    };
+    let add_pipeline = make(
+        "particles additive",
+        "fs_add",
+        wgpu::BlendState { color: additive, alpha: wgpu::BlendComponent::OVER },
+    );
+    (alpha_pipeline, add_pipeline)
 }
 
 #[cfg(test)]

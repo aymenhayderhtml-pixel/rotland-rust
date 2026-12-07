@@ -20,6 +20,17 @@ pub struct PileTracker {
     spot_cooldowns: Vec<(Vec3, f32)>,
 }
 
+/// Shared inputs for one climber step, plus the remaining climb-over budget.
+struct ClimbStep<'a> {
+    dt: f32,
+    base_ids: &'a [&'a PileMember],
+    camp_center: Vec3,
+    camp_yaw: f32,
+    wall_radius: f32,
+    cfg: &'a PileTacticsConfig,
+    crossing_budget: usize,
+}
+
 impl PileTracker {
     pub fn new() -> Self {
         Self::default()
@@ -136,92 +147,145 @@ impl PileTracker {
             .values()
             .filter(|r| matches!(r, PileRole::Crossing { .. } | PileRole::Descending { .. }))
             .count();
-        let mut crossing_budget = cfg
-            .max_climb_overs_per_siege
-            .saturating_sub(self.climbed_over_count + active_crossing);
+        let mut ctx = ClimbStep {
+            dt,
+            base_ids,
+            camp_center,
+            camp_yaw,
+            wall_radius,
+            cfg,
+            crossing_budget: cfg
+                .max_climb_overs_per_siege
+                .saturating_sub(self.climbed_over_count + active_crossing),
+        };
 
         let mut ids: Vec<u64> = self.roles.keys().copied().collect();
         ids.sort_unstable();
         for id in ids {
             let Some(&m) = by_id.get(&id) else { continue };
             let Some(role) = self.roles.get(&id).copied() else { continue };
-            match role {
-                PileRole::ClimbedOver => {}
-                PileRole::Rising {
-                    wall_spot,
-                    inside_spot,
-                    mut climb_y,
-                    target_height,
-                    mut falling,
-                } => {
-                    let support = count_nearby_base(base_ids, wall_spot, cfg.cluster_radius_m);
-                    if support + 1 < cfg.min_count_to_stack {
-                        falling = true;
-                    }
-                    if falling {
-                        climb_y = (climb_y - cfg.fall_rate_mps * dt).max(0.0);
-                        if climb_y <= 0.0 {
-                            updates.push((id, None));
-                            continue;
-                        }
-                        let pos = Vec3::new(m.position.x, m.ground_y + climb_y, m.position.z);
-                        let yaw = face_toward(pos, inside_spot);
-                        out.overrides.insert(id, PilePoseOverride { position: pos, yaw, crossing: false });
-                        updates.push((id, Some(PileRole::Rising { wall_spot, inside_spot, climb_y, target_height, falling })));
-                    } else {
-                        climb_y = (climb_y + cfg.climb_rate_mps * dt).min(target_height);
-                        if climb_y >= target_height && crossing_budget > 0 {
-                            crossing_budget -= 1;
-                            self.spot_cooldowns.push((wall_spot, cfg.spot_cooldown_sec));
-                            let pos = Vec3::new(wall_spot.x, m.ground_y + climb_y, wall_spot.z);
-                            let yaw = face_toward(pos, inside_spot);
-                            out.overrides.insert(id, PilePoseOverride { position: pos, yaw, crossing: true });
-                            updates.push((id, Some(PileRole::Crossing { inside_spot, climb_y })));
-                        } else {
-                            let step_xz = move_flat_toward(m.position, wall_spot, cfg.cross_speed_mps * 0.5, dt);
-                            let pos = Vec3::new(step_xz.x, m.ground_y + climb_y, step_xz.z);
-                            let yaw = face_toward(pos, inside_spot);
-                            out.overrides.insert(id, PilePoseOverride { position: pos, yaw, crossing: false });
-                            updates.push((id, Some(PileRole::Rising { wall_spot, inside_spot, climb_y, target_height, falling: false })));
-                        }
-                    }
-                }
-                PileRole::Crossing { inside_spot, climb_y } => {
-                    let next_xz = move_flat_toward(m.position, inside_spot, cfg.cross_speed_mps, dt);
-                    let pos = Vec3::new(next_xz.x, m.ground_y + climb_y, next_xz.z);
-                    let yaw = face_toward(pos, inside_spot);
-                    let local = to_camp_local(camp_center, camp_yaw, pos);
-                    let inside_target = wall_radius - cfg.inside_inset_m * 0.6;
-                    let past_wall = local.x.abs() <= inside_target && local.y.abs() <= inside_target;
-                    let dist_left = Vec2::new(next_xz.x - inside_spot.x, next_xz.z - inside_spot.z).length();
-                    if past_wall || dist_left <= 0.35 {
-                        out.overrides.insert(id, PilePoseOverride { position: pos, yaw, crossing: true });
-                        updates.push((id, Some(PileRole::Descending { climb_y })));
-                    } else {
-                        out.overrides.insert(id, PilePoseOverride { position: pos, yaw, crossing: true });
-                        updates.push((id, Some(PileRole::Crossing { inside_spot, climb_y })));
-                    }
-                }
-                PileRole::Descending { mut climb_y } => {
-                    climb_y = (climb_y - cfg.fall_rate_mps * dt).max(0.0);
-                    let pos = Vec3::new(m.position.x, m.ground_y + climb_y, m.position.z);
-                    let yaw = face_toward(pos, camp_center);
-                    if climb_y <= 0.01 {
-                        self.climbed_over_count += 1;
-                        out.newly_climbed_over.push(id);
-                        updates.push((id, Some(PileRole::ClimbedOver)));
-                    } else {
-                        out.overrides.insert(id, PilePoseOverride { position: pos, yaw, crossing: false });
-                        updates.push((id, Some(PileRole::Descending { climb_y })));
-                    }
-                }
-            }
+            self.step_climber(id, m, role, &mut ctx, out, &mut updates);
         }
         for (id, role) in updates {
             match role {
                 Some(r) => { self.roles.insert(id, r); }
                 None => { self.roles.remove(&id); }
             }
+        }
+    }
+
+    fn step_climber(
+        &mut self,
+        id: u64,
+        m: &PileMember,
+        role: PileRole,
+        ctx: &mut ClimbStep<'_>,
+        out: &mut PileStepOut,
+        updates: &mut Vec<(u64, Option<PileRole>)>,
+    ) {
+        match role {
+            PileRole::ClimbedOver => {}
+            PileRole::Rising { .. } => self.step_rising(id, m, role, ctx, out, updates),
+            PileRole::Crossing { .. } => self.step_crossing(id, m, role, ctx, out, updates),
+            PileRole::Descending { .. } => self.step_descending(id, m, role, ctx, out, updates),
+        }
+    }
+
+    fn step_rising(
+        &mut self,
+        id: u64,
+        m: &PileMember,
+        role: PileRole,
+        ctx: &mut ClimbStep<'_>,
+        out: &mut PileStepOut,
+        updates: &mut Vec<(u64, Option<PileRole>)>,
+    ) {
+        let PileRole::Rising {
+            wall_spot,
+            inside_spot,
+            mut climb_y,
+            target_height,
+            mut falling,
+        } = role else { return };
+        let support = count_nearby_base(ctx.base_ids, wall_spot, ctx.cfg.cluster_radius_m);
+        if support + 1 < ctx.cfg.min_count_to_stack {
+            falling = true;
+        }
+        if falling {
+            climb_y = (climb_y - ctx.cfg.fall_rate_mps * ctx.dt).max(0.0);
+            if climb_y <= 0.0 {
+                updates.push((id, None));
+                return;
+            }
+            let pos = Vec3::new(m.position.x, m.ground_y + climb_y, m.position.z);
+            let yaw = face_toward(pos, inside_spot);
+            out.overrides.insert(id, PilePoseOverride { position: pos, yaw, crossing: false });
+            updates.push((id, Some(PileRole::Rising { wall_spot, inside_spot, climb_y, target_height, falling })));
+        } else {
+            climb_y = (climb_y + ctx.cfg.climb_rate_mps * ctx.dt).min(target_height);
+            if climb_y >= target_height && ctx.crossing_budget > 0 {
+                ctx.crossing_budget -= 1;
+                self.spot_cooldowns.push((wall_spot, ctx.cfg.spot_cooldown_sec));
+                let pos = Vec3::new(wall_spot.x, m.ground_y + climb_y, wall_spot.z);
+                let yaw = face_toward(pos, inside_spot);
+                out.overrides.insert(id, PilePoseOverride { position: pos, yaw, crossing: true });
+                updates.push((id, Some(PileRole::Crossing { inside_spot, climb_y })));
+            } else {
+                let step_xz = move_flat_toward(m.position, wall_spot, ctx.cfg.cross_speed_mps * 0.5, ctx.dt);
+                let pos = Vec3::new(step_xz.x, m.ground_y + climb_y, step_xz.z);
+                let yaw = face_toward(pos, inside_spot);
+                out.overrides.insert(id, PilePoseOverride { position: pos, yaw, crossing: false });
+                updates.push((id, Some(PileRole::Rising { wall_spot, inside_spot, climb_y, target_height, falling: false })));
+            }
+        }
+    }
+
+    fn step_crossing(
+        &self,
+        id: u64,
+        m: &PileMember,
+        role: PileRole,
+        ctx: &ClimbStep<'_>,
+        out: &mut PileStepOut,
+        updates: &mut Vec<(u64, Option<PileRole>)>,
+    ) {
+        let PileRole::Crossing { inside_spot, climb_y } = role else { return };
+        let next_xz = move_flat_toward(m.position, inside_spot, ctx.cfg.cross_speed_mps, ctx.dt);
+        let pos = Vec3::new(next_xz.x, m.ground_y + climb_y, next_xz.z);
+        let yaw = face_toward(pos, inside_spot);
+        let local = to_camp_local(ctx.camp_center, ctx.camp_yaw, pos);
+        let inside_target = ctx.wall_radius - ctx.cfg.inside_inset_m * 0.6;
+        let past_wall = local.x.abs() <= inside_target && local.y.abs() <= inside_target;
+        let dist_left = Vec2::new(next_xz.x - inside_spot.x, next_xz.z - inside_spot.z).length();
+        if past_wall || dist_left <= 0.35 {
+            out.overrides.insert(id, PilePoseOverride { position: pos, yaw, crossing: true });
+            updates.push((id, Some(PileRole::Descending { climb_y })));
+        } else {
+            out.overrides.insert(id, PilePoseOverride { position: pos, yaw, crossing: true });
+            updates.push((id, Some(PileRole::Crossing { inside_spot, climb_y })));
+        }
+    }
+
+    fn step_descending(
+        &mut self,
+        id: u64,
+        m: &PileMember,
+        role: PileRole,
+        ctx: &ClimbStep<'_>,
+        out: &mut PileStepOut,
+        updates: &mut Vec<(u64, Option<PileRole>)>,
+    ) {
+        let PileRole::Descending { mut climb_y } = role else { return };
+        climb_y = (climb_y - ctx.cfg.fall_rate_mps * ctx.dt).max(0.0);
+        let pos = Vec3::new(m.position.x, m.ground_y + climb_y, m.position.z);
+        let yaw = face_toward(pos, ctx.camp_center);
+        if climb_y <= 0.01 {
+            self.climbed_over_count += 1;
+            out.newly_climbed_over.push(id);
+            updates.push((id, Some(PileRole::ClimbedOver)));
+        } else {
+            out.overrides.insert(id, PilePoseOverride { position: pos, yaw, crossing: false });
+            updates.push((id, Some(PileRole::Descending { climb_y })));
         }
     }
 

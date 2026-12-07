@@ -74,7 +74,18 @@ pub struct DirectorConfig {
 
 impl Default for DirectorConfig {
     fn default() -> Self {
-        let mut states = HashMap::new();
+        Self {
+            states: default_states(),
+            rules: default_rules(),
+            special_zombies: default_special_zombies(),
+            horde: default_horde(),
+            pressure: super::pressure::PressureConfig::default(),
+        }
+    }
+}
+
+fn default_states() -> HashMap<String, DirectorStateConfig> {
+    let mut states = HashMap::new();
         states.insert(
             "calm".to_string(),
             DirectorStateConfig {
@@ -120,60 +131,60 @@ impl Default for DirectorConfig {
             },
         );
 
-        let rules = DirectorRulesConfig {
-            low_health_threshold: 0.3, // data: director.json lowHealthThreshold
-            night_horde_delay: 30.0, // data: director.json nightHordeDelay
-            night_horde_size: 20, // data: director.json nightHordeSize
-            night_horde_enabled: false, // data: director.json nightHordeEnabled
-            wave_size_day: 6, // data: director.json waveSizeDay
-            wave_size_night: 10,
-            wave_size_city: 14, // data: director.json waveSizeCity
-            wave_size_noise: 8, // data: director.json waveSizeNoise
-        };
+    states
+}
 
-        let mut special_zombies = HashMap::new();
-        special_zombies.insert(
-            "brute".to_string(),
-            SpecialZombieConfig {
-                structure_damage: Some(50.0), // data: director.json structureDamage
-                call_radius: None,
-                hitbox_scale: None,
-            },
-        );
-        special_zombies.insert(
-            "screamer".to_string(),
-            SpecialZombieConfig {
-                structure_damage: None,
-                call_radius: Some(60.0), // data: director.json callRadius
-                hitbox_scale: None,
-            },
-        );
-        special_zombies.insert(
-            "crawler".to_string(),
-            SpecialZombieConfig {
-                structure_damage: None,
-                call_radius: None,
-                hitbox_scale: Some(0.5),
-            },
-        );
+fn default_rules() -> DirectorRulesConfig {
+    DirectorRulesConfig {
+        low_health_threshold: 0.3, // data: director.json lowHealthThreshold
+        night_horde_delay: 30.0, // data: director.json nightHordeDelay
+        night_horde_size: 20, // data: director.json nightHordeSize
+        night_horde_enabled: false, // data: director.json nightHordeEnabled
+        wave_size_day: 6, // data: director.json waveSizeDay
+        wave_size_night: 10,
+        wave_size_city: 14, // data: director.json waveSizeCity
+        wave_size_noise: 8, // data: director.json waveSizeNoise
+    }
+}
 
-        let horde = HordeConfigData {
-            speed: 2.2, // data: director.json speed
-            spacing: 1.5, // data: director.json spacing
-            max_distance: 12.0, // data: director.json maxDistance
-            merge_distance: 6.0, // data: director.json mergeDistance
-            cohesion_weight: 1.0,
-            separation_weight: 1.5, // data: director.json separationWeight
-            alignment_weight: 1.2, // data: director.json alignmentWeight
-        };
+fn default_special_zombies() -> HashMap<String, SpecialZombieConfig> {
+    let mut special_zombies = HashMap::new();
+    special_zombies.insert(
+        "brute".to_string(),
+        SpecialZombieConfig {
+            structure_damage: Some(50.0), // data: director.json structureDamage
+            call_radius: None,
+            hitbox_scale: None,
+        },
+    );
+    special_zombies.insert(
+        "screamer".to_string(),
+        SpecialZombieConfig {
+            structure_damage: None,
+            call_radius: Some(60.0), // data: director.json callRadius
+            hitbox_scale: None,
+        },
+    );
+    special_zombies.insert(
+        "crawler".to_string(),
+        SpecialZombieConfig {
+            structure_damage: None,
+            call_radius: None,
+            hitbox_scale: Some(0.5),
+        },
+    );
+    special_zombies
+}
 
-        Self {
-            states,
-            rules,
-            special_zombies,
-            horde,
-            pressure: super::pressure::PressureConfig::default(),
-        }
+fn default_horde() -> HordeConfigData {
+    HordeConfigData {
+        speed: 2.2, // data: director.json speed
+        spacing: 1.5, // data: director.json spacing
+        max_distance: 12.0, // data: director.json maxDistance
+        merge_distance: 6.0, // data: director.json mergeDistance
+        cohesion_weight: 1.0,
+        separation_weight: 1.5, // data: director.json separationWeight
+        alignment_weight: 1.2, // data: director.json alignmentWeight
     }
 }
 

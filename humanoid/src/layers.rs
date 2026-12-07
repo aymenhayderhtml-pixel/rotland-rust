@@ -71,102 +71,7 @@ impl LayerStack {
     /// `Stance` and `Additive` start empty for later jobs.
     pub fn new(cfg: &AnimConfig) -> Self {
         let rate = cfg.blend_rate; // data: animation.json blendRate
-        let make = |id, mask, blend, weight, target, r, clip: Option<&str>, looping| AnimLayer {
-            id,
-            mask,
-            blend,
-            weight,
-            target,
-            rate: r,
-            clip: clip.map(str::to_owned),
-            time: 0.0,
-            speed: DEFAULT_SPEED,
-            looping,
-        };
-        Self {
-            layers: [
-                make(
-                    LayerId::Locomotion,
-                    MaskId::Full,
-                    LayerBlend::Override,
-                    FULL_WEIGHT,
-                    FULL_WEIGHT,
-                    rate,
-                    None,
-                    true,
-                ),
-                make(
-                    LayerId::Air,
-                    MaskId::Full,
-                    LayerBlend::Override,
-                    ZERO_WEIGHT,
-                    ZERO_WEIGHT,
-                    rate,
-                    Some("jump"),
-                    true,
-                ),
-                make(
-                    LayerId::Crouch,
-                    MaskId::Full,
-                    LayerBlend::Override,
-                    ZERO_WEIGHT,
-                    ZERO_WEIGHT,
-                    rate,
-                    Some("crouch"),
-                    true,
-                ),
-                make(
-                    LayerId::Stance,
-                    MaskId::Upper,
-                    LayerBlend::Override,
-                    ZERO_WEIGHT,
-                    ZERO_WEIGHT,
-                    rate,
-                    None,
-                    true,
-                ),
-                make(
-                    LayerId::Aim,
-                    MaskId::Upper,
-                    LayerBlend::Override,
-                    ZERO_WEIGHT,
-                    ZERO_WEIGHT,
-                    rate,
-                    None,
-                    true,
-                ),
-                make(
-                    LayerId::Action,
-                    MaskId::Upper,
-                    LayerBlend::Override,
-                    ZERO_WEIGHT,
-                    ZERO_WEIGHT,
-                    MANUAL_RATE,
-                    None,
-                    false,
-                ),
-                make(
-                    LayerId::Additive,
-                    MaskId::Full,
-                    LayerBlend::Additive,
-                    ZERO_WEIGHT,
-                    ZERO_WEIGHT,
-                    rate,
-                    None,
-                    true,
-                ),
-                make(
-                    LayerId::FullBody,
-                    MaskId::Full,
-                    LayerBlend::Override,
-                    ZERO_WEIGHT,
-                    ZERO_WEIGHT,
-                    MANUAL_RATE,
-                    None,
-                    false,
-                ),
-            ],
-        }
+        Self { layers: default_layers(rate) }
     }
 
     pub fn get(&self, id: LayerId) -> &AnimLayer {
@@ -198,5 +103,126 @@ impl LayerStack {
             }
             layer.time += dt * layer.speed;
         }
+    }
+}
+
+fn default_layers(rate: f32) -> [AnimLayer; LayerId::COUNT] {
+    let [locomotion, air, crouch, stance] = base_layers(rate);
+    let [aim, action, additive, full_body] = upper_layers(rate);
+    [locomotion, air, crouch, stance, aim, action, additive, full_body]
+}
+
+fn base_layers(rate: f32) -> [AnimLayer; 4] {
+    [
+        make_layer(
+            LayerId::Locomotion,
+            MaskId::Full,
+            LayerBlend::Override,
+            FULL_WEIGHT,
+            FULL_WEIGHT,
+            rate,
+            None,
+            true,
+        ),
+        make_layer(
+            LayerId::Air,
+            MaskId::Full,
+            LayerBlend::Override,
+            ZERO_WEIGHT,
+            ZERO_WEIGHT,
+            rate,
+            Some("jump"),
+            true,
+        ),
+        make_layer(
+            LayerId::Crouch,
+            MaskId::Full,
+            LayerBlend::Override,
+            ZERO_WEIGHT,
+            ZERO_WEIGHT,
+            rate,
+            Some("crouch"),
+            true,
+        ),
+        make_layer(
+            LayerId::Stance,
+            MaskId::Upper,
+            LayerBlend::Override,
+            ZERO_WEIGHT,
+            ZERO_WEIGHT,
+            rate,
+            None,
+            true,
+        ),
+    ]
+}
+
+fn upper_layers(rate: f32) -> [AnimLayer; 4] {
+    [
+        make_layer(
+            LayerId::Aim,
+            MaskId::Upper,
+            LayerBlend::Override,
+            ZERO_WEIGHT,
+            ZERO_WEIGHT,
+            rate,
+            None,
+            true,
+        ),
+        make_layer(
+            LayerId::Action,
+            MaskId::Upper,
+            LayerBlend::Override,
+            ZERO_WEIGHT,
+            ZERO_WEIGHT,
+            MANUAL_RATE,
+            None,
+            false,
+        ),
+        make_layer(
+            LayerId::Additive,
+            MaskId::Full,
+            LayerBlend::Additive,
+            ZERO_WEIGHT,
+            ZERO_WEIGHT,
+            rate,
+            None,
+            true,
+        ),
+        make_layer(
+            LayerId::FullBody,
+            MaskId::Full,
+            LayerBlend::Override,
+            ZERO_WEIGHT,
+            ZERO_WEIGHT,
+            MANUAL_RATE,
+            None,
+            false,
+        ),
+    ]
+}
+
+#[allow(clippy::too_many_arguments)]
+fn make_layer(
+    id: LayerId,
+    mask: MaskId,
+    blend: LayerBlend,
+    weight: f32,
+    target: f32,
+    rate: f32,
+    clip: Option<&str>,
+    looping: bool,
+) -> AnimLayer {
+    AnimLayer {
+        id,
+        mask,
+        blend,
+        weight,
+        target,
+        rate,
+        clip: clip.map(str::to_owned),
+        time: 0.0,
+        speed: DEFAULT_SPEED,
+        looping,
     }
 }
