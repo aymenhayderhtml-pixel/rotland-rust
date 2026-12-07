@@ -2,88 +2,94 @@
 
 ## What changed
 - `tools/blender/characters/humanoid_body.py` (the shared body for the player, NPCs, survivors,
-  traders and all zombie variants): much denser lofts with extra edge loops at the shoulders,
-  elbows, hips, knees and ankles; a reshaped head profile (chin, jaw, cheekbones, brow, temples);
-  recessed eyes with lids and irises; two-part angled brows; a nose with bridge, tip, wings and
-  nostrils; upper/lower lips and a mouth seam; layered ears; a stubble beard with moustache,
-  sideburns and chin patch.
-- Hair: layered locks (`_lock`) on top of the base shell for `short_swept`, `slick`,
-  `long_ponytail` and `wild`; `helmet_under` and `none` still work as before.
-- Hands: shaped palm with a knuckle ridge, four three-segment fingers plus a two-segment thumb
-  (same `fingers_1/2`, `thumb_1/2` bones), knuckle bulges, fingerless glove with a padded back
-  plate, knuckle guard and wrist strap.
-- Clothes: jacket placket, lapels, two flap chest pockets with buttons, structured collar,
-  diagonal chest strap with a square buckle, utility belt with loops, framed buckle and two
-  pouches, cargo pocket with flap/seam/button, calf utility pocket, cloth folds, layered knee
-  pads, drop-leg holster with a retention strap, boots with welted lugged soles, toe cap, tongue,
-  criss-cross laces and eyelets.
-- Player look now follows the owner's reference: olive canvas jacket, dark t-shirt, dark cargo
-  trousers, brown boots, dark messy hair and stubble. NPC palettes are untouched, so colour
-  variety still works.
-- `tools/blender/characters/preview_r97.py` (new): fast front/side/face/face34/hand/torso previews
-  without building clips.
-- `build_characters.py`: `BUDGET` 5000 -> 12000 and a `-- --no-previews` flag to skip the
-  gitignored contact sheets during bulk rebuilds.
-- Budget sources: `data/budgets.json` `characters` 8000 -> 12000, `baker/tests/bake_test.rs`
-  5000 -> 12000, `docs/RIG_CONTRACT.md` mesh budget line updated to 12000.
+  traders and all zombie variants), second pass:
+  - **Proportions:** thighs about 1.45x wider (baggy cargo pants), fuller calves tapered into the
+    boots, broader shoulders/chest/hips and thicker arms, a wider neck and a bigger skull.
+  - **Pants:** cargo pockets with flap, button and seam on both thighs, olive knee pads (wrap,
+    faceted front shield, straps), bloused hems over the boots, faceted cloth folds.
+  - **Boots:** tall brown combat boots to mid-shin (shaft on the shin bone so the ankle still
+    bends), thick lugged sole and heel block, toe cap, tongue, pull tab, top cuff and a
+    criss-cross lace grid with metal eyelets.
+  - **Jacket:** open field jacket with a hem hanging below the belt, lapels, two flap chest
+    pockets with buttons, structured collar, rolled forearm cuff ring and tonal panels
+    (`cloth_olive` / `pine_mid`) for flat-shaded facet variation.
+  - **Belt:** wide leather belt, belt loops, a square framed metal buckle, two hip pouches with
+    flaps and a diagonal cross-body strap with a chrome slider and buckle.
+  - **Hands:** fingerless gloves on both hands with a rounded back pad, four knuckle guards and a
+    wrist strap; four three-segment fingers that fan out and curl, plus an angled two-segment
+    thumb with joint bulges.
+  - **Head:** 16-row skull profile (chin, jaw, cheekbone, brow, temple, crown), recessed eyes with
+    lids and tear ducts, two-part brows, a wide nose with wings and nostrils, lips, layered ears.
+    Hair is a base shell plus many tapered tufts; the boxy temple/sideburn blocks were replaced
+    by tapered locks. Stubble beard follows the jaw with a moustache and chin patch.
+- `tools/blender/characters/preview_r97.py` (new): fast 800 px front/side/back/face/face34/hand/
+  torso previews without building clips.
+- `build_characters.py`: `BUDGET` 12000 and a `-- --no-previews` flag to skip the gitignored
+  contact sheets during bulk rebuilds.
+- Budget sources: `data/budgets.json` `characters` 12000, `baker/tests/bake_test.rs` 12000,
+  `docs/RIG_CONTRACT.md` mesh budget line 12000. The player is allowed 16,000 by the owner but
+  actually uses 11,040; NPCs and zombies stay under their 12,000 cap.
 
 The rig (bone names, count, hierarchy, rest positions), the pose tables and every clip are
-unchanged: only the mesh and its rigid vertex weights changed.
+unchanged: only the mesh and its rigid vertex weights changed. Verified against the previous
+commit: `human_player` 30 joints and 138 clips, `zombie_01` 22 joints and 16 clips, all identical.
 
-## Triangle counts (before -> after)
+## Triangle counts (before R97 -> after)
 | Character | Before | After | Ratio |
 |---|---|---|---|
-| human_player | 3050 | 9522 | 3.12x |
-| npc_trader | 2814 | 8456 | 3.00x |
-| npc_banker | 2802 | 8656 | 3.09x |
-| npc_guard | 3078 | 9032 | 2.93x |
-| npc_survivor | 2790 | 8456 | 3.03x |
-| npc_villager | 2810 | 8692 | 3.09x |
-| npc_mechanic | 2734 | 8560 | 3.13x |
-| npc_scout | 2910 | 8864 | 3.05x |
-| zombie_01 | 3178 | 8870 | 2.79x |
-| zombie_02 | 3090 | 8730 | 2.83x |
-| zombie_03 | 3138 | 8830 | 2.81x |
-| zombie_brute | 3686 | 9272 | 2.52x |
-| zombie_screamer | 3322 | 8832 | 2.66x |
-| zombie_crawler | 2634 | 6368 | 2.42x |
-| zombie_frozen | 3182 | 8966 | 2.82x |
-| zombie_husk | 2842 | 8156 | 2.87x |
-| zombie_bloater | 3186 | 8500 | 2.67x |
-| zombie_stalker | 3418 | 8436 | 2.47x |
-| zombie_soldier | 3466 | 9340 | 2.69x |
-| zombie_police | 3034 | 8516 | 2.81x |
-| zombie_medic | 3470 | 9254 | 2.67x |
-| zombie_firefighter | 3546 | 9132 | 2.58x |
+| human_player | 3050 | 11040 | 3.62x |
+| npc_trader | 2814 | 9360 | 3.33x |
+| npc_banker | 2802 | 9588 | 3.42x |
+| npc_guard | 3078 | 10320 | 3.35x |
+| npc_survivor | 2790 | 9408 | 3.37x |
+| npc_villager | 2810 | 9572 | 3.41x |
+| npc_mechanic | 2734 | 9804 | 3.59x |
+| npc_scout | 2910 | 10104 | 3.47x |
+| zombie_01 | 3178 | 9920 | 3.12x |
+| zombie_02 | 3090 | 9780 | 3.17x |
+| zombie_03 | 3138 | 9880 | 3.15x |
+| zombie_brute | 3686 | 10386 | 2.82x |
+| zombie_screamer | 3322 | 9684 | 2.91x |
+| zombie_crawler | 2634 | 7194 | 2.73x |
+| zombie_frozen | 3182 | 10016 | 3.15x |
+| zombie_husk | 2842 | 9008 | 3.17x |
+| zombie_bloater | 3186 | 9352 | 2.94x |
+| zombie_stalker | 3418 | 9288 | 2.72x |
+| zombie_soldier | 3466 | 10580 | 3.05x |
+| zombie_police | 3034 | 9420 | 3.10x |
+| zombie_medic | 3470 | 10304 | 2.97x |
+| zombie_firefighter | 3546 | 10244 | 2.89x |
 
-The shared human body (player/NPCs) is 3.0-3.1x; zombies average a bit lower because their
-existing detail parts (hair styles, no finger bones) weigh less. The highest character is
-`human_player` at 9522 and `zombie_soldier` at 9340, both well under the 12,000 cap.
-`zombie_crawler` is the lowest at 2.42x (it uses the zombie `wild` hair style, which adds no
-locks for zombies, and no fingers).
+Every character is between 2.7x and 3.6x its old count. The highest is `zombie_soldier` at
+10,580 (under 12,000) and the player at 11,040 (under 16,000). `zombie_crawler` is the lowest
+(2.73x) because it uses the zombie `wild` hair and no finger bones.
 
 ## Pictures
-`docs/screenshots/r97/` (small JPGs, 512x512):
-- `human_player_front.jpg`, `human_player_side.jpg`, `human_player_face.jpg`,
-  `human_player_face34.jpg`, `human_player_hand.jpg`, `human_player_torso.jpg`
-- also `npc_trader_*`, `zombie_01_*`, `npc_villager_*` for the variant check.
+`docs/screenshots/r97/` (800 px JPGs):
+- `human_player_front.jpg`, `_side.jpg`, `_back.jpg`, `_face.jpg`, `_face34.jpg`, `_hand.jpg`,
+  `_torso.jpg`
+- `npc_trader_front.jpg`, `zombie_01_front.jpg`, `npc_villager_front.jpg`
+- `compare.jpg`: the owner's reference next to the player front/side/back
+- `camp_ingame.jpg`: the one in-game camp check from the dev build
 
 ## FPS
-Not measured: no play build existed, and this round did not build one. The one in-game check was a
-camp scene picture from the dev build (`target/debug/rotland --scene=data/scenes/camp.json`),
-written under `/tmp/r97/out/` with scratch saves in `/tmp/r97-saves`.
+Not measured: no play build was made this round, so there is no real FPS number. The one in-game
+check was the camp scene picture from the dev build (`target/debug/rotland
+--scene=data/scenes/camp.json`), with scratch saves in `/tmp/r97-saves` and the output in
+`/tmp/r97/out`.
 
 ## Left / questions
-- The character budget is now 12,000 triangles (the RIG_CONTRACT mesh rule used to say 1500, then
-  the builder used 5000). Please confirm 12,000 is the number to keep.
-- Zombie variants also got the denser body (they build on the same mesh). If zombies should stay
+- The character cap is now 12,000 triangles (the RIG_CONTRACT mesh rule used to say 1500, then the
+  builder used 5000), with the player allowed 16,000. Please confirm these are the numbers to keep.
+- Zombies also got the denser body because they build on the same mesh. If zombies should stay
   cheaper, a zombie-only lower detail setting would be a small follow-up.
-- The reference's jacket is olive; only `human_player` was recoloured, NPCs keep their own colours.
+- `zombie_crawler` is the only character below 3x.
+- Only `human_player` was recoloured to the reference; NPCs keep their own colours.
 
 ## Gate report
 - date: 2026-12-07
 - base: main
-- files changed (40): assets/models/characters/human_player.glb, assets/models/characters/npc_banker.glb, assets/models/characters/npc_guard.glb, assets/models/characters/npc_mechanic.glb, assets/models/characters/npc_scout.glb, assets/models/characters/npc_survivor.glb, assets/models/characters/npc_trader.glb, assets/models/characters/npc_villager.glb, assets/models/characters/zombie_01.glb, assets/models/characters/zombie_02.glb, assets/models/characters/zombie_03.glb, assets/models/characters/zombie_bloater.glb, assets/models/characters/zombie_brute.glb, assets/models/characters/zombie_crawler.glb, assets/models/characters/zombie_firefighter.glb, assets/models/characters/zombie_frozen.glb, assets/models/characters/zombie_husk.glb, assets/models/characters/zombie_medic.glb, assets/models/characters/zombie_police.glb, assets/models/characters/zombie_screamer.glb, assets/models/characters/zombie_soldier.glb, assets/models/characters/zombie_stalker.glb, baker/tests/bake_test.rs, data/budgets.json, docs/RIG_CONTRACT.md, docs/screenshots/r97/camp_ingame.jpg, docs/screenshots/r97/human_player_face34.jpg, docs/screenshots/r97/human_player_face.jpg, docs/screenshots/r97/human_player_front.jpg, docs/screenshots/r97/human_player_hand.jpg, docs/screenshots/r97/human_player_side.jpg, docs/screenshots/r97/human_player_torso.jpg, docs/screenshots/r97/npc_trader_front.jpg, docs/screenshots/r97/npc_villager_front.jpg, docs/screenshots/r97/zombie_01_front.jpg, tasks/R97-notes.md, tools/blender/characters/build_characters.py, tools/blender/characters/humanoid_body.py, tools/blender/characters/humanoid.py, tools/blender/characters/preview_r97.py
+- files changed (54): assets/models/characters/human_player.glb, assets/models/characters/npc_banker.glb, assets/models/characters/npc_guard.glb, assets/models/characters/npc_mechanic.glb, assets/models/characters/npc_scout.glb, assets/models/characters/npc_survivor.glb, assets/models/characters/npc_trader.glb, assets/models/characters/npc_villager.glb, assets/models/characters/zombie_01.glb, assets/models/characters/zombie_02.glb, assets/models/characters/zombie_03.glb, assets/models/characters/zombie_bloater.glb, assets/models/characters/zombie_brute.glb, assets/models/characters/zombie_crawler.glb, assets/models/characters/zombie_firefighter.glb, assets/models/characters/zombie_frozen.glb, assets/models/characters/zombie_husk.glb, assets/models/characters/zombie_medic.glb, assets/models/characters/zombie_police.glb, assets/models/characters/zombie_screamer.glb, assets/models/characters/zombie_soldier.glb, assets/models/characters/zombie_stalker.glb, baker/tests/bake_test.rs, data/budgets.json, docs/RIG_CONTRACT.md, docs/screenshots/r97/camp_ingame.jpg, docs/screenshots/r97/compare.jpg, docs/screenshots/r97/human_player_back.jpg, docs/screenshots/r97/human_player_face34.jpg, docs/screenshots/r97/human_player_face.jpg, docs/screenshots/r97/human_player_front.jpg, docs/screenshots/r97/human_player_hand.jpg, docs/screenshots/r97/human_player_side.jpg, docs/screenshots/r97/human_player_torso.jpg, docs/screenshots/r97/npc_trader_back.jpg, docs/screenshots/r97/npc_trader_face34.jpg, docs/screenshots/r97/npc_trader_face.jpg, docs/screenshots/r97/npc_trader_front.jpg, docs/screenshots/r97/npc_trader_hand.jpg, docs/screenshots/r97/npc_trader_side.jpg, docs/screenshots/r97/npc_trader_torso.jpg, docs/screenshots/r97/npc_villager_front.jpg, docs/screenshots/r97/zombie_01_back.jpg, docs/screenshots/r97/zombie_01_face34.jpg, docs/screenshots/r97/zombie_01_face.jpg, docs/screenshots/r97/zombie_01_front.jpg, docs/screenshots/r97/zombie_01_hand.jpg, docs/screenshots/r97/zombie_01_side.jpg, docs/screenshots/r97/zombie_01_torso.jpg, tasks/R97-notes.md, tools/blender/characters/build_characters.py, tools/blender/characters/humanoid_body.py, tools/blender/characters/humanoid.py, tools/blender/characters/preview_r97.py
 - tests passed: 3288
 - clippy: PASS
 - test: PASS

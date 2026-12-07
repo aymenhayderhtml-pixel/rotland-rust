@@ -30,9 +30,10 @@ OUT_DIR = os.path.join(ROOT_DIR, "docs", "screenshots", "r97")
 VIEWS = {
     "front": ((0.0, 3.2, 1.0), (0.0, 0.0, 0.90), 32),
     "side": ((3.2, 0.0, 1.0), (0.0, 0.0, 0.90), 32),
+    "back": ((0.0, -3.2, 1.0), (0.0, 0.0, 0.90), 32),
     "face": ((0.0, 0.95, 1.68), (0.0, 0.0, 1.66), 30),
     "face34": ((0.55, 0.80, 1.74), (0.0, 0.0, 1.66), 30),
-    "hand": ((1.05, 0.55, 1.24), (0.64, 0.0, 1.13), 28),
+    "hand": ((0.92, 0.30, 1.42), (0.65, 0.0, 1.12), 26),
     "torso": ((0.7, 1.35, 1.35), (0.0, 0.0, 1.20), 34),
 }
 
@@ -60,11 +61,11 @@ def _camera(scene, pos, target, angle):
 def _render(scene, name, view):
     pos, target, angle = VIEWS[view]
     _camera(scene, pos, target, angle)
-    scene.render.resolution_x = 512
-    scene.render.resolution_y = 512
+    scene.render.resolution_x = 800
+    scene.render.resolution_y = 800
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "JPEG"
-    scene.render.image_settings.quality = 82
+    scene.render.image_settings.quality = 88
     scene.view_settings.view_transform = "Standard"
     path = os.path.join(OUT_DIR, f"{name}_{view}.jpg")
     scene.render.filepath = path
