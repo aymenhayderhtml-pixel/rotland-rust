@@ -38,6 +38,17 @@ impl FarmRules {
         total
     }
 
+    /// Harvest yield after applying milestone levels and the `farming.cropYield` skill bonus.
+    pub fn yield_with_bonus(
+        base_yield: u32,
+        farming_level: u32,
+        bonus_levels: &[u32],
+        crop_yield_bonus: f32,
+    ) -> u32 {
+        let total = Self::yield_for(base_yield, farming_level, bonus_levels);
+        ((total as f32) * (1.0 + crop_yield_bonus.max(0.0))).round() as u32
+    }
+
     /// True when spot is at least spacing metres from every other bed centre (flat XZ distance).
     // Godot: FarmRules.cs SpotIsFree
     pub fn spot_is_free<'a>(

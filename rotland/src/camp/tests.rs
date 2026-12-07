@@ -211,3 +211,45 @@ fn night_wiring_night_look_cases() {
     camp.upgrades.wall_hp = 0.0;
     assert_eq!(camp.night_look().wall, world::WallLook::Breached);
 }
+
+#[test]
+fn camp_sell_moves_stock_and_price_and_respects_closed() {
+    let items = Arc::new(ItemRegistry::from_repo().unwrap());
+    let mut camp = Camp::new(7, items.clone()).unwrap();
+    let mut bag = Inventory::with_registry(items.clone());
+    bag.add("canned_beans", 5);
+    let def = items.get("canned_beans").unwrap();
+
+    let start_price = game::sell_price_now(&camp.trader, def, camp.economy.sell_rate);
+    let msg = camp.apply(
+        CampAction::Sell { item: "canned_beans".into(), count: 3 },
+        &mut bag,
+        &items,
+        false,
+    );
+    assert_eq!(msg.as_deref(), Some("Sold 3 Canned Beans"));
+    assert_eq!(bag.count("canned_beans"), 2);
+    let lower_price = game::sell_price_now(&camp.trader, def, camp.economy.sell_rate);
+    assert!(lower_price < start_price, "expected {lower_price} < {start_price}");
+
+    // Closed (overrun) trader refuses selling
+    camp.trader.set_closed(true);
+    let refused = camp.apply(
+        CampAction::Sell { item: "canned_beans".into(), count: 1 },
+        &mut bag,
+        &items,
+        false,
+    );
+    assert_eq!(refused.as_deref(), Some("Can't sell that"));
+    assert_eq!(bag.count("canned_beans"), 2);
+}
+
+#[test]
+fn camp_award_combat_kill_xp_grants_body_and_headshot_xp() {
+    let items = Arc::new(ItemRegistry::from_repo().unwrap());
+    let mut camp = Camp::new(7, items).unwrap();
+    camp.award_combat_kill_xp(25.0, false);
+    assert!((camp.skills.get_xp("combat") - 25.0).abs() < 1e-4);
+    camp.award_combat_kill_xp(25.0, true);
+    assert!((camp.skills.get_xp("combat") - 63.0).abs() < 1e-4);
+}

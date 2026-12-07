@@ -195,7 +195,13 @@ impl FarmManager {
         }
 
         let level = skills.as_ref().map_or(1, |s| s.get_level("farming"));
-        let count = FarmRules::yield_for(crop.yield_count, level, &self.config.yield_bonus_levels);
+        let yield_bonus = skills.as_ref().map_or(0.0, |s| s.get_bonus("cropYield"));
+        let count = FarmRules::yield_with_bonus(
+            crop.yield_count,
+            level,
+            &self.config.yield_bonus_levels,
+            yield_bonus,
+        );
 
         if !inventory.can_add(&crop.product, count) {
             return Err("No room in the bag".to_string());

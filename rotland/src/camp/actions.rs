@@ -12,7 +12,7 @@ impl Camp {
                 Some(if got > 0 { format!("Bought {got} {}", label(items, &item)) } else { "Can't buy that".into() })
             }
             CampAction::Sell { item, count } => {
-                let sold = game::sell(&mut self.wallet, bag, &item, count, self.economy.sell_rate, items);
+                let sold = game::sell_to_trader(&mut self.wallet, bag, &mut self.trader, &item, count, self.economy.sell_rate, items);
                 Some(if sold > 0 { format!("Sold {sold} {}", label(items, &item)) } else { "Can't sell that".into() })
             }
             CampAction::Deposit { item, count } => {

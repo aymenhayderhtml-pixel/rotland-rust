@@ -151,7 +151,7 @@ impl Combat {
             && self.combo.wants_swing(attack_pressed, self.swing.state() == SwingState::Idle, moves)
         {
             let mut mv = self.combo.next_move(weapon, moves);
-            mv.weapon.damage *= melee_dmg_mult.clamp(0.0, 1.0);
+            mv.weapon.damage *= melee_dmg_mult.max(0.0);
             if self.swing.try_start(&mv.weapon, &mut player.stamina) {
                 self.combo.on_started(&mv, moves);
                 ev.swing_started = Some(mv.clip);

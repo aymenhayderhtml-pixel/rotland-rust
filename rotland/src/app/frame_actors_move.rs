@@ -230,18 +230,35 @@ pub(super) fn step_locomotion(
         if downed {
             p.speed_multiplier *= actors.downed.crawl_speed_mul();
         }
+        if let Some(ps) = play.play.as_ref() {
+            p.stamina.max = game::Stamina::default().max * (1.0 + ps.camp.skills.get_bonus("staminaMax"));
+        }
         if let (Some(ps), true) = (play.play.as_ref(), actors.riding.is_none()) {
             // Heavy salvage (R61-09): walking is slower while carrying a heavy item, on foot only
             let cfg = crate::heavy_carry_play::load_config();
             let heavy = crate::heavy_carry_play::heavy_mul_for_player(&ps.inventory, &ps.items, &cfg);
             p.speed_multiplier = crate::heavy_carry_play::walk_mul_with_heavy(p.speed_multiplier, heavy);
+            p.speed_multiplier *= 1.0 + ps.camp.skills.get_bonus("moveSpeed");
         }
         if play.play.as_ref().is_some_and(|ps| ps.boosts.free_sprint()) {
             p.stamina.sprint_cost_per_sec = 0.0; // new: DECISIONS 2026-11-27
         }
+        let prev_pos = p.position;
         p.update(actions, rig.yaw, &world.physics, &actors.mover, dt);
         p.speed_multiplier = saved_speed_mul;
         p.stamina.sprint_cost_per_sec = saved_sprint_cost;
+        if !dead
+            && !downed
+            && p.is_sprinting
+            && actors.riding.is_none()
+            && let Some(ps) = play.play.as_mut()
+        {
+            let dist = (p.position.x - prev_pos.x).hypot(p.position.z - prev_pos.z);
+            let xp = ps.agility_tracker.add_sprint_distance(dist);
+            if xp > 0 {
+                ps.camp.skills.add_xp("agility", xp as f32);
+            }
+        }
     }
     if let Some(cue) = play.play.as_mut().and_then(|ps| ps.anim_cue.take())
         && !downed
