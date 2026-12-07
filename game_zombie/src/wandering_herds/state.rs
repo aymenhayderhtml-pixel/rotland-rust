@@ -72,11 +72,31 @@ pub fn yaw_from_dir(dir: Vec2) -> f32 {
     if dir.length_squared() < 1e-8 {
         0.0
     } else {
-        (-dir.x).atan2(-dir.y)
+        game_core::dir::yaw_facing(dir)
     }
 }
 
 /// Converts a Godot yaw into a unit 2D XZ direction `(x, z)`.
 pub fn dir_from_yaw(yaw: f32) -> Vec2 {
     Vec2::new(-yaw.sin(), -yaw.cos())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn yaw_from_dir_matches_yaw_facing() {
+        assert_eq!(yaw_from_dir(Vec2::ZERO), 0.0);
+        for dir in [
+            Vec2::X,
+            Vec2::NEG_X,
+            Vec2::Y,
+            Vec2::NEG_Y,
+            Vec2::new(1.5, -2.5),
+            Vec2::new(-0.4, 0.9),
+        ] {
+            assert!((yaw_from_dir(dir) - game_core::dir::yaw_facing(dir)).abs() < 1e-6);
+        }
+    }
 }
