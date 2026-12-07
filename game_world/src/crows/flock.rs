@@ -151,94 +151,116 @@ impl CrowFlock {
         let startle_from = if player_startle { player_pos } else { zombie_from.unwrap_or(player_pos) };
 
         match self.state {
-            FlockState::Perched => {
-                if startled_now {
-                    self.begin_startle(startle_from);
+            FlockState::Perched => self.update_perched(dt, startled_now, startle_from),
+            FlockState::Startled => self.update_startled(dt, cfg),
+            FlockState::Flying => self.update_flying(dt, cfg),
+            FlockState::Gone => self.update_gone(dt, player_pos, startled_now, startle_r, cfg),
+            FlockState::Returning => self.update_returning(dt, cfg, startled_now, startle_from),
+        }
+    }
+
+    /// Perched: peck, or take off when startled.
+    fn update_perched(&mut self, dt: f32, startled_now: bool, startle_from: Vec3) {
+        if startled_now {
+            self.begin_startle(startle_from);
+        } else {
+            self.tick_pecking(dt);
+        }
+    }
+
+    /// Startled: every member takes off, then the flock starts flying.
+    fn update_startled(&mut self, dt: f32, cfg: &CrowsConfig) {
+        let mut all_airborne = true;
+        for m in &mut self.members {
+            if !m.airborne {
+                m.takeoff_delay -= dt;
+                if m.takeoff_delay <= 0.0 {
+                    m.airborne = true;
                 } else {
-                    self.tick_pecking(dt);
+                    all_airborne = false;
                 }
             }
-            FlockState::Startled => {
-                let mut all_airborne = true;
-                for m in &mut self.members {
-                    if !m.airborne {
-                        m.takeoff_delay -= dt;
-                        if m.takeoff_delay <= 0.0 {
-                            m.airborne = true;
-                        } else {
-                            all_airborne = false;
-                        }
-                    }
-                    if m.airborne {
-                        step_flying_member(m, dt, cfg, true);
-                    }
-                }
-                if all_airborne {
-                    self.state = FlockState::Flying;
-                }
+            if m.airborne {
+                step_flying_member(m, dt, cfg, true);
             }
-            FlockState::Flying => {
-                let gone_y = self.perch_pos.y + cfg.gone_height;
-                let mut all_gone = true;
-                for m in &mut self.members {
-                    step_flying_member(m, dt, cfg, false);
-                    if m.pos.y < gone_y {
-                        all_gone = false;
-                    }
-                }
-                if all_gone {
-                    self.state = FlockState::Gone;
-                    let lo = cfg.return_after[0].min(cfg.return_after[1]);
-                    let hi = cfg.return_after[0].max(cfg.return_after[1]);
-                    self.return_timer = self.rng.gen_range_f32(lo, hi);
-                }
+        }
+        if all_airborne {
+            self.state = FlockState::Flying;
+        }
+    }
+
+    /// Flying: climb until every member is above the gone height, then hide the flock.
+    fn update_flying(&mut self, dt: f32, cfg: &CrowsConfig) {
+        let gone_y = self.perch_pos.y + cfg.gone_height;
+        let mut all_gone = true;
+        for m in &mut self.members {
+            step_flying_member(m, dt, cfg, false);
+            if m.pos.y < gone_y {
+                all_gone = false;
             }
-            FlockState::Gone => {
-                self.return_timer = (self.return_timer - dt).max(0.0);
-                let safe_r = startle_r * RETURN_SAFE_MULT;
-                let player_away = self.perch_pos.distance_squared(player_pos) > safe_r * safe_r;
-                if self.return_timer <= 0.0 && player_away && !startled_now {
-                    self.state = FlockState::Returning;
-                    for m in &mut self.members {
-                        m.pos = Vec3::new(
-                            m.home_pos.x - m.fly_dir.x * cfg.gone_height,
-                            self.perch_pos.y + cfg.gone_height,
-                            m.home_pos.z - m.fly_dir.z * cfg.gone_height,
-                        );
-                        m.airborne = true;
-                    }
-                }
+        }
+        if all_gone {
+            self.state = FlockState::Gone;
+            let lo = cfg.return_after[0].min(cfg.return_after[1]);
+            let hi = cfg.return_after[0].max(cfg.return_after[1]);
+            self.return_timer = self.rng.gen_range_f32(lo, hi);
+        }
+    }
+
+    /// Gone: wait out the timer, then bring the flock back when the player is away.
+    fn update_gone(
+        &mut self,
+        dt: f32,
+        player_pos: Vec3,
+        startled_now: bool,
+        startle_r: f32,
+        cfg: &CrowsConfig,
+    ) {
+        self.return_timer = (self.return_timer - dt).max(0.0);
+        let safe_r = startle_r * RETURN_SAFE_MULT;
+        let player_away = self.perch_pos.distance_squared(player_pos) > safe_r * safe_r;
+        if self.return_timer <= 0.0 && player_away && !startled_now {
+            self.state = FlockState::Returning;
+            for m in &mut self.members {
+                m.pos = Vec3::new(
+                    m.home_pos.x - m.fly_dir.x * cfg.gone_height,
+                    self.perch_pos.y + cfg.gone_height,
+                    m.home_pos.z - m.fly_dir.z * cfg.gone_height,
+                );
+                m.airborne = true;
             }
-            FlockState::Returning => {
-                if startled_now {
-                    self.begin_startle(startle_from);
-                    return;
+        }
+    }
+
+    /// Returning: fly home and land, or take off again when startled.
+    fn update_returning(&mut self, dt: f32, cfg: &CrowsConfig, startled_now: bool, startle_from: Vec3) {
+        if startled_now {
+            self.begin_startle(startle_from);
+            return;
+        }
+        let mut all_landed = true;
+        for m in &mut self.members {
+            let to_home = m.home_pos - m.pos;
+            let dist = to_home.length();
+            if dist <= RETURN_SNAP_DIST {
+                m.pos = m.home_pos;
+                m.yaw = m.home_yaw;
+                m.airborne = false;
+                m.pecking = false;
+            } else {
+                all_landed = false;
+                let step = (cfg.fly_speed * dt).min(dist);
+                let dir = to_home / dist;
+                m.pos += dir * step;
+                let flat = Vec3::new(dir.x, 0.0, dir.z);
+                if flat.length_squared() > 1e-4 {
+                    m.yaw = dir_to_yaw(flat.normalize());
                 }
-                let mut all_landed = true;
-                for m in &mut self.members {
-                    let to_home = m.home_pos - m.pos;
-                    let dist = to_home.length();
-                    if dist <= RETURN_SNAP_DIST {
-                        m.pos = m.home_pos;
-                        m.yaw = m.home_yaw;
-                        m.airborne = false;
-                        m.pecking = false;
-                    } else {
-                        all_landed = false;
-                        let step = (cfg.fly_speed * dt).min(dist);
-                        let dir = to_home / dist;
-                        m.pos += dir * step;
-                        let flat = Vec3::new(dir.x, 0.0, dir.z);
-                        if flat.length_squared() > 1e-4 {
-                            m.yaw = dir_to_yaw(flat.normalize());
-                        }
-                        m.wing_time += dt;
-                    }
-                }
-                if all_landed {
-                    self.state = FlockState::Perched;
-                }
+                m.wing_time += dt;
             }
+        }
+        if all_landed {
+            self.state = FlockState::Perched;
         }
     }
 

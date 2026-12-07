@@ -165,18 +165,8 @@ impl WaterRenderer {
     ) {
         let view_proj = camera.view_proj(target.aspect());
         let frustum = Frustum::from_view_proj(&view_proj);
-        let visible_indices: Vec<usize> = (0..patches.len())
-            .filter(|&i| water_patch_visible(&frustum, &patches[i], self.style.wave_amplitude))
-            .collect();
-
-        let custom_visible = if let Some((_, aabb, verts)) = custom_mesh {
-            let margin = self.style.wave_amplitude.max(0.1);
-            let aabb_min = Vec3::new(aabb.0.x, aabb.0.y - margin, aabb.0.z);
-            let aabb_max = Vec3::new(aabb.1.x, aabb.1.y + margin, aabb.1.z);
-            !verts.is_empty() && frustum.intersects_aabb(aabb_min, aabb_max)
-        } else {
-            false
-        };
+        let visible_indices = self.visible_patch_indices(&frustum, patches);
+        let custom_visible = self.custom_mesh_visible(&frustum, custom_mesh);
 
         if visible_indices.is_empty() && !custom_visible {
             return;
@@ -196,40 +186,8 @@ impl WaterRenderer {
             );
         }
 
-        // Ensure meshes for all visible patches are cached on GPU
-        for &i in &visible_indices {
-            let p = &patches[i];
-            let key = PatchKey::from_patch(p);
-            if let std::collections::hash_map::Entry::Vacant(slot) = self.cache.entry(key) {
-                let verts = build_water_grid(p);
-                let raw: Vec<WaterVertex> = verts.iter().map(|&v| WaterVertex::still(v)).collect();
-                let buf = gpu.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                    label: Some("water patch"),
-                    contents: bytemuck::cast_slice(&raw),
-                    usage: wgpu::BufferUsages::VERTEX,
-                });
-                slot.insert(CachedMesh {
-                    buffer: buf,
-                    vertex_count: verts.len() as u32,
-                });
-            }
-        }
-
-        // Ensure custom mesh is cached on GPU
-        if custom_visible
-            && let Some((mesh_key, _, verts)) = custom_mesh
-            && let std::collections::hash_map::Entry::Vacant(slot) = self.custom_cache.entry(mesh_key)
-        {
-            let buf = gpu.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("custom water mesh"),
-                contents: bytemuck::cast_slice(verts),
-                usage: wgpu::BufferUsages::VERTEX,
-            });
-            slot.insert(CachedMesh {
-                buffer: buf,
-                vertex_count: verts.len() as u32,
-            });
-        }
+        self.cache_visible_patches(gpu, patches, &visible_indices);
+        self.cache_custom_mesh(gpu, custom_mesh, custom_visible);
 
         let Some(dc) = &self.depth_copy else {
             return;
@@ -261,7 +219,86 @@ impl WaterRenderer {
 
         pass.set_pipeline(&self.pipeline);
         pass.set_bind_group(0, &dc.bind_group, &[]);
-        for &i in &visible_indices {
+        self.draw_cached_meshes(&mut pass, patches, &visible_indices, custom_mesh, custom_visible);
+    }
+
+    /// Indices of the water patches inside the camera frustum.
+    fn visible_patch_indices(&self, frustum: &Frustum, patches: &[WaterPatch]) -> Vec<usize> {
+        (0..patches.len())
+            .filter(|&i| water_patch_visible(frustum, &patches[i], self.style.wave_amplitude))
+            .collect()
+    }
+
+    /// Whether the optional custom water mesh is non-empty and inside the frustum.
+    fn custom_mesh_visible(
+        &self,
+        frustum: &Frustum,
+        custom_mesh: Option<(u64, (Vec3, Vec3), &[WaterVertex])>,
+    ) -> bool {
+        if let Some((_, aabb, verts)) = custom_mesh {
+            let margin = self.style.wave_amplitude.max(0.1);
+            let aabb_min = Vec3::new(aabb.0.x, aabb.0.y - margin, aabb.0.z);
+            let aabb_max = Vec3::new(aabb.1.x, aabb.1.y + margin, aabb.1.z);
+            !verts.is_empty() && frustum.intersects_aabb(aabb_min, aabb_max)
+        } else {
+            false
+        }
+    }
+
+    /// Ensures meshes for all visible patches are cached on GPU.
+    fn cache_visible_patches(&mut self, gpu: &Gpu, patches: &[WaterPatch], visible_indices: &[usize]) {
+        for &i in visible_indices {
+            let p = &patches[i];
+            let key = PatchKey::from_patch(p);
+            if let std::collections::hash_map::Entry::Vacant(slot) = self.cache.entry(key) {
+                let verts = build_water_grid(p);
+                let raw: Vec<WaterVertex> = verts.iter().map(|&v| WaterVertex::still(v)).collect();
+                let buf = gpu.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("water patch"),
+                    contents: bytemuck::cast_slice(&raw),
+                    usage: wgpu::BufferUsages::VERTEX,
+                });
+                slot.insert(CachedMesh {
+                    buffer: buf,
+                    vertex_count: verts.len() as u32,
+                });
+            }
+        }
+    }
+
+    /// Ensures the optional custom mesh is cached on GPU.
+    fn cache_custom_mesh(
+        &mut self,
+        gpu: &Gpu,
+        custom_mesh: Option<(u64, (Vec3, Vec3), &[WaterVertex])>,
+        custom_visible: bool,
+    ) {
+        if custom_visible
+            && let Some((mesh_key, _, verts)) = custom_mesh
+            && let std::collections::hash_map::Entry::Vacant(slot) = self.custom_cache.entry(mesh_key)
+        {
+            let buf = gpu.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("custom water mesh"),
+                contents: bytemuck::cast_slice(verts),
+                usage: wgpu::BufferUsages::VERTEX,
+            });
+            slot.insert(CachedMesh {
+                buffer: buf,
+                vertex_count: verts.len() as u32,
+            });
+        }
+    }
+
+    /// Draws every cached visible patch and the optional custom mesh.
+    fn draw_cached_meshes(
+        &self,
+        pass: &mut wgpu::RenderPass<'_>,
+        patches: &[WaterPatch],
+        visible_indices: &[usize],
+        custom_mesh: Option<(u64, (Vec3, Vec3), &[WaterVertex])>,
+        custom_visible: bool,
+    ) {
+        for &i in visible_indices {
             let key = PatchKey::from_patch(&patches[i]);
             if let Some(mesh) = self.cache.get(&key) {
                 pass.set_vertex_buffer(0, mesh.buffer.slice(..));

@@ -192,8 +192,20 @@ impl Player {
         }
 
         self.stamina.update(dt);
+        self.update_crouch(actions, physics);
 
-        // Crouch request: check ceiling before uncrouching
+        let (wish, has_input) = self.wish_direction(actions, camera_yaw);
+        self.update_sprint(actions, has_input, dt);
+        let mut vel = self.plan_horizontal(wish, has_input, dt);
+        self.apply_gravity_and_jump(&mut vel, actions, dt);
+        self.move_body(physics, mover, vel, dt);
+
+        // Body facing rotation: turns toward move direction in 3rd person, faces camera in 1st person or aiming
+        self.update_facing(wish, has_input, camera_yaw, actions.aim, dt);
+    }
+
+    /// Crouch request: check the ceiling before uncrouching.
+    fn update_crouch(&mut self, actions: &Actions, physics: &PhysicsWorld) {
         let want_crouch = actions.crouch;
         if want_crouch != self.crouching {
             if !want_crouch && !self.can_stand_up(physics) {
@@ -202,8 +214,10 @@ impl Player {
                 self.crouching = want_crouch;
             }
         }
+    }
 
-        // Camera-relative wish direction
+    /// Camera-relative wish direction, and whether the player is giving movement input.
+    fn wish_direction(&self, actions: &Actions, camera_yaw: f32) -> (Vec3, bool) {
         let input = actions.move_vec;
         let forward = game_core::dir::yaw_forward(camera_yaw);
         let right = game_core::dir::yaw_right(camera_yaw);
@@ -214,19 +228,24 @@ impl Player {
         }
 
         let has_input = input.length_squared() > 0.01;
+        (wish, has_input)
+    }
 
-        // Sprint gate: must be on floor, not crouching, pressing forward, and have stamina
+    /// Sprint gate: must be on floor, not crouching, pressing forward, and have stamina.
+    fn update_sprint(&mut self, actions: &Actions, has_input: bool, dt: f32) {
         let sprint_held = actions.sprint;
         let sprinting = sprint_held
             && self.can_sprint
             && self.on_floor
             && !self.crouching
             && has_input
-            && input.y <= -SPRINT_FORWARD_THRESHOLD
+            && actions.move_vec.y <= -SPRINT_FORWARD_THRESHOLD
             && self.stamina.try_sprint(self.is_sprinting, dt);
         self.is_sprinting = sprinting;
+    }
 
-        // Target horizontal speed with exponential smoothing (PlayerController.cs line 144)
+    /// Target horizontal speed with exponential smoothing (PlayerController.cs line 144).
+    fn plan_horizontal(&mut self, wish: Vec3, has_input: bool, dt: f32) -> Vec3 {
         let base_speed = if self.crouching {
             CROUCH_SPEED
         } else if self.is_sprinting {
@@ -249,14 +268,17 @@ impl Player {
         let target_h = Vec2::new(target_vel.x, target_vel.z);
         let smoothed_h = current_h.lerp(target_h, weight);
 
-        let mut vel = Vec3::new(
+        let vel = Vec3::new(
             smoothed_h.x + self.knock.x,
             self.velocity.y,
             smoothed_h.y + self.knock.z,
         );
         self.knock *= (1.0 - KNOCK_DECAY * dt).max(0.0);
+        vel
+    }
 
-        // Ground snap and gravity
+    /// Ground snap, gravity and the jump buffer.
+    fn apply_gravity_and_jump(&mut self, vel: &mut Vec3, actions: &Actions, dt: f32) {
         if self.on_floor {
             self.coyote_timer = COYOTE_TIME;
             if vel.y < 0.0 {
@@ -281,8 +303,10 @@ impl Player {
                 self.coyote_timer = 0.0;
             }
         }
+    }
 
-        // Kinematic slide with crouch-height adjustment and autostep
+    /// Kinematic slide with crouch-height adjustment and autostep.
+    fn move_body(&mut self, physics: &PhysicsWorld, mover: &CharacterMover, vel: Vec3, dt: f32) {
         let mut active_mover = *mover;
         active_mover.height = if self.crouching {
             CROUCH_HEIGHT
@@ -308,9 +332,6 @@ impl Player {
         if self.dirty_water_cooldown > 0.0 {
             self.dirty_water_cooldown = (self.dirty_water_cooldown - dt).max(0.0);
         }
-
-        // Body facing rotation: turns toward move direction in 3rd person, faces camera in 1st person or aiming
-        self.update_facing(wish, has_input, camera_yaw, actions.aim, dt);
     }
 
     /// Upward raycast checking for low ceilings when trying to uncrouch.

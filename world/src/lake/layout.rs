@@ -52,56 +52,12 @@ impl LakeLayout {
     ) -> Self {
         let radius_v = Vec2::new(cfg.radius[0], cfg.radius[1]);
 
-        let dir = match city_center {
-            Some(city) => {
-                let to_city = city - camp;
-                if to_city.length_squared() > 1e-6 {
-                    let to_city_norm = to_city.normalize();
-                    let rad = cfg.angle_from_city.to_radians();
-                    let cos = rad.cos();
-                    let sin = rad.sin();
-                    Vec2::new(
-                        to_city_norm.x * cos - to_city_norm.y * sin,
-                        to_city_norm.x * sin + to_city_norm.y * cos,
-                    )
-                    .normalize()
-                } else {
-                    let mut rng = DotnetRandom::new(seed);
-                    let angle = (rng.next_double() * std::f64::consts::TAU) as f32;
-                    Vec2::new(angle.cos(), angle.sin())
-                }
-            }
-            None => {
-                let mut rng = DotnetRandom::new(seed);
-                let angle = (rng.next_double() * std::f64::consts::TAU) as f32;
-                Vec2::new(angle.cos(), angle.sin())
-            }
-        };
+        let dir = lake_direction(seed, camp, city_center, cfg);
 
         let r_towards_camp = ellipse_radius(-dir, radius_v);
         let center = camp + dir * (cfg.distance_from_camp + r_towards_camp);
 
-        let noise = GodotNoise::fbm(seed + 100, cfg.shore_noise.frequency, 3);
-
-        let samples = cfg.shore_samples;
-        let mut shore = Vec::with_capacity(samples);
-        let tau = std::f32::consts::TAU;
-        for i in 0..samples {
-            let theta = (i as f32) * (tau / samples as f32);
-            let u = Vec2::new(theta.cos(), theta.sin());
-            let r_base = ellipse_radius(u, radius_v);
-            let noise_val = noise.get_noise_2d(center.x + u.x * r_base, center.y + u.y * r_base);
-            let r_shore = r_base + noise_val * cfg.shore_noise.amplitude;
-            shore.push(center + u * r_shore);
-        }
-
-        let shore_raw_sum: f32 = shore.iter().map(|&pt| raw_height(pt)).sum();
-        let shore_raw_avg = if shore.is_empty() {
-            raw_height(center)
-        } else {
-            shore_raw_sum / (shore.len() as f32)
-        };
-        let water_level = shore_raw_avg + cfg.water_level_above_shore;
+        let (shore, noise, water_level) = build_shore(seed, center, radius_v, cfg, &raw_height);
 
         let to_camp = -dir;
         let base_angle = to_camp.y.atan2(to_camp.x);
@@ -249,4 +205,65 @@ impl LakeLayout {
     pub fn build_water_mesh(&self) -> LakeWaterMesh {
         build_lake_water_mesh(self)
     }
+}
+
+/// Lake centre direction: toward the city (rotated by the config angle) or a seeded random angle.
+fn lake_direction(seed: i32, camp: Vec2, city_center: Option<Vec2>, cfg: &LakeConfigData) -> Vec2 {
+    match city_center {
+        Some(city) => {
+            let to_city = city - camp;
+            if to_city.length_squared() > 1e-6 {
+                let to_city_norm = to_city.normalize();
+                let rad = cfg.angle_from_city.to_radians();
+                let cos = rad.cos();
+                let sin = rad.sin();
+                Vec2::new(
+                    to_city_norm.x * cos - to_city_norm.y * sin,
+                    to_city_norm.x * sin + to_city_norm.y * cos,
+                )
+                .normalize()
+            } else {
+                let mut rng = DotnetRandom::new(seed);
+                let angle = (rng.next_double() * std::f64::consts::TAU) as f32;
+                Vec2::new(angle.cos(), angle.sin())
+            }
+        }
+        None => {
+            let mut rng = DotnetRandom::new(seed);
+            let angle = (rng.next_double() * std::f64::consts::TAU) as f32;
+            Vec2::new(angle.cos(), angle.sin())
+        }
+    }
+}
+
+/// Shore ring, shore noise and water level for a lake centred at `center`.
+fn build_shore(
+    seed: i32,
+    center: Vec2,
+    radius_v: Vec2,
+    cfg: &LakeConfigData,
+    raw_height: &impl Fn(Vec2) -> f32,
+) -> (Vec<Vec2>, GodotNoise, f32) {
+    let noise = GodotNoise::fbm(seed + 100, cfg.shore_noise.frequency, 3);
+
+    let samples = cfg.shore_samples;
+    let mut shore = Vec::with_capacity(samples);
+    let tau = std::f32::consts::TAU;
+    for i in 0..samples {
+        let theta = (i as f32) * (tau / samples as f32);
+        let u = Vec2::new(theta.cos(), theta.sin());
+        let r_base = ellipse_radius(u, radius_v);
+        let noise_val = noise.get_noise_2d(center.x + u.x * r_base, center.y + u.y * r_base);
+        let r_shore = r_base + noise_val * cfg.shore_noise.amplitude;
+        shore.push(center + u * r_shore);
+    }
+
+    let shore_raw_sum: f32 = shore.iter().map(|&pt| raw_height(pt)).sum();
+    let shore_raw_avg = if shore.is_empty() {
+        raw_height(center)
+    } else {
+        shore_raw_sum / (shore.len() as f32)
+    };
+    let water_level = shore_raw_avg + cfg.water_level_above_shore;
+    (shore, noise, water_level)
 }
