@@ -111,12 +111,14 @@ mod tests {
 
     #[test]
     fn run_over_knockback_uses_config() {
-        let mut cfg = VehicleConfigData::default();
-        cfg.run_over_knockback_mps = 3.0;
-        cfg.run_over_knockback_per_kmh = 0.25;
-        cfg.run_over_knock_up_base = 2.0;
-        cfg.run_over_knock_up_per_kmh = 0.05;
-        cfg.run_over_knock_up_max = 4.0;
+        let cfg = VehicleConfigData {
+            run_over_knockback_mps: 3.0,
+            run_over_knockback_per_kmh: 0.25,
+            run_over_knock_up_base: 2.0,
+            run_over_knock_up_per_kmh: 0.05,
+            run_over_knock_up_max: 4.0,
+            ..Default::default()
+        };
 
         let mut tracker = CarRunOver::new();
         let targets = [(1u64, Vec3::new(0.0, 0.0, -1.0))];

@@ -188,6 +188,7 @@ impl CarBody {
             let max_dist = cfg.suspension_rest + cfg.suspension_travel + 0.1;
             // Cast from 1 m above the hub: a hub pushed under the ground on a hard landing or a slope
             // change must still find the ground (a ray starting inside it misses, and the car fell through)
+            // new: DECISIONS 2026-12-07 (v2.0.1 audit: wheel ray start lift above the hub m)
             const LIFT: f32 = 1.0;
             let hit = physics.raycast_except(hub + up * LIFT, -up, max_dist + LIFT, self.self_tag).map(|mut h| {
                 h.distance -= LIFT;
