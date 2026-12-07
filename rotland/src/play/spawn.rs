@@ -33,7 +33,7 @@ impl PlayState {
         physics: &PhysicsWorld,
         world_gen: &WorldGenerator,
         noise_events: usize,
-    ) -> Vec<HordeEvent> {
+    ) {
         if !self.horde_test_spawned && std::env::args().any(|a| a == "--horde-test") {
             self.horde_test_spawned = true;
             self.spawn_test_horde(player, forward, zombies, physics);
@@ -124,10 +124,8 @@ impl PlayState {
             }
         }
 
-        let mut frame_events = Vec::new();
         if prev_dir_state != cur_dir_state {
             let phase_evt = HordeEvent::PhaseChange { from: prev_dir_state, to: cur_dir_state };
-            frame_events.push(phase_evt);
             self.pending_horde_events.push(phase_evt);
         }
         for event in dir_out.events {
@@ -135,7 +133,6 @@ impl PlayState {
                 game::director::DirectorEvent::WaveStart { size, .. } => (size, false, HordeEvent::HordeIncoming { size }),
                 game::director::DirectorEvent::CampAttack { size } => (size, true, HordeEvent::CampAttack { size }),
             };
-            frame_events.push(hud_event);
             self.pending_horde_events.push(hud_event);
 
             let cap = self.spawner.calculate_cap(&ctx);
@@ -204,8 +201,6 @@ impl PlayState {
                 }
             }
         }
-
-        frame_events
     }
 
     /// Spawns a test horde of 12 zombies 60m away for testing/benchmarking.

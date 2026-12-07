@@ -91,7 +91,7 @@ mod tests {
     }
 
     #[test]
-    fn global_ring_is_empty_before_init_and_never_panics() {
+    fn global_ring_push_and_read_never_panic() {
         push("ignored".to_string());
         // Either empty (no init) or the lines pushed by another test: both are fine, nothing panics.
         let _ = recent_now(Duration::from_secs(10));

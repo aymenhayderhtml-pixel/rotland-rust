@@ -2,7 +2,6 @@
 
 use super::state::{ActorsState, AudioState, PlaySide, RenderState, UiState};
 
-// TODO(R11): move to game/ with tests
 pub fn footsteps_tick(
     dt: f32,
     audio: &mut audio::Audio,

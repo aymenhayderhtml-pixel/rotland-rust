@@ -248,9 +248,15 @@ pub fn capture(base: Option<&SaveFile>, s: &Snapshot) -> SaveFile {
     // SAVE-001 / ARCH-002: All world state (campfires, looted, fallen trees, visited POIs, dropped) captured in ONE place
     let mut ws = sys.worldstate.clone().unwrap_or_default();
     ws.looted = looted;
-    ws.campfires = serde_json::from_value(s.play.camp.campfires.to_save()).unwrap_or_default();
+    match serde_json::from_value(s.play.camp.campfires.to_save()) {
+        Ok(v) => ws.campfires = v,
+        Err(e) => log::warn!("campfires not saved: {e}"),
+    }
     if let Some(trees) = s.trees {
-        ws.fallen_trees = serde_json::from_value(trees.to_save()["fallen_trees"].clone()).unwrap_or_default();
+        match serde_json::from_value(trees.to_save()["fallen_trees"].clone()) {
+            Ok(v) => ws.fallen_trees = v,
+            Err(e) => log::warn!("fallen trees not saved: {e}"),
+        }
     }
     if let Some(pz) = s.poi_zombies {
         ws.visited_pois = pz.visited_ids();
