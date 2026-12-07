@@ -1,13 +1,8 @@
 use game::{Player, VaultConfig, VaultKind, VaultState, find_vault};
-use glam::{IVec2, Vec3};
-use physics::{CHUNK_SAMPLES, PhysicsWorld};
+use glam::Vec3;
+use physics::PhysicsWorld;
 
-fn flat_world() -> PhysicsWorld {
-    let mut world = PhysicsWorld::new();
-    let heights = vec![0.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
-    world.add_ground_chunk(IVec2::new(0, 0), &heights);
-    world
-}
+use crate::test_util::flat_world;
 
 /// Adds an axis-aligned box wall with bottom at `base_center.y`.
 fn add_box(world: &mut PhysicsWorld, base_center: Vec3, width: f32, height: f32, thickness: f32) {

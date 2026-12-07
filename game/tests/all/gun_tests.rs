@@ -1,20 +1,14 @@
 use game::guns::{Gun, ReloadDone};
 use game::guns_fire::{fire_rays, resolve_hits, shot_noise, GunRng, GunTarget, Ray};
 use game::{WeaponDef, WeaponRegistry};
-use glam::{IVec2, Vec3};
-use physics::{PhysicsWorld, CHUNK_SAMPLES};
+use glam::Vec3;
+use physics::PhysicsWorld;
+
+use crate::test_util::flat_world;
 
 fn weapon(id: &str) -> WeaponDef {
     let registry = WeaponRegistry::load(&paths::repo_path("data/weapons.json")).expect("data/weapons.json loads");
     registry.get(id).unwrap_or_else(|| panic!("weapon {id} in weapons.json")).clone()
-}
-
-/// Flat ground over the origin chunk (x and z in 0..64), so shots fired inside it have ground to hit.
-fn flat_world() -> PhysicsWorld {
-    let mut world = PhysicsWorld::new();
-    let heights = vec![0.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
-    world.add_ground_chunk(IVec2::new(0, 0), &heights);
-    world
 }
 
 /// A 6 m wide, 3 m tall, 1 m thick wall whose bottom is at `at`.

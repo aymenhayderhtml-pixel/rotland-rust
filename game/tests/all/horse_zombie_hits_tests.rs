@@ -2,17 +2,12 @@
 //! Same rig as zombie_brain_tests (walker numbers from data/zombies.json, a flat world).
 
 use game::zombie::{BrainInput, ZombieBrain, ZombieDefs};
-use glam::{IVec2, Vec3};
-use physics::{CHUNK_SAMPLES, PhysicsWorld};
+use glam::Vec3;
+use physics::PhysicsWorld;
+
+use crate::test_util::flat_world;
 
 const DT: f32 = 1.0 / 60.0;
-
-fn flat_world() -> PhysicsWorld {
-    let mut world = PhysicsWorld::new();
-    let heights = vec![0.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
-    world.add_ground_chunk(IVec2::new(0, 0), &heights);
-    world
-}
 
 fn walker_brain(start: Vec3) -> ZombieBrain {
     let defs = ZombieDefs::load_default().expect("data/zombies.json must load");

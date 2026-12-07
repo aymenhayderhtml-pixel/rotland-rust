@@ -6,8 +6,10 @@ use game::zombie::{
     AnimClip, BrainInput, BrainOutput, Noise, ZombieBehaviourDef, ZombieBrain, ZombieDef,
     ZombieDefs, ZombieState,
 };
-use glam::{IVec2, Vec3};
-use physics::{CHUNK_SAMPLES, PhysicsWorld};
+use glam::Vec3;
+use physics::PhysicsWorld;
+
+use crate::test_util::flat_world;
 
 const DT: f32 = 1.0 / 60.0;
 const WALKER: &str = "walker";
@@ -26,14 +28,6 @@ fn rig() -> Rig {
         tuning: defs.behaviour.clone(),
         world: flat_world(),
     }
-}
-
-/// Flat ground over the origin chunk, so the sight ray and the ground both exist.
-fn flat_world() -> PhysicsWorld {
-    let mut world = PhysicsWorld::new();
-    let heights = vec![0.0f32; CHUNK_SAMPLES * CHUNK_SAMPLES];
-    world.add_ground_chunk(IVec2::new(0, 0), &heights);
-    world
 }
 
 /// Where the test zombie stands: (10, 0, 10), facing -Z.
