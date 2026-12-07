@@ -310,3 +310,52 @@ fn baked_vehicle_and_props_have_ccw_outward_winding() {
         );
     }
 }
+
+/// The motorbike keeps the vehicle contract: CCW winding, separate front/rear
+/// wheels, and every R99 marker (seat, grips, wheel centres, lights, exhaust).
+#[test]
+fn baked_motorbike_has_ccw_winding_and_every_marker() {
+    let body = assert_ccw_outward("vehicles/motorbike_black_gold.glb");
+    assert_ccw_outward("vehicles/motorbike_wheel_front.glb");
+    assert_ccw_outward("vehicles/motorbike_wheel_rear.glb");
+    assert_ccw_outward("vehicles/motorbike_wreck.glb");
+
+    let present: HashSet<&str> = body.markers.iter().map(|m| m.name.as_str()).collect();
+    for required in [
+        "seat_rider",
+        "grip_L",
+        "grip_R",
+        "wheel_front",
+        "wheel_rear",
+        "headlight",
+        "exhaust",
+        "fuel_can",
+        "footpeg_L",
+        "footpeg_R",
+    ] {
+        assert!(
+            present.contains(required),
+            "motorbike_black_gold is missing marker {required}; found {present:?}"
+        );
+    }
+
+    let marker = |name: &str| {
+        body.markers
+            .iter()
+            .find(|m| m.name == name)
+            .unwrap_or_else(|| panic!("marker {name} checked above"))
+    };
+    // Both wheels are centred on the bike, at wheel-centre height, one forward one back.
+    let front = marker("wheel_front");
+    let rear = marker("wheel_rear");
+    assert!((front.translation[0]).abs() < 0.01 && (rear.translation[0]).abs() < 0.01);
+    assert!((front.translation[1] - 0.33).abs() < 0.02, "front wheel height {}", front.translation[1]);
+    assert!((rear.translation[1] - 0.34).abs() < 0.02, "rear wheel height {}", rear.translation[1]);
+    assert!(front.translation[2] < -0.7 && rear.translation[2] > 0.7, "front must be at -Z");
+    // Grips are left/right at handlebar height; the seat is above the wheels.
+    assert!(marker("grip_L").translation[0] < 0.0 && marker("grip_R").translation[0] > 0.0);
+    assert!(marker("seat_rider").translation[1] > 0.8);
+    // Headlight forward, exhaust at the back, like the car contract.
+    assert!(marker("headlight").translation[2] < 0.0);
+    assert!(marker("exhaust").translation[2] > 0.0);
+}
