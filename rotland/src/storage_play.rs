@@ -2,247 +2,30 @@
 //! screen. This file picks the store for an open key, the E prompt text, the close rule and the
 //! `--storage` test demo. The rules are pure; the glue is small.
 
-use glam::Vec3;
+mod demo;
+mod rules;
 
-use game::storage::StorageTarget;
-use game::{Cars, Inventory};
-use glam::Vec2;
-
-use game::horses::{HorseCoat, HorseMode, TamedHorse};
-
-use crate::app::state::{ActorsState, UiState};
-use crate::boat_world::BoatWorld;
-use crate::app::test_flags::StorageDemo;
-use crate::horse_tame_play::flat_dist;
-use crate::horse_view::HorseSim;
-use crate::{hub_ui, trunk_play};
-
-/// The storage screen closes when the player is farther than this (the car trunk rule, frame_camp.rs).
-// new: DECISIONS 2026-12-05 (R61 saddlebags and hold reuse the car trunk's 3.5 m close rule)
-pub const CLOSE_DIST_M: f32 = 3.5;
-
-/// What the close rule looks at, measured this frame.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct StorageFacts {
-    /// Distance from the player to the car, the horse, or the boat (infinite when there is none).
-    pub player_dist_m: f32,
-    pub horse_saddled: bool,
-    pub horse_stopped: bool,
-    pub riding: bool,
-    pub car_gone: bool,
-}
-
-impl Default for StorageFacts {
-    fn default() -> Self {
-        Self {
-            player_dist_m: f32::INFINITY,
-            horse_saddled: false,
-            horse_stopped: false,
-            riding: false,
-            car_gone: false,
-        }
-    }
-}
-
-/// The close rule per storage. Car: the car is gone or driven, or the player walked off.
-/// Horse: no saddled and stopped horse in reach. Boat: walked off, or the player is riding.
-pub fn should_close(target: &StorageTarget, facts: StorageFacts) -> bool {
-    let far = facts.player_dist_m > CLOSE_DIST_M;
-    match target {
-        StorageTarget::Car(_) => facts.car_gone || far,
-        StorageTarget::Horse => !facts.horse_saddled || !facts.horse_stopped || far,
-        StorageTarget::Boat(_) => far || facts.riding,
-    }
-}
-
-/// Reads the facts the close rule needs for one open storage.
-pub fn close_facts(
-    target: &StorageTarget,
-    player: Vec3,
-    riding: bool,
-    cars: Option<&Cars>,
-    horse: Option<&HorseSim>,
-    boats: Option<&BoatWorld>,
-) -> StorageFacts {
-    let mut facts = StorageFacts {
-        riding,
-        ..StorageFacts::default()
-    };
-    match target {
-        StorageTarget::Car(id) => match cars.and_then(|c| c.get(id)) {
-            Some(car) => {
-                facts.player_dist_m = car.body.position.distance(player);
-                facts.car_gone = car.is_driven();
-            }
-            None => facts.car_gone = true,
-        },
-        StorageTarget::Horse => {
-            if let Some(h) = horse {
-                facts.horse_saddled = h.care.saddled;
-                if let Some(t) = h.tamed.as_ref() {
-                    facts.player_dist_m = flat_dist(t.position, player);
-                    facts.horse_stopped = t.speed <= h.ride_cfg.mount_max_speed_mps;
-                }
-            }
-        }
-        StorageTarget::Boat(_) => {
-            // The hold is measured from the motor boat's hull (flat distance); no boat = closed
-            let boat = boats.and_then(|bw| bw.motor_boat());
-            facts.player_dist_m = boat.map_or(f32::INFINITY, |b| b.pos.distance(Vec2::new(player.x, player.z)));
-        }
-    }
-    facts
-}
-
-/// The E prompt for opening a storage.
-pub fn open_prompt(target: &StorageTarget) -> &'static str {
-    match target {
-        StorageTarget::Car(_) => trunk_play::OPEN_TRUNK_PROMPT,
-        StorageTarget::Horse => "[E] Open saddlebags",
-        StorageTarget::Boat(_) => "[E] Open boat hold",
-    }
-}
-
-/// The store the trunk screen moves items into. `None` when that storage is not there.
-pub fn store_mut<'a>(
-    target: &StorageTarget,
-    cars: Option<&'a mut Cars>,
-    horse: Option<&'a mut HorseSim>,
-    boats: Option<&'a mut BoatWorld>,
-) -> Option<&'a mut Inventory> {
-    match target {
-        StorageTarget::Car(id) => cars?.get_mut(id).map(|c| &mut c.trunk),
-        StorageTarget::Horse => horse.map(|h| &mut h.bags),
-        StorageTarget::Boat(_) => boats.map(|b| &mut b.hold),
-    }
-}
-
-/// The store for reading (the screen's list). Same rule as `store_mut`.
-pub fn store_ref<'a>(
-    target: &StorageTarget,
-    cars: Option<&'a Cars>,
-    horse: Option<&'a HorseSim>,
-    boats: Option<&'a BoatWorld>,
-) -> Option<&'a Inventory> {
-    match target {
-        StorageTarget::Car(id) => cars?.get(id).map(|c| &c.trunk),
-        StorageTarget::Horse => horse.map(|h| &h.bags),
-        StorageTarget::Boat(_) => boats.map(|b| &b.hold),
-    }
-}
-
-/// Opens the trunk screen on a storage key (the same state the car E press sets).
-pub fn open_screen(key: String, open_trunk: &mut Option<String>, hub: &mut Option<hub_ui::HubUiState>) {
-    *open_trunk = Some(key);
-    *hub = Some(hub_ui::HubUiState::new(hub_ui::HubScreen::Trunk));
-}
-
-/// Id of the saddled test horse of `--storage=saddlebags` (a test id, not a wild uid).
-const STORAGE_TEST_HORSE_ID: u64 = 4_000_000_001;
-/// Id of the parked test car of `--storage=car` when no car is near (a test id).
-const STORAGE_TEST_CAR_ID: &str = "storage_demo_car";
-/// The test items put into the saddlebags and the boat hold. All three are light enough for both.
-const DEMO_ITEMS: [&str; 3] = ["bandage", "canned_beans", "wood"];
-/// How far in front of the player the demo horse, boat and car are placed.
-// new: DECISIONS 2026-12-05 (test demo: 2 m east of the player, inside the 3.5 m close rule)
-const DEMO_OFFSET_M: f32 = 2.0;
-
-/// The column heading of the storage's contents. No storage (the car trunk default) reads "In the trunk".
-pub fn list_label(target: Option<&StorageTarget>) -> &'static str {
-    match target {
-        None | Some(StorageTarget::Car(_)) => "In the trunk",
-        Some(StorageTarget::Horse) => "In the saddlebags",
-        Some(StorageTarget::Boat(_)) => "In the boat hold",
-    }
-}
-
-/// Where the `--storage=car` test car is parked: beside the player, in reach of the trunk screen.
-pub fn demo_car_spot(player: Vec3) -> Vec3 {
-    Vec3::new(player.x + DEMO_OFFSET_M, player.y + 1.0, player.z)
-}
-
-/// `--storage=car|saddlebags|hold` (R61-08 pictures, test only): opens the trunk screen on a storage.
-/// Car: the first parked car within reach, or a test car parked 2 m east. Saddlebags: a saddled
-/// tamed horse 2 m east of the player, with three items in its bags. Hold: a repaired motor boat
-/// 2 m east, with three items in its hold.
-pub fn apply_storage_demo(demo: Option<&StorageDemo>, actors: &mut ActorsState, ui: &mut UiState) {
-    let Some(demo) = demo else {
-        return;
-    };
-    let player = actors.player;
-    match demo {
-        StorageDemo::Car => {
-            let Some(cars) = actors.cars.as_mut() else {
-                log::warn!("--storage=car: no car system");
-                return;
-            };
-            let near = cars
-                .live_cars()
-                .find(|c| !c.is_driven() && c.body.position.distance(player) < CLOSE_DIST_M)
-                .map(|c| c.id.clone());
-            let id = match near {
-                Some(id) => id,
-                None => {
-                    let cfg = cars.config.clone();
-                    let at = demo_car_spot(player);
-                    let fuel = cfg.camp_fuel_frac * cfg.tank_litres;
-                    cars.spawn_car(STORAGE_TEST_CAR_ID, &cfg.camp_colour, at, 0.0, fuel, cfg.health);
-                    STORAGE_TEST_CAR_ID.to_string()
-                }
-            };
-            log::info!("--storage=car: trunk of {id} open");
-            open_screen(id, &mut actors.open_trunk, &mut ui.hub);
-        }
-        StorageDemo::Saddlebags => {
-            let Some(view) = actors.horses.as_mut() else {
-                log::warn!("--storage=saddlebags: no horse system");
-                return;
-            };
-            let sim = &mut view.sim;
-            sim.care.saddled = true;
-            sim.tamed = Some(TamedHorse {
-                id: STORAGE_TEST_HORSE_ID,
-                wild_uid: None,
-                coat: HorseCoat::Bay,
-                name: "Bay horse".to_string(),
-                mode: HorseMode::Stay,
-                position: Vec3::new(player.x + DEMO_OFFSET_M, player.y, player.z),
-                yaw: 0.0,
-                clip: "idle".to_string(),
-                speed: 0.0,
-            });
-            sim.tamed_draw_clip = "idle".to_string();
-            for id in DEMO_ITEMS {
-                sim.bags.add(id, 1);
-            }
-            log::info!("--storage=saddlebags: saddled horse 2 m east, three items in the bags");
-            open_screen(StorageTarget::Horse.key(), &mut actors.open_trunk, &mut ui.hub);
-        }
-        StorageDemo::Hold => {
-            let Some(bw) = actors.boats.as_mut() else {
-                log::warn!("--storage=hold: no boat system");
-                return;
-            };
-            // The motor boat, repaired, floats 2 m east of the player with three items in the hold
-            let yaw = bw.motor_boat().map_or(0.0, |b| b.yaw);
-            bw.motor.repaired = true;
-            bw.motor.health = bw.motor_cfg().max_health;
-            bw.place_motor_boat(Vec2::new(player.x + DEMO_OFFSET_M, player.z), yaw);
-            for id in DEMO_ITEMS {
-                bw.hold.add(id, 1);
-            }
-            log::info!("--storage=hold: motor boat 2 m east, three items in the hold");
-            open_screen(StorageTarget::Boat(game::boats::MOTOR_BOAT_ID.to_string()).key(), &mut actors.open_trunk, &mut ui.hub);
-        }
-    }
-}
+pub use demo::{apply_storage_demo, list_label};
+#[allow(unused_imports)]
+pub use demo::demo_car_spot;
+pub use rules::{
+    close_facts, open_prompt, open_screen, should_close, store_mut, store_ref,
+};
+#[allow(unused_imports)]
+pub use rules::{CLOSE_DIST_M, StorageFacts};
 
 #[cfg(test)]
 mod tests {
+    use super::demo::DEMO_ITEMS;
     use super::*;
+    use game::Inventory;
+    use crate::horse_view::HorseSim;
+    use crate::trunk_play;
+    use game::ItemRegistry;
     use game::horse_herds::HerdStepConfig;
     use game::horses::{HorseCoat, HorseConfig, HorseMode, TamedHorse};
-    use game::ItemRegistry;
+    use game::storage::StorageTarget;
+    use glam::{Vec2, Vec3};
 
     fn horse_sim() -> HorseSim {
         HorseSim::new(HorseConfig::default(), HerdStepConfig::default())
