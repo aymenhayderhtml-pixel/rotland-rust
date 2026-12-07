@@ -10,6 +10,21 @@ pub fn apply_startup(
     ui: &mut UiState,
     session: &SessionState,
 ) {
+    apply_travel_flags(gpu, render, world, actors, play, session);
+    apply_place_flags(gpu, render, world, actors, play, ui, session);
+    apply_camp_ui_flags(gpu, render, world, actors, play, ui, session);
+    apply_herd_nav_flags(gpu, render, world, actors, play, ui, session);
+}
+
+/// Teleports into a biome, town, metro spot, boat or horse scene.
+fn apply_travel_flags(
+    gpu: &Gpu,
+    render: &mut RenderState,
+    world: &mut WorldState,
+    actors: &mut ActorsState,
+    play: &mut PlaySide,
+    session: &SessionState,
+) {
     if let Some(biome) = session.test_flags.biome {
         apply_biome_tp(gpu, render, world, actors, session, biome);
     }
@@ -33,6 +48,18 @@ pub fn apply_startup(
             }
         }
     }
+}
+
+/// Storage, safehouse, subway/tunnel/trail/bridge/river, weather, spawns and team/gear setup.
+fn apply_place_flags(
+    gpu: &Gpu,
+    render: &mut RenderState,
+    world: &mut WorldState,
+    actors: &mut ActorsState,
+    play: &mut PlaySide,
+    ui: &mut UiState,
+    session: &SessionState,
+) {
     crate::storage_play::apply_storage_demo(session.test_flags.storage.as_ref(), actors, ui);
     super::super::safehouse::apply_safehouse_flags(play, ui, session);
     apply_subway_flags(play, render, session);
@@ -78,6 +105,18 @@ pub fn apply_startup(
         ));
         ui.cursor_captured = false;
     }
+}
+
+/// Camp pose, pen animals, noise, wall health, night vision, map and hit feel / broken loop poses.
+fn apply_camp_ui_flags(
+    gpu: &Gpu,
+    render: &mut RenderState,
+    world: &mut WorldState,
+    actors: &mut ActorsState,
+    play: &mut PlaySide,
+    ui: &mut UiState,
+    session: &SessionState,
+) {
     if let Some(pose) = session.test_flags.camp_pose {
         apply_camp_pose(gpu, render, world, actors, play, ui, session, pose);
     }
@@ -116,6 +155,18 @@ pub fn apply_startup(
             hub.map_ui.zoom_index = super::super::broken_loops::PINS_MAP_ZOOM;
         }
     }
+}
+
+/// Mega herd, siege, breach and nav demo poses.
+fn apply_herd_nav_flags(
+    gpu: &Gpu,
+    render: &mut RenderState,
+    world: &mut WorldState,
+    actors: &mut ActorsState,
+    play: &mut PlaySide,
+    ui: &mut UiState,
+    session: &SessionState,
+) {
     if session.test_flags.mega_herd.is_some()
         && let (Some(world_gen), Some(play_state)) = (world.world_gen.clone(), play.play.as_mut())
         && let Some((xz, yaw)) = play_state.mega_herds.setup_approaching_pose(&world_gen, session.seed as u64)
