@@ -8,9 +8,11 @@ use super::boat_pose;
 use crate::attachment_view::AttachmentView;
 use crate::backpack_view::BackpackView;
 use crate::combat::Combat;
-use crate::fp_weapon::{self, FpSway};
+use crate::fp_weapon::FpSway;
 use crate::play::PlayState;
 use crate::player_visual::PlayerVisual;
+
+mod on_foot;
 
 /// Returns the driven car's world matrix, steer angle, and flipped flag if the player is driving.
 pub(super) fn driven_car(actors: &ActorsState) -> Option<(Mat4, f32, bool)> {
@@ -154,48 +156,8 @@ pub(super) fn pose_on_foot<'a>(
     let (Some(pv), Some(pose)) = (ctx.player_visual.as_mut(), ctx.player_pose) else {
         return;
     };
-    pv.animator.set_car(false, 0.0, false); // new: DECISIONS 2026-11-24
-    let loco = humanoid::Locomotion {
-        speed: pose.horizontal_speed,
-        on_floor: pose.on_floor,
-        crouching: pose.crouching,
-    };
-    pv.animator.set_move_velocity(pose.velocity, pose.yaw);
-    // The first-person body only casts a shadow, so the posture layers stay off there.
     let pose_frozen = ctx.session.anim_shot.is_pose_frozen();
-    if !pose.first_person && !pose_frozen {
-        pv.animator.set_posture(
-            pose.horizontal_speed,
-            pose.crouching,
-            pose.sprinting,
-            pose.stamina_frac,
-        );
-        let health_frac = ctx.combat.map_or(1.0, |c| {
-            if c.health.max() > 0.0 {
-                c.health.current() / c.health.max()
-            } else {
-                1.0
-            }
-        });
-        pv.animator.set_health(health_frac);
-    }
-    if !pose.first_person && !pose_frozen {
-        pv.animator.set_water(pose.water_depth, pose.swimming, pose.horizontal_speed, pose.stamina_frac);
-        pv.animator.set_ladder(pose.climbing, pose.on_rungs, pose.position.y);
-        pv.animator.set_incline(pose.position, pose.on_floor && !pose.swimming && !pose.climbing);
-    }
-    if pose.on_floor && !pose.first_person && !pose.swimming && !pose_frozen {
-        let physics = ctx.physics;
-        let (up, down) = {
-            let c = humanoid::foot_ik::FootIkConfig::load_shared();
-            (c.ray_up, c.ray_down)
-        };
-        pv.update_foot_ground(pose.position, pose.yaw, |p| {
-            physics
-                .raycast(Vec3::new(p.x, pose.position.y + up, p.z), Vec3::NEG_Y, up + down)
-                .map(|h| humanoid::foot_ik::GroundHit { point: h.point, normal: h.normal })
-        });
-    }
+    let loco = on_foot::update_animator(pv, &pose, pose_frozen, ctx.combat, ctx.physics);
     // The player's yaw already uses the model's facing (checked in a screenshot: no extra turn)
     let anim_dt = if pose_frozen || ctx.hit_paused { 0.0 } else { ctx.session.last_dt };
     let (base, weapon_world) = pv.update_pose(anim_dt, pose.position, pose.yaw, loco, ctx.bones);
@@ -208,82 +170,33 @@ pub(super) fn pose_on_foot<'a>(
         });
     // First person: the body only casts its shadow (like Godot's shadows-only body)
     if !pose.first_person {
-        if !hide_body {
-            main.push(SkinnedBatch {
-                mesh: body.mesh,
-                instances: body.instances.clone(),
-            });
-        }
-        if let Some(w) = weapon.as_ref().filter(|_| !hide_body) {
-            main.push(SkinnedBatch {
-                mesh: w.mesh,
-                instances: w.instances.clone(),
-            });
-            if let (Some(av), Some(ww), Some(play_state)) = (
-                ctx.attachment_view,
-                weapon_world,
-                ctx.play_state,
-            ) && let Some(def) = play_state
-                .gun
-                .as_ref()
-                .or_else(|| ctx.combat.and_then(|c| c.weapon_def()))
-            {
-                av.draw_batches(
-                    &def.id,
-                    play_state.equipped_mods(),
-                    &play_state.attachments,
-                    ww,
-                    main,
-                    Some(shadow),
-                );
-            }
-        }
-        if let Some(bv) = ctx.backpack_view {
-            let kind = ctx.session.test_backpack.or_else(|| {
-                ctx.play_state
-                    .and_then(|p| crate::backpack_view::select_backpack(&p.inventory))
-            });
-            let char_world = Mat4::from_translation(pose.position) * Mat4::from_rotation_y(pose.yaw);
-            let bone_base = body.instances[0].bone_base as usize;
-            if let Some(pack_batch) =
-                bv.draw_batch(pv, kind, pose.first_person, char_world, ctx.bones, bone_base)
-            {
-                if !hide_body {
-                    main.push(SkinnedBatch {
-                        mesh: pack_batch.mesh,
-                        instances: pack_batch.instances.clone(),
-                    });
-                }
-                shadow.push(pack_batch);
-            }
-        }
-    } else if let Some(w) = &weapon
-        && let Some(def) = ctx
-            .play_state
-            .and_then(|p| p.gun.as_ref())
-            .or_else(|| ctx.combat.and_then(|c| c.weapon_def()))
-    {
-        // First person: the weapon sits in front of the camera (Godot FirstPersonMount)
-        let at = fp_weapon::fp_weapon_matrix_with_physics(
+        on_foot::push_third_person(
+            &*pv,
+            &pose,
+            &body,
+            weapon.as_ref(),
+            weapon_world,
+            hide_body,
+            &*ctx.bones,
+            ctx.attachment_view,
+            ctx.play_state,
+            ctx.combat,
+            ctx.session,
+            ctx.backpack_view,
+            main,
+            shadow,
+        );
+    } else {
+        on_foot::push_first_person(
+            weapon.as_ref(),
             ctx.camera,
-            def,
             ctx.fp_sway,
             ctx.physics,
+            ctx.attachment_view,
+            ctx.play_state,
+            ctx.combat,
+            main,
         );
-        main.push(SkinnedBatch {
-            mesh: w.mesh,
-            instances: vec![engine::render::SkinInstance::new(at, 0)],
-        });
-        if let (Some(av), Some(play_state)) = (ctx.attachment_view, ctx.play_state) {
-            av.draw_batches(
-                &def.id,
-                play_state.equipped_mods(),
-                &play_state.attachments,
-                at,
-                main,
-                None,
-            );
-        }
     }
     shadow.push(body);
     shadow.extend(weapon);

@@ -1,13 +1,13 @@
 use glam::{IVec2, Vec3};
 use physics::{ColliderHandle, PhysicsWorld};
-use world::WorldGenerator;
+use world::{PropInstance, WorldGenerator};
 use world::metro::subway_walk::{pillar_colliders, station_colliders_open};
 use world::metro::subway_wall_solids::wall_colliders;
 use world::metro::tunnel::subway_tunnels;
 use world::metro::tunnel_path::open_ends_for;
 use world::metro::tunnel_walk::tunnel_colliders;
 
-use crate::props::PropLibrary;
+use crate::props::{Placed, PropLibrary};
 
 use super::camp_model::camp_model_name;
 use crate::streaming::{Built, LoadedChunk, Streamer, TreeSlot};
@@ -35,11 +35,62 @@ impl Streamer {
         physics: &mut PhysicsWorld,
         b: Built,
     ) -> LoadedChunk {
+        let mut colliders = self.base_colliders(physics, b.coord, &b.heights);
+        let camp_model = camp_model_name();
+        let models = self.chunk_models(&b, &camp_model);
         let mut placed = Vec::with_capacity(b.props.len() + b.pois.len() + 1);
+        let mut ladders = Vec::new();
+        let mut trees = Vec::new();
+        let mut static_props = Vec::new();
+        self.place_models(
+            device,
+            pack,
+            library,
+            physics,
+            b.coord,
+            &b.props,
+            models,
+            &mut placed,
+            &mut ladders,
+            &mut trees,
+            &mut static_props,
+        );
+        self.add_static_prop_collider(physics, &static_props, &mut colliders);
+        let curbs = self.load_metro_chunk(
+            device,
+            pack,
+            library,
+            physics,
+            b.coord,
+            &mut placed,
+            &mut colliders,
+            &mut ladders,
+        );
+        let origin = Vec3::new(b.coord.x as f32, 0.0, b.coord.y as f32) * WorldGenerator::CHUNK_SIZE;
+        LoadedChunk {
+            ground: engine::render::GpuMesh::new(device, "ground", &b.ground),
+            curbs,
+            origin,
+            placed,
+            crates: b.crates,
+            ladders,
+            trees,
+            pois: b.pois,
+            colliders,
+        }
+    }
+
+    /// The ground collider (with subway holes) and the subway convex sets that belong to `coord`.
+    fn base_colliders(
+        &self,
+        physics: &mut PhysicsWorld,
+        coord: IVec2,
+        heights: &[f32],
+    ) -> Vec<ColliderHandle> {
         // Subway shafts leave holes in the ground collider (same cells as the render cut).
-        let mut colliders = vec![match self.world_gen.chunk_subway_holes(b.coord) {
-            Some(holes) => physics.add_ground_chunk_with_holes_deferred(b.coord, &b.heights, &holes),
-            None => physics.add_ground_chunk_deferred(b.coord, &b.heights),
+        let mut colliders = vec![match self.world_gen.chunk_subway_holes(coord) {
+            Some(holes) => physics.add_ground_chunk_with_holes_deferred(coord, heights, &holes),
+            None => physics.add_ground_chunk_deferred(coord, heights),
         }];
         // Subway station walls, floors, ramps and the train, then the tunnels (R46b): one convex set
         // each, kept by the chunk of its centre. Open platform ends (tunnel mouths) have no rubble plug.
@@ -52,13 +103,22 @@ impl Streamer {
             .chain(stations.iter().flat_map(pillar_colliders))
             .chain(tunnels.iter().flat_map(tunnel_colliders));
         for set in sets {
-            if set_chunk(&set) == b.coord {
+            if set_chunk(&set) == coord {
                 let h = physics.add_static_tagged_deferred(&[set], Vec3::ZERO, 0.0, 1.0, SUBWAY_TAG);
                 if h != ColliderHandle::invalid() {
                     colliders.push(h);
                 }
             }
         }
+        colliders
+    }
+
+    /// Every model on the chunk: props, POI buildings, crates and the camp itself.
+    fn chunk_models<'a>(
+        &self,
+        b: &'a Built,
+        camp_model: &'a str,
+    ) -> Vec<(&'a str, Vec3, f32, f32, bool)> {
         // (model, position, yaw, scale, is a building)
         let mut models: Vec<(&str, Vec3, f32, f32, bool)> = b
             .props
@@ -67,22 +127,37 @@ impl Streamer {
             .collect();
         models.extend(b.pois.iter().map(|p| (p.building_id.as_str(), p.position, p.yaw, 1.0, true)));
         let site = self.world_gen.settlements().first().cloned();
-        let camp_model = camp_model_name();
         models.extend(b.crates.iter().filter_map(|c| {
             crate::crates::crate_model(c).map(|m| (m, c.position, c.yaw, 1.0, false))
         }));
         if let (true, Some(site)) = (b.coord == self.camp_chunk, site.as_ref()) {
-            models.push((camp_model.as_str(), site.center, site.yaw, 1.0, true));
+            models.push((camp_model, site.center, site.yaw, 1.0, true));
         }
-        let mut ladders = Vec::new();
-        let mut trees = Vec::new();
-        let mut static_props = Vec::new();
+        models
+    }
+
+    /// Draws every model and collects the placed props, ladders, trees and static prop shapes.
+    #[allow(clippy::too_many_arguments)]
+    fn place_models<'a>(
+        &mut self,
+        device: &wgpu::Device,
+        pack: &pack::ModelPack,
+        library: &mut PropLibrary,
+        physics: &mut PhysicsWorld,
+        coord: IVec2,
+        props: &[PropInstance],
+        models: Vec<(&'a str, Vec3, f32, f32, bool)>,
+        placed: &mut Vec<Placed>,
+        ladders: &mut Vec<game::LadderRail>,
+        trees: &mut Vec<TreeSlot>,
+        static_props: &mut Vec<(&'a str, Vec3, f32, f32)>,
+    ) {
         for (i, (id, position, yaw, scale, building)) in models.into_iter().enumerate() {
             // Props come first in `models`, so i is the prop index for them.
             // `PropInstance::is_tree` checks `tree*` / `pine_*`; cacti (`cactus_*`) stay non-tree
             // static props and receive compound colliders like rocks.
-            let tree = i < b.props.len() && b.props[i].is_tree();
-            if tree && self.felled.contains(&(b.coord, i)) {
+            let tree = i < props.len() && props[i].is_tree();
+            if tree && self.felled.contains(&(coord, i)) {
                 continue;
             }
             if building && let Some(m) = pack.find(id) {
@@ -133,6 +208,15 @@ impl Streamer {
                 static_props.push((id, position, yaw, scale));
             }
         }
+    }
+
+    /// One compound collider for every non-tree static prop.
+    fn add_static_prop_collider(
+        &self,
+        physics: &mut PhysicsWorld,
+        static_props: &[(&str, Vec3, f32, f32)],
+        colliders: &mut Vec<ColliderHandle>,
+    ) {
         if !static_props.is_empty() {
             let h = physics.add_static_compound_deferred(static_props.iter().filter_map(
                 |&(id, pos, yaw, scale)| {
@@ -145,28 +229,6 @@ impl Streamer {
             if h != ColliderHandle::invalid() {
                 colliders.push(h);
             }
-        }
-        let curbs = self.load_metro_chunk(
-            device,
-            pack,
-            library,
-            physics,
-            b.coord,
-            &mut placed,
-            &mut colliders,
-            &mut ladders,
-        );
-        let origin = Vec3::new(b.coord.x as f32, 0.0, b.coord.y as f32) * WorldGenerator::CHUNK_SIZE;
-        LoadedChunk {
-            ground: engine::render::GpuMesh::new(device, "ground", &b.ground),
-            curbs,
-            origin,
-            placed,
-            crates: b.crates,
-            ladders,
-            trees,
-            pois: b.pois,
-            colliders,
         }
     }
 }
