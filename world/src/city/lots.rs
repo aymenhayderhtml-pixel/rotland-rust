@@ -1,6 +1,8 @@
 use glam::Vec2;
-use crate::city::config::{CityConfigData, District};
+use crate::city::config::{BuildingWeight, CityConfigData, District};
 use crate::random::DotnetRandom;
+
+mod sides;
 
 // new: DECISIONS 2026-11-21
 const MAX_ATTEMPTS: usize = 20;
@@ -49,42 +51,9 @@ pub(crate) fn generate_lots(
         let bx = (idx as i32) % n;
         let by = (idx as i32) / n;
 
-        let block_min = origin + Vec2::new(bx as f32 * cfg.block_size, by as f32 * cfg.block_size);
-        let block_max = block_min + Vec2::splat(cfg.block_size);
-
-        let w_south = if by % cfg.avenue_every == 0 {
-            cfg.avenue_width
-        } else {
-            cfg.street_width
-        };
-        let w_north = if (by + 1) % cfg.avenue_every == 0 {
-            cfg.avenue_width
-        } else {
-            cfg.street_width
-        };
-        let w_west = if bx % cfg.avenue_every == 0 {
-            cfg.avenue_width
-        } else {
-            cfg.street_width
-        };
-        let w_east = if (bx + 1) % cfg.avenue_every == 0 {
-            cfg.avenue_width
-        } else {
-            cfg.street_width
-        };
-
-        let usable_min = Vec2::new(
-            block_min.x + w_west * 0.5 + cfg.lot_gap,
-            block_min.y + w_south * 0.5 + cfg.lot_gap,
-        );
-        let usable_max = Vec2::new(
-            block_max.x - w_east * 0.5 - cfg.lot_gap,
-            block_max.y - w_north * 0.5 - cfg.lot_gap,
-        );
-
-        if usable_max.x <= usable_min.x || usable_max.y <= usable_min.y {
+        let Some((usable_min, usable_max)) = block_usable_bounds(origin, bx, by, cfg) else {
             continue;
-        }
+        };
 
         let weights = cfg.districts.weights_for(block.district);
         if weights.is_empty() {
@@ -95,213 +64,140 @@ pub(crate) fn generate_lots(
             continue;
         }
 
-        let mut block_lots: Vec<CityLot> = Vec::new();
-        let mut failures = 0;
-
-        while failures < MAX_ATTEMPTS && block_lots.len() < cfg.max_lots_per_block {
-            let mut pick = rng.next(total_weight as i32) as u32;
-            let mut building_id = &weights[0].id;
-            for bw in weights {
-                if pick < bw.weight {
-                    building_id = &bw.id;
-                    break;
-                }
-                pick -= bw.weight;
-            }
-
-            let size_pair = match cfg.buildings.get(building_id) {
-                Some(s) => *s,
-                None => {
-                    failures += 1;
-                    continue;
-                }
-            };
-            let width = size_pair[0];
-            let depth = size_pair[1];
-
-            let start_side = rng.next(4);
-            let mut placed = false;
-
-            for side_offset in 0..4 {
-                let side = (start_side + side_offset) % 4;
-                match side {
-                    0 => {
-                        // South side (faces -Y, yaw = 0)
-                        let yaw = 0.0;
-                        let half_x = width * 0.5;
-                        let half_y = depth * 0.5;
-                        let lot_y = usable_min.y + half_y;
-                        if lot_y + half_y > usable_max.y {
-                            continue;
-                        }
-                        let min_x = usable_min.x + half_x;
-                        let max_x = usable_max.x - half_x;
-                        if min_x > max_x {
-                            continue;
-                        }
-
-                        let mut candidates = vec![min_x];
-                        for ex in &block_lots {
-                            let (_, ex_max) = ex.aabb();
-                            let c_x = ex_max.x + cfg.lot_gap + half_x;
-                            if c_x >= min_x && c_x <= max_x {
-                                candidates.push(c_x);
-                            }
-                        }
-
-                        for cx in candidates {
-                            let cand_min = Vec2::new(cx - half_x, usable_min.y);
-                            let cand_max = Vec2::new(cx + half_x, usable_min.y + depth);
-                            if !lot_collides(cand_min, cand_max, &block_lots, cfg.lot_gap) {
-                                block_lots.push(CityLot {
-                                    building_id: building_id.clone(),
-                                    center: Vec2::new(cx, lot_y),
-                                    size: Vec2::new(width, depth),
-                                    yaw,
-                                    district: block.district,
-                                });
-                                placed = true;
-                                break;
-                            }
-                        }
-                    }
-                    1 => {
-                        // North side (faces +Y, yaw = PI)
-                        let yaw = std::f32::consts::PI;
-                        let half_x = width * 0.5;
-                        let half_y = depth * 0.5;
-                        let lot_y = usable_max.y - half_y;
-                        if lot_y - half_y < usable_min.y {
-                            continue;
-                        }
-                        let min_x = usable_min.x + half_x;
-                        let max_x = usable_max.x - half_x;
-                        if min_x > max_x {
-                            continue;
-                        }
-
-                        let mut candidates = vec![min_x];
-                        for ex in &block_lots {
-                            let (_, ex_max) = ex.aabb();
-                            let c_x = ex_max.x + cfg.lot_gap + half_x;
-                            if c_x >= min_x && c_x <= max_x {
-                                candidates.push(c_x);
-                            }
-                        }
-
-                        for cx in candidates {
-                            let cand_min = Vec2::new(cx - half_x, usable_max.y - depth);
-                            let cand_max = Vec2::new(cx + half_x, usable_max.y);
-                            if !lot_collides(cand_min, cand_max, &block_lots, cfg.lot_gap) {
-                                block_lots.push(CityLot {
-                                    building_id: building_id.clone(),
-                                    center: Vec2::new(cx, lot_y),
-                                    size: Vec2::new(width, depth),
-                                    yaw,
-                                    district: block.district,
-                                });
-                                placed = true;
-                                break;
-                            }
-                        }
-                    }
-                    2 => {
-                        // West side (faces -X, yaw = PI/2)
-                        let yaw = std::f32::consts::FRAC_PI_2;
-                        let half_x = depth * 0.5;
-                        let half_y = width * 0.5;
-                        let lot_x = usable_min.x + half_x;
-                        if lot_x + half_x > usable_max.x {
-                            continue;
-                        }
-                        let min_y = usable_min.y + half_y;
-                        let max_y = usable_max.y - half_y;
-                        if min_y > max_y {
-                            continue;
-                        }
-
-                        let mut candidates = vec![min_y];
-                        for ex in &block_lots {
-                            let (_, ex_max) = ex.aabb();
-                            let c_y = ex_max.y + cfg.lot_gap + half_y;
-                            if c_y >= min_y && c_y <= max_y {
-                                candidates.push(c_y);
-                            }
-                        }
-
-                        for cy in candidates {
-                            let cand_min = Vec2::new(usable_min.x, cy - half_y);
-                            let cand_max = Vec2::new(usable_min.x + depth, cy + half_y);
-                            if !lot_collides(cand_min, cand_max, &block_lots, cfg.lot_gap) {
-                                block_lots.push(CityLot {
-                                    building_id: building_id.clone(),
-                                    center: Vec2::new(lot_x, cy),
-                                    size: Vec2::new(width, depth),
-                                    yaw,
-                                    district: block.district,
-                                });
-                                placed = true;
-                                break;
-                            }
-                        }
-                    }
-                    _ => {
-                        // East side (faces +X, yaw = -PI/2)
-                        let yaw = -std::f32::consts::FRAC_PI_2;
-                        let half_x = depth * 0.5;
-                        let half_y = width * 0.5;
-                        let lot_x = usable_max.x - half_x;
-                        if lot_x - half_x < usable_min.x {
-                            continue;
-                        }
-                        let min_y = usable_min.y + half_y;
-                        let max_y = usable_max.y - half_y;
-                        if min_y > max_y {
-                            continue;
-                        }
-
-                        let mut candidates = vec![min_y];
-                        for ex in &block_lots {
-                            let (_, ex_max) = ex.aabb();
-                            let c_y = ex_max.y + cfg.lot_gap + half_y;
-                            if c_y >= min_y && c_y <= max_y {
-                                candidates.push(c_y);
-                            }
-                        }
-
-                        for cy in candidates {
-                            let cand_min = Vec2::new(usable_max.x - depth, cy - half_y);
-                            let cand_max = Vec2::new(usable_max.x, cy + half_y);
-                            if !lot_collides(cand_min, cand_max, &block_lots, cfg.lot_gap) {
-                                block_lots.push(CityLot {
-                                    building_id: building_id.clone(),
-                                    center: Vec2::new(lot_x, cy),
-                                    size: Vec2::new(width, depth),
-                                    yaw,
-                                    district: block.district,
-                                });
-                                placed = true;
-                                break;
-                            }
-                        }
-                    }
-                }
-                if placed {
-                    break;
-                }
-            }
-
-            if placed {
-                failures = 0;
-            } else {
-                failures += 1;
-            }
-        }
-
-        lots.extend(block_lots);
+        lots.extend(place_block_lots(
+            block,
+            usable_min,
+            usable_max,
+            cfg,
+            weights,
+            total_weight,
+            rng,
+        ));
     }
 
     lots
+}
+
+/// The buildable rectangle inside one block, after roads and gaps are taken out.
+fn block_usable_bounds(
+    origin: Vec2,
+    bx: i32,
+    by: i32,
+    cfg: &CityConfigData,
+) -> Option<(Vec2, Vec2)> {
+    let block_min = origin + Vec2::new(bx as f32 * cfg.block_size, by as f32 * cfg.block_size);
+    let block_max = block_min + Vec2::splat(cfg.block_size);
+
+    let w_south = if by % cfg.avenue_every == 0 {
+        cfg.avenue_width
+    } else {
+        cfg.street_width
+    };
+    let w_north = if (by + 1) % cfg.avenue_every == 0 {
+        cfg.avenue_width
+    } else {
+        cfg.street_width
+    };
+    let w_west = if bx % cfg.avenue_every == 0 {
+        cfg.avenue_width
+    } else {
+        cfg.street_width
+    };
+    let w_east = if (bx + 1) % cfg.avenue_every == 0 {
+        cfg.avenue_width
+    } else {
+        cfg.street_width
+    };
+
+    let usable_min = Vec2::new(
+        block_min.x + w_west * 0.5 + cfg.lot_gap,
+        block_min.y + w_south * 0.5 + cfg.lot_gap,
+    );
+    let usable_max = Vec2::new(
+        block_max.x - w_east * 0.5 - cfg.lot_gap,
+        block_max.y - w_north * 0.5 - cfg.lot_gap,
+    );
+
+    if usable_max.x <= usable_min.x || usable_max.y <= usable_min.y {
+        return None;
+    }
+    Some((usable_min, usable_max))
+}
+
+/// Draws one building id from the district weights (one random draw).
+fn choose_building<'a>(
+    weights: &'a [BuildingWeight],
+    rng: &mut DotnetRandom,
+    total_weight: u32,
+) -> &'a str {
+    let mut pick = rng.next(total_weight as i32) as u32;
+    let mut building_id = &weights[0].id;
+    for bw in weights {
+        if pick < bw.weight {
+            building_id = &bw.id;
+            break;
+        }
+        pick -= bw.weight;
+    }
+    building_id
+}
+
+/// Fills one block with lots, trying sides in a random order until one fits.
+fn place_block_lots(
+    block: &crate::city::layout::CityBlock,
+    usable_min: Vec2,
+    usable_max: Vec2,
+    cfg: &CityConfigData,
+    weights: &[BuildingWeight],
+    total_weight: u32,
+    rng: &mut DotnetRandom,
+) -> Vec<CityLot> {
+    let mut block_lots: Vec<CityLot> = Vec::new();
+    let mut failures = 0;
+
+    while failures < MAX_ATTEMPTS && block_lots.len() < cfg.max_lots_per_block {
+        let building_id = choose_building(weights, rng, total_weight);
+
+        let size_pair = match cfg.buildings.get(building_id) {
+            Some(s) => *s,
+            None => {
+                failures += 1;
+                continue;
+            }
+        };
+        let width = size_pair[0];
+        let depth = size_pair[1];
+
+        let start_side = rng.next(4);
+        let mut placed = false;
+
+        for side_offset in 0..4 {
+            let side = (start_side + side_offset) % 4;
+            if let Some(lot) = sides::try_side(
+                side,
+                usable_min,
+                usable_max,
+                width,
+                depth,
+                building_id,
+                block.district,
+                cfg.lot_gap,
+                &block_lots,
+            ) {
+                block_lots.push(lot);
+                placed = true;
+                break;
+            }
+        }
+
+        if placed {
+            failures = 0;
+        } else {
+            failures += 1;
+        }
+    }
+
+    block_lots
 }
 
 fn lot_collides(cand_min: Vec2, cand_max: Vec2, existing: &[CityLot], lot_gap: f32) -> bool {

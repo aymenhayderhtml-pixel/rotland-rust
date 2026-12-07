@@ -1,0 +1,117 @@
+use super::Ctx;
+use super::super::*;
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn step_combat(
+    ctx: &mut Ctx,
+    downed: bool,
+    getting_up: bool,
+    horse_phase: crate::horse_ride::RidePhase,
+    hit_paused: bool,
+    two_handed: bool,
+) {
+    let is_grenade = ctx
+        .actors
+        .combat
+        .as_ref()
+        .and_then(|c| c.weapon_def())
+        .is_some_and(|w| w.id == "grenade");
+    // A two-handed weapon needs both hands: no swing from the boat (R49-06b)
+    // From the saddle (R53-08): a two-handed weapon is refused with its notice, once per press (guns: gun.rs)
+    let weapon_def = ctx.actors.combat.as_ref().and_then(|c| c.weapon_def());
+    let saddle = crate::horse_ride::weapon::saddle_notice(
+        ctx.actors.riding.horse_id().is_some(),
+        weapon_def,
+    );
+    if let (true, Some(text), Some(pl)) = (ctx.attack, saddle.as_ref(), ctx.play.play.as_mut())
+        && weapon_def.is_some_and(|w| w.kind != game::WeaponKind::Gun)
+    {
+        pl.show_toast(text.clone());
+    }
+    let swing_blocked = crate::boat_ride::weapon_blocks_in_boat(&ctx.actors.riding, two_handed)
+        || saddle.is_some()
+        || horse_phase.is_busy()
+        || getting_up;
+    let swung = step_melee_and_respawn(
+        ctx.dt,
+        hit_paused,
+        ctx.attack && !is_grenade && !swing_blocked,
+        downed,
+        ctx.world,
+        ctx.actors,
+        ctx.play,
+        ctx.audio,
+    );
+    let player_pos = ctx
+        .actors
+        .player_ctrl
+        .as_ref()
+        .map_or(ctx.actors.player, |pl| pl.position);
+    // Tree felling helper
+    strike_trees(swung, player_pos, ctx.world, ctx.play, ctx.audio);
+}
+
+pub(super) fn step_guard_and_weapons(
+    ctx: &mut Ctx,
+    downed: bool,
+    in_car: bool,
+    horse_busy: bool,
+    climbing: bool,
+) {
+    let captured = ctx.ui.cursor_captured && !ctx.ui.screen_open();
+    let right_pressed = captured && ctx.input.mouse_pressed(MouseButton::Right);
+    let reload_pressed = !in_car && captured && ctx.input.pressed(ctx.ui.keys.reload);
+    step_guard(
+        ctx.input,
+        ctx.dt,
+        ctx.dead,
+        downed,
+        in_car || horse_busy,
+        climbing,
+        captured,
+        ctx.actors,
+        ctx.play,
+        ctx.session,
+    );
+    step_ranged_and_projectiles(
+        ctx.input,
+        ctx.dt,
+        ctx.dead,
+        downed,
+        in_car || horse_busy,
+        captured,
+        right_pressed,
+        reload_pressed,
+        ctx.render,
+        ctx.world,
+        ctx.actors,
+        ctx.play,
+        ctx.audio,
+    );
+    let mut grenades = std::mem::take(&mut ctx.actors.grenades);
+    grenades.update(
+        ctx.input,
+        ctx.dt,
+        ctx.dead,
+        downed,
+        in_car || horse_busy,
+        captured,
+        ctx.render,
+        ctx.world,
+        ctx.actors,
+        ctx.play,
+        ctx.audio,
+    );
+    ctx.actors.grenades = grenades;
+    update_camera_and_aim(
+        ctx.input,
+        ctx.dt,
+        downed,
+        ctx.render,
+        ctx.world,
+        ctx.actors,
+        ctx.play,
+        ctx.ui,
+        ctx.session,
+    );
+}
