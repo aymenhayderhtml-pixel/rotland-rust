@@ -19,55 +19,79 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     find_glb_files(&models_dir, &mut glb_files)?;
     glb_files.sort();
 
-    let budgets = if budgets_path.exists() {
-        match Budgets::load(&budgets_path) {
-            Ok(b) => Some(b),
-            Err(e) => {
-                log::warn!("Could not load budgets from {}: {e}", budgets_path.display());
-                None
-            }
-        }
-    } else {
-        None
-    };
+    let budgets = load_budgets(&budgets_path);
 
     if report_budgets {
-        println!("{:<14} {:<24} {:>8} {:>8}  Status", "Folder", "Model", "Tris", "Cap");
-        println!("{:-<14} {:-<24} {:-<8} {:-<8}  ------", "", "", "", "");
-        let mut over_count = 0;
-        for path in &glb_files {
-            let rel_path = path.strip_prefix(&models_dir)?;
-            let folder = rel_path
-                .parent()
-                .map(|p| p.to_string_lossy().to_string())
-                .unwrap_or_default();
-            let name = path
-                .file_stem()
-                .and_then(|s| s.to_str())
-                .unwrap_or("")
-                .to_string();
-
-            let model = bake_glb(path, name, folder)?;
-            let tris = model.vertices.len() / 3;
-            let cap = budgets.as_ref().and_then(|b| b.models.get(&model.folder).copied());
-            let report = check_model_budget(&model.folder, &model.name, tris, cap);
-            let status = if report.over_budget {
-                over_count += 1;
-                "OVER BUDGET"
-            } else {
-                "OK"
-            };
-            let cap_str = if report.cap == u32::MAX { "None".to_string() } else { report.cap.to_string() };
-            println!("{:<14} {:<24} {:>8} {:>8}  {}", report.folder, report.model, report.tris, cap_str, status);
-        }
-        if over_count > 0 {
-            println!("\n{over_count} model(s) exceeded budget caps.");
-        } else {
-            println!("\nAll models within budget caps.");
-        }
+        print_budget_report(&glb_files, &models_dir, budgets.as_ref())?;
         return Ok(());
     }
 
+    let pack = bake_models(&glb_files, &models_dir, budgets.as_ref())?;
+    pack.save(&out_pack)?;
+    print_bake_summary(&pack, &out_pack)?;
+
+    Ok(())
+}
+
+fn load_budgets(budgets_path: &Path) -> Option<Budgets> {
+    if !budgets_path.exists() {
+        return None;
+    }
+    match Budgets::load(budgets_path) {
+        Ok(b) => Some(b),
+        Err(e) => {
+            log::warn!("Could not load budgets from {}: {e}", budgets_path.display());
+            None
+        }
+    }
+}
+
+fn print_budget_report(
+    glb_files: &[PathBuf],
+    models_dir: &Path,
+    budgets: Option<&Budgets>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    println!("{:<14} {:<24} {:>8} {:>8}  Status", "Folder", "Model", "Tris", "Cap");
+    println!("{:-<14} {:-<24} {:-<8} {:-<8}  ------", "", "", "", "");
+    let mut over_count = 0;
+    for path in glb_files {
+        let rel_path = path.strip_prefix(models_dir)?;
+        let folder = rel_path
+            .parent()
+            .map(|p| p.to_string_lossy().to_string())
+            .unwrap_or_default();
+        let name = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("")
+            .to_string();
+
+        let model = bake_glb(path, name, folder)?;
+        let tris = model.vertices.len() / 3;
+        let cap = budgets.and_then(|b| b.models.get(&model.folder).copied());
+        let report = check_model_budget(&model.folder, &model.name, tris, cap);
+        let status = if report.over_budget {
+            over_count += 1;
+            "OVER BUDGET"
+        } else {
+            "OK"
+        };
+        let cap_str = if report.cap == u32::MAX { "None".to_string() } else { report.cap.to_string() };
+        println!("{:<14} {:<24} {:>8} {:>8}  {}", report.folder, report.model, report.tris, cap_str, status);
+    }
+    if over_count > 0 {
+        println!("\n{over_count} model(s) exceeded budget caps.");
+    } else {
+        println!("\nAll models within budget caps.");
+    }
+    Ok(())
+}
+
+fn bake_models(
+    glb_files: &[PathBuf],
+    models_dir: &Path,
+    budgets: Option<&Budgets>,
+) -> Result<ModelPack, Box<dyn std::error::Error>> {
     println!(
         "Baking {} models from {}...",
         glb_files.len(),
@@ -77,8 +101,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut models = Vec::with_capacity(glb_files.len());
     let mut over_budget = Vec::new();
 
-    for path in &glb_files {
-        let rel_path = path.strip_prefix(&models_dir)?;
+    for path in glb_files {
+        let rel_path = path.strip_prefix(models_dir)?;
         let folder = rel_path
             .parent()
             .map(|p| p.to_string_lossy().to_string())
@@ -101,7 +125,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             model.name, tris, markers, colliders, joints, clips
         );
 
-        if let Some(b) = budgets.as_ref() {
+        if let Some(b) = budgets {
             let cap = b.models.get(&model.folder).copied().unwrap_or(u32::MAX);
             if tris as u32 > cap {
                 eprintln!("BUDGET: {} {} > {}", model.name, tris, cap);
@@ -116,10 +140,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err(format!("{} model(s) exceeded triangle budget", over_budget.len()).into());
     }
 
-    let pack = ModelPack::new(models);
-    pack.save(&out_pack)?;
+    Ok(ModelPack::new(models))
+}
 
-    let metadata = std::fs::metadata(&out_pack)?;
+fn print_bake_summary(
+    pack: &ModelPack,
+    out_pack: &Path,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let metadata = std::fs::metadata(out_pack)?;
     let total_bytes = metadata.len();
     let mb = total_bytes as f64 / (1024.0 * 1024.0);
 

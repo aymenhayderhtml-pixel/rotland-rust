@@ -85,29 +85,59 @@ impl NavPathFollower {
             self.stuck_timer = 0.0;
             self.stuck_anchor = pos;
             self.fallback_timer = 0.0;
-            return NavAgentOutput {
-                steer_target: goal,
-                using_nav_path: false,
-                waypoints: Vec::new(),
-            };
+            return direct_output(goal);
         }
 
         self.update_stuck(pos, dt, cfg);
 
-        if self.fallback_timer > 0.0 {
-            self.fallback_timer = (self.fallback_timer - dt).max(0.0);
-            let dir = Vec2::new(goal.x - pos.x, goal.z - pos.z).normalize_or(Vec2::X);
-            let perp = Vec2::new(-dir.y, dir.x) * self.fallback_sign;
-            let detour = (dir * 0.4 + perp * 0.9).normalize_or(perp);
-            // new: DECISIONS 2026-12-06 (short 2.5 m lateral probe during stuck fallback)
-            let target = pos + Vec3::new(detour.x, 0.0, detour.y) * 2.5;
-            return NavAgentOutput {
-                steer_target: target,
-                using_nav_path: false,
-                waypoints: vec![target],
-            };
+        if let Some(out) = self.fallback_output(pos, goal, dt) {
+            return out;
         }
 
+        self.update_path(pos, goal, dt, direct_blocked, nav, cfg);
+
+        self.advance_cursor(pos, cfg);
+        let Some(&wp) = self.waypoints.get(self.cursor) else {
+            return direct_output(goal);
+        };
+
+        let steer_target = self.smoothed_steer_target(pos, wp, cfg);
+        let remaining = self.waypoints[self.cursor..].to_vec();
+        NavAgentOutput {
+            steer_target,
+            using_nav_path: true,
+            waypoints: remaining,
+        }
+    }
+
+    /// Lateral probe output while stuck recovery is active.
+    fn fallback_output(&mut self, pos: Vec3, goal: Vec3, dt: f32) -> Option<NavAgentOutput> {
+        if self.fallback_timer <= 0.0 {
+            return None;
+        }
+        self.fallback_timer = (self.fallback_timer - dt).max(0.0);
+        let dir = Vec2::new(goal.x - pos.x, goal.z - pos.z).normalize_or(Vec2::X);
+        let perp = Vec2::new(-dir.y, dir.x) * self.fallback_sign;
+        let detour = (dir * 0.4 + perp * 0.9).normalize_or(perp);
+        // new: DECISIONS 2026-12-06 (short 2.5 m lateral probe during stuck fallback)
+        let target = pos + Vec3::new(detour.x, 0.0, detour.y) * 2.5;
+        Some(NavAgentOutput {
+            steer_target: target,
+            using_nav_path: false,
+            waypoints: vec![target],
+        })
+    }
+
+    /// Re-paths when the goal moved, the navmesh changed, the path ran out or the timer expired.
+    fn update_path(
+        &mut self,
+        pos: Vec3,
+        goal: Vec3,
+        dt: f32,
+        direct_blocked: bool,
+        nav: &dyn NavQuery,
+        cfg: &NavConfig,
+    ) {
         self.repath_timer -= dt;
         let goal_moved = Vec2::new(goal.x - self.cached_goal.x, goal.z - self.cached_goal.z).length()
             >= cfg.target_move_repath_m;
@@ -134,35 +164,20 @@ impl NavPathFollower {
                 self.waypoints.clear();
             }
         }
+    }
 
-        self.advance_cursor(pos, cfg);
-        let Some(&wp) = self.waypoints.get(self.cursor) else {
-            return NavAgentOutput {
-                steer_target: goal,
-                using_nav_path: false,
-                waypoints: Vec::new(),
-            };
+    /// Blends slightly toward the following waypoint as we approach the corner.
+    fn smoothed_steer_target(&self, pos: Vec3, wp: Vec3, cfg: &NavConfig) -> Vec3 {
+        let Some(&next_wp) = self.waypoints.get(self.cursor + 1) else {
+            return wp;
         };
-
-        // Corner smoothing: blend slightly toward the following waypoint as we approach the corner.
-        let steer_target = if let Some(&next_wp) = self.waypoints.get(self.cursor + 1) {
-            let d = Vec2::new(wp.x - pos.x, wp.z - pos.z).length();
-            let blend_zone = cfg.waypoint_reach_m * 2.0;
-            if d < blend_zone {
-                let t = (1.0 - d / blend_zone).clamp(0.0, 0.5);
-                wp.lerp(next_wp, t)
-            } else {
-                wp
-            }
+        let d = Vec2::new(wp.x - pos.x, wp.z - pos.z).length();
+        let blend_zone = cfg.waypoint_reach_m * 2.0;
+        if d < blend_zone {
+            let t = (1.0 - d / blend_zone).clamp(0.0, 0.5);
+            wp.lerp(next_wp, t)
         } else {
             wp
-        };
-
-        let remaining = self.waypoints[self.cursor..].to_vec();
-        NavAgentOutput {
-            steer_target,
-            using_nav_path: true,
-            waypoints: remaining,
         }
     }
 
@@ -199,6 +214,15 @@ impl NavPathFollower {
                 break;
             }
         }
+    }
+}
+
+/// Straight-line steering output toward `goal`.
+fn direct_output(goal: Vec3) -> NavAgentOutput {
+    NavAgentOutput {
+        steer_target: goal,
+        using_nav_path: false,
+        waypoints: Vec::new(),
     }
 }
 

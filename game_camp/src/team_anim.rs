@@ -13,6 +13,10 @@ use crate::guild::companion::CompanionAnim;
 use crate::guild::RecruitRole;
 use game_core::dir::yaw_forward;
 
+mod companion;
+
+use companion::plan_companion_anim;
+
 const MIN_MOVE_SPEED_SQ: f32 = 1e-4;
 
 /// Role determining weapon stance and attack clip for a teammate or camp NPC.
@@ -240,69 +244,15 @@ pub fn plan_npc_anim<'a>(
     track: &mut NpcAnimTrack,
 ) -> NpcAnimPlan<'a> {
     let lod_interval = cfg.lod.interval(input.distance_to_camera, input.on_screen);
+
+    if let Some(anim) = input.companion_anim {
+        return plan_companion_anim(cfg, input, track, anim, lod_interval);
+    }
+
     let role_cfg = cfg.role_config(input.role);
     let weapon = role_cfg.map(|r| r.weapon.as_str());
     let planar_vel = Vec3::new(input.velocity.x, 0.0, input.velocity.z);
     let vel_speed = planar_vel.length();
-
-    if let Some(anim) = input.companion_anim {
-        let downed = anim == CompanionAnim::Downed;
-        let play_die = downed && !track.was_downed;
-        let reset_alive = !downed && track.was_downed;
-        track.was_downed = downed;
-
-        let attacking = anim == CompanionAnim::Attack;
-        let attack_started = attacking && !track.was_attacking;
-        track.was_attacking = attacking;
-
-        if downed {
-            return NpcAnimPlan {
-                weapon,
-                aiming: false,
-                gun_fired: false,
-                action_clip: None,
-                play_die,
-                reset_alive,
-                held_pose: None,
-                move_velocity: Vec3::ZERO,
-                move_speed: 0.0,
-                yaw: input.yaw,
-                lod_interval,
-            };
-        }
-
-        let is_ranged = role_cfg.is_some_and(|r| r.is_ranged);
-        let aiming = input.aiming_at_target || (is_ranged && attacking);
-        let gun_fired = input.just_fired || (is_ranged && attack_started);
-        let action_clip = if input.just_hit {
-            Some((cfg.hit_clip.as_str(), cfg.hit_speed))
-        } else if attack_started {
-            role_cfg.map(|r| (r.attack_clip.as_str(), r.attack_speed))
-        } else {
-            None
-        };
-
-        let fallback_speed = match anim {
-            CompanionAnim::Walk => cfg.walk_speed,
-            CompanionAnim::Run => cfg.run_speed,
-            CompanionAnim::Idle | CompanionAnim::Attack | CompanionAnim::Downed => 0.0,
-        };
-        let (move_velocity, move_speed) = resolve_velocity(planar_vel, vel_speed, fallback_speed, input.yaw);
-
-        return NpcAnimPlan {
-            weapon,
-            aiming,
-            gun_fired,
-            action_clip,
-            play_die,
-            reset_alive,
-            held_pose: None,
-            move_velocity,
-            move_speed,
-            yaw: input.yaw,
-            lod_interval,
-        };
-    }
 
     track.was_downed = false;
     track.was_attacking = false;

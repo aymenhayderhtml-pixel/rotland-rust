@@ -12,9 +12,30 @@ impl MegaHerdManager {
         ground: &dyn Fn(f32, f32) -> f32,
     ) -> MegaHerdOrders {
         let mut orders = MegaHerdOrders::default();
-        let mut replan_ids = Vec::new();
 
         // 1. Reconcile active herds & merge back when player leaves past despawnRadiusM.
+        self.reconcile_active_herds(player, alive_in_herd, &mut orders);
+
+        // 2. Coarse far stepping (throttled every `coarseStepSeconds`).
+        self.step_far_accum(dt);
+
+        // Decay lure timer on active herds too so lures expire consistently.
+        self.decay_lure_timers(dt);
+
+        // 3. Spawn in real zombies when player is within activeRadiusM, respecting hardCap.
+        self.spawn_active_herds(player, hard_cap, total_alive, ground, &mut orders);
+
+        orders
+    }
+
+    /// Deactivates herds left behind by the player and replans them near the player.
+    fn reconcile_active_herds(
+        &mut self,
+        player: Vec2,
+        alive_in_herd: &dyn Fn(u32) -> u32,
+        orders: &mut MegaHerdOrders,
+    ) {
+        let mut replan_ids = Vec::new();
         for herd in &mut self.herds {
             if !herd.active {
                 continue;
@@ -36,15 +57,20 @@ impl MegaHerdManager {
         for id in replan_ids {
             self.replan_from_nearest(id);
         }
+    }
 
-        // 2. Coarse far stepping (throttled every `coarseStepSeconds`).
+    /// Accumulates time and runs the coarse far step every `coarseStepSeconds`.
+    fn step_far_accum(&mut self, dt: f32) {
         self.far_accum += dt.max(0.0);
         let step_s = self.cfg.coarse_step_seconds;
         while self.far_accum >= step_s {
             self.far_accum -= step_s;
             self.step_far_all(step_s);
         }
-        // Decay lure timer on active herds too so lures expire consistently.
+    }
+
+    /// Counts lure timers down on active herds and clears expired or arrived lures.
+    fn decay_lure_timers(&mut self, dt: f32) {
         for herd in &mut self.herds {
             if herd.active && herd.lure_timer > 0.0 {
                 herd.lure_timer = (herd.lure_timer - dt.max(0.0)).max(0.0);
@@ -58,8 +84,17 @@ impl MegaHerdManager {
                 }
             }
         }
+    }
 
-        // 3. Spawn in real zombies when player is within activeRadiusM, respecting hardCap.
+    /// Spawns real zombies for near herds while the global cap allows.
+    fn spawn_active_herds(
+        &mut self,
+        player: Vec2,
+        hard_cap: usize,
+        total_alive: usize,
+        ground: &dyn Fn(f32, f32) -> f32,
+        orders: &mut MegaHerdOrders,
+    ) {
         let mut remaining_cap = hard_cap.saturating_sub(total_alive);
         for idx in 0..self.herds.len() {
             if remaining_cap == 0 {
@@ -106,8 +141,6 @@ impl MegaHerdManager {
                 },
             });
         }
-
-        orders
     }
 
     pub(super) fn step_far_all(&mut self, step_s: f32) {
