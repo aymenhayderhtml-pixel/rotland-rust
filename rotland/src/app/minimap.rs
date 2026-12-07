@@ -1,8 +1,6 @@
 //! Round north-up HUD mini-map: visibility gating, marker gathering, and overlay rendering.
 
-use std::f32::consts::TAU;
-
-use engine::egui::{self, Align2, Color32, FontId, Stroke, pos2, vec2};
+use engine::egui::{self, pos2};
 use game::MapMarker;
 use glam::Vec2;
 
@@ -11,12 +9,9 @@ use crate::app::state::{ActorsState, UiState, WorldState};
 use crate::play::PlayState;
 
 pub use super::minimap_cache::MinimapState;
-use super::minimap_draw::{
-    draw_camp_outlines, draw_horse_mark, draw_lake_features, draw_marker, draw_mega_herd_marks,
-    draw_player, draw_streets_and_road,
-};
-use super::minimap_metro::draw_metro_streets;
-use super::minimap_noise::{MinimapRings, draw_noise_rings};
+use super::minimap_noise::MinimapRings;
+
+mod overlay;
 
 const CIRCLE_SEGMENTS: usize = 48;
 const CAMP_GATE_HALF_METRES: f32 = 3.2;
@@ -145,189 +140,20 @@ fn draw_minimap_overlay(
             );
             let centre = pos2(screen.min.x + centre_v.x, screen.min.y + centre_v.y);
             let cfg = &state.config;
-            let alpha = (cfg.opacity * 255.0).round().clamp(0.0, 255.0) as u8;
             let bg_alpha = (cfg.opacity * 230.0).round().clamp(0.0, 255.0) as u8;
             let disk_r = (radius - cfg.border_width_px * scale * 0.5).max(1.0);
             painter.circle_filled(
                 centre,
                 radius,
-                Color32::from_rgba_unmultiplied(18, 18, 20, bg_alpha),
+                egui::Color32::from_rgba_unmultiplied(18, 18, 20, bg_alpha),
             );
-            if let (Some(texture), Some((min, max))) = (&state.texture, state.texture_bounds) {
-                let span = max - min;
-                if span.x > 0.0 && span.y > 0.0 {
-                    let tint = Color32::from_rgba_unmultiplied(245, 245, 245, alpha);
-                    let mut mesh = egui::Mesh::with_texture(texture.id());
-                    let uv = |w: Vec2| {
-                        pos2(
-                            ((w.x - min.x) / span.x).clamp(0.0, 1.0),
-                            ((w.y - min.y) / span.y).clamp(0.0, 1.0),
-                        )
-                    };
-                    mesh.vertices.push(egui::epaint::Vertex {
-                        pos: centre,
-                        uv: uv(player_xz),
-                        color: tint,
-                    });
-                    for i in 0..=CIRCLE_SEGMENTS {
-                        let a = i as f32 / CIRCLE_SEGMENTS as f32 * TAU;
-                        let d = Vec2::new(a.cos(), a.sin());
-                        mesh.vertices.push(egui::epaint::Vertex {
-                            pos: pos2(centre.x + d.x * disk_r, centre.y + d.y * disk_r),
-                            uv: uv(player_xz + d * cfg.radius_metres),
-                            color: tint,
-                        });
-                    }
-                    for i in 0..CIRCLE_SEGMENTS as u32 {
-                        mesh.add_triangle(0, i + 1, i + 2);
-                    }
-                    painter.add(egui::Shape::mesh(mesh));
-                }
-            }
-            let camp_outlines = game::collect_minimap_camp_outlines(
-                &state.camp_sites_scratch,
-                player_xz,
-                cfg.radius_metres,
-                radius,
-                disk_r - 1.5 * scale,
-            );
-            draw_camp_outlines(painter, centre, &camp_outlines, scale);
-
-            draw_streets_and_road(
-                painter,
-                centre,
-                city,
-                player_xz,
-                cfg.radius_metres,
-                radius,
-                disk_r - 1.0 * scale,
-                scale,
-                &state.streets_cfg,
-            );
-
-            // New Halden: only when the player is near the city (the layout is big)
-            if let Some(layout) = metro.filter(|l| l.near(player_xz)) {
-                let streets = rotland_ui::metro_ui::minimap_streets(
-                    layout,
-                    player_xz,
-                    cfg.radius_metres,
-                    radius,
-                    state.streets_cfg.street_min_px,
-                );
-                draw_metro_streets(
-                    painter,
-                    centre,
-                    &streets,
-                    disk_r - 1.0 * scale,
-                    scale,
-                    state.streets_cfg.street_color,
-                );
-            }
-
-            draw_lake_features(
-                painter,
-                centre,
-                lake,
-                boats,
-                player_xz,
-                cfg.radius_metres,
-                radius,
-                disk_r - 1.0 * scale,
-                scale,
-                &state.streets_cfg,
-            );
-
-            // Noise rings (R61-10): guns, car and screams, drawn above the streets and under the markers
-            let px_per_metre = if cfg.radius_metres > 0.0 { radius / cfg.radius_metres } else { 0.0 };
-            draw_noise_rings(painter, centre, player_xz, noise_rings, px_per_metre, disk_r - 1.0 * scale);
-
-            let rim = (radius - 7.5 * scale).max(radius * 0.75);
-            let minimap_scale = game::MinimapScale { radius_metres: cfg.radius_metres, radius_px: radius, rim_radius_px: rim };
-            let markers = game::collect_minimap_markers(
-                map,
-                state.camps_scratch.iter().copied(),
-                bounties,
-                player_xz,
-                minimap_scale,
-                job_pins,
-            );
-            for marker in &markers {
-                let at = pos2(centre.x + marker.offset_px.x, centre.y + marker.offset_px.y);
-                draw_marker(painter, at, marker, scale);
-            }
-            draw_mega_herd_marks(
-                painter,
-                centre,
-                mega_herds,
-                player_xz,
-                cfg.radius_metres,
-                radius,
-                rim,
-                scale,
-            );
-            if cfg.show_zombies {
-                let dots = game::collect_minimap_zombies(
-                    state.zombies_scratch.iter().copied(),
-                    player_xz,
-                    cfg.radius_metres,
-                    radius,
-                    rim,
-                );
-                for dot in dots {
-                    painter.circle(
-                        pos2(centre.x + dot.x, centre.y + dot.y),
-                        2.6 * scale,
-                        Color32::from_rgb(235, 55, 55),
-                        Stroke::new(0.8 * scale, Color32::BLACK),
-                    );
-                }
-            }
-            draw_player(
-                painter,
-                centre,
-                yaw,
-                cfg.player_arrow_size_px * scale,
-                scale,
-            );
-            // The horse goes over the player arrow: it stands 2 m away and would hide under it (R52-08)
-            draw_horse_mark(painter, centre, horse, player_xz, cfg.radius_metres, radius, disk_r - 1.0 * scale);
-            painter.circle_stroke(
-                centre,
-                radius + 0.5 * scale,
-                Stroke::new(
-                    cfg.border_width_px * scale + 1.4 * scale,
-                    Color32::from_rgba_unmultiplied(0, 0, 0, 200),
-                ),
-            );
-            painter.circle_stroke(
-                centre,
-                radius,
-                Stroke::new(
-                    cfg.border_width_px * scale,
-                    Color32::from_rgba_unmultiplied(210, 210, 210, 180),
-                ),
-            );
-            for d in [vec2(1.0, 0.0), vec2(0.0, 1.0), vec2(-1.0, 0.0)] {
-                painter.line_segment(
-                    [
-                        centre + d * (radius - 4.5 * scale),
-                        centre + d * (radius - scale),
-                    ],
-                    Stroke::new(1.2 * scale, Color32::LIGHT_GRAY),
-                );
-            }
-            let n = pos2(centre.x, centre.y - radius);
-            painter.circle_filled(
-                n,
-                8.0 * scale,
-                Color32::from_rgba_unmultiplied(18, 18, 22, 235),
-            );
-            painter.text(
-                n,
-                Align2::CENTER_CENTER,
-                "N",
-                FontId::proportional(11.0 * scale),
-                Color32::from_rgb(255, 209, 76),
-            );
+            let c = overlay::OverlayCtx { painter, centre, radius, disk_r, scale, cfg, state, player_xz, yaw };
+            overlay::terrain(&c);
+            overlay::camp_outlines(&c);
+            overlay::streets(&c, city, metro);
+            overlay::lake(&c, lake, boats);
+            overlay::noise(&c, noise_rings);
+            overlay::markers(&c, map, bounties, job_pins, mega_herds);
+            overlay::player_and_frame(&c, horse);
         });
 }

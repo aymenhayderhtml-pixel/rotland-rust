@@ -20,6 +20,27 @@ pub fn init(
     session: &mut SessionState,
     audio: &mut AudioState,
 ) {
+    apply_launch_args(args, session, play, render, audio);
+    apply_ui_args(gpu, args, session, render, ui);
+    let save_file = load_save_or_menu(args, session, ui);
+    apply_test_flags(args, session, ui);
+
+    match pack::ModelPack::load(paths::repo_path("assets/models.pack")) {
+        Ok(pack) => render.pack = Some(pack),
+        Err(e) => log::warn!("no model pack ({e}); run `cargo run --release -p baker`"),
+    }
+    start_world(gpu, save_file, render, world, actors, play, ui, session, audio);
+
+    apply_start_adjustments(gpu, args, render, world, actors, play, ui, session);
+}
+
+fn apply_launch_args(
+    args: &EngineArgs,
+    session: &mut SessionState,
+    play: &mut PlaySide,
+    render: &mut RenderState,
+    audio: &mut AudioState,
+) {
     session.seed = args
         .value("--seed")
         .and_then(|s| s.parse().ok())
@@ -63,6 +84,15 @@ pub fn init(
     if session.scene == "play" {
         audio.audio = Some(audio::Audio::new(muted));
     }
+}
+
+fn apply_ui_args(
+    gpu: &Gpu,
+    args: &EngineArgs,
+    session: &mut SessionState,
+    render: &mut RenderState,
+    ui: &mut UiState,
+) {
     // Test option: open a camp screen at the start (shop, bank, crafting, bounties)
     ui.hub = args.value("--hub").and_then(|h| {
         use hub_ui::HubTab as T;
@@ -89,7 +119,13 @@ pub fn init(
     ui.cursor_captured = session.scene == "play" && !session.free_cam;
     render.renderer = Some(LitRenderer::new(gpu));
     render.post = Some(engine::render::post::PostPass::new(&gpu.device));
+}
 
+fn load_save_or_menu(
+    args: &EngineArgs,
+    session: &mut SessionState,
+    ui: &mut UiState,
+) -> Option<save::SaveFile> {
     // Saves: --save-dir keeps tests away from the real folder; --import-godot=N copies a Godot slot
     // (read only) into Rust slot N; --load=N continues slot N; --menu starts on the main menu
     let slots = save::Slots::new(
@@ -145,6 +181,10 @@ pub fn init(
     }
     session.slot_cards = crate::session::summaries(&slots);
     session.slots = Some(slots);
+    save_file
+}
+
+fn apply_test_flags(args: &EngineArgs, session: &mut SessionState, ui: &mut UiState) {
     ui.dev_panel.open = args.flag("--dev-panel");
     // R79: `--god-mode` keeps the player at full health (benchmark scenes with a standing crowd)
     ui.dev_panel.god_mode = args.flag("--god-mode");
@@ -206,13 +246,18 @@ pub fn init(
                 .collect()
         })
         .unwrap_or_default();
+}
 
-    match pack::ModelPack::load(paths::repo_path("assets/models.pack")) {
-        Ok(pack) => render.pack = Some(pack),
-        Err(e) => log::warn!("no model pack ({e}); run `cargo run --release -p baker`"),
-    }
-    start_world(gpu, save_file, render, world, actors, play, ui, session, audio);
-
+fn apply_start_adjustments(
+    gpu: &Gpu,
+    args: &EngineArgs,
+    render: &mut RenderState,
+    world: &mut WorldState,
+    actors: &mut ActorsState,
+    play: &mut PlaySide,
+    ui: &mut UiState,
+    session: &mut SessionState,
+) {
     if session.bench.is_some() {
         if let Some(z) = actors.zombies.as_mut() {
             z.list.clear();

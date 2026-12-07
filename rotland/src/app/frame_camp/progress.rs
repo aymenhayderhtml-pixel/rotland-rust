@@ -1,0 +1,136 @@
+//! Camp progression, profile stats, skill overlays and map/farm updates.
+
+use super::super::state::{ActorsState, AudioState, PlaySide, SessionState, UiState, WorldState};
+use crate::hub_ui;
+
+pub(super) fn update_profile_stats(
+    world: &mut WorldState,
+    actors: &mut ActorsState,
+    play: &mut PlaySide,
+    audio: &mut AudioState,
+    night: bool,
+) {
+    if let (Some(play_state), Some(z)) = (play.play.as_mut(), actors.zombies.as_mut()) {
+        // Profile numbers: deaths, distance travelled (teleports skipped), kills and headshots
+        let dead_now = actors.combat.as_ref().is_some_and(|c| c.is_dead());
+        if dead_now && !actors.was_dead {
+            play_state.stats.record_death();
+        }
+        actors.was_dead = dead_now;
+        if !dead_now {
+            play_state.stats.update_position(glam::Vec2::new(actors.player.x, actors.player.z));
+        }
+        play_state.stats.record_day(play.clock.day);
+        for (kind, headshot) in z.take_kills() {
+            let base_xp = z.xp_for_kind(&kind);
+            play_state.stats.record_kill(&kind, headshot);
+            let in_city = world.world_gen.as_ref().and_then(|g| g.city()).is_some_and(|c| c.contains(glam::Vec2::new(actors.player.x, actors.player.z)));
+            play_state.camp.on_zombie_killed(&kind, night, in_city);
+            play_state.camp.award_combat_kill_xp(base_xp, headshot);
+            if let Some(a) = audio.audio.as_mut() {
+                a.event("zombieDeath", Some(actors.player));
+            }
+        }
+    }
+}
+
+pub(super) fn update_camp_progress(
+    world: &mut WorldState,
+    actors: &mut ActorsState,
+    play: &mut PlaySide,
+    ui: &mut UiState,
+    session: &SessionState,
+) {
+    if let (Some(play_state), Some(_z)) = (play.play.as_mut(), actors.zombies.as_mut()) {
+        let morning = play_state.camp.tick(play.clock.day, play.hour);
+        // Living world (R95): caravan and overrun news goes to the HUD message line (its own timer)
+        if let Some(note) = play_state.camp.living_note.take() {
+            ui.hud.notify(note, crate::hud::NotificationKind::Info);
+        }
+        // Radio Distress: dawn offers, and rescued calls drop out with a notice (R60-06)
+        let radio_notices = crate::distress_play::sync(&mut play_state.camp, play.rescue.as_ref(), morning, play.clock.day);
+        for line in radio_notices {
+            ui.hud.notify(line, crate::hud::NotificationKind::Info);
+        }
+        if session.test_flags.job_demo {
+            crate::app::test_flags::job_apply::apply_job_demo(&mut play_state.camp);
+        }
+        if morning {
+            // Downed teammates get back up at camp (R23-N5)
+            let camp = super::super::frame_team::camp_point(world.world_gen.as_deref());
+            super::super::frame_team::on_morning(&mut play.companions, &mut play.team, camp, &mut ui.hud);
+        }
+        if let Some((line, lvl)) = play_state.camp.tick_upgrades(play.elapsed_hours) {
+            let name = play_state.camp.upgrade_name(line, lvl);
+            ui.hud.notify(format!("Upgrade finished: {name}"), crate::hud::NotificationKind::Info);
+        }
+        if let Some(g) = actors.camp_guards.as_mut() {
+            let eff = play_state.camp.effects();
+            g.config.guard_damage = eff.guard_damage;
+            g.config.guard_range = eff.guard_range;
+            g.config.guard_fire_interval = eff.guard_fire_interval;
+        }
+        // Tower guards follow the guards level (R57-05); a loaded save applies on its first frame
+        let guards_level = play_state.camp.levels().guards;
+        if let Some((layout, cfg)) = play_state.camp.upgrade_view.guard_inputs() {
+            super::super::frame_camp_guards::sync_tower_guards(actors.camp_npcs.as_mut(), guards_level, layout, cfg);
+        }
+    }
+}
+
+pub(super) fn update_skill_overlays(
+    actors: &mut ActorsState,
+    play: &mut PlaySide,
+    ui: &mut UiState,
+    dt: f32,
+) {
+    if let (Some(play_state), Some(_z)) = (play.play.as_mut(), actors.zombies.as_mut()) {
+        // XP gains show as toasts, level-ups as a banner (Godot XpToastStack / LevelUpBanner)
+        let overlays = ui
+            .overlays
+            .get_or_insert_with(|| hub_ui::HubUiState::new(hub_ui::HubScreen::Tab(hub_ui::HubTab::Bag)));
+        let first = play.skill_seen.is_empty();
+        for def in play_state.camp.skills.registry().all() {
+            let now = (
+                play_state.camp.skills.get_level(&def.id),
+                play_state.camp.skills.get_xp(&def.id),
+            );
+            let before = if let Some(entry) = play.skill_seen.get_mut(&def.id) {
+                let prev = *entry;
+                *entry = now;
+                Some(prev)
+            } else {
+                play.skill_seen.insert(def.id.clone(), now);
+                None
+            };
+            if let (false, Some((level, xp))) = (first, before) {
+                if now.0 > level {
+                    overlays.trigger_level_up(&def.name, now.0);
+                    overlays.add_xp_toast(&def.id, &def.name, now.1.max(1.0));
+                } else if now.1 > xp + 0.01 {
+                    overlays.add_xp_toast(&def.id, &def.name, now.1 - xp);
+                }
+            }
+        }
+        overlays.update_overlays(dt);
+    }
+}
+
+pub(super) fn update_map_and_farm(play: &mut PlaySide, actors: &mut ActorsState) {
+    if let (Some(play_state), Some(z)) = (play.play.as_mut(), actors.zombies.as_mut()) {
+        // The map fills in around the player
+        play_state.map.reveal(glam::Vec2::new(actors.player.x, actors.player.z));
+
+        // Crops grow with the clock; zombies walking over field beds can trample them
+        let camp = &mut play_state.camp;
+        camp.farm.sync_clock(&play.clock, Some(&camp.skills));
+        if camp.farm.has_vulnerable_crops()
+            && !camp
+                .farm
+                .trample_step(z.active().into_iter().map(|a| (a.id, a.position)))
+                .is_empty()
+        {
+            play_state.show_toast("A zombie trampled a crop".into());
+        }
+    }
+}
