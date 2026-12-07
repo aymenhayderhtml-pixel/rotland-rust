@@ -48,6 +48,200 @@ fn find_shore_crossing(lake: &LakeLayout, p0: Vec2, p1: Vec2) -> Vec2 {
     p0 + t * (p1 - p0)
 }
 
+/// Builds one water mesh, sharing vertices between neighbouring grid cells.
+struct MeshBuilder<'a> {
+    lake: &'a LakeLayout,
+    min: Vec2,
+    cell_size: f32,
+    cols: i32,
+    dists: Vec<f32>,
+    vertices: Vec<Vec3>,
+    indices: Vec<[u32; 3]>,
+    node_indices: HashMap<(i32, i32), u32>,
+    h_crossings: HashMap<(i32, i32), u32>,
+    v_crossings: HashMap<(i32, i32), u32>,
+}
+
+impl MeshBuilder<'_> {
+    fn node_pos(&self, i: i32, j: i32) -> Vec2 {
+        Vec2::new(
+            self.min.x + i as f32 * self.cell_size,
+            self.min.y + j as f32 * self.cell_size,
+        )
+    }
+
+    fn node_dist(&self, i: i32, j: i32) -> f32 {
+        self.dists[(j * (self.cols + 1) + i) as usize]
+    }
+
+    /// Vertex index of a grid node, shared between cells.
+    fn node_vertex(&mut self, i: i32, j: i32) -> u32 {
+        if let Some(&idx) = self.node_indices.get(&(i, j)) {
+            return idx;
+        }
+        let p = self.node_pos(i, j);
+        let idx = self.vertices.len() as u32;
+        self.vertices
+            .push(Vec3::new(p.x, self.lake.water_level, p.y));
+        self.node_indices.insert((i, j), idx);
+        idx
+    }
+
+    /// Vertex index of the shoreline crossing on a horizontal cell edge.
+    fn h_crossing(&mut self, i: i32, j: i32) -> u32 {
+        if let Some(&idx) = self.h_crossings.get(&(i, j)) {
+            return idx;
+        }
+        let p0 = self.node_pos(i, j);
+        let p1 = self.node_pos(i + 1, j);
+        let pt = find_shore_crossing(self.lake, p0, p1);
+        let idx = self.vertices.len() as u32;
+        self.vertices
+            .push(Vec3::new(pt.x, self.lake.water_level, pt.y));
+        self.h_crossings.insert((i, j), idx);
+        idx
+    }
+
+    /// Vertex index of the shoreline crossing on a vertical cell edge.
+    fn v_crossing(&mut self, i: i32, j: i32) -> u32 {
+        if let Some(&idx) = self.v_crossings.get(&(i, j)) {
+            return idx;
+        }
+        let p0 = self.node_pos(i, j);
+        let p1 = self.node_pos(i, j + 1);
+        let pt = find_shore_crossing(self.lake, p0, p1);
+        let idx = self.vertices.len() as u32;
+        self.vertices
+            .push(Vec3::new(pt.x, self.lake.water_level, pt.y));
+        self.v_crossings.insert((i, j), idx);
+        idx
+    }
+
+    /// Triangulates one grid cell, clipped to the shoreline.
+    fn cell(&mut self, i: i32, j: i32) {
+        let d0 = self.node_dist(i, j);
+        let d1 = self.node_dist(i, j + 1);
+        let d2 = self.node_dist(i + 1, j + 1);
+        let d3 = self.node_dist(i + 1, j);
+
+        let w0 = d0 < 0.0;
+        let w1 = d1 < 0.0;
+        let w2 = d2 < 0.0;
+        let w3 = d3 < 0.0;
+
+        if !w0 && !w1 && !w2 && !w3 {
+            return;
+        }
+
+        if w0 && w1 && w2 && w3 {
+            self.full_cell(i, j);
+            return;
+        }
+
+        // Diagonal saddle cases
+        if w0 && w2 && !w1 && !w3 {
+            self.saddle_02(i, j);
+            return;
+        }
+
+        if w1 && w3 && !w0 && !w2 {
+            self.saddle_13(i, j);
+            return;
+        }
+
+        self.perimeter(i, j, [w0, w1, w2, w3]);
+    }
+
+    /// A cell fully under water: two triangles between its four corners.
+    fn full_cell(&mut self, i: i32, j: i32) {
+        let v0 = self.node_vertex(i, j);
+        let v1 = self.node_vertex(i, j + 1);
+        let v2 = self.node_vertex(i + 1, j + 1);
+        let v3 = self.node_vertex(i + 1, j);
+        self.indices.push([v0, v1, v2]);
+        self.indices.push([v0, v2, v3]);
+    }
+
+    /// Saddle case with corners 0 and 2 wet.
+    fn saddle_02(&mut self, i: i32, j: i32) {
+        let v0 = self.node_vertex(i, j);
+        let e0 = self.v_crossing(i, j);
+        let e3 = self.h_crossing(i, j);
+        self.indices.push([v0, e0, e3]);
+
+        let v2 = self.node_vertex(i + 1, j + 1);
+        let e2 = self.v_crossing(i + 1, j);
+        let e1 = self.h_crossing(i, j + 1);
+        self.indices.push([v2, e2, e1]);
+    }
+
+    /// Saddle case with corners 1 and 3 wet.
+    fn saddle_13(&mut self, i: i32, j: i32) {
+        let v1 = self.node_vertex(i, j + 1);
+        let e1 = self.h_crossing(i, j + 1);
+        let e0 = self.v_crossing(i, j);
+        self.indices.push([v1, e1, e0]);
+
+        let v3 = self.node_vertex(i + 1, j);
+        let e3 = self.h_crossing(i, j);
+        let e2 = self.v_crossing(i + 1, j);
+        self.indices.push([v3, e3, e2]);
+    }
+
+    /// Marching perimeter walk in counter-clockwise order, fanned into triangles.
+    fn perimeter(&mut self, i: i32, j: i32, wet: [bool; 4]) {
+        let [w0, w1, w2, w3] = wet;
+        let mut poly = Vec::new();
+
+        if w0 {
+            poly.push(self.node_vertex(i, j));
+        }
+        if w0 != w1 {
+            poly.push(self.v_crossing(i, j));
+        }
+
+        if w1 {
+            poly.push(self.node_vertex(i, j + 1));
+        }
+        if w1 != w2 {
+            poly.push(self.h_crossing(i, j + 1));
+        }
+
+        if w2 {
+            poly.push(self.node_vertex(i + 1, j + 1));
+        }
+        if w2 != w3 {
+            poly.push(self.v_crossing(i + 1, j));
+        }
+
+        if w3 {
+            poly.push(self.node_vertex(i + 1, j));
+        }
+        if w3 != w0 {
+            poly.push(self.h_crossing(i, j));
+        }
+
+        poly.dedup();
+        if poly.len() > 1 && poly.first() == poly.last() {
+            poly.pop();
+        }
+
+        if poly.len() >= 3 {
+            let root = poly[0];
+            for k in 1..(poly.len() - 1) {
+                self.indices.push([root, poly[k], poly[k + 1]]);
+            }
+        }
+    }
+
+    fn finish(self) -> LakeWaterMesh {
+        LakeWaterMesh {
+            vertices: self.vertices,
+            indices: self.indices,
+        }
+    }
+}
+
 /// Generates a watertight water mesh clipped smoothly to the lake shoreline.
 pub fn build_lake_water_mesh(lake: &LakeLayout) -> LakeWaterMesh {
     let (min, max) = lake.water_bounds();
@@ -55,157 +249,35 @@ pub fn build_lake_water_mesh(lake: &LakeLayout) -> LakeWaterMesh {
     let cols = ((max.x - min.x) / cell_size).ceil() as i32;
     let rows = ((max.y - min.y) / cell_size).ceil() as i32;
 
-    let node_pos = |i: i32, j: i32| -> Vec2 {
-        Vec2::new(min.x + i as f32 * cell_size, min.y + j as f32 * cell_size)
-    };
-
     let total_nodes = ((cols + 1) * (rows + 1)) as usize;
     let mut dists = Vec::with_capacity(total_nodes);
     for j in 0..=rows {
         for i in 0..=cols {
-            dists.push(lake.shore_distance(node_pos(i, j)));
+            dists.push(lake.shore_distance(Vec2::new(
+                min.x + i as f32 * cell_size,
+                min.y + j as f32 * cell_size,
+            )));
         }
     }
 
-    let node_dist = |i: i32, j: i32| -> f32 {
-        dists[(j * (cols + 1) + i) as usize]
-    };
-
-    let mut vertices: Vec<Vec3> = Vec::new();
-    let mut indices: Vec<[u32; 3]> = Vec::new();
-
-    let mut node_indices: HashMap<(i32, i32), u32> = HashMap::new();
-    let mut h_crossings: HashMap<(i32, i32), u32> = HashMap::new();
-    let mut v_crossings: HashMap<(i32, i32), u32> = HashMap::new();
-
-    let mut get_node_vertex = |i: i32, j: i32, verts: &mut Vec<Vec3>| -> u32 {
-        *node_indices.entry((i, j)).or_insert_with(|| {
-            let p = node_pos(i, j);
-            let idx = verts.len() as u32;
-            verts.push(Vec3::new(p.x, lake.water_level, p.y));
-            idx
-        })
-    };
-
-    let mut get_h_crossing = |i: i32, j: i32, verts: &mut Vec<Vec3>| -> u32 {
-        *h_crossings.entry((i, j)).or_insert_with(|| {
-            let p0 = node_pos(i, j);
-            let p1 = node_pos(i + 1, j);
-            let pt = find_shore_crossing(lake, p0, p1);
-            let idx = verts.len() as u32;
-            verts.push(Vec3::new(pt.x, lake.water_level, pt.y));
-            idx
-        })
-    };
-
-    let mut get_v_crossing = |i: i32, j: i32, verts: &mut Vec<Vec3>| -> u32 {
-        *v_crossings.entry((i, j)).or_insert_with(|| {
-            let p0 = node_pos(i, j);
-            let p1 = node_pos(i, j + 1);
-            let pt = find_shore_crossing(lake, p0, p1);
-            let idx = verts.len() as u32;
-            verts.push(Vec3::new(pt.x, lake.water_level, pt.y));
-            idx
-        })
+    let mut builder = MeshBuilder {
+        lake,
+        min,
+        cell_size,
+        cols,
+        dists,
+        vertices: Vec::new(),
+        indices: Vec::new(),
+        node_indices: HashMap::new(),
+        h_crossings: HashMap::new(),
+        v_crossings: HashMap::new(),
     };
 
     for j in 0..rows {
         for i in 0..cols {
-            let d0 = node_dist(i, j);
-            let d1 = node_dist(i, j + 1);
-            let d2 = node_dist(i + 1, j + 1);
-            let d3 = node_dist(i + 1, j);
-
-            let w0 = d0 < 0.0;
-            let w1 = d1 < 0.0;
-            let w2 = d2 < 0.0;
-            let w3 = d3 < 0.0;
-
-            if !w0 && !w1 && !w2 && !w3 {
-                continue;
-            }
-
-            if w0 && w1 && w2 && w3 {
-                let v0 = get_node_vertex(i, j, &mut vertices);
-                let v1 = get_node_vertex(i, j + 1, &mut vertices);
-                let v2 = get_node_vertex(i + 1, j + 1, &mut vertices);
-                let v3 = get_node_vertex(i + 1, j, &mut vertices);
-                indices.push([v0, v1, v2]);
-                indices.push([v0, v2, v3]);
-                continue;
-            }
-
-            // Diagonal saddle cases
-            if w0 && w2 && !w1 && !w3 {
-                let v0 = get_node_vertex(i, j, &mut vertices);
-                let e0 = get_v_crossing(i, j, &mut vertices);
-                let e3 = get_h_crossing(i, j, &mut vertices);
-                indices.push([v0, e0, e3]);
-
-                let v2 = get_node_vertex(i + 1, j + 1, &mut vertices);
-                let e2 = get_v_crossing(i + 1, j, &mut vertices);
-                let e1 = get_h_crossing(i, j + 1, &mut vertices);
-                indices.push([v2, e2, e1]);
-                continue;
-            }
-
-            if w1 && w3 && !w0 && !w2 {
-                let v1 = get_node_vertex(i, j + 1, &mut vertices);
-                let e1 = get_h_crossing(i, j + 1, &mut vertices);
-                let e0 = get_v_crossing(i, j, &mut vertices);
-                indices.push([v1, e1, e0]);
-
-                let v3 = get_node_vertex(i + 1, j, &mut vertices);
-                let e3 = get_h_crossing(i, j, &mut vertices);
-                let e2 = get_v_crossing(i + 1, j, &mut vertices);
-                indices.push([v3, e3, e2]);
-                continue;
-            }
-
-            // Marching perimeter walk in counter-clockwise order
-            let mut poly = Vec::new();
-
-            if w0 {
-                poly.push(get_node_vertex(i, j, &mut vertices));
-            }
-            if w0 != w1 {
-                poly.push(get_v_crossing(i, j, &mut vertices));
-            }
-
-            if w1 {
-                poly.push(get_node_vertex(i, j + 1, &mut vertices));
-            }
-            if w1 != w2 {
-                poly.push(get_h_crossing(i, j + 1, &mut vertices));
-            }
-
-            if w2 {
-                poly.push(get_node_vertex(i + 1, j + 1, &mut vertices));
-            }
-            if w2 != w3 {
-                poly.push(get_v_crossing(i + 1, j, &mut vertices));
-            }
-
-            if w3 {
-                poly.push(get_node_vertex(i + 1, j, &mut vertices));
-            }
-            if w3 != w0 {
-                poly.push(get_h_crossing(i, j, &mut vertices));
-            }
-
-            poly.dedup();
-            if poly.len() > 1 && poly.first() == poly.last() {
-                poly.pop();
-            }
-
-            if poly.len() >= 3 {
-                let root = poly[0];
-                for k in 1..(poly.len() - 1) {
-                    indices.push([root, poly[k], poly[k + 1]]);
-                }
-            }
+            builder.cell(i, j);
         }
     }
 
-    LakeWaterMesh { vertices, indices }
+    builder.finish()
 }

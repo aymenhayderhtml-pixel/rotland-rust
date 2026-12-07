@@ -11,6 +11,27 @@ impl<G: Game> App<G> {
         self.frame += 1;
         crate::timing::start_frame();
         let elapsed = self.started.elapsed().as_secs_f32();
+        self.record_frame_stats(wall_dt, fps_ready, elapsed);
+
+        let f12 = self.input.pressed(KeyCode::F12);
+        self.run_game_update(dt);
+        self.sync_cursor_grab();
+        self.apply_display_settings();
+
+        if !self.render_present(wall_dt) {
+            return;
+        }
+
+        let shot = self.take_screenshot(f12);
+        if self.save_screenshot(shot, event_loop) {
+            return;
+        }
+
+        self.check_quit(event_loop, elapsed);
+    }
+
+    /// Records the frame time, FPS and window title.
+    fn record_frame_stats(&mut self, wall_dt: f32, fps_ready: bool, elapsed: f32) {
         if elapsed >= self.args.warmup {
             self.stats.push(wall_dt as f64 * 1000.0);
         }
@@ -21,14 +42,19 @@ impl<G: Game> App<G> {
             && let Some(window) = self.window.as_ref() {
                 window.set_title(&format!("{} - {:.0} FPS", self.title, self.timer.fps));
             }
+    }
 
-        let f12 = self.input.pressed(KeyCode::F12);
+    /// Runs script input and the game update for this frame.
+    fn run_game_update(&mut self, dt: f32) {
         let t_upd = Instant::now();
         self.game.script_input(&mut self.input, dt);
         self.game.update(&self.input, dt);
         crate::timing::record_phase("game update (all)", t_upd.elapsed().as_secs_f64() * 1000.0);
         self.input.end_frame();
+    }
 
+    /// Applies the game's cursor grab request to the window.
+    fn sync_cursor_grab(&mut self) {
         if let Some(grab) = self.game.cursor_grab()
             && self.last_cursor_grab != Some(grab)
         {
@@ -37,8 +63,10 @@ impl<G: Game> App<G> {
                 Self::apply_cursor_grab(window, grab);
             }
         }
+    }
 
-        // Apply dynamic display setting requests (render scale, vsync)
+    /// Applies dynamic display setting requests (render scale, vsync).
+    fn apply_display_settings(&mut self) {
         if let Some(change) = check_display_change(
             &self.args,
             self.current_scale,
@@ -56,9 +84,13 @@ impl<G: Game> App<G> {
                 self.rebuild_target();
             }
         }
+    }
 
+    /// Acquires the surface, renders the frame, submits it and presents it.
+    /// Returns false when the surface could not be acquired.
+    fn render_present(&mut self, wall_dt: f32) -> bool {
         let (Some(gpu), Some(window)) = (self.gpu.as_mut(), self.window.as_ref()) else {
-            return;
+            return false;
         };
 
         let t_acq = Instant::now();
@@ -70,12 +102,12 @@ impl<G: Game> App<G> {
             wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
                 let (w, h) = (gpu.config.width, gpu.config.height);
                 gpu.resize(w, h);
-                return;
+                return false;
             }
-            _ => return,
+            _ => return false,
         };
         let (Some(target), Some(blit)) = (self.target.as_ref(), self.blit.as_ref()) else {
-            return;
+            return false;
         };
         let view = texture
             .texture
@@ -130,8 +162,11 @@ impl<G: Game> App<G> {
         gpu.queue.present(texture);
         crate::timing::record_phase("GPU wait/present", t_present.elapsed().as_secs_f64() * 1000.0);
         crate::timing::finish_frame(self.frame, wall_dt as f64 * 1000.0);
+        true
+    }
 
-        // Screenshots: scripted (--shot or the game asks) and F12
+    /// Collects the screenshot to take this frame: scripted (--shot or the game asks) and F12.
+    fn take_screenshot(&mut self, f12: bool) -> Option<(PathBuf, bool)> {
         let mut shot: Option<(PathBuf, bool)> = self.game.screenshot_request().map(|p| (p, false));
         if self.args.shot.is_some() && self.frame == self.args.shot_frame {
             shot = self.args.shot.clone().map(|p| (p, true));
@@ -147,20 +182,37 @@ impl<G: Game> App<G> {
                 false,
             ));
         }
-        if let Some((path, quit_after)) = shot {
-            match capture::save_png(&gpu.device, &gpu.queue, target, &path) {
-                Ok(()) => {
-                    self.write_json(&path.with_extension("json"));
-                    println!("ROTLAND SHOT {}", path.display());
-                }
-                Err(e) => eprintln!("ROTLAND SHOT FAILED {}: {e}", path.display()),
-            }
-            if quit_after {
-                self.quit(event_loop);
-                return;
-            }
-        }
+        shot
+    }
 
+    /// Saves a screenshot if one was requested. Returns true when the run must quit.
+    fn save_screenshot(
+        &mut self,
+        shot: Option<(PathBuf, bool)>,
+        event_loop: &ActiveEventLoop,
+    ) -> bool {
+        let Some((path, quit_after)) = shot else {
+            return false;
+        };
+        let (Some(gpu), Some(target)) = (self.gpu.as_ref(), self.target.as_ref()) else {
+            return false;
+        };
+        match capture::save_png(&gpu.device, &gpu.queue, target, &path) {
+            Ok(()) => {
+                self.write_json(&path.with_extension("json"));
+                println!("ROTLAND SHOT {}", path.display());
+            }
+            Err(e) => eprintln!("ROTLAND SHOT FAILED {}: {e}", path.display()),
+        }
+        if quit_after {
+            self.quit(event_loop);
+            return true;
+        }
+        false
+    }
+
+    /// Quits at the end of the frame when the game or a run limit asks for it.
+    fn check_quit(&mut self, event_loop: &ActiveEventLoop, elapsed: f32) {
         let over_frames = self.args.frames.is_some_and(|n| self.frame >= n);
         let over_time = self.args.seconds.is_some_and(|s| elapsed >= s);
         if self.game.should_quit() || over_frames || over_time {

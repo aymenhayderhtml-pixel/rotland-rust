@@ -45,28 +45,58 @@ pub(crate) fn generate_streets(
     rng: &mut DotnetRandom,
 ) -> (Vec<StreetSegment>, Vec2) {
     let n = cfg.blocks;
-    let is_present = |bx: i32, by: i32| -> bool {
-        if bx < 0 || bx >= n || by < 0 || by >= n {
-            false
-        } else {
-            present_grid[(by * n + bx) as usize]
-        }
+    let (mut streets, segment_endpoints) = build_segments(origin, present_grid, cfg, rng);
+
+    let (best_entry, best_seg_idx) = find_entry(&mut streets, camp, origin);
+
+    // Build vertex adjacency for connectivity routing.
+    let num_verts = ((n + 1) * (n + 1)) as usize;
+    let adj = build_adjacency(&segment_endpoints, num_verts);
+
+    let start_verts = if streets.is_empty() {
+        vec![]
+    } else {
+        let (u, v) = segment_endpoints[best_seg_idx];
+        vec![u, v]
     };
 
+    // Keep unblocking segments until every present block is reachable from entry.
+    connect_present_blocks(&mut streets, present_grid, &adj, &start_verts, n);
+
+    (streets, best_entry)
+}
+
+/// Maps a grid vertex (gx, gy) to its node index.
+fn vert_idx(n: i32, gx: i32, gy: i32) -> usize {
+    (gy * (n + 1) + gx) as usize
+}
+
+/// True if the block at (bx, by) exists in the city.
+fn is_present(present_grid: &[bool], n: i32, bx: i32, by: i32) -> bool {
+    if bx < 0 || bx >= n || by < 0 || by >= n {
+        false
+    } else {
+        present_grid[(by * n + bx) as usize]
+    }
+}
+
+/// Builds the street segments around every present block.
+fn build_segments(
+    origin: Vec2,
+    present_grid: &[bool],
+    cfg: &CityConfigData,
+    rng: &mut DotnetRandom,
+) -> (Vec<StreetSegment>, Vec<(usize, usize)>) {
+    let n = cfg.blocks;
     let mut streets = Vec::new();
     let mut segment_endpoints: Vec<(usize, usize)> = Vec::new();
-
-    // Map grid vertex (gx, gy) to node index.
-    let vert_idx = |gx: i32, gy: i32| -> usize {
-        (gy * (n + 1) + gx) as usize
-    };
 
     // Horizontal segments along horizontal grid lines j in 0..=n.
     for j in 0..=n {
         let avenue = j % cfg.avenue_every == 0;
         let width = if avenue { cfg.avenue_width } else { cfg.street_width };
         for bx in 0..n {
-            let touches = (j > 0 && is_present(bx, j - 1)) || (j < n && is_present(bx, j));
+            let touches = (j > 0 && is_present(present_grid, n, bx, j - 1)) || (j < n && is_present(present_grid, n, bx, j));
             if !touches {
                 continue;
             }
@@ -85,7 +115,7 @@ pub(crate) fn generate_streets(
                 blocked,
                 avenue,
             });
-            segment_endpoints.push((vert_idx(bx, j), vert_idx(bx + 1, j)));
+            segment_endpoints.push((vert_idx(n, bx, j), vert_idx(n, bx + 1, j)));
         }
     }
 
@@ -94,7 +124,7 @@ pub(crate) fn generate_streets(
         let avenue = i % cfg.avenue_every == 0;
         let width = if avenue { cfg.avenue_width } else { cfg.street_width };
         for by in 0..n {
-            let touches = (i > 0 && is_present(i - 1, by)) || (i < n && is_present(i, by));
+            let touches = (i > 0 && is_present(present_grid, n, i - 1, by)) || (i < n && is_present(present_grid, n, i, by));
             if !touches {
                 continue;
             }
@@ -113,10 +143,15 @@ pub(crate) fn generate_streets(
                 blocked,
                 avenue,
             });
-            segment_endpoints.push((vert_idx(i, by), vert_idx(i, by + 1)));
+            segment_endpoints.push((vert_idx(n, i, by), vert_idx(n, i, by + 1)));
         }
     }
 
+    (streets, segment_endpoints)
+}
+
+/// Finds the street point closest to camp; returns it with its segment index.
+fn find_entry(streets: &mut [StreetSegment], camp: Vec2, origin: Vec2) -> (Vec2, usize) {
     // Find entry point: the point on any street centerline closest to camp.
     let mut best_entry = origin;
     let mut best_dist_sq = f32::MAX;
@@ -136,78 +171,34 @@ pub(crate) fn generate_streets(
         streets[best_seg_idx].blocked = false;
     }
 
-    // Build vertex adjacency for connectivity routing.
-    let num_verts = ((n + 1) * (n + 1)) as usize;
+    (best_entry, best_seg_idx)
+}
+
+/// Builds the vertex adjacency list from the segment endpoints.
+fn build_adjacency(
+    segment_endpoints: &[(usize, usize)],
+    num_verts: usize,
+) -> Vec<Vec<(usize, usize)>> {
     let mut adj: Vec<Vec<(usize, usize)>> = vec![Vec::new(); num_verts];
     for (seg_idx, &(u, v)) in segment_endpoints.iter().enumerate() {
         adj[u].push((v, seg_idx));
         adj[v].push((u, seg_idx));
     }
+    adj
+}
 
-    let start_verts = if streets.is_empty() {
-        vec![]
-    } else {
-        let (u, v) = segment_endpoints[best_seg_idx];
-        vec![u, v]
-    };
-
-    // Keep unblocking segments until every present block is reachable from entry.
+/// Keeps unblocking segments until every present block is reachable from the entry.
+fn connect_present_blocks(
+    streets: &mut [StreetSegment],
+    present_grid: &[bool],
+    adj: &[Vec<(usize, usize)>],
+    start_verts: &[usize],
+    n: i32,
+) {
     loop {
-        // 0-1 BFS from entry segment vertices.
-        let mut dist = vec![u32::MAX; num_verts];
-        let mut parent: Vec<Option<(usize, usize)>> = vec![None; num_verts];
-        let mut deque = VecDeque::new();
+        let (dist, parent) = bfs(streets, adj, start_verts);
 
-        for &sv in &start_verts {
-            dist[sv] = 0;
-            deque.push_back(sv);
-        }
-
-        while let Some(u) = deque.pop_front() {
-            let d = dist[u];
-            for &(v, seg_idx) in &adj[u] {
-                let cost = if streets[seg_idx].blocked { 1 } else { 0 };
-                let next_d = d + cost;
-                if next_d < dist[v] {
-                    dist[v] = next_d;
-                    parent[v] = Some((u, seg_idx));
-                    if cost == 0 {
-                        deque.push_front(v);
-                    } else {
-                        deque.push_back(v);
-                    }
-                }
-            }
-        }
-
-        // Find unreachable present blocks.
-        let mut best_target: Option<(u32, usize)> = None;
-
-        for by in 0..n {
-            for bx in 0..n {
-                let block_idx = (by * n + bx) as usize;
-                if !present_grid[block_idx] {
-                    continue;
-                }
-                let corners = [
-                    vert_idx(bx, by),
-                    vert_idx(bx + 1, by),
-                    vert_idx(bx, by + 1),
-                    vert_idx(bx + 1, by + 1),
-                ];
-                let is_reachable = corners.iter().any(|&c| dist[c] == 0);
-                if !is_reachable {
-                    for &c in &corners {
-                        let d = dist[c];
-                        if d < u32::MAX && best_target.is_none_or(|(best_d, _)| d < best_d) {
-                            best_target = Some((d, c));
-                        }
-                    }
-                }
-            }
-        }
-
-        let Some((_, mut curr)) = best_target else {
+        let Some((_, mut curr)) = find_unreachable_target(present_grid, &dist, n) else {
             break;
         };
 
@@ -220,6 +211,75 @@ pub(crate) fn generate_streets(
             }
         }
     }
+}
 
-    (streets, best_entry)
+/// 0-1 BFS from the entry segment vertices; returns distances and parents.
+fn bfs(
+    streets: &[StreetSegment],
+    adj: &[Vec<(usize, usize)>],
+    start_verts: &[usize],
+) -> (Vec<u32>, Vec<Option<(usize, usize)>>) {
+    let num_verts = adj.len();
+    let mut dist = vec![u32::MAX; num_verts];
+    let mut parent: Vec<Option<(usize, usize)>> = vec![None; num_verts];
+    let mut deque = VecDeque::new();
+
+    for &sv in start_verts {
+        dist[sv] = 0;
+        deque.push_back(sv);
+    }
+
+    while let Some(u) = deque.pop_front() {
+        let d = dist[u];
+        for &(v, seg_idx) in &adj[u] {
+            let cost = if streets[seg_idx].blocked { 1 } else { 0 };
+            let next_d = d + cost;
+            if next_d < dist[v] {
+                dist[v] = next_d;
+                parent[v] = Some((u, seg_idx));
+                if cost == 0 {
+                    deque.push_front(v);
+                } else {
+                    deque.push_back(v);
+                }
+            }
+        }
+    }
+
+    (dist, parent)
+}
+
+/// Picks the closest reachable corner of an unreachable present block.
+fn find_unreachable_target(
+    present_grid: &[bool],
+    dist: &[u32],
+    n: i32,
+) -> Option<(u32, usize)> {
+    let mut best_target: Option<(u32, usize)> = None;
+
+    for by in 0..n {
+        for bx in 0..n {
+            let block_idx = (by * n + bx) as usize;
+            if !present_grid[block_idx] {
+                continue;
+            }
+            let corners = [
+                vert_idx(n, bx, by),
+                vert_idx(n, bx + 1, by),
+                vert_idx(n, bx, by + 1),
+                vert_idx(n, bx + 1, by + 1),
+            ];
+            let is_reachable = corners.iter().any(|&c| dist[c] == 0);
+            if !is_reachable {
+                for &c in &corners {
+                    let d = dist[c];
+                    if d < u32::MAX && best_target.is_none_or(|(best_d, _)| d < best_d) {
+                        best_target = Some((d, c));
+                    }
+                }
+            }
+        }
+    }
+
+    best_target
 }
