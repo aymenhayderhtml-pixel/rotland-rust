@@ -1,10 +1,16 @@
 //! City street, camp road, and label rendering for the big map view.
 
-use engine::egui::{self, pos2, vec2, Align2, Color32, FontId, Pos2, Rect, Stroke};
+use engine::egui::{self, pos2, Color32, Pos2, Rect};
 use glam::Vec2;
 
 use super::state::MapUiState;
 use super::view::MapView;
+
+mod streets;
+use streets::{
+    draw_blocked_crosses, draw_camp_road, draw_city_label, draw_city_streets,
+    draw_district_labels, draw_towns_and_trailheads,
+};
 
 /// Visual styling configuration for city streets and camp road on the big map.
 #[derive(Debug, Clone, PartialEq)]
@@ -130,19 +136,7 @@ pub fn draw_city_and_road(
         pos2(rect.min.x + s.x, rect.min.y + s.y)
     };
 
-    // Outer towns and trailheads (outside core)
-    for town in world_gen.towns() {
-        let p = to_screen_pos(town.center);
-        if rect.expand(48.0).contains(p) {
-            super::draw_icons::draw_town_icon(painter, p, &town.name);
-        }
-    }
-    for &trailhead in world_gen.roads().trailheads() {
-        let p = to_screen_pos(trailhead);
-        if rect.expand(16.0).contains(p) {
-            super::draw_icons::draw_signpost_icon(painter, p);
-        }
-    }
+    draw_towns_and_trailheads(painter, world_gen, rect, &to_screen_pos);
 
     let Some(city) = world_gen.city() else {
         return;
@@ -151,142 +145,20 @@ pub fn draw_city_and_road(
     let (vis_min, vis_max) =
         game::map_visible_world_bounds(state.centre, scale, view_size, 32.0 / scale);
 
-    // 1. Camp road: shows fully once discovered
-    if game::is_road_discovered(&city.road, &view.map_state.explore) {
-        let road_w = (min_w * scale * 1.5).max(min_w);
-        for window in city.road.windows(2) {
-            let (a, b) = (window[0], window[1]);
-            if !game::segment_in_bounds(a, b, vis_min, vis_max, 16.0) {
-                continue;
-            }
-            let pa = to_screen_pos(a);
-            let pb = to_screen_pos(b);
-            painter.line_segment([pa, pb], Stroke::new(road_w, cfg.road_color));
-        }
-    }
+    draw_camp_road(
+        painter, city, view, cfg, min_w, scale, vis_min, vis_max, &to_screen_pos,
+    );
 
     // 2. City streets: early out if city bounding box is not in view
     let city_min = city.origin;
     let city_max = city.origin + Vec2::splat(city.size);
     if game::segment_in_bounds(city_min, city_max, vis_min, vis_max, 32.0) {
-        let mut blocked_crosses: Vec<Pos2> = Vec::new();
+        let blocked_crosses = draw_city_streets(
+            painter, city, view, cfg, min_w, scale, vis_min, vis_max, &to_screen_pos,
+        );
 
-        for street in &city.streets {
-            if !game::segment_in_bounds(street.a, street.b, vis_min, vis_max, street.width) {
-                continue;
-            }
-
-            let spans = game::explored_segment_spans(street.a, street.b, &view.map_state.explore);
-            if spans.is_empty() {
-                continue;
-            }
-
-            let width_ratio = if street.avenue { 1.5 } else { 1.0 };
-            let stroke_w = (min_w * width_ratio * scale * 1.5).max(min_w * width_ratio);
-
-            for (sa, sb) in spans {
-                let pa = to_screen_pos(sa);
-                let pb = to_screen_pos(sb);
-                painter.line_segment([pa, pb], Stroke::new(stroke_w, cfg.street_color));
-            }
-
-            if street.blocked {
-                let mid = (street.a + street.b) * 0.5;
-                if view.map_state.explore.is_revealed(game::MapExplore::cell_of(mid)) {
-                    blocked_crosses.push(to_screen_pos(mid));
-                }
-            }
-        }
-
-        // 3. Blocked street crosses
-        let cross_sz = (3.5 * scale).clamp(2.5, 6.0);
-        let cross_stroke = Stroke::new(1.8 * scale.max(0.6), cfg.blocked_color);
-        for p in blocked_crosses {
-            painter.line_segment(
-                [
-                    pos2(p.x - cross_sz, p.y - cross_sz),
-                    pos2(p.x + cross_sz, p.y + cross_sz),
-                ],
-                cross_stroke,
-            );
-            painter.line_segment(
-                [
-                    pos2(p.x + cross_sz, p.y - cross_sz),
-                    pos2(p.x - cross_sz, p.y + cross_sz),
-                ],
-                cross_stroke,
-            );
-        }
-
-        // 4. City label "Ashford" at city center
-        if game::is_city_center_revealed(city, &view.map_state.explore) {
-            let center_pos = to_screen_pos(game::city_center(city));
-            if rect.contains(center_pos) {
-                painter.text(
-                    center_pos + vec2(1.0, 1.0),
-                    Align2::CENTER_CENTER,
-                    "Ashford",
-                    FontId::proportional(16.0),
-                    Color32::from_black_alpha(220),
-                );
-                painter.text(
-                    center_pos,
-                    Align2::CENTER_CENTER,
-                    "Ashford",
-                    FontId::proportional(16.0),
-                    Color32::from_rgb(245, 240, 225),
-                );
-            }
-        }
-
-        // 5. Small district labels ("Core", "Industrial") when zoomed in
-        if state.zoom_index >= 2 {
-            let shadow_col = Color32::from_black_alpha(200);
-            let text_col = Color32::from_rgb(215, 210, 195);
-
-            if game::is_district_revealed(city, world::District::Core, &view.map_state.explore)
-                && let Some(core_center) = game::district_center(city, world::District::Core)
-            {
-                let p = to_screen_pos(core_center) + vec2(0.0, 14.0);
-                if rect.contains(p) {
-                    painter.text(
-                        p + vec2(1.0, 1.0),
-                        Align2::CENTER_CENTER,
-                        "Core",
-                        FontId::proportional(11.0),
-                        shadow_col,
-                    );
-                    painter.text(
-                        p,
-                        Align2::CENTER_CENTER,
-                        "Core",
-                        FontId::proportional(11.0),
-                        text_col,
-                    );
-                }
-            }
-
-            if game::is_district_revealed(city, world::District::Industrial, &view.map_state.explore)
-                && let Some(ind_center) = game::district_center(city, world::District::Industrial)
-            {
-                let p = to_screen_pos(ind_center);
-                if rect.contains(p) {
-                    painter.text(
-                        p + vec2(1.0, 1.0),
-                        Align2::CENTER_CENTER,
-                        "Industrial",
-                        FontId::proportional(11.0),
-                        shadow_col,
-                    );
-                    painter.text(
-                        p,
-                        Align2::CENTER_CENTER,
-                        "Industrial",
-                        FontId::proportional(11.0),
-                        text_col,
-                    );
-                }
-            }
-        }
+        draw_blocked_crosses(painter, blocked_crosses, cfg, scale);
+        draw_city_label(painter, city, view, rect, &to_screen_pos);
+        draw_district_labels(painter, city, view, rect, state.zoom_index, &to_screen_pos);
     }
 }
