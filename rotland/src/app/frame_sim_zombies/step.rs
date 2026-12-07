@@ -1,7 +1,8 @@
 use glam::Vec3;
 
 use super::super::state::{AudioState, PlaySide};
-use crate::zombies::types::ToxicBurst;
+use crate::zombies::ZombieEvent;
+use crate::zombies::types::{ToxicBurst, ZombieFrame};
 
 /// Body warmth lost when bitten by a frozen zombie. // new: DECISIONS 2026-11-25
 const FROZEN_BITE_CHILL: f32 = 8.0;
@@ -38,12 +39,7 @@ pub(crate) fn step_zombies_and_events(
 ) -> ZombieStepOut {
     z.camp_center = world_gen.and_then(|g| g.settlements().first().map(|s| s.center));
     z.camp_wall_radius = hud.config.horde_events.camp_wall_radius_m;
-    let mut heard = std::mem::take(heard_scratch);
-    heard.clear();
-    if let Some(c) = combat {
-        heard.extend(c.noises.iter().cloned());
-    }
-    heard.append(scream_noises);
+    let heard = take_heard(heard_scratch, combat, scream_noises);
     // Lake water depth for wading. No lake in this world: no water limit (None).
     let lake = world_gen.and_then(|g| g.lake());
     let lake_depth = |p: Vec3| lake.map_or(0.0, |l| l.depth_at(glam::Vec2::new(p.x, p.z)));
@@ -80,52 +76,97 @@ pub(crate) fn step_zombies_and_events(
         }
     }
     let mut chill = frame.chill;
-    {
-        static GUARD_CFG: std::sync::OnceLock<game::GuardConfig> = std::sync::OnceLock::new();
-        let guard_cfg = GUARD_CFG.get_or_init(|| game::GuardConfig::from_repo().unwrap_or_default());
-        // frame.bites are pushed in z.list order, so the biters line up with them
-        let mut biters = z
-            .list
-            .iter()
-            .filter(|zz| zz.last_out.as_ref().is_some_and(|o| o.attack_hit.is_some()))
-            .map(|zz| (zz.position, zz.kind.as_str(), z.gore.armless(zz.id)));
-        let mut blocked_any = false;
-        for b in &frame.bites {
-            let (attacker, attacker_kind, armless) = match biters.next() {
-                Some((pos, kind, armless)) => (Some(pos), Some(kind), armless),
-                None => (None, None, false),
-            };
-            // R87: a zombie that lost an arm bites weaker (`armlessBiteMul` in data/gore.json).
-            let raw = if armless { b.damage * z.gore.cfg.armless_bite_mul } else { b.damage };
-            let dmg = if let Some(pc) = player_ctrl.as_deref_mut() {
-                let (d, blocked) = guard.filter_bite(
-                    raw,
-                    pc.position,
-                    pc.yaw,
-                    attacker,
-                    &mut pc.stamina,
-                    guard_cfg,
-                );
-                blocked_any |= blocked;
-                d
-            } else {
-                raw
-            };
-            if dmg > 0.0 && attacker_kind == Some("frozen") {
-                chill += FROZEN_BITE_CHILL;
-            }
-            bites.push(dmg);
-        }
-        if blocked_any && let Some(pv) = player_visual {
-            pv.animator.play_action(&guard_cfg.block.hit_clip, 1.0);
-        }
-    }
+    apply_bite_damage(z, &frame, &mut player_ctrl, guard, player_visual, &mut chill, bites);
     bites.extend(frame.special_hits.iter().map(|h| h.amount));
     if let (true, Some(pc)) = (alive, player_ctrl) {
         for h in &frame.special_hits {
             pc.push(h.knockback);
         }
     }
+    let (hit_from, big_knock) = hit_feedback(z, &frame, alive, hud);
+    handle_zombie_events(&frame.events, z, player, hud);
+    handle_director_events(play, hud);
+
+    ZombieStepOut {
+        hit_from,
+        big_knock,
+        chill,
+        toxic_bursts: frame.toxic_bursts,
+    }
+}
+
+/// Moves the player's and the screaming zombies' noises into the frame's heard list.
+fn take_heard(
+    heard_scratch: &mut Vec<game::zombie::Noise>,
+    combat: Option<&crate::combat::Combat>,
+    scream_noises: &mut Vec<game::zombie::Noise>,
+) -> Vec<game::zombie::Noise> {
+    let mut heard = std::mem::take(heard_scratch);
+    heard.clear();
+    if let Some(c) = combat {
+        heard.extend(c.noises.iter().cloned());
+    }
+    heard.append(scream_noises);
+    heard
+}
+
+/// Applies guard blocks and armless/frozen bite modifiers to this frame's bites.
+fn apply_bite_damage(
+    z: &crate::zombies::Zombies,
+    frame: &ZombieFrame,
+    player_ctrl: &mut Option<&mut game::Player>,
+    guard: &mut game::GuardState,
+    player_visual: Option<&mut crate::player_visual::PlayerVisual>,
+    chill: &mut f32,
+    bites: &mut Vec<f32>,
+) {
+    static GUARD_CFG: std::sync::OnceLock<game::GuardConfig> = std::sync::OnceLock::new();
+    let guard_cfg = GUARD_CFG.get_or_init(|| game::GuardConfig::from_repo().unwrap_or_default());
+    // frame.bites are pushed in z.list order, so the biters line up with them
+    let mut biters = z
+        .list
+        .iter()
+        .filter(|zz| zz.last_out.as_ref().is_some_and(|o| o.attack_hit.is_some()))
+        .map(|zz| (zz.position, zz.kind.as_str(), z.gore.armless(zz.id)));
+    let mut blocked_any = false;
+    for b in &frame.bites {
+        let (attacker, attacker_kind, armless) = match biters.next() {
+            Some((pos, kind, armless)) => (Some(pos), Some(kind), armless),
+            None => (None, None, false),
+        };
+        // R87: a zombie that lost an arm bites weaker (`armlessBiteMul` in data/gore.json).
+        let raw = if armless { b.damage * z.gore.cfg.armless_bite_mul } else { b.damage };
+        let dmg = if let Some(pc) = player_ctrl.as_deref_mut() {
+            let (d, blocked) = guard.filter_bite(
+                raw,
+                pc.position,
+                pc.yaw,
+                attacker,
+                &mut pc.stamina,
+                guard_cfg,
+            );
+            blocked_any |= blocked;
+            d
+        } else {
+            raw
+        };
+        if dmg > 0.0 && attacker_kind == Some("frozen") {
+            *chill += FROZEN_BITE_CHILL;
+        }
+        bites.push(dmg);
+    }
+    if blocked_any && let Some(pv) = player_visual {
+        pv.animator.play_action(&guard_cfg.block.hit_clip, 1.0);
+    }
+}
+
+/// Collects the hit direction and the biggest knockback for the caller.
+fn hit_feedback(
+    z: &crate::zombies::Zombies,
+    frame: &ZombieFrame,
+    alive: bool,
+    hud: &mut crate::hud::Hud,
+) -> (Option<Vec3>, Vec3) {
     let mut hit_from: Option<Vec3> = None;
     let big_knock = frame
         .special_hits
@@ -141,11 +182,19 @@ pub(crate) fn step_zombies_and_events(
             }
         }
     }
+    (hit_from, big_knock)
+}
 
-    // Process zombie simulation events for HUD notifications
-    for event in &frame.events {
+/// Process zombie simulation events for HUD notifications.
+fn handle_zombie_events(
+    events: &[ZombieEvent],
+    z: &crate::zombies::Zombies,
+    player: Vec3,
+    hud: &mut crate::hud::Hud,
+) {
+    for event in events {
         match event {
-            crate::zombies::ZombieEvent::HordeNear { .. } => {
+            ZombieEvent::HordeNear { .. } => {
                 let cd = hud.config.horde_events.cooldown_horde_near_s;
                 if hud.cooldowns.try_trigger(crate::hud::EventKind::HordeNear, hud.last_time, cd) {
                     let horde_pos = z
@@ -160,8 +209,8 @@ pub(crate) fn step_zombies_and_events(
                     hud.on_horde_near(horde_pos);
                 }
             }
-            crate::zombies::ZombieEvent::HordeFormed { .. } => {}
-            crate::zombies::ZombieEvent::SpecialSeen { kind } => {
+            ZombieEvent::HordeFormed { .. } => {}
+            ZombieEvent::SpecialSeen { kind } => {
                 let cd = hud.config.horde_events.cooldown_special_seen_s;
                 if hud.cooldowns.try_trigger(crate::hud::EventKind::SpecialSeen, hud.last_time, cd) {
                     let name = match kind.as_str() {
@@ -179,7 +228,7 @@ pub(crate) fn step_zombies_and_events(
                     );
                 }
             }
-            crate::zombies::ZombieEvent::CampAttacked => {
+            ZombieEvent::CampAttacked => {
                 let cd = hud.config.horde_events.cooldown_camp_attack_s;
                 if hud.cooldowns.try_trigger(crate::hud::EventKind::CampAttack, hud.last_time, cd) {
                     hud.notify(
@@ -190,8 +239,10 @@ pub(crate) fn step_zombies_and_events(
             }
         }
     }
+}
 
-    // Process director horde and wave events from PlayState
+/// Process director horde and wave events from PlayState.
+fn handle_director_events(play: &mut PlaySide, hud: &mut crate::hud::Hud) {
     if let Some(pl) = play.play.as_mut() {
         let horde_events = std::mem::take(&mut pl.pending_horde_events);
         for event in horde_events {
@@ -227,12 +278,5 @@ pub(crate) fn step_zombies_and_events(
                 }
             }
         }
-    }
-
-    ZombieStepOut {
-        hit_from,
-        big_knock,
-        chill,
-        toxic_bursts: frame.toxic_bursts,
     }
 }
