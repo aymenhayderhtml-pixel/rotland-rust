@@ -194,3 +194,4 @@ Note: The game is now built in Rust (custom wgpu engine, see git history, `docs/
 | 2026-12-06 | An overrun town's trader is closed: buy and sell refuse, the shop shows "Overrun: this trader is closed." Only the trader's town is halden (the one camp trader) |
 | 2026-12-06 | Living world state is saved under the `livingWorld` key; a save without it starts fresh, so old saves still load |
 | 2026-12-06 | The arrival and overrun message shows once in the existing HUD message line (no new screen) |
+| 2026-12-07 | v2.0.1 (owner): (1) selling to a trader raises its stock and lowers its sell price for that item (existing `supplyDemand` rules in `data/economy.json`); (2) all skill bonuses in `data/skills.json` apply to the player (melee and gun damage, max stamina, move speed, food value, crop yield); (3) player zombie kills give combat XP, sprinting gives agility XP. | Owner's choice (audit `docs/AUDIT_2.0.1.md` items 1-3) |

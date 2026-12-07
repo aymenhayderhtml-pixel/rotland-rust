@@ -1,6 +1,6 @@
 # STATUS (read this first; keep it under ~80 lines)
 
-Updated: 2026-12-06 by Claude (R96 polish, v2.0 tagged).
+Updated: 2026-12-07 by Claude (v2.0.1 batch 1).
 
 ## Where we are
 - **v1.1 tagged (New Halden, R38-R47). v1.2 tagged = boats + horse**, R49-R54.
@@ -17,6 +17,7 @@ Build after a 1-line change: ~2 s (was 4.4 s), test build 28 s (was 56 s): `docs
 Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_camp`, `game_player`, `game_world`; UI moved to `rotland_ui`.
 
 ## Round rows (last 3)
+- 2026-12-07: **v2.0.1 batch 1 MERGED** (Savant audit + 4 Hydrogen jobs, not tagged yet: owner keeps v2.0.1 open until satisfied). Audit `docs/AUDIT_2.0.1.md`. `render_frame.rs` split (625 -> 137 + 8 files); about 30 unused code items removed, yaw helpers shared in `game_core/src/dir.rs`, DECISIONS rows for untagged numbers; 10 biggest test files split, shared `flat_world()` test helper; owner choices wired: selling lowers trader prices, all skill bonuses apply, kills give combat XP and sprinting agility XP. Test game windows now open on a hidden screen (`tools/hidden.sh`). 3262 tests, 0 clippy warnings, play build OK. LEFT: not played; audit sections 3-4 still list smaller duplicates and ~50 files over 400 lines.
 - 2026-12-06: R96 MERGED (one Haiku helper): **polish + v2.0 tag**. 12 long files split into small modules with no behaviour change (engine app + water, humanoid motion + foot IK, physics world, herds manager, metro climb, start_world, metro_flags, combat frame, test flag apply, horse run). Old plans (v0.2-v1.3), finished round task files, the Neon tools and old audits removed (still in git history). README updated for v2.0. 3261 tests, 0 clippy warnings, play build OK. **v2.0 tagged and released on GitHub** at the owner's request. LEFT: `rotland/src/app/render_frame.rs` (625 lines) not split (one big function; needs a careful rewrite); gate number check flags some old lines.
 - 2026-12-06: R95 MERGED (one Haiku helper + one fix-pass helper): **living world**. Caravans carry food from towns above target to towns below (`data/living_world.json`, `economy/caravan.rs`); towns make and eat food daily (copied from `data/day_sim.json`). Town threat rises 0.01 a day, a caravan visit lowers it 0.05; at 1.0 the town is overrun for good (`data/town_threat.json`, `economy/town_threat.rs`). An overrun trader is closed (buy and sell refuse, shop says "Overrun"). State saved under `livingWorld`; old saves load fresh. The 30-day simulator now also runs caravans and threat. R94 sim tests were never registered before; now they run. 3261 tests, 0 clippy warnings, play build OK. LEFT: not played; only one trader (halden) so only halden can fall in the live game; selling to a trader still does not move prices.
 - Older round rows: `docs/archive/STATUS_HISTORY.md`.
@@ -39,5 +40,4 @@ Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_ca
 
 ## Open questions for the owner
 - Final game name.
-- Does selling to the trader lower its prices? (R94 default: no, not wired yet; one-line switch in `rotland/src/camp/actions.rs` line 15.)
 
