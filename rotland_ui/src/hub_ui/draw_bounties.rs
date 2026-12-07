@@ -2,6 +2,7 @@
 //! tabs as the camp Job Board (Quick Bounties, Field Contracts, Radio Distress).
 
 use engine::egui::{self, Color32, CornerRadius, Frame, Margin, RichText, ScrollArea, Stroke};
+use game::bounties::BountyDef;
 use game::CLEAR_POI;
 
 use super::action::HubAction;
@@ -76,102 +77,108 @@ fn draw_quick(ui: &mut egui::Ui, view: &HubView) {
                 let offered = manager.offered();
                 let max_active = manager.max_active();
 
-                // Section 1: Taken Bounties
-                ui.label(
-                    RichText::new(format!("Taken ({}/{max_active})", active.len()))
-                        .size(16.0)
-                        .strong()
-                        .color(Color32::from_rgb(204, 217, 230)),
-                );
-                ui.add_space(4.0);
-
-                Frame::NONE
-                    .fill(Color32::from_rgb(26, 28, 32))
-                    .inner_margin(Margin::same(10))
-                    .corner_radius(CornerRadius::same(6))
-                    .stroke(Stroke::new(1.0, Color32::from_rgb(45, 48, 55)))
-                    .show(ui, |ui| {
-                        ui.set_width(700.0);
-                        if active.is_empty() {
-                            ui.label(
-                                RichText::new("No bounties taken yet.")
-                                    .size(13.0)
-                                    .color(Color32::GRAY),
-                            );
-                        } else {
-                            for bounty in active {
-                                ui.label(
-                                    RichText::new(format!("- {}", bounty.text))
-                                        .size(14.0)
-                                        .color(Color32::WHITE),
-                                );
-                                let progress_text = if bounty.is_done() {
-                                    "Done. Claim it at the board.".to_string()
-                                } else if bounty.bounty_type == CLEAR_POI {
-                                    "Not cleared yet".to_string()
-                                } else {
-                                    format!("Progress {}/{}", bounty.progress, bounty.target)
-                                };
-                                ui.label(
-                                    RichText::new(format!("    {progress_text}"))
-                                        .size(13.0)
-                                        .color(if bounty.is_done() {
-                                            Color32::from_rgb(143, 194, 74)
-                                        } else {
-                                            Color32::from_rgb(180, 200, 220)
-                                        }),
-                                );
-                                ui.add_space(4.0);
-                            }
-                        }
-                    });
-
+                draw_taken_bounties(ui, active, max_active);
                 ui.add_space(14.0);
-
-                // Section 2: Offered Bounties
-                ui.label(
-                    RichText::new("Offered (today and this week)")
-                        .size(16.0)
-                        .strong()
-                        .color(Color32::from_rgb(204, 217, 230)),
-                );
-                ui.add_space(4.0);
-
-                Frame::NONE
-                    .fill(Color32::from_rgb(26, 28, 32))
-                    .inner_margin(Margin::same(10))
-                    .corner_radius(CornerRadius::same(6))
-                    .stroke(Stroke::new(1.0, Color32::from_rgb(45, 48, 55)))
-                    .show(ui, |ui| {
-                        ui.set_width(700.0);
-                        if offered.is_empty() {
-                            ui.label(
-                                RichText::new("Nothing on the board right now.")
-                                    .size(13.0)
-                                    .color(Color32::GRAY),
-                            );
-                        } else {
-                            for bounty in offered {
-                                let tag = if bounty.weekly { "Weekly" } else { "Today" };
-                                ui.label(
-                                    RichText::new(format!("- [{tag}] {}", bounty.text))
-                                        .size(14.0)
-                                        .color(Color32::WHITE),
-                                );
-                                ui.label(
-                                    RichText::new(format!(
-                                        "    ${} and {} XP",
-                                        bounty.dollars, bounty.xp
-                                    ))
-                                    .size(13.0)
-                                    .color(Color32::from_rgb(255, 230, 102)),
-                                );
-                                ui.add_space(4.0);
-                            }
-                        }
-                    });
+                draw_offered_bounties(ui, offered);
             } else {
                 ui.label(RichText::new("Bounty board unavailable.").size(14.0).color(Color32::GRAY));
+            }
+        });
+}
+
+/// Section 1 of Quick Bounties: the bounties the player already took, with progress.
+fn draw_taken_bounties(ui: &mut egui::Ui, active: &[BountyDef], max_active: usize) {
+    ui.label(
+        RichText::new(format!("Taken ({}/{max_active})", active.len()))
+            .size(16.0)
+            .strong()
+            .color(Color32::from_rgb(204, 217, 230)),
+    );
+    ui.add_space(4.0);
+
+    Frame::NONE
+        .fill(Color32::from_rgb(26, 28, 32))
+        .inner_margin(Margin::same(10))
+        .corner_radius(CornerRadius::same(6))
+        .stroke(Stroke::new(1.0, Color32::from_rgb(45, 48, 55)))
+        .show(ui, |ui| {
+            ui.set_width(700.0);
+            if active.is_empty() {
+                ui.label(
+                    RichText::new("No bounties taken yet.")
+                        .size(13.0)
+                        .color(Color32::GRAY),
+                );
+            } else {
+                for bounty in active {
+                    ui.label(
+                        RichText::new(format!("- {}", bounty.text))
+                            .size(14.0)
+                            .color(Color32::WHITE),
+                    );
+                    let progress_text = if bounty.is_done() {
+                        "Done. Claim it at the board.".to_string()
+                    } else if bounty.bounty_type == CLEAR_POI {
+                        "Not cleared yet".to_string()
+                    } else {
+                        format!("Progress {}/{}", bounty.progress, bounty.target)
+                    };
+                    ui.label(
+                        RichText::new(format!("    {progress_text}"))
+                            .size(13.0)
+                            .color(if bounty.is_done() {
+                                Color32::from_rgb(143, 194, 74)
+                            } else {
+                                Color32::from_rgb(180, 200, 220)
+                            }),
+                    );
+                    ui.add_space(4.0);
+                }
+            }
+        });
+}
+
+/// Section 2 of Quick Bounties: the bounties offered today and this week.
+fn draw_offered_bounties(ui: &mut egui::Ui, offered: &[BountyDef]) {
+    ui.label(
+        RichText::new("Offered (today and this week)")
+            .size(16.0)
+            .strong()
+            .color(Color32::from_rgb(204, 217, 230)),
+    );
+    ui.add_space(4.0);
+
+    Frame::NONE
+        .fill(Color32::from_rgb(26, 28, 32))
+        .inner_margin(Margin::same(10))
+        .corner_radius(CornerRadius::same(6))
+        .stroke(Stroke::new(1.0, Color32::from_rgb(45, 48, 55)))
+        .show(ui, |ui| {
+            ui.set_width(700.0);
+            if offered.is_empty() {
+                ui.label(
+                    RichText::new("Nothing on the board right now.")
+                        .size(13.0)
+                        .color(Color32::GRAY),
+                );
+            } else {
+                for bounty in offered {
+                    let tag = if bounty.weekly { "Weekly" } else { "Today" };
+                    ui.label(
+                        RichText::new(format!("- [{tag}] {}", bounty.text))
+                            .size(14.0)
+                            .color(Color32::WHITE),
+                    );
+                    ui.label(
+                        RichText::new(format!(
+                            "    ${} and {} XP",
+                            bounty.dollars, bounty.xp
+                        ))
+                        .size(13.0)
+                        .color(Color32::from_rgb(255, 230, 102)),
+                    );
+                    ui.add_space(4.0);
+                }
             }
         });
 }

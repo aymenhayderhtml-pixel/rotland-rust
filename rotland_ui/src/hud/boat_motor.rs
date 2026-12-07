@@ -123,16 +123,17 @@ pub fn draw_motor_hud(
     // Above the key help line (its text sits 88-106 px up from the bottom edge)
     let min = pos2(screen.max.x - 264.0 * scale, screen.max.y - 208.0 * scale);
     let card = Rect::from_min_size(min, vec2(card_w, card_h));
-    painter.rect_filled(card, 6.0 * scale, Color32::from_rgba_unmultiplied(20, 22, 24, 215));
-    painter.rect_stroke(
-        card,
-        6.0 * scale,
-        Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 40)),
-        egui::StrokeKind::Inside,
-    );
+    draw_motor_card(painter, card, scale);
     let pad = 12.0 * scale;
     let bar_x = card.min.x + pad;
     let bar_w = card_w - pad * 2.0;
+    let layout = MotorLayout {
+        card,
+        bar_x,
+        bar_w,
+        pad,
+        scale,
+    };
     let label_font = FontId::proportional(10.0 * scale);
     let label_colour = Color32::from_rgba_unmultiplied(205, 208, 212, 255);
 
@@ -145,9 +146,43 @@ pub fn draw_motor_hud(
         Color32::WHITE,
     );
 
+    draw_motor_bars(painter, &layout, time, info, &label_font, label_colour);
+    draw_motor_alert(painter, card, time, info, scale);
+}
+
+/// The card geometry shared by the readout pieces.
+struct MotorLayout {
+    card: Rect,
+    bar_x: f32,
+    bar_w: f32,
+    pad: f32,
+    scale: f32,
+}
+
+/// The readout card's filled, rounded background.
+fn draw_motor_card(painter: &egui::Painter, card: Rect, scale: f32) {
+    painter.rect_filled(card, 6.0 * scale, Color32::from_rgba_unmultiplied(20, 22, 24, 215));
+    painter.rect_stroke(
+        card,
+        6.0 * scale,
+        Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 40)),
+        egui::StrokeKind::Inside,
+    );
+}
+
+/// The fuel and hull bars with their values and names, drawn in the card.
+/// The fuel and hull bars with their values and names, drawn in the card.
+fn draw_motor_bars(
+    painter: &egui::Painter,
+    layout: &MotorLayout,
+    time: f64,
+    info: &MotorHudInfo,
+    label_font: &FontId,
+    label_colour: Color32,
+) {
     // Fuel bar: amber, pulsing red when nearly empty (the car's rule)
-    let fuel_y = card.min.y + pad + 30.0 * scale;
-    let bar_h = 7.0 * scale;
+    let fuel_y = layout.card.min.y + layout.pad + 30.0 * layout.scale;
+    let bar_h = 7.0 * layout.scale;
     let fuel_colour = if info.fuel_fraction < 0.15 {
         let a = (150.0 + pulse(time) * 105.0) as u8;
         Color32::from_rgba_unmultiplied(230, 70, 50, a)
@@ -156,13 +191,13 @@ pub fn draw_motor_hud(
     };
     draw_progress_bar(
         painter,
-        Rect::from_min_size(pos2(bar_x, fuel_y), vec2(bar_w, bar_h)),
+        Rect::from_min_size(pos2(layout.bar_x, fuel_y), vec2(layout.bar_w, bar_h)),
         info.fuel_fraction,
         fuel_colour,
     );
     draw_outline_text(
         painter,
-        pos2(bar_x + bar_w, fuel_y - 2.0 * scale),
+        pos2(layout.bar_x + layout.bar_w, fuel_y - 2.0 * layout.scale),
         Align2::RIGHT_BOTTOM,
         &fuel_label(info),
         label_font.clone(),
@@ -170,7 +205,7 @@ pub fn draw_motor_hud(
     );
 
     // Hull bar: green, amber, then red when broken
-    let hull_y = fuel_y + 28.0 * scale;
+    let hull_y = fuel_y + 28.0 * layout.scale;
     let hull_frac = (info.health / info.max_health.max(1.0)).clamp(0.0, 1.0);
     let hull_colour = if info.broken || hull_frac < 0.28 {
         let a = (150.0 + pulse(time) * 105.0) as u8;
@@ -182,13 +217,13 @@ pub fn draw_motor_hud(
     };
     draw_progress_bar(
         painter,
-        Rect::from_min_size(pos2(bar_x, hull_y), vec2(bar_w, bar_h)),
+        Rect::from_min_size(pos2(layout.bar_x, hull_y), vec2(layout.bar_w, bar_h)),
         hull_frac,
         hull_colour,
     );
     draw_outline_text(
         painter,
-        pos2(bar_x + bar_w, hull_y - 2.0 * scale),
+        pos2(layout.bar_x + layout.bar_w, hull_y - 2.0 * layout.scale),
         Align2::RIGHT_BOTTOM,
         &hull_label(info),
         label_font.clone(),
@@ -196,7 +231,7 @@ pub fn draw_motor_hud(
     );
     draw_outline_text(
         painter,
-        pos2(bar_x, fuel_y - 2.0 * scale),
+        pos2(layout.bar_x, fuel_y - 2.0 * layout.scale),
         Align2::LEFT_BOTTOM,
         "FUEL",
         label_font.clone(),
@@ -204,13 +239,22 @@ pub fn draw_motor_hud(
     );
     draw_outline_text(
         painter,
-        pos2(bar_x, hull_y - 2.0 * scale),
+        pos2(layout.bar_x, hull_y - 2.0 * layout.scale),
         Align2::LEFT_BOTTOM,
         "HULL",
-        label_font,
+        label_font.clone(),
         label_colour,
     );
+}
 
+/// The warning above the card when the engine cannot run.
+fn draw_motor_alert(
+    painter: &egui::Painter,
+    card: Rect,
+    time: f64,
+    info: &MotorHudInfo,
+    scale: f32,
+) {
     if let Some(text) = alert_text(info) {
         let a = (170.0 + pulse(time) * 85.0) as u8;
         draw_outline_text(

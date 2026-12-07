@@ -83,13 +83,6 @@ fn draw_bank_column(
 ) -> Option<CampAction> {
     let mut action = None;
     shop_ui::draw_column_header(ui, spec.header);
-    let make_action = |item: String, count: u32| {
-        if spec.is_deposit {
-            CampAction::Deposit { item, count }
-        } else {
-            CampAction::Withdraw { item, count }
-        }
-    };
     ScrollArea::vertical()
         .id_salt(spec.scroll_id)
         .max_height(340.0)
@@ -107,67 +100,90 @@ fn draw_bank_column(
             for (slot_idx, stack_opt) in inv.slots().iter().enumerate() {
                 let Some(stack) = stack_opt else { continue };
                 empty = false;
-                let item_id = &stack.item_id;
-                let def = view.item_def(item_id);
-                let name = def.map(|d| d.name.as_str()).unwrap_or(item_id);
-                let icon_color =
-                    super::draw::parse_hex_color(def.map(|d| d.color.as_str()).unwrap_or("#777777"));
-                let dst_full = if spec.is_deposit {
-                    view.bank.is_some_and(|b| !b.items().can_add(item_id, 1))
-                } else {
-                    view.inventory.is_some_and(|bag| !bag.can_add(item_id, 1))
-                };
-                let is_selected =
-                    shop_ui::matches_slot_key(state.selected_row(), spec.key_prefix, slot_idx, item_id);
-                shop_ui::camp_row_frame(is_selected, shop_ui::CAMP_ROW_BG).show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        shop_ui::draw_color_swatch(ui, 24.0, icon_color);
-                        let info_text = format_bank_row(name, stack.count, dst_full, spec.full_text);
-                        let label = RichText::new(info_text).size(14.0).color(if dst_full {
-                            shop_ui::CAMP_DISABLED_TEXT
-                        } else {
-                            Color32::WHITE
-                        });
-                        if ui.button(label).clicked() {
-                            state.select_row(format!("{}{slot_idx}_{item_id}", spec.key_prefix));
-                        }
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if ui
-                                .add_enabled(!dst_full, egui::Button::new(spec.all_btn))
-                                .clicked()
-                            {
-                                action = Some(make_action(item_id.clone(), stack.count));
-                            }
-                            if ui
-                                .add_enabled(!dst_full, egui::Button::new(spec.one_btn))
-                                .clicked()
-                            {
-                                action = Some(make_action(item_id.clone(), 1));
-                            }
-                        });
-                    });
-                    if is_selected && !dst_full {
-                        let space = if spec.is_deposit {
-                            view.bank.map(|b| b.items().max_add(item_id)).unwrap_or(0)
-                        } else {
-                            view.inventory.map(|bag| bag.max_add(item_id)).unwrap_or(0)
-                        };
-                        if spec.is_deposit {
-                            state.clamp_deposit(stack.count, space);
-                        } else {
-                            state.clamp_withdraw(stack.count, space);
-                        }
-                        if shop_ui::draw_camp_stepper(ui, state, stack.count, spec.stepper_verb) {
-                            action = Some(make_action(item_id.clone(), state.count().min(stack.count)));
-                        }
-                    }
-                });
+                if let Some(act) = draw_bank_row(ui, state, view, spec, slot_idx, stack) {
+                    action = Some(act);
+                }
                 ui.add_space(4.0);
             }
             if empty {
                 ui.label(RichText::new(spec.empty_text).color(Color32::GRAY));
             }
         });
+    action
+}
+
+/// One item slot row in a bank column: swatch, name/count, all/one buttons and the stepper.
+fn draw_bank_row(
+    ui: &mut egui::Ui,
+    state: &mut CampUiState,
+    view: &CampView,
+    spec: &BankColumnSpec,
+    slot_idx: usize,
+    stack: &game::ItemStack,
+) -> Option<CampAction> {
+    let mut action = None;
+    let make_action = |item: String, count: u32| {
+        if spec.is_deposit {
+            CampAction::Deposit { item, count }
+        } else {
+            CampAction::Withdraw { item, count }
+        }
+    };
+    let item_id = &stack.item_id;
+    let def = view.item_def(item_id);
+    let name = def.map(|d| d.name.as_str()).unwrap_or(item_id);
+    let icon_color =
+        super::draw::parse_hex_color(def.map(|d| d.color.as_str()).unwrap_or("#777777"));
+    let dst_full = if spec.is_deposit {
+        view.bank.is_some_and(|b| !b.items().can_add(item_id, 1))
+    } else {
+        view.inventory.is_some_and(|bag| !bag.can_add(item_id, 1))
+    };
+    let is_selected =
+        shop_ui::matches_slot_key(state.selected_row(), spec.key_prefix, slot_idx, item_id);
+    shop_ui::camp_row_frame(is_selected, shop_ui::CAMP_ROW_BG).show(ui, |ui| {
+        ui.horizontal(|ui| {
+            shop_ui::draw_color_swatch(ui, 24.0, icon_color);
+            let info_text = format_bank_row(name, stack.count, dst_full, spec.full_text);
+            let label = RichText::new(info_text).size(14.0).color(if dst_full {
+                shop_ui::CAMP_DISABLED_TEXT
+            } else {
+                Color32::WHITE
+            });
+            if ui.button(label).clicked() {
+                state.select_row(format!("{}{slot_idx}_{item_id}", spec.key_prefix));
+            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui
+                    .add_enabled(!dst_full, egui::Button::new(spec.all_btn))
+                    .clicked()
+                {
+                    action = Some(make_action(item_id.clone(), stack.count));
+                }
+                if ui
+                    .add_enabled(!dst_full, egui::Button::new(spec.one_btn))
+                    .clicked()
+                {
+                    action = Some(make_action(item_id.clone(), 1));
+                }
+            });
+        });
+        if is_selected && !dst_full {
+            let space = if spec.is_deposit {
+                view.bank.map(|b| b.items().max_add(item_id)).unwrap_or(0)
+            } else {
+                view.inventory.map(|bag| bag.max_add(item_id)).unwrap_or(0)
+            };
+            if spec.is_deposit {
+                state.clamp_deposit(stack.count, space);
+            } else {
+                state.clamp_withdraw(stack.count, space);
+            }
+            if shop_ui::draw_camp_stepper(ui, state, stack.count, spec.stepper_verb) {
+                action = Some(make_action(item_id.clone(), state.count().min(stack.count)));
+            }
+        }
+    });
     action
 }
 fn draw_cash_buttons(
