@@ -6,6 +6,10 @@ How I searched: read `AGENTS.md`, `docs/CODEMAP.md` and `docs/AUDIT_2.0.1.md` fi
 
 Totals: **45 entries** - bug 5, crash-risk 1, data-mismatch 2, hardcoded-number 5, duplicate 12, dead-code 5, long-file 11, weak-test 2, perf 1, comment 1 (an entry's kind is the main one). A complete inventory of the remaining long files and long functions is in the appendix, and questionable items are in "Unsure".
 
+## Progress
+- Wave 1 (2026-12-07) FIXED: B001, B002, B003, B004, B005, B006, B029, B030, B032, B033, B034; B007 minimal fix (test keeps labels equal to data/difficulty.json). Owner decision done: "Keep half" keeps the bigger half (rounds up).
+- WON'T FIX: B031 (sounds are the owner's to add).
+
 ---
 
 ## B001 Camp layout reads `data/camp_layout.json` relative to the current folder

@@ -30,8 +30,6 @@ fn default_restock_mult() -> f32 {
     1.0
 }
 
-// The multiplier is always a finite positive number, so equality is total.
-impl Eq for TraderStock {}
 
 /// A restock quantity: the base count times the multiplier, rounded, never below 0.
 fn restocked_qty(base: u32, mult: f32) -> u32 {

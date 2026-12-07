@@ -289,8 +289,12 @@ impl From<(u64, Vec3)> for ActiveZombie {
 }
 
 impl From<(u64, Vec3, bool)> for ActiveZombie {
-    fn from((id, position, _is_chasing): (u64, Vec3, bool)) -> Self {
-        Self::new(id, position)
+    fn from((id, position, is_chasing): (u64, Vec3, bool)) -> Self {
+        if is_chasing {
+            Self::chasing(id, position)
+        } else {
+            Self::new(id, position)
+        }
     }
 }
 
@@ -304,4 +308,15 @@ pub struct SpawnOrder {
 pub struct SpawnOrders {
     pub spawns: Vec<SpawnOrder>,
     pub despawns: Vec<u64>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tuple_from_keeps_chasing() {
+        assert!(ActiveZombie::from((1, Vec3::ZERO, true)).is_chasing);
+        assert!(!ActiveZombie::from((1, Vec3::ZERO, false)).is_chasing);
+    }
 }

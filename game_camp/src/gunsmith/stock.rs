@@ -18,7 +18,7 @@ pub enum ShopKind {
 pub type ShopStock = TraderStock;
 
 /// Stock state for the camp gunsmith and all outer-town gun shops (SaveId: `"gunsmith"`).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GunsmithStock {
     camp: ShopStock,
     towns: BTreeMap<String, ShopStock>,
