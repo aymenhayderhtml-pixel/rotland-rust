@@ -16,6 +16,8 @@ use super::save_load::save_now;
 use super::state::{ActorsState, PlaySide, RenderState, SessionState, UiState, WorldState};
 use crate::bench;
 
+mod update;
+
 /// Third-person camera like Godot's CameraRig: 4 m spring arm, 0.55 m right shoulder, looking slightly down.
 pub fn camera_follow(camera: &mut engine::render::Camera, player: Vec3, yaw: f32) {
     camera.yaw = yaw;
@@ -95,237 +97,21 @@ pub fn update_actors(
     audio: &mut Option<audio::Audio>,
 ) {
     let _phase = engine::timing::PhaseScope::new("zombies/actors");
-    let downed = actors.downed.is_down();
-    let self_revive_held = downed
-        && input.held(ui.keys.interact)
-        && !ui.screen_open()
-        && !ui.menus.as_ref().is_some_and(|m| m.is_open());
-    actors.downed.set_frame_input(self_revive_held, session.play_time);
-    crate::downed_play::sync_downed_visual(
-        &mut actors.downed,
+    let mut ctx = update::Ctx {
+        input,
+        dt,
+        actions,
+        attack,
+        dead,
         render,
+        world,
+        actors,
         play,
-        actors.combat.as_mut(),
-        actors.player_visual.as_mut(),
-        session.anim_shot.is_pose_frozen(),
-    );
-    if session.test_explosion && session.time > 0.05 {
-        session.test_explosion = false;
-        let forward = game::yaw_forward(
-            actors.player_ctrl.as_ref().map_or(0.0, |p| p.yaw),
-        );
-        let pos = actors.player + forward * 5.0 + Vec3::Y * 0.5;
-        crate::explosion_view::ExplosionView::spawn(&mut render.explosion_view, pos, 6.0);
-    }
-    // Death or knockdown while driving must park the car and restore the on-foot camera.
-    if dead || downed {
-        if let Some(cars) = actors.cars.as_mut()
-            && let Some(id) = actors.riding.car_id().map(str::to_string)
-        {
-            let spot = cars.exit(&id, &world.physics);
-            actors.riding = game::Riding::None;
-            if let Some(p) = actors.player_ctrl.as_mut() {
-                p.position = spot + Vec3::Y * 0.1;
-                p.velocity = Vec3::ZERO;
-            }
-        }
-        if actors.riding.boat_id().is_some() {
-            // The trip test ends with the rower's death, so nobody is seated again the next frame
-            if let Some(bw) = actors.boats.as_mut() {
-                bw.trip = false;
-            }
-            let lake = world.world_gen.as_ref().and_then(|g| g.lake());
-            let ground = |x: f32, z: f32| {
-                world
-                    .physics
-                    .ground_height(x, z)
-                    .unwrap_or_else(|| world.height(x, z))
-            };
-            let river_gen = world.world_gen.as_ref().filter(|_| crate::boat_river_ride::is_river_ride(&actors.riding));
-            if let (Some(p), Some(wgen)) = (actors.player_ctrl.as_mut(), river_gen) {
-                let bw = actors.boats.as_ref();
-                if let Some(bw) = bw {
-                    crate::boat_river_ride::eject_river(wgen, &ground, bw, &mut actors.riding, p);
-                }
-            } else if let Some(p) = actors.player_ctrl.as_mut() {
-                crate::boat_ride::eject(lake, &ground, actors.boats.as_ref(), &mut actors.riding, p);
-            }
-        }
-        actors.car_camera.deactivate();
-        actors.car_input = game::CarInput::default();
-        if let Some(a) = audio.as_mut() {
-            a.set_car_engine(false, 0.0);
-        }
-    }
-    if let (Some(p), Some(rig)) = (actors.player_ctrl.as_mut(), actors.camera_rig.as_mut()) {
-        let mut actions = *actions;
-        session.anim_shot.apply_actions(&mut actions, session.autowalk);
-        // Thrown from the horse and getting up (R53-08): no move, no aim, no attack, no interact
-        let getting_up = actors.horses.as_ref().is_some_and(|v| v.sim.getup_s > 0.0);
-        if downed || getting_up {
-            actions.sprint = false;
-            actions.jump = false;
-            actions.crouch = false;
-            actions.aim = false;
-        }
-        let actions = &actions;
-        rig.update(actions, p.crouching, dt);
-        p.first_person = rig.is_first_person;
-        let hit_paused = actors.hit_pause.tick(dt);
-
-        drive_or_exit_car(input, dt, actions, world, actors, play, ui, session, audio);
-        let two_handed = actors
-            .combat
-            .as_ref()
-            .and_then(|c| c.weapon_def())
-            .is_some_and(|w| w.two_handed);
-        let rider_in = crate::boat_ride::RiderInput {
-            dt,
-            move_x: actions.move_vec.x,
-            move_y: actions.move_vec.y,
-            busy: attack || actions.aim || actors.guard.is_blocking(),
-            two_handed,
-            interact: input.pressed(ui.keys.interact) && !ui.screen_open() && !downed && !getting_up,
-        };
-        let lake = world.world_gen.as_ref().and_then(|g| g.lake());
-        let ground = |x: f32, z: f32| {
-            world
-                .physics
-                .ground_height(x, z)
-                .unwrap_or_else(|| world.height(x, z))
-        };
-        // The motor boat's driver needs the zombies' positions (they can damage the hull) and pushes
-        // its engine noise into the list the zombies hear (the same list the cars use)
-        let motor_zombies: Vec<glam::Vec2> = if actors.riding.boat_id() == Some(game::boats::MOTOR_BOAT_ID) {
-            actors.zombies.as_ref().map_or_else(Vec::new, |z| {
-                crate::boat_world::motor_rider::living_zombie_xz(
-                    z.list.iter().map(|q| (q.position, q.health.is_dead())),
-                )
-            })
-        } else {
-            Vec::new()
-        };
-        let motor_env = crate::boat_world::motor_rider::MotorEnv {
-            zombies: &motor_zombies,
-            noise_out: &mut actors.scream_noises,
-        };
-        // The river boat (R50-08) has its own rider: its stretch, its surface, its exit
-        let river_ride = crate::boat_river_ride::is_river_ride(&actors.riding);
-        let rider_ev = match actors.player_ctrl.as_mut() {
-            Some(pl) if river_ride => match (world.world_gen.as_ref(), actors.boats.as_mut()) {
-                (Some(wgen), Some(bw)) => crate::boat_river_ride::frame_river_rider(
-                    &rider_in,
-                    wgen,
-                    &ground,
-                    bw,
-                    &mut actors.riding,
-                    pl,
-                ),
-                _ => crate::boat_ride::RiderEvent::NotRiding,
-            },
-            Some(pl) => crate::boat_ride::frame_rider(
-                &rider_in,
-                lake,
-                &ground,
-                actors.boats.as_mut(),
-                &mut actors.riding,
-                pl,
-                motor_env,
-            ),
-            None => crate::boat_ride::RiderEvent::NotRiding,
-        };
-        if rider_ev == crate::boat_ride::RiderEvent::GotOut {
-            ui.e_used = true;
-        }
-        // The owner's horse (R52-07a): mount and dismount timers, the ridden horse and the rider's seat
-        let horse_phase = actors.horses.as_ref().map_or(Default::default(), |v| v.sim.ride_phase);
-        if let Some(pl) = actors.player_ctrl.as_mut() {
-            crate::horse_ride::step_frame(
-                dt,
-                input,
-                &ui.keys.movement,
-                &*world,
-                actors.horses.as_mut(),
-                &mut actors.riding,
-                pl,
-            );
-        }
-        let in_car = actors.riding.car_id().is_some();
-        let in_boat = actors.riding.boat_id().is_some();
-        // On the horse or climbing on or off it: no walking, no weapons (R52-07a)
-        let horse_busy = crate::horse_ride::is_busy(&actors.riding, horse_phase);
-        // Ladders first: while climbing, the ladder moves the player instead of walking
-        let mut grab = input.pressed(ui.keys.interact)
-            && !ui.screen_open()
-            && !dead
-            && !downed;
-        apply_test_teleports(world, actors, session, &mut grab);
-        let climbing = step_locomotion(
-            dt, actions, grab, dead, downed, in_car || in_boat || horse_busy || getting_up, world, actors, play, ui,
-        );
-        let is_grenade = actors
-            .combat
-            .as_ref()
-            .and_then(|c| c.weapon_def())
-            .is_some_and(|w| w.id == "grenade");
-        // A two-handed weapon needs both hands: no swing from the boat (R49-06b)
-        // From the saddle (R53-08): a two-handed weapon is refused with its notice, once per press (guns: gun.rs)
-        let weapon_def = actors.combat.as_ref().and_then(|c| c.weapon_def());
-        let saddle = crate::horse_ride::weapon::saddle_notice(actors.riding.horse_id().is_some(), weapon_def);
-        if let (true, Some(text), Some(pl)) = (attack, saddle.as_ref(), play.play.as_mut())
-            && weapon_def.is_some_and(|w| w.kind != game::WeaponKind::Gun)
-        {
-            pl.show_toast(text.clone());
-        }
-        let swing_blocked = crate::boat_ride::weapon_blocks_in_boat(&actors.riding, two_handed)
-            || saddle.is_some()
-            || horse_phase.is_busy()
-            || getting_up;
-        let swung = step_melee_and_respawn(
-            dt,
-            hit_paused,
-            attack && !is_grenade && !swing_blocked,
-            downed,
-            world,
-            actors,
-            play,
-            audio,
-        );
-        let player_pos = actors
-            .player_ctrl
-            .as_ref()
-            .map_or(actors.player, |pl| pl.position);
-        // Tree felling helper
-        strike_trees(swung, player_pos, world, play, audio);
-
-        let captured = ui.cursor_captured && !ui.screen_open();
-        let right_pressed = captured && input.mouse_pressed(MouseButton::Right);
-        let reload_pressed = !in_car && captured && input.pressed(ui.keys.reload);
-        step_guard(
-            input, dt, dead, downed, in_car || horse_busy, climbing, captured, actors, play, session,
-        );
-        step_ranged_and_projectiles(
-            input,
-            dt,
-            dead,
-            downed,
-            in_car || horse_busy,
-            captured,
-            right_pressed,
-            reload_pressed,
-            render,
-            world,
-            actors,
-            play,
-            audio,
-        );
-        let mut grenades = std::mem::take(&mut actors.grenades);
-        grenades.update(
-            input, dt, dead, downed, in_car || horse_busy, captured, render, world, actors, play, audio,
-        );
-        actors.grenades = grenades;
-        update_camera_and_aim(input, dt, downed, render, world, actors, play, ui, session);
-    }
+        ui,
+        session,
+        audio,
+    };
+    update::step_frame(&mut ctx);
 }
 
 /// Fallback update for the scripted benchmark walk or free camera mode.
