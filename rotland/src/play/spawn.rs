@@ -2,7 +2,6 @@
 
 use super::PlayState;
 use glam::{Vec2, Vec3};
-use game::director::{DirectorInput, HordeEvent};
 use game::spawner::SpawnContext;
 use physics::PhysicsWorld;
 use world::WorldGenerator;
@@ -10,6 +9,8 @@ use world::WorldGenerator;
 use crate::zombies::Zombies;
 use game::zombie::pick_or_repick;
 
+
+mod waves;
 impl PlayState {
     fn tier_zombie_mult(&self, tier: u8) -> f32 {
         if tier == 0 {
@@ -39,41 +40,12 @@ impl PlayState {
             self.spawn_test_horde(player, forward, zombies, physics);
         }
 
-        let alive = zombies.active();
-        let alive_non_herd: Vec<_> = zombies
-            .list
-            .iter()
-            .filter(|z| !z.health.is_dead() && z.herd_route.is_none())
-            .map(|z| {
-                let mut a = game::spawner_config::ActiveZombie::new(z.id, z.position);
-                a.is_chasing = matches!(
-                    z.brain.state(),
-                    game::zombie::ZombieState::Chase | game::zombie::ZombieState::Attack
-                );
-                a
-            })
-            .collect();
+        let alive_non_herd = waves::active_non_herd(zombies);
         let p = Vec2::new(player.x, player.z);
         let in_city = world_gen.city().is_some_and(|c| c.contains(p));
         let in_city_core = world_gen.city().is_some_and(|c| c.district_at(p) == Some(world::District::Core));
-        let player_in_camp = world_gen.settlements().first().is_some_and(|s| s.contains(player, 0.0, world_gen.config()));
-        let zombies_near = alive.iter().filter(|z| (z.position - player).length_squared() < 900.0).count();
-        let kills_since = (zombies.total_kills - self.last_total_kills) as u32;
-        self.last_total_kills = zombies.total_kills;
-
-        let dir_input = DirectorInput {
-            dt,
-            is_night: night,
-            player_health: self.player_health,
-            recent_kills: kills_since,
-            zombies_near,
-            in_city,
-            player_in_camp,
-            noise_events,
-        };
-        let prev_dir_state = self.director.state();
-        let dir_out = self.director.update(&dir_input);
-        let cur_dir_state = self.director.state();
+        let (dir_out, prev_dir_state, cur_dir_state) =
+            waves::director_frame(self, dt, night, noise_events, player, zombies, world_gen, in_city);
 
         let tier = world_gen.tier(player.x, player.z);
         let tier_mult = self.tier_zombie_mult(tier);
@@ -110,97 +82,20 @@ impl PlayState {
             zombies.spawn_kind(kind, order.position);
         }
 
-        // Street herds steer themselves (play_metro.rs); only director hordes hunt the player here.
-        let herd_ids: std::collections::HashSet<u64> =
-            zombies.list.iter().filter(|z| z.herd_route.is_some()).map(|z| z.id).collect();
-        for horde in zombies.hordes.hordes_mut() {
-            if horde.target_pos.is_some() && !herd_ids.contains(&horde.leader) {
-                let near_camp = world_gen.settlements().iter().any(|s| {
-                    horde.target_pos.is_some_and(|t| (t - s.center).length_squared() < 900.0)
-                });
-                if !near_camp {
-                    horde.set_target_pos(Some(player));
-                }
-            }
-        }
-
-        if prev_dir_state != cur_dir_state {
-            let phase_evt = HordeEvent::PhaseChange { from: prev_dir_state, to: cur_dir_state };
-            self.pending_horde_events.push(phase_evt);
-        }
-        for event in dir_out.events {
-            let (event_size, is_camp_attack, hud_event) = match event {
-                game::director::DirectorEvent::WaveStart { size, .. } => (size, false, HordeEvent::HordeIncoming { size }),
-                game::director::DirectorEvent::CampAttack { size } => (size, true, HordeEvent::CampAttack { size }),
-            };
-            self.pending_horde_events.push(hud_event);
-
-            let cap = self.spawner.calculate_cap(&ctx);
-            let current_alive = zombies.alive();
-            let available_slots = cap.saturating_sub(current_alive);
-            let count = event_size.min(available_slots);
-
-            if count > 0 {
-                let target = if is_camp_attack {
-                    let camp_gate = world_gen.settlements().first().map(|site| {
-                        let half = world_gen.config().safe_zone_half;
-                        site.center + site.local(0.0, 0.0, -half)
-                    }).unwrap_or(player);
-                    Some(camp_gate)
-                } else {
-                    Some(player)
-                };
-
-                let angle_mag = self.spawner.rng.range(self.spawner.config.out_of_view_angle_deg, 180.0);
-                let sign = if self.spawner.rng.next_bool() { 1.0 } else { -1.0 };
-                let angle = angle_mag * sign;
-                let dist = self.spawner.rng.range(70.0, 90.0);
-                let mut flat_fwd = Vec3::new(forward.x, 0.0, forward.z);
-                if flat_fwd.length_squared() < 1e-4 { flat_fwd = Vec3::NEG_Z; }
-                let rot = glam::Quat::from_rotation_y(angle.to_radians());
-                let spawn_center = player + (rot * flat_fwd.normalize()) * dist;
-
-                let mut spawned_ids = Vec::with_capacity(count);
-                for i in 0..count {
-                    let offset_angle = i as f32 * 2.4;
-                    let offset_dist = (i as f32).sqrt() * 1.5;
-                    let pt = spawn_center + Vec3::new(offset_angle.cos() * offset_dist, 0.0, offset_angle.sin() * offset_dist);
-                    let ground_pt = physics.ground_height(pt.x, pt.z).map(|y| Vec3::new(pt.x, y + 0.1, pt.z)).unwrap_or(pt);
-
-                    let kind = if (night || in_city)
-                        && dir_out.special_chance > 0.0
-                        && self.spawner.rng.range(0.0, 1.0) < dir_out.special_chance
-                    {
-                        let specials = ["brute", "screamer", "crawler"];
-                        let idx = (self.spawner.rng.next_f32() * specials.len() as f32).min(specials.len() as f32 - 1.0) as usize;
-                        specials[idx]
-                    } else {
-                        self.spawner.config.pick_type_id_core(&mut self.spawner.rng, night, in_city_core)
-                    };
-                    let kind = pick_or_repick(kind, zombies.kind_allowed(kind, night));
-
-                    if let Some(id) = zombies.spawn_kind(kind, ground_pt) {
-                        spawned_ids.push(id);
-                    }
-                }
-
-                if !spawned_ids.is_empty() {
-                    let leader_pos = spawn_center;
-                    if let Some(h_idx) = zombies.hordes.create_from_wave(&event, &spawned_ids, leader_pos)
-                        && let Some(h) = zombies.hordes.hordes_mut().get_mut(h_idx)
-                    {
-                        h.set_target_pos(target);
-                    }
-                    for &id in &spawned_ids {
-                        if let Some(z) = zombies.list.iter_mut().find(|z| z.id == id)
-                            && let Some(t) = target
-                        {
-                            z.brain.alert_chase(t);
-                        }
-                    }
-                }
-            }
-        }
+        waves::steer_hordes(zombies, world_gen, player);
+        waves::handle_director_events(
+            self,
+            dir_out,
+            prev_dir_state,
+            cur_dir_state,
+            &ctx,
+            zombies,
+            world_gen,
+            physics,
+            forward,
+            player,
+            night,
+        );
     }
 
     /// Spawns a test horde of 12 zombies 60m away for testing/benchmarking.
