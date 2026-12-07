@@ -65,16 +65,7 @@ pub fn draw_warmth_bar(
     // new: DECISIONS 2026-11-25
     let corner_r = (cfg.corner_radius_px * 0.6).max(2.0 * scale);
 
-    // Placed on the same 14 px row stride as Water (54) and Food (68) in vitals.rs,
-    // sitting cleanly above Food and below the Dog HUD (118..90) without colliding
-    // with the Health bar (38..16).
-    // new: DECISIONS 2026-11-25
-    let top_offset = 82.0 * scale;
-    // new: DECISIONS 2026-11-25
-    let rect = Rect::from_min_size(
-        pos2(screen.min.x + 72.0 * scale, screen.max.y - top_offset),
-        vec2(204.0 * scale, 10.0 * scale),
-    );
+    let rect = warmth_bar_rect(screen, scale);
 
     let frac = (info.value / 100.0).clamp(0.0, 1.0); // new: DECISIONS 2026-11-25
     let extreme = matches!(
@@ -93,6 +84,42 @@ pub fn draw_warmth_bar(
     draw_scale_backdrop(painter, rect, corner_r, scale);
 
     let fill_color = pulse_color(warmth_gradient_color(frac), extreme, pulse);
+    draw_warmth_fill(painter, rect, corner_r, frac, fill_color);
+    draw_warmth_mid_tick(painter, rect, scale);
+    draw_warmth_marker(painter, rect, frac, extreme, pulse, scale);
+
+    // Label aligned with "Food" and "Water" in vitals.rs.
+    let label_color = if extreme {
+        fill_color
+    } else {
+        Color32::WHITE
+    };
+    draw_warmth_label(painter, screen, rect, scale, label_color);
+
+    // Snowflake / sun vector marker to the right of the bar (no textures).
+    draw_warmth_icon(painter, rect, info, extreme, pulse, scale);
+}
+
+fn warmth_bar_rect(screen: &Rect, scale: f32) -> Rect {
+    // Placed on the same 14 px row stride as Water (54) and Food (68) in vitals.rs,
+    // sitting cleanly above Food and below the Dog HUD (118..90) without colliding
+    // with the Health bar (38..16).
+    // new: DECISIONS 2026-11-25
+    let top_offset = 82.0 * scale;
+    // new: DECISIONS 2026-11-25
+    Rect::from_min_size(
+        pos2(screen.min.x + 72.0 * scale, screen.max.y - top_offset),
+        vec2(204.0 * scale, 10.0 * scale),
+    )
+}
+
+fn draw_warmth_fill(
+    painter: &egui::Painter,
+    rect: Rect,
+    corner_r: f32,
+    frac: f32,
+    fill_color: Color32,
+) {
     if frac > 0.0 {
         let fill_rect = Rect::from_min_size(
             rect.min,
@@ -100,7 +127,9 @@ pub fn draw_warmth_bar(
         );
         painter.rect_filled(fill_rect, corner_r, fill_color);
     }
+}
 
+fn draw_warmth_mid_tick(painter: &egui::Painter, rect: Rect, scale: f32) {
     // Center tick marking comfy midpoint (50).
     let mid_x = rect.min.x + rect.width() * 0.5; // new: DECISIONS 2026-11-25
     painter.line_segment(
@@ -113,7 +142,16 @@ pub fn draw_warmth_bar(
             Color32::from_rgba_unmultiplied(255, 255, 255, 95), // new: DECISIONS 2026-11-25
         ),
     );
+}
 
+fn draw_warmth_marker(
+    painter: &egui::Painter,
+    rect: Rect,
+    frac: f32,
+    extreme: bool,
+    pulse: f32,
+    scale: f32,
+) {
     // Bright position marker so Freezing (0) remains unmistakably visible on the left.
     let marker_w = (3.0 * scale).max(2.0); // new: DECISIONS 2026-11-25
     let marker_x = (rect.min.x + rect.width() * frac - marker_w * 0.5)
@@ -128,13 +166,15 @@ pub fn draw_warmth_bar(
         Color32::from_rgba_unmultiplied(245, 248, 250, 230) // new: DECISIONS 2026-11-25
     };
     painter.rect_filled(marker_rect, (1.5 * scale).max(1.0), marker_color); // new: DECISIONS 2026-11-25
+}
 
-    // Label aligned with "Food" and "Water" in vitals.rs.
-    let label_color = if extreme {
-        fill_color
-    } else {
-        Color32::WHITE
-    };
+fn draw_warmth_label(
+    painter: &egui::Painter,
+    screen: &Rect,
+    rect: Rect,
+    scale: f32,
+    label_color: Color32,
+) {
     draw_outline_text(
         painter,
         pos2(screen.min.x + 16.0 * scale, rect.center().y), // new: DECISIONS 2026-11-25
@@ -143,8 +183,16 @@ pub fn draw_warmth_bar(
         FontId::proportional(12.0 * scale), // new: DECISIONS 2026-11-25
         label_color,
     );
+}
 
-    // Snowflake / sun vector marker to the right of the bar (no textures).
+fn draw_warmth_icon(
+    painter: &egui::Painter,
+    rect: Rect,
+    info: &WarmthHudInfo,
+    extreme: bool,
+    pulse: f32,
+    scale: f32,
+) {
     let icon_center = pos2(rect.max.x + 12.0 * scale, rect.center().y); // new: DECISIONS 2026-11-25
     let icon_radius = 5.5 * scale; // new: DECISIONS 2026-11-25
     match info.state {

@@ -72,76 +72,11 @@ fn draw_sell_row(
 
     let frame_resp = shop_ui::gunsmith_card_frame(fill, border, 8, 6).show(ui, |ui| {
         ui.horizontal(|ui| {
-            draw_item_icon(
-                ui,
-                icons.as_deref_mut(),
-                &item.item_id,
-                &item.name,
-                &item.color_hex,
-                vec2(32.0, 32.0),
-            );
-            ui.add_space(4.0);
-
-            ui.vertical(|ui| {
-                ui.spacing_mut().item_spacing.y = 2.0;
-                ui.horizontal(|ui| {
-                    ui.label(
-                        RichText::new(&item.name)
-                            .size(14.5)
-                            .color(theme::TEXT_PRIMARY)
-                            .strong(),
-                    );
-                    ui.label(
-                        RichText::new(format!("x{}", item.count))
-                            .size(13.0)
-                            .color(theme::TEXT_MUTED),
-                    );
-                    if let Some(cond) = item.condition {
-                        let pct = (cond.clamp(0.0, 1.0) * 100.0).round() as u32;
-                        ui.label(
-                            RichText::new(format!("{pct}% cond"))
-                                .size(12.0)
-                                .color(theme::TEXT_MUTED),
-                        );
-                    }
-                    if item.mod_count > 0 {
-                        ui.label(
-                            RichText::new(format!("+{} mods", item.mod_count))
-                                .size(12.0)
-                                .color(theme::SAFE_HOVER),
-                        );
-                    }
-                });
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new("Pays:").size(12.0).color(theme::TEXT_MUTED));
-                    draw_scrap_badge(ui, icons, item.scrap_each, 12.5, shop_ui::SCRAP_GOLD);
-                    if item.count > 1 {
-                        ui.label(RichText::new("each").size(12.0).color(theme::TEXT_DISABLED));
-                    }
-                });
-            });
+            draw_sell_row_info(ui, &mut icons, item);
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if item.count > 1
-                    && ui
-                        .button(format!(
-                            "Sell all (+{})",
-                            item.scrap_each.saturating_mul(item.count)
-                        ))
-                        .clicked()
-                {
-                    action = Some(GunsmithAction::Sell {
-                        slot: item.slot,
-                        item_id: item.item_id.clone(),
-                        count: item.count,
-                    });
-                }
-                if ui.button(format!("Sell 1 (+{})", item.scrap_each)).clicked() {
-                    action = Some(GunsmithAction::Sell {
-                        slot: item.slot,
-                        item_id: item.item_id.clone(),
-                        count: 1,
-                    });
+                if let Some(act) = draw_sell_row_buttons(ui, item) {
+                    action = Some(act);
                 }
             });
         });
@@ -150,24 +85,8 @@ fn draw_sell_row(
             state.clamp_sell(item.count);
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Amount:").size(13.0).color(theme::TEXT_MUTED));
-                if ui.button("-").clicked() {
-                    state.step_down_sell();
-                }
-                ui.label(RichText::new(state.sell_count.to_string()).size(14.0).strong());
-                if ui.button("+").clicked() {
-                    state.step_up_sell(item.count);
-                }
-                let total = item.scrap_each.saturating_mul(state.sell_count);
-                if ui
-                    .button(format!("Sell {} (+{} scrap)", state.sell_count, total))
-                    .clicked()
-                {
-                    action = Some(GunsmithAction::Sell {
-                        slot: item.slot,
-                        item_id: item.item_id.clone(),
-                        count: state.sell_count.min(item.count),
-                    });
+                if let Some(act) = draw_sell_amount_controls(ui, state, item) {
+                    action = Some(act);
                 }
             });
         }
@@ -177,5 +96,120 @@ fn draw_sell_row(
         state.select_sell(item.slot);
     }
 
+    action
+}
+
+fn draw_sell_row_info(
+    ui: &mut egui::Ui,
+    icons: &mut Option<&mut IconCache>,
+    item: &GunsmithSellItem,
+) {
+    draw_item_icon(
+        ui,
+        icons.as_deref_mut(),
+        &item.item_id,
+        &item.name,
+        &item.color_hex,
+        vec2(32.0, 32.0),
+    );
+    ui.add_space(4.0);
+
+    ui.vertical(|ui| {
+        ui.spacing_mut().item_spacing.y = 2.0;
+        ui.horizontal(|ui| {
+            ui.label(
+                RichText::new(&item.name)
+                    .size(14.5)
+                    .color(theme::TEXT_PRIMARY)
+                    .strong(),
+            );
+            ui.label(
+                RichText::new(format!("x{}", item.count))
+                    .size(13.0)
+                    .color(theme::TEXT_MUTED),
+            );
+            if let Some(cond) = item.condition {
+                let pct = (cond.clamp(0.0, 1.0) * 100.0).round() as u32;
+                ui.label(
+                    RichText::new(format!("{pct}% cond"))
+                        .size(12.0)
+                        .color(theme::TEXT_MUTED),
+                );
+            }
+            if item.mod_count > 0 {
+                ui.label(
+                    RichText::new(format!("+{} mods", item.mod_count))
+                        .size(12.0)
+                        .color(theme::SAFE_HOVER),
+                );
+            }
+        });
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("Pays:").size(12.0).color(theme::TEXT_MUTED));
+            draw_scrap_badge(
+                ui,
+                icons.as_deref_mut(),
+                item.scrap_each,
+                12.5,
+                shop_ui::SCRAP_GOLD,
+            );
+            if item.count > 1 {
+                ui.label(RichText::new("each").size(12.0).color(theme::TEXT_DISABLED));
+            }
+        });
+    });
+}
+
+fn draw_sell_row_buttons(ui: &mut egui::Ui, item: &GunsmithSellItem) -> Option<GunsmithAction> {
+    let mut action = None;
+    if item.count > 1
+        && ui
+            .button(format!(
+                "Sell all (+{})",
+                item.scrap_each.saturating_mul(item.count)
+            ))
+            .clicked()
+    {
+        action = Some(GunsmithAction::Sell {
+            slot: item.slot,
+            item_id: item.item_id.clone(),
+            count: item.count,
+        });
+    }
+    if ui.button(format!("Sell 1 (+{})", item.scrap_each)).clicked() {
+        action = Some(GunsmithAction::Sell {
+            slot: item.slot,
+            item_id: item.item_id.clone(),
+            count: 1,
+        });
+    }
+    action
+}
+
+fn draw_sell_amount_controls(
+    ui: &mut egui::Ui,
+    state: &mut GunsmithUiState,
+    item: &GunsmithSellItem,
+) -> Option<GunsmithAction> {
+    let mut action = None;
+    ui.label(RichText::new("Amount:").size(13.0).color(theme::TEXT_MUTED));
+    if ui.button("-").clicked() {
+        state.step_down_sell();
+    }
+    ui.label(RichText::new(state.sell_count.to_string()).size(14.0).strong());
+    if ui.button("+").clicked() {
+        state.step_up_sell(item.count);
+    }
+    let total = item.scrap_each.saturating_mul(state.sell_count);
+    if ui
+        .button(format!("Sell {} (+{} scrap)", state.sell_count, total))
+        .clicked()
+    {
+        action = Some(GunsmithAction::Sell {
+            slot: item.slot,
+            item_id: item.item_id.clone(),
+            count: state.sell_count.min(item.count),
+        });
+    }
     action
 }
