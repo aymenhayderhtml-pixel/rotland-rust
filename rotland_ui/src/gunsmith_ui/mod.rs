@@ -131,7 +131,7 @@ pub fn draw(
     ctx: &egui::Context,
     state: &mut GunsmithUiState,
     view: &GunsmithView,
-    mut icons: Option<&mut IconCache>,
+    icons: Option<&mut IconCache>,
 ) -> Option<GunsmithAction> {
     if ctx.input(|i| i.key_pressed(Key::Escape)) {
         return Some(GunsmithAction::Close);
@@ -148,70 +148,87 @@ pub fn draw(
     let screen_rect = ctx.content_rect();
     let layout = GunsmithLayout::compute(screen_rect);
     let scale = layout.scale;
-    let mut action = None;
 
     theme::with_menu_style(ctx, scale, || {
-        egui::Area::new(Id::unique("gunsmith_background"))
-            .fixed_pos(screen_rect.min)
-            .order(Order::Foreground)
-            .show(ctx, |ui| {
-                ui.painter().rect_filled(screen_rect, 0.0, theme::SETTINGS_DIM);
-                ui.allocate_rect(screen_rect, Sense::click_and_drag());
-            });
+        draw_backdrop(ctx, screen_rect);
+        draw_content(ctx, screen_rect, state, view, &layout, icons)
+    })
+}
 
-        let area_pos = pos2(
-            screen_rect.min.x + ((screen_rect.width() - layout.panel_width) * 0.5).max(0.0),
-            screen_rect.min.y + ((screen_rect.height() - layout.panel_height) * 0.5).max(0.0),
-        );
-        egui::Area::new(Id::unique("gunsmith_content"))
-            .fixed_pos(area_pos)
-            .order(Order::Foreground)
-            .show(ctx, |ui| {
-                let frame = Frame::NONE
-                    .fill(theme::PANEL_BG)
-                    .inner_margin(Margin::same(14))
-                    .corner_radius(theme::radius(theme::CORNER_PANEL, scale))
-                    .stroke(Stroke::new(2.0, theme::BORDER));
+/// Paints the dimmed backdrop that blocks clicks behind the Gunsmith panel.
+fn draw_backdrop(ctx: &egui::Context, screen_rect: Rect) {
+    egui::Area::new(Id::unique("gunsmith_background"))
+        .fixed_pos(screen_rect.min)
+        .order(Order::Foreground)
+        .show(ctx, |ui| {
+            ui.painter().rect_filled(screen_rect, 0.0, theme::SETTINGS_DIM);
+            ui.allocate_rect(screen_rect, Sense::click_and_drag());
+        });
+}
 
-                let resp = frame.show(ui, |ui| {
-                    ui.set_width(layout.inner_width);
-                    ui.set_max_width(layout.inner_width);
-                    ui.set_min_height(layout.inner_height);
-                    ui.set_max_height(layout.inner_height);
-                    ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
+/// Draws the centered Gunsmith panel and returns the action it produced, if any.
+fn draw_content(
+    ctx: &egui::Context,
+    screen_rect: Rect,
+    state: &mut GunsmithUiState,
+    view: &GunsmithView,
+    layout: &GunsmithLayout,
+    mut icons: Option<&mut IconCache>,
+) -> Option<GunsmithAction> {
+    let scale = layout.scale;
+    let mut action = None;
+    let area_pos = pos2(
+        screen_rect.min.x + ((screen_rect.width() - layout.panel_width) * 0.5).max(0.0),
+        screen_rect.min.y + ((screen_rect.height() - layout.panel_height) * 0.5).max(0.0),
+    );
+    egui::Area::new(Id::unique("gunsmith_content"))
+        .fixed_pos(area_pos)
+        .order(Order::Foreground)
+        .show(ctx, |ui| {
+            let frame = Frame::NONE
+                .fill(theme::PANEL_BG)
+                .inner_margin(Margin::same(14))
+                .corner_radius(theme::radius(theme::CORNER_PANEL, scale))
+                .stroke(Stroke::new(2.0, theme::BORDER));
 
-                    draw_header(ui, state, view, &layout, icons.as_deref_mut());
-                    theme::paint_divider(ui, layout.inner_width, scale);
+            let resp = frame.show(ui, |ui| {
+                ui.set_width(layout.inner_width);
+                ui.set_max_width(layout.inner_width);
+                ui.set_min_height(layout.inner_height);
+                ui.set_max_height(layout.inner_height);
+                ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
 
-                    ui.allocate_ui(vec2(layout.inner_width, layout.body_height), |ui| {
-                        ui.set_min_height(layout.body_height);
-                        ui.set_max_height(layout.body_height);
-                        action = match state.tab {
-                            GunsmithTab::Buy => {
-                                draw_buy::draw_buy(ui, state, view, &layout, icons.as_deref_mut())
-                            }
-                            GunsmithTab::Sell => {
-                                draw_sell::draw_sell(ui, state, view, &layout, icons.as_deref_mut())
-                            }
-                            GunsmithTab::Repair => {
-                                draw_repair::draw_repair(ui, view, &layout, icons.as_deref_mut())
-                            }
-                            GunsmithTab::Upgrade => {
-                                draw_upgrade::draw_upgrade(ui, state, view, &layout, icons)
-                            }
-                        };
-                    });
+                draw_header(ui, state, view, layout, icons.as_deref_mut());
+                theme::paint_divider(ui, layout.inner_width, scale);
 
-                    theme::paint_divider(ui, layout.inner_width, scale);
-                    if let Some(close_act) = draw_footer(ui, state, &layout) {
-                        action = Some(close_act);
-                    }
+                ui.allocate_ui(vec2(layout.inner_width, layout.body_height), |ui| {
+                    ui.set_min_height(layout.body_height);
+                    ui.set_max_height(layout.body_height);
+                    action = match state.tab {
+                        GunsmithTab::Buy => {
+                            draw_buy::draw_buy(ui, state, view, layout, icons.as_deref_mut())
+                        }
+                        GunsmithTab::Sell => {
+                            draw_sell::draw_sell(ui, state, view, layout, icons.as_deref_mut())
+                        }
+                        GunsmithTab::Repair => {
+                            draw_repair::draw_repair(ui, view, layout, icons.as_deref_mut())
+                        }
+                        GunsmithTab::Upgrade => {
+                            draw_upgrade::draw_upgrade(ui, state, view, layout, icons)
+                        }
+                    };
                 });
 
-                theme::paint_top_accent(ui, resp.response.rect, theme::ACCENT, scale);
-                state.last_panel_rect = Some(resp.response.rect);
+                theme::paint_divider(ui, layout.inner_width, scale);
+                if let Some(close_act) = draw_footer(ui, state, layout) {
+                    action = Some(close_act);
+                }
             });
-    });
+
+            theme::paint_top_accent(ui, resp.response.rect, theme::ACCENT, scale);
+            state.last_panel_rect = Some(resp.response.rect);
+        });
 
     action
 }

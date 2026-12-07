@@ -36,6 +36,14 @@ pub fn with_menu_style<R>(ctx: &egui::Context, scale: f32, f: impl FnOnce() -> R
 
 fn build_menu_style(base: &Style, scale: f32) -> Style {
     let mut style = base.clone();
+    style.visuals = menu_visuals(scale);
+    menu_spacing(&mut style, scale);
+    menu_text_styles(&mut style, scale);
+    style
+}
+
+/// Dark menu visuals with Rotland's palette applied.
+fn menu_visuals(scale: f32) -> Visuals {
     let mut visuals = Visuals::dark();
 
     visuals.override_text_color = Some(TEXT_PRIMARY);
@@ -88,7 +96,11 @@ fn build_menu_style(base: &Style, scale: f32) -> Style {
     visuals.widgets.open.fg_stroke = Stroke::new(1.5, TEXT_PRIMARY);
     visuals.widgets.open.corner_radius = ctrl_radius;
 
-    style.visuals = visuals;
+    visuals
+}
+
+/// Menu spacing values, scaled for the current window.
+fn menu_spacing(style: &mut Style, scale: f32) {
     style.spacing.item_spacing = vec2(10.0 * scale, 8.0 * scale); // new: DECISIONS 2026-11-21
     style.spacing.button_padding = vec2(12.0 * scale, 6.0 * scale); // new: DECISIONS 2026-11-21
     style.spacing.slider_width = 185.0 * scale; // new: DECISIONS 2026-11-21
@@ -97,7 +109,10 @@ fn build_menu_style(base: &Style, scale: f32) -> Style {
     style.spacing.icon_width = 18.0 * scale; // new: DECISIONS 2026-11-21
     style.spacing.icon_width_inner = 10.0 * scale; // new: DECISIONS 2026-11-21
     style.spacing.interact_size = vec2(40.0 * scale, 24.0 * scale); // new: DECISIONS 2026-11-21
+}
 
+/// Menu text sizes, scaled for the current window.
+fn menu_text_styles(style: &mut Style, scale: f32) {
     style.text_styles.insert(
         TextStyle::Heading,
         FontId::new(FONT_HEADING * scale, FontFamily::Proportional),
@@ -114,6 +129,4 @@ fn build_menu_style(base: &Style, scale: f32) -> Style {
         TextStyle::Small,
         FontId::new(FONT_HELP * scale, FontFamily::Proportional),
     );
-
-    style
 }

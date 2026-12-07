@@ -114,67 +114,85 @@ impl MapUiState {
             return;
         }
 
-        // Find bounding box of all explored chunks
-        let mut min_chunk = IVec2::splat(i32::MAX);
-        let mut max_chunk = IVec2::splat(i32::MIN);
-        let mut count = 0;
-
-        for chunk in explore.chunks() {
-            if explore.mask_of(chunk) != 0 {
-                min_chunk = min_chunk.min(chunk);
-                max_chunk = max_chunk.max(chunk);
-                count += 1;
-            }
-        }
-
-        if count == 0 {
+        let Some((min_chunk, max_chunk)) = explored_bounds(explore) else {
             self.texture = None;
             self.texture_bounds = None;
             self.cached_version = 0;
             return;
-        }
+        };
 
         let chunks_w = (max_chunk.x - min_chunk.x + 1) as usize;
         let chunks_h = (max_chunk.y - min_chunk.y + 1) as usize;
         let texels_w = chunks_w * game::TEXELS_PER_CHUNK;
         let texels_h = chunks_h * game::TEXELS_PER_CHUNK;
 
-        let mut image_data = game::UNEXPLORED_COLOR.repeat(texels_w * texels_h);
-
-        for chunk in explore.chunks() {
-            if explore.mask_of(chunk) == 0 {
-                continue;
-            }
-            let chunk_pixels = game::render_chunk_tiles(world_gen, explore, chunk);
-            let ox = (chunk.x - min_chunk.x) as usize * game::TEXELS_PER_CHUNK;
-            let oz = (chunk.y - min_chunk.y) as usize * game::TEXELS_PER_CHUNK;
-
-            for row in 0..game::TEXELS_PER_CHUNK {
-                let src_start = row * game::TEXELS_PER_CHUNK * 4;
-                let src_end = src_start + game::TEXELS_PER_CHUNK * 4;
-                let dst_start = ((oz + row) * texels_w + ox) * 4;
-                let dst_end = dst_start + game::TEXELS_PER_CHUNK * 4;
-                image_data[dst_start..dst_end].copy_from_slice(&chunk_pixels[src_start..src_end]);
-            }
-        }
-
-        let color_image = egui::ColorImage::from_rgba_unmultiplied(
-            [texels_w, texels_h],
-            &image_data,
-        );
+        let image_data = build_map_image(world_gen, explore, min_chunk, texels_w, texels_h);
+        let color_image =
+            egui::ColorImage::from_rgba_unmultiplied([texels_w, texels_h], &image_data);
 
         let handle = ctx.load_texture("rotland_map_tiles", color_image, egui::TextureOptions::NEAREST);
         self.texture = Some(handle);
-
-        let min_world = Vec2::new(
-            min_chunk.x as f32 * world::WorldGenerator::CHUNK_SIZE,
-            min_chunk.y as f32 * world::WorldGenerator::CHUNK_SIZE,
-        );
-        let max_world = Vec2::new(
-            (max_chunk.x + 1) as f32 * world::WorldGenerator::CHUNK_SIZE,
-            (max_chunk.y + 1) as f32 * world::WorldGenerator::CHUNK_SIZE,
-        );
-        self.texture_bounds = Some((min_world, max_world));
+        self.texture_bounds = Some(texture_world_bounds(min_chunk, max_chunk));
         self.cached_version = fingerprint;
     }
+}
+
+/// Bounding box of all explored chunks, or `None` when nothing is explored.
+fn explored_bounds(explore: &game::MapExplore) -> Option<(IVec2, IVec2)> {
+    let mut min_chunk = IVec2::splat(i32::MAX);
+    let mut max_chunk = IVec2::splat(i32::MIN);
+    let mut count = 0;
+
+    for chunk in explore.chunks() {
+        if explore.mask_of(chunk) != 0 {
+            min_chunk = min_chunk.min(chunk);
+            max_chunk = max_chunk.max(chunk);
+            count += 1;
+        }
+    }
+
+    (count != 0).then_some((min_chunk, max_chunk))
+}
+
+/// Renders every explored chunk into one RGBA tile image.
+fn build_map_image(
+    world_gen: &world::WorldGenerator,
+    explore: &game::MapExplore,
+    min_chunk: IVec2,
+    texels_w: usize,
+    texels_h: usize,
+) -> Vec<u8> {
+    let mut image_data = game::UNEXPLORED_COLOR.repeat(texels_w * texels_h);
+
+    for chunk in explore.chunks() {
+        if explore.mask_of(chunk) == 0 {
+            continue;
+        }
+        let chunk_pixels = game::render_chunk_tiles(world_gen, explore, chunk);
+        let ox = (chunk.x - min_chunk.x) as usize * game::TEXELS_PER_CHUNK;
+        let oz = (chunk.y - min_chunk.y) as usize * game::TEXELS_PER_CHUNK;
+
+        for row in 0..game::TEXELS_PER_CHUNK {
+            let src_start = row * game::TEXELS_PER_CHUNK * 4;
+            let src_end = src_start + game::TEXELS_PER_CHUNK * 4;
+            let dst_start = ((oz + row) * texels_w + ox) * 4;
+            let dst_end = dst_start + game::TEXELS_PER_CHUNK * 4;
+            image_data[dst_start..dst_end].copy_from_slice(&chunk_pixels[src_start..src_end]);
+        }
+    }
+
+    image_data
+}
+
+/// World-space corners of the explored tile texture.
+fn texture_world_bounds(min_chunk: IVec2, max_chunk: IVec2) -> (Vec2, Vec2) {
+    let min_world = Vec2::new(
+        min_chunk.x as f32 * world::WorldGenerator::CHUNK_SIZE,
+        min_chunk.y as f32 * world::WorldGenerator::CHUNK_SIZE,
+    );
+    let max_world = Vec2::new(
+        (max_chunk.x + 1) as f32 * world::WorldGenerator::CHUNK_SIZE,
+        (max_chunk.y + 1) as f32 * world::WorldGenerator::CHUNK_SIZE,
+    );
+    (min_world, max_world)
 }

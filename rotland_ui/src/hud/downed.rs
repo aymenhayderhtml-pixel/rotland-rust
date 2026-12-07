@@ -50,15 +50,31 @@ pub fn draw_downed_bar(painter: &egui::Painter, screen: &Rect, info: &DownedHudI
     let bleed_frac = (info.bleed_remaining / bleed_total).clamp(ZERO, ONE);
     let revive_frac = info.revive_fraction.clamp(ZERO, ONE);
     let secs_left = info.bleed_remaining.ceil().max(ZERO) as u32;
-
     let reviving = info.revive_by != ReviveBy::None;
-    let hint = match info.revive_by {
-        ReviveBy::Teammate => "Teammate reviving…",
-        ReviveBy::SelfBandage => "Bandaging…",
-        ReviveBy::None if info.has_bandage => "[Hold E] Bandage",
-        ReviveBy::None => "Waiting for a teammate…",
-    };
 
+    let layout = downed_layout(screen, scale, reviving);
+    draw_downed_panel(painter, &layout, reviving, scale);
+
+    let mut cursor_y = layout.panel_rect.min.y + layout.pad_y;
+    draw_downed_title(painter, &layout, &mut cursor_y, secs_left);
+    draw_downed_bars(painter, &layout, reviving, bleed_frac, revive_frac, scale, &mut cursor_y);
+    draw_downed_hint(painter, &layout, info, reviving, cursor_y);
+}
+
+/// Panel geometry shared by the downed HUD drawing helpers.
+struct DownedLayout {
+    panel_rect: Rect,
+    cx: f32,
+    bar_w: f32,
+    bleed_h: f32,
+    revive_h: f32,
+    gap: f32,
+    pad_y: f32,
+    title_h: f32,
+    hint_h: f32,
+}
+
+fn downed_layout(screen: &Rect, scale: f32, reviving: bool) -> DownedLayout {
     let pad_x = PANEL_PAD_X * scale;
     let pad_y = PANEL_PAD_Y * scale;
     let gap = ROW_GAP * scale;
@@ -79,43 +95,89 @@ pub fn draw_downed_bar(painter: &egui::Painter, screen: &Rect, info: &DownedHudI
         pos2(screen.center().x, screen.center().y + PANEL_OFFSET_Y * scale),
         vec2(PANEL_WIDTH * scale, total_h),
     );
+    DownedLayout {
+        panel_rect,
+        cx: panel_rect.center().x,
+        bar_w,
+        bleed_h,
+        revive_h,
+        gap,
+        pad_y,
+        title_h,
+        hint_h,
+    }
+}
+
+fn draw_downed_panel(painter: &egui::Painter, layout: &DownedLayout, reviving: bool, scale: f32) {
     let panel_r = scaled_radius(CORNER_PANEL, scale);
     let border = if reviving { SAFE } else { DANGER };
     painter.rect(
-        panel_rect,
+        layout.panel_rect,
         panel_r,
         PANEL_BG,
         Stroke::new(ONE, border),
         StrokeKind::Inside,
     );
+}
 
-    let mut cursor_y = panel_rect.min.y + pad_y;
-    let cx = panel_rect.center().x;
-
+fn draw_downed_title(
+    painter: &egui::Painter,
+    layout: &DownedLayout,
+    cursor_y: &mut f32,
+    secs_left: u32,
+) {
     let title = format!("DOWNED {secs_left} s");
     draw_outline_text(
         painter,
-        pos2(cx, cursor_y + title_h * 0.5),
+        pos2(layout.cx, *cursor_y + layout.title_h * 0.5),
         Align2::CENTER_CENTER,
         &title,
-        FontId::proportional(title_h),
+        FontId::proportional(layout.title_h),
         DANGER_HOVER,
     );
-    cursor_y += title_h + gap;
+    *cursor_y += layout.title_h + layout.gap;
+}
 
-    let bleed_rect = Rect::from_min_size(pos2(cx - bar_w * 0.5, cursor_y), vec2(bar_w, bleed_h));
+fn draw_downed_bars(
+    painter: &egui::Painter,
+    layout: &DownedLayout,
+    reviving: bool,
+    bleed_frac: f32,
+    revive_frac: f32,
+    scale: f32,
+    cursor_y: &mut f32,
+) {
+    let bleed_rect =
+        Rect::from_min_size(pos2(layout.cx - layout.bar_w * 0.5, *cursor_y), vec2(layout.bar_w, layout.bleed_h));
     draw_progress_bar(painter, bleed_rect, bleed_frac, DANGER, scale);
-    cursor_y += bleed_h;
+    *cursor_y += layout.bleed_h;
 
     if reviving {
-        cursor_y += gap * 0.6;
-        let revive_rect =
-            Rect::from_min_size(pos2(cx - bar_w * 0.5, cursor_y), vec2(bar_w, revive_h));
+        *cursor_y += layout.gap * 0.6;
+        let revive_rect = Rect::from_min_size(
+            pos2(layout.cx - layout.bar_w * 0.5, *cursor_y),
+            vec2(layout.bar_w, layout.revive_h),
+        );
         draw_progress_bar(painter, revive_rect, revive_frac, SAFE, scale);
-        cursor_y += revive_h;
+        *cursor_y += layout.revive_h;
     }
 
-    cursor_y += gap;
+    *cursor_y += layout.gap;
+}
+
+fn draw_downed_hint(
+    painter: &egui::Painter,
+    layout: &DownedLayout,
+    info: &DownedHudInfo,
+    reviving: bool,
+    cursor_y: f32,
+) {
+    let hint = match info.revive_by {
+        ReviveBy::Teammate => "Teammate reviving…",
+        ReviveBy::SelfBandage => "Bandaging…",
+        ReviveBy::None if info.has_bandage => "[Hold E] Bandage",
+        ReviveBy::None => "Waiting for a teammate…",
+    };
     let hint_color = if reviving {
         SAFE_HOVER
     } else if info.has_bandage {
@@ -125,10 +187,10 @@ pub fn draw_downed_bar(painter: &egui::Painter, screen: &Rect, info: &DownedHudI
     };
     draw_outline_text(
         painter,
-        pos2(cx, cursor_y + hint_h * 0.5),
+        pos2(layout.cx, cursor_y + layout.hint_h * 0.5),
         Align2::CENTER_CENTER,
         hint,
-        FontId::proportional(hint_h),
+        FontId::proportional(layout.hint_h),
         hint_color,
     );
 }
