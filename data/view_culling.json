@@ -1,0 +1,4 @@
+{
+  "_notes": "View culling (V22-S2). propCellSizeM: each loaded chunk's placed models are grouped into square cells of this size (metres) with one bounding box, so a whole cell outside the camera (or sun) view is skipped without touching its objects. Smaller cells skip more but make more groups.",
+  "propCellSizeM": 16.0
+}

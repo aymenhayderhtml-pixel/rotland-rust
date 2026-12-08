@@ -13,7 +13,7 @@ use glam::{IVec2, Vec3};
 use physics::{ColliderHandle, PhysicsWorld};
 use world::{LootSpot, PoiInstance, PropInstance, WorldGenerator};
 
-use crate::props::{Placed, PropLibrary};
+use crate::props::{Placed, PropCells, PropLibrary};
 use crate::terrain;
 
 #[path = "streaming_metro.rs"]
@@ -55,6 +55,10 @@ pub struct LoadedChunk {
     pub curbs: Option<GpuMesh>,
     pub origin: Vec3,
     pub placed: Vec<Placed>,
+    /// `placed` grouped into view-culling cells (V22-S2).
+    pub cells: PropCells,
+    /// A writer changed `placed`; `update` rebuilds the cells before this frame draws.
+    pub cells_dirty: bool,
     /// Loot crate spots of this chunk (opened with E; see crates.rs).
     pub crates: Vec<LootSpot>,
     /// Ladders on this chunk's buildings (watchtowers, the camp's towers), from the models' markers.
@@ -294,6 +298,16 @@ impl Streamer {
             applied = true;
         }
         self.rx_scratch = rx_scratch;
+        // A tree fall (or any other writer) changed a chunk's placed list: rebuild its cells.
+        if self.chunks.values().any(|c| c.cells_dirty) {
+            let cell_size = crate::props::cells::cell_size_m();
+            for chunk in self.chunks.values_mut() {
+                if chunk.cells_dirty {
+                    chunk.cells = PropCells::build(&chunk.placed, &*library, cell_size);
+                    chunk.cells_dirty = false;
+                }
+            }
+        }
         if changed || applied {
             self.generation = self.generation.wrapping_add(1);
             self.rebuild_dog_sites();

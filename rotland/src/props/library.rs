@@ -7,11 +7,9 @@ use engine::render::frustum::Frustum;
 use engine::render::{Camera, SkinInstance, SkinnedBatch};
 use glam::{Mat4, Vec3};
 
-use super::batch_scratch::BATCH_SCRATCH;
-use super::lod::{lod_fade, shadow_lod_for_rule};
+use super::batch_scratch::{BATCH_SCRATCH, BatchScratch};
+use super::cells::{CullMetrics, PropGroup, cell_flags, decide_object};
 use super::model::{load_model, load_tower_model, Placed, PropModel};
-
-const SMALL_PROP_SHADOW_DIST: f32 = 35.0; // new: PERF R34
 
 /// Every model used so far, by name.
 #[derive(Default)]
@@ -22,6 +20,36 @@ pub struct PropLibrary {
     first_slot: Vec<usize>,
     /// Flat LOD index -> (model index, lod index).
     lod_map: Vec<(usize, usize)>,
+}
+
+impl CullMetrics for PropLibrary {
+    fn radius(&self, model: usize) -> f32 {
+        self.models[model].radius
+    }
+    fn max_range_sq(&self, model: usize) -> f32 {
+        self.models[model].max_range_sq
+    }
+    fn fade_band(&self, model: usize) -> f32 {
+        self.models[model].fade_band
+    }
+    fn ends(&self, model: usize) -> &[f32] {
+        &self.models[model].ends
+    }
+    fn lod_count(&self, model: usize) -> usize {
+        self.models[model].lods.len()
+    }
+    fn casts_shadow(&self, model: usize) -> bool {
+        self.models[model].casts_shadow
+    }
+    fn is_small_prop(&self, model: usize) -> bool {
+        self.models[model].is_small_prop
+    }
+    fn shadow_lod0_only(&self, model: usize) -> bool {
+        self.models[model].shadow_lod0_only
+    }
+    fn sways(&self, model: usize) -> bool {
+        self.models[model].sways
+    }
 }
 
 impl PropLibrary {
@@ -82,9 +110,10 @@ impl PropLibrary {
     }
 
     /// This frame's batches for the camera and for the sun shadow (one per model and LOD that has instances).
+    /// Cells outside the view are skipped whole; every surviving object keeps the exact old tests.
     pub fn batches<'a>(
         &'a self,
-        placed: impl Iterator<Item = &'a Placed>,
+        groups: impl Iterator<Item = PropGroup<'a>>,
         camera: &Camera,
         aspect: f32,
         shadow_distance: f32,
@@ -106,51 +135,34 @@ impl PropLibrary {
                 v.clear();
             }
 
-            for p in placed {
-                let m = &self.models[p.model];
-                let dist_sq = p.centre.distance_squared(camera.position);
-                if dist_sq >= m.max_range_sq {
-                    continue;
-                }
-                let dist = dist_sq.sqrt();
-                let fades = lod_fade(dist, &m.ends, m.fade_band);
-                if fades.is_empty() {
-                    continue;
-                }
-                let base_slot = self.first_slot[p.model];
-                let sway = if m.sways { 1.0 } else { 0.0 };
-                let r = Vec3::splat(m.radius);
-                if frustum.intersects_aabb(p.centre - r, p.centre + r) {
-                    for &(lod, fade, complementary) in &fades {
-                        let slot = base_slot + lod;
-                        if scratch.main[slot].is_empty() && scratch.main[slot].capacity() == 0 {
-                            let last_len = scratch.last_main_len[slot];
-                            let v = scratch.take_vec(last_len);
-                            scratch.main[slot] = v;
+            for group in groups {
+                match group {
+                    PropGroup::One(p) => self.push_draw(
+                        scratch, p, camera.position, &frustum, sun_frustum, shadow_distance, true, true,
+                    ),
+                    PropGroup::Cell { cell, indices, placed } => {
+                        let (want_main, want_shadow) = cell_flags(
+                            cell,
+                            camera.position,
+                            &frustum,
+                            sun_frustum,
+                            shadow_distance,
+                        );
+                        if !want_main && !want_shadow {
+                            continue;
                         }
-                        scratch.main[slot].push(SkinInstance::with_fade(p.matrix, 0, fade, complementary).with_sway(sway));
-                    }
-                }
-                // Only cast shadows inside the sun's orthographic box and within shadow distance.
-                // Small props stop casting beyond SMALL_PROP_SHADOW_DIST; trees use LOD1 beyond 15 m.
-                if let Some(sun) = sun_frustum {
-                    let max_shadow = if m.is_small_prop {
-                        shadow_distance.min(SMALL_PROP_SHADOW_DIST)
-                    } else {
-                        shadow_distance
-                    };
-                    if m.casts_shadow
-                        && dist < max_shadow + m.radius
-                        && sun.intersects_aabb(p.centre - r, p.centre + r)
-                        && let Some(shadow_lod) = shadow_lod_for_rule(fades[0].0, m.lods.len(), dist, m.shadow_lod0_only)
-                    {
-                        let slot = base_slot + shadow_lod;
-                        if scratch.shadow[slot].is_empty() && scratch.shadow[slot].capacity() == 0 {
-                            let last_len = scratch.last_shadow_len[slot];
-                            let v = scratch.take_vec(last_len);
-                            scratch.shadow[slot] = v;
+                        for &i in indices {
+                            self.push_draw(
+                                scratch,
+                                &placed[i as usize],
+                                camera.position,
+                                &frustum,
+                                sun_frustum,
+                                shadow_distance,
+                                want_main,
+                                want_shadow,
+                            );
                         }
-                        scratch.shadow[slot].push(SkinInstance::new(p.matrix, 0).with_sway(sway));
                     }
                 }
             }
@@ -188,5 +200,44 @@ impl PropLibrary {
 
             (main_batches, shadow_batches)
         })
+    }
+
+    /// Applies one object's draw decision to the batch scratch (the old push code).
+    #[allow(clippy::too_many_arguments)]
+    fn push_draw(
+        &self,
+        scratch: &mut BatchScratch,
+        p: &Placed,
+        camera_pos: Vec3,
+        frustum: &Frustum,
+        sun_frustum: Option<&Frustum>,
+        shadow_distance: f32,
+        want_main: bool,
+        want_shadow: bool,
+    ) {
+        let Some(d) =
+            decide_object(p, self, camera_pos, frustum, sun_frustum, shadow_distance, want_main, want_shadow)
+        else {
+            return;
+        };
+        let base_slot = self.first_slot[p.model];
+        for &(lod, fade, complementary) in &d.main[..d.main_len] {
+            let slot = base_slot + lod;
+            if scratch.main[slot].is_empty() && scratch.main[slot].capacity() == 0 {
+                let last_len = scratch.last_main_len[slot];
+                let v = scratch.take_vec(last_len);
+                scratch.main[slot] = v;
+            }
+            scratch.main[slot].push(SkinInstance::with_fade(p.matrix, 0, fade, complementary).with_sway(d.sway));
+        }
+        if let Some(shadow_lod) = d.shadow {
+            let slot = base_slot + shadow_lod;
+            if scratch.shadow[slot].is_empty() && scratch.shadow[slot].capacity() == 0 {
+                let last_len = scratch.last_shadow_len[slot];
+                let v = scratch.take_vec(last_len);
+                scratch.shadow[slot] = v;
+            }
+            scratch.shadow[slot].push(SkinInstance::new(p.matrix, 0).with_sway(d.sway));
+        }
     }
 }

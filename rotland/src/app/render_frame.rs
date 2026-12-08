@@ -60,12 +60,16 @@ pub fn render_frame(
         },
         &mut items, placed.clone(),
     );
+    drop(placed);
     debug_views::update_debug_views(
         &ui.dev_panel, render.camera.position, actors, play, world.world_gen.as_ref(),
         &mut world.nav, &mut render.zombie_views, &mut render.nav_debug,
     );
+    let groups = world_props::collect_groups(
+        streamer, &beds, play.play.as_ref(), session.bench.as_ref(), &actors.gunsmith_world, &render.ground_detail,
+    );
     let (mut main, mut shadow) = world_props::build_batches(
-        &render.library, placed, &render.camera, target.aspect(), &renderer.shadows, &lighting,
+        &render.library, groups, &render.camera, target.aspect(), &renderer.shadows, &lighting,
     );
     if let Some((car_world, steer, flipped)) = player_pose::driven_car(actors) {
         player_pose::pose_car(

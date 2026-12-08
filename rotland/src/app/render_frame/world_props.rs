@@ -12,7 +12,7 @@ use crate::ground_detail::GroundDetailLayer;
 use crate::gunsmith_play::GunsmithWorld;
 use crate::metro_play::MetroPlay;
 use crate::play::PlayState;
-use crate::props::{Placed, PropLibrary};
+use crate::props::{Placed, PropGroup, PropLibrary};
 use crate::streaming::Streamer;
 
 /// Split-borrowed inputs for preparing chunk draw items and world prop updates.
@@ -98,10 +98,44 @@ pub(super) fn collect_placed<'a>(
         .chain(ground_detail.placed().iter())
 }
 
+/// Collects the chunk cells (whole groups) plus the few non-chunk extras one by one. The extras are
+/// small and, for ground detail, change every frame, so they are not put in a second grid.
+pub(super) fn collect_groups<'a>(
+    streamer: &'a Streamer,
+    beds: &'a [Placed],
+    play: Option<&'a PlayState>,
+    bench: Option<&'a BenchState>,
+    gunsmith_world: &'a GunsmithWorld,
+    ground_detail: &'a GroundDetailLayer,
+) -> impl Iterator<Item = PropGroup<'a>> {
+    const EMPTY: &[Placed] = &[];
+    let bench_placed: &[Placed] = bench
+        .map(|b| b.placed_instances.as_slice())
+        .unwrap_or(EMPTY);
+    let upgrade_placed: &[Placed] = play
+        .map(|p| p.camp.upgrade_view.placed())
+        .unwrap_or(EMPTY);
+    let gunsmith_bench = gunsmith_world.bench_placed();
+    let chunk_groups = streamer.chunks_in_order().into_iter().flat_map(|c| {
+        c.cells.cells.iter().map(move |cell| PropGroup::Cell {
+            cell,
+            indices: &c.cells.indices[cell.start..cell.start + cell.len],
+            placed: &c.placed,
+        })
+    });
+    chunk_groups
+        .chain(beds.iter().map(PropGroup::One))
+        .chain(upgrade_placed.iter().map(PropGroup::One))
+        .chain(bench_placed.iter().map(PropGroup::One))
+        .chain(gunsmith_bench.into_iter().map(PropGroup::One))
+        .chain(gunsmith_world.scenery_placed().iter().map(PropGroup::One))
+        .chain(ground_detail.placed().iter().map(PropGroup::One))
+}
+
 /// Computes the sun frustum and batches placed props into main and shadow draw lists.
 pub(super) fn build_batches<'a>(
     library: &'a PropLibrary,
-    placed: impl Iterator<Item = &'a Placed>,
+    groups: impl Iterator<Item = PropGroup<'a>>,
     camera: &Camera,
     aspect: f32,
     shadows: &ShadowSettings,
@@ -117,7 +151,7 @@ pub(super) fn build_batches<'a>(
         engine::render::frustum::Frustum::from_view_proj(&light_vp)
     });
     library.batches(
-        placed,
+        groups,
         camera,
         aspect,
         shadows.distance,
