@@ -16,6 +16,7 @@ pub mod lamps;
 pub mod loot;
 pub mod math;
 pub mod metro;
+pub mod mine;
 pub mod noise;
 pub mod poi;
 pub mod poi_pad;
