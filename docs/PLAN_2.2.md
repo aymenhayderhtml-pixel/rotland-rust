@@ -1,0 +1,47 @@
+# Rotland v2.2 plan: draw what I look at (started 2026-12-08)
+
+Owner idea: draw far and detailed where the camera looks; cheap or nothing outside the view.
+Things behind the player stay **loaded** (no stutter or pop-in when turning), they are just not drawn.
+
+**Owner choice (2026-12-08): "see farther + more detail at the same FPS"** (not "more FPS").
+Saved time is spent on view distance and near detail, while the changed scene keeps **average FPS >= 20** at 1080p.
+
+Helpers: OpenCode SubQ Savant (one per step, own worktree). Claude reviews every change, runs
+`tools/merge_wave.sh check`, looks at the pictures, measures FPS, commits and pushes per step.
+Outside code: MIT / Apache-2.0 / BSD / zlib only, logged in `docs/DECISIONS.md`; ask the owner before GPL or unclear.
+
+## Step 1: measurements before any change (2026-12-08, commit b79d9869)
+
+Release build with `--features engine/gpu-profiler`, hidden screen, 1920x1080 window (1920x1013 render), 3 s warm-up, 20 s,
+scene files `data/scenes/{forest,city,metro}.json`. Two runs each (the laptop's CPU and GPU share one power/heat budget,
+so runs vary 20-30%). CPU = game update + render submit + UI; GPU = all timed GPU passes.
+
+| Scene | avg FPS (run 2 / run 3) | CPU ms (update) | GPU ms (world 3D / shadows+other / post) | Draw calls (shadow) | Triangles (shadow) | Placed models | Limited by |
+|---|---|---|---|---|---|---|---|
+| forest | 32.9 / 45.8 | 20.0 / 13.5 (18.0 / 12.0) | 33.9 / 24.1 (21.4-14.6 / 5.6-4.1 / 5.2-3.8) | 90 (26) | 546k (279k) | 8731 | **GPU** |
+| city | 22.7 / 28.0 | 43.7 / 33.9 (38.8 / 30.2) | 38.0 / 29.6 (23.2-18.0 / 6.6-5.1 / 5.6-4.3) | 66 (28) | 522k (449k) | 1852 | **CPU** (game update) |
+| metro | 29.1 / 31.3 | 8.8 / 8.9 (3.7 / 3.6) | 39.7 / 35.4 (28.4-24.8 / 4.9-4.5 / 4.7-4.3) | 156 (45) | 910k (444k) | 7440 | **GPU** |
+
+Findings:
+- Forest and metro wait on the graphics chip. Metro sends ~910k triangles per frame: the best target for occlusion (buildings hide buildings).
+- City waits on the CPU: the game update (labelled "physics", but it covers the whole `update_sim`) takes 30-39 ms. Not drawing: the cause must be found (step 2 adds finer timers).
+- Shadows draw 280-450k triangles: near-only shadow casters (step 6) save a lot.
+- Old numbers (R34, Nov 2026: forest ~100 FPS) are not comparable: much more detail since.
+- A first forest run right after a big build gave 15 FPS (machine swapping): measure only on a quiet machine.
+
+Today's view: chunks are 64 m, High loads radius 3 (about 190-220 m), fog 120 -> 190 m.
+
+## Steps (one helper each, in order)
+
+| Step | What | Main files | Done when |
+|---|---|---|---|
+| 2 | **Prop grid + CPU timers.** Placed models live per 64 m chunk; split each chunk into cells (16 m, `data/view_culling.json`) with a bounding box; test the box against the camera frustum (and the sun frustum for shadows) and skip whole cells without looping their objects. Finer CPU timers inside `update_sim` so the city 30 ms is explained. | `rotland/src/props/`, `rotland/src/app/render_frame/world_props.rs`, `rotland/src/app/frame_sim.rs` | Same pictures; CPU submit time lower; city CPU cost named |
+| 3 | **Occlusion culling (city, metro).** Small CPU depth picture of big building boxes (occluders) each frame; cells and buildings fully hidden behind them are not drawn. Conservative: never hides something visible. | new `rotland/src/view_cull/`, engine `render/` | Metro triangles drop a lot, pictures the same |
+| 4 | **Far view.** Low-detail far terrain ring beyond the loaded chunks, tree and building stand-ins (impostor cards / merged far blocks), fog pushed much farther (numbers in data). | `rotland/src/far_view/`, `tools/blender` or baker for impostors | View distance much longer, avg FPS >= 20 |
+| 5 | **Near detail.** Denser grass and clutter close to the camera; sharper near shadows. | `rotland/src/ground_detail*`, `engine/src/render/shadow.rs` | Richer close-up pictures, avg FPS >= 20 |
+| 6 | **Near-only shadows + cheap far zombies.** Only near objects cast shadows; far or off-screen zombies update their animation less often (they still move and chase). | `rotland/src/props/library.rs`, zombie animation | Shadow triangles drop; zombies behave the same |
+
+Each step: before/after FPS (same scene, two runs), before/after pictures, `tools/merge_wave.sh check` clean, commit + push.
+
+## Results
+(filled in per step)
