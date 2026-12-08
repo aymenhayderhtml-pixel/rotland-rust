@@ -1,6 +1,6 @@
 # STATUS (read this first; keep it under ~80 lines)
 
-Updated: 2026-12-07 by Claude (v2.0.1 cleanup closed by owner).
+Updated: 2026-12-08 by Claude (v2.1 closed and tagged; v2.2 started).
 
 ## Where we are
 - **v1.1 tagged (New Halden, R38-R47). v1.2 tagged = boats + horse**, R49-R54.
@@ -17,6 +17,7 @@ Build after a 1-line change: ~2 s (was 4.4 s), test build 28 s (was 56 s): `docs
 Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_camp`, `game_player`, `game_world`; UI moved to `rotland_ui`.
 
 ## Round rows (last 3)
+- 2026-12-08: **v2.1 CLOSED and tagged `v2.1`** (git tag only, no GitHub release). R97 character overhaul then rebuilt by hand as the HQ player (sculpted face, eyes, lids, beard, hair; character budget 60k), R98 motorbike model + 6 paint jobs (HQ rebuild), R100 double-bladed spear (HQ rebuild, weapon budget 16k), R101 passenger train, rail line and stations (HQ locomotive, carriage, wreck). Play build OK. LEFT: **R99 motorbike riding was not built** (bike is a model + data only; moved to a later version); owner play-test of the train.
 - 2026-12-07: **v2.0.1 cleanup CLOSED by owner** ("enough code quality, next is 2.1"). Waves 2-13 merged: all 45 entries in `docs/BUGS_2.0.1.md` fixed or decided; long functions over 80 lines cut from 219 to about 60 (rotland_ui done; rest mostly in `rotland/src/app`, plus ~26 outside rotland listed in `tasks/V201-W13B-notes.md`); big files split; menu theme compiled once. Pure moves, no gameplay change. 3288 tests, 0 clippy warnings. Forge (LLVM-replacement) benchmarked: 2x faster cold build, 5x slower edit rebuild, 60% smaller binary, FPS about the same: NOT adopted. Not tagged/released (owner decides). LEFT: not played since the splits; owner should play-test once.
 - 2026-12-07: **v2.0.1 batch 1 MERGED** (Savant audit + 4 Hydrogen jobs, not tagged yet: owner keeps v2.0.1 open until satisfied). Audit `docs/AUDIT_2.0.1.md`. `render_frame.rs` split (625 -> 137 + 8 files); about 30 unused code items removed, yaw helpers shared in `game_core/src/dir.rs`, DECISIONS rows for untagged numbers; 10 biggest test files split, shared `flat_world()` test helper; owner choices wired: selling lowers trader prices, all skill bonuses apply, kills give combat XP and sprinting agility XP. Test game windows now open on a hidden screen (`tools/hidden.sh`). 3262 tests, 0 clippy warnings, play build OK. LEFT: not played; audit sections 3-4 still list smaller duplicates and ~50 files over 400 lines.
 - 2026-12-06: R96 MERGED (one Haiku helper): **polish + v2.0 tag**. 12 long files split into small modules with no behaviour change (engine app + water, humanoid motion + foot IK, physics world, herds manager, metro climb, start_world, metro_flags, combat frame, test flag apply, horse run). Old plans (v0.2-v1.3), finished round task files, the Neon tools and old audits removed (still in git history). README updated for v2.0. 3261 tests, 0 clippy warnings, play build OK. **v2.0 tagged and released on GitHub** at the owner's request. LEFT: `rotland/src/app/render_frame.rs` (625 lines) not split (one big function; needs a careful rewrite); gate number check flags some old lines.
@@ -29,7 +30,7 @@ Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_ca
 - 2026-12-06: R93 MERGED (Haiku helper): **furnished houses B + animals**. Log cabin, stilt shack, motel, ranger station furnished (Kenney models, `data/house_interiors.json`). Deer flee from live zombies (20 m), crows startle from zombies (15 m), new wolf packs of 3-4 (`data/animals.json`, `game_world/src/animals/zombie_sense.rs`, `clip_alias.rs`), setup key `wild_spawn`. 3234 tests, 0 clippy warnings, play build OK. Helper FPS avg: wolf_pack 49.5, animals_flee_zombies 53. LEFT: not played; wolves reuse `dog_dark` (no charge/attack clips, mapped to run/idle: a real wolf model is better); crows not in the flee scene; motel/stilt picture framing rough.
 
 ## Next
-1. **v2.1 started** (`docs/PLAN_2.1.md`): R97 character overhaul -> R98 bike model -> R99 bike riding -> R100 train -> R101 polish + tag. One SubQ helper per round.
+1. **v2.2 started** (`docs/PLAN_2.2.md`): view-based drawing. Owner choice: **see farther + more detail at the same FPS**. Steps: measure CPU/GPU per area -> prop grid -> occlusion (city, metro) -> far stand-ins + longer view -> denser near detail -> near-only shadows + slower far zombie animation. SubQ Savant helpers.
 2. Owner: run `tools/owner_fps.sh` once for v1.2 (graphics High) when convenient.
 
 ## How rounds run (since 2026-11-28 weekly review)
