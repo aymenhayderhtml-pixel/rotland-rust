@@ -19,6 +19,11 @@ const SMALL_PROP_SHADOW_DIST: f32 = 35.0; // new: PERF R34
 pub trait CullMetrics {
     /// Bounds radius around the placed centre.
     fn radius(&self, model: usize) -> f32;
+    /// The box that covers one placed object (default: its centre +- radius).
+    fn member_box(&self, p: &Placed) -> (Vec3, Vec3) {
+        let r = Vec3::splat(self.radius(p.model));
+        (p.centre - r, p.centre + r)
+    }
     /// Squared farthest draw distance.
     fn max_range_sq(&self, model: usize) -> f32;
     /// Dither cross-fade band width.
@@ -89,9 +94,9 @@ impl PropCells {
             let mut max_range_sq = 0.0_f32;
             for &i in members {
                 let p = &placed[i as usize];
-                let r = Vec3::splat(metrics.radius(p.model));
-                min = min.min(p.centre - r);
-                max = max.max(p.centre + r);
+                let (lo, hi) = metrics.member_box(p);
+                min = min.min(lo);
+                max = max.max(hi);
                 max_range_sq = max_range_sq.max(metrics.max_range_sq(p.model));
             }
             indices.extend_from_slice(members);

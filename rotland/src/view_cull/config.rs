@@ -84,3 +84,43 @@ pub fn config() -> &'static CullConfig {
         cfg
     })
 }
+
+/// Which models may occlude (V22-T4): a name must contain an `occluderNames` entry and no
+/// `occluderExcludeNames` entry. Open or damaged pieces therefore never block the view.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct OccluderNames {
+    include: Vec<String>,
+    exclude: Vec<String>,
+}
+
+impl OccluderNames {
+    pub fn new(include: Vec<String>, exclude: Vec<String>) -> Self {
+        Self { include, exclude }
+    }
+
+    /// True when the model named `id` is a solid mass allowed to occlude.
+    pub fn allows(&self, id: &str) -> bool {
+        self.include.iter().any(|p| id.contains(p.as_str()))
+            && !self.exclude.iter().any(|p| id.contains(p.as_str()))
+    }
+}
+
+#[derive(Deserialize)]
+struct NameLists {
+    #[serde(rename = "occluderNames", default)]
+    include: Vec<String>,
+    #[serde(rename = "occluderExcludeNames", default)]
+    exclude: Vec<String>,
+}
+
+/// The occluder name lists from `data/view_culling.json`, read once.
+pub fn occluder_names() -> &'static OccluderNames {
+    static NAMES: OnceLock<OccluderNames> = OnceLock::new();
+    NAMES.get_or_init(|| {
+        let path = paths::repo_path("data/view_culling.json");
+        let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        let lists: NameLists =
+            serde_json::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        OccluderNames::new(lists.include, lists.exclude)
+    })
+}

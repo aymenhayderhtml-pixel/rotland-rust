@@ -7,5 +7,8 @@
   "maxOccluders": 64,
   "occluderShrink": 0.6,
   "minOccluderSizeM": 4.0,
-  "occluderNearM": 1.5
+  "occluderNearM": 1.5,
+  "_occluderNamesNote": "V22-T4: only closed solid models may occlude. A model name that contains any occluderNames entry is a solid mass (tower floors, closed houses), unless its name contains an occluderExcludeNames entry (damaged floors, open canopies, ruins, sheds, fences, fallen or leaning pieces, stairs, lobby interiors, camp pieces). Everything else never occludes.",
+  "occluderNames": ["_floor", "house_small", "apartment", "office", "hospital", "police", "fire_station", "pharmacy", "motel", "gun_shop", "cabin", "adobe_house"],
+  "occluderExcludeNames": ["_floor_c", "base_", "gas_station", "ruin", "shed", "fallen", "leaning", "stair", "settlement", "boathouse", "barn", "fish_shack", "lobby_", "interior", "camp_", "wall", "fence", "canopy", "roof_"]
 }

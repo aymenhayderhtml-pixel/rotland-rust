@@ -11,7 +11,7 @@ use super::batch_scratch::{BATCH_SCRATCH, BatchScratch};
 use super::cells::{CullMetrics, PropGroup, cell_flags, decide_object};
 use super::model::{load_model, load_tower_model, OccluderKind, Placed, PropModel};
 use crate::view_cull::{
-    LocalBox, OccluderSource, OcclusionBuffer, OcclusionStats,
+    LocalBox, OccluderSource, OcclusionBuffer, OcclusionStats, world_bounds,
 };
 
 /// Every model used so far, by name.
@@ -28,6 +28,9 @@ pub struct PropLibrary {
 impl CullMetrics for PropLibrary {
     fn radius(&self, model: usize) -> f32 {
         self.models[model].radius
+    }
+    fn member_box(&self, p: &Placed) -> (Vec3, Vec3) {
+        self.member_box_of(p)
     }
     fn max_range_sq(&self, model: usize) -> f32 {
         self.models[model].max_range_sq
@@ -52,6 +55,20 @@ impl CullMetrics for PropLibrary {
     }
     fn sways(&self, model: usize) -> bool {
         self.models[model].sways
+    }
+}
+
+impl PropLibrary {
+    /// Covering box of one placed object. Big solid models (occluders: buildings, tower floors) use
+    /// their exact bounds in place, which is much tighter than a radius cube and lets a tower hide
+    /// the one behind it (V22-T4). Everything else keeps the radius box (grass and bushes sway).
+    pub fn member_box_of(&self, p: &Placed) -> (Vec3, Vec3) {
+        let m = &self.models[p.model];
+        if m.occluder.is_some() {
+            return world_bounds(m.bounds_min, m.bounds_max, &p.matrix);
+        }
+        let r = Vec3::splat(m.radius);
+        (p.centre - r, p.centre + r)
     }
 }
 
@@ -147,6 +164,7 @@ impl PropLibrary {
         lod_scale: f32,
     ) -> (Vec<SkinnedBatch<'a>>, Vec<SkinnedBatch<'a>>) {
         let frustum = Frustum::from_view_proj(&camera.view_proj(aspect));
+        *occluded = OcclusionStats::default(); // per frame (the stats show this frame only)
         let lod_count = self.lod_map.len();
         BATCH_SCRATCH.with(|cell| {
             let mut scratch = cell.borrow_mut();
@@ -269,8 +287,8 @@ impl PropLibrary {
             && let Some(occ) = occlusion
             && self.occluder_box(p.model).is_some()
         {
-            let r = Vec3::splat(self.radius(p.model));
-            if occ.hides_aabb(p.centre - r, p.centre + r) {
+            let (min, max) = self.member_box_of(p);
+            if occ.hides_aabb(min, max) {
                 d.main_len = 0;
                 occluded.objects += 1;
             }

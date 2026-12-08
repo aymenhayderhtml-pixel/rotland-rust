@@ -5,7 +5,7 @@ use engine::render::Camera;
 use glam::{Mat4, Vec3, Vec4};
 
 use super::config::CullConfig;
-use super::occluder::world_occluder;
+use super::occluder::{world_bounds, world_occluder};
 use super::*;
 use crate::props::Placed;
 
@@ -253,5 +253,91 @@ fn covered_pixels_are_backed_by_an_occluder() {
                 );
             }
         }
+    }
+}
+
+const FLOOR_MIN: Vec3 = Vec3::new(-12.0, 0.0, -12.0);
+const FLOOR_MAX: Vec3 = Vec3::new(12.0, 3.8, 12.0);
+
+/// Model 0 is a 24 m tower floor: its inner box keeps 0.6 of the footprint, full height.
+fn floor_source() -> FakeSource {
+    let inner = LocalBox { centre: Vec3::new(0.0, 1.9, 0.0), half: Vec3::new(7.2, 1.9, 7.2) };
+    FakeSource { boxes: vec![Some(inner)] }
+}
+
+/// A 10-floor tower at `pos` (stacked 3.8 m floor parts, all model 0).
+fn tower(pos: Vec3) -> Vec<Placed> {
+    (0..10)
+        .map(|i| {
+            let y = i as f32 * 3.8;
+            Placed {
+                model: 0,
+                matrix: Mat4::from_translation(pos + Vec3::Y * y),
+                centre: pos + Vec3::Y * (y + 1.9),
+            }
+        })
+        .collect()
+}
+
+#[test]
+fn tower_behind_a_front_row_tower_is_culled_with_every_part() {
+    // Street canyon: camera at street level looking down the street (-Z). The back tower sits on
+    // the same line of sight as the front-left tower, so the front tower must hide all of it.
+    let cam = Camera { position: Vec3::new(0.0, 1.7, 0.0), ..Default::default() };
+    let vp = cam.view_proj(16.0 / 9.0);
+    let source = floor_source();
+    let front_left = tower(Vec3::new(-26.0, 0.0, -40.0));
+    let front_right = tower(Vec3::new(26.0, 0.0, -40.0));
+    let back = tower(Vec3::new(-52.0, 0.0, -80.0));
+    let all: Vec<Placed> = front_left.iter().chain(&front_right).chain(&back).copied().collect();
+
+    let occ = collect_occluders(all.iter(), &source, cam.position, crate::view_cull::config());
+    assert_eq!(occ.len(), 3, "each tower's floors make one occluder column, got {}", occ.len());
+    let buf = OcclusionBuffer::build(&occ, vp, cam.near, crate::view_cull::config());
+
+    let part_boxes: Vec<(Vec3, Vec3)> = back.iter().map(|p| world_bounds(FLOOR_MIN, FLOOR_MAX, &p.matrix)).collect();
+    for (p, (min, max)) in back.iter().zip(&part_boxes) {
+        assert!(buf.hides_aabb(*min, *max), "back tower part at {:?} is visible", p.centre);
+    }
+    let min = part_boxes.iter().fold(Vec3::splat(f32::INFINITY), |a, b| a.min(b.0));
+    let max = part_boxes.iter().fold(Vec3::splat(f32::NEG_INFINITY), |a, b| a.max(b.1));
+    assert!(buf.hides_aabb(min, max), "the back tower's cell box is visible");
+}
+
+#[test]
+fn world_bounds_of_a_yawed_part_covers_its_corners() {
+    let m = Mat4::from_translation(Vec3::new(5.0, 2.0, -3.0)) * Mat4::from_rotation_y(0.6);
+    let (min, max) = world_bounds(FLOOR_MIN, FLOOR_MAX, &m);
+    for i in 0..8 {
+        let local = Vec3::new(
+            if i & 1 == 0 { FLOOR_MIN.x } else { FLOOR_MAX.x },
+            if i & 2 == 0 { FLOOR_MIN.y } else { FLOOR_MAX.y },
+            if i & 4 == 0 { FLOOR_MIN.z } else { FLOOR_MAX.z },
+        );
+        let w = m.transform_point3(local);
+        assert!(w.cmpge(min - Vec3::splat(1e-4)).all() && w.cmple(max + Vec3::splat(1e-4)).all());
+    }
+}
+
+#[test]
+fn only_closed_solid_models_may_occlude() {
+    let names = crate::view_cull::occluder_names();
+    for id in ["tw_stone_24_floor", "tw_brick_32_floor_b", "metro_hospital", "metro_police", "house_small"] {
+        assert!(names.allows(id), "{id} is a closed solid model");
+    }
+    for id in [
+        "tw_stone_24_floor_c",
+        "tw_fallen_section",
+        "tw_leaning_tower",
+        "gas_station",
+        "ruin",
+        "shed",
+        "tw_stone_24_base",
+        "tw_interior_desk",
+        "tw_landmark_mast",
+        "base_floor",
+        "metro_stairs",
+    ] {
+        assert!(!names.allows(id), "{id} must not occlude");
     }
 }

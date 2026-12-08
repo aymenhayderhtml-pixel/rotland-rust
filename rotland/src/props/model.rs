@@ -4,6 +4,7 @@ use engine::render::GpuMesh;
 use glam::{Mat4, Vec3};
 
 use super::lod::FADE;
+use crate::view_cull::occluder_names;
 use super::rules::{casts_shadow, is_ground, range_for};
 
 const TREE_PERF_LOD1: f32 = 35.0; // new: PERF R34
@@ -86,7 +87,7 @@ pub(super) fn load_model(device: &wgpu::Device, pack: &pack::ModelPack, id: &str
         radius,
         bounds_min: Vec3::from(full.bounds_min),
         bounds_max: Vec3::from(full.bounds_max),
-        occluder: building.then_some(OccluderKind::Building),
+        occluder: (building && occluder_names().allows(id)).then_some(OccluderKind::Building),
         center_y,
         sways: !building && rotland_ui::wind::cached().sways(id),
     })
@@ -121,8 +122,8 @@ pub(super) fn load_tower_model(
         radius,
         bounds_min: Vec3::from(full.bounds_min),
         bounds_max: Vec3::from(full.bounds_max),
-        // Floors are solid storey modules; the lobby base and interior props are not occluders.
-        occluder: (id.contains("_floor") && !id.contains("_floor_c")).then_some(OccluderKind::TowerFloor),
+        // Solid storey modules only (V22-T4 allow-list); the lobby base and interiors never occlude.
+        occluder: occluder_names().allows(id).then_some(OccluderKind::TowerFloor),
         center_y,
         sways: false,
     })

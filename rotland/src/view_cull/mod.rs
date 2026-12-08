@@ -10,8 +10,8 @@ mod config;
 mod occluder;
 
 pub use buffer::OcclusionBuffer;
-pub use config::config;
-pub use occluder::{LocalBox, Occluder, OccluderSource, collect_occluders};
+pub use config::{config, occluder_names};
+pub use occluder::{LocalBox, Occluder, OccluderSource, collect_occluders, world_bounds};
 
 /// How much the occlusion pass skipped this frame (reported in `--stats`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
