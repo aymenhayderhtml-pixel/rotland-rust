@@ -92,3 +92,67 @@ fn is_water_at(wg: &WorldGenerator, x: f32, z: f32) -> bool {
     }
     false
 }
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashSet;
+    use std::time::Instant;
+
+    use world::{SettlementConfig, WorldGenerator};
+
+    use super::*;
+
+    fn box_points() -> Vec<[f32; 3]> {
+        vec![
+            [-1.0, 0.0, -1.0],
+            [1.0, 0.0, -1.0],
+            [1.0, 0.0, 1.0],
+            [-1.0, 0.0, 1.0],
+            [-1.0, 2.0, -1.0],
+            [1.0, 2.0, -1.0],
+            [1.0, 2.0, 1.0],
+            [-1.0, 2.0, 1.0],
+        ]
+    }
+
+    /// Bench-style timing report (no hard assert) for one nav tile gather.
+    #[test]
+    fn nav_gather_timing() {
+        let cfg = NavConfig::default();
+        let settlements = SettlementConfig::load_from_file(paths::repo_path("data/settlements.json"))
+            .expect("settlements.json");
+        let wg = WorldGenerator::new(42, settlements);
+
+        let mut physics = PhysicsWorld::new();
+        physics.add_ground_chunk(
+            IVec2::ZERO,
+            &vec![0.0; physics::CHUNK_SAMPLES * physics::CHUNK_SAMPLES],
+        );
+        let pts = box_points();
+        for i in 0..2000 {
+            let x = (i % 50) as f32 * 4.0;
+            let z = (i / 50) as f32 * 4.0;
+            physics.add_static_deferred(
+                std::slice::from_ref(&pts),
+                glam::Vec3::new(x, 0.0, z),
+                0.0,
+                1.0,
+            );
+        }
+        physics.update_broad_phase();
+
+        let skip = HashSet::new();
+        let empty = PhysicsWorld::new();
+        let t0 = Instant::now();
+        let terrain = gather_tile_input((0, 0), &cfg, Some(&wg), &empty, &skip);
+        let terrain_ms = t0.elapsed().as_secs_f64() * 1000.0;
+        let t1 = Instant::now();
+        let full = gather_tile_input((0, 0), &cfg, Some(&wg), &physics, &skip);
+        let full_ms = t1.elapsed().as_secs_f64() * 1000.0;
+        println!(
+            "gather tile: terrain-only {terrain_ms:.3} ms ({} verts), full {full_ms:.3} ms ({} verts)",
+            terrain.vertices.len(),
+            full.vertices.len()
+        );
+    }
+}

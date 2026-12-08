@@ -56,10 +56,16 @@ pub struct NavSystem {
     /// Tiles whose latest build was applied, including tiles that produced no walkable mesh.
     /// Kept so `update_focus` does not request them again every frame.
     built_tiles: HashSet<NavTileCoord>,
+    /// Tiles changed while outside the active radius: not built yet, but requested by
+    /// `update_focus` once the player walks near them.
+    deferred_dirty: HashSet<NavTileCoord>,
     tile_revisions: HashMap<NavTileCoord, u64>,
     revision: u64,
     next_tile_revision: u64,
     last_focus_tile: Option<NavTileCoord>,
+    /// Exact focus position of the last `update_focus`, used to decide whether a dirty tile
+    /// is close enough to queue now.
+    last_focus: Option<Vec3>,
     active_paths: Vec<Vec<Vec3>>,
 }
 
@@ -76,10 +82,12 @@ impl NavSystem {
             dirty_set: HashSet::new(),
             pending_tiles: HashSet::new(),
             built_tiles: HashSet::new(),
+            deferred_dirty: HashSet::new(),
             tile_revisions: HashMap::new(),
             revision: 1,
             next_tile_revision: 1,
             last_focus_tile: None,
+            last_focus: None,
             active_paths: Vec::new(),
         }
     }
@@ -96,6 +104,7 @@ impl NavSystem {
     /// further than `keep_radius_m`. Returns newly queued/prioritized dirty tiles.
     /// Does nothing while the focus stays in the same tile: that set cannot change by itself.
     pub fn update_focus(&mut self, focus: Vec3) {
+        self.last_focus = Some(focus);
         let center_tile = world_to_tile(focus, &self.config);
         if self.last_focus_tile == Some(center_tile) {
             return;
@@ -122,6 +131,13 @@ impl NavSystem {
             let (dx, dz) = (c[0] - focus.x, c[1] - focus.z);
             dx * dx + dz * dz <= keep_r2
         });
+        // Deferred changes further than `keep_radius_m` will be requested as missing anyway
+        // (their island is evicted), so forget them to keep the set small.
+        self.deferred_dirty.retain(|&coord| {
+            let c = tile_center(coord, &self.config);
+            let (dx, dz) = (c[0] - focus.x, c[1] - focus.z);
+            dx * dx + dz * dz <= keep_r2
+        });
         if !evict.is_empty() {
             for coord in evict {
                 if let Some(id) = self.islands.remove(&coord) {
@@ -138,10 +154,13 @@ impl NavSystem {
         for dz in -reach..=reach {
             for dx in -reach..=reach {
                 let coord = (center_tile.0 + dx, center_tile.1 + dz);
-                if self.islands.contains_key(&coord)
-                    || self.dirty_set.contains(&coord)
-                    || self.pending_tiles.contains(&coord)
-                    || self.built_tiles.contains(&coord)
+                // A deferred tile has an outdated island (or none): it must be rebuilt.
+                let deferred = self.deferred_dirty.contains(&coord);
+                if !deferred
+                    && (self.islands.contains_key(&coord)
+                        || self.dirty_set.contains(&coord)
+                        || self.pending_tiles.contains(&coord)
+                        || self.built_tiles.contains(&coord))
                 {
                     continue;
                 }
@@ -154,6 +173,7 @@ impl NavSystem {
         }
         missing.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, coord) in missing {
+            self.deferred_dirty.remove(&coord);
             self.enqueue_dirty(coord);
         }
     }
@@ -175,9 +195,26 @@ impl NavSystem {
         }
     }
 
+    /// True when `coord` is close enough to the last focus to be worth building now:
+    /// within `active_radius_m` plus one tile (covers a focus moving inside its tile).
+    fn within_active_plus_tile(&self, coord: NavTileCoord) -> bool {
+        let Some(focus) = self.last_focus else {
+            // No focus known yet (startup warm-up, tests): keep the old queue-everything behavior.
+            return true;
+        };
+        let c = tile_center(coord, &self.config);
+        let reach = self.config.active_radius_m + self.config.tile_size_m;
+        (c[0] - focus.x).powi(2) + (c[1] - focus.z).powi(2) <= reach * reach
+    }
+
     fn enqueue_dirty(&mut self, coord: NavTileCoord) {
         // Any change invalidates a finished build, so a later `update_focus` may request it again.
         self.built_tiles.remove(&coord);
+        if !self.within_active_plus_tile(coord) {
+            self.defer_dirty(coord);
+            return;
+        }
+        self.deferred_dirty.remove(&coord);
         if !self.dirty_set.insert(coord) {
             // Already waiting in the queue: its build will read the latest world, no new revision.
             return;
@@ -186,6 +223,27 @@ impl NavSystem {
         self.next_tile_revision = self.next_tile_revision.wrapping_add(1);
         self.tile_revisions.insert(coord, rev);
         self.dirty_queue.push_back(coord);
+    }
+
+    /// Remembers a change outside the active radius without building it now. The island is
+    /// dropped only outside `keep_radius_m` (it would be evicted anyway); inside that band
+    /// `update_focus` uses `deferred_dirty` to rebuild the tile when the player comes near.
+    fn defer_dirty(&mut self, coord: NavTileCoord) {
+        let Some(focus) = self.last_focus else {
+            return;
+        };
+        let c = tile_center(coord, &self.config);
+        let dist2 = (c[0] - focus.x).powi(2) + (c[1] - focus.z).powi(2);
+        if dist2 > self.config.keep_radius_m * self.config.keep_radius_m {
+            if let Some(id) = self.islands.remove(&coord) {
+                self.archipelago.remove_island(id);
+                self.archipelago.update(0.0);
+                self.revision = self.revision.wrapping_add(1);
+            }
+            self.deferred_dirty.remove(&coord);
+            return;
+        }
+        self.deferred_dirty.insert(coord);
     }
 
     /// Puts a popped tile back at the front of the queue without reserving a new revision

@@ -346,6 +346,89 @@ fn unchanged_focus_requests_nothing() {
     assert_eq!(gathers, first_round);
 }
 
+/// Loading the 7 x 7 chunks around the player (49 x 64 m) used to queue 361 tiles although
+/// only the ~49 tiles inside the active radius matter.
+#[test]
+fn loading_chunks_around_player_queues_only_active_radius_tiles() {
+    let cfg = NavConfig::default();
+    let mut sys = NavSystem::new(cfg.clone());
+    let focus = Vec3::new(0.0, 0.0, 0.0);
+    sys.update_focus(focus);
+
+    // Upper bound: every tile whose centre is within active radius + one tile.
+    let center = world_to_tile(focus, &cfg);
+    let reach = (cfg.active_radius_m / cfg.tile_size_m).ceil() as i32 + 1;
+    let limit = cfg.active_radius_m + cfg.tile_size_m;
+    let mut expected_max = 0;
+    for dz in -reach..=reach {
+        for dx in -reach..=reach {
+            let c = tile_center((center.0 + dx, center.1 + dz), &cfg);
+            if (c[0] - focus.x).powi(2) + (c[1] - focus.z).powi(2) <= limit * limit {
+                expected_max += 1;
+            }
+        }
+    }
+
+    let chunk = 64.0;
+    for cz in -3..=3 {
+        for cx in -3..=3 {
+            let (min_x, min_z) = (cx as f32 * chunk, cz as f32 * chunk);
+            sys.mark_bounds_dirty([min_x, min_z], [min_x + chunk, min_z + chunk]);
+        }
+    }
+
+    assert!(
+        sys.dirty_count() <= expected_max,
+        "49 loaded chunks queued {} tiles, more than the {expected_max} near the player",
+        sys.dirty_count()
+    );
+}
+
+/// A tile changed while far away keeps its island (inside the keep radius); when the player
+/// walks back it must still be rebuilt, not silently skipped because an island exists.
+#[test]
+fn far_dirty_tile_is_rebuilt_when_player_walks_near() {
+    let cfg = NavConfig {
+        active_radius_m: 36.0,
+        keep_radius_m: 100.0,
+        ..NavConfig::default()
+    };
+    let mut sys = NavSystem::new(cfg.clone());
+    let origin = Vec3::new(0.0, 0.0, 0.0);
+    let away = Vec3::new(80.0, 0.0, 0.0);
+    let gather = |sys: &mut NavSystem, focus: Vec3, seen: &mut Vec<NavTileCoord>| {
+        while sys.dirty_count() > 0 {
+            sys.step_sync_budget(focus, 8, 1000.0, |coord, c| {
+                seen.push(coord);
+                let ([min_x, min_z], [max_x, max_z]) = tile_bounds(coord, c);
+                let pad = c.border_margin_m();
+                flat_floor([min_x - pad, min_z - pad], [max_x + pad, max_z + pad], 0.0)
+            });
+        }
+    };
+
+    sys.update_focus(origin);
+    let mut seen = Vec::new();
+    gather(&mut sys, origin, &mut seen);
+    assert!(seen.contains(&(0, 0)), "origin tile must start built");
+
+    sys.update_focus(away);
+    seen.clear();
+    gather(&mut sys, away, &mut seen);
+
+    // Tile (0, 0) is ~69 m away: outside active (36 m), inside keep (100 m), island kept.
+    sys.mark_tile_dirty((0, 0));
+    assert_eq!(sys.dirty_count(), 0, "a far change must not be built right away");
+
+    sys.update_focus(origin);
+    seen.clear();
+    gather(&mut sys, origin, &mut seen);
+    assert!(
+        seen.contains(&(0, 0)),
+        "deferred tile must be rebuilt when the player comes back near"
+    );
+}
+
 /// A newer change while a tile is being built must be rebuilt once the stale result arrives,
 /// and the tile must not be sent twice at the same time.
 #[test]
