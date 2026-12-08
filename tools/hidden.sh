@@ -41,8 +41,11 @@ fi
 if ! alive; then
   # A socket left by a hidden screen that already quit would block the new one.
   rm -f "$SOCK" "$SOCK.lock"
+  # Close inherited fds 3-9: under `flock /tmp/rotland-heavy.lock` the lock is fd 3, and this
+  # long-lived screen would otherwise hold the heavy lock forever and stall every build.
   setsid dbus-run-session -- gnome-shell --headless --no-x11 \
-    --virtual-monitor 1920x1080 --wayland-display "$NAME" >"$LOG" 2>&1 </dev/null &
+    --virtual-monitor 1920x1080 --wayland-display "$NAME" >"$LOG" 2>&1 </dev/null \
+    3>&- 4>&- 5>&- 6>&- 7>&- 8>&- 9>&- &
   echo $! >"$PIDFILE"
   for _ in $(seq 1 60); do
     [ -S "$SOCK" ] && break
