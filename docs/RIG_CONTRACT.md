@@ -19,7 +19,7 @@ Art (Blender scripts) and code (Godot C#) both build against this file. **Don't 
 
 ## Mesh rules
 - **One mesh** skinned to one armature. **Rigid weights:** every vertex is 100% on exactly one bone (part-based body: no weight painting).
-- Low-poly, flat-shaded, colors from the shared palette texture via UVs (same system as the props). Budget **≤ 12000 triangles** per character (R97 character overhaul; was 1500).
+- Low-poly, flat-shaded, colors from the shared palette texture via UVs (same system as the props). Budget **≤ 20000 triangles** per character (v2.1 HQ rebuild; was 12000). The player body is built by `tools/blender/hq/human.py` (face-atlas colours, not the palette).
 - Height **1.80 m** (top of head), feet at origin (z = 0 in Blender, y = 0 in Godot). Shoulder width about 0.46 m, head about 0.24 m.
 - **Facing:** the character faces **+Y in Blender**, which is **−Z in Godot** (Godot forward). The character's right hand is at **+X**.
 - Parts (minimum): head (with hair cap and nose/brow to read the face direction), neck, torso (shirt), hips (pants), upper/lower arms, hands, upper/lower legs, feet (shoes). Zombies: torn-shirt color patches, darker/greener skin, one variant with a missing-sleeve look.

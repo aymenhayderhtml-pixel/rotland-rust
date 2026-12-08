@@ -44,7 +44,7 @@ import stalker_details  # noqa: E402  (R61-06: the zombie_stalker proportions an
 CHARACTERS_DIR = os.path.join(ROOT_DIR, "assets", "models", "characters")
 PREVIEWS_DIR = os.path.join(ROOT_DIR, "assets", "models", "_previews")
 FPS = 30
-BUDGET = 12000  # R97 (docs/PLAN_2.1.md): detailed character bodies, hard cap 12,000 triangles
+BUDGET = 20000  # v2.1 HQ rebuild (owner 2026-12-08: detail over triangle limits)
 # R52-04: rider clips are looked up by name like PLAYER_ONLY_CLIPS and go to human_player only.
 RIDE_CLIPS = poses_ride.CLIPS
 poses.ALL_CLIPS.update(RIDE_CLIPS)
@@ -66,6 +66,7 @@ def frame_for_time(clip_data, t_sec):
 VARIANTS = [
     {
         "name": "human_player",
+        "hq": True,  # body from tools/blender/hq/human.py (owner reference look)
         "skin": "skin_light",
         "hair": "hair_dark",
         "hair_style": "short_swept",

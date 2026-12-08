@@ -434,6 +434,19 @@ def build_humanoid(variant):
     include_fingers = not name.startswith("zombie_")
     arm_obj = create_armature(name, hunched=hunched, scale=scale, include_fingers=include_fingers)
 
+    if variant.get("hq"):
+        # HQ body (tools/blender/hq/human.py): hand-built rigid parts on the same bones
+        hq_dir = os.path.join(HERE, "..", "hq")
+        if hq_dir not in sys.path:
+            sys.path.insert(0, hq_dir)
+        import human as hq_human
+        mesh_obj = hq_human.build_body(variant.get("hq_look"), arm_points, scale, include_fingers, name)
+        mesh_obj.parent = arm_obj
+        mod = mesh_obj.modifiers.new(name="Armature", type="ARMATURE")
+        mod.object = arm_obj
+        print(f"Humanoid '{name}' (HQ): {len(mesh_obj.data.polygons)} triangles")
+        return arm_obj, mesh_obj
+
     mb = MeshBuilder()
     look = {"skin": skin, "hair": hair, "shirt": shirt, "pants": pants, "shoes": shoes,
             "blood": blood, "bare_arm": bare_arm, "name": name, "zombie": name.startswith("zombie_")}
