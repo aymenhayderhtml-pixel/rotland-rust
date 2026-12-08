@@ -30,7 +30,12 @@ pub struct SkylineBatch {
     mesh: Option<GpuMesh>,
     loaded_key: Option<u64>,
     tower_count: usize,
+    built_at: Option<std::time::Instant>,
 }
+
+/// While chunks stream in (one per frame), the skyline is remade at most this often instead of on
+/// every new chunk (each remake is ~10 ms of CPU). A tower may show twice for this long; far away.
+const MIN_REBUILD_GAP: std::time::Duration = std::time::Duration::from_millis(500); // new: DECISIONS 2026-12-08 (skyline rebuild gap)
 
 impl SkylineBatch {
     /// Rebuilds the batch when the loaded set or the player's cell changed. True when it rebuilt.
@@ -45,10 +50,14 @@ impl SkylineBatch {
         if self.loaded_key == Some(key) {
             return false;
         }
+        if self.mesh.is_some() && self.built_at.is_some_and(|t| t.elapsed() < MIN_REBUILD_GAP) {
+            return false;
+        }
+        self.built_at = Some(std::time::Instant::now());
         let indices = skyline_indices(inputs.towers, loaded, player, inputs.cfg);
         let mut verts = skyline_vertices(inputs.towers, &indices, inputs.ground_y, inputs.look);
         tint_skyline_vertices(&mut verts, inputs.haze, inputs.look.skyline_haze_share);
-        self.mesh = (!verts.is_empty()).then(|| GpuMesh::new(device, "metro skyline", &verts));
+        self.mesh = (!verts.is_empty()).then(|| GpuMesh::new_quick(device, "metro skyline", &verts));
         self.loaded_key = Some(key);
         self.tower_count = indices.len();
         true

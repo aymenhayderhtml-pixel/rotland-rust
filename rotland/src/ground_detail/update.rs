@@ -55,7 +55,8 @@ impl GroundDetailLayer {
             }
             self.buildings = next;
             self.buildings_generation = Some(streamer.generation);
-            self.cells.clear();
+            // v2.2: no `cells.clear()` here any more: it threw away every cell (~70 ms to remake) each
+            // time a chunk loaded, which made walking into new ground stutter.
         }
     }
 

@@ -14,7 +14,8 @@ while [ $# -gt 0 ]; do
     *) echo "fps5: unknown $1" >&2; exit 2 ;;
   esac
 done
-TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+# FPS5_OUT=<dir> keeps the stats files (gpuPassMs / cpuPhaseMsAvg per pass) for a closer look.
+if [ -n "${FPS5_OUT:-}" ]; then TMP="$FPS5_OUT"; else TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT; fi
 mkdir -p "$TMP/scenes" "$TMP/out" "$TMP/saves"
 for s in $SCENES; do
   python3 -I - "data/scenes/$s.json" "$TMP/scenes/$s.json" <<'PY'

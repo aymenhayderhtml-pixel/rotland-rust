@@ -61,15 +61,21 @@ impl GpuMesh {
     /// A mesh with only its full level (triangles reordered for the vertex cache). Ground, props and
     /// effects use this: they never draw the automatic far levels, so building them would waste load time.
     pub fn new(device: &wgpu::Device, label: &str, vertices: &[ColorVertex]) -> Self {
-        Self::build(device, label, vertices, false)
+        Self::build(device, label, vertices, Build::Cached)
+    }
+
+    /// A mesh built as fast as possible (plain 0..n indices, no merging or reordering), for big meshes
+    /// remade during play (the far skyline): building one costs ~2x less CPU than `new`.
+    pub fn new_quick(device: &wgpu::Device, label: &str, vertices: &[ColorVertex]) -> Self {
+        Self::build(device, label, vertices, Build::Quick)
     }
 
     /// A mesh with automatic far levels (`data/mesh_lod.json`), for characters drawn by distance.
     pub fn new_with_lods(device: &wgpu::Device, label: &str, vertices: &[ColorVertex]) -> Self {
-        Self::build(device, label, vertices, true)
+        Self::build(device, label, vertices, Build::Lods)
     }
 
-    fn build(device: &wgpu::Device, label: &str, vertices: &[ColorVertex], with_lods: bool) -> Self {
+    fn build(device: &wgpu::Device, label: &str, vertices: &[ColorVertex], how: Build) -> Self {
         crate::timing::count_new_mesh();
         let mut min = glam::Vec3::splat(f32::MAX);
         let mut max = glam::Vec3::splat(f32::MIN);
@@ -78,11 +84,18 @@ impl GpuMesh {
             min = min.min(p);
             max = max.max(p);
         }
-        let (unique, indices) = index_vertices(vertices);
-        let levels = if with_lods {
-            mesh_lod::build_levels(&unique, &indices, mesh_lod::config())
-        } else {
-            vec![mesh_lod::cache_order(&unique, &indices)]
+        let (unique, levels) = match how {
+            Build::Quick => (vertices.to_vec(), vec![(0..vertices.len() as u32).collect()]),
+            Build::Cached => {
+                let (unique, indices) = index_vertices(vertices);
+                let order = mesh_lod::cache_order(&unique, &indices);
+                (unique, vec![order])
+            }
+            Build::Lods => {
+                let (unique, indices) = index_vertices(vertices);
+                let levels = mesh_lod::build_levels(&unique, &indices, mesh_lod::config());
+                (unique, levels)
+            }
         };
         let (all_indices, lods) = mesh_lod::pack_levels(&levels);
         let vertex_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -112,6 +125,14 @@ impl GpuMesh {
             max,
         }
     }
+}
+
+/// How much work `GpuMesh::build` does on the triangles.
+#[derive(Clone, Copy)]
+enum Build {
+    Quick,
+    Cached,
+    Lods,
 }
 
 #[cfg(test)]
