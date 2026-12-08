@@ -116,6 +116,12 @@ impl NavSystem {
                 dx * dx + dz * dz > keep_r2
             })
             .collect();
+        // Tiles built to nothing have no island: forget them too once far away, so the set stays small.
+        self.built_tiles.retain(|&coord| {
+            let c = tile_center(coord, &self.config);
+            let (dx, dz) = (c[0] - focus.x, c[1] - focus.z);
+            dx * dx + dz * dz <= keep_r2
+        });
         if !evict.is_empty() {
             for coord in evict {
                 if let Some(id) = self.islands.remove(&coord) {

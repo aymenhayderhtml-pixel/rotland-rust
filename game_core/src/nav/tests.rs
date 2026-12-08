@@ -264,7 +264,8 @@ fn time_slice_budget_limits_builds_per_frame_and_stitches_tiles() {
 }
 
 #[test]
-fn build_and_path_are_deterministic() {    let cfg = NavConfig::default();
+fn build_and_path_are_deterministic() {
+    let cfg = NavConfig::default();
     let run_once = || {
         let mut mesh = flat_floor([-2.0, -2.0], [26.0, 26.0], 0.0);
         push_house_with_door(&mut mesh, 10.0, false);
