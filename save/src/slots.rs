@@ -107,10 +107,7 @@ pub fn is_subpath_or_same(path: &Path, base: &Path) -> bool {
     }
     let p_str = norm_path.to_string_lossy();
     let b_str = norm_base.to_string_lossy();
-    if !b_str.is_empty() && (p_str == b_str || p_str.starts_with(&format!("{b_str}/"))) {
-        return true;
-    }
-    false
+    !b_str.is_empty() && (p_str == b_str || p_str.starts_with(&format!("{b_str}/")))
 }
 
 /// The Rust game's own save directory `<XDG_DATA_HOME or ~/.local/share>/rotland-rust/saves`.
@@ -154,18 +151,8 @@ pub fn godot_save_dir() -> PathBuf {
 /// Guard: returns true if the path is protected against write/delete.
 /// Refuses any path under `godot_save_dir()`; in `cfg(test)` also refuses `default_base_dir()`.
 pub fn is_protected_path(path: &Path) -> bool {
-    let godot = godot_save_dir();
-    if is_subpath_or_same(path, &godot) {
-        return true;
-    }
-    #[cfg(test)]
-    {
-        let default_dir = default_base_dir();
-        if is_subpath_or_same(path, &default_dir) {
-            return true;
-        }
-    }
-    false
+    // In tests the game's own save folder is protected too.
+    is_subpath_or_same(path, &godot_save_dir()) || (cfg!(test) && is_subpath_or_same(path, &default_base_dir()))
 }
 
 /// Manages save slots in a directory.

@@ -88,7 +88,7 @@ CHECKS_ST=SKIP
 TESTS=0
 
 # ---------------------------------------------------------------- clippy
-if cargo clippy --all-targets --message-format=short -- -D warnings \
+if tools/cargo.sh clippy --all-targets --message-format=short -- -D warnings \
      >"$LOGDIR/clippy.log" 2>&1; then
   CLIPPY_ST=PASS
   echo "clippy: PASS"
@@ -109,9 +109,9 @@ if [ "$CLIPPY_ST" = PASS ] && [ "$QUICK" = 1 ] && [ -z "$FILTER" ]; then
   echo "test: SKIP (--quick without a Test: line or --test filter)"
 elif [ "$CLIPPY_ST" = PASS ]; then
   if [ -n "$FILTER" ]; then
-    cargo test --no-fail-fast "$FILTER" >"$LOGDIR/test.log" 2>&1 && TEST_OK=1 || TEST_OK=0
+    tools/cargo.sh test --no-fail-fast "$FILTER" >"$LOGDIR/test.log" 2>&1 && TEST_OK=1 || TEST_OK=0
   else
-    cargo test --no-fail-fast >"$LOGDIR/test.log" 2>&1 && TEST_OK=1 || TEST_OK=0
+    tools/cargo.sh test --no-fail-fast >"$LOGDIR/test.log" 2>&1 && TEST_OK=1 || TEST_OK=0
   fi
   TESTS="$(grep -E '^test result:' "$LOGDIR/test.log" \
     | sed -E 's/.* ([0-9]+) passed.*/\1/' | awk '{s+=$1} END {print s+0}')"

@@ -11,6 +11,5 @@ world = { path = "../world" }
 serde.workspace = true
 serde_json.workspace = true
 glam.workspace = true
-pack.workspace = true
 dodgy_2d = "0.5.5"
 pathfinding.workspace = true

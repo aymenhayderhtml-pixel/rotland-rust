@@ -48,8 +48,8 @@ impl Car {
             && (self.controls.brake > 0.05 || opposing || (self.controls.handbrake && fwd_speed.abs() > 0.8));
         self.reversing = engine_on
             && (fwd_speed < -0.35 || (self.controls.throttle < -0.1 && fwd_speed <= 0.2));
-        for i in 0..4 {
-            self.spin[i] += fwd_speed * dt / VISUAL_WHEEL_RADIUS;
+        for spin in &mut self.spin {
+            *spin += fwd_speed * dt / VISUAL_WHEEL_RADIUS;
         }
         fwd_speed
     }

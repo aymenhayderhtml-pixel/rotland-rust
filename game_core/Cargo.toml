@@ -10,6 +10,5 @@ world = { path = "../world" }
 serde.workspace = true
 serde_json.workspace = true
 glam.workspace = true
-pack.workspace = true
 rerecast.workspace = true
 landmass.workspace = true

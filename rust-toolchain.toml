@@ -1,0 +1,4 @@
+# Rust version for this repo (2026-12-08): flint's backend plugin is built for 1.100.1. See docs/DECISIONS.md.
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]

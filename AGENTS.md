@@ -65,6 +65,7 @@ The owner's PC is slow; build time is the bottleneck.
 
 ## Useful commands
 Run heavy commands under the shared lock (`flock /tmp/rotland-heavy.lock`):
+Builds go through `tools/cargo.sh` (flint, a faster Rust build tool, when installed; plain cargo otherwise). Below, `cargo` means `tools/cargo.sh`.
 ```bash
 cargo build                         # fast dev build (target/debug/rotland)
 cargo build --release               # the release build the owner plays and benchmarks use

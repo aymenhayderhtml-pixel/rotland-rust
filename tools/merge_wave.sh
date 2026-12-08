@@ -31,7 +31,7 @@ Co-Authored-By: Claude <noreply@anthropic.com>"; then
     git log --oneline -1
     ;;
 check)
-    run_tests() { flock /tmp/rotland-heavy.lock cargo test --no-fail-fast 2>&1 | grep -E '^error|FAILED|panicked|test result'; }
+    run_tests() { flock /tmp/rotland-heavy.lock tools/cargo.sh test --no-fail-fast 2>&1 | grep -E '^error|FAILED|panicked|test result'; }
     out="$(run_tests)"
     if grep -q '^error' <<<"$out"; then
         echo "build error; touching merged .rs files once (stale build guard) and retrying"
@@ -40,7 +40,7 @@ check)
     fi
     grep -E '^error|FAILED|panicked' <<<"$out" | head -10
     echo "tests passed: $(awk '/test result/{s+=$4} END{print s+0}' <<<"$out")"
-    echo "clippy warnings+errors: $(flock /tmp/rotland-heavy.lock cargo clippy --all-targets 2>&1 | grep -cE '^(warning|error)')"
+    echo "clippy warnings+errors: $(flock /tmp/rotland-heavy.lock tools/cargo.sh clippy --all-targets 2>&1 | grep -cE '^(warning|error)')"
     ;;
 clean)
     for b in "$@"; do
