@@ -52,3 +52,13 @@ New CPU timers found the real city/forest CPU cost: **the path-finding map (navm
 
 **Step 2b (merged 92e4310e + 6ed7c8e2):** empty path tiles were requested again every frame; fixed (tests). It was not the main cost.
 Real cause (Claude, timers): the forest and city scene files run with `fixed_dt`, so the path map builds one tile per frame on the main thread (25-45 ms each), and loading 49 chunks queues **361 tiles** while only ~49 are needed (72 m radius). In normal play the build is in the background, but preparing each tile still takes ~25 ms on the main thread, and far tiles are queued after every chunk load. Note: forest/city benchmark numbers since R90 include this cost. Step 2c: queue only near tiles, make tile preparation cheap.
+
+**Step 2c (merged aa05501a):** path tiles are queued only within the active radius (+1 tile); far changes wait until the player comes near; tile preparation asks the physics broad-phase for nearby colliders only (2000 colliders: 0.53 -> 0.05 ms). After (release, 2 runs, fixed-dt scene files):
+
+| Scene | avg FPS before (step 2) | avg FPS after | path-map CPU ms/frame before -> after |
+|---|---|---|---|
+| forest | 27.4 / 26.8 | **36.1 / 42.6** | 26-28 -> 9-10 |
+| city | 18.3 / 27.6 | **23.7 / 45.2** | 32-47 -> 10-15 |
+| metro | 19.9 / 31.1 | 30.5 / 29.6 | 3-4 -> 0.3-0.5 |
+
+The 9-15 ms left is the tile build itself, which runs on the main thread only in fixed-dt runs (scene files); in normal play it runs in the background worker. Forest and metro are now GPU-limited (world 3D 20-32 ms): steps 3-6 work there.
