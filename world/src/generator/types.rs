@@ -78,6 +78,8 @@ pub struct WorldGenerator {
     pub(crate) poi_pad: PoiPadConfig,
     /// R54: true only in the Godot comparison test (Godot has no cabin pads).
     pub(crate) cabin_pads_off: bool,
+    /// MINE-2A: the mineral mine's site (None when the world has no outer world or no mine data).
+    pub(crate) mine: Option<crate::mine::MinePlacement>,
     /// R54-02: cabins placed in each chunk, filled on first use (pure, so safe to reuse).
     pub(crate) cabin_cache: Mutex<HashMap<IVec2, Arc<Vec<PoiInstance>>>>,
 }

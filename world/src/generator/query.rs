@@ -48,6 +48,10 @@ impl WorldGenerator {
     /// R101: the rail loop through the outer towns.
     pub fn rail(&self) -> &crate::rail::RailLine { &self.rail }
     pub fn rivers(&self) -> &RiverNetwork { &self.rivers }
+    /// MINE-2A: where the mineral mine stands (None when the world has no mine).
+    pub fn mine_site(&self) -> Option<&crate::mine::MineSite> { self.mine.as_ref().map(|m| &m.site) }
+    /// MINE-2A: the mine's layout data and site.
+    pub fn mine_placement(&self) -> Option<&crate::mine::MinePlacement> { self.mine.as_ref() }
 
     /// Returns the town whose circular radius contains `(x, z)`, if any.
     pub fn town_at(&self, x: f32, z: f32) -> Option<&TownSite> {

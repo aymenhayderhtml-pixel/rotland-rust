@@ -6,13 +6,33 @@ mod layout;
 mod mesh;
 mod sdf;
 mod shade;
+mod site;
+#[cfg(test)]
+mod site_tests;
+mod surface;
 #[cfg(test)]
 mod tests;
 
-pub use config::{MineConfig, NodeKind, Ore, TunnelStyle};
+pub use config::{MineConfig, NodeKind, Ore, SiteConfig, TunnelStyle};
 pub use layout::{all_bounds, part_bounds, part_count, passage_length, reachable_from};
 pub use mesh::{blocks_near_mine, build_block, build_collider_block, MineBlockMesh, MineColliderMesh};
 pub use sdf::{CarvedShape, Sample};
+pub use site::{cover_margins, find_site, pad_height, MinePlacement, MineSite, SiteInputs, SiteSearch};
+pub use surface::{trim_above_ground, world_blocks};
+
+/// Union of two ground cut masks (32 x 32 cells each, None = no cut). None when neither cuts.
+pub fn merge_cut_masks(a: Option<Vec<bool>>, b: Option<Vec<bool>>) -> Option<Vec<bool>> {
+    match (a, b) {
+        (None, None) => None,
+        (Some(m), None) | (None, Some(m)) => Some(m),
+        (Some(mut a), Some(b)) => {
+            for (x, y) in a.iter_mut().zip(b) {
+                *x |= y;
+            }
+            Some(a)
+        }
+    }
+}
 
 use crate::random::DotnetRandom;
 

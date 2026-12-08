@@ -92,6 +92,7 @@ impl WorldGenerator {
                     .map_err(|e| format!("metro.json: {e}"))?;
                 generator.attach_metro(metro_cfg, look, &roads_data);
             }
+            generator.attach_mine();
         }
         Ok(generator)
     }

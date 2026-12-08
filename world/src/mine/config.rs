@@ -5,6 +5,8 @@ use std::collections::BTreeMap;
 
 use serde::Deserialize;
 
+use crate::biome::BiomeId;
+
 /// The whole mine: voxel sizes, rock noise, blending, the layout graph, ore spots and colours.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -20,6 +22,32 @@ pub struct MineConfig {
     pub ore_spots: Vec<OreSpotDef>,
     pub ore_tries: u32,
     pub colors: ColorsDef,
+    pub site: SiteConfig,
+}
+
+/// Where the mine goes in the world (the `site` block of data/mine.json).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SiteConfig {
+    /// Search centre, metres from the camp centre (x, z).
+    pub search_centre: [f32; 2],
+    pub search_radius_m: f32,
+    pub step_m: f32,
+    pub yaw_steps: u32,
+    /// Ground must be this far above the carved air over every block (outside the mouth zone).
+    pub min_cover_m: f32,
+    /// Distance from the mouth where the cover rule is not checked.
+    pub exempt_near_mouth_m: f32,
+    /// Half sizes of the flat pad in front of the mouth (local +X side).
+    pub pad_half_m: [f32; 2],
+    pub pad_blend_m: f32,
+    /// Water, town, road and metro ground must be this far from the mine pad.
+    pub clear_m: f32,
+    /// Extra margin around the mine when cutting the ground.
+    pub hole_margin_m: f32,
+    /// Triangles whose centroid is above the ground minus this are dropped.
+    pub trim_sink_m: f32,
+    pub biome: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -144,6 +172,13 @@ impl MineConfig {
         }
         if self.colors.bands.is_empty() {
             return Err("colors.bands is empty".to_string());
+        }
+        let s = &self.site;
+        if s.yaw_steps == 0 || s.step_m <= 0.0 || s.search_radius_m <= 0.0 {
+            return Err("site: yawSteps, stepM and searchRadiusM must be positive".to_string());
+        }
+        if BiomeId::from_key(&s.biome).is_none() {
+            return Err(format!("site: unknown biome {}", s.biome));
         }
         Ok(())
     }

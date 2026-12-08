@@ -20,6 +20,21 @@
   "_oreTries": "random tries per ore spot to find a rock surface point (new: DECISIONS 2026-12-08 (mine))",
   "roundFraction": 0.3,
   "_roundFraction": "rounded box corner radius as a fraction of its smallest half-size (new: DECISIONS 2026-12-08 (mine))",
+  "site": {
+    "_why": "Where the mine goes (MINE-2A). searchCentre is metres from the camp centre (settlement 0). Numbers new: DECISIONS 2026-12-08 (mine).",
+    "searchCentre": [0, 0],
+    "searchRadiusM": 3500,
+    "stepM": 40,
+    "yawSteps": 8,
+    "minCoverM": 4,
+    "exemptNearMouthM": 20,
+    "padHalfM": [12, 10],
+    "padBlendM": 8,
+    "clearM": 10,
+    "holeMarginM": 2,
+    "trimSinkM": 0.05,
+    "biome": "mountains"
+  },
   "nodes": [
     { "id": "entrance", "pos": [0, 0, 0], "kind": "room", "size": [4, 3, 4] },
     { "id": "bend", "pos": [-60, -7.2, 0], "kind": "junction", "size": [3, 3, 3] },

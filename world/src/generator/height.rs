@@ -59,6 +59,9 @@ impl WorldGenerator {
         if pads && !self.cabin_pads_off {
             height = self.cabin_pad(x, z, height);
         }
+        if let Some(mine) = &self.mine {
+            height = mine.flatten(x, z, height);
+        }
         let forest = if sample.outer <= 0.0 {
             core_fw
         } else {

@@ -80,8 +80,10 @@ impl WorldGenerator {
     }
 
     /// The terrain cut mask for one chunk (see `subway_cut::cut_cells`).
+    /// Ground cells cut in one chunk: subway shafts plus the mineral mine's mouth (MINE-2A).
     pub fn chunk_subway_holes(&self, coord: IVec2) -> Option<Vec<bool>> {
-        crate::metro::subway_cut::cut_cells(&self.subway_stations(), coord)
+        let shafts = crate::metro::subway_cut::cut_cells(&self.subway_stations(), coord);
+        crate::mine::merge_cut_masks(shafts, self.mine_cut_cells(coord))
     }
 }
 

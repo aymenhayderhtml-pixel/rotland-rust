@@ -8,6 +8,44 @@ use crate::terrain_paint::ChunkPaintContext;
 use super::types::{ChunkGround, WorldGenerator};
 
 impl WorldGenerator {
+    /// Ground cells cut by the mineral mine in one chunk (32 x 32, row-major like the subway mask).
+    /// A cell is cut when the ground surface at its centre or a corner is inside the mine's air.
+    /// None when the chunk is out of reach of the mine (most chunks) or nothing is cut.
+    pub fn mine_cut_cells(&self, coord: IVec2) -> Option<Vec<bool>> {
+        let mine = self.mine.as_ref()?;
+        let (lo, hi) = mine.site.world_xz_bounds(&mine.cfg);
+        let m = mine.cfg.site.hole_margin_m;
+        let origin = Vec2::new(coord.x as f32, coord.y as f32) * Self::CHUNK_SIZE;
+        let far = origin + Vec2::splat(Self::CHUNK_SIZE);
+        if far.x < lo.x - m || origin.x > hi.x + m || far.y < lo.y - m || origin.y > hi.y + m {
+            return None;
+        }
+        let shape = crate::mine::CarvedShape::new(&mine.cfg, self.seed);
+        let air = |wx: f32, wy: f32, wz: f32| {
+            shape.distance(mine.site.to_local(Vec3::new(wx, wy, wz))) < 0.0
+        };
+        let n = Self::SAMPLES;
+        let cell = Self::CELL;
+        let (gx, gz) = (|i: usize| origin.x + i as f32 * cell, |j: usize| origin.y + j as f32 * cell);
+        let mut ground = vec![0.0f32; n * n];
+        for j in 0..n {
+            for i in 0..n {
+                ground[j * n + i] = self.sample(gx(i), gz(j)).0;
+            }
+        }
+        let mut mask = vec![false; Self::CELLS * Self::CELLS];
+        for j in 0..Self::CELLS {
+            for i in 0..Self::CELLS {
+                let corner_hit = [(i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)]
+                    .iter()
+                    .any(|&(a, b)| air(gx(a), ground[b * n + a], gz(b)));
+                let (cx, cz) = (gx(i) + cell * 0.5, gz(j) + cell * 0.5);
+                mask[j * Self::CELLS + i] = corner_hit || air(cx, self.sample(cx, cz).0, cz);
+            }
+        }
+        mask.iter().any(|&c| c).then_some(mask)
+    }
+
     /// Builds the flat-shaded mesh triangles and collision heights for one 64 m chunk.
     pub fn build_chunk_ground(&self, coord: IVec2) -> ChunkGround {
         let n = Self::SAMPLES;
