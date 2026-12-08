@@ -11,10 +11,10 @@ use world::metro::{
 use super::boxes::spot_seed;
 use super::near::towers_in_chunk;
 
-/// Visibility range for loaded-chunk tower parts: covers every loaded chunk up to `UNLOAD_RADIUS`
-/// diagonally so no tower disappears before the far skyline takes over.
+/// Visibility range for loaded-chunk tower parts: covers every loaded chunk up to `MAX_UNLOAD_RADIUS`
+/// diagonally so no tower disappears before the far skyline takes over (V22-T3: was UNLOAD_RADIUS).
 pub fn tower_load_ring_range() -> f32 {
-    (crate::streaming::UNLOAD_RADIUS as f32 + 1.0)
+    (crate::streaming::MAX_UNLOAD_RADIUS as f32 + 1.0)
         * WorldGenerator::CHUNK_SIZE
         * std::f32::consts::SQRT_2
 }

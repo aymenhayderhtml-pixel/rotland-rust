@@ -144,6 +144,7 @@ impl PropLibrary {
         sun_frustum: Option<&Frustum>,
         occlusion: Option<&OcclusionBuffer>,
         occluded: &mut OcclusionStats,
+        lod_scale: f32,
     ) -> (Vec<SkinnedBatch<'a>>, Vec<SkinnedBatch<'a>>) {
         let frustum = Frustum::from_view_proj(&camera.view_proj(aspect));
         let lod_count = self.lod_map.len();
@@ -165,7 +166,7 @@ impl PropLibrary {
                 match group {
                     PropGroup::One(p) => self.push_draw(
                         scratch, p, camera.position, &frustum, sun_frustum, shadow_distance, true, true,
-                        occlusion, occluded,
+                        occlusion, occluded, lod_scale,
                     ),
                     PropGroup::Cell { cell, indices, placed } => {
                         let (mut want_main, want_shadow) = cell_flags(
@@ -174,6 +175,7 @@ impl PropLibrary {
                             &frustum,
                             sun_frustum,
                             shadow_distance,
+                            lod_scale,
                         );
                         if want_main
                             && let Some(occ) = occlusion
@@ -198,6 +200,7 @@ impl PropLibrary {
                                 want_shadow,
                                 occlusion,
                                 occluded,
+                                lod_scale,
                             );
                         }
                     }
@@ -253,10 +256,11 @@ impl PropLibrary {
         want_shadow: bool,
         occlusion: Option<&OcclusionBuffer>,
         occluded: &mut OcclusionStats,
+        lod_scale: f32,
     ) {
-        let Some(mut d) =
-            decide_object(p, self, camera_pos, frustum, sun_frustum, shadow_distance, want_main, want_shadow)
-        else {
+        let Some(mut d) = decide_object(
+            p, self, camera_pos, frustum, sun_frustum, shadow_distance, want_main, want_shadow, lod_scale,
+        ) else {
             return;
         };
         // Big masses only (buildings, tower floors): small props stay as cheap as before.

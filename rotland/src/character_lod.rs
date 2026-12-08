@@ -21,6 +21,19 @@ pub struct CharacterLodConfig {
     pub character_shadow_max_m: f32,
 }
 
+impl CharacterLodConfig {
+    /// The same settings with every distance multiplied by `scale` (V22-T3). Scaling the distances
+    /// is the same as dividing each character's distance by `scale`. `scale` 1.0 gives back `self`.
+    pub fn scaled(&self, scale: f32) -> CharacterLodConfig {
+        CharacterLodConfig {
+            character_lod1_m: self.character_lod1_m * scale,
+            character_lod2_m: self.character_lod2_m * scale,
+            shadow_lod: self.shadow_lod,
+            character_shadow_max_m: self.character_shadow_max_m * scale,
+        }
+    }
+}
+
 /// The settings from `data/mesh_lod.json`, read once.
 pub fn config() -> &'static CharacterLodConfig {
     static CFG: OnceLock<CharacterLodConfig> = OnceLock::new();
@@ -119,6 +132,17 @@ mod tests {
         assert_eq!(near, vec!["near", "near2"]);
         assert_eq!(mid, vec!["mid"]);
         assert_eq!(far, vec!["far"]);
+    }
+
+    #[test]
+    fn scale_two_equals_half_the_distance() {
+        let c = cfg();
+        let scaled = c.scaled(2.0);
+        for d in [3.0, 14.9, 15.0, 20.0, 34.9, 35.0, 60.0, 80.0] {
+            assert_eq!(lod_for_distance(d, &scaled), lod_for_distance(d / 2.0, &c), "lod at {d} m");
+            assert_eq!(casts_shadow(d, &scaled), casts_shadow(d / 2.0, &c), "shadow at {d} m");
+        }
+        assert_eq!(c.scaled(1.0).character_lod2_m, c.character_lod2_m);
     }
 
     #[test]

@@ -109,16 +109,20 @@ impl PropCells {
 }
 
 /// Whether a cell can still draw anything in the main view and in the shadow pass. Only when both
-/// are false may the cell be skipped entirely.
+/// are false may the cell be skipped entirely. `lod_scale` multiplies the detail distances, so
+/// the camera distance is divided by it before the range test (V22-T3). The shadow reach is not scaled.
+#[allow(clippy::too_many_arguments)]
 pub fn cell_flags(
     cell: &PropCell,
     camera_pos: Vec3,
     frustum: &Frustum,
     sun_frustum: Option<&Frustum>,
     shadow_distance: f32,
+    lod_scale: f32,
 ) -> (bool, bool) {
     let dist_sq = aabb_distance_sq(camera_pos, cell.min, cell.max);
-    let main = dist_sq <= cell.max_range_sq && frustum.intersects_aabb(cell.min, cell.max);
+    let lod_dist_sq = dist_sq / (lod_scale * lod_scale);
+    let main = lod_dist_sq <= cell.max_range_sq && frustum.intersects_aabb(cell.min, cell.max);
     let shadow = sun_frustum.is_some_and(|sun| {
         let reach = shadow_distance + cell.radius;
         dist_sq <= reach * reach && sun.intersects_aabb(cell.min, cell.max)
@@ -141,6 +145,8 @@ pub struct ObjectDraw {
 
 /// The old per-object draw decision for one placed model, unchanged. `want_main` / `want_shadow`
 /// only say the containing cell was not skipped for that pass; every per-object test still runs.
+/// `lod_scale` (V22-T3) divides the camera distance for the LOD switches and the visibility range.
+/// The shadow reach uses the real distance, so `shadowDistance` stays separate.
 #[allow(clippy::too_many_arguments)]
 pub fn decide_object(
     p: &Placed,
@@ -151,13 +157,16 @@ pub fn decide_object(
     shadow_distance: f32,
     want_main: bool,
     want_shadow: bool,
+    lod_scale: f32,
 ) -> Option<ObjectDraw> {
     let dist_sq = p.centre.distance_squared(camera_pos);
-    if dist_sq >= metrics.max_range_sq(p.model) {
+    let lod_dist_sq = dist_sq / (lod_scale * lod_scale);
+    if lod_dist_sq >= metrics.max_range_sq(p.model) {
         return None;
     }
     let dist = dist_sq.sqrt();
-    let fades = lod_fade(dist, metrics.ends(p.model), metrics.fade_band(p.model));
+    let lod_dist = lod_dist_sq.sqrt();
+    let fades = lod_fade(lod_dist, metrics.ends(p.model), metrics.fade_band(p.model));
     if fades.is_empty() {
         return None;
     }
@@ -186,7 +195,7 @@ pub fn decide_object(
             && let Some(shadow_lod) = shadow_lod_for_rule(
                 fades[0].0,
                 metrics.lod_count(p.model),
-                dist,
+                lod_dist,
                 metrics.shadow_lod0_only(p.model),
             )
         {

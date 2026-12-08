@@ -25,6 +25,8 @@ pub struct RenderState {
     pub campfire_meshes: Option<campfire_mesh::CampfireMeshes>,
     /// R76: most small lights this frame (graphics preset; 0 until the preset is applied).
     pub lamp_count: usize,
+    /// V22-T3: fog distances and detail distance scale from the graphics preset.
+    pub view: rotland_ui::graphics_presets::ViewDistance,
     /// R76: this frame's small lights as (position, range), for the F1 radii view.
     pub lamp_debug: Vec<(glam::Vec3, f32)>,
     /// R78: F1 zombie views for this frame (empty unless a view is on).

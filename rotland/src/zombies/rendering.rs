@@ -17,7 +17,8 @@ impl Zombies {
     /// Adds every zombie's skin matrices to `bones`. Returns the main-view batches (per look, split
     /// into detail levels by distance) and the sun-shadow batches (near zombies only, shadow level).
     /// `gore` gets the wound marks, stumps and flying pieces for this frame (R87).
-    pub fn pose(&self, camera: Vec3, bones: &mut Vec<Mat4>, gore: &mut GoreDraws) -> (Vec<SkinnedBatch<'_>>, Vec<SkinnedBatch<'_>>) {
+    /// `lod_scale` multiplies the level and shadow distances (graphics preset, V22-T3).
+    pub fn pose(&self, camera: Vec3, bones: &mut Vec<Mat4>, gore: &mut GoreDraws, lod_scale: f32) -> (Vec<SkinnedBatch<'_>>, Vec<SkinnedBatch<'_>>) {
         // Each instance with its distance to the camera (zombies pick their level from it).
         let mut per_look: Vec<Vec<(SkinInstance, f32)>> = vec![Vec::new(); self.looks.len()];
         let max_blend_dist_sq =
@@ -65,7 +66,7 @@ impl Zombies {
             per_look[z.look].push((SkinInstance::new(model, base as u32).with_hit_flash(flash), dist));
         }
         self.gore_pose_loose(gore);
-        let cfg = character_lod::config();
+        let cfg = &character_lod::config().scaled(lod_scale);
         let (mut main, mut shadow) = (Vec::new(), Vec::new());
         for (items, look) in per_look.into_iter().zip(&self.looks) {
             if items.is_empty() {

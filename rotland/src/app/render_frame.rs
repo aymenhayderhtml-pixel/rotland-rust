@@ -53,7 +53,7 @@ pub fn render_frame(
         lighting::LightingCtx {
             camera: &mut render.camera, flashlight_on: render.flashlight_on, car_markers: render.car_markers,
             gun_feel: &render.gun_feel, explosion_view: &render.explosion_view, library: &render.library,
-            lamp_count: render.lamp_count, lamp_debug: &mut render.lamp_debug, world_gen: world.world_gen.as_ref(),
+            lamp_count: render.lamp_count, view: render.view, lamp_debug: &mut render.lamp_debug, world_gen: world.world_gen.as_ref(),
             actors, play_hour: play.hour, play_weather: play.weather.as_ref(), play_sky: play.sky.as_ref(),
             play_metro: play.metro.as_ref(), play_subway: &mut play.subway, play_hint_text: &mut play.hint_text,
             play_state: play.play.as_ref(), session,
@@ -77,7 +77,7 @@ pub fn render_frame(
     );
     let (mut main, mut shadow) = world_props::build_batches(
         &render.library, groups, &occluders, occlusion_on, &mut render.occlusion, &render.camera,
-        target.aspect(), &renderer.shadows, &lighting,
+        target.aspect(), &renderer.shadows, &lighting, render.view.lod_scale,
     );
     if let Some((car_world, steer, flipped)) = player_pose::driven_car(actors) {
         player_pose::pose_car(
@@ -114,6 +114,7 @@ pub fn render_frame(
             wildlife: actors.wildlife.as_ref(), dogs: actors.dogs.as_ref(),
             horses: actors.horses.as_ref(), team_models: actors.team_models.as_ref(),
             player: actors.player, play, camera_pos: render.camera.position, bones: &mut render.bones,
+            lod_scale: render.view.lod_scale,
         },
         &mut main, &mut shadow,
     );

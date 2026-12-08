@@ -24,6 +24,10 @@ const FLASH_ENERGY: f32 = 4.0; // new: DECISIONS 2026-11-25
 pub struct WeatherLight {
     /// Multiplier applied to base fog begin/end distances (1.0 = normal, <1.0 = denser fog).
     pub fog_mult: f32,
+    /// Fog start before weather and the minimum clamp (m); from the graphics preset (V22-T3).
+    pub base_fog_begin: f32,
+    /// Fog end before weather and the minimum clamp (m); from the graphics preset (V22-T3).
+    pub base_fog_end: f32,
     /// Weather tint colour (0..1) from `data/weather.json`.
     pub weather_tint: Vec3,
     /// Current weather intensity (0..1).
@@ -38,6 +42,8 @@ impl Default for WeatherLight {
     fn default() -> Self {
         Self {
             fog_mult: 1.0,
+            base_fog_begin: BASE_FOG_BEGIN,
+            base_fog_end: BASE_FOG_END,
             weather_tint: Vec3::ONE,
             intensity: 0.0,
             biome_fog_tint: Vec3::ONE,
@@ -122,7 +128,8 @@ pub fn at_hour(hour: f32, spot: Option<SpotLight>) -> Lighting {
 
 /// Lighting at `hour` (0..24) with biome fog tint and weather fog/sky scaling.
 ///
-/// Fog begin/end scale by `weather.fog_mult` and clamp to at least `25 m` / `45 m`.
+/// Fog begin/end start from the preset's base distances (`base_fog_begin` / `base_fog_end`),
+/// scale by `weather.fog_mult` and clamp to at least `25 m` / `45 m`.
 /// Fog colour mixes toward `biome_fog_tint` by `biome_outer`, then toward `weather_tint`
 /// by `intensity * 0.5`. Tints are luminance-capped to the base night/day colour so night
 /// fog and sky stay dark.
@@ -131,8 +138,8 @@ pub fn at_hour_weather(hour: f32, spot: Option<SpotLight>, weather: WeatherLight
     let mut lighting = at_hour(hour, spot);
 
     let fog_mult = weather.fog_mult.max(0.0);
-    lighting.fog_begin = (BASE_FOG_BEGIN * fog_mult).max(MIN_FOG_BEGIN);
-    lighting.fog_end = (BASE_FOG_END * fog_mult).max(MIN_FOG_END);
+    lighting.fog_begin = (weather.base_fog_begin * fog_mult).max(MIN_FOG_BEGIN);
+    lighting.fog_end = (weather.base_fog_end * fog_mult).max(MIN_FOG_END);
 
     let base_fog = lighting.fog_color;
     let outer = weather.biome_outer.clamp(0.0, 1.0);
@@ -202,6 +209,24 @@ mod tests {
     }
 
     #[test]
+    fn fog_uses_the_preset_base_distances() {
+        let far = at_hour_weather(
+            12.0,
+            None,
+            WeatherLight { base_fog_begin: 200.0, base_fog_end: 400.0, ..WeatherLight::default() },
+        );
+        assert!((far.fog_begin - 200.0).abs() < 1e-4);
+        assert!((far.fog_end - 400.0).abs() < 1e-4);
+        let weather = at_hour_weather(
+            12.0,
+            None,
+            WeatherLight { fog_mult: 0.5, base_fog_begin: 200.0, base_fog_end: 400.0, ..WeatherLight::default() },
+        );
+        assert!((weather.fog_begin - 100.0).abs() < 1e-4);
+        assert!((weather.fog_end - 200.0).abs() < 1e-4);
+    }
+
+    #[test]
     fn fog_distances_scale_and_clamp_to_minimums() {
         let half = at_hour_weather(
             12.0,
@@ -233,6 +258,8 @@ mod tests {
             2.0,
             None,
             WeatherLight {
+                base_fog_begin: BASE_FOG_BEGIN,
+                base_fog_end: BASE_FOG_END,
                 fog_mult: 0.3,
                 weather_tint: Vec3::new(0.95, 0.98, 1.0),
                 intensity: 1.0,
@@ -263,6 +290,8 @@ mod tests {
             12.0,
             None,
             WeatherLight {
+                base_fog_begin: BASE_FOG_BEGIN,
+                base_fog_end: BASE_FOG_END,
                 fog_mult: 0.35,
                 weather_tint: Vec3::new(0.85, 0.65, 0.38),
                 intensity: 1.0,

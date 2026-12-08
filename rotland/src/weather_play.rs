@@ -153,6 +153,7 @@ impl WeatherPlay {
             intensity,
             biome_fog_tint: light::rgb_u8_to_vec3(biome_def.fog_tint),
             biome_outer: sample.outer,
+            ..WeatherLight::default()
         }
     }
 

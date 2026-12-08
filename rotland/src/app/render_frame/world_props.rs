@@ -158,6 +158,7 @@ pub(super) fn build_batches<'a>(
     aspect: f32,
     shadows: &ShadowSettings,
     lighting: &Lighting,
+    lod_scale: f32,
 ) -> (Vec<SkinnedBatch<'a>>, Vec<SkinnedBatch<'a>>) {
     let shadows_on = shadows.enabled && lighting.sun_energy > 0.01;
     let sun_frustum = shadows_on.then(|| {
@@ -179,5 +180,6 @@ pub(super) fn build_batches<'a>(
         sun_frustum.as_ref(),
         occlusion.as_ref(),
         occluded,
+        lod_scale,
     )
 }

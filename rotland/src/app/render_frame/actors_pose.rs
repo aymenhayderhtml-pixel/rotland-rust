@@ -29,6 +29,8 @@ pub(super) struct ActorsPoseCtx<'a, 'b> {
     pub play: &'b PlaySide,
     pub camera_pos: Vec3,
     pub bones: &'b mut Vec<Mat4>,
+    /// Graphics preset detail distance scale (V22-T3).
+    pub lod_scale: f32,
 }
 
 /// Poses all non-player characters and animals, pushes their main and shadow batches, and returns zombie gore draws.
@@ -39,7 +41,7 @@ pub(super) fn pose_actors<'a>(
     shadow: &mut Vec<SkinnedBatch<'a>>,
 ) -> GoreDraws {
     let camera = ctx.camera_pos;
-    let cfg = character_lod::config();
+    let cfg = &character_lod::config().scaled(ctx.lod_scale);
     let mut actors = ctx
         .camp_npcs
         .map(|c| c.pose(Some(ctx.player), ctx.bones))
@@ -55,7 +57,7 @@ pub(super) fn pose_actors<'a>(
     let mut gore_draws = GoreDraws::default();
     let (zombies, zombie_shadow) = ctx
         .zombies
-        .map(|z| z.pose(ctx.camera_pos, ctx.bones, &mut gore_draws))
+        .map(|z| z.pose(ctx.camera_pos, ctx.bones, &mut gore_draws, ctx.lod_scale))
         .unwrap_or_default();
     actors.extend(
         ctx.wildlife

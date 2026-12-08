@@ -19,6 +19,7 @@ use crate::play::PlayState;
 use crate::props::{Placed, PropLibrary};
 use crate::sky_play::SkyPlay;
 use crate::weather_play::WeatherPlay;
+use rotland_ui::graphics_presets::ViewDistance;
 
 /// Split-borrowed state needed to compute frame lighting without conflicting with `renderer` or `placed`.
 pub(super) struct LightingCtx<'items, 'a> {
@@ -29,6 +30,8 @@ pub(super) struct LightingCtx<'items, 'a> {
     pub explosion_view: &'a ExplosionView,
     pub library: &'a PropLibrary,
     pub lamp_count: usize,
+    /// Fog distances from the graphics preset (V22-T3).
+    pub view: ViewDistance,
     pub lamp_debug: &'a mut Vec<(Vec3, f32)>,
     pub world_gen: Option<&'a Arc<WorldGenerator>>,
     pub actors: &'a ActorsState,
@@ -57,14 +60,13 @@ pub(super) fn build_lighting<'items, 'placed>(
         // Held at the camera, pointing where it looks (Godot hangs it on the camera)
         light::flashlight(ctx.camera.position, ctx.camera.forward())
     });
-    let mut lighting = if let (Some(weather), Some(generator)) =
-        (ctx.play_weather, ctx.world_gen)
-    {
-        let wl = weather.light_overrides(ctx.actors.player, generator);
-        light::at_hour_weather(ctx.play_hour, spot, wl)
-    } else {
-        light::at_hour(ctx.play_hour, spot)
+    let mut wl = match (ctx.play_weather, ctx.world_gen) {
+        (Some(weather), Some(generator)) => weather.light_overrides(ctx.actors.player, generator),
+        _ => light::WeatherLight::default(),
     };
+    wl.base_fog_begin = ctx.view.fog_begin;
+    wl.base_fog_end = ctx.view.fog_end;
+    let mut lighting = light::at_hour_weather(ctx.play_hour, spot, wl);
     // R75: wind for the sway of grass, bushes and leaves (time, weather wind; data/wind.json).
     let wind_now = ctx.play_weather.map_or([0.0, 0.0], |w| [w.state.wind.x, w.state.wind.y]);
     (lighting.wind, lighting.wind2) = rotland_ui::wind::cached().uniforms(ctx.session.time, wind_now);

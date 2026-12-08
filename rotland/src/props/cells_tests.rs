@@ -202,14 +202,14 @@ fn grid_output_equals_brute_force() {
 
         let mut brute = Vec::new();
         for (i, p) in placed.iter().enumerate() {
-            if let Some(d) = decide_object(p, &metrics, camera.position, &frustum, sun.as_ref(), shadow_distance, true, true) {
+            if let Some(d) = decide_object(p, &metrics, camera.position, &frustum, sun.as_ref(), shadow_distance, true, true, 1.0) {
                 push_records(&d, i as u32, &mut brute);
             }
         }
 
         let mut grid = Vec::new();
         for cell in &cells.cells {
-            let (want_main, want_shadow) = cell_flags(cell, camera.position, &frustum, sun.as_ref(), shadow_distance);
+            let (want_main, want_shadow) = cell_flags(cell, camera.position, &frustum, sun.as_ref(), shadow_distance, 1.0);
             if !want_main && !want_shadow {
                 continue;
             }
@@ -223,6 +223,7 @@ fn grid_output_equals_brute_force() {
                     shadow_distance,
                     want_main,
                     want_shadow,
+                    1.0,
                 ) {
                     push_records(&d, i, &mut grid);
                 }
@@ -232,5 +233,29 @@ fn grid_output_equals_brute_force() {
         brute.sort();
         grid.sort();
         assert_eq!(grid, brute, "trial {trial}: the cell grid must draw exactly what brute force draws");
+    }
+}
+
+#[test]
+fn lod_scale_two_matches_half_the_distance() {
+    // Scale 2.0 at distance d must pick the same levels as scale 1.0 at d / 2 (V22-T3).
+    let metrics = FakeMetrics(vec![FakeModel {
+        radius: 1.0,
+        max_range_sq: 120.0 * 120.0,
+        fade_band: crate::props::lod::FADE,
+        ends: vec![30.0, 120.0],
+        casts_shadow: true,
+        is_small_prop: false,
+        shadow_lod0_only: false,
+        sways: false,
+    }]);
+    let camera = Camera { position: Vec3::ZERO, yaw: 0.0, pitch: 0.0, ..Default::default() };
+    let frustum = Frustum::from_view_proj(&camera.view_proj(1.0));
+    for d in [5.0_f32, 20.0, 40.0, 59.0, 61.0, 90.0, 119.0, 130.0] {
+        let placed = Placed { model: 0, matrix: Mat4::IDENTITY, centre: Vec3::new(0.0, 0.0, -d) };
+        let half = Placed { model: 0, matrix: Mat4::IDENTITY, centre: Vec3::new(0.0, 0.0, -d / 2.0) };
+        let scaled = decide_object(&placed, &metrics, Vec3::ZERO, &frustum, None, 10.0, true, false, 2.0);
+        let plain = decide_object(&half, &metrics, Vec3::ZERO, &frustum, None, 10.0, true, false, 1.0);
+        assert_eq!(scaled.map(|o| (o.main, o.main_len)), plain.map(|o| (o.main, o.main_len)), "main at {d} m");
     }
 }

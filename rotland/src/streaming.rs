@@ -24,6 +24,8 @@ mod sync;
 /// High preset values (today). The Graphics setting can change them at runtime (R54-01).
 pub const LOAD_RADIUS: i32 = 3; // data: graphics_presets.json high.loadRadius
 pub const UNLOAD_RADIUS: i32 = 4; // data: graphics_presets.json high.unloadRadius
+/// Largest unload radius any preset may use (V22-T3). Far tower draw range follows this, not the preset.
+pub const MAX_UNLOAD_RADIUS: i32 = 8; // new: DECISIONS 2026-12-08 (V22-T3: streamer radius up to 8)
 
 /// Chunks loaded around the player and kept before they are dropped (R54-01).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

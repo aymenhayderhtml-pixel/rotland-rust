@@ -35,6 +35,7 @@ pub(super) fn apply(render: &mut RenderState, world: &mut WorldState, ui: &UiSta
     }
     render.ground_detail.set_density_scale(values.ground_density);
     render.lamp_count = values.lamp_count;
+    render.view = values.view_distance(); // V22-T3
     // R85: particle budget follows the preset (fewer particles on Low)
     render.particle_fx.set_quality(match preset {
         Preset::Low => "low",

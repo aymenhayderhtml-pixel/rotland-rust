@@ -8,7 +8,10 @@
     "renderScale": 0.6,
     "groundDensity": 0.5,
     "glow": false,
-    "lampCount": 16
+    "lampCount": 16,
+    "fogBegin": 120.0,
+    "fogEnd": 190.0,
+    "lodDistanceScale": 1.0
   },
   "medium": {
     "shadows": true,
@@ -18,16 +21,22 @@
     "renderScale": 0.75,
     "groundDensity": 0.75,
     "glow": true,
-    "lampCount": 24
+    "lampCount": 24,
+    "fogBegin": 120.0,
+    "fogEnd": 190.0,
+    "lodDistanceScale": 1.0
   },
   "high": {
     "shadows": true,
-    "shadowDistance": 50.0,
-    "loadRadius": 3,
-    "unloadRadius": 4,
+    "shadowDistance": 70,
+    "loadRadius": 5,
+    "unloadRadius": 6,
     "renderScale": 1.0,
-    "groundDensity": 1.0,
+    "groundDensity": 1.5,
     "glow": true,
-    "lampCount": 32
+    "lampCount": 32,
+    "fogBegin": 220,
+    "fogEnd": 330,
+    "lodDistanceScale": 1.7
   }
 }
