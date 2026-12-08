@@ -250,8 +250,8 @@ fn baked_human_player_has_ccw_winding_30_joints_and_valid_height() {
         let model = assert_ccw_outward(&rel);
         let skeleton = model.skeleton.as_ref().unwrap_or_else(|| panic!("{name} must have a skeleton"));
         assert_eq!(skeleton.joints.len(), 30, "{name} should have 30 joints (22 + 8 finger bones)");
-        // R97 (docs/PLAN_2.1.md): the character overhaul caps one character at 12,000 triangles.
-        assert!(model.vertices.len() / 3 <= 12000, "{name} exceeds 12000 triangles");
+        // v2.1 HQ rebuild (data/budgets.json "characters"): one character is capped at 20,000 triangles.
+        assert!(model.vertices.len() / 3 <= 20000, "{name} exceeds 20000 triangles");
         let height = model.bounds_max[1] - model.bounds_min[1];
         assert!((1.70..=1.94).contains(&height), "{name} height out of range: {height}");
         assert!(model.bounds_min[1].abs() < 0.03, "{name} feet are not at ground: {}", model.bounds_min[1]);
