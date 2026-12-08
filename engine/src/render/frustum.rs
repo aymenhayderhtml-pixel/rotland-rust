@@ -28,6 +28,11 @@ impl Frustum {
     }
 }
 
+/// Squared distance from `point` to the nearest point of the box `min..max` (0 inside).
+pub fn aabb_distance_sq(point: Vec3, min: Vec3, max: Vec3) -> f32 {
+    point.distance_squared(point.clamp(min, max))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -39,5 +44,15 @@ mod tests {
         let f = Frustum::from_view_proj(&cam.view_proj(16.0 / 9.0));
         assert!(f.intersects_aabb(Vec3::new(-1.0, -1.0, -11.0), Vec3::new(1.0, 1.0, -9.0)));
         assert!(!f.intersects_aabb(Vec3::new(-1.0, -1.0, 9.0), Vec3::new(1.0, 1.0, 11.0)));
+    }
+
+    #[test]
+    fn aabb_distance_is_zero_inside_and_to_the_nearest_face_outside() {
+        let (min, max) = (Vec3::ZERO, Vec3::splat(2.0));
+        assert_eq!(aabb_distance_sq(Vec3::splat(1.0), min, max), 0.0);
+        // One metre past the +X face.
+        assert_eq!(aabb_distance_sq(Vec3::new(3.0, 1.0, 1.0), min, max), 1.0);
+        // One past +X and one below -Y.
+        assert_eq!(aabb_distance_sq(Vec3::new(3.0, -1.0, 1.0), min, max), 2.0);
     }
 }

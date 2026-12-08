@@ -67,11 +67,14 @@ impl Streamer {
             &mut ladders,
         );
         let origin = Vec3::new(b.coord.x as f32, 0.0, b.coord.y as f32) * WorldGenerator::CHUNK_SIZE;
+        let cells = crate::props::PropCells::build(&placed, &*library, crate::props::cells::cell_size_m());
         LoadedChunk {
             ground: engine::render::GpuMesh::new(device, "ground", &b.ground),
             curbs,
             origin,
             placed,
+            cells,
+            cells_dirty: false,
             crates: b.crates,
             ladders,
             trees,

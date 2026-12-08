@@ -56,8 +56,11 @@ pub fn update_sim(
         panic!("--crash-test: forced crash for the R70 checks");
     }
     let _phase = engine::timing::PhaseScope::new("physics");
-    update_blood_marks(dt, render, world, actors);
-    super::frame_gore::update_gore(render, actors);
+    {
+        let _phase = engine::timing::PhaseScope::new("blood/gore");
+        update_blood_marks(dt, render, world, actors);
+        super::frame_gore::update_gore(render, actors);
+    }
     let alive = !actors.combat.as_ref().is_some_and(|c| c.is_dead());
     if !actors.hit_pause.is_paused() {
         let mut noises_scratch = std::mem::take(&mut actors.noises_scratch);
@@ -69,79 +72,113 @@ pub fn update_sim(
         let player_in_safe_zone = input::player_safe_zone(world, actors, play);
 
         if let Some(z) = actors.zombies.as_mut() {
-            let (hit_from, big_knock, mut bites) = input::step_zombie_core(
-                dt,
-                alive,
-                z,
-                actors.player,
-                &mut actors.combat,
-                actors.player_ctrl.as_mut(),
-                actors.player_visual.as_mut(),
-                &mut actors.guard,
-                &mut actors.heard_scratch,
-                &mut actors.scream_noises,
-                actors.horses.as_mut(),
-                &actors.riding,
-                &mut actors.noise_rings,
-                world,
-                play,
-                ui,
-                session,
-                audio,
-                &noises_scratch,
-                &mut actors.bites_scratch,
-                &mut actors.toxic_clouds,
-                &mut actors.downed,
-                render,
-                player_unreachable,
-                player_in_safe_zone,
-            );
+            let (hit_from, big_knock, mut bites) = {
+                let _phase = engine::timing::PhaseScope::new("zombie core");
+                input::step_zombie_core(
+                    dt,
+                    alive,
+                    z,
+                    actors.player,
+                    &mut actors.combat,
+                    actors.player_ctrl.as_mut(),
+                    actors.player_visual.as_mut(),
+                    &mut actors.guard,
+                    &mut actors.heard_scratch,
+                    &mut actors.scream_noises,
+                    actors.horses.as_mut(),
+                    &actors.riding,
+                    &mut actors.noise_rings,
+                    world,
+                    play,
+                    ui,
+                    session,
+                    audio,
+                    &noises_scratch,
+                    &mut actors.bites_scratch,
+                    &mut actors.toxic_clouds,
+                    &mut actors.downed,
+                    render,
+                    player_unreachable,
+                    player_in_safe_zone,
+                )
+            };
 
-            let zombie_status = actors::step_poi_voices_guards(dt, actors, world, render, play, audio);
-            actors::step_wildlife_and_spawn(
-                dt,
-                alive,
-                actors,
-                world,
-                play,
-                ui,
-                audio,
-                &noises_scratch,
-                &zombie_status,
-                &mut bites,
-            );
-            actors::step_cars(dt, actors, world, play, audio);
-            actors::step_siege_buildings_nav(dt, alive, actors, world, render, play);
-            actors::step_dogs(dt, alive, actors, world, play, session, audio, &zombie_status);
-            actors::step_team_and_doors(dt, actors, world, render, play, ui);
-            actors::step_guild_and_metro(
-                dt,
-                actors,
-                world,
-                render,
-                play,
-                ui,
-                &noises_scratch,
-                &zombie_status,
-            );
+            let zombie_status = {
+                let _phase = engine::timing::PhaseScope::new("poi/voices/guards");
+                actors::step_poi_voices_guards(dt, actors, world, render, play, audio)
+            };
+            {
+                let _phase = engine::timing::PhaseScope::new("wildlife+spawn");
+                actors::step_wildlife_and_spawn(
+                    dt,
+                    alive,
+                    actors,
+                    world,
+                    play,
+                    ui,
+                    audio,
+                    &noises_scratch,
+                    &zombie_status,
+                    &mut bites,
+                );
+            }
+            {
+                let _phase = engine::timing::PhaseScope::new("cars");
+                actors::step_cars(dt, actors, world, play, audio);
+            }
+            {
+                let _phase = engine::timing::PhaseScope::new("sim rest");
+                actors::step_siege_buildings_nav(dt, alive, actors, world, render, play);
+                actors::step_dogs(dt, alive, actors, world, play, session, audio, &zombie_status);
+                actors::step_team_and_doors(dt, actors, world, render, play, ui);
+                actors::step_guild_and_metro(
+                    dt,
+                    actors,
+                    world,
+                    render,
+                    play,
+                    ui,
+                    &noises_scratch,
+                    &zombie_status,
+                );
+            }
 
             actors.zombie_status_scratch = zombie_status;
             actors.noises_scratch = noises_scratch;
 
-            input::apply_bites(actors, render, play, session, audio, &bites, hit_from, big_knock);
+            {
+                let _phase = engine::timing::PhaseScope::new("bites");
+                input::apply_bites(actors, render, play, session, audio, &bites, hit_from, big_knock);
+            }
             actors.bites_scratch = bites;
         }
     }
     // Exhaust and damage smoke ticks once per frame whenever cars exist (independent of the zombie sim)
     if let Some(cars) = actors.cars.as_ref() {
+        let _phase = engine::timing::PhaseScope::new("car smoke");
         let draw_states = cars.draw_states();
         render.car_smoke.update(dt, &draw_states, &render.car_markers);
     }
-    render.explosion_view.update(dt, actors.player);
+    {
+        let _phase = engine::timing::PhaseScope::new("explosions");
+        render.explosion_view.update(dt, actors.player);
+    }
 
     // R59-05: camp pens (animals go in on a night attack, heal there, come out after)
-    super::frame_pens::update(dt, world, actors, play);
-    super::frame_horses::step_horses(dt, render, play, actors, world);
-    step_boats(dt, world, actors);
-    step_water(dt, alive, world, actors, play, session, audio);
+    {
+        let _phase = engine::timing::PhaseScope::new("pens");
+        super::frame_pens::update(dt, world, actors, play);
+    }
+    {
+        let _phase = engine::timing::PhaseScope::new("horses");
+        super::frame_horses::step_horses(dt, render, play, actors, world);
+    }
+    {
+        let _phase = engine::timing::PhaseScope::new("boats");
+        step_boats(dt, world, actors);
+    }
+    {
+        let _phase = engine::timing::PhaseScope::new("water");
+        step_water(dt, alive, world, actors, play, session, audio);
+    }
 }

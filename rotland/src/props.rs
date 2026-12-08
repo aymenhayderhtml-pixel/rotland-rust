@@ -3,6 +3,7 @@
 //! first use. Static instances use joint 0 of the bone list, which is always the identity.
 
 mod batch_scratch;
+pub(crate) mod cells;
 mod library;
 mod model;
 mod rules;
@@ -10,5 +11,6 @@ mod rules;
 pub(crate) mod lod;
 
 pub use batch_scratch::recycle_batches;
+pub use cells::{PropCells, PropGroup};
 pub use library::PropLibrary;
 pub use model::Placed;
