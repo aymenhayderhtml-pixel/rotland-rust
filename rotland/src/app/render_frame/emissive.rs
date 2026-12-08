@@ -40,7 +40,7 @@ pub(super) fn push_car_emissives<'a>(
             (reverselights, &emissives.reverselights),
         ] {
             if !instances.is_empty() {
-                main.push(engine::render::SkinnedBatch { mesh, instances });
+                main.push(engine::render::SkinnedBatch { lod: 0, mesh, instances });
             }
         }
         // Smoke and embers from the pooled system (grow, spin, fade over the puff's life)
@@ -51,7 +51,7 @@ pub(super) fn push_car_emissives<'a>(
             (embers, &emissives.ember),
         ] {
             if !instances.is_empty() {
-                main.push(engine::render::SkinnedBatch { mesh, instances });
+                main.push(engine::render::SkinnedBatch { lod: 0, mesh, instances });
             }
         }
 }
@@ -64,6 +64,6 @@ pub(super) fn push_floodlight_glow<'a>(view: &'a CampUpgradeView, is_night: bool
         .map(|m| engine::render::SkinInstance::new(m, 0))
         .collect();
     if !instances.is_empty() {
-        main.push(engine::render::SkinnedBatch { mesh, instances });
+        main.push(engine::render::SkinnedBatch { lod: 0, mesh, instances });
     }
 }

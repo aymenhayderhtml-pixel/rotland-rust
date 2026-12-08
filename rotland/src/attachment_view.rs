@@ -137,11 +137,13 @@ impl AttachmentView {
                 continue;
             };
             main.push(SkinnedBatch {
+                lod: 0,
                 mesh,
                 instances: vec![SkinInstance::new(mat, 0)],
             });
             if let Some(sh) = shadow.as_deref_mut() {
                 sh.push(SkinnedBatch {
+                    lod: 0,
                     mesh,
                     instances: vec![SkinInstance::new(mat, 0)],
                 });

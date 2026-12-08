@@ -40,7 +40,7 @@ impl DogView {
             };
             let Some(skel) = m.skeleton.as_ref() else { continue };
             look_index.insert(name.to_string(), looks.len());
-            looks.push(Look { mesh: GpuMesh::new(device, name, &m.vertices), rig: Rig::new(skel), clips: m.clips.clone() });
+            looks.push(Look { mesh: GpuMesh::new_with_lods(device, name, &m.vertices), rig: Rig::new(skel), clips: m.clips.clone() });
         }
         Ok(Self { sim, looks, look_index, clocks: HashMap::new(), draws: Vec::new() })
     }
@@ -90,7 +90,7 @@ impl DogView {
             .into_iter()
             .zip(&self.looks)
             .filter(|(v, _)| !v.is_empty())
-            .map(|(instances, look)| SkinnedBatch { mesh: &look.mesh, instances })
+            .map(|(instances, look)| SkinnedBatch { lod: 0, mesh: &look.mesh, instances })
             .collect()
     }
 }

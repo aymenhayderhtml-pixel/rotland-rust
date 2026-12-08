@@ -1,0 +1,12 @@
+{
+  "_why": "V22-T2 automatic far versions. lod1Ratio/lod2Ratio: triangle share of the far levels (engine/src/render/mesh_lod.rs). characterLod1M/characterLod2M: distance in metres where characters (zombies, NPCs, animals) switch to level 1 and 2. shadowLod: level used for character shadows. characterShadowMaxM: characters beyond this cast no shadow. Source of the meshopt crate: docs/DECISIONS.md 2026-12-08.",
+  "lod1Ratio": 0.35,
+  "lod2Ratio": 0.12,
+  "targetError": 0.02,
+  "minTriangles": 300,
+  "minSaving": 0.2,
+  "characterLod1M": 15,
+  "characterLod2M": 35,
+  "shadowLod": 1,
+  "characterShadowMaxM": 30
+}

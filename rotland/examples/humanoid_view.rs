@@ -129,12 +129,14 @@ impl Game for HumanoidView {
 
         let mut main = vec![body_batch];
         let mut shadow = vec![SkinnedBatch {
+            lod: 0,
             mesh: main[0].mesh,
             instances: main[0].instances.clone(),
         }];
 
         if let Some(wb) = weapon_batch {
             shadow.push(SkinnedBatch {
+                lod: 0,
                 mesh: wb.mesh,
                 instances: wb.instances.clone(),
             });
@@ -142,6 +144,7 @@ impl Game for HumanoidView {
         }
 
         let items = [DrawItem {
+            lod: 0,
             mesh: ground,
             offset: Vec3::ZERO,
             fog_scale: 1.0,

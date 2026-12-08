@@ -45,19 +45,19 @@ impl GoreView {
         let mut out = Vec::new();
         if !d.fresh.is_empty() {
             let mesh = self.fresh.get_or_insert_with(|| GpuMesh::new(device, "wound_fresh", &mesh::disc_vertices(mesh::FRESH_COLOR)));
-            out.push(SkinnedBatch { mesh, instances: instances(&d.fresh) });
+            out.push(SkinnedBatch { lod: 0, mesh, instances: instances(&d.fresh) });
         }
         if !d.dried.is_empty() {
             let mesh = self.dried.get_or_insert_with(|| GpuMesh::new(device, "wound_dried", &mesh::disc_vertices(mesh::DRIED_COLOR)));
-            out.push(SkinnedBatch { mesh, instances: instances(&d.dried) });
+            out.push(SkinnedBatch { lod: 0, mesh, instances: instances(&d.dried) });
         }
         if !d.stumps.is_empty() {
             let mesh = self.stump.get_or_insert_with(|| GpuMesh::new(device, "wound_stump", &mesh::disc_vertices(mesh::STUMP_COLOR)));
-            out.push(SkinnedBatch { mesh, instances: instances(&d.stumps) });
+            out.push(SkinnedBatch { lod: 0, mesh, instances: instances(&d.stumps) });
         }
         if !d.loose.is_empty() {
             let mesh = self.piece.get_or_insert_with(|| GpuMesh::new(device, "limb_piece", &mesh::box_vertices(len, thick, mesh::PIECE_COLOR)));
-            out.push(SkinnedBatch { mesh, instances: instances(&d.loose) });
+            out.push(SkinnedBatch { lod: 0, mesh, instances: instances(&d.loose) });
         }
         out
     }

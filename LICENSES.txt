@@ -56,3 +56,6 @@ landmass 0.9.3 (R90, navmesh islands, pathfinding, and corridor steering in game
 bonsai-bt 0.14.0 (R91, companion behavior tree in game_camp/src/guild/companion/bt.rs): pure-Rust behavior tree library.
   Licence: MIT (crates.io metadata). Source: crates.io, https://github.com/sollimann/bonsai.
   No Bevy dependency. Used as a library only; no code copied into this repo.
+meshopt 0.7.0 (V22-T2, engine/src/render/mesh_lod.rs: vertex-cache reorder and mesh simplification for far levels)
+  Licence: MIT OR Apache-2.0 (crates.io metadata). Source: crates.io, https://github.com/gwihlidal/meshopt-rs (wraps meshoptimizer by Arseny Kapoulkine, MIT).
+  Used as a library only; no code copied into this repo.

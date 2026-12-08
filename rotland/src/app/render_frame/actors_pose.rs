@@ -5,6 +5,7 @@ use glam::{Mat4, Vec3};
 
 use super::super::state::PlaySide;
 use crate::camp_npcs::CampNpcs;
+use crate::character_lod;
 use crate::companion_model::CompanionModels;
 use crate::dog_view::DogView;
 use crate::gunsmith_play::GunsmithWorld;
@@ -31,72 +32,54 @@ pub(super) struct ActorsPoseCtx<'a, 'b> {
 }
 
 /// Poses all non-player characters and animals, pushes their main and shadow batches, and returns zombie gore draws.
+/// Characters are split into detail levels by their distance to the camera; only near ones cast shadows.
 pub(super) fn pose_actors<'a>(
     ctx: ActorsPoseCtx<'a, '_>,
     main: &mut Vec<SkinnedBatch<'a>>,
     shadow: &mut Vec<SkinnedBatch<'a>>,
 ) -> GoreDraws {
-    let people = ctx
+    let camera = ctx.camera_pos;
+    let cfg = character_lod::config();
+    let mut actors = ctx
         .camp_npcs
         .map(|c| c.pose(Some(ctx.player), ctx.bones))
         .unwrap_or_default();
-    shadow.extend(
-        people
-            .iter()
-            .map(|b| SkinnedBatch {
-                mesh: b.mesh,
-                instances: b.instances.clone(),
-            }),
-    );
-    main.extend(people);
     if let (Some(rv), Some(rescue)) = (ctx.rescue_view, ctx.play.rescue.as_ref()) {
-        let survivors = rv.pose(rescue.active_spots(), ctx.player, ctx.bones);
-        shadow.extend(survivors.iter().map(|b| SkinnedBatch {
-            mesh: b.mesh,
-            instances: b.instances.clone(),
-        }));
-        main.extend(survivors);
+        actors.extend(rv.pose(rescue.active_spots(), ctx.player, ctx.bones));
     }
-    let keepers = ctx
-        .gunsmith_world
-        .pose_shopkeepers(ctx.player, ctx.bones);
-    shadow.extend(keepers.iter().map(|b| SkinnedBatch {
-        mesh: b.mesh,
-        instances: b.instances.clone(),
-    }));
-    main.extend(keepers);
+    actors.extend(
+        ctx.gunsmith_world
+            .pose_shopkeepers(ctx.player, ctx.bones),
+    );
     // R87: wound marks, stumps and flying limb pieces are collected while the zombies are posed.
     let mut gore_draws = GoreDraws::default();
-    let zombies = ctx
+    let (zombies, zombie_shadow) = ctx
         .zombies
         .map(|z| z.pose(ctx.camera_pos, ctx.bones, &mut gore_draws))
         .unwrap_or_default();
-    let mut animals = ctx
-        .wildlife
-        .map(|w| w.pose(ctx.bones))
-        .unwrap_or_default();
-    animals.extend(
+    actors.extend(
+        ctx.wildlife
+            .map(|w| w.pose(ctx.bones))
+            .unwrap_or_default(),
+    );
+    actors.extend(
         ctx.dogs
             .map(|d| d.pose(ctx.bones))
             .unwrap_or_default(),
     );
-    animals.extend(
+    actors.extend(
         ctx.horses
             .map(|h| h.pose(ctx.bones))
             .unwrap_or_default(),
     );
     if let Some(models) = ctx.team_models {
-        animals.extend(models.pose(&ctx.play.team.figures, ctx.bones));
+        actors.extend(models.pose(&ctx.play.team.figures, ctx.bones));
     }
-    shadow.extend(zombies.iter().map(|b| SkinnedBatch {
-        mesh: b.mesh,
-        instances: b.instances.clone(),
-    }));
+    for batch in actors {
+        shadow.extend(character_lod::shadow_batch(&batch, camera, cfg));
+        main.extend(character_lod::split_by_lod(batch, camera, cfg));
+    }
     main.extend(zombies);
-    shadow.extend(animals.iter().map(|b| SkinnedBatch {
-        mesh: b.mesh,
-        instances: b.instances.clone(),
-    }));
-    main.extend(animals);
+    shadow.extend(zombie_shadow);
     gore_draws
 }

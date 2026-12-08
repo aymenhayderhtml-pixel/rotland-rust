@@ -33,6 +33,8 @@ pub const MAX_LAMPS: usize = 32; // new: DECISIONS 2026-12-05 (R76 small lights:
 /// One mesh to draw this frame, placed at `offset` (for chunks: the chunk origin).
 pub struct DrawItem<'a> {
     pub mesh: &'a GpuMesh,
+    /// Level of the mesh to draw (0 = full detail, see `GpuMesh::lod_range`).
+    pub lod: u8,
     pub offset: Vec3,
     /// 1.0 = normal. Above 1.0 = a far item (the city skyline): its fog distance is divided by this
     /// and it casts no sun shadow.

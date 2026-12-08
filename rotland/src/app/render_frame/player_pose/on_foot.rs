@@ -80,12 +80,14 @@ pub(super) fn push_third_person<'a>(
 ) {
     if !hide_body {
         main.push(SkinnedBatch {
+            lod: 0,
             mesh: body.mesh,
             instances: body.instances.clone(),
         });
     }
     if let Some(w) = weapon.filter(|_| !hide_body) {
         main.push(SkinnedBatch {
+            lod: 0,
             mesh: w.mesh,
             instances: w.instances.clone(),
         });
@@ -114,6 +116,7 @@ pub(super) fn push_third_person<'a>(
         if let Some(pack_batch) = bv.draw_batch(pv, kind, pose.first_person, char_world, bones, bone_base) {
             if !hide_body {
                 main.push(SkinnedBatch {
+                    lod: 0,
                     mesh: pack_batch.mesh,
                     instances: pack_batch.instances.clone(),
                 });
@@ -143,6 +146,7 @@ pub(super) fn push_first_person<'a>(
         // First person: the weapon sits in front of the camera (Godot FirstPersonMount)
         let at = fp_weapon::fp_weapon_matrix_with_physics(camera, def, fp_sway, physics);
         main.push(SkinnedBatch {
+            lod: 0,
             mesh: w.mesh,
             instances: vec![engine::render::SkinInstance::new(at, 0)],
         });

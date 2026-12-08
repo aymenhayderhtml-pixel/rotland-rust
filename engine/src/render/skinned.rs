@@ -78,6 +78,20 @@ impl SkinInstance {
 pub struct SkinnedBatch<'a> {
     pub mesh: &'a GpuMesh,
     pub instances: Vec<SkinInstance>,
+    /// Which level of the mesh to draw: 0 = full detail, 1 and 2 = far versions (`GpuMesh::lod_range`).
+    pub lod: u8,
+}
+
+impl<'a> SkinnedBatch<'a> {
+    /// A batch at full detail (level 0).
+    pub fn new(mesh: &'a GpuMesh, instances: Vec<SkinInstance>) -> Self {
+        Self { mesh, instances, lod: 0 }
+    }
+
+    pub fn with_lod(mut self, lod: u8) -> Self {
+        self.lod = lod;
+        self
+    }
 }
 
 /// Pure helper: splits a list of instances into normal (fade 1.0, non-complementary) and fading.
@@ -105,10 +119,10 @@ pub fn split_batches<'a>(
     for b in batches {
         let (n_inst, f_inst) = split_instances(&b.instances);
         if !n_inst.is_empty() {
-            normal.push(SkinnedBatch { mesh: b.mesh, instances: n_inst });
+            normal.push(SkinnedBatch { lod: b.lod, mesh: b.mesh, instances: n_inst });
         }
         if !f_inst.is_empty() {
-            fading.push(SkinnedBatch { mesh: b.mesh, instances: f_inst });
+            fading.push(SkinnedBatch { lod: b.lod, mesh: b.mesh, instances: f_inst });
         }
     }
     (normal, fading)
@@ -204,10 +218,10 @@ mod tests {
         let f1 = SkinInstance::with_fade(Mat4::IDENTITY, 1, 0.5, false);
         let f2 = SkinInstance::with_fade(Mat4::IDENTITY, 2, 0.5, true);
 
-        let batch1 = SkinnedBatch { mesh: mesh_ptr, instances: vec![s1, f1] };
-        let batch2 = SkinnedBatch { mesh: mesh_ptr, instances: vec![s1, s1] };
-        let batch3 = SkinnedBatch { mesh: mesh_ptr, instances: vec![f2] };
-        let batch4 = SkinnedBatch { mesh: mesh_ptr, instances: vec![] };
+        let batch1 = SkinnedBatch { lod: 0, mesh: mesh_ptr, instances: vec![s1, f1] };
+        let batch2 = SkinnedBatch { lod: 0, mesh: mesh_ptr, instances: vec![s1, s1] };
+        let batch3 = SkinnedBatch { lod: 0, mesh: mesh_ptr, instances: vec![f2] };
+        let batch4 = SkinnedBatch { lod: 0, mesh: mesh_ptr, instances: vec![] };
 
         let (normal, fading) = split_batches(&[batch1, batch2, batch3, batch4]);
 

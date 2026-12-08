@@ -215,7 +215,7 @@ impl MetroLife {
             if !instances.is_empty()
                 && let Some(mesh) = mesh_opt
             {
-                main.push(SkinnedBatch { mesh, instances });
+                main.push(SkinnedBatch { lod: 0, mesh, instances });
             }
         }
     }

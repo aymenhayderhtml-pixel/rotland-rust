@@ -52,6 +52,7 @@ pub(super) fn pose_car<'a>(
         };
         let (body, _weapon) = pv.pose_world(last_dt, seat, loco, bones, false);
         main.push(SkinnedBatch {
+            lod: 0,
             mesh: body.mesh,
             instances: body.instances.clone(),
         });
@@ -81,6 +82,7 @@ pub(super) fn pose_rower<'a>(
         };
         let (body, _weapon) = pv.pose_world(last_dt, seat.world, loco, bones, false);
         main.push(SkinnedBatch {
+            lod: 0,
             mesh: body.mesh,
             instances: body.instances.clone(),
         });
@@ -115,12 +117,14 @@ pub(super) fn pose_rider<'a>(
         let anim_dt = if hit_paused { 0.0 } else { last_dt };
         let (body, weapon) = pv.pose_world(anim_dt, seat, loco, bones, true);
         main.push(SkinnedBatch {
+            lod: 0,
             mesh: body.mesh,
             instances: body.instances.clone(),
         });
         shadow.push(body);
         if let Some(w) = weapon {
             main.push(SkinnedBatch {
+                lod: 0,
                 mesh: w.mesh,
                 instances: w.instances.clone(),
             });

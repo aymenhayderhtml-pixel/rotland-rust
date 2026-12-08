@@ -151,7 +151,7 @@ impl Zombies {
                 .map(|head| stalker_eyes::eye_glow_mesh(device, head as u8));
             Some(Look {
                 name: name.clone(),
-                mesh: engine::render::GpuMesh::new(device, name, &m.vertices),
+                mesh: engine::render::GpuMesh::new_with_lods(device, name, &m.vertices),
                 rig,
                 clips: m.clips.clone(),
                 eyes,

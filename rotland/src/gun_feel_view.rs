@@ -144,6 +144,7 @@ impl GunFeelView {
             let rot = Quat::from_rotation_arc(Vec3::NEG_Z, self.flash_dir);
             let mat = Mat4::from_rotation_translation(rot, self.flash_pos);
             batches.push(SkinnedBatch {
+                lod: 0,
                 mesh,
                 instances: vec![SkinInstance::new(mat, 0)],
             });

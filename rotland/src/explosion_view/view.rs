@@ -220,13 +220,13 @@ impl ExplosionView {
 
         let meshes = self.meshes.get_or_insert_with(|| ExplosionMeshes::new(device));
         if !scorches.is_empty() {
-            main.push(SkinnedBatch { mesh: &meshes.scorch, instances: scorches });
+            main.push(SkinnedBatch { lod: 0, mesh: &meshes.scorch, instances: scorches });
         }
         if !smokes.is_empty() {
-            main.push(SkinnedBatch { mesh: &meshes.smoke, instances: smokes });
+            main.push(SkinnedBatch { lod: 0, mesh: &meshes.smoke, instances: smokes });
         }
         if !fireballs.is_empty() {
-            main.push(SkinnedBatch { mesh: &meshes.fireball, instances: fireballs });
+            main.push(SkinnedBatch { lod: 0, mesh: &meshes.fireball, instances: fireballs });
         }
     }
 }

@@ -222,12 +222,14 @@ impl PlayerVisual {
     ) -> (SkinnedBatch<'_>, Option<SkinnedBatch<'_>>) {
         let world = Mat4::from_translation(pos) * Mat4::from_rotation_y(yaw);
         let body_batch = SkinnedBatch {
+            lod: 0,
             mesh: &self.body_mesh,
             instances: vec![SkinInstance::new(world, base as u32)],
         };
 
         let weapon_batch = self.weapon_mesh.as_ref().zip(weapon_world).map(|(wmesh, mat)| {
             SkinnedBatch {
+                lod: 0,
                 mesh: wmesh,
                 instances: vec![SkinInstance::new(mat, 0)],
             }
@@ -254,6 +256,7 @@ impl PlayerVisual {
         let weapon_hold = self.animator.weapon_hold();
 
         let body_batch = SkinnedBatch {
+            lod: 0,
             mesh: &self.body_mesh,
             instances: vec![SkinInstance::new(world, base as u32)],
         };
@@ -280,6 +283,7 @@ impl PlayerVisual {
                     )
                 };
                 SkinnedBatch {
+                    lod: 0,
                     mesh: wmesh,
                     instances: vec![SkinInstance::new(weapon_world, 0)],
                 }

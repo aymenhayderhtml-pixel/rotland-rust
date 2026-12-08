@@ -109,7 +109,7 @@ impl HorseView {
             };
             look_index.insert(name, looks.len());
             looks.push(Look {
-                mesh: GpuMesh::new(device, name, &m.vertices),
+                mesh: GpuMesh::new_with_lods(device, name, &m.vertices),
                 rig: Rig::new(skel),
                 clips: m.clips.clone(),
                 clip_names: m.clips.iter().map(|c| c.name.clone()).collect(),
@@ -242,7 +242,7 @@ impl HorseView {
             .into_iter()
             .zip(&self.looks)
             .filter(|(v, _)| !v.is_empty())
-            .map(|(instances, look)| SkinnedBatch { mesh: &look.mesh, instances })
+            .map(|(instances, look)| SkinnedBatch { lod: 0, mesh: &look.mesh, instances })
             .collect()
     }
 }

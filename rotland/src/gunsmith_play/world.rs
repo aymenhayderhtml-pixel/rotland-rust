@@ -182,6 +182,7 @@ impl GunsmithWorld {
             Vec::new()
         } else {
             vec![SkinnedBatch {
+                lod: 0,
                 mesh: &look.mesh,
                 instances,
             }]

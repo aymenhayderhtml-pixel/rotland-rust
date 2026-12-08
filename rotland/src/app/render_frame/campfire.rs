@@ -33,16 +33,19 @@ pub(super) fn push_campfires<'a>(
             .collect();
         if !bases.is_empty() {
             shadow.push(engine::render::SkinnedBatch {
+                lod: 0,
                 mesh: &meshes.base,
                 instances: bases.clone(),
             });
             main.push(engine::render::SkinnedBatch {
+                lod: 0,
                 mesh: &meshes.base,
                 instances: bases,
             });
         }
         if !flames.is_empty() {
             main.push(engine::render::SkinnedBatch {
+                lod: 0,
                 mesh: &meshes.flame,
                 instances: flames,
             });

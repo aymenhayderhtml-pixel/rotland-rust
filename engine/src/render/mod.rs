@@ -7,6 +7,7 @@ pub mod fxaa;
 pub mod frustum;
 pub mod lit;
 pub mod mesh;
+pub mod mesh_lod;
 pub mod particles;
 pub mod pipelines;
 pub mod post;

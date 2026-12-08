@@ -91,7 +91,7 @@ mod tests {
         assert_eq!(fading[0].fade(), (0.7, false));
         assert_eq!(fading[1].fade(), (0.3, true));
 
-        let batch = SkinnedBatch { mesh: mesh_ptr, instances: vec![s1, f1, s2, f2] };
+        let batch = SkinnedBatch { lod: 0, mesh: mesh_ptr, instances: vec![s1, f1, s2, f2] };
         let (n_batches, f_batches) = split_batches(&[batch]);
         assert_eq!(n_batches.len(), 1);
         assert_eq!(f_batches.len(), 1);

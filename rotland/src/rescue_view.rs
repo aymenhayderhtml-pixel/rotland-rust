@@ -32,7 +32,7 @@ impl RescueView {
         let look = pack.find(SURVIVOR_MODEL).and_then(|m| {
             let skel = m.skeleton.as_ref()?;
             Some(Look {
-                mesh: GpuMesh::new(device, SURVIVOR_MODEL, &m.vertices),
+                mesh: GpuMesh::new_with_lods(device, SURVIVOR_MODEL, &m.vertices),
                 rig: Rig::new(skel),
                 clips: m.clips.clone(),
             })
@@ -82,6 +82,7 @@ impl RescueView {
             Vec::new()
         } else {
             vec![SkinnedBatch {
+                lod: 0,
                 mesh: &look.mesh,
                 instances,
             }]

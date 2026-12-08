@@ -214,7 +214,7 @@ impl PropLibrary {
                 if !scratch.main[i].is_empty() {
                     let instances = std::mem::take(&mut scratch.main[i]);
                     scratch.last_main_len[i] = instances.len();
-                    main_batches.push(SkinnedBatch { mesh, instances });
+                    main_batches.push(SkinnedBatch { lod: 0, mesh, instances });
                 } else {
                     scratch.last_main_len[i] = 0;
                     if scratch.main[i].capacity() > 0 {
@@ -225,7 +225,7 @@ impl PropLibrary {
                 if !scratch.shadow[i].is_empty() {
                     let instances = std::mem::take(&mut scratch.shadow[i]);
                     scratch.last_shadow_len[i] = instances.len();
-                    shadow_batches.push(SkinnedBatch { mesh, instances });
+                    shadow_batches.push(SkinnedBatch { lod: 0, mesh, instances });
                 } else {
                     scratch.last_shadow_len[i] = 0;
                     if scratch.shadow[i].capacity() > 0 {

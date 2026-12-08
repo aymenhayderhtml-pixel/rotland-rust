@@ -58,7 +58,7 @@ impl BloodSplatRenderer {
             .iter()
             .map(|s| SkinInstance::new(splat_matrix(s, y_offset), 0))
             .collect();
-        Some(SkinnedBatch { mesh, instances })
+        Some(SkinnedBatch { lod: 0, mesh, instances })
     }
 }
 

@@ -13,6 +13,8 @@ log.workspace = true
 image.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+meshopt.workspace = true
+paths = { path = "../paths" }
 pack = { path = "../pack" }
 egui.workspace = true
 egui-wgpu.workspace = true

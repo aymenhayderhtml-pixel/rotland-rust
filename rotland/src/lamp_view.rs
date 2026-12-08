@@ -132,7 +132,7 @@ pub fn push_burning_flames<'a>(meshes: Option<&'a CampfireMeshes>, bases: &[Vec3
         .iter()
         .map(|b| engine::render::SkinInstance::new(Mat4::from_translation(*b) * Mat4::from_scale(scale), 0))
         .collect();
-    main.push(SkinnedBatch { mesh: &meshes.flame, instances });
+    main.push(SkinnedBatch { lod: 0, mesh: &meshes.flame, instances });
 }
 
 #[cfg(test)]

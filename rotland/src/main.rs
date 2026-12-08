@@ -7,6 +7,7 @@ mod shader_check_tests;
 #[cfg(test)]
 mod r70_checks_tests;
 mod bug_snapshot;
+mod character_lod;
 mod bullet_holes;
 mod footprints; // new: R88 footprints in snow and mud
 mod fire_play; // new: R89 grass fire

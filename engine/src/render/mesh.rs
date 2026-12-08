@@ -2,6 +2,8 @@ use std::collections::HashMap;
 
 use wgpu::util::DeviceExt;
 
+use super::mesh_lod;
+
 /// One vertex of a coloured, flat-shaded mesh: the baked model-pack vertex (terrain uses it too).
 /// Colour is sRGB bytes, as authored; the shader converts it to linear. `bone` is for rigid skinning.
 pub use pack::PackVertex as ColorVertex;
@@ -20,7 +22,11 @@ pub struct GpuMesh {
     pub vertices: wgpu::Buffer,
     pub vertex_count: u32,
     pub indices: wgpu::Buffer,
+    /// Indices of level 0 (the full mesh). See `lods` for the far levels.
     pub index_count: u32,
+    /// `(start, count)` in `indices` of each level: level 0 is the full mesh, levels 1 and 2 are
+    /// far versions (see `mesh_lod.rs`). Always at least one entry.
+    pub lods: Vec<(u32, u32)>,
     pub index_format: wgpu::IndexFormat,
     /// World-space bounds, for culling.
     pub min: glam::Vec3,
@@ -46,7 +52,24 @@ pub fn index_vertices(src: &[ColorVertex]) -> (Vec<ColorVertex>, Vec<u32>) {
 }
 
 impl GpuMesh {
+    /// The index range to draw for a level. A level the mesh does not have uses its farthest one.
+    pub fn lod_range(&self, lod: u8) -> std::ops::Range<u32> {
+        let (start, count) = self.lods[(lod as usize).min(self.lods.len() - 1)];
+        start..start + count
+    }
+
+    /// A mesh with only its full level (triangles reordered for the vertex cache). Ground, props and
+    /// effects use this: they never draw the automatic far levels, so building them would waste load time.
     pub fn new(device: &wgpu::Device, label: &str, vertices: &[ColorVertex]) -> Self {
+        Self::build(device, label, vertices, false)
+    }
+
+    /// A mesh with automatic far levels (`data/mesh_lod.json`), for characters drawn by distance.
+    pub fn new_with_lods(device: &wgpu::Device, label: &str, vertices: &[ColorVertex]) -> Self {
+        Self::build(device, label, vertices, true)
+    }
+
+    fn build(device: &wgpu::Device, label: &str, vertices: &[ColorVertex], with_lods: bool) -> Self {
         crate::timing::count_new_mesh();
         let mut min = glam::Vec3::splat(f32::MAX);
         let mut max = glam::Vec3::splat(f32::MIN);
@@ -56,16 +79,22 @@ impl GpuMesh {
             max = max.max(p);
         }
         let (unique, indices) = index_vertices(vertices);
+        let levels = if with_lods {
+            mesh_lod::build_levels(&unique, &indices, mesh_lod::config())
+        } else {
+            vec![mesh_lod::cache_order(&unique, &indices)]
+        };
+        let (all_indices, lods) = mesh_lod::pack_levels(&levels);
         let vertex_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some(label),
             contents: bytemuck::cast_slice(&unique),
             usage: wgpu::BufferUsages::VERTEX,
         });
         let (index_format, index_bytes): (wgpu::IndexFormat, Vec<u8>) = if unique.len() <= 65535 {
-            let small: Vec<u16> = indices.iter().map(|&i| i as u16).collect();
+            let small: Vec<u16> = all_indices.iter().map(|&i| i as u16).collect();
             (wgpu::IndexFormat::Uint16, bytemuck::cast_slice(&small).to_vec())
         } else {
-            (wgpu::IndexFormat::Uint32, bytemuck::cast_slice(&indices).to_vec())
+            (wgpu::IndexFormat::Uint32, bytemuck::cast_slice(&all_indices).to_vec())
         };
         let index_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some(label),
@@ -76,7 +105,8 @@ impl GpuMesh {
             vertices: vertex_buffer,
             vertex_count: unique.len() as u32,
             indices: index_buffer,
-            index_count: indices.len() as u32,
+            index_count: levels[0].len() as u32,
+            lods,
             index_format,
             min,
             max,

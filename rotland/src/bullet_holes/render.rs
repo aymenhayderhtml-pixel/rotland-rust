@@ -37,7 +37,7 @@ impl HoleRenderer {
             return None;
         }
         let mesh = self.mesh.get_or_insert_with(|| GpuMesh::new(device, "bullet_hole", &disc_vertices()));
-        Some(SkinnedBatch { mesh, instances })
+        Some(SkinnedBatch { lod: 0, mesh, instances })
     }
 }
 

@@ -47,7 +47,7 @@ impl GroundDiscs {
         }
         let (label, color) = (self.label, self.color);
         let mesh = self.mesh.get_or_insert_with(|| GpuMesh::new(device, label, &disc_vertices(color)));
-        Some(SkinnedBatch { mesh, instances })
+        Some(SkinnedBatch { lod: 0, mesh, instances })
     }
 }
 

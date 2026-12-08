@@ -191,6 +191,7 @@ impl BackpackView {
         let attach = self.config.get(kind);
         let world = backpack_world_matrix(char_world, pv.rig(), skin, chest_joint, attach);
         Some(SkinnedBatch {
+            lod: 0,
             mesh,
             instances: vec![SkinInstance::new(world, 0)],
         })
