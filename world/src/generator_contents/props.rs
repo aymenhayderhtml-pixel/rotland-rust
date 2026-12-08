@@ -24,6 +24,10 @@ const ROAD_PROP_CLEAR_M: f32 = 4.0;
 impl WorldGenerator {
     pub(super) fn keep_scattered_prop(&self, prop: &PropInstance) -> bool {
         let p = Vec2::new(prop.position.x, prop.position.z);
+        // Mine: keep the pad and the mouth clear (MINE-2C).
+        if self.mine_placement().is_some_and(|m| m.clears_props(p.x, p.y)) {
+            return false;
+        }
         if let Some(metro) = self.metro_world() {
             // New Halden: no scatter on its streets, in its tower footprints, on the highway, or in the stadium.
             // Lots and parks inside the square keep their scatter.

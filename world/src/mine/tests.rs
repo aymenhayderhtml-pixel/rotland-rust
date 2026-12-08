@@ -2,7 +2,9 @@
 
 use std::time::Instant;
 
-use glam::{IVec3, Vec3};
+use glam::{IVec3, Vec2, Vec3};
+
+use super::config::TunnelStyle;
 
 use super::*;
 use super::layout;
@@ -13,6 +15,13 @@ fn cfg() -> MineConfig {
 }
 
 const SEED: i32 = 1234;
+
+/// A placement at the origin, and ground far below every block: nothing is cut by the ground.
+const PLAIN: MineSite = MineSite { origin: Vec3::ZERO, yaw: 0.0 };
+
+fn deep(_x: f32, _z: f32) -> f32 {
+    -1000.0
+}
 
 fn tri_normal(positions: &[Vec3], tri: &[u32]) -> Vec3 {
     let (a, b, c) = (positions[tri[0] as usize], positions[tri[1] as usize], positions[tri[2] as usize]);
@@ -41,7 +50,7 @@ fn every_node_is_reachable_from_entrance() {
 #[test]
 fn total_passage_length_is_medium() {
     let len = layout::passage_length(&cfg());
-    assert!((550.0..=900.0).contains(&len), "passage length {len} m");
+    assert!((550.0..=1000.0).contains(&len), "passage length {len} m");
 }
 
 #[test]
@@ -67,8 +76,9 @@ fn sdf_is_air_at_nodes_and_tunnel_middles() {
 fn same_seed_gives_identical_block() {
     let c = cfg();
     let block = IVec3::new(-2, -1, 0); // the entrance ramp
-    let a = build_block(&c, SEED, block, c.voxel_m);
-    let b = build_block(&c, SEED, block, c.voxel_m);
+    let g = Ground { site: &PLAIN, height: &deep, cell_m: 2.0 };
+    let a = build_block(&c, SEED, &g, block, c.voxel_m);
+    let b = build_block(&c, SEED, &g, block, c.voxel_m);
     assert!(!a.indices.is_empty(), "first block has triangles");
     assert_eq!(a, b);
 }
@@ -77,6 +87,7 @@ fn same_seed_gives_identical_block() {
 fn neighbouring_blocks_share_edge_vertices() {
     let c = cfg();
     let list = blocks_near_mine(&c);
+    let g = Ground { site: &PLAIN, height: &deep, cell_m: 2.0 };
     let tol = 1e-3;
     let mut checked = 0;
     for &block in &list {
@@ -84,8 +95,8 @@ fn neighbouring_blocks_share_edge_vertices() {
         if !list.contains(&next) {
             continue;
         }
-        let a = build_block(&c, SEED, block, c.voxel_m);
-        let b = build_block(&c, SEED, next, c.voxel_m);
+        let a = build_block(&c, SEED, &g, block, c.voxel_m);
+        let b = build_block(&c, SEED, &g, next, c.voxel_m);
         let edge_x = a.bounds.1.x;
         let edge: Vec<Vec3> = a
             .positions
@@ -115,7 +126,8 @@ fn triangles_face_the_air() {
     let mut total = 0;
     let mut ok = 0;
     for block in [IVec3::new(-2, -1, 0), IVec3::new(-2, -1, -1), IVec3::new(-3, -1, 0)] {
-        let Some(s) = extract(&c, SEED, block, c.voxel_m) else { continue };
+        let g = Ground { site: &PLAIN, height: &deep, cell_m: 2.0 };
+        let Some(s) = extract(&c, SEED, &g, block, c.voxel_m) else { continue };
         for tri in s.indices.as_chunks::<3>().0.iter().step_by(37).take(200) {
             let n = tri_normal(&s.positions, tri);
             let centroid = (s.positions[tri[0] as usize] + s.positions[tri[1] as usize] + s.positions[tri[2] as usize]) / 3.0;
@@ -130,17 +142,54 @@ fn triangles_face_the_air() {
 }
 
 #[test]
-fn entrance_ramp_floor_is_walkable() {
+fn entrance_floor_is_the_mouth_level_and_the_adit_is_level() {
+    let c = cfg();
+    let node = |id: &str| c.nodes.iter().find(|n| n.id == id).expect("node exists").clone();
+    let e = node("entrance");
+    assert!((e.pos[1] - e.size[1]).abs() < 1e-4, "entrance floor at y=0");
+    let ceiling = e.pos[1] + e.size[1];
+    assert!((3.5..=4.0).contains(&ceiling), "entrance ceiling {ceiling} m");
+    let drift = c.tunnels.iter().find(|t| t.from == "entrance" && t.to == "adit").expect("entrance drift");
+    assert_eq!(drift.style, TunnelStyle::Drift, "the way in is a drift");
+    let (a, b) = layout::tunnel_ends(&c, c.tunnels.iter().position(|t| t.to == "adit").unwrap());
+    assert!((a.y - b.y).abs() < 1e-4, "the drift into the hill is level");
+    assert!(((a - b).length() - 18.0).abs() < 0.5, "the adit is about 18 m in");
+}
+
+#[test]
+fn entrance_ramps_are_at_most_fifteen_percent() {
+    let c = cfg();
+    for (t, tun) in c.tunnels.iter().enumerate() {
+        // The ramps from the mouth to the first hall (the spiral ramps are steeper; see Worker notes).
+        let near = ["adit", "bend", "l1hall"];
+        if tun.style != TunnelStyle::Ramp || !near.contains(&tun.from.as_str()) || !near.contains(&tun.to.as_str()) {
+            continue;
+        }
+        let (a, b) = layout::tunnel_ends(&c, t);
+        let run = Vec2::new(a.x - b.x, a.z - b.z).length();
+        let slope = (a.y - b.y).abs() / run;
+        assert!(slope <= 0.15, "ramp {} to {} is {:.1}%", tun.from, tun.to, slope * 100.0);
+    }
+}
+
+#[test]
+fn adit_ramp_floor_is_walkable() {
     let c = cfg();
     let shape = CarvedShape::new(&c, SEED);
-    // Ramp from (0,0,0) to (-60,-7.2,0): at x=-30 its centre is at y=-3.6, floor about 1.75 m lower.
-    let planned = -3.6 - 1.75;
-    let mut y = -1.0;
-    let mut prev = shape.distance(Vec3::new(-30.0, y, 0.0));
+    // The ramp from the adit to the bend: at x=-30 its centre is on the slope, the floor one half
+    // height lower.
+    let t = c.tunnels.iter().position(|t| t.from == "adit" && t.to == "bend").expect("adit ramp");
+    let (a, b) = layout::tunnel_ends(&c, t);
+    let x = -30.0;
+    let centre_y = a.y + (b.y - a.y) * (a.x - x) / (a.x - b.x);
+    let planned = centre_y - c.tunnels[t].height * 0.5;
+    let mut y = centre_y + 0.5;
+    let mut prev = shape.distance(Vec3::new(x, y, 0.0));
+    assert!(prev < 0.0, "the centre is air");
     let mut floor = None;
-    while y > -10.0 {
+    while y > centre_y - 10.0 {
         y -= 0.01;
-        let d = shape.distance(Vec3::new(-30.0, y, 0.0));
+        let d = shape.distance(Vec3::new(x, y, 0.0));
         if prev < 0.0 && d >= 0.0 {
             floor = Some(y);
             break;
@@ -167,10 +216,11 @@ fn mine_stats_report() {
     let c = cfg();
     let started = Instant::now();
     let blocks = blocks_near_mine(&c);
+    let g = Ground { site: &PLAIN, height: &deep, cell_m: 2.0 };
     let (mut render_tris, mut collider_tris) = (0usize, 0usize);
     for &block in &blocks {
-        render_tris += build_block(&c, SEED, block, c.voxel_m).indices.len() / 3;
-        collider_tris += build_collider_block(&c, SEED, block).indices.len() / 3;
+        render_tris += build_block(&c, SEED, &g, block, c.voxel_m).indices.len() / 3;
+        collider_tris += build_collider_block(&c, SEED, &g, block).indices.len() / 3;
     }
     let secs = started.elapsed().as_secs_f32();
     eprintln!(

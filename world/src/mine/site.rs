@@ -8,6 +8,7 @@ use glam::{IVec3, Vec2, Vec3};
 
 use super::config::MineConfig;
 use super::layout;
+use super::site_hill::{face_rise, hill_face, pad_border_contains};
 use super::mesh::blocks_near_mine;
 use super::sdf::CarvedShape;
 use crate::math::smooth_step;
@@ -66,19 +67,40 @@ impl MinePlacement {
         let l = self.site.to_local(Vec3::new(x, 0.0, z));
         pad_height(natural, l.x, l.z, self.site.origin.y, &self.cfg)
     }
+
+    /// True where scattered props (trees, rocks) must not stand: the pad grown by `propClearM`.
+    pub fn clears_props(&self, x: f32, z: f32) -> bool {
+        let l = self.site.to_local(Vec3::new(x, 0.0, z));
+        let (centre, half) = pad_rect(&self.cfg, self.cfg.site.prop_clear_m);
+        let d = (Vec2::new(l.x, l.z) - centre).abs();
+        d.x <= half.x && d.y <= half.y
+    }
+
+    /// True inside the pad and its packed-dirt border (painted on the ground, MINE-2C).
+    pub fn pad_border_contains(&self, x: f32, z: f32) -> bool {
+        pad_border_contains(&self.cfg, &self.site, x, z)
+    }
 }
 
 /// Height at mine-local (x, z) after the pad: `mouth_y` inside the pad rectangle (centre half a
 /// pad out from the mouth on +X), blending to `natural` over `padBlendM` outside it.
 pub fn pad_height(natural: f32, local_x: f32, local_z: f32, mouth_y: f32, cfg: &MineConfig) -> f32 {
-    let half = Vec2::from(cfg.site.pad_half_m);
-    let centre = Vec2::new(half.x, 0.0);
+    let (centre, half) = pad_rect(cfg, 0.0);
     let d = ((Vec2::new(local_x, local_z) - centre).abs() - half).max(Vec2::ZERO).length();
     let blend = cfg.site.pad_blend_m;
     if d >= blend {
         return natural;
     }
     mouth_y + (natural - mouth_y) * smooth_step(0.0, blend, d)
+}
+
+/// The flat pad as a mine-local rectangle (centre, half sizes): from `portalCutM` into the hill to
+/// the far side of the pad, grown by `grow` metres on every side.
+pub fn pad_rect(cfg: &MineConfig, grow: f32) -> (Vec2, Vec2) {
+    let h = Vec2::from(cfg.site.pad_half_m);
+    let cut = cfg.site.portal_cut_m;
+    let centre = Vec2::new(h.x - cut * 0.5, 0.0);
+    (centre, Vec2::new(h.x + cut * 0.5, h.y) + Vec2::splat(grow))
 }
 
 /// Terrain answers the search needs, in world metres.
@@ -100,12 +122,14 @@ pub struct SiteSearch {
     pub score: f32,
 }
 
-/// Finds the mouth. Candidates are mountain-biome grid points, nearest first; each is tried with
-/// every yaw step. The first that meets the cover rule and the pad rule wins.
+/// Finds the mouth. Candidates are mountain-biome grid points, nearest first, each tried with every
+/// yaw step. Sites that pass the hillside rule are ranked steepest first (in `riseStepM` steps),
+/// nearest first within a step; the first that also meets the cover rule wins.
 pub fn find_site(cfg: &MineConfig, seed: i32, inp: &SiteInputs) -> SiteSearch {
     let shape = CarvedShape::new(cfg, seed);
     let blocks = blocks_near_mine(cfg);
-    let mut best: Option<(f32, MineSite)> = None;
+    let mut hits: Vec<(f32, MineSite)> = Vec::new();
+    let mut steepest: Option<(f32, MineSite)> = None;
     for cand in candidates(cfg, inp.centre) {
         if !(inp.is_mountain)(cand.x, cand.y) {
             continue;
@@ -114,27 +138,35 @@ pub fn find_site(cfg: &MineConfig, seed: i32, inp: &SiteInputs) -> SiteSearch {
         for k in 0..cfg.site.yaw_steps {
             let yaw = k as f32 * TAU / cfg.site.yaw_steps as f32;
             let site = MineSite { origin: Vec3::new(cand.x, mouth_y, cand.y), yaw };
-            let (fits, score) = check_site(cfg, &shape, &blocks, inp, &site);
-            if fits {
-                return SiteSearch { site, fallback: false, score };
+            if let Some(rise) = hill_face(cfg, &site, inp) {
+                hits.push((rise, site));
             }
-            if best.is_none_or(|(b, _)| score > b) {
-                best = Some((score, site));
+            let rise = face_rise(cfg, &site, inp);
+            if steepest.is_none_or(|(b, _)| rise > b) {
+                steepest = Some((rise, site));
             }
         }
     }
-    match best {
-        Some((score, site)) => {
-            eprintln!("warning: mine site: no spot fits every rule, using the best one at {:?}", site.origin);
-            SiteSearch { site, fallback: true, score }
-        }
-        None => {
-            eprintln!("warning: mine site: no mountain spot near the search centre");
-            let c = inp.centre;
-            let site = MineSite { origin: Vec3::new(c.x, (inp.natural)(c.x, c.y), c.y), yaw: 0.0 };
-            SiteSearch { site, fallback: true, score: 0.0 }
+    let step = cfg.site.rise_step_m;
+    hits.sort_by_key(|(rise, _)| std::cmp::Reverse((rise / step).floor() as i32));
+    for (_, site) in &hits {
+        let (fits, score) = check_cover(cfg, &shape, &blocks, inp, site);
+        if fits {
+            return SiteSearch { site: *site, fallback: false, score };
         }
     }
+    if let Some((_, site)) = hits.first() {
+        eprintln!("warning: mine site: no hillside spot passes the cover rule, using the steepest at {:?}", site.origin);
+        return SiteSearch { site: *site, fallback: true, score: 0.0 };
+    }
+    if let Some((_, site)) = steepest {
+        eprintln!("warning: mine site: no spot passes the hillside rule, using the steepest at {:?}", site.origin);
+        return SiteSearch { site, fallback: true, score: 0.0 };
+    }
+    eprintln!("warning: mine site: no mountain spot near the search centre");
+    let c = inp.centre;
+    let site = MineSite { origin: Vec3::new(c.x, (inp.natural)(c.x, c.y), c.y), yaw: 0.0 };
+    SiteSearch { site, fallback: true, score: 0.0 }
 }
 
 /// Grid points within the search radius, nearest to `centre` first.
@@ -154,8 +186,8 @@ fn candidates(cfg: &MineConfig, centre: Vec2) -> Vec<Vec2> {
     out
 }
 
-/// Whether one site meets both rules, and a score (passing cover samples) for the fallback.
-fn check_site(cfg: &MineConfig, shape: &CarvedShape, blocks: &[IVec3], inp: &SiteInputs, site: &MineSite) -> (bool, f32) {
+/// Whether one site meets the cover rule, and a score (passing cover samples) for the fallback.
+fn check_cover(cfg: &MineConfig, shape: &CarvedShape, blocks: &[IVec3], inp: &SiteInputs, site: &MineSite) -> (bool, f32) {
     let min_cover = cfg.site.min_cover_m;
     let mut good = 0usize;
     let mut fits = true;
@@ -168,19 +200,11 @@ fn check_site(cfg: &MineConfig, shape: &CarvedShape, blocks: &[IVec3], inp: &Sit
             false
         }
     });
-    let score = good as f32;
-    if !fits {
-        return (false, score);
-    }
-    let pad_ok = pad_points(cfg).into_iter().all(|l| {
-        let w = site.to_world(Vec3::new(l.x, 0.0, l.y));
-        !(inp.is_blocked)(w.x, w.z)
-    });
-    (pad_ok, score)
+    (fits, good as f32)
 }
 
 /// Mine-local points checked against the blocked rule: the mouth and a 3x3 grid over the pad.
-fn pad_points(cfg: &MineConfig) -> Vec<Vec2> {
+pub(super) fn pad_points(cfg: &MineConfig) -> Vec<Vec2> {
     let h = Vec2::from(cfg.site.pad_half_m);
     let mut out = vec![Vec2::ZERO];
     for i in 0..3 {

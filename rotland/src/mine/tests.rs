@@ -22,7 +22,7 @@ fn game_block_has_the_planned_numbers() {
     assert_eq!(g.solid_range_m, 120.0);
     assert_eq!(g.solid_off_extra_m, 40.0);
     assert_eq!(g.uploads_per_frame, 4);
-    assert_eq!(g.entrance_spot_m, 8.0);
+    assert_eq!(g.entrance_spot_m, 14.0);
     assert_eq!(g.hall_node, "l1hall");
 }
 
@@ -45,7 +45,7 @@ fn hall_spot_is_the_hall_node() {
 fn entrance_spot_faces_the_mouth() {
     let cfg = MineConfig::load().expect("mine config");
     let (local, facing) = local_spot(MineSpot::Entrance, &cfg, &game()).expect("entrance");
-    assert_eq!(local, Vec3::new(8.0, 0.0, 0.0));
+    assert_eq!(local, Vec3::new(14.0, 0.0, 0.0));
     // The facing vector points from the pad back to the mouth at the origin.
     assert!((local + facing).length() < 1e-5);
 }

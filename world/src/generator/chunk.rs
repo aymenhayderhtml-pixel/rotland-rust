@@ -21,26 +21,13 @@ impl WorldGenerator {
             return None;
         }
         let shape = crate::mine::CarvedShape::new(&mine.cfg, self.seed);
-        let air = |wx: f32, wy: f32, wz: f32| {
-            shape.distance(mine.site.to_local(Vec3::new(wx, wy, wz))) < 0.0
-        };
-        let n = Self::SAMPLES;
-        let cell = Self::CELL;
-        let (gx, gz) = (|i: usize| origin.x + i as f32 * cell, |j: usize| origin.y + j as f32 * cell);
-        let mut ground = vec![0.0f32; n * n];
-        for j in 0..n {
-            for i in 0..n {
-                ground[j * n + i] = self.sample(gx(i), gz(j)).0;
-            }
-        }
+        let height = |x: f32, z: f32| self.sample(x, z).0;
+        let ground = crate::mine::Ground { site: &mine.site, height: &height, cell_m: Self::CELL };
         let mut mask = vec![false; Self::CELLS * Self::CELLS];
         for j in 0..Self::CELLS {
             for i in 0..Self::CELLS {
-                let corner_hit = [(i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)]
-                    .iter()
-                    .any(|&(a, b)| air(gx(a), ground[b * n + a], gz(b)));
-                let (cx, cz) = (gx(i) + cell * 0.5, gz(j) + cell * 0.5);
-                mask[j * Self::CELLS + i] = corner_hit || air(cx, self.sample(cx, cz).0, cz);
+                let min = origin + Vec2::new(i as f32, j as f32) * Self::CELL;
+                mask[j * Self::CELLS + i] = crate::mine::cell_is_cut(&shape, &ground, min);
             }
         }
         mask.iter().any(|&c| c).then_some(mask)
@@ -77,6 +64,7 @@ impl WorldGenerator {
             rivers: self.has_outer.then_some(&self.rivers),
             towns: &self.towns,
             metro: self.metro.as_ref(),
+            mine: self.mine.as_ref(),
         };
         let mut triangles = self.paint.build_triangles(&ctx, &|wx, wz| self.biome_sample(wx, wz));
         // Two triangles per cell, cells row by row: triangle t belongs to cell t / 2.

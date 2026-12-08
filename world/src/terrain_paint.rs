@@ -42,4 +42,6 @@ pub struct ChunkPaintContext<'a> {
     pub rivers: Option<&'a RiverNetwork>,
     pub towns: &'a [TownSite],
     pub metro: Option<&'a MetroWorld>,
+    /// The mineral mine pad (MINE-2C): its packed-dirt border is painted.
+    pub mine: Option<&'a crate::mine::MinePlacement>,
 }

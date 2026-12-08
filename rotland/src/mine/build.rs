@@ -7,7 +7,8 @@ use std::time::Instant;
 
 use glam::{IVec3, Vec3};
 use world::mine::{
-    blocks_near_mine, build_block, build_collider_block, trim_above_ground, MineBlockMesh, MineConfig, MineSite,
+    blocks_near_mine, build_block, build_collider_block, trim_above_ground, Ground, MineBlockMesh, MineConfig,
+    MineSite,
 };
 use world::WorldGenerator;
 
@@ -46,16 +47,17 @@ pub fn build_one(
     height: &dyn Fn(f32, f32) -> f32,
     block: IVec3,
 ) -> Option<MineBlock> {
-    let mut m = build_block(cfg, seed, block, cfg.voxel_m);
-    trim_above_ground(&mut m, cfg, site, height);
+    let ground = Ground { site, height, cell_m: WorldGenerator::CELL };
+    let mut m = build_block(cfg, seed, &ground, block, cfg.voxel_m);
+    trim_above_ground(&mut m, cfg, seed, &ground);
     if m.indices.is_empty() {
         return None;
     }
     let bounds = world_bounds(site, m.bounds);
     let render = to_world(m, site);
-    let col = build_collider_block(cfg, seed, block);
+    let col = build_collider_block(cfg, seed, &ground, block);
     let mut cm = MineBlockMesh { positions: col.positions, indices: col.indices, ..Default::default() };
-    trim_above_ground(&mut cm, cfg, site, height);
+    trim_above_ground(&mut cm, cfg, seed, &ground);
     let collider_pos = cm.positions.iter().map(|&p| site.to_world(p).to_array()).collect();
     let collider_tris = cm.indices.as_chunks::<3>().0.to_vec();
     Some(MineBlock { bounds, render: Some(render), gpu: None, collider_pos, collider_tris, handle: None })

@@ -127,6 +127,12 @@ fn is_blocked(world_gen: &WorldGenerator, p: Vec2) -> bool {
             return true;
         }
     }
+    // The mine pad and its dirt border stay bare (MINE-2C)
+    if let Some(mine) = world_gen.mine_placement()
+        && mine.pad_border_contains(p.x, p.y)
+    {
+        return true;
+    }
     // New Halden: no tufts on its streets or on the highway into it (lots keep them: overgrowth)
     if let Some(metro) = world_gen.metro_layout()
         && metro.contains(p)

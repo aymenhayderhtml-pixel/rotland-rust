@@ -10,6 +10,7 @@ use super::config::MineConfig;
 use super::layout;
 use super::sdf::CarvedShape;
 use super::shade;
+use super::surface::Ground;
 
 /// One render block: triangles (facing the air), vertex colours and the parts it touches.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -35,6 +36,8 @@ pub(super) struct Surface {
     pub indices: Vec<u32>,
     pub parts: Vec<usize>,
     pub shape: CarvedShape,
+    /// True when the block is cut by the ground (its field includes the ground surface).
+    pub clipped: bool,
 }
 
 /// How far outside a block a part can still change its surface (noise, blend, shading).
@@ -47,23 +50,40 @@ fn block_min(cfg: &MineConfig, block: IVec3) -> Vec3 {
     block.as_vec3() * cfg.block_m
 }
 
-/// Samples and meshes one block. None when the block has no surface.
-pub(super) fn extract(cfg: &MineConfig, seed: i32, block: IVec3, voxel_m: f32) -> Option<Surface> {
+/// Samples and meshes one block. None when the block has no surface. A block the ground crosses
+/// is meshed from `min(carved, ground - y)`: above the ground is air, so the cave ends at the ground.
+pub(super) fn extract(cfg: &MineConfig, seed: i32, ground: &Ground, block: IVec3, voxel_m: f32) -> Option<Surface> {
     let min = block_min(cfg, block);
     let max = min + Vec3::splat(cfg.block_m);
     let shape = CarvedShape::near(cfg, seed, min, max, margin(cfg, voxel_m));
     if shape.part_ids().is_empty() {
         return None;
     }
+    let clipped = ground.touches(min, max);
     let n = (cfg.block_m / voxel_m).round() as u32 + 2;
     let grid = RuntimeShape::<u32, 3>::new([n, n, n]);
     let origin = min - Vec3::splat(voxel_m);
+    // The ground height depends on x and z only: one lookup per column.
+    let mut cols = vec![0.0f32; (n * n) as usize];
+    if clipped {
+        for z in 0..n {
+            for x in 0..n {
+                let w = ground.site.to_world(origin + Vec3::new(x as f32, 0.0, z as f32) * voxel_m);
+                cols[(z * n + x) as usize] = (ground.height)(w.x, w.z);
+            }
+        }
+    }
     let mut sdf = vec![0.0f32; (n * n * n) as usize];
     for z in 0..n {
         for y in 0..n {
             for x in 0..n {
                 let p = origin + Vec3::new(x as f32, y as f32, z as f32) * voxel_m;
-                sdf[grid.linearize([x, y, z]) as usize] = shape.distance(p);
+                let mut d = shape.distance(p);
+                if clipped {
+                    let world_y = ground.site.origin.y + p.y;
+                    d = d.min(cols[(z * n + x) as usize] - world_y);
+                }
+                sdf[grid.linearize([x, y, z]) as usize] = d;
             }
         }
     }
@@ -92,24 +112,37 @@ pub(super) fn extract(cfg: &MineConfig, seed: i32, block: IVec3, voxel_m: f32) -
         }
     }
     let parts = shape.part_ids().to_vec();
-    Some(Surface { positions, normals, indices, parts, shape })
+    Some(Surface { positions, normals, indices, parts, shape, clipped })
 }
 
 /// Full render mesh of one block (positions, triangles, colours) at `voxel_m`.
-pub fn build_block(cfg: &MineConfig, seed: i32, block: IVec3, voxel_m: f32) -> MineBlockMesh {
+pub fn build_block(cfg: &MineConfig, seed: i32, ground: &Ground, block: IVec3, voxel_m: f32) -> MineBlockMesh {
     let min = block_min(cfg, block);
     let bounds = (min, min + Vec3::splat(cfg.block_m));
-    let Some(s) = extract(cfg, seed, block, voxel_m) else {
+    let Some(s) = extract(cfg, seed, ground, block, voxel_m) else {
         return MineBlockMesh { bounds, ..Default::default() };
     };
     let ores = super::ore_spot_positions(cfg, seed);
-    let colors = shade::vertex_colors(cfg, &s.shape, &s.positions, &s.normals, &ores);
+    let mut colors = shade::vertex_colors(cfg, &s.shape, &s.positions, &s.normals, &ores);
+    if s.clipped {
+        paint_ground_piece(cfg, ground, &s, &mut colors);
+    }
     MineBlockMesh { positions: s.positions, indices: s.indices, colors, bounds, parts: s.parts }
 }
 
+/// The ground piece (the cave floor that lies on the ground surface) takes the pad dirt colour.
+fn paint_ground_piece(cfg: &MineConfig, ground: &Ground, s: &Surface, colors: &mut [[u8; 4]]) {
+    let [r, g, b] = cfg.colors.pad_rgb;
+    for ((c, &p), &n) in colors.iter_mut().zip(&s.positions).zip(&s.normals) {
+        if ground.is_piece(cfg, p, n) {
+            *c = [r, g, b, u8::MAX];
+        }
+    }
+}
+
 /// Collider mesh of one block (same shape at `colliderVoxelM`, no colours).
-pub fn build_collider_block(cfg: &MineConfig, seed: i32, block: IVec3) -> MineColliderMesh {
-    match extract(cfg, seed, block, cfg.collider_voxel_m) {
+pub fn build_collider_block(cfg: &MineConfig, seed: i32, ground: &Ground, block: IVec3) -> MineColliderMesh {
+    match extract(cfg, seed, ground, block, cfg.collider_voxel_m) {
         Some(s) => MineColliderMesh { positions: s.positions, indices: s.indices },
         None => MineColliderMesh::default(),
     }

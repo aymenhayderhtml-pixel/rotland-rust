@@ -41,12 +41,30 @@ pub struct SiteConfig {
     /// Half sizes of the flat pad in front of the mouth (local +X side).
     pub pad_half_m: [f32; 2],
     pub pad_blend_m: f32,
+    /// Packed-dirt border around the pad (painted on the ground, not flattened).
+    pub pad_border_m: f32,
+    /// The flat pad is cut this far into the hill (local -X) so the adit mouth shows as an opening.
+    pub portal_cut_m: f32,
+    /// No trees, rocks or other scatter this far around the pad (metres), so the mouth is clear.
+    pub prop_clear_m: f32,
+    /// Hillside rule: the natural ground must rise `face_rise_m` at `face_depth_m` into the hill...
+    pub face_depth_m: f32,
+    pub face_rise_m: f32,
+    /// ...and `hill_rise_m` at `hill_depth_m` (the adit runs into the rise).
+    pub hill_depth_m: f32,
+    pub hill_rise_m: f32,
+    /// The near half of the pad (the side the mouth opens to) stays within this height of the mouth.
+    pub pad_max_slope_m: f32,
+    /// Steepness is compared in steps of this many metres; within a step the nearest site wins.
+    pub rise_step_m: f32,
     /// Water, town, road and metro ground must be this far from the mine pad.
     pub clear_m: f32,
     /// Extra margin around the mine when cutting the ground.
     pub hole_margin_m: f32,
-    /// Triangles whose centroid is above the ground minus this are dropped.
+    /// Triangles whose centroid is above the ground minus this are dropped (outside cut cells).
     pub trim_sink_m: f32,
+    /// Cave floor within this many metres of the ground surface counts as the ground piece (MINE-2D).
+    pub ground_piece_m: f32,
     pub biome: String,
 }
 
@@ -134,6 +152,9 @@ pub struct ColorsDef {
     pub floor_up_dot: f32,
     pub ore_tint: f32,
     pub ore_radius_m: f32,
+    /// Packed dirt colour of the pad (0..255) and its noise variation.
+    pub pad_rgb: [u8; 3],
+    pub pad_noise: f32,
 }
 
 impl MineConfig {
@@ -174,6 +195,9 @@ impl MineConfig {
             return Err("colors.bands is empty".to_string());
         }
         let s = &self.site;
+        if s.rise_step_m <= 0.0 {
+            return Err("site: riseStepM must be positive".to_string());
+        }
         if s.yaw_steps == 0 || s.step_m <= 0.0 || s.search_radius_m <= 0.0 {
             return Err("site: yawSteps, stepM and searchRadiusM must be positive".to_string());
         }

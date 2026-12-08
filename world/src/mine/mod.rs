@@ -7,6 +7,7 @@ mod mesh;
 mod sdf;
 mod shade;
 mod site;
+mod site_hill;
 #[cfg(test)]
 mod site_tests;
 mod surface;
@@ -18,7 +19,7 @@ pub use layout::{all_bounds, part_bounds, part_count, passage_length, reachable_
 pub use mesh::{blocks_near_mine, build_block, build_collider_block, MineBlockMesh, MineColliderMesh};
 pub use sdf::{CarvedShape, Sample};
 pub use site::{cover_margins, find_site, pad_height, MinePlacement, MineSite, SiteInputs, SiteSearch};
-pub use surface::{trim_above_ground, world_blocks};
+pub use surface::{cell_is_cut, trim_above_ground, world_blocks, Ground};
 
 /// Union of two ground cut masks (32 x 32 cells each, None = no cut). None when neither cuts.
 pub fn merge_cut_masks(a: Option<Vec<bool>>, b: Option<Vec<bool>>) -> Option<Vec<bool>> {

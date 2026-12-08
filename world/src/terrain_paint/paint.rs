@@ -150,6 +150,9 @@ impl TerrainPaint {
             biome_color = Self::paint_outer_features(ctx, wx, wz, biome_color);
             core_color.lerp(biome_color, sample.outer)
         };
+        if let Some(mine) = ctx.mine.filter(|m| m.pad_border_contains(wx, wz)) {
+            color = self.pad_colour(&mine.cfg, wx, wz);
+        }
         if let Some(metro) = ctx.metro {
             color = metro.paint_ground(color, wx, wz);
         }
@@ -157,6 +160,14 @@ impl TerrainPaint {
         color *= 1.0 + Self::BRIGHTNESS_JITTER * Self::jitter(ctx.coord, cell_x, cell_z, half);
         color = Self::apply_hue(color, hue_n);
         GroundTriangle { positions: p, normal, color }
+    }
+
+    /// Packed dirt of the mine pad, with a little noise (data/mine.json colors.padRgb).
+    fn pad_colour(&self, cfg: &crate::mine::MineConfig, wx: f32, wz: f32) -> Color {
+        // new: DECISIONS 2026-12-08 (mine pad: 8-bit colour to 0..1)
+        let [r, g, b] = cfg.colors.pad_rgb.map(|c| c as f32 / 255.0);
+        let k = 1.0 + cfg.colors.pad_noise * self.patch_fine.get_noise_2d(wx, wz);
+        Color::new((r * k).clamp(0.0, 1.0), (g * k).clamp(0.0, 1.0), (b * k).clamp(0.0, 1.0), 1.0)
     }
 
     fn apply_hue(color: Color, n: f32) -> Color {
