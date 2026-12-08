@@ -1,0 +1,15 @@
+{
+  "id": "mine_inside",
+  "title": "Mine level 1 hall, flashlight on",
+  "place": "mountains",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 60,
+  "picture": "mine_inside.png",
+  "size": [1920, 1080],
+  "flags": ["--god-mode"],
+  "setup": {
+    "mine": "hall"
+  }
+}

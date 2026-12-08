@@ -45,6 +45,7 @@ pub fn render_frame(
             player: actors.player, bones: &mut render.bones, pack: render.pack.as_ref(),
             library: &mut render.library, ground_detail: &mut render.ground_detail, gunsmith_world: &mut actors.gunsmith_world,
         },
+        render.mine.as_mut(),
     );
     let placed = world_props::collect_placed(
         streamer, &beds, play.play.as_ref(), session.bench.as_ref(), &actors.gunsmith_world, &render.ground_detail,

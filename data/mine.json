@@ -35,6 +35,22 @@
     "trimSinkM": 0.05,
     "biome": "mountains"
   },
+  "game": {
+    "_why": "In-game numbers of the mine (MINE-2B). Metres. new: DECISIONS 2026-12-08 (mine)",
+    "drawRangeM": 250,
+    "_drawRangeM": "a block is drawn while the player is this close to its box (new: DECISIONS 2026-12-08 (mine))",
+    "solidRangeM": 120,
+    "solidOffExtraM": 40,
+    "_solidOffExtraM": "a block's collider is removed only when the player is solidRangeM + this far (new: DECISIONS 2026-12-08 (mine))",
+    "uploadsPerFrame": 4,
+    "_uploadsPerFrame": "blocks uploaded to the GPU per frame, nearest first (new: DECISIONS 2026-12-08 (mine))",
+    "entranceSpotM": 8,
+    "_entranceSpotM": "the entrance spot stands this far in front of the mouth (new: DECISIONS 2026-12-08 (mine))",
+    "hallNode": "l1hall",
+    "hallFacing": [1, 0, 0],
+    "floorRayM": 30,
+    "_floorRayM": "how far down the floor is searched for under a spot (new: DECISIONS 2026-12-08 (mine))"
+  },
   "nodes": [
     { "id": "entrance", "pos": [0, 0, 0], "kind": "room", "size": [4, 3, 4] },
     { "id": "bend", "pos": [-60, -7.2, 0], "kind": "junction", "size": [3, 3, 3] },

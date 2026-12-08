@@ -16,6 +16,8 @@ pub struct SceneSetup {
     pub town: Option<String>,
     /// New Halden spot (`edge`, `core`, `highway`, `town_view`, `top`, ...).
     pub metro: Option<String>,
+    /// Mine spot (MINE-2B): `entrance` (the pad at the mouth) or `hall` (level 1 hall floor).
+    pub mine: Option<String>,
     /// Lake picture spot (`island`, `motorwreck`, `riverrow`, ...).
     pub boat: Option<String>,
     /// R101 train picture spot: `station` (platform with the train) or `ride` (seated, riding).

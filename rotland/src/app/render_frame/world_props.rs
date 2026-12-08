@@ -34,11 +34,18 @@ pub(super) fn prepare_items_and_props<'a>(
     gpu: &Gpu,
     streamer: &'a Streamer,
     ctx: WorldPropsCtx<'_>,
+    mine: Option<&'a mut crate::mine::MineWorld>,
 ) -> Vec<DrawItem<'a>> {
     if let (Some(metro), Some(generator)) = (ctx.metro, ctx.world_gen) {
         metro.update_skyline(&gpu.device, generator, streamer, ctx.player);
     }
-    let items: Vec<DrawItem> = streamer
+    // The mine (MINE-2B) is pumped here (builds, uploads, colliders), then its near blocks are drawn.
+    let mine: Option<&'a crate::mine::MineWorld> = mine.map(|m| {
+        m.pump(&gpu.device, ctx.physics, ctx.player);
+        let shared: &'a crate::mine::MineWorld = m;
+        shared
+    });
+    let mut items: Vec<DrawItem> = streamer
         .chunks_in_order()
         .into_iter()
         .flat_map(|c| {
@@ -47,6 +54,9 @@ pub(super) fn prepare_items_and_props<'a>(
             std::iter::once(ground).chain(curbs)
         })
         .collect();
+    if let Some(mine) = mine {
+        items.extend(mine.draw_items(ctx.player));
+    }
     // Joint 0 is the identity: static instanced props use it
     ctx.bones.clear();
     ctx.bones.push(Mat4::IDENTITY);

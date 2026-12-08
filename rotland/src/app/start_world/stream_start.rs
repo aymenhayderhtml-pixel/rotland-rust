@@ -16,6 +16,7 @@ pub(super) fn start_streaming(
     // Scene runs (--fixed-dt) load chunks in a fixed order, so the picture does not depend on threads (R71)
     streamer.deterministic = session.test_flags.fixed_dt;
     crate::river_view::set_deterministic(session.test_flags.fixed_dt);
+    render.mine = crate::mine::MineWorld::start(&world_gen, session.test_flags.fixed_dt);
     streamer.felled = world
         .trees
         .fallen

@@ -43,6 +43,21 @@ impl PhysicsWorld {
         handle
     }
 
+    /// A static triangle mesh (mine cave rock) with the ground's collision groups. Returns an invalid
+    /// handle when the mesh is not valid. Caller must call `update_broad_phase()` before running queries.
+    pub fn add_static_trimesh_deferred(
+        &mut self,
+        vertices: Vec<[f32; 3]>,
+        indices: Vec<[u32; 3]>,
+    ) -> ColliderHandle {
+        let points: Vec<Vector> = vertices.into_iter().map(|v| Vector::new(v[0], v[1], v[2])).collect();
+        let Ok(shape) = SharedShape::trimesh(points, indices) else {
+            return ColliderHandle::invalid();
+        };
+        let collider = ColliderBuilder::new(shape).collision_groups(world_collision_groups()).build();
+        self.raw.insert_collider(collider, None)
+    }
+
     /// Like `add_static_tagged`, without refreshing the broad-phase yet.
     /// Caller must call `update_broad_phase()` before running queries.
     pub fn add_static_tagged_deferred(

@@ -27,6 +27,9 @@ pub fn apply_scene_setup(flags: &mut TestFlags, s: &SceneSetup) {
     flags.biome = s.biome.as_deref().and_then(|k| BiomeId::from_key(&k.to_ascii_lowercase()));
     flags.town = s.town.as_deref().map(|t| t.trim().to_ascii_lowercase());
     flags.metro = s.metro.as_deref().map(|t| t.trim().to_ascii_lowercase());
+    if let Some(mine) = &s.mine {
+        flags.mine = Some(mine.trim().to_ascii_lowercase());
+    }
     flags.boat = s.boat.as_deref().and_then(BoatFlag::parse);
     flags.train = s.train.as_deref().and_then(super::TrainFlag::parse);
     flags.horse = s.horse.as_deref().and_then(HorseFlag::parse);

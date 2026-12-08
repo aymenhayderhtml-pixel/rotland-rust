@@ -1,0 +1,15 @@
+{
+  "id": "mine_entrance",
+  "title": "Mine entrance on the pad, facing the mouth",
+  "place": "mountains",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 60,
+  "picture": "mine_entrance.png",
+  "size": [1920, 1080],
+  "flags": ["--god-mode"],
+  "setup": {
+    "mine": "entrance"
+  }
+}

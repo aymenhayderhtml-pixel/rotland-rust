@@ -35,6 +35,9 @@ fn apply_travel_flags(
     if let Some(key) = session.test_flags.metro.as_deref() {
         apply_metro_tp(gpu, render, world, actors, play, session, key);
     }
+    if let Some(key) = session.test_flags.mine.as_deref() {
+        crate::app::test_flags::mine::apply_mine_tp(gpu, render, world, actors, session, key);
+    }
     if let Some(flag) = session.test_flags.boat {
         apply_boat_tp(gpu, render, world, actors, session, flag);
     }

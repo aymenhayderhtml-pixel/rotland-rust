@@ -1,0 +1,107 @@
+//! Unit tests for the pure parts of the mine in the game (MINE-2B).
+
+use std::f32::consts::FRAC_PI_2;
+
+use glam::Vec3;
+
+use super::build::build_one;
+use super::draw::to_vertices;
+use super::solid::{solid_action, SolidAction};
+use super::spot::{local_spot, yaw_facing_xz, MineSpot};
+use super::{dist_to_box, MineGame};
+use world::mine::{MineBlockMesh, MineConfig};
+
+fn game() -> MineGame {
+    MineGame::load().expect("data/mine.json has a game block")
+}
+
+#[test]
+fn game_block_has_the_planned_numbers() {
+    let g = game();
+    assert_eq!(g.draw_range_m, 250.0);
+    assert_eq!(g.solid_range_m, 120.0);
+    assert_eq!(g.solid_off_extra_m, 40.0);
+    assert_eq!(g.uploads_per_frame, 4);
+    assert_eq!(g.entrance_spot_m, 8.0);
+    assert_eq!(g.hall_node, "l1hall");
+}
+
+#[test]
+fn spot_names_parse() {
+    assert_eq!(MineSpot::parse("Entrance"), Some(MineSpot::Entrance));
+    assert_eq!(MineSpot::parse(" hall "), Some(MineSpot::Hall));
+    assert_eq!(MineSpot::parse("bend"), None);
+}
+
+#[test]
+fn hall_spot_is_the_hall_node() {
+    let cfg = MineConfig::load().expect("mine config");
+    let (local, facing) = local_spot(MineSpot::Hall, &cfg, &game()).expect("hall node");
+    assert_eq!(local, Vec3::new(-34.5, -25.2, -147.0));
+    assert_eq!(facing, Vec3::X);
+}
+
+#[test]
+fn entrance_spot_faces_the_mouth() {
+    let cfg = MineConfig::load().expect("mine config");
+    let (local, facing) = local_spot(MineSpot::Entrance, &cfg, &game()).expect("entrance");
+    assert_eq!(local, Vec3::new(8.0, 0.0, 0.0));
+    // The facing vector points from the pad back to the mouth at the origin.
+    assert!((local + facing).length() < 1e-5);
+}
+
+#[test]
+fn yaw_matches_the_godot_convention() {
+    // Facing east (+X) is yaw -PI/2 (AGENTS.md rule 7).
+    assert!((yaw_facing_xz(1.0, 0.0) + FRAC_PI_2).abs() < 1e-5);
+    // Facing north (-Z) is yaw 0: forward = (-sin 0, -cos 0) = (0, -1).
+    assert!(yaw_facing_xz(0.0, -1.0).abs() < 1e-5);
+    // Whatever the yaw, forward = (-sin yaw, -cos yaw) points the same way as the input.
+    let (dx, dz) = (0.6f32, -0.8f32);
+    let yaw = yaw_facing_xz(dx, dz);
+    assert!((-yaw.sin() - dx).abs() < 1e-5 && (-yaw.cos() - dz).abs() < 1e-5);
+}
+
+#[test]
+fn solid_block_hysteresis() {
+    // Added inside the range, kept while between the two ranges, removed only beyond the outer one.
+    assert_eq!(solid_action(false, 100.0, 120.0, 160.0), SolidAction::Add);
+    assert_eq!(solid_action(false, 130.0, 120.0, 160.0), SolidAction::Keep);
+    assert_eq!(solid_action(true, 130.0, 120.0, 160.0), SolidAction::Keep);
+    assert_eq!(solid_action(true, 161.0, 120.0, 160.0), SolidAction::Remove);
+    assert_eq!(solid_action(false, 300.0, 120.0, 160.0), SolidAction::Keep);
+}
+
+#[test]
+fn distance_to_a_box() {
+    let bounds = (Vec3::ZERO, Vec3::splat(10.0));
+    assert_eq!(dist_to_box(Vec3::splat(5.0), bounds), 0.0);
+    assert!((dist_to_box(Vec3::new(13.0, 5.0, 5.0), bounds) - 3.0).abs() < 1e-5);
+}
+
+#[test]
+fn vertices_are_a_triangle_list_with_face_normals() {
+    let mesh = MineBlockMesh {
+        positions: vec![Vec3::ZERO, Vec3::X, Vec3::Z, Vec3::Y],
+        indices: vec![0, 2, 1, 0, 1, 3],
+        colors: vec![[10, 20, 30, 255]; 4],
+        ..Default::default()
+    };
+    let verts = to_vertices(&mesh);
+    assert_eq!(verts.len(), 6);
+    let n = verts[0].normal;
+    assert!((n[1].abs() - 1.0).abs() < 1e-5, "first face is flat on the ground: {n:?}");
+    assert_eq!(verts[3].position, [0.0, 0.0, 0.0]);
+    assert_eq!(verts[0].color, [10, 20, 30, 255]);
+    assert_eq!(verts[0].bone, 0);
+}
+
+#[test]
+fn a_block_far_from_the_rock_builds_nothing() {
+    // Far outside the mine's footprint: the layout has no rock there, so no block is made.
+    let cfg = MineConfig::load().expect("mine config");
+    let site = world::mine::MineSite { origin: Vec3::new(500.0, 0.0, 500.0), yaw: 0.0 };
+    let height = |_: f32, _: f32| 0.0;
+    let block = glam::IVec3::new(1000, 1000, 1000);
+    assert!(build_one(&cfg, 42, &site, &height, block).is_none());
+}

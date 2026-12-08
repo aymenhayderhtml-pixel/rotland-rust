@@ -69,6 +69,8 @@ pub struct RenderState {
     pub(crate) gore_view: crate::gore_view::GoreView,
     /// R85: sparks, smoke, dust and fire on the GPU particle system.
     pub particle_fx: crate::particle_fx::ParticleFx,
+    /// The mineral mine of this world (MINE-2B); None when the world has none.
+    pub mine: Option<crate::mine::MineWorld>,
 }
 
 /// Terrain, streaming chunks, static physics, trees, and POI markers.

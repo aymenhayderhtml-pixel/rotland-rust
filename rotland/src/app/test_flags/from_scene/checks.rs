@@ -37,6 +37,11 @@ fn check_travel_and_spots(s: &SceneSetup) -> Result<(), String> {
     {
         return Err(format!("setup.biome '{key}' is not a biome"));
     }
+    if let Some(raw) = &s.mine
+        && crate::mine::MineSpot::parse(raw).is_none()
+    {
+        return Err(format!("setup.mine '{raw}' is not entrance|hall"));
+    }
     if let Some(raw) = &s.boat
         && BoatFlag::parse(raw).is_none()
     {

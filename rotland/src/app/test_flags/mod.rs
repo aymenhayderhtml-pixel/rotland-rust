@@ -45,6 +45,7 @@ mod river_flags;
 #[cfg(test)]
 mod motor_flags_tests;
 mod metro_tp;
+mod mine;
 mod from_scene;
 #[cfg(test)]
 mod from_scene_tests;
@@ -134,6 +135,8 @@ pub struct TestFlags {
     pub town: Option<String>,
     /// `--metro=<spot>`: teleport into New Halden (`edge|core|highway|town_view|top|lobby|landmark|fallen|leaning|burnt|carwall|camp`).
     pub metro: Option<String>,
+    /// `--mine=entrance|hall`: stand at the mine entrance or on the hall floor (MINE-2B).
+    pub mine: Option<String>,
     /// `--boat=<spot>`: teleport to a lake picture spot (`BOAT_FLAG_NAMES`, R49-01, R50-04).
     pub boat: Option<BoatFlag>,
     /// R101: `--train=station|ride` picture spot.
@@ -254,6 +257,7 @@ impl TestFlags {
             no_fps: args.flag("--no-fps"),
             fixed_dt: args.value("--fixed-dt").is_some(),
             weather,
+            mine: args.value("--mine").map(|v| v.trim().to_ascii_lowercase()),
             ..Self::default()
         };
         from_scene::apply_scene_setup(&mut flags, &crate::scene::active());
