@@ -148,15 +148,18 @@ pub(super) fn step_siege_buildings_nav(
     };
 
     // Base siege: zombies chasing the player hit the player's walls (R22-N4)
-    frame_siege::update_siege(
-        dt,
-        render.pack.as_ref(),
-        play,
-        &mut world.physics,
-        Some(&mut *z),
-        actors.player,
-        alive,
-    );
+    {
+        let _phase = engine::timing::PhaseScope::new("siege");
+        frame_siege::update_siege(
+            dt,
+            render.pack.as_ref(),
+            play,
+            &mut world.physics,
+            Some(&mut *z),
+            actors.player,
+            alive,
+        );
+    }
 
     // Buildings near the player go on the map (Godot MapBuilding / WorldMap)
     if let (Some(st), Some(play_state), Some(g)) = (
@@ -173,15 +176,18 @@ pub(super) fn step_siege_buildings_nav(
         );
     }
 
-    world.nav.update(
-        actors.player,
-        world.world_gen.as_deref(),
-        world.streamer.as_ref(),
-        &world.physics,
-        &world.trees,
-        &play.build_mode,
-        &actors.car_solids,
-    );
+    {
+        let _phase = engine::timing::PhaseScope::new("nav");
+        world.nav.update(
+            actors.player,
+            world.world_gen.as_deref(),
+            world.streamer.as_ref(),
+            &world.physics,
+            &world.trees,
+            &play.build_mode,
+            &actors.car_solids,
+        );
+    }
 }
 
 /// Stray dogs and their fights.

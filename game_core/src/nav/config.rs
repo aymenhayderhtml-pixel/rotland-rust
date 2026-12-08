@@ -46,6 +46,9 @@ pub struct NavConfig {
     pub max_sync_tile_builds_per_frame: usize,
     /// Soft frame-time budget in milliseconds for synchronous tile builds.
     pub max_tile_build_time_ms: f32,
+    /// Soft frame-time budget in milliseconds for gathering tile inputs on the main thread
+    /// before the background worker (at most one gather may overshoot it).
+    pub max_gather_time_ms: f32,
     /// Fixed lower Y bound for tile heightfields (quantized multiple of `cell_height_m`).
     pub min_height_m: f32,
     /// Fixed upper Y bound for tile heightfields.
@@ -109,6 +112,8 @@ impl Default for NavConfig {
             max_sync_tile_builds_per_frame: 1,
             // data: navigation.json
             max_tile_build_time_ms: 3.0,
+            // data: navigation.json maxGatherTimeMs
+            max_gather_time_ms: 1.5,
             // data: navigation.json
             min_height_m: -32.0,
             // data: navigation.json

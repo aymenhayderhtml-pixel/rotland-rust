@@ -264,8 +264,7 @@ fn time_slice_budget_limits_builds_per_frame_and_stitches_tiles() {
 }
 
 #[test]
-fn build_and_path_are_deterministic() {
-    let cfg = NavConfig::default();
+fn build_and_path_are_deterministic() {    let cfg = NavConfig::default();
     let run_once = || {
         let mut mesh = flat_floor([-2.0, -2.0], [26.0, 26.0], 0.0);
         push_house_with_door(&mut mesh, 10.0, false);
@@ -274,4 +273,101 @@ fn build_and_path_are_deterministic() {
             .unwrap()
     };
     assert_eq!(run_once(), run_once());
+}
+
+/// A tile with no walkable geometry is a valid result: it must be built once and never again
+/// while nothing in the world changes (it used to be re-requested every frame forever).
+#[test]
+fn empty_tiles_are_built_once_not_every_frame() {
+    let cfg = NavConfig {
+        active_radius_m: 36.0,
+        ..NavConfig::default()
+    };
+    let mut sys = NavSystem::new(cfg);
+    let focus = Vec3::new(24.0, 0.0, 12.0);
+    sys.update_focus(focus);
+    assert!(sys.dirty_count() > 0);
+
+    let mut gathers = 0;
+    while sys.dirty_count() > 0 {
+        sys.step_sync_budget(focus, 8, 1000.0, |_, _| {
+            gathers += 1;
+            NavInputMesh::default()
+        });
+    }
+    let first_round = gathers;
+    assert!(first_round > 0);
+
+    for _ in 0..5 {
+        sys.update_focus(focus);
+        assert_eq!(sys.dirty_count(), 0);
+        let built = sys.step_sync_budget(focus, 8, 1000.0, |_, _| {
+            gathers += 1;
+            NavInputMesh::default()
+        });
+        assert_eq!(built, 0);
+    }
+    assert_eq!(gathers, first_round, "no tile may be gathered twice while nothing changes");
+}
+
+/// Standing in the same tile: `update_focus` must not request anything, whether tiles were
+/// built to a real mesh or to nothing.
+#[test]
+fn unchanged_focus_requests_nothing() {
+    let cfg = NavConfig {
+        active_radius_m: 36.0,
+        ..NavConfig::default()
+    };
+    let mut sys = NavSystem::new(cfg);
+    let focus = Vec3::new(24.0, 0.0, 12.0);
+    sys.update_focus(focus);
+    let mut gathers = 0;
+    while sys.dirty_count() > 0 {
+        sys.step_sync_budget(focus, 8, 1000.0, |coord, c| {
+            gathers += 1;
+            let ([min_x, min_z], [max_x, max_z]) = tile_bounds(coord, c);
+            let pad = c.border_margin_m();
+            flat_floor([min_x - pad, min_z - pad], [max_x + pad, max_z + pad], 0.0)
+        });
+    }
+    let first_round = gathers;
+    assert!(first_round > 0);
+    for _ in 0..5 {
+        sys.update_focus(focus);
+        let built = sys.step_sync_budget(focus, 8, 1000.0, |coord, c| {
+            gathers += 1;
+            let ([min_x, min_z], [max_x, max_z]) = tile_bounds(coord, c);
+            let pad = c.border_margin_m();
+            flat_floor([min_x - pad, min_z - pad], [max_x + pad, max_z + pad], 0.0)
+        });
+        assert_eq!(built, 0);
+    }
+    assert_eq!(gathers, first_round);
+}
+
+/// A newer change while a tile is being built must be rebuilt once the stale result arrives,
+/// and the tile must not be sent twice at the same time.
+#[test]
+fn invalidation_while_building_requeues_after_stale_result() {
+    let mut sys = NavSystem::new(NavConfig::default());
+    sys.mark_tile_dirty((0, 0));
+    let batch = sys.pop_dirty_batch(Vec3::ZERO, 1);
+    assert_eq!(batch.len(), 1);
+    let (coord, old_rev) = batch[0];
+
+    sys.mark_tile_dirty(coord);
+    assert!(
+        sys.pop_dirty_batch(Vec3::ZERO, 1).is_empty(),
+        "a tile already in flight must not be queued twice"
+    );
+
+    sys.apply_built_tiles(vec![BuiltNavTile {
+        coord,
+        revision: old_rev,
+        mesh: None,
+    }]);
+    assert_eq!(sys.dirty_count(), 1, "the newer change must stay queued");
+    let rebuilt = sys.pop_dirty_batch(Vec3::ZERO, 1);
+    assert_eq!(rebuilt.len(), 1);
+    assert!(rebuilt[0].1 > old_rev);
 }

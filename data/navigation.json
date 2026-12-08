@@ -15,6 +15,7 @@
   "keepRadiusM": 96.0,
   "maxSyncTileBuildsPerFrame": 1,
   "maxTileBuildTimeMs": 3.0,
+  "maxGatherTimeMs": 1.5,
   "minHeightM": -32.0,
   "maxHeightM": 128.0,
   "sampleHorizM": 2.5,
