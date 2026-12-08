@@ -37,6 +37,10 @@ pub struct RenderState {
     pub car_smoke: crate::car_visuals::CarSmokeSystem,
     pub fps: f32,
     pub flashlight_on: bool,
+    /// V22-S3: `--no-occlusion` turns the occlusion pass off for this run (for picture comparison).
+    pub occlusion_disabled: bool,
+    /// V22-S3: what the occlusion pass skipped this frame.
+    pub occlusion: crate::view_cull::OcclusionStats,
     pub scratch_beds: Vec<props::Placed>,
     /// Toxic cloud puffs (R32-07).
     pub toxic_cloud_view: crate::toxic_cloud_view::ToxicCloudView,

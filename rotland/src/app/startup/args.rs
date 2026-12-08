@@ -37,6 +37,7 @@ pub(super) fn apply_scene_args(
     let run_clock = args.flag("--run-clock");
     play.clock_frozen = session.scene != "play" || (forced_hour.is_some() && !run_clock);
     render.flashlight_on = crate::scene::active().flashlight;
+    render.occlusion_disabled = args.flag("--no-occlusion");
     session.free_cam = args.flag("--free");
     session.autowalk = crate::scene::active().autowalk;
     session.autoattack = args.flag("--autoattack");

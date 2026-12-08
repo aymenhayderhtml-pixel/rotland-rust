@@ -1,4 +1,11 @@
 {
-  "_notes": "View culling (V22-S2). propCellSizeM: each loaded chunk's placed models are grouped into square cells of this size (metres) with one bounding box, so a whole cell outside the camera (or sun) view is skipped without touching its objects. Smaller cells skip more but make more groups.",
-  "propCellSizeM": 16.0
+  "_notes": "View culling (V22-S2/S3). propCellSizeM: each loaded chunk's placed models are grouped into square cells of this size (metres) with one bounding box, so a whole cell outside the camera (or sun) view is skipped without touching its objects. Smaller cells skip more but make more groups. Occlusion (V22-S3): big solid building boxes are drawn into a small CPU depth picture (occlusionBufferWidth x occlusionBufferHeight) and main-view work fully hidden behind them is skipped; shadows and terrain are never occlusion-culled. occluderShrink keeps the occluder box inside the real model (0..1), minOccluderSizeM ignores thin pieces, occluderNearM ignores boxes around/next to the camera, maxOccluders bounds the work per frame (nearest win). occlusion=false (or --no-occlusion) switches the pass off.",
+  "propCellSizeM": 16.0,
+  "occlusion": true,
+  "occlusionBufferWidth": 256,
+  "occlusionBufferHeight": 144,
+  "maxOccluders": 64,
+  "occluderShrink": 0.6,
+  "minOccluderSizeM": 4.0,
+  "occluderNearM": 1.5
 }
