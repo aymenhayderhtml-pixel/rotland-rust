@@ -1,4 +1,5 @@
 """Builds every weapon .glb into assets/models/weapons/. Returns 1 if any is over budget.
+The double_spear is built by tools/blender/hq/double_spear.py (HQ kit).
 
 Run: blender -b --python tools/blender/weapons/build_weapons.py
 """
@@ -13,7 +14,6 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 WEAPONS = [
     "bat", "machete", "pistol", "knife", "axe", "shotgun", "rifle", "ak47", "smg", "crowbar", "katana",
     "bow", "arrow", "spear", "dagger", "hammer", "pipe", "fire_axe",
-    "double_spear",
     "fishing_rod",
     "revolver", "hunting_rifle", "crossbow", "crossbow_bolt", "grenade",
 ]

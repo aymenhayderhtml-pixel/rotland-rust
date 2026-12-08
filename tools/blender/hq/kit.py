@@ -353,7 +353,7 @@ def tri_count(obj):
 
 
 # ---------------------------------------------------------------- previews
-def render(path, objs, view=(1, -1, 0.5), size=900, lens=50, margin=0.9, bg=(0.62, 0.62, 0.64)):
+def render(path, objs, view=(1, -1, 0.5), size=900, lens=50, margin=0.9, bg=(0.62, 0.62, 0.64), target=None):
     """Workbench texture render (matches game colours) with a studio light."""
     scene = bpy.context.scene
     for o in bpy.context.scene.objects:
@@ -364,6 +364,8 @@ def render(path, objs, view=(1, -1, 0.5), size=900, lens=50, margin=0.9, bg=(0.6
     hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
     center = (lo + hi) / 2
     radius = (hi - lo).length / 2
+    if target is not None:
+        center, radius = Vector(target[0]), target[1]
     for n in ("HQCam",):
         if n in bpy.data.objects:
             bpy.data.objects.remove(bpy.data.objects[n], do_unlink=True)
