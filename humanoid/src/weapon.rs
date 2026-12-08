@@ -54,6 +54,7 @@ pub const TWO_HANDED_WEAPONS: &[&str] = &[
     "bow",
     "crossbow",
     "crowbar",
+    "double_spear",
     "fire_axe",
     "hammer",
     "hunting_rifle",

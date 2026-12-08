@@ -112,6 +112,7 @@ mod map_pins_tests;
 mod map_lake_tests;
 mod map_tests;
 mod melee_tests;
+mod twinblade_spear_tests;
 mod minimap_tests;
 mod noise_ring_tests;
 mod player_tests;

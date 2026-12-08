@@ -89,6 +89,8 @@
                       "color": "#a5abb0", "weaponId": "dagger", "description": "Fast and light concealable blade." },
   "spear":          { "name": "Spear", "category": "weapon", "weight": 1.8, "maxStack": 1, "value": 25,
                       "color": "#8b6f47", "weaponId": "spear", "description": "Long reach thrusting weapon. Can also be thrown." },
+  "double_spear":   { "name": "Twinblade Spear", "shortName": "Twinblade", "category": "weapon", "weight": 3.2, "maxStack": 1, "value": 140,
+                      "color": "#8fa3b8", "weaponId": "double_spear", "description": "A rare collector's piece: a crescent blade at each end, twisting metal bands and glowing blue stones. Wide sweeping reach." },
   "hammer":         { "name": "Sledgehammer", "shortName": "Hammer", "category": "weapon", "weight": 3.0, "maxStack": 1, "value": 30,
                       "color": "#4a4e52", "weaponId": "hammer", "description": "Heavy blunt weapon with high stagger." },
   "pipe":           { "name": "Lead Pipe", "shortName": "Pipe", "category": "weapon", "weight": 1.2, "maxStack": 1, "value": 8,

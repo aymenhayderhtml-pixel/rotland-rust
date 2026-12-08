@@ -39,6 +39,7 @@
     "bow":           { "price": 18 },
     "fire_axe":      { "price": 22 },
     "katana":        { "price": 95 },
+    "double_spear":  { "price": 130 },
 
     "red_dot":       { "price": 20 },
     "foregrip":      { "price": 22 },
