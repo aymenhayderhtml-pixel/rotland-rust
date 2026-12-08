@@ -44,4 +44,8 @@ Today's view: chunks are 64 m, High loads radius 3 (about 190-220 m), fog 120 ->
 Each step: before/after FPS (same scene, two runs), before/after pictures, `tools/merge_wave.sh check` clean, commit + push.
 
 ## Results
-(filled in per step)
+
+**Builds (2026-12-08):** flint adopted (owner request), see DECISIONS 2026-12-08: edits rebuild ~35-45% faster.
+
+**Step 2 (merged ad5042a2):** chunks' models grouped in 16 m cells (`data/view_culling.json`); whole cells outside the camera and sun views are skipped. A random test proves the same objects are drawn as before; forest picture before/after identical. Batching (render submit) was only ~2 ms before, so FPS did not move (forest 27/27, city 18/28, metro 20/31 avg FPS, noisy); the grid is groundwork for the far view (many more objects).
+New CPU timers found the real city/forest CPU cost: **the path-finding map (navmesh, R90) takes 24 ms (city) to 30-40 ms (forest) of main-thread time every frame** in `NavPlay::update` after `update_focus`. Step 2b fixes it.
