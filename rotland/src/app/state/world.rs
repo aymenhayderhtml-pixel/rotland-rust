@@ -80,6 +80,8 @@ pub struct WorldState {
     pub streamer: Option<streaming::Streamer>,
     pub physics: physics::PhysicsWorld,
     pub trees: game::TreeFelling,
+    /// MINE-5: the ore rocks of the world's mine (None when the world has no mine).
+    pub ore: Option<game::OreNodes>,
     pub falling: HashMap<String, (glam::IVec2, streaming::TreeSlot)>,
     pub poi_markers: HashMap<String, Vec<Vec3>>,
     pub poi_zombies: Option<game::PoiZombies>,

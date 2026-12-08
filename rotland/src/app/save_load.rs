@@ -74,6 +74,9 @@ pub fn save_now(
     if let Some(c) = &actors.cars {
         file.systems.extra.insert(game::CAR_SYSTEM_ID.into(), c.to_save());
     }
+    if let Some(o) = &world.ore {
+        file.systems.extra.insert(game::MINE_ORE_SAVE_ID.into(), o.to_save());
+    }
     if let Some(h) = &actors.horses {
         file.systems.extra.insert(crate::horse_save::KEY.into(), crate::horse_save::to_extra(&h.sim));
     }

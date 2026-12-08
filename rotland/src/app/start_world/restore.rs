@@ -61,6 +61,11 @@ pub(super) fn restore_saved_game(
                 crate::downed_play::restore_health(c, &mut actors.downed, r.health);
             }
         }
+        // MINE-5: the ore rocks of the mine, with the rocks broken before the save (old saves: all standing)
+        world.ore = crate::mine::ore::build(world_gen);
+        if let (Some(o), Some(v)) = (world.ore.as_mut(), file.systems.extra.get(game::MINE_ORE_SAVE_ID)) {
+            o.from_save(v);
+        }
         if let (Some(c), Some(v)) = (actors.cars.as_mut(), file.systems.extra.get(game::CAR_SYSTEM_ID)) {
             c.from_save(v);
         }

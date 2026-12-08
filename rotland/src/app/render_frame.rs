@@ -52,10 +52,16 @@ pub fn render_frame(
         render.mine.as_mut(),
         &mine_info,
     );
+    // MINE-5: ore rocks are added after the limit, so inside mode still draws them
+    let ore_placed = match (world.ore.as_ref(), render.pack.as_ref()) {
+        (Some(ore), Some(pack)) => crate::mine::ore::placed(ore, play.clock.day.max(0) as u32, &gpu.device, pack, &mut render.library),
+        _ => Vec::new(),
+    };
     let placed = world_props::collect_placed(
         streamer, &beds, play.play.as_ref(), session.bench.as_ref(), &actors.gunsmith_world, &render.ground_detail,
     )
-    .take(props_limit);
+    .take(props_limit)
+    .chain(ore_placed.iter());
     let (mut lighting, small) = lighting::build_lighting(
         lighting::LightingCtx {
             camera: &mut render.camera, flashlight_on: render.flashlight_on, car_markers: render.car_markers,
@@ -82,7 +88,8 @@ pub fn render_frame(
     let groups = world_props::collect_groups(
         streamer, &beds, play.play.as_ref(), session.bench.as_ref(), &actors.gunsmith_world, &render.ground_detail,
     )
-    .take(props_limit);
+    .take(props_limit)
+    .chain(ore_placed.iter().map(crate::props::PropGroup::One));
     let (mut main, mut shadow) = world_props::build_batches(
         &render.library, groups, &occluders, occlusion_on, &mut render.occlusion, &render.camera,
         target.aspect(), &renderer.shadows, &lighting, render.view.lod_scale,

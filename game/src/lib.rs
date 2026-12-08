@@ -108,6 +108,7 @@ pub use game_player::gun_feel::{
 pub use game_player::hit_feel::{BloodMark, BloodPool, HitFeelConfig, HitPause, MeleeShake};
 pub use game_player::hit_react::{HitInput, HitReactConfig, HitReactState, HitReaction, HitSide, hit_side};
 pub use game_player::ladders::*;
+pub use game_player::mining::{ore_key, MineHit, MiningConfig, OreNode, OreNodes, MINE_ORE_KEY, MINE_ORE_SAVE_ID}; // new: MINE-5 pickaxe ore rocks
 pub use game_player::melee_combo::{ComboMove, MeleeComboState, MeleeMovesConfig};
 pub use game_player::night_vision::{NightVision, BATTERY_ITEM};
 pub use game_player::player::*;

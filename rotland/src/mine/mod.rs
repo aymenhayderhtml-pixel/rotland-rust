@@ -8,6 +8,7 @@ mod build;
 mod draw;
 mod inside;
 mod lamps;
+pub mod ore; // MINE-5: ore rocks the pickaxe mines
 mod solid;
 mod spot;
 #[cfg(test)]

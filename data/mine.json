@@ -73,6 +73,27 @@
     "dynamicLamps": 8,
     "_dynamicLamps": "inside mode: moving things (player, zombies) get this many nearest mine lamps; the cave itself has its lamp light baked in (MINE-3B) (new: DECISIONS 2026-12-08 (mine))"
   },
+  "mining": {
+    "_why": "Mining with a pickaxe (MINE-5): ore rocks in the mine, copied from the tree felling design. new: DECISIONS 2026-12-08 (mine)",
+    "weapon": "pickaxe",
+    "_weapon": "the melee weapon id that mines (data/weapons.json)",
+    "reachM": 2.2,
+    "_reachM": "a swing mines a rock this close to the player (new: DECISIONS 2026-12-08 (mine))",
+    "frontCos": 0.5,
+    "_frontCos": "a rock counts as in front of the swing when the angle to the swing direction is at most 60 degrees (new: DECISIONS 2026-12-08 (mine))",
+    "respawnDays": 3,
+    "_respawnDays": "a broken ore rock stands again this many game days after it broke (new: DECISIONS 2026-12-08 (mine))",
+    "ores": {
+      "coal":   { "item": "coal",       "hits": 3, "yield": [2, 3] },
+      "copper": { "item": "copper_ore", "hits": 3, "yield": [1, 2] },
+      "iron":   { "item": "iron_ore",   "hits": 4, "yield": [1, 2] },
+      "silver": { "item": "silver_ore", "hits": 4, "yield": [1, 1] },
+      "quartz": { "item": "quartz",     "hits": 4, "yield": [1, 2] },
+      "gold":   { "item": "gold_ore",   "hits": 5, "yield": [1, 1] },
+      "gem":    { "item": "raw_gem",    "hits": 6, "yield": [1, 1] }
+    },
+    "_ores": "hits to break one rock and the [min, max] items it yields (new: DECISIONS 2026-12-08 (mine))"
+  },
   "lamps": {
     "_why": "Mine lamps (MINE-3, placement and colour) and their baked light in the cave rock (MINE-3B). Metres. new: DECISIONS 2026-12-08 (mine)",
     "spacingM": 12,

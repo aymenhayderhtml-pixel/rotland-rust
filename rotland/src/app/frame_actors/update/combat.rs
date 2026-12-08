@@ -47,6 +47,8 @@ pub(super) fn step_combat(
         .player_ctrl
         .as_ref()
         .map_or(ctx.actors.player, |pl| pl.position);
+    // MINE-5: the pickaxe mines ore rocks with the same swing (the tree chop helper below does trees)
+    crate::mine::ore::strike_ore(swung.clone(), player_pos, ctx.world, ctx.play);
     // Tree felling helper
     strike_trees(swung, player_pos, ctx.world, ctx.play, ctx.audio);
 }

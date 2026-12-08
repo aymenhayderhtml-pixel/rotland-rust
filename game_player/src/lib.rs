@@ -11,6 +11,7 @@ pub mod hit_react;
 pub mod boats;
 pub mod ladders;
 pub mod melee_combo;
+pub mod mining;
 pub mod night_vision;
 pub mod player;
 pub mod riding;
