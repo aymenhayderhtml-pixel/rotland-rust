@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use wgpu::util::DeviceExt;
 
 /// One vertex of a coloured, flat-shaded mesh: the baked model-pack vertex (terrain uses it too).
@@ -11,13 +13,36 @@ pub const COLOR_VERTEX_LAYOUT: wgpu::VertexBufferLayout<'static> = wgpu::VertexB
     attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Unorm8x4, 3 => Uint8x4],
 };
 
-/// A mesh living on the GPU. Non-indexed: flat shading needs its own vertices per triangle anyway.
+/// A mesh living on the GPU, drawn through an index buffer. The vertices are de-duplicated on
+/// position, colour and bone (the shader computes the flat face normal itself), so `vertex_count`
+/// is the number of unique vertices and `index_count` the number of indices (3 per triangle).
 pub struct GpuMesh {
     pub vertices: wgpu::Buffer,
     pub vertex_count: u32,
+    pub indices: wgpu::Buffer,
+    pub index_count: u32,
+    pub index_format: wgpu::IndexFormat,
     /// World-space bounds, for culling.
     pub min: glam::Vec3,
     pub max: glam::Vec3,
+}
+
+/// Merges vertices that share position (exact bits), colour and bone. Returns the unique vertices
+/// (first occurrence kept, so the normal of the first triangle is used) and one index per input
+/// vertex, in the same order, so triangle order and winding are preserved.
+pub fn index_vertices(src: &[ColorVertex]) -> (Vec<ColorVertex>, Vec<u32>) {
+    let mut seen: HashMap<([u32; 3], [u8; 4], u8), u32> = HashMap::new();
+    let mut unique: Vec<ColorVertex> = Vec::new();
+    let mut indices = Vec::with_capacity(src.len());
+    for v in src {
+        let key = (v.position.map(f32::to_bits), v.color, v.bone);
+        let index = *seen.entry(key).or_insert_with(|| {
+            unique.push(*v);
+            (unique.len() - 1) as u32
+        });
+        indices.push(index);
+    }
+    (unique, indices)
 }
 
 impl GpuMesh {
@@ -30,11 +55,99 @@ impl GpuMesh {
             min = min.min(p);
             max = max.max(p);
         }
-        let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+        let (unique, indices) = index_vertices(vertices);
+        let vertex_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some(label),
-            contents: bytemuck::cast_slice(vertices),
+            contents: bytemuck::cast_slice(&unique),
             usage: wgpu::BufferUsages::VERTEX,
         });
-        Self { vertices: buffer, vertex_count: vertices.len() as u32, min, max }
+        let (index_format, index_bytes): (wgpu::IndexFormat, Vec<u8>) = if unique.len() <= 65535 {
+            let small: Vec<u16> = indices.iter().map(|&i| i as u16).collect();
+            (wgpu::IndexFormat::Uint16, bytemuck::cast_slice(&small).to_vec())
+        } else {
+            (wgpu::IndexFormat::Uint32, bytemuck::cast_slice(&indices).to_vec())
+        };
+        let index_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some(label),
+            contents: &index_bytes,
+            usage: wgpu::BufferUsages::INDEX,
+        });
+        Self {
+            vertices: vertex_buffer,
+            vertex_count: unique.len() as u32,
+            indices: index_buffer,
+            index_count: indices.len() as u32,
+            index_format,
+            min,
+            max,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn v(position: [f32; 3], color: [u8; 4], bone: u8, normal: [f32; 3]) -> ColorVertex {
+        ColorVertex { position, normal, color, bone, _pad: [0; 3] }
+    }
+
+    const RED: [u8; 4] = [200, 30, 30, 255];
+    const GREEN: [u8; 4] = [30, 200, 30, 255];
+    const UP: [f32; 3] = [0.0, 1.0, 0.0];
+
+    #[test]
+    fn two_triangles_sharing_an_edge_become_four_vertices() {
+        // Square split along the diagonal (0,0)-(1,1): the two shared corners are the same point.
+        let a = v([0.0, 0.0, 0.0], RED, 0, UP);
+        let b = v([1.0, 0.0, 0.0], RED, 0, UP);
+        let c = v([1.0, 0.0, 1.0], RED, 0, UP);
+        let d = v([0.0, 0.0, 1.0], RED, 0, UP);
+        let src = [a, b, c, a, c, d];
+        let (unique, indices) = index_vertices(&src);
+        assert_eq!(unique.len(), 4);
+        assert_eq!(indices.len(), 6);
+        assert_eq!(indices, vec![0, 1, 2, 0, 2, 3]);
+    }
+
+    #[test]
+    fn different_colour_on_a_shared_corner_is_not_shared() {
+        let a = v([0.0, 0.0, 0.0], RED, 0, UP);
+        let b = v([1.0, 0.0, 0.0], RED, 0, UP);
+        let c = v([1.0, 0.0, 1.0], RED, 0, UP);
+        let a2 = v([0.0, 0.0, 0.0], GREEN, 0, UP);
+        let d = v([0.0, 0.0, 1.0], RED, 0, UP);
+        let (unique, indices) = index_vertices(&[a, b, c, a2, c, d]);
+        assert_eq!(unique.len(), 5);
+        assert_eq!(indices, vec![0, 1, 2, 3, 2, 4]);
+    }
+
+    #[test]
+    fn different_bone_is_not_shared() {
+        let a = v([0.0; 3], RED, 0, UP);
+        let b = v([0.0; 3], RED, 1, UP);
+        let (unique, indices) = index_vertices(&[a, b, a]);
+        assert_eq!(unique.len(), 2);
+        assert_eq!(indices, vec![0, 1, 0]);
+    }
+
+    #[test]
+    fn normals_are_ignored_when_merging() {
+        // Same corner, different (flat) face normals: merged, the first normal is kept.
+        let a = v([0.0; 3], RED, 0, [0.0, 1.0, 0.0]);
+        let b = v([0.0; 3], RED, 0, [1.0, 0.0, 0.0]);
+        let (unique, indices) = index_vertices(&[a, b]);
+        assert_eq!(unique.len(), 1);
+        assert_eq!(indices, vec![0, 0]);
+        assert_eq!(unique[0].normal, [0.0, 1.0, 0.0]);
+    }
+
+    #[test]
+    fn triangle_winding_is_preserved() {
+        let p = [v([0.0; 3], RED, 0, UP), v([1.0, 0.0, 0.0], RED, 0, UP), v([0.0, 0.0, 1.0], RED, 0, UP)];
+        let (unique, indices) = index_vertices(&[p[0], p[2], p[1]]);
+        assert_eq!(indices, vec![0, 1, 2]);
+        assert_eq!(unique[1].position, [0.0, 0.0, 1.0]);
+        assert_eq!(unique[2].position, [1.0, 0.0, 0.0]);
     }
 }

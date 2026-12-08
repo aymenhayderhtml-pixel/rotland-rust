@@ -19,9 +19,10 @@ impl LitRenderer {
             let d = &items[i];
             pass.set_bind_group(1, &self.draw_bind, &[(i as u64 * DRAW_STRIDE) as u32]);
             pass.set_vertex_buffer(0, d.mesh.vertices.slice(..));
-            pass.draw(0..d.mesh.vertex_count, 0..1);
+            pass.set_index_buffer(d.mesh.indices.slice(..), d.mesh.index_format);
+            pass.draw_indexed(0..d.mesh.index_count, 0, 0..1);
             draws += 1;
-            triangles += d.mesh.vertex_count as u64 / 3;
+            triangles += d.mesh.index_count as u64 / 3;
         }
         (draws, triangles)
     }
@@ -44,9 +45,10 @@ impl LitRenderer {
             for &(idx, first, count) in ranges {
                 let b = &instanced[idx];
                 pass.set_vertex_buffer(0, b.mesh.vertices.slice(..));
-                pass.draw(0..b.mesh.vertex_count, first..first + count);
+                pass.set_index_buffer(b.mesh.indices.slice(..), b.mesh.index_format);
+                pass.draw_indexed(0..b.mesh.index_count, 0, first..first + count);
                 draws += 1;
-                triangles += (b.mesh.vertex_count / 3) as u64 * count as u64;
+                triangles += (b.mesh.index_count / 3) as u64 * count as u64;
             }
         }
         (draws, triangles)
@@ -72,9 +74,10 @@ impl LitRenderer {
                 let count = b.instances.len() as u32;
                 if count > 0 {
                     pass.set_vertex_buffer(0, b.mesh.vertices.slice(..));
-                    pass.draw(0..b.mesh.vertex_count, first..first + count);
+                    pass.set_index_buffer(b.mesh.indices.slice(..), b.mesh.index_format);
+                    pass.draw_indexed(0..b.mesh.index_count, 0, first..first + count);
                     draws += 1;
-                    triangles += (b.mesh.vertex_count / 3) as u64 * count as u64;
+                    triangles += (b.mesh.index_count / 3) as u64 * count as u64;
                 }
                 first += count;
             }

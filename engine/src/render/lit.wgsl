@@ -187,8 +187,24 @@ fn mesh_vs(v: VsIn) -> VsOut {
     return o;
 }
 
-fn shade_fragment(i: VsOut) -> vec4<f32> {
-    let n = normalize(i.normal);
+// Flat face normal from the screen derivatives of the world position. Meshes are indexed (corners shared
+// by position, colour and bone), so the vertex normal is no longer per face. Each triangle's position is
+// linear, so this is exact. The normal is turned to face the camera: a front-facing (visible) face's outward
+// side is the one that faces the camera. Must be called before any discard (derivatives need uniform flow).
+fn flat_normal(world: vec3<f32>) -> vec3<f32> {
+    let c = cross(dpdx(world), dpdy(world));
+    let len = length(c);
+    if (len < 1e-20) {
+        return vec3(0.0, 1.0, 0.0);
+    }
+    var n = c / len;
+    if (dot(n, scene.camera_pos.xyz - world) < 0.0) {
+        n = -n;
+    }
+    return n;
+}
+
+fn shade_fragment(i: VsOut, n: vec3<f32>) -> vec4<f32> {
     let dist = distance(i.world, scene.camera_pos.xyz);
     let ndl = max(dot(n, scene.sun_dir.xyz), 0.0);
     var shade = 1.0;
@@ -214,12 +230,13 @@ fn shade_fragment(i: VsOut) -> vec4<f32> {
 // Normal fragment entry point: NO discard, keeps early depth test (Early-Z) active on Intel integrated GPUs
 @fragment
 fn mesh_fs(i: VsOut) -> @location(0) vec4<f32> {
-    return shade_fragment(i);
+    return shade_fragment(i, flat_normal(i.world));
 }
 
 // Fading fragment entry point: dither discard used ONLY for instances inside a fade band
 @fragment
 fn mesh_fs_fade(i: VsOut) -> @location(0) vec4<f32> {
+    let n = flat_normal(i.world);
     let fade_bits = bitcast<u32>(i.lod_fade);
     let is_complementary = (fade_bits & 0x80000000u) != 0u;
     let fade = abs(i.lod_fade);
@@ -240,7 +257,7 @@ fn mesh_fs_fade(i: VsOut) -> @location(0) vec4<f32> {
             discard;
         }
     }
-    return shade_fragment(i);
+    return shade_fragment(i, n);
 }
 
 // ---- skinned meshes (characters): rigid skinning, many instances per draw.
