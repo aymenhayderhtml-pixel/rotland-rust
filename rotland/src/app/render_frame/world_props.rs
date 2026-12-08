@@ -56,8 +56,8 @@ pub(super) fn prepare_items_and_props<'a>(
             .chunks_in_order()
             .into_iter()
             .flat_map(|c| {
-                let ground = DrawItem { lod: 0, mesh: &c.ground, offset: c.origin, fog_scale: 1.0 };
-                let curbs = c.curbs.as_ref().map(|mesh| DrawItem { lod: 0, mesh, offset: glam::Vec3::ZERO, fog_scale: 1.0 });
+                let ground = DrawItem { lod: 0, mesh: &c.ground, offset: c.origin, fog_scale: 1.0, baked: None };
+                let curbs = c.curbs.as_ref().map(|mesh| DrawItem { lod: 0, mesh, offset: glam::Vec3::ZERO, fog_scale: 1.0, baked: None });
                 std::iter::once(ground).chain(curbs)
             })
             .collect()

@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use engine::render::{SpotLight, MAX_LAMPS};
+use engine::render::SpotLight;
 use glam::Vec3;
 use world::mine::{hops_from, part_at, part_name, CarvedShape, MineConfig, MineSite};
 
@@ -108,7 +108,7 @@ impl MineWorld {
             inside,
             part_name: view.part.map(|p| part_name(&self.cfg, p)).unwrap_or_default(),
             visible,
-            lamps: if inside { nearest(&self.lamps, camera, MAX_LAMPS) } else { Vec::new() },
+            lamps: if inside { nearest(&self.lamps, camera, self.game.dynamic_lamps) } else { Vec::new() },
             dark: if inside { self.dark.clone() } else { None },
             probe: inside.then(|| self.probe()),
             camera,

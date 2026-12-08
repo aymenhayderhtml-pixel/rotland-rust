@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use glam::{IVec3, Vec3};
+use rayon::prelude::*;
 use world::mine::{
     blocks_near_mine, build_block, build_collider_block, trim_above_ground, Ground, MineBlockMesh, MineConfig,
     MineSite,
@@ -20,17 +21,27 @@ pub enum BuildMsg {
     Done(f32),
 }
 
-/// Starts the build thread for one world's mine and returns the channel it reports on.
+/// Starts the build thread for one world's mine and returns the channel it reports on. Blocks are
+/// built in small groups on the rayon pool (MINE-3B: the lamp bake is the slow part); each group is
+/// sent in block order, so the blocks arrive in the same order every run.
 pub fn spawn(world_gen: Arc<WorldGenerator>, cfg: MineConfig, site: MineSite, seed: i32) -> Receiver<BuildMsg> {
     let (tx, rx) = channel();
     std::thread::spawn(move || {
         let started = Instant::now();
-        let height = |x: f32, z: f32| world_gen.height(x, z);
-        for block in blocks_near_mine(&cfg) {
-            if let Some(built) = build_one(&cfg, seed, &site, &height, block)
-                && tx.send(BuildMsg::Block(Box::new(built))).is_err()
-            {
-                return;
+        let blocks = blocks_near_mine(&cfg);
+        let group = rayon::current_num_threads().max(1) * 2;
+        for chunk in blocks.chunks(group) {
+            let built: Vec<Option<MineBlock>> = chunk
+                .par_iter()
+                .map(|&block| {
+                    let height = |x: f32, z: f32| world_gen.height(x, z);
+                    build_one(&cfg, seed, &site, &height, block)
+                })
+                .collect();
+            for b in built.into_iter().flatten() {
+                if tx.send(BuildMsg::Block(Box::new(b))).is_err() {
+                    return;
+                }
             }
         }
         let _ = tx.send(BuildMsg::Done(started.elapsed().as_secs_f32() * 1000.0));

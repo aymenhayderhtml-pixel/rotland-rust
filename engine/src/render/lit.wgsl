@@ -164,10 +164,15 @@ struct VsOut {
     @location(5) @interpolate(flat) fog_scale: f32,
     @location(6) clip_xyw: vec3<f32>,
     @location(7) @interpolate(flat) hit_flash: f32,
+    // MINE-3B: baked cave light. `bake` is the vertex alpha (sqrt-encoded intensity, smooth);
+    // `baked_light` (flat) x = 1 when baked, yzw = the linear lamp colour times bakedMax.
+    @location(8) bake: f32,
+    @location(9) @interpolate(flat) baked_light: vec4<f32>,
 };
 
-// Per-draw offset (chunk origin), so chunk meshes keep small local coordinates
-struct Draw { offset: vec4<f32> };
+// Per-draw offset (chunk origin), so chunk meshes keep small local coordinates. info: MINE-3B baked
+// lamp light (x = 1 when baked, yzw = linear colour times bakedMax); the vertex shader reads it.
+struct Draw { offset: vec4<f32>, info: vec4<f32> };
 @group(1) @binding(0) var<uniform> draw: Draw;
 
 @vertex
@@ -179,11 +184,14 @@ fn mesh_vs(v: VsIn) -> VsOut {
     o.world = world;
     o.normal = v.normal;
     o.albedo = srgb_to_linear(v.color.rgb);
-    o.glow = 1.0 - v.color.a;
+    // Baked cave vertices keep their alpha for the light, so they carry no self-light
+    o.glow = select(1.0 - v.color.a, 0.0, draw.info.x > 0.5);
     o.lod_fade = 1.0;
     o.fog_scale = max(draw.offset.w, 1.0);
     o.clip_xyw = vec3(clip.x, clip.y, clip.w);
     o.hit_flash = 0.0;
+    o.bake = v.color.a;
+    o.baked_light = draw.info;
     return o;
 }
 
@@ -220,7 +228,14 @@ fn shade_fragment(i: VsOut, n: vec3<f32>) -> vec4<f32> {
     let moon = scene.moon_color.rgb * scene.moon_dir.w * max(dot(n, scene.moon_dir.xyz), 0.0);
     // R88: wet ground is a little darker (flat up-facing surfaces only; the hue stays the same).
     let albedo = i.albedo * (1.0 - scene.lamp_info.y * smoothstep(0.6, 0.95, n.y));
-    var color = albedo * (sun + moon + ambient + spot_lights(i.world, n) + small_lights(i.world, n)) + albedo * i.glow * 3.0;
+    // MINE-3B: a baked cave vertex has its mine lamp light in the alpha (decoded: squared), the small lights are skipped
+    var lamp_light = vec3(0.0);
+    if (i.baked_light.x > 0.5) {
+        lamp_light = i.baked_light.yzw * i.bake * i.bake;
+    } else {
+        lamp_light = small_lights(i.world, n);
+    }
+    var color = albedo * (sun + moon + ambient + spot_lights(i.world, n) + lamp_light) + albedo * i.glow * 3.0;
     let fog = smoothstep(scene.fog.x, scene.fog.y, dist / i.fog_scale) * scene.fog.z;
     color = mix(color, scene.fog_color.rgb, fog);
     color = mix(color, vec3(1.0), clamp(i.hit_flash, 0.0, 1.0));
@@ -309,6 +324,8 @@ fn skinned_vs(v: SkinIn) -> VsOut {
     o.fog_scale = 1.0;
     o.clip_xyw = vec3(clip.x, clip.y, clip.w);
     o.hit_flash = v.hit_flash;
+    o.bake = 0.0;
+    o.baked_light = vec4(0.0);
     return o;
 }
 

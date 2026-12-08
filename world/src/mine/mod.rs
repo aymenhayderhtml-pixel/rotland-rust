@@ -1,7 +1,9 @@
 //! The mineral mine: a cave rock generator (pure logic, no GPU). Layout and look numbers live in
 //! `data/mine.json`; see docs/PLAN_MINE.md.
 
+mod bake;
 mod config;
+mod lamps;
 mod layout;
 mod mesh;
 mod sdf;
@@ -14,7 +16,9 @@ mod surface;
 #[cfg(test)]
 mod tests;
 
+pub use bake::{decode as decode_baked, encode as encode_baked};
 pub use config::{MineConfig, NodeKind, Ore, SiteConfig, TunnelStyle};
+pub use lamps::{hall_lamps, local_lamps, tunnel_lamps, LampConfig};
 pub use layout::{
     all_bounds, hops_from, part_at, part_bounds, part_count, part_index, part_name, passage_length, reachable_from,
     tunnel_ends,

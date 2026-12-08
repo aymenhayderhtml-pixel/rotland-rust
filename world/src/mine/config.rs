@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use serde::Deserialize;
 
+use super::lamps::LampConfig;
 use crate::biome::BiomeId;
 
 /// The whole mine: voxel sizes, rock noise, blending, the layout graph, ore spots and colours.
@@ -23,6 +24,8 @@ pub struct MineConfig {
     pub ore_tries: u32,
     pub colors: ColorsDef,
     pub site: SiteConfig,
+    /// Mine lamps and their baked light (MINE-3B).
+    pub lamps: LampConfig,
 }
 
 /// Where the mine goes in the world (the `site` block of data/mine.json).

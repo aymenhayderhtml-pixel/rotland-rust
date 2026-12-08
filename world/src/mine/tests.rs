@@ -268,3 +268,91 @@ fn hops_count_graph_steps() {
     let lvl3 = layout::node_index(&c, "lvl3").expect("lvl3");
     assert!(hops[lvl3] > 3, "level 3 is far from the level 1 hall");
 }
+
+// --- MINE-3B: baked lamp light ---
+
+#[test]
+fn baked_light_is_strong_next_to_a_lamp_and_zero_two_ranges_away() {
+    let c = cfg();
+    let shape = CarvedShape::new(&c, SEED);
+    let lamp = tunnel_lamps(&c, 0)[0];
+    let range = c.lamps.range_m;
+    // One metre under the lamp, facing it (the tunnel air is open between them).
+    let near = lamp + Vec3::new(0.0, -1.0, 0.0);
+    let i_near = super::bake::intensity(&c.lamps, &shape, &[lamp], near, Vec3::Y);
+    let far = lamp + Vec3::new(2.0 * range, 0.0, 0.0);
+    let i_far = super::bake::intensity(&c.lamps, &shape, &[lamp], far, Vec3::NEG_X);
+    assert!(i_near > 0.5, "next to the lamp the cave is lit: {i_near}");
+    assert_eq!(i_far, 0.0, "two lamp ranges away there is no light");
+    assert!(i_near > i_far);
+}
+
+#[test]
+fn a_vertex_behind_rock_from_its_only_lamp_gets_no_light() {
+    let c = cfg();
+    let shape = CarvedShape::new(&c, SEED);
+    let mut tested = 0;
+    for lamp in local_lamps(&c).into_iter().take(60) {
+        for x in -5..=5 {
+            for y in -5..=5 {
+                for z in -5..=5 {
+                    let off = Vec3::new(x as f32, y as f32, z as f32);
+                    let len = off.length();
+                    if !(2.0..=5.0).contains(&len) {
+                        continue;
+                    }
+                    let p = lamp + off;
+                    if shape.carved_distance(p) >= -0.2 {
+                        continue; // in rock or at its skin
+                    }
+                    // Is there rock on the straight line from p to the lamp? (sampled every 0.1 m)
+                    let blocked = (1..50).any(|k| shape.carved_distance(p + (lamp - p) * (k as f32 / 50.0)) >= 0.0);
+                    if !blocked {
+                        continue;
+                    }
+                    let n = (lamp - p).normalize();
+                    let i = super::bake::intensity(&c.lamps, &shape, &[lamp], p, n);
+                    assert_eq!(i, 0.0, "behind rock at {p:?} from lamp {lamp:?}");
+                    tested += 1;
+                }
+            }
+        }
+        if tested >= 20 {
+            break;
+        }
+    }
+    assert!(tested >= 1, "found a blocked vertex to test");
+}
+
+#[test]
+fn baked_alpha_round_trips_in_sqrt_space() {
+    let max = cfg().lamps.baked_max;
+    for a in 0..=255u8 {
+        assert_eq!(encode_baked(decode_baked(a, max), max), a, "alpha {a}");
+    }
+    for k in 0..=300 {
+        let i = max * k as f32 / 300.0;
+        let back = decode_baked(encode_baked(i, max), max);
+        let err = ((back / max).sqrt() - (i / max).sqrt()).abs() * 255.0;
+        assert!(err <= 0.5 + 1e-3, "intensity {i} comes back as {back} ({err} steps off)");
+    }
+}
+
+#[test]
+fn baked_alpha_varies_over_a_block_with_lamps() {
+    let c = cfg();
+    let mut seen = Vec::new();
+    // The blocks that hold a lamp (the entrance blocks have none).
+    let blocks: Vec<IVec3> = local_lamps(&c).into_iter().take(12).map(|p| (p / c.block_m).floor().as_ivec3()).collect();
+    for block in blocks {
+        let g = Ground { site: &PLAIN, height: &deep, cell_m: 2.0 };
+        let m = build_block(&c, SEED, &g, block, c.voxel_m);
+        if m.colors.is_empty() {
+            continue;
+        }
+        let lo = m.colors.iter().map(|c| c[3]).min().unwrap_or(0);
+        let hi = m.colors.iter().map(|c| c[3]).max().unwrap_or(0);
+        seen.push((lo, hi));
+    }
+    assert!(seen.iter().any(|&(lo, hi)| hi > 0 && lo < hi), "some block has lit and dark vertices: {seen:?}");
+}

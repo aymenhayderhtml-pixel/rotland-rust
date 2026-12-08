@@ -6,6 +6,7 @@ use fast_surface_nets::ndshape::{RuntimeShape, Shape};
 use fast_surface_nets::{surface_nets, SurfaceNetsBuffer};
 use glam::{IVec3, Vec3};
 
+use super::bake;
 use super::config::MineConfig;
 use super::layout;
 use super::sdf::CarvedShape;
@@ -127,6 +128,7 @@ pub fn build_block(cfg: &MineConfig, seed: i32, ground: &Ground, block: IVec3, v
     if s.clipped {
         paint_ground_piece(cfg, ground, &s, &mut colors);
     }
+    bake::apply(cfg, seed, bounds, &s.positions, &s.normals, &mut colors);
     MineBlockMesh { positions: s.positions, indices: s.indices, colors, bounds, parts: s.parts }
 }
 

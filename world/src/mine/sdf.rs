@@ -151,6 +151,16 @@ impl CarvedShape {
         self.sample(p).d
     }
 
+    /// Carved distance at `p` without the rock noise (cheap; the light bake marches through it).
+    pub fn carved_distance(&self, p: Vec3) -> f32 {
+        let mut d = f32::MAX;
+        for shape in &self.shapes {
+            let (pd, _) = shape.eval(p);
+            d = if d == f32::MAX { pd } else { smin(d, pd, self.blend) };
+        }
+        d
+    }
+
     /// Raw rock noise at `p`, in about -1..1 (used for colour variation).
     pub fn noise_at(&self, p: Vec3) -> f32 {
         self.noise.get_noise_3d(p.x, p.y, p.z)

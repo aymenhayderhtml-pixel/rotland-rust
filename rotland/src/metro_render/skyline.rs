@@ -67,7 +67,7 @@ impl SkylineBatch {
     /// `fog_scale` = skyline fog end / the frame's fog end, so the far towers fade into the haze
     /// thousands of metres out instead of at the normal 190 m (and cast no shadow).
     pub fn draw_items(&self, fog_scale: f32) -> Vec<DrawItem<'_>> {
-        self.mesh.iter().map(|mesh| DrawItem { lod: 0, mesh, offset: Vec3::ZERO, fog_scale }).collect()
+        self.mesh.iter().map(|mesh| DrawItem { lod: 0, mesh, offset: Vec3::ZERO, fog_scale, baked: None }).collect()
     }
 
     /// How many towers the batch holds.

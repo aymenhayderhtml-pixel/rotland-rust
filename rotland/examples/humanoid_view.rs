@@ -148,6 +148,7 @@ impl Game for HumanoidView {
             mesh: ground,
             offset: Vec3::ZERO,
             fog_scale: 1.0,
+            baked: None,
         }];
 
         let lighting = light::at_hour(12.0, None); // noon

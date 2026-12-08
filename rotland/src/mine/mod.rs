@@ -46,14 +46,8 @@ pub struct MineGame {
     pub visible_hops: usize,
     pub inside_sdf_m: f32,
     pub actor_keep_m: f32,
-    pub lamp_spacing_m: f32,
-    pub lamp_ceiling_m: f32,
-    pub lamps_per_hall: usize,
-    pub hall_lamp_frac: f32,
-    pub lamp_rgb: [f32; 3],
-    pub lamp_range_m: f32,
-    pub lamp_energy: f32,
-    pub lamp_angle_deg: f32,
+    /// Inside mode: how many nearest mine lamps light the moving things (the cave has baked light).
+    pub dynamic_lamps: usize,
 }
 
 #[derive(Deserialize)]
@@ -135,7 +129,7 @@ impl MineWorld {
             })
             .collect();
         let shape = Arc::new(CarvedShape::new(&cfg, seed));
-        let lamps = lamps::world_lamps(&cfg, &game, &site);
+        let lamps = lamps::world_lamps(&cfg, &site);
         let dark = crate::light_underground::SubwayDarkConfig::from_repo().ok().map(Arc::new);
         Some(Self {
             game, cfg, site, rx, finished: false, deterministic, blocks: Vec::new(), build_ms: 0.0,

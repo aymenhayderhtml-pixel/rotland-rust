@@ -109,7 +109,8 @@ fn a_block_far_from_the_rock_builds_nothing() {
 // --- MINE-3: inside mode, visible blocks, lamps ---
 
 use super::inside::classify;
-use super::lamps::{hall_lamps, nearest, tunnel_lamps, world_lamps};
+use super::lamps::{nearest, world_lamps};
+use world::mine::{hall_lamps, tunnel_lamps};
 use super::visible::{touches_any, within_hops};
 use world::mine::{hops_from, part_index, tunnel_ends};
 
@@ -180,27 +181,27 @@ fn visible_blocks_outside_are_the_entrance_parts_only() {
 
 #[test]
 fn every_tunnel_has_lamps_at_the_planned_spacing() {
-    let (c, g) = (MineConfig::load().expect("mine config"), game());
+    let c = MineConfig::load().expect("mine config");
     for t in 0..c.tunnels.len() {
-        let lamps = tunnel_lamps(&c, &g, t);
+        let lamps = tunnel_lamps(&c, t);
         assert!(!lamps.is_empty(), "tunnel {t} has a lamp");
         let (a, b) = tunnel_ends(&c, t);
         let len = a.distance(b);
         for pair in lamps.windows(2) {
             let gap = pair[0].distance(pair[1]);
-            assert!((gap - g.lamp_spacing_m).abs() <= 1.0, "tunnel {t} lamp gap {gap}");
+            assert!((gap - c.lamps.spacing_m).abs() <= 1.0, "tunnel {t} lamp gap {gap}");
         }
         assert!(lamps.iter().all(|p| p.distance(a) <= len + 1.0 && p.distance(b) <= len + 1.0));
     }
-    assert!(!hall_lamps(&c, &g).is_empty(), "halls and caverns have lamps");
+    assert!(!hall_lamps(&c).is_empty(), "halls and caverns have lamps");
 }
 
 #[test]
 fn lamp_list_is_deterministic_and_nearest_first() {
-    let (c, g) = (MineConfig::load().expect("mine config"), game());
+    let c = MineConfig::load().expect("mine config");
     let site = world::mine::MineSite { origin: Vec3::ZERO, yaw: 0.0 };
-    let a = world_lamps(&c, &g, &site);
-    let b = world_lamps(&c, &g, &site);
+    let a = world_lamps(&c, &site);
+    let b = world_lamps(&c, &site);
     assert_eq!(a.len(), b.len());
     assert!(a.iter().zip(&b).all(|(x, y)| x.position == y.position), "same lamps every time");
     let at = Vec3::new(-34.5, -25.2, -147.0);
@@ -208,4 +209,34 @@ fn lamp_list_is_deterministic_and_nearest_first() {
     assert_eq!(near.len(), 5);
     assert!(near.windows(2).all(|w| w[0].position.distance(at) <= w[1].position.distance(at)));
     assert_eq!(nearest(&a, at, 1000).len(), a.len(), "asking for more than exist gives all");
+}
+
+// --- MINE-3B: baked light ---
+
+#[test]
+fn renderer_items_without_mine_light_say_so() {
+    // Every `DrawItem { .. }` literal in the game and examples names its `baked` field (None outside the mine).
+    let sources = [
+        include_str!("../app/render_frame/world_props.rs"),
+        include_str!("../metro_render/skyline.rs"),
+        include_str!("../../examples/humanoid_view.rs"),
+        include_str!("draw.rs"),
+    ];
+    let mut literals = 0;
+    for src in sources {
+        for (at, _) in src.match_indices("DrawItem {") {
+            let end = src[at..].find('}').map_or(src.len(), |e| at + e);
+            assert!(src[at..end].contains("baked"), "DrawItem without baked: {}", &src[at..end]);
+            literals += 1;
+        }
+    }
+    assert!(literals >= 4, "the literals were found ({literals})");
+}
+
+#[test]
+fn mine_lamp_colour_is_warm_and_scaled_for_the_bake() {
+    let c = MineConfig::load().expect("mine config");
+    let lin = engine::render::lit::srgb_to_linear(Vec3::from_array(c.lamps.rgb)) * c.lamps.baked_max;
+    assert!(lin.x > 0.0 && lin.y > 0.0 && lin.z > 0.0, "a warm colour with some light");
+    assert!(lin.x >= lin.z, "the lamp colour is warm (more red than blue)");
 }

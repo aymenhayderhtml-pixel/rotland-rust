@@ -25,6 +25,8 @@ pub fn srgb_to_linear(c: Vec3) -> Vec3 {
 
 /// Dynamic uniform offsets must be 256-byte aligned.
 const DRAW_STRIDE: u64 = 256;
+/// Bytes of one item's `Draw` uniform: offset + fog scale (16) and the baked light info (16).
+const DRAW_BYTES: u64 = 32;
 const MAX_DRAWS: usize = 4096;
 /// R76: most small lights the shader reads (campfires, street lamps, burning cars).
 /// The graphics preset chooses how many of them are filled (data/graphics_presets.json lampCount).
@@ -39,6 +41,10 @@ pub struct DrawItem<'a> {
     /// 1.0 = normal. Above 1.0 = a far item (the city skyline): its fog distance is divided by this
     /// and it casts no sun shadow.
     pub fog_scale: f32,
+    /// Mine cave (MINE-3B): the lamp light is baked into the vertex alpha, so the small lights are
+    /// skipped for this item. The value is the LINEAR lamp colour times the bake scale (`bakedMax`).
+    /// None for everything else (small lights as usual).
+    pub baked: Option<[f32; 3]>,
 }
 
 /// Counts of the last frame, for the stats JSON.
@@ -111,7 +117,7 @@ impl LitRenderer {
             layout: &layouts.draw,
             entries: &[wgpu::BindGroupEntry {
                 binding: 0,
-                resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding { buffer: &draw_buf, offset: 0, size: wgpu::BufferSize::new(16) }),
+                resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding { buffer: &draw_buf, offset: 0, size: wgpu::BufferSize::new(DRAW_BYTES) }),
             }],
         });
         let bones = GrowBuffer::new(device, "bones", wgpu::BufferUsages::STORAGE, 64 * 64 * 64);
@@ -199,7 +205,13 @@ impl LitRenderer {
         self.offsets_scratch.resize(items.len() * DRAW_STRIDE as usize, 0);
         for (i, d) in items.iter().enumerate() {
             let at = i * DRAW_STRIDE as usize;
+            // info: x = 1 when the lamp light is baked (colour in yzw, already linear and scaled)
+            let info = match d.baked {
+                Some([r, g, b]) => [1.0, r, g, b],
+                None => [0.0; 4],
+            };
             self.offsets_scratch[at..at + 16].copy_from_slice(bytemuck::bytes_of(&[d.offset.x, d.offset.y, d.offset.z, d.fog_scale]));
+            self.offsets_scratch[at + 16..at + 32].copy_from_slice(bytemuck::bytes_of(&info));
         }
         if !self.offsets_scratch.is_empty() {
             gpu.queue.write_buffer(&self.draw_buf, 0, &self.offsets_scratch);
@@ -326,6 +338,16 @@ fn in_view(frustum: &Frustum, d: &DrawItem) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    #[test]
+    fn draw_uniform_is_two_vec4s_per_item() {
+        assert_eq!(DRAW_BYTES, 32);
+        let src = include_str!("lit.wgsl");
+        assert!(src.contains("struct Draw { offset: vec4<f32>, info: vec4<f32> };"), "the shader reads the same two vec4s");
+        assert!(src.contains("o.glow = select(1.0 - v.color.a, 0.0, draw.info.x > 0.5);"), "baked vertices carry no self-light");
+    }
+
     #[test]
     fn wind_sway_is_in_both_skinned_paths_and_keeps_trunks_still() {
         let src = include_str!("lit.wgsl");
