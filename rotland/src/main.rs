@@ -127,6 +127,7 @@ mod storage_hold;
 mod storage_play;
 mod wildlife;
 mod water_view;
+mod view_cull;
 mod zombies;
 
 pub use rotland_ui::{camp_ui, display, gunsmith_ui, hub_ui, hud, keys_ui, map_ui, menus, settings};

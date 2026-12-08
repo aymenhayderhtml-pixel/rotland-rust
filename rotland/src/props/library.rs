@@ -9,7 +9,10 @@ use glam::{Mat4, Vec3};
 
 use super::batch_scratch::{BATCH_SCRATCH, BatchScratch};
 use super::cells::{CullMetrics, PropGroup, cell_flags, decide_object};
-use super::model::{load_model, load_tower_model, Placed, PropModel};
+use super::model::{load_model, load_tower_model, OccluderKind, Placed, PropModel};
+use crate::view_cull::{
+    LocalBox, OccluderSource, OcclusionBuffer, OcclusionStats,
+};
 
 /// Every model used so far, by name.
 #[derive(Default)]
@@ -49,6 +52,26 @@ impl CullMetrics for PropLibrary {
     }
     fn sways(&self, model: usize) -> bool {
         self.models[model].sways
+    }
+}
+
+impl OccluderSource for PropLibrary {
+    /// The solid inner box of a big building or tower floor, shrunk by `occluderShrink`.
+    /// Tower floors keep their full height so stacked floors make one solid column.
+    fn occluder_box(&self, model: usize) -> Option<LocalBox> {
+        let m = &self.models[model];
+        let kind = m.occluder?;
+        let cfg = crate::view_cull::config();
+        let centre = (m.bounds_min + m.bounds_max) * 0.5;
+        let mut half = (m.bounds_max - m.bounds_min) * 0.5;
+        match kind {
+            OccluderKind::Building => half *= cfg.occluder_shrink,
+            OccluderKind::TowerFloor => {
+                half.x *= cfg.occluder_shrink;
+                half.z *= cfg.occluder_shrink;
+            }
+        }
+        Some(LocalBox { centre, half })
     }
 }
 
@@ -111,6 +134,7 @@ impl PropLibrary {
 
     /// This frame's batches for the camera and for the sun shadow (one per model and LOD that has instances).
     /// Cells outside the view are skipped whole; every surviving object keeps the exact old tests.
+    #[allow(clippy::too_many_arguments)]
     pub fn batches<'a>(
         &'a self,
         groups: impl Iterator<Item = PropGroup<'a>>,
@@ -118,6 +142,8 @@ impl PropLibrary {
         aspect: f32,
         shadow_distance: f32,
         sun_frustum: Option<&Frustum>,
+        occlusion: Option<&OcclusionBuffer>,
+        occluded: &mut OcclusionStats,
     ) -> (Vec<SkinnedBatch<'a>>, Vec<SkinnedBatch<'a>>) {
         let frustum = Frustum::from_view_proj(&camera.view_proj(aspect));
         let lod_count = self.lod_map.len();
@@ -139,15 +165,24 @@ impl PropLibrary {
                 match group {
                     PropGroup::One(p) => self.push_draw(
                         scratch, p, camera.position, &frustum, sun_frustum, shadow_distance, true, true,
+                        occlusion, occluded,
                     ),
                     PropGroup::Cell { cell, indices, placed } => {
-                        let (want_main, want_shadow) = cell_flags(
+                        let (mut want_main, want_shadow) = cell_flags(
                             cell,
                             camera.position,
                             &frustum,
                             sun_frustum,
                             shadow_distance,
                         );
+                        if want_main
+                            && let Some(occ) = occlusion
+                            && occ.hides_aabb(cell.min, cell.max)
+                        {
+                            want_main = false;
+                            occluded.cells += 1;
+                            occluded.objects += cell.len;
+                        }
                         if !want_main && !want_shadow {
                             continue;
                         }
@@ -161,6 +196,8 @@ impl PropLibrary {
                                 shadow_distance,
                                 want_main,
                                 want_shadow,
+                                occlusion,
+                                occluded,
                             );
                         }
                     }
@@ -214,12 +251,26 @@ impl PropLibrary {
         shadow_distance: f32,
         want_main: bool,
         want_shadow: bool,
+        occlusion: Option<&OcclusionBuffer>,
+        occluded: &mut OcclusionStats,
     ) {
-        let Some(d) =
+        let Some(mut d) =
             decide_object(p, self, camera_pos, frustum, sun_frustum, shadow_distance, want_main, want_shadow)
         else {
             return;
         };
+        // Big masses only (buildings, tower floors): small props stay as cheap as before.
+        if want_main
+            && d.main_len > 0
+            && let Some(occ) = occlusion
+            && self.occluder_box(p.model).is_some()
+        {
+            let r = Vec3::splat(self.radius(p.model));
+            if occ.hides_aabb(p.centre - r, p.centre + r) {
+                d.main_len = 0;
+                occluded.objects += 1;
+            }
+        }
         let base_slot = self.first_slot[p.model];
         for &(lod, fade, complementary) in &d.main[..d.main_len] {
             let slot = base_slot + lod;

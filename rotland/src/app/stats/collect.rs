@@ -45,6 +45,9 @@ fn base_stats(
         s.insert("shadowDrawCalls".into(), r.last.shadow_draws.into());
         s.insert("shadowTriangles".into(), r.last.shadow_triangles.into());
     }
+    // V22-S3: what the occlusion pass skipped this frame (main view only; shadows are never culled).
+    s.insert("occludedCells".into(), render.occlusion.cells.into());
+    s.insert("occludedObjects".into(), render.occlusion.objects.into());
     s.insert("colliders".into(), world.physics.collider_count().into());
     let (x, z) = (actors.player.x, actors.player.z);
     s.insert(

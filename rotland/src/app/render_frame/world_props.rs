@@ -14,6 +14,7 @@ use crate::metro_play::MetroPlay;
 use crate::play::PlayState;
 use crate::props::{Placed, PropGroup, PropLibrary};
 use crate::streaming::Streamer;
+use crate::view_cull::{Occluder, OcclusionBuffer, OcclusionStats};
 
 /// Split-borrowed inputs for preparing chunk draw items and world prop updates.
 pub(super) struct WorldPropsCtx<'a> {
@@ -132,10 +133,27 @@ pub(super) fn collect_groups<'a>(
         .chain(ground_detail.placed().iter().map(PropGroup::One))
 }
 
+/// The nearest solid occluder boxes (tower floors, big buildings) when occlusion is on.
+pub(super) fn collect_occluders(
+    streamer: &Streamer,
+    library: &PropLibrary,
+    camera: Vec3,
+    on: bool,
+) -> Vec<Occluder> {
+    if !on {
+        return Vec::new();
+    }
+    let placed = streamer.chunks_in_order().into_iter().flat_map(|c| c.placed.iter());
+    crate::view_cull::collect_occluders(placed, library, camera, crate::view_cull::config())
+}
+
 /// Computes the sun frustum and batches placed props into main and shadow draw lists.
 pub(super) fn build_batches<'a>(
     library: &'a PropLibrary,
     groups: impl Iterator<Item = PropGroup<'a>>,
+    occluders: &[Occluder],
+    occlusion_on: bool,
+    occluded: &mut OcclusionStats,
     camera: &Camera,
     aspect: f32,
     shadows: &ShadowSettings,
@@ -150,11 +168,16 @@ pub(super) fn build_batches<'a>(
         );
         engine::render::frustum::Frustum::from_view_proj(&light_vp)
     });
+    let occlusion = occlusion_on.then(|| {
+        OcclusionBuffer::build(occluders, camera.view_proj(aspect), camera.near, crate::view_cull::config())
+    });
     library.batches(
         groups,
         camera,
         aspect,
         shadows.distance,
         sun_frustum.as_ref(),
+        occlusion.as_ref(),
+        occluded,
     )
 }

@@ -27,10 +27,24 @@ pub struct PropModel {
     pub(super) is_small_prop: bool, // new: PERF R34
     pub(super) shadow_lod0_only: bool,
     pub(super) radius: f32,
+    /// Local bounds of the model (for inner occluder boxes).
+    pub(super) bounds_min: Vec3,
+    pub(super) bounds_max: Vec3,
+    /// Whether this model is a solid mass usable as an occluder, and which kind.
+    pub(super) occluder: Option<OccluderKind>,
     /// Height of the model's middle above its origin (origins sit on the ground).
     pub(super) center_y: f32,
     /// Sways in the wind (R75): grass, bushes, leaves. Trunks, buildings and rocks stay still.
     pub(super) sways: bool,
+}
+
+/// What kind of solid mass a model is, for building its inner occluder box.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum OccluderKind {
+    /// A building: shrink the whole bounds box.
+    Building,
+    /// A tower floor: shrink sideways only, so stacked floors form one solid column.
+    TowerFloor,
 }
 
 /// One placed model: which model, its world matrix, and the centre of its bounds.
@@ -70,6 +84,9 @@ pub(super) fn load_model(device: &wgpu::Device, pack: &pack::ModelPack, id: &str
         is_small_prop,
         shadow_lod0_only: false,
         radius,
+        bounds_min: Vec3::from(full.bounds_min),
+        bounds_max: Vec3::from(full.bounds_max),
+        occluder: building.then_some(OccluderKind::Building),
         center_y,
         sways: !building && rotland_ui::wind::cached().sways(id),
     })
@@ -102,6 +119,10 @@ pub(super) fn load_tower_model(
         is_small_prop: false,
         shadow_lod0_only: true,
         radius,
+        bounds_min: Vec3::from(full.bounds_min),
+        bounds_max: Vec3::from(full.bounds_max),
+        // Floors are solid storey modules; the lobby base and interior props are not occluders.
+        occluder: (id.contains("_floor") && !id.contains("_floor_c")).then_some(OccluderKind::TowerFloor),
         center_y,
         sways: false,
     })
