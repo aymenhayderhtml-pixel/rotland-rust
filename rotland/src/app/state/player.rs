@@ -102,6 +102,8 @@ pub struct ActorsState {
     pub riding: game::Riding,
     /// The rowing boats on the lake (R49-06a). None when the world has no lake.
     pub boats: Option<crate::boat_world::BoatWorld>,
+    /// R101: the passenger train running the outer rail loop.
+    pub train: Option<crate::train_play::TrainWorld>,
     pub car_input: game::CarInput,
     pub car_camera: game::CarCamera,
     pub car_solids: car_solid::ParkedCarSolids,

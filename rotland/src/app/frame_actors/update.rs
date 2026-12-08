@@ -114,6 +114,13 @@ fn step_incapacitated_vehicles(ctx: &mut Ctx, downed: bool) {
     }
     ctx.actors.car_camera.deactivate();
     ctx.actors.car_input = game::CarInput::default();
+    // R101: death or knockdown gets the rider off the train (the train keeps running).
+    if ctx.actors.riding.train_id().is_some() {
+        ctx.actors.riding = game::Riding::None;
+        if let Some(t) = ctx.actors.train.as_mut() {
+            t.state.disembark();
+        }
+    }
     if let Some(a) = ctx.audio.as_mut() {
         a.set_car_engine(false, 0.0);
     }
@@ -148,14 +155,24 @@ fn step_playing(ctx: &mut Ctx, downed: bool) {
         .and_then(|c| c.weapon_def())
         .is_some_and(|w| w.two_handed);
     step_boat_rider(ctx, &actions, downed, getting_up, two_handed);
+    crate::train_play::step_frame(
+        ctx.dt,
+        ctx.input,
+        ctx.ui.keys.interact,
+        ctx.world,
+        ctx.actors,
+        ctx.play,
+    );
     let horse_phase = step_horse(ctx);
 
     let in_car = ctx.actors.riding.car_id().is_some();
     let in_boat = ctx.actors.riding.boat_id().is_some();
+    // R101: riding the train locks walking like a boat does, but shooting stays free.
+    let in_train = ctx.actors.riding.train_id().is_some();
     // On the horse or climbing on or off it: no walking, no weapons (R52-07a)
     let horse_busy = crate::horse_ride::is_busy(&ctx.actors.riding, horse_phase);
     let climbing = step_movement(
-        ctx, &actions, downed, in_car, in_boat, horse_busy, getting_up,
+        ctx, &actions, downed, in_car, in_boat || in_train, horse_busy, getting_up,
     );
     step_combat(
         ctx,

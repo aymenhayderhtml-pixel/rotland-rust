@@ -90,6 +90,10 @@ impl WorldGenerator {
                 tiers: Vec::new(),
             }, seed, Vec2::ZERO, Vec2::X), seed, Vec2::ZERO),
             road_heights: RoadHeightField::empty(),
+            rail: crate::rail::RailLine::empty(),
+            rail_heights: crate::rail::RailHeightField::empty(),
+            rail_data: crate::rail::RailData::from_json(include_str!("../../../data/train.json"))
+                .expect("data/train.json must be valid"),
             rivers: RiverNetwork::from_rivers(&default_rivers_data(), Vec::new()),
             crossings: Vec::new(),
             towns_data: TownsData::load_embedded(),

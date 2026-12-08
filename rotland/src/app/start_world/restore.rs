@@ -27,6 +27,13 @@ pub(super) fn restore_saved_game(
     actors.boats = world_gen
         .lake()
         .map(|lake| crate::boat_world::BoatWorld::new(lake, saved_boats, boat_cfg));
+    // R101: the passenger train on the rail loop (a missing save value starts a fresh train)
+    let saved_train = save_file.as_ref().and_then(|f| f.systems.extra.get(crate::train_save::KEY));
+    actors.train = Some(crate::train_play::TrainWorld::new(
+        world_gen,
+        saved_train,
+        session.seed as u64,
+    ));
     // The river boat (R50-08): its saved place, or moored at the mire_creek stretch (old saves too)
     if let (Some(bw), Some(reach)) = (actors.boats.as_mut(), crate::boat_river::reach_for_world(world_gen)) {
         bw.add_river_boat(reach, world_gen);

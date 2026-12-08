@@ -45,6 +45,8 @@ impl WorldGenerator {
     pub fn lake(&self) -> Option<&LakeLayout> { self.lake.as_ref() }
     pub fn towns(&self) -> &[TownSite] { &self.towns }
     pub fn roads(&self) -> &RoadNetwork { &self.roads }
+    /// R101: the rail loop through the outer towns.
+    pub fn rail(&self) -> &crate::rail::RailLine { &self.rail }
     pub fn rivers(&self) -> &RiverNetwork { &self.rivers }
 
     /// Returns the town whose circular radius contains `(x, z)`, if any.

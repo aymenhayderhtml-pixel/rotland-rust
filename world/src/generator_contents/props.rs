@@ -73,6 +73,12 @@ impl WorldGenerator {
                 return false;
             }
         }
+        // R101: keep the rail bed clear of scatter too.
+        if let Some(dist) = self.rail.distance_to_line(p)
+            && dist < self.rail_data.track_half_width_m + ROAD_PROP_CLEAR_M
+        {
+            return false;
+        }
         if self.rivers.water_at(p.x, p.y).is_some() {
             return false;
         }
@@ -177,5 +183,26 @@ impl WorldGenerator {
             let y = self.height(th.x, th.y);
             props.push(PropInstance::new("signpost", Vec3::new(th.x, y, th.y), yaw, 1.0));
         }
+    }
+
+    /// R101: track pieces and station buildings, after clearing the bed and platform of other props.
+    pub(super) fn append_rail_contents(&self, coord: IVec2, props: &mut Vec<PropInstance>) {
+        if self.rail.is_empty() {
+            return;
+        }
+        let height = |x: f32, z: f32| self.height(x, z);
+        let clear = self.rail_data.track_half_width_m + ROAD_PROP_CLEAR_M;
+        props.retain(|p| {
+            if p.model.starts_with("train_") {
+                return true;
+            }
+            let xz = Vec2::new(p.position.x, p.position.z);
+            if self.rail.distance_to_line(xz).is_some_and(|d| d < clear) {
+                return false;
+            }
+            !self.rail.stations().iter().any(|s| s.pos.distance(xz) < 10.0)
+        });
+        props.extend(crate::rail::track_props_in_chunk(&self.rail, &self.rail_data, coord, &height));
+        props.extend(crate::rail::station_props_in_chunk(&self.rail, &self.rail_data, coord, &height));
     }
 }

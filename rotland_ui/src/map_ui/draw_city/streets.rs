@@ -24,6 +24,24 @@ pub(super) fn draw_towns_and_trailheads(
             super::super::draw_icons::draw_signpost_icon(painter, p);
         }
     }
+    // R101: the rail loop and its stations
+    let rail = world_gen.rail();
+    if !rail.is_empty() {
+        let col = Color32::from_rgb(160, 96, 76);
+        for pair in rail.points().windows(2) {
+            let pa = to_screen_pos(pair[0]);
+            let pb = to_screen_pos(pair[1]);
+            if rect.expand(24.0).intersects(Rect::from_two_pos(pa, pb)) {
+                painter.line_segment([pa, pb], Stroke::new(1.4, col));
+            }
+        }
+        for st in rail.stations() {
+            let p = to_screen_pos(st.pos);
+            if rect.expand(32.0).contains(p) {
+                super::super::draw_icons::draw_train_icon(painter, p, &st.name);
+            }
+        }
+    }
 }
 
 #[allow(clippy::too_many_arguments)]

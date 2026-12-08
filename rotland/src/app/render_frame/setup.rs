@@ -5,7 +5,7 @@ use engine::Gpu;
 use super::super::state::{
     ActorsState, AudioState, PlaySide, PlayerPose, RenderState, SessionState, UiState, WorldState,
 };
-use super::{beds, boat_pose, boats, cars, graphics, prep, ride_pose, stream, torches};
+use super::{beds, boat_pose, boats, cars, graphics, prep, ride_pose, stream, torches, train};
 
 /// Outputs of the pre-render setup before checking for an active renderer and streamer.
 pub(super) struct FrameParts {
@@ -48,6 +48,7 @@ pub(super) fn prepare_frame(
     torches::torch_parts(gpu, render, play, &mut beds);
     let car_draw_states = cars::car_parts(gpu, render, actors, &mut beds);
     boats::boat_parts(gpu, render, actors, world, &mut beds);
+    train::train_parts(gpu, render, actors, world, &mut beds);
     boat_pose::oar_parts(gpu, render, actors, world, session.play_time, &mut beds);
     ride_pose::saddle_parts(gpu, render, actors, &mut beds);
     beds::toxic_puffs(gpu, render, &mut beds);

@@ -276,3 +276,33 @@ pub fn draw_signpost_icon(painter: &egui::Painter, at: Pos2) {
         StrokeKind::Outside,
     );
 }
+
+/// R101: a station on the big map (a small rail square with the stop name).
+pub fn draw_train_icon(painter: &egui::Painter, at: Pos2, name: &str) {
+    let col = Color32::from_rgb(220, 150, 120);
+    let outline = Color32::from_rgba_premultiplied(
+        game::OUTLINE_COLOR[0],
+        game::OUTLINE_COLOR[1],
+        game::OUTLINE_COLOR[2],
+        game::OUTLINE_COLOR[3],
+    );
+    let r = Rect::from_center_size(at, vec2(7.0, 7.0));
+    painter.rect(r, 0.0, col, Stroke::new(1.2, outline), StrokeKind::Outside);
+    painter.line_segment(
+        [at + vec2(-3.0, -4.0), at + vec2(-3.0, 4.0)],
+        Stroke::new(1.0, outline),
+    );
+    painter.line_segment(
+        [at + vec2(3.0, -4.0), at + vec2(3.0, 4.0)],
+        Stroke::new(1.0, outline),
+    );
+    let label = at + vec2(0.0, 12.0);
+    painter.text(
+        label + vec2(1.0, 1.0),
+        Align2::CENTER_CENTER,
+        name,
+        FontId::proportional(11.0),
+        Color32::from_black_alpha(210),
+    );
+    painter.text(label, Align2::CENTER_CENTER, name, FontId::proportional(11.0), col);
+}

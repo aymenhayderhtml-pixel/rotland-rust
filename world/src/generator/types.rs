@@ -18,6 +18,7 @@ use crate::poi::{PoiConfigData, PoiInstance};
 use crate::poi_pad::PoiPadConfig;
 use crate::rivers::RiverNetwork;
 use crate::roads::RoadNetwork;
+use crate::rail::{RailHeightField, RailLine};
 use crate::scatter::ScatterConfigData;
 use crate::settlement::{SettlementConfigData, SettlementSite};
 use crate::terrain_paint::TerrainPaint;
@@ -64,6 +65,10 @@ pub struct WorldGenerator {
     pub(crate) town_avg_heights: Vec<f32>,
     pub(crate) roads: RoadNetwork,
     pub(crate) road_heights: RoadHeightField,
+    /// R101: the rail loop through the outer towns and its graded bed.
+    pub(crate) rail: RailLine,
+    pub(crate) rail_heights: RailHeightField,
+    pub(crate) rail_data: crate::rail::RailData,
     pub(crate) rivers: RiverNetwork,
     pub(crate) crossings: Vec<(Vec2, f32, f32)>,
     pub(crate) towns_data: crate::towns::TownsData,

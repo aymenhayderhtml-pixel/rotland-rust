@@ -42,6 +42,11 @@ fn check_travel_and_spots(s: &SceneSetup) -> Result<(), String> {
     {
         return Err(format!("setup.boat '{raw}' is not a lake spot"));
     }
+    if let Some(raw) = &s.train
+        && super::super::TrainFlag::parse(raw).is_none()
+    {
+        return Err(format!("setup.train '{raw}' is not station|ride"));
+    }
     if let Some(raw) = &s.horse
         && HorseFlag::parse(raw).is_none()
     {

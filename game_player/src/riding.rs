@@ -6,6 +6,8 @@ pub enum Riding {
     Car(String),
     Boat(String),
     Horse(String),
+    /// R101: riding the passenger train (the id is the one train, "main").
+    Train(String),
 }
 
 impl Riding {
@@ -29,6 +31,14 @@ impl Riding {
     pub fn horse_id(&self) -> Option<&str> {
         match self {
             Riding::Horse(id) => Some(id.as_str()),
+            _ => None,
+        }
+    }
+
+    /// The train id when the player rides the passenger train (R101).
+    pub fn train_id(&self) -> Option<&str> {
+        match self {
+            Riding::Train(id) => Some(id.as_str()),
             _ => None,
         }
     }

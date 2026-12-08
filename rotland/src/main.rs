@@ -118,6 +118,8 @@ mod shooting;
 mod sky_play;
 mod streaming;
 mod terrain;
+mod train_play;
+mod train_save;
 mod trunk_play;
 #[cfg(test)]
 mod r61_checks_tests;

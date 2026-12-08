@@ -82,12 +82,25 @@ impl WorldGenerator {
             }
         }
 
+        h = self.apply_rail_bed(x, z, h);
         h = self.apply_roads_and_water(x, z, h);
         if let Some(m) = &self.metro {
             h = m.highway_field.flatten(h, p);
             h = m.layout.flatten(h, p);
         }
         h
+    }
+
+    /// R101: grades the strip under the rail track (roads win at a crossing). The cut/fill is capped
+    /// so the edge blend never makes a steep step in the terrain.
+    fn apply_rail_bed(&self, x: f32, z: f32, h: f32) -> f32 {
+        match self.rail_heights.sample(x, z) {
+            Some((rail_h, w)) => {
+                let cap = self.rail_data.max_bed_offset_m;
+                h + (rail_h - h).clamp(-cap, cap) * w
+            }
+            None => h,
+        }
     }
 
     /// Bridges, roads and river banks on top of the (town-blended) height.

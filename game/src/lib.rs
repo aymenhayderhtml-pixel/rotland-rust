@@ -27,7 +27,7 @@ pub use game_camp::{
 };
 pub use game_player::{
     death_anim, downed, fishing, fp_motion, gun_feel, guns, heavy_carry, hit_feel, hit_react, ladders, melee_combo,
-    night_vision, player, riding_weapon, survival, swim_hands, swimming, trees, vault, vehicles,
+    night_vision, player, riding_weapon, survival, swim_hands, swimming, train, trees, vault, vehicles,
 };
 pub use game_world::{animals, crows, dogs, grenade, guns_fire, horse_herds, horses, melee, melee_guard, pens, projectiles, radio, safe_house};
 
