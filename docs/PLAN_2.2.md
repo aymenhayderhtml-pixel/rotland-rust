@@ -62,3 +62,24 @@ Real cause (Claude, timers): the forest and city scene files run with `fixed_dt`
 | metro | 19.9 / 31.1 | 30.5 / 29.6 | 3-4 -> 0.3-0.5 |
 
 The 9-15 ms left is the tile build itself, which runs on the main thread only in fixed-dt runs (scene files); in normal play it runs in the background worker. Forest and metro are now GPU-limited (world 3D 20-32 ms): steps 3-6 work there.
+
+## Owner goal from 2026-12-08: best quality at 30 FPS average (Claude + Haiku, steps T1-T6)
+Measured with `tools/fps5.sh` (5 areas, real-play wall clock, 1920x1080, release, cool machine; average FPS only).
+A hot laptop is ~30% slower, so the worst area is kept at ~40+ on a cool machine (= ~30 hot).
+
+- **T1** indexed meshes + flat normals from screen derivatives (4-5x fewer vertices).
+- **T2** meshoptimizer vertex-cache order for all meshes; automatic far levels for characters; near-only character shadows.
+- **T3** view distance is a graphics setting (fog, LOD distance scale, load radius up to 8).
+- **T4** occlusion fixes (little gain: the GPU cost is triangles, not overdraw).
+- **T5** stutter fixes found with `--spikes`: ground clutter was remade (~70 ms) every time a chunk loaded; the far skyline was remade (~26 ms) per chunk. Lobby / tower-interior / subway models stop drawing past 20-30 m (`rangeCaps`).
+- **T6** the freed time spent on detail (High preset): detailed models 3.0x as far (`lodDistanceScale`), ground clutter 3.0x (`groundDensity`), load radius 6 (384 m), fog 260-400 m. Shadows stay at 70 m (100 m made blocky far shadow edges).
+
+| Area | v2.1 start | after T2 | after T5 (stutter fixed) | **T6 final** | triangles final |
+|---|---|---|---|---|---|
+| forest | ~43 | 83* | 65 | **55** | 1.06M |
+| city | ~43 | - | 72 | **66** | 0.85M |
+| metro | ~33 | 67* | 54 | **44** | 2.98M |
+| camp | ~47 | - | 74 | **66** | 0.65M |
+| zombies | ~25 | 75* | 60 | **53** | 1.10M |
+
+\* T2 numbers were at the old, shorter view distance (load radius 3, fog 190 m).

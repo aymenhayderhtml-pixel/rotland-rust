@@ -1,42 +1,42 @@
 {
-  "_source": "new: DECISIONS 2026-12-03 (High = today's values; Low and Medium are Claude defaults)",
-  "low": {
-    "shadows": false,
-    "shadowDistance": 30.0,
-    "loadRadius": 2,
-    "unloadRadius": 3,
-    "renderScale": 0.6,
-    "groundDensity": 0.5,
-    "glow": false,
-    "lampCount": 16,
-    "fogBegin": 120.0,
-    "fogEnd": 190.0,
-    "lodDistanceScale": 1.0
-  },
-  "medium": {
-    "shadows": true,
-    "shadowDistance": 35.0,
-    "loadRadius": 3,
-    "unloadRadius": 4,
-    "renderScale": 0.75,
-    "groundDensity": 0.75,
-    "glow": true,
-    "lampCount": 24,
-    "fogBegin": 120.0,
-    "fogEnd": 190.0,
-    "lodDistanceScale": 1.0
-  },
-  "high": {
-    "shadows": true,
-    "shadowDistance": 70,
-    "loadRadius": 5,
-    "unloadRadius": 6,
-    "renderScale": 1.0,
-    "groundDensity": 1.5,
-    "glow": true,
-    "lampCount": 32,
-    "fogBegin": 220,
-    "fogEnd": 330,
-    "lodDistanceScale": 1.7
-  }
+ "_source": "new: DECISIONS 2026-12-03 (High = today's values; Low and Medium are Claude defaults)",
+ "low": {
+  "shadows": false,
+  "shadowDistance": 30.0,
+  "loadRadius": 2,
+  "unloadRadius": 3,
+  "renderScale": 0.6,
+  "groundDensity": 0.5,
+  "glow": false,
+  "lampCount": 16,
+  "fogBegin": 120.0,
+  "fogEnd": 190.0,
+  "lodDistanceScale": 1.0
+ },
+ "medium": {
+  "shadows": true,
+  "shadowDistance": 35.0,
+  "loadRadius": 3,
+  "unloadRadius": 4,
+  "renderScale": 0.75,
+  "groundDensity": 0.75,
+  "glow": true,
+  "lampCount": 24,
+  "fogBegin": 120.0,
+  "fogEnd": 190.0,
+  "lodDistanceScale": 1.0
+ },
+ "high": {
+  "shadows": true,
+  "shadowDistance": 70,
+  "loadRadius": 6,
+  "unloadRadius": 7,
+  "renderScale": 1.0,
+  "groundDensity": 3.0,
+  "glow": true,
+  "lampCount": 32,
+  "fogBegin": 260,
+  "fogEnd": 400,
+  "lodDistanceScale": 3.0
+ }
 }
