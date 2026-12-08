@@ -71,7 +71,8 @@ def face_offset(x, z):
         d += h * math.exp(-(x / w) ** 2)
     d += 0.009 * g2(ax, z, 0.016, 1.637, 0.008, 0.007)          # nose wings
     d -= 0.004 * g2(ax, z, 0.024, 1.645, 0.007, 0.012)          # groove beside the wings
-    d -= 0.012 * g2(ax, z, 0.034, 1.688, 0.017, 0.011)          # eye sockets
+    d -= 0.016 * g2(ax, z, 0.034, 1.689, 0.018, 0.012)          # eye sockets (deep)
+    d += 0.0018 * g2(ax, z, 0.036, 1.6735, 0.012, 0.0035)       # soft bag under the lower lid
     d += 0.007 * g2(ax, z, 0.034, 1.709, 0.026, 0.006)          # brow ridge
     d += 0.004 * g2(ax, z, 0.000, 1.712, 0.012, 0.010)          # glabella
     d += 0.006 * g2(ax, z, 0.057, 1.660, 0.016, 0.016)          # cheekbones
@@ -164,21 +165,32 @@ def region(x, z, front, side, seed):
             return "lip"
         if ax < 0.0215 and 1.5985 + 0.0045 * (ax / 0.0215) ** 2 < z < 1.6082:
             return "lip"
-    if beard_cover(x, z, front) > 0.002:
+    cov = beard_cover(x, z, front)
+    if cov > 0.002:
         return "fade"          # skin under the stubble shell: a darker shadow so no light gaps show
+    if cov > -0.012:           # thinning stubble above the shell edge: dots get fewer the higher they are
+        dens = (cov + 0.012) / 0.014
+        r = _hash(x * 1300, z * 1300, seed + 3)
+        if r < dens ** 2.0 * 0.45:
+            return "fade"
+        if r < dens * 0.95:
+            return "fade_lt"
+    if front > 0.4:            # eye socket shadow, dithered at its edge
+        q = ((ax - 0.034) / 0.021) ** 2 + ((z - 1.6895) / 0.0135) ** 2
+        if q < 0.55 or (q < 1.0 and _hash(x * 1700, z * 1700, seed + 9) < (1 - q) / 0.45):
+            return "socket"
     return "skin"
 
 
 def beard_top(ax, front):
-    if front >= 0.0:
-        base = 1.648 + 0.006 * (1 - front)
-        if front > 0.5:
-            base = min(base, 1.6235 + max(0.0, ax - 0.022) * 1.4)
-        return base
-    if front > -0.10:
-        return 1.652
-    f = min(1.0, (-0.10 - front) / 0.45)
-    return 1.652 + (1.598 - 1.652) * _smooth01(f)
+    """Growth line: moustache under the nose, rising in a soft curve past the mouth corner and flattening out
+    across the cheek to the sideburn (a gentle wave keeps it from looking ruled); dropping under the jaw at the back."""
+    phi = math.acos(max(-1.0, min(1.0, front)))          # 0 = front of the face, pi/2 = side
+    if phi < PI / 2 + 0.10:
+        s = _smooth01((phi - 0.14) / 1.30)
+        return 1.6235 + 0.0300 * (1 - (1 - s) ** 2.2) + 0.0010 * math.sin(phi * 13.0) * s
+    f = min(1.0, (phi - PI / 2 - 0.10) / 0.48)
+    return 1.6535 + (1.598 - 1.6535) * _smooth01(f)
 
 
 def beard_cover(x, z, front):
@@ -218,11 +230,12 @@ def face_mesh(c):
     for z in zs:
         for t in ts:
             verts.append(point(z, t))
+    wrap_eyes(verts)
     bottom = len(verts)
     verts.append(Vector((0, 0.010 + HEAD_Y, 1.545)))
     top = len(verts)
     verts.append(Vector((0, -0.004 + HEAD_Y, 1.8045)))
-    names = ["skin", "beard", "lip", "mouth", "hair", "fade"]
+    names = ["skin", "beard", "lip", "mouth", "hair", "fade", "fade_lt", "socket"]
     for i in range(RINGS):
         for k in range(SEGS):
             k2 = (k + 1) % SEGS
@@ -241,7 +254,8 @@ def face_mesh(c):
     me.from_pydata([tuple(v) for v in verts], [], faces)
     me.validate()
     for col, tone in ((c["skin"], 0.012), (c["beard"], 0.09), (_mix(c["skin"], c["lip"], 0.75), 0.015), ("#4a2a24", 0.0),
-                      (c["hair"], 0.06), (_mix(c["skin"], c["beard"], 0.6), 0.03)):
+                      (c["hair"], 0.06), (_mix(c["skin"], c["beard"], 0.6), 0.03),
+                      (_mix(c["skin"], c["beard"], 0.32), 0.03), (_mix(c["skin"], c["skin_dark"], 0.22), 0.008)):
         me.materials.append(kit.mat(col, tone, smooth=True))
     for poly, m in zip(me.polygons, mats):
         poly.material_index = m
@@ -313,28 +327,173 @@ def strand(base, d, length, w, color, bend=None, sides=5, tone=0.08):
     return kit.mesh_obj("strand", v, f, color, tone, smooth=True)
 
 
+EYE_R = 0.0118
+EYE_AZ = 1.25          # half width of the lid opening, as an angle around the eyeball
+
+
+EYE_CENTERS = {}
+LID_R = 0.0018        # skin over the eyeball sits this far outside it
+
+
+def _dir_angles(d):
+    d = d.normalized()
+    return math.atan2(d.x, d.y), math.asin(max(-1.0, min(1.0, d.z)))
+
+
+def wrap_eyes(verts):
+    """Pull the skin around each eye onto a sphere just outside the eyeball (the lids grow out of the face),
+    and tuck it behind the eyeball inside the opening, so there is no gap between face and lids."""
+    for s in (-1, 1):
+        ex, ez = s * 0.0340, 1.6890
+        EYE_CENTERS[s] = Vector((ex, surface_y(verts, ex, ez) - 0.0068, ez))
+    for v in verts:
+        if v.y < 0.04:
+            continue
+        for s in (-1, 1):
+            E = EYE_CENTERS[s]
+            q = ((v.x - E.x) / 0.0185) ** 2 + ((v.z - E.z) / 0.0135) ** 2
+            if q >= 1.0:
+                continue
+            w = 1 - _smooth01((q - 0.45) / 0.55)
+            az, el = _dir_angles(v - E)
+            up, lo, _ = _lid_edges(s, az)
+            m = min(up - el, el - lo, (EYE_AZ - abs(az)) * 0.5)
+            sink = _smooth01((m + 0.26) / 0.12)
+            r = EYE_R + LID_R - 0.0062 * sink
+            target = E + (v - E).normalized() * r
+            v[:] = v.lerp(target, w)
+
+
+def _sph(E, r, az, el):
+    return E + Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el))) * r
+
+
+def _lid_edges(s, az):
+    an = az / EYE_AZ
+    open_ = max(0.0, 1 - an * an) ** 0.55
+    tilt = 0.06 * s * an                     # outer corner a little higher
+    peak = 0.035 * (-s * an) * open_         # upper lid peaks slightly toward the nose
+    return tilt + 0.34 * open_ + peak, tilt - 0.36 * open_, open_
+
+
+def _grid_mesh(name, rows, color, tone, flip=False):
+    n = len(rows[0])
+    v = [p for r in rows for p in r]
+    f = []
+    for i in range(len(rows) - 1):
+        for k in range(n - 1):
+            a, b, cc, d = i * n + k, i * n + k + 1, (i + 1) * n + k + 1, (i + 1) * n + k
+            f.append((a, d, cc, b) if flip else (a, b, cc, d))
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(p) for p in v], [], f)
+    me.validate()
+    me.materials.append(kit.mat(color, tone, smooth=True))
+    obj = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+def _orient_out(obj, center):
+    """Make an open shell face away from `center` (no recalc guessing on open meshes)."""
+    me = obj.data
+    flip = 0
+    for p in me.polygons:
+        flip += 1 if p.normal.dot(p.center - Vector(center)) < 0 else -1
+    if flip > 0:
+        for p in me.polygons:
+            p.flip()
+        me.update()
+
+
+def eye_parts(c, s, verts):
+    P = []
+    ex, ez = s * 0.0340, 1.6890
+    E = EYE_CENTERS[s]
+    R = EYE_R
+    # eyeball (soft warm white) and the pink inner corner
+    P.append(blob("eyeball", E, (R, R, R), "#e4dacd", n=28, rings=18, tone=0.0, smooth=True))
+    up0, lo0, _ = _lid_edges(s, -s * 1.17)
+    P.append(blob("caruncle", _sph(E, R + 0.0004, -s * 1.17, 0.5 * (up0 + lo0)), (0.0021, 0.0019, 0.0018), "#c98274",
+                  n=10, rings=6, tone=0.0, smooth=True))
+    # iris: a shallow cap on the eyeball, rings from pupil to a dark outer (limbal) ring, slightly domed like a cornea
+    gaze_az = -s * 0.05
+    bands = [(0.0, "#0c0a09"), (0.16, "#0c0a09"), (0.17, "#7a5636"), (0.30, c["iris"]), (0.43, "#33241a"),
+             (0.50, "#1a120d"), (0.545, "#1a120d")]
+    n = 28
+    verts_i = [_sph(E, R + 0.0010, gaze_az, 0.0)]
+    faces_i, mats_i = [], []
+    mat_cols = []
+    for bi, (a, col) in enumerate(bands[1:], 1):
+        r = R + 0.0002 + 0.0008 * math.cos(min(a / 0.545, 1) * PI / 2)
+        for k in range(n):
+            w = 2 * PI * k / n
+            d = Vector((math.sin(a) * math.cos(w), math.cos(a), math.sin(a) * math.sin(w)))
+            ca, sa = math.cos(gaze_az), math.sin(gaze_az)
+            d = Vector((d.x * ca + d.y * sa, -d.x * sa + d.y * ca, d.z))
+            verts_i.append(E + d * r)
+        if col not in mat_cols:
+            mat_cols.append(col)
+        mi = mat_cols.index(col)
+        if bi == 1:
+            for k in range(n):
+                faces_i.append((0, 1 + (k + 1) % n, 1 + k))
+                mats_i.append(mi)
+        else:
+            b0, b1 = 1 + (bi - 2) * n, 1 + (bi - 1) * n
+            for k in range(n):
+                k2 = (k + 1) % n
+                faces_i.append((b0 + k, b0 + k2, b1 + k2, b1 + k))
+                mats_i.append(mi)
+    me = bpy.data.meshes.new("iris")
+    me.from_pydata([tuple(p) for p in verts_i], [], faces_i)
+    me.validate()
+    for col in mat_cols:
+        me.materials.append(kit.mat(col, 0.10 if col == c["iris"] or col == "#7a5636" else 0.0, smooth=True))
+    for p, m in zip(me.polygons, mats_i):
+        p.material_index = m
+    iris = bpy.data.objects.new("iris", me)
+    bpy.context.scene.collection.objects.link(iris)
+    _orient_out(iris, E)
+    P.append(iris)
+    # catch lights: one key light up and to the side, one small fill (same direction on both eyes)
+    for dirv, rad in (((-0.13, 1.0, 0.15), 0.0010), ((0.11, 1.0, -0.09), 0.00045)):
+        d = Vector(dirv).normalized()
+        P.append(blob("glint", E + d * (R + 0.0011), (rad, rad * 0.6, rad), "#ffffff", n=8, rings=5, tone=0.0))
+    # lids: shells wrapped around the eyeball, an almond opening, a crease fold above the upper lid
+    azs = [-EYE_AZ * 1.06 + 2.12 * EYE_AZ * k / 40 for k in range(41)]
+    up_rows, lo_rows = [], []
+    for i in range(13):
+        u = i / 12
+        row_u, row_l = [], []
+        for az in azs:
+            up, lo, op = _lid_edges(s, az)
+            # lid margin: rises from the eyeball to a soft rounded edge, then tucks back under the skin
+            el_u = up + 0.42 * u
+            r_u = R + 0.0006 + 0.0013 * math.sin(min(u, 1.0) * PI) ** 0.6 * (0.4 + 0.6 * op) + 0.0004 * u
+            row_u.append(_sph(E, r_u, az, el_u))
+            el_l = lo - 0.34 * u
+            r_l = R + 0.0005 + 0.0010 * math.sin(min(u, 1.0) * PI) ** 0.6 * (0.4 + 0.6 * op) + 0.0004 * u
+            row_l.append(_sph(E, r_l, az, el_l))
+        up_rows.append(row_u)
+        lo_rows.append(row_l)
+    for nm, rows in (("lid_up", up_rows), ("lid_low", lo_rows)):
+        lid = _grid_mesh(nm, rows, c["skin"], 0.008)
+        _orient_out(lid, E)
+        P.append(lid)
+    # lid rims (a thin rounded edge) and the lash line
+    lash_az = [a for a in azs if abs(a) < EYE_AZ * 0.86]
+    P.append(kit.pipe("lash_line", [_sph(E, R + 0.0015, a, _lid_edges(s, a)[0] + 0.02) for a in lash_az], 0.00075,
+                      "#1c1410", segs=6, tone=0.0))
+    return P
+
+
 def head_parts(c):
     P = []
     face, verts = face_mesh(c)
     P.append(face)
     P.append(beard_shell(c, face))
-    # eyes: eyeball, iris, pupil, a catch light; upper and lower lids; lash line
     for s in (-1, 1):
-        ex, ez = s * 0.0340, 1.6885
-        ey = surface_y(verts, ex, ez) - 0.0058
-        P.append(blob("eyeball", (ex, ey, ez), (0.0125, 0.0105, 0.0105), c["eye"], tone=0.0, smooth=True))
-        P.append(blob("iris", (ex - s * 0.0006, ey + 0.0098, ez - 0.0004), (0.0060, 0.0016, 0.0060), c["iris"], n=14,
-                      rings=6, tone=0.0, smooth=True))
-        P.append(blob("pupil", (ex - s * 0.0006, ey + 0.0110, ez - 0.0004), (0.0026, 0.0008, 0.0026), "#121010", n=10,
-                      rings=5, tone=0.0, smooth=True))
-        P.append(blob("glint", (ex + s * 0.0016, ey + 0.0116, ez + 0.0022), (0.0010, 0.0005, 0.0010), "#ffffff", n=6,
-                      rings=4, tone=0.0))
-        P.append(blob("lid_up", (ex, ey + 0.0012, ez + 0.0086), (0.0142, 0.0118, 0.0078), c["skin"], tone=0.01,
-                      smooth=True))
-        P.append(blob("lash", (ex, ey + 0.0030, ez + 0.0030), (0.0138, 0.0105, 0.0016), c["hair"], n=14, rings=6,
-                      tone=0.0, smooth=True))
-        P.append(blob("lid_low", (ex, ey + 0.0006, ez - 0.0082), (0.0136, 0.0112, 0.0050), c["skin"], tone=0.01,
-                      smooth=True))
+        P += eye_parts(c, s, verts)
         # nostrils: two dark openings under the nose tip
         nx = s * 0.0085
         ny = surface_y(verts, nx, 1.6335) - 0.0028

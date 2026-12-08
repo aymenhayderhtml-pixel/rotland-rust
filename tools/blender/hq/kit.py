@@ -311,6 +311,16 @@ def atlas(obj, seed=7):
         for li in poly.loop_indices:
             uv.data[li].uv = (u, w)
         poly.use_smooth = bool(m.get("smooth", False))
+    # a smooth triangle whose averaged corner normals point against its face (tiny folds) is shaded flat instead
+    me.update()
+    cn = me.corner_normals
+    for poly in me.polygons:
+        if poly.use_smooth:
+            acc = Vector((0.0, 0.0, 0.0))
+            for li in poly.loop_indices:
+                acc += Vector(cn[li].vector)
+            if acc.dot(poly.normal) <= 1e-6:
+                poly.use_smooth = False
     img.pixels.foreach_set(px)
     img.file_format = "PNG"
     img.pack()
