@@ -31,15 +31,16 @@ def rgb(hex_str):
     return tuple(int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
 
 
-def mat(hex_str, tone=0.05):
-    """Material named after the colour; `tone` = per-face brightness jitter (0 = none)."""
-    name = f"c_{hex_str.lstrip('#').lower()}_{int(tone * 1000)}"
+def mat(hex_str, tone=0.05, smooth=False):
+    """Material named after the colour; `tone` = per-face brightness jitter (0 = none); `smooth` = smooth shading."""
+    name = f"c_{hex_str.lstrip('#').lower()}_{int(tone * 1000)}{'_s' if smooth else ''}"
     m = bpy.data.materials.get(name)
     if m is None:
         m = bpy.data.materials.new(name)
         r, g, b = rgb(hex_str)
         m.diffuse_color = (r, g, b, 1.0)
         m["tone"] = tone
+        m["smooth"] = smooth
     return m
 
 
@@ -50,11 +51,11 @@ def _link(name, mesh):
     return obj
 
 
-def mesh_obj(name, verts, faces, color, tone=0.05):
+def mesh_obj(name, verts, faces, color, tone=0.05, smooth=False):
     me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(v) for v in verts], [], faces)
     me.validate()
-    me.materials.append(mat(color, tone))
+    me.materials.append(mat(color, tone, smooth))
     obj = _link(name, me)
     _fix_normals(obj)
     return obj
@@ -219,7 +220,7 @@ def prism(name, profile, hw, color, bev=0.0, segs=1, tone=0.05, x0=0.0):
     return obj
 
 
-def loft(name, sections, color, closed_ends=True, tone=0.05):
+def loft(name, sections, color, closed_ends=True, tone=0.05, smooth=False):
     """Skin between rings of equal length (list of lists of xyz)."""
     m = len(sections[0])
     v = [p for s in sections for p in s]
@@ -232,7 +233,7 @@ def loft(name, sections, color, closed_ends=True, tone=0.05):
         f.append(tuple(reversed(range(m))))
         last = (len(sections) - 1) * m
         f.append(tuple(range(last, last + m)))
-    return mesh_obj(name, v, f, color, tone)
+    return mesh_obj(name, v, f, color, tone, smooth)
 
 
 def plate_on_x(name, side, x, y, z, w, h, color, rivet_color, rot=0.0, th=0.006, rivets=True):
@@ -309,7 +310,7 @@ def atlas(obj, seed=7):
         u, w = (x + 0.5) / size, (y + 0.5) / size
         for li in poly.loop_indices:
             uv.data[li].uv = (u, w)
-        poly.use_smooth = False
+        poly.use_smooth = bool(m.get("smooth", False))
     img.pixels.foreach_set(px)
     img.file_format = "PNG"
     img.pack()

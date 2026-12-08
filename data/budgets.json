@@ -7,7 +7,7 @@
   "models": {
     "animals": 4000,
     "buildings": 80000,
-    "characters": 20000,
+    "characters": 60000,
     "farming": 3000,
     "gear": 3000,
     "nature": 15000,

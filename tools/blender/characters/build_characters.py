@@ -44,7 +44,7 @@ import stalker_details  # noqa: E402  (R61-06: the zombie_stalker proportions an
 CHARACTERS_DIR = os.path.join(ROOT_DIR, "assets", "models", "characters")
 PREVIEWS_DIR = os.path.join(ROOT_DIR, "assets", "models", "_previews")
 FPS = 30
-BUDGET = 20000  # v2.1 HQ rebuild (owner 2026-12-08: detail over triangle limits)
+BUDGET = 60000  # v2.1 HQ rebuild (owner 2026-12-08: detail over triangle limits)
 # R52-04: rider clips are looked up by name like PLAYER_ONLY_CLIPS and go to human_player only.
 RIDE_CLIPS = poses_ride.CLIPS
 poses.ALL_CLIPS.update(RIDE_CLIPS)

@@ -562,7 +562,8 @@ def build_body(look, arm_points, scale=(1.0, 1.0, 1.0), fingers=True, name="body
     c = dict(PLAYER)
     c.update(look or {})
     parts = []
-    parts += [tag(o, "head") for o in head(c)]
+    import head as hq_head
+    parts += [tag(o, "head") for o in hq_head.build(c)]
     parts += neck(c)
     parts += torso(c)
     parts += strap(c)
