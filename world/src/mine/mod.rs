@@ -15,7 +15,10 @@ mod surface;
 mod tests;
 
 pub use config::{MineConfig, NodeKind, Ore, SiteConfig, TunnelStyle};
-pub use layout::{all_bounds, part_bounds, part_count, passage_length, reachable_from};
+pub use layout::{
+    all_bounds, hops_from, part_at, part_bounds, part_count, part_index, part_name, passage_length, reachable_from,
+    tunnel_ends,
+};
 pub use mesh::{blocks_near_mine, build_block, build_collider_block, MineBlockMesh, MineColliderMesh};
 pub use sdf::{CarvedShape, Sample};
 pub use site::{cover_margins, find_site, pad_height, MinePlacement, MineSite, SiteInputs, SiteSearch};

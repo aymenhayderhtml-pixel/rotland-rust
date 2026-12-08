@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use engine::render::{Camera, DrawItem, Lighting};
+use engine::render::{Camera, DrawItem, Lighting, SpotLight};
 use glam::Vec3;
 use world::WorldGenerator;
 
@@ -15,6 +15,7 @@ use crate::lamp_view::SmallLights;
 use crate::light;
 use crate::metro_play::MetroPlay;
 use crate::metro_subway::SubwayState;
+use crate::mine::MineFrameInfo;
 use crate::play::PlayState;
 use crate::props::{Placed, PropLibrary};
 use crate::sky_play::SkyPlay;
@@ -43,6 +44,8 @@ pub(super) struct LightingCtx<'items, 'a> {
     pub play_hint_text: &'a mut Option<String>,
     pub play_state: Option<&'a PlayState>,
     pub session: &'a SessionState,
+    /// The mine's frame answer (inside mode dims the sky, adds mine lamps, drops the skyline).
+    pub mine: &'a MineFrameInfo,
 }
 
 /// Builds frame lighting, appends skyline draw items, updates underground hint and lamp debug state.
@@ -99,7 +102,12 @@ pub(super) fn build_lighting<'items, 'placed>(
     {
         crate::light_underground::underground_lighting(&mut lighting, cfg);
     }
-    if let Some(metro) = ctx.play_metro {
+    if ctx.mine.inside
+        && let Some(dark) = ctx.mine.dark.as_deref()
+    {
+        crate::light_underground::underground_lighting(&mut lighting, dark);
+    }
+    if let Some(metro) = ctx.play_metro.filter(|_| !ctx.mine.inside) {
         let fog_scale = crate::metro_play::skyline_fog_scale(metro.haze.skyline_fog_end, lighting.fog_end);
         items.extend(metro.skyline.draw_items(fog_scale));
     }
@@ -144,7 +152,9 @@ pub(super) fn build_lighting<'items, 'placed>(
         ctx.camera.position,
         ctx.lamp_count,
     );
-    for (dst, src) in lighting.lamps.iter_mut().zip(small.lights.iter()) {
+    // Inside the mine the mine lamps replace the small outdoor lights (nearest first).
+    let lamp_src: &[SpotLight] = if ctx.mine.inside { &ctx.mine.lamps } else { &small.lights };
+    for (dst, src) in lighting.lamps.iter_mut().zip(lamp_src.iter()) {
         *dst = Some(*src);
     }
     *ctx.lamp_debug = small.lights.iter().map(|l| (l.position, l.range)).collect();

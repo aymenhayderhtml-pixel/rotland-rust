@@ -92,6 +92,11 @@ impl CarvedShape {
         Self::from_ids(cfg, seed, (0..layout::part_count(cfg)).collect())
     }
 
+    /// One part alone (its own shape and rock noise), for "which part is this point in".
+    pub fn single(cfg: &MineConfig, seed: i32, part: usize) -> Self {
+        Self::from_ids(cfg, seed, vec![part])
+    }
+
     /// Only the parts whose bounds overlap (min, max) grown by `margin`.
     pub fn near(cfg: &MineConfig, seed: i32, min: Vec3, max: Vec3, margin: f32) -> Self {
         Self::from_ids(cfg, seed, layout::parts_touching(cfg, min, max, margin))

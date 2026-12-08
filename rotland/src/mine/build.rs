@@ -55,12 +55,13 @@ pub fn build_one(
     }
     let bounds = world_bounds(site, m.bounds);
     let render = to_world(m, site);
+    let parts = render.parts.clone();
     let col = build_collider_block(cfg, seed, &ground, block);
     let mut cm = MineBlockMesh { positions: col.positions, indices: col.indices, ..Default::default() };
     trim_above_ground(&mut cm, cfg, seed, &ground);
     let collider_pos = cm.positions.iter().map(|&p| site.to_world(p).to_array()).collect();
     let collider_tris = cm.indices.as_chunks::<3>().0.to_vec();
-    Some(MineBlock { bounds, render: Some(render), gpu: None, collider_pos, collider_tris, handle: None })
+    Some(MineBlock { bounds, parts, render: Some(render), gpu: None, collider_pos, collider_tris, handle: None })
 }
 
 /// Moves a block mesh from mine-local metres to world metres (positions, box and parts).

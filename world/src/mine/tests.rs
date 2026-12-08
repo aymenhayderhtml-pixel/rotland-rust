@@ -232,3 +232,39 @@ fn mine_stats_report() {
     assert!(!blocks.is_empty());
     assert!(render_tris > 0);
 }
+
+#[test]
+fn part_at_finds_nodes_and_tunnels() {
+    let c = cfg();
+    for (name, want) in [("coal", "coal"), ("l1hall", "l1hall"), ("cavern", "cavern")] {
+        let node = layout::node_index(&c, name).expect("node exists");
+        let centre = Vec3::from_array(c.nodes[node].pos);
+        let found = part_at(&c, SEED, centre).map(|p| part_name(&c, p));
+        assert_eq!(found.as_deref(), Some(want), "centre of {name}");
+    }
+    let t = layout::part_index(&c, "l1hall-coal").expect("tunnel exists");
+    let (a, b) = layout::tunnel_ends(&c, t - c.nodes.len());
+    let mid = (a + b) * 0.5;
+    assert_eq!(part_at(&c, SEED, mid).map(|p| part_name(&c, p)).as_deref(), Some("l1hall-coal"));
+}
+
+#[test]
+fn part_at_is_none_in_rock_and_outside() {
+    let c = cfg();
+    assert_eq!(part_at(&c, SEED, Vec3::new(0.0, 0.0, 60.0)), None, "open air far from the mouth");
+    assert_eq!(part_at(&c, SEED, Vec3::new(-60.0, 40.0, 0.0)), None, "rock above the ramp");
+}
+
+#[test]
+fn hops_count_graph_steps() {
+    let c = cfg();
+    let hall = layout::node_index(&c, "l1hall").expect("hall");
+    let hops = layout::hops_from(&c, hall);
+    assert_eq!(hops[hall], 0);
+    let coal_tunnel = layout::part_index(&c, "l1hall-coal").expect("tunnel");
+    assert_eq!(hops[coal_tunnel], 1, "a tunnel touching the hall is one step");
+    let coal = layout::node_index(&c, "coal").expect("coal");
+    assert_eq!(hops[coal], 2, "its far room is two steps");
+    let lvl3 = layout::node_index(&c, "lvl3").expect("lvl3");
+    assert!(hops[lvl3] > 3, "level 3 is far from the level 1 hall");
+}

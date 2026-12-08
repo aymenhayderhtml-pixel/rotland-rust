@@ -28,6 +28,8 @@ pub(super) struct DrawPassesCtx<'a> {
     pub post: Option<&'a PostPass>,
     pub post_options: &'a PostOptions,
     pub post_params: PostParams,
+    /// Inside the mine: no sky, water or weather (the mine's own lighting and cave only).
+    pub mine_inside: bool,
 }
 
 /// Draws the 3D world, sky/water/weather, particles, and post pass, then drops items and recycles batches.
@@ -59,20 +61,22 @@ pub(super) fn draw_passes(
         ctx.boats,
         ctx.world.world_gen.as_ref().and_then(|g| g.lake()),
     );
-    post::draw_sky_water_weather(
-        gpu,
-        target,
-        encoder,
-        ctx.camera,
-        &lighting,
-        ctx.sky,
-        ctx.underground,
-        ctx.weather,
-        ctx.world,
-        ctx.player,
-        ctx.session.time,
-        &boat_lids,
-    );
+    if !ctx.mine_inside {
+        post::draw_sky_water_weather(
+            gpu,
+            target,
+            encoder,
+            ctx.camera,
+            &lighting,
+            ctx.sky,
+            ctx.underground,
+            ctx.weather,
+            ctx.world,
+            ctx.player,
+            ctx.session.time,
+            &boat_lids,
+        );
+    }
     // R85: sparks, smoke, dust and fire after the weather
     ctx.particle_fx.draw(gpu, target, encoder, ctx.camera);
     if let Some(post_pass) = ctx.post {

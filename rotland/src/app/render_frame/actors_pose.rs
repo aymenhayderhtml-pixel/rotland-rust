@@ -4,6 +4,7 @@ use engine::render::SkinnedBatch;
 use glam::{Mat4, Vec3};
 
 use super::super::state::PlaySide;
+use crate::mine::MineFrameInfo;
 use crate::camp_npcs::CampNpcs;
 use crate::character_lod;
 use crate::companion_model::CompanionModels;
@@ -31,6 +32,22 @@ pub(super) struct ActorsPoseCtx<'a, 'b> {
     pub bones: &'b mut Vec<Mat4>,
     /// Graphics preset detail distance scale (V22-T3).
     pub lod_scale: f32,
+    /// Inside mode: actors outside the mine are not drawn (see `MineFrameInfo::keeps_actor`).
+    pub mine: &'b MineFrameInfo,
+}
+
+/// Inside mode only: drops the instances whose position the mine says not to draw, and the batches left empty.
+fn keep_in_mine(batches: &mut Vec<SkinnedBatch<'_>>, mine: &MineFrameInfo) {
+    if !mine.inside {
+        return;
+    }
+    for batch in batches.iter_mut() {
+        batch.instances.retain(|inst| {
+            let m = inst.model;
+            mine.keeps_actor(Vec3::new(m[3][0], m[3][1], m[3][2]))
+        });
+    }
+    batches.retain(|batch| !batch.instances.is_empty());
 }
 
 /// Poses all non-player characters and animals, pushes their main and shadow batches, and returns zombie gore draws.
@@ -55,10 +72,12 @@ pub(super) fn pose_actors<'a>(
     );
     // R87: wound marks, stumps and flying limb pieces are collected while the zombies are posed.
     let mut gore_draws = GoreDraws::default();
-    let (zombies, zombie_shadow) = ctx
+    let (mut zombies, mut zombie_shadow) = ctx
         .zombies
         .map(|z| z.pose(ctx.camera_pos, ctx.bones, &mut gore_draws, ctx.lod_scale))
         .unwrap_or_default();
+    keep_in_mine(&mut zombies, ctx.mine);
+    keep_in_mine(&mut zombie_shadow, ctx.mine);
     actors.extend(
         ctx.wildlife
             .map(|w| w.pose(ctx.bones))
@@ -77,6 +96,7 @@ pub(super) fn pose_actors<'a>(
     if let Some(models) = ctx.team_models {
         actors.extend(models.pose(&ctx.play.team.figures, ctx.bones));
     }
+    keep_in_mine(&mut actors, ctx.mine);
     for batch in actors {
         shadow.extend(character_lod::shadow_batch(&batch, camera, cfg));
         main.extend(character_lod::split_by_lod(batch, camera, cfg));

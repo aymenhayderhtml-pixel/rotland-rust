@@ -1,25 +1,30 @@
 //! The mineral mine in the game (MINE-2B). The cave rock is built once per world in a background
 //! thread (`build`), uploaded and drawn near the player (`draw`), and made solid near the player
-//! (`solid`). `spot` places the player at the entrance or on the level 1 hall floor. In-game numbers
-//! live in data/mine.json under `game`.
+//! (`solid`). `spot` places the player at the entrance or on the level 1 hall floor. `inside` decides
+//! inside mode (the camera is in the mine, outside is not drawn), `visible` picks the blocks drawn and
+//! `lamps` the mine lights. In-game numbers live in data/mine.json under `game`.
 
 mod build;
 mod draw;
+mod inside;
+mod lamps;
 mod solid;
 mod spot;
 #[cfg(test)]
 mod tests;
+mod visible;
 
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::Arc;
 
-use engine::render::GpuMesh;
+use engine::render::{GpuMesh, SpotLight};
 use glam::{Vec2, Vec3};
 use physics::{ColliderHandle, PhysicsWorld};
 use serde::Deserialize;
-use world::mine::{MineConfig, MineSite};
+use world::mine::{CarvedShape, MineConfig, MineSite};
 use world::WorldGenerator;
 
+pub use inside::{MineFrameInfo, MineStats};
 pub use spot::{MineSpot, SpotPose};
 
 use build::BuildMsg;
@@ -36,6 +41,19 @@ pub struct MineGame {
     pub hall_node: String,
     pub hall_facing: [f32; 3],
     pub floor_ray_m: f32,
+    /// Parts seen from outside (node ids or "from-to"); the camera elsewhere in the mine is inside.
+    pub outside_parts: Vec<String>,
+    pub visible_hops: usize,
+    pub inside_sdf_m: f32,
+    pub actor_keep_m: f32,
+    pub lamp_spacing_m: f32,
+    pub lamp_ceiling_m: f32,
+    pub lamps_per_hall: usize,
+    pub hall_lamp_frac: f32,
+    pub lamp_rgb: [f32; 3],
+    pub lamp_range_m: f32,
+    pub lamp_energy: f32,
+    pub lamp_angle_deg: f32,
 }
 
 #[derive(Deserialize)]
@@ -56,6 +74,8 @@ impl MineGame {
 /// collider mesh (world metres) with its handle while it is solid.
 pub struct MineBlock {
     pub bounds: (Vec3, Vec3),
+    /// Parts of the layout this block touches (for inside mode and outside visibility).
+    pub parts: Vec<usize>,
     pub render: Option<world::mine::MineBlockMesh>,
     pub gpu: Option<GpuMesh>,
     pub collider_pos: Vec<[f32; 3]>,
@@ -74,6 +94,17 @@ pub struct MineWorld {
     blocks: Vec<MineBlock>,
     /// Milliseconds the background build took (0 until it is done).
     pub build_ms: f32,
+    seed: i32,
+    /// Part numbers seen from outside (from `outsideParts`).
+    outside: Vec<usize>,
+    /// The whole mine's carved shape (for "is this actor inside the mine").
+    shape: Arc<CarvedShape>,
+    /// Every mine lamp in world metres (nearest ones are used in inside mode).
+    lamps: Vec<SpotLight>,
+    /// The dark underground numbers (data/subway_dark.json), None when the file cannot be read.
+    dark: Option<Arc<crate::light_underground::SubwayDarkConfig>>,
+    /// What the last frame drew (for the stats).
+    pub frame: MineStats,
 }
 
 impl MineWorld {
@@ -90,8 +121,26 @@ impl MineWorld {
         };
         let (cfg, site) = (placement.cfg.clone(), placement.site);
         log::info!("mine: mouth at {:?}, yaw {:.2}", site.origin, site.yaw);
-        let rx = build::spawn(world_gen.clone(), cfg.clone(), site, world_gen.seed());
-        Some(Self { game, cfg, site, rx, finished: false, deterministic, blocks: Vec::new(), build_ms: 0.0 })
+        let seed = world_gen.seed();
+        let rx = build::spawn(world_gen.clone(), cfg.clone(), site, seed);
+        let outside = game
+            .outside_parts
+            .iter()
+            .filter_map(|name| {
+                let part = world::mine::part_index(&cfg, name);
+                if part.is_none() {
+                    log::warn!("mine: outside part '{name}' is not in the layout");
+                }
+                part
+            })
+            .collect();
+        let shape = Arc::new(CarvedShape::new(&cfg, seed));
+        let lamps = lamps::world_lamps(&cfg, &game, &site);
+        let dark = crate::light_underground::SubwayDarkConfig::from_repo().ok().map(Arc::new);
+        Some(Self {
+            game, cfg, site, rx, finished: false, deterministic, blocks: Vec::new(), build_ms: 0.0,
+            seed, outside, shape, lamps, dark, frame: MineStats::default(),
+        })
     }
 
     /// The finished and in-progress blocks (for tests and checks).

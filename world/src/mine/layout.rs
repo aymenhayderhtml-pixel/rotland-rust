@@ -1,9 +1,11 @@
 //! Graph helpers for the mine layout. Parts are numbered: nodes first (0..nodes.len()),
-//! then tunnels (nodes.len()..). Pure data, no geometry.
+//! then tunnels (nodes.len()..). A tunnel's name is "from-to" (its node ids). `part_at` is the only
+//! helper that looks at the carved shape; the rest is graph and box arithmetic.
 
 use glam::Vec3;
 
 use super::config::MineConfig;
+use super::sdf::CarvedShape;
 
 fn vec(p: [f32; 3]) -> Vec3 {
     Vec3::new(p[0], p[1], p[2])
@@ -111,4 +113,51 @@ pub fn reachable_from(cfg: &MineConfig, start: &str) -> Vec<bool> {
 /// Total length of all tunnels in metres.
 pub fn passage_length(cfg: &MineConfig) -> f32 {
     (0..cfg.tunnels.len()).map(|t| tunnel_length(cfg, t)).sum()
+}
+
+/// Name of a part: the node id, or "from-to" for a tunnel.
+pub fn part_name(cfg: &MineConfig, part: usize) -> String {
+    let n = cfg.nodes.len();
+    if part < n {
+        return cfg.nodes[part].id.clone();
+    }
+    let t = &cfg.tunnels[part - n];
+    format!("{}-{}", t.from, t.to)
+}
+
+/// The part with this name (see `part_name`), None when there is no such part.
+pub fn part_index(cfg: &MineConfig, name: &str) -> Option<usize> {
+    (0..part_count(cfg)).find(|&p| part_name(cfg, p) == name)
+}
+
+/// Graph steps from `start` to every part (`usize::MAX` for parts that cannot be reached).
+pub fn hops_from(cfg: &MineConfig, start: usize) -> Vec<usize> {
+    let mut hops = vec![usize::MAX; part_count(cfg)];
+    if start >= hops.len() {
+        return hops;
+    }
+    hops[start] = 0;
+    let mut queue = std::collections::VecDeque::from([start]);
+    while let Some(p) = queue.pop_front() {
+        for q in neighbours(cfg, p) {
+            if hops[q] == usize::MAX {
+                hops[q] = hops[p] + 1;
+                queue.push_back(q);
+            }
+        }
+    }
+    hops
+}
+
+/// The part whose own carved shape holds the mine-local point most deeply (most negative distance),
+/// or None when the point is in rock or in no part. Each part is judged alone, with its rock noise.
+pub fn part_at(cfg: &MineConfig, seed: i32, local: Vec3) -> Option<usize> {
+    let mut best: Option<(usize, f32)> = None;
+    for part in 0..part_count(cfg) {
+        let d = CarvedShape::single(cfg, seed, part).distance(local);
+        if d < 0.0 && best.is_none_or(|(_, b)| d < b) {
+            best = Some((part, d));
+        }
+    }
+    best.map(|(part, _)| part)
 }

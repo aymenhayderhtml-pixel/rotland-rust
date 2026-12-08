@@ -11,6 +11,7 @@ use super::super::bench::BenchState;
 use crate::ground_detail::GroundDetailLayer;
 use crate::gunsmith_play::GunsmithWorld;
 use crate::metro_play::MetroPlay;
+use crate::mine::MineFrameInfo;
 use crate::play::PlayState;
 use crate::props::{Placed, PropGroup, PropLibrary};
 use crate::streaming::Streamer;
@@ -30,37 +31,44 @@ pub(super) struct WorldPropsCtx<'a> {
 }
 
 /// Updates skyline, builds terrain draw items, resets bone 0, and updates ground detail and gunsmith props.
+/// Inside mode (`info.inside`): no terrain, skyline or ground detail; only the mine is drawn.
 pub(super) fn prepare_items_and_props<'a>(
     gpu: &Gpu,
     streamer: &'a Streamer,
     ctx: WorldPropsCtx<'_>,
     mine: Option<&'a mut crate::mine::MineWorld>,
+    info: &MineFrameInfo,
 ) -> Vec<DrawItem<'a>> {
-    if let (Some(metro), Some(generator)) = (ctx.metro, ctx.world_gen) {
+    if let (Some(metro), Some(generator), false) = (ctx.metro, ctx.world_gen, info.inside) {
         metro.update_skyline(&gpu.device, generator, streamer, ctx.player);
     }
-    // The mine (MINE-2B) is pumped here (builds, uploads, colliders), then its near blocks are drawn.
+    // The mine (MINE-2B) is pumped here (builds, uploads, colliders), then its visible blocks are drawn.
     let mine: Option<&'a crate::mine::MineWorld> = mine.map(|m| {
         m.pump(&gpu.device, ctx.physics, ctx.player);
+        m.note_frame(info, ctx.player);
         let shared: &'a crate::mine::MineWorld = m;
         shared
     });
-    let mut items: Vec<DrawItem> = streamer
-        .chunks_in_order()
-        .into_iter()
-        .flat_map(|c| {
-            let ground = DrawItem { lod: 0, mesh: &c.ground, offset: c.origin, fog_scale: 1.0 };
-            let curbs = c.curbs.as_ref().map(|mesh| DrawItem { lod: 0, mesh, offset: glam::Vec3::ZERO, fog_scale: 1.0 });
-            std::iter::once(ground).chain(curbs)
-        })
-        .collect();
+    let mut items: Vec<DrawItem> = if info.inside {
+        Vec::new()
+    } else {
+        streamer
+            .chunks_in_order()
+            .into_iter()
+            .flat_map(|c| {
+                let ground = DrawItem { lod: 0, mesh: &c.ground, offset: c.origin, fog_scale: 1.0 };
+                let curbs = c.curbs.as_ref().map(|mesh| DrawItem { lod: 0, mesh, offset: glam::Vec3::ZERO, fog_scale: 1.0 });
+                std::iter::once(ground).chain(curbs)
+            })
+            .collect()
+    };
     if let Some(mine) = mine {
-        items.extend(mine.draw_items(ctx.player));
+        items.extend(mine.draw_items(info, ctx.player));
     }
     // Joint 0 is the identity: static instanced props use it
     ctx.bones.clear();
     ctx.bones.push(Mat4::IDENTITY);
-    if let (Some(pack), Some(world_gen)) = (ctx.pack, ctx.world_gen) {
+    if let (Some(pack), Some(world_gen), false) = (ctx.pack, ctx.world_gen, info.inside) {
         ctx.ground_detail.update(
             &gpu.device,
             pack,

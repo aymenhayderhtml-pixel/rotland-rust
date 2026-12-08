@@ -16,6 +16,12 @@ pub fn world_extra_stats(
     s.insert("gameHour".into(), play.hour.into());
     // R46a subway: underground (below a station's street) and the station id under the player
     s.insert("underground".into(), play.subway.underground.into());
+    // MINE-3 inside mode: the mine's view this frame (inside, blocks drawn, triangles, part name)
+    let mine = render.mine.as_ref().map(|m| m.frame.clone()).unwrap_or_default();
+    s.insert("mineInside".into(), mine.inside.into());
+    s.insert("mineBlocksDrawn".into(), mine.blocks.into());
+    s.insert("mineTriangles".into(), mine.triangles.into());
+    s.insert("minePart".into(), mine.part.into());
     s.insert("subwayStation".into(), play.subway.station_id.clone().into());
     s.insert("subwayTunnel".into(), play.subway.tunnel_id.clone().into()); // R46b
     s.insert("safeHouseClaimed".into(), play.safe_house.state.claimed.into());

@@ -105,3 +105,107 @@ fn a_block_far_from_the_rock_builds_nothing() {
     let block = glam::IVec3::new(1000, 1000, 1000);
     assert!(build_one(&cfg, 42, &site, &height, block).is_none());
 }
+
+// --- MINE-3: inside mode, visible blocks, lamps ---
+
+use super::inside::classify;
+use super::lamps::{hall_lamps, nearest, tunnel_lamps, world_lamps};
+use super::visible::{touches_any, within_hops};
+use world::mine::{hops_from, part_index, tunnel_ends};
+
+const MINE_SEED: i32 = 1234;
+
+fn outside_ids(cfg: &MineConfig, g: &MineGame) -> Vec<usize> {
+    g.outside_parts.iter().filter_map(|n| part_index(cfg, n)).collect()
+}
+
+#[test]
+fn outside_parts_all_exist_in_the_layout() {
+    let (c, g) = (MineConfig::load().expect("mine config"), game());
+    assert_eq!(outside_ids(&c, &g).len(), g.outside_parts.len(), "every outside part name is a part");
+}
+
+#[test]
+fn hall_spot_is_inside_and_entrance_spot_is_not() {
+    let (c, g) = (MineConfig::load().expect("mine config"), game());
+    let out = outside_ids(&c, &g);
+    let (hall, _) = local_spot(MineSpot::Hall, &c, &g).expect("hall spot");
+    assert!(classify(&c, MINE_SEED, &out, hall).inside, "the level 1 hall is inside");
+    let (entrance, _) = local_spot(MineSpot::Entrance, &c, &g).expect("entrance spot");
+    assert!(!classify(&c, MINE_SEED, &out, entrance).inside, "the entrance spot is outside");
+    let mouth = Vec3::from_array(c.nodes[0].pos);
+    assert!(!classify(&c, MINE_SEED, &out, mouth).inside, "the mouth room is seen from outside");
+}
+
+#[test]
+fn ten_metres_past_the_bend_is_inside() {
+    let (c, g) = (MineConfig::load().expect("mine config"), game());
+    let out = outside_ids(&c, &g);
+    let bend = layout_node(&c, "bend");
+    let hall = layout_node(&c, &g.hall_node);
+    let dir = (hall - bend).normalize();
+    let past = bend + dir * 10.0;
+    let view = classify(&c, MINE_SEED, &out, past);
+    assert!(view.inside, "10 m down the bend->l1hall ramp is inside");
+    assert_eq!(view.part.map(|p| world::mine::part_name(&c, p)).as_deref(), Some("bend-l1hall"));
+    assert!(!classify(&c, MINE_SEED, &out, bend).inside, "the bend itself is still seen from outside");
+}
+
+fn layout_node(c: &MineConfig, id: &str) -> Vec3 {
+    let n = c.nodes.iter().find(|n| n.id == id).expect("node");
+    Vec3::from_array(n.pos)
+}
+
+#[test]
+fn visible_blocks_inside_follow_the_graph() {
+    let (c, g) = (MineConfig::load().expect("mine config"), game());
+    let hall = world::mine::part_index(&c, &g.hall_node).expect("hall part");
+    let hops = hops_from(&c, hall);
+    let max = g.visible_hops;
+    assert!(within_hops(&[hall], &hops, max), "the hall's own blocks are drawn");
+    let lvl3 = world::mine::part_index(&c, "lvl3").expect("lvl3");
+    assert!(!within_hops(&[lvl3], &hops, max), "level 3 blocks are not drawn from the hall");
+    assert!(!within_hops(&[], &hops, max), "a block with no parts is never drawn inside");
+}
+
+#[test]
+fn visible_blocks_outside_are_the_entrance_parts_only() {
+    let (c, g) = (MineConfig::load().expect("mine config"), game());
+    let out = outside_ids(&c, &g);
+    let adit = world::mine::part_index(&c, "adit").expect("adit");
+    let hall = world::mine::part_index(&c, &g.hall_node).expect("hall");
+    assert!(touches_any(&[adit, hall], &out), "a block touching the adit is drawn outside");
+    assert!(!touches_any(&[hall], &out), "a hall-only block is hidden from outside");
+}
+
+#[test]
+fn every_tunnel_has_lamps_at_the_planned_spacing() {
+    let (c, g) = (MineConfig::load().expect("mine config"), game());
+    for t in 0..c.tunnels.len() {
+        let lamps = tunnel_lamps(&c, &g, t);
+        assert!(!lamps.is_empty(), "tunnel {t} has a lamp");
+        let (a, b) = tunnel_ends(&c, t);
+        let len = a.distance(b);
+        for pair in lamps.windows(2) {
+            let gap = pair[0].distance(pair[1]);
+            assert!((gap - g.lamp_spacing_m).abs() <= 1.0, "tunnel {t} lamp gap {gap}");
+        }
+        assert!(lamps.iter().all(|p| p.distance(a) <= len + 1.0 && p.distance(b) <= len + 1.0));
+    }
+    assert!(!hall_lamps(&c, &g).is_empty(), "halls and caverns have lamps");
+}
+
+#[test]
+fn lamp_list_is_deterministic_and_nearest_first() {
+    let (c, g) = (MineConfig::load().expect("mine config"), game());
+    let site = world::mine::MineSite { origin: Vec3::ZERO, yaw: 0.0 };
+    let a = world_lamps(&c, &g, &site);
+    let b = world_lamps(&c, &g, &site);
+    assert_eq!(a.len(), b.len());
+    assert!(a.iter().zip(&b).all(|(x, y)| x.position == y.position), "same lamps every time");
+    let at = Vec3::new(-34.5, -25.2, -147.0);
+    let near = nearest(&a, at, 5);
+    assert_eq!(near.len(), 5);
+    assert!(near.windows(2).all(|w| w[0].position.distance(at) <= w[1].position.distance(at)));
+    assert_eq!(nearest(&a, at, 1000).len(), a.len(), "asking for more than exist gives all");
+}

@@ -1,26 +1,32 @@
 //! Mine blocks on the GPU (MINE-2B): each block becomes one triangle-list mesh, uploaded a few per
-//! frame (nearest first), and is drawn while the player is within `drawRangeM` of its box.
+//! frame (nearest first), and is drawn while the player is within `drawRangeM` of its box and the
+//! block is visible this frame (MINE-3, see `inside.rs`).
 
 use engine::render::{ColorVertex, DrawItem, GpuMesh};
 use glam::Vec3;
 use world::mine::MineBlockMesh;
 
+use super::inside::MineFrameInfo;
 use super::{dist_to_box, MineBlock, MineWorld};
 
 impl MineWorld {
-    /// Draw items for the blocks near the player. The mine's world positions are used as they are.
-    pub fn draw_items(&self, player: Vec3) -> Vec<DrawItem<'_>> {
+    /// The blocks drawn this frame: visible by `info` (see `frame_info`), uploaded, within range.
+    pub(super) fn drawn<'a>(&'a self, info: &MineFrameInfo, player: Vec3) -> Vec<&'a MineBlock> {
         let range = self.game().draw_range_m;
-        self.blocks()
+        info.visible
             .iter()
+            .filter_map(|&i| self.blocks().get(i))
+            .filter(|b| b.gpu.is_some() && dist_to_box(player, b.bounds) <= range)
+            .collect()
+    }
+
+    /// Draw items for the blocks drawn this frame. The mine's world positions are used as they are.
+    pub fn draw_items(&self, info: &MineFrameInfo, player: Vec3) -> Vec<DrawItem<'_>> {
+        self.drawn(info, player)
+            .into_iter()
             .filter_map(|b| {
                 let mesh = b.gpu.as_ref()?;
-                (dist_to_box(player, b.bounds) <= range).then_some(DrawItem {
-                    mesh,
-                    lod: 0,
-                    offset: Vec3::ZERO,
-                    fog_scale: 1.0,
-                })
+                Some(DrawItem { mesh, lod: 0, offset: Vec3::ZERO, fog_scale: 1.0 })
             })
             .collect()
     }

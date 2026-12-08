@@ -38,6 +38,10 @@ pub fn render_frame(
         render.scratch_beds = beds;
         return;
     };
+    // MINE-3: is the camera inside the mine (inside mode), and which mine blocks and lamps this frame needs.
+    let mine_info = render.mine.as_ref().map(|m| m.frame_info(render.camera.position)).unwrap_or_default();
+    // Inside mode drops every chunk prop, bench and gunsmith prop (take(0) of their lists).
+    let props_limit = if mine_info.inside { 0 } else { usize::MAX };
     let mut items = world_props::prepare_items_and_props(
         gpu, streamer,
         world_props::WorldPropsCtx {
@@ -46,10 +50,12 @@ pub fn render_frame(
             library: &mut render.library, ground_detail: &mut render.ground_detail, gunsmith_world: &mut actors.gunsmith_world,
         },
         render.mine.as_mut(),
+        &mine_info,
     );
     let placed = world_props::collect_placed(
         streamer, &beds, play.play.as_ref(), session.bench.as_ref(), &actors.gunsmith_world, &render.ground_detail,
-    );
+    )
+    .take(props_limit);
     let (mut lighting, small) = lighting::build_lighting(
         lighting::LightingCtx {
             camera: &mut render.camera, flashlight_on: render.flashlight_on, car_markers: render.car_markers,
@@ -57,7 +63,7 @@ pub fn render_frame(
             lamp_count: render.lamp_count, view: render.view, lamp_debug: &mut render.lamp_debug, world_gen: world.world_gen.as_ref(),
             actors, play_hour: play.hour, play_weather: play.weather.as_ref(), play_sky: play.sky.as_ref(),
             play_metro: play.metro.as_ref(), play_subway: &mut play.subway, play_hint_text: &mut play.hint_text,
-            play_state: play.play.as_ref(), session,
+            play_state: play.play.as_ref(), session, mine: &mine_info,
         },
         &mut items, placed.clone(),
     );
@@ -71,11 +77,12 @@ pub fn render_frame(
         streamer,
         &render.library,
         render.camera.position,
-        occlusion_on,
+        occlusion_on && !mine_info.inside,
     );
     let groups = world_props::collect_groups(
         streamer, &beds, play.play.as_ref(), session.bench.as_ref(), &actors.gunsmith_world, &render.ground_detail,
-    );
+    )
+    .take(props_limit);
     let (mut main, mut shadow) = world_props::build_batches(
         &render.library, groups, &occluders, occlusion_on, &mut render.occlusion, &render.camera,
         target.aspect(), &renderer.shadows, &lighting, render.view.lod_scale,
@@ -115,7 +122,7 @@ pub fn render_frame(
             wildlife: actors.wildlife.as_ref(), dogs: actors.dogs.as_ref(),
             horses: actors.horses.as_ref(), team_models: actors.team_models.as_ref(),
             player: actors.player, play, camera_pos: render.camera.position, bones: &mut render.bones,
-            lod_scale: render.view.lod_scale,
+            lod_scale: render.view.lod_scale, mine: &mine_info,
         },
         &mut main, &mut shadow,
     );
@@ -142,6 +149,7 @@ pub fn render_frame(
             player: actors.player, sky: play.sky.as_ref(), underground: play.subway.underground,
             weather: &mut play.weather, world, session, particle_fx: &mut render.particle_fx,
             post: render.post.as_ref(), post_options: &render.post_options, post_params,
+            mine_inside: mine_info.inside,
         },
         lighting, items, main, shadow,
     );
