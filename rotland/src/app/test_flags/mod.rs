@@ -67,21 +67,47 @@ pub use crash_flags::crash_test_requested;
 pub use graphics::apply_graphics_flag;
 pub use tick::tick_timers;
 pub(crate) use boat::{boat_flag_pose, BoatFlag};
-pub(crate) use broken_loops::BrokenLoopFlag;
-pub(crate) use camp_night::{CampNightFlag, CampNightRun};
+pub(crate) use broken_loops::BrokenLoopFlag;pub(crate) use camp_night::{CampNightFlag, CampNightRun};
 pub(crate) use camp_pose::CampPose;
 pub(crate) use hit_feel::HitFeelFlag;
 pub(crate) use job_flags::JobTabFlag;
 pub(crate) use horse::{horse_flag_pose, HorseCam, HorseFlag, HorseGait, HorseWeapon};
 pub(crate) use pen_run::PenRun;
 pub(crate) use squad_flags::PenAnimal;
-
 use engine::EngineArgs;
 use rotland_ui::gunsmith_ui::GunsmithTab;
 use world::weather::WeatherKind;
 use rotland_ui::graphics_presets::Preset;
 use world::{BiomeId, TowerStyle};
 
+
+/// R101 train picture spots.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TrainFlag {
+    /// Stand on the platform facing the stopped train.
+    Station,
+    /// Ride from the first station toward the next stop.
+    Ride,
+}
+
+impl TrainFlag {
+    /// Parses `station` or `ride`.
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "station" => Some(Self::Station),
+            "ride" => Some(Self::Ride),
+            _ => None,
+        }
+    }
+
+    /// The scene/flag name.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Station => "station",
+            Self::Ride => "ride",
+        }
+    }
+}
 
 /// R89 scene fire: where it starts (metres from the player), how wide, and whether it is a molotov.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -110,6 +136,8 @@ pub struct TestFlags {
     pub metro: Option<String>,
     /// `--boat=<spot>`: teleport to a lake picture spot (`BOAT_FLAG_NAMES`, R49-01, R50-04).
     pub boat: Option<BoatFlag>,
+    /// R101: `--train=station|ride` picture spot.
+    pub train: Option<TrainFlag>,
     /// `--horse=<spot>`: teleport to a plains horse picture spot (`HORSE_FLAG_NAMES`, R51-04).
     pub horse: Option<HorseFlag>,
     /// `--horse-gait=idle|walk|trot|gallop`: the gait for the ride pictures (R52-01).

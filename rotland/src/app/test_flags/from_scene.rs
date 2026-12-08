@@ -28,6 +28,7 @@ pub fn apply_scene_setup(flags: &mut TestFlags, s: &SceneSetup) {
     flags.town = s.town.as_deref().map(|t| t.trim().to_ascii_lowercase());
     flags.metro = s.metro.as_deref().map(|t| t.trim().to_ascii_lowercase());
     flags.boat = s.boat.as_deref().and_then(BoatFlag::parse);
+    flags.train = s.train.as_deref().and_then(super::TrainFlag::parse);
     flags.horse = s.horse.as_deref().and_then(HorseFlag::parse);
     flags.horse_gait = s.horse_gait.as_deref().and_then(HorseGait::parse);
     flags.horse_cam = s.horse_cam.as_deref().and_then(HorseCam::parse);

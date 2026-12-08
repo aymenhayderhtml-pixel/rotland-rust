@@ -82,6 +82,11 @@ pub fn save_now(
             .extra
             .insert(crate::boat_save::KEY.into(), crate::boat_save::to_extra(b));
     }
+    if let Some(t) = &actors.train {
+        file.systems
+            .extra
+            .insert(crate::train_save::KEY.into(), crate::train_save::to_extra(t));
+    }
     if let Some(v) = play_state.metro_herds.to_save() {
         file.systems.extra.insert("street_herds".into(), v);
     }

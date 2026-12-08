@@ -47,6 +47,7 @@ impl WorldGenerator {
             props.extend(town_props);
             self.append_bridge_props(coord, &mut props);
             self.append_signpost_props(coord, &mut props);
+            self.append_rail_contents(coord, &mut props);
         }
         props.extend(crate::house_interiors::place_for_pois(&pois));
         if let Some(metro) = self.metro_world() {

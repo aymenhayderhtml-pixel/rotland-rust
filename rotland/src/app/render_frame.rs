@@ -22,6 +22,7 @@ mod ride_pose;
 mod setup;
 mod stream;
 mod torches;
+mod train;
 mod vfx_batches;
 mod world_props;
 

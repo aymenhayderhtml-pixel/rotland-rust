@@ -18,6 +18,8 @@ pub struct SceneSetup {
     pub metro: Option<String>,
     /// Lake picture spot (`island`, `motorwreck`, `riverrow`, ...).
     pub boat: Option<String>,
+    /// R101 train picture spot: `station` (platform with the train) or `ride` (seated, riding).
+    pub train: Option<String>,
     /// Plains horse spot (`herd`, `ride`, `danger`, ...).
     pub horse: Option<String>,
     /// Gait for the ride pictures (`idle`, `walk`, `trot`, `gallop`). Needs `horse`.

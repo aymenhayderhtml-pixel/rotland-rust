@@ -1,4 +1,5 @@
 use super::*;
+use crate::app::test_flags::TrainFlag;
 
 /// Applies startup dev flags (`--biome`, `--weather`, `--tp-rescue`, `--team`, `--gunsmith*`, `--wear`, `--mods`) after the world is initialized.
 pub fn apply_startup(
@@ -46,6 +47,51 @@ fn apply_travel_flags(
             if flag == HorseFlag::Fight {
                 equip_test_weapon(render, world, actors, play, fight_weapon_id(session.test_flags.horse_weapon));
             }
+        }
+    }
+    if let Some(flag) = session.test_flags.train {
+        apply_train_tp(gpu, render, world, actors, session, flag);
+    }
+}
+
+/// R101 pictures: stand on the first station platform, or ride toward the next stop.
+fn apply_train_tp(
+    gpu: &Gpu,
+    render: &mut RenderState,
+    world: &mut WorldState,
+    actors: &mut ActorsState,
+    session: &SessionState,
+    flag: TrainFlag,
+) {
+    let Some(wgen) = world.world_gen.clone() else {
+        return;
+    };
+    let Some(st) = wgen.rail().stations().first().cloned() else {
+        log::warn!("--train={}: this world has no rail stations", flag.key());
+        return;
+    };
+    let at = if flag == TrainFlag::Ride {
+        let off = world::RailData::load().map(|d| d.platform_offset_m).unwrap_or(5.0);
+        st.pos + st.inward * off
+    } else {
+        // Stand near one end of the platform, looking back along it at the train.
+        let tp = wgen.rail().point_at(st.s);
+        let off = world::RailData::load().map(|d| d.platform_offset_m).unwrap_or(5.0);
+        st.pos + st.inward * off + tp.tangent * 5.0
+    };
+    let yaw = if flag == TrainFlag::Ride {
+        st.yaw
+    } else {
+        let tp = wgen.rail().point_at(st.s);
+        world::math::yaw_facing(-tp.tangent)
+    };
+    teleport_player_and_stream(gpu, render, world, actors, session, at, yaw);
+    if flag == TrainFlag::Ride
+        && let Some(train) = actors.train.as_mut()
+    {
+        let dest = 1 % wgen.rail().stations().len();
+        if train.state.board(0, dest, wgen.rail()) {
+            actors.riding = game::Riding::Train(crate::train_play::TRAIN_ID.to_string());
         }
     }
 }

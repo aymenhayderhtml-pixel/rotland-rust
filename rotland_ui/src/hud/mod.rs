@@ -38,6 +38,7 @@ pub mod safe_zone;
 pub mod scope;
 mod state;
 pub mod text;
+pub mod train;
 pub mod vehicle;
 pub mod vitals;
 pub mod warmth;

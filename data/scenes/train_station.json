@@ -1,0 +1,15 @@
+{
+  "id": "train_station",
+  "title": "R101: the station platform with the armoured train stopped beside it",
+  "place": "station platform, train in view",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 60,
+  "picture": "train_station.png",
+  "size": [1280, 720],
+  "flags": [],
+  "setup": {
+    "train": "station"
+  }
+}

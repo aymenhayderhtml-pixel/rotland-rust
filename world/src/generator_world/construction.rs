@@ -9,6 +9,7 @@ use crate::generator::WorldGenerator;
 use crate::lake::{LakeConfigData, LakeLayout};
 use crate::rivers::{RiverNetwork, RiversData};
 use crate::roads::{RoadNetwork, RoadsData};
+use crate::rail::{RailData, RailHeightField, RailLine};
 use crate::towns::{TownsData, place_towns};
 
 use super::defaults::{TOWN_MAX_RELIEF_M, town_sample_points};
@@ -161,7 +162,7 @@ impl WorldGenerator {
         );
         let roads = RoadNetwork::build(roads_data, &towns, &self.layout, self.seed, self.origin);
         let crossings = rivers.crossings(&roads);
-        let road_heights = RoadHeightField::build(&roads, &|x, z| {
+        let base_height = |x: f32, z: f32| {
             let mut h = self.raw_height(x, z);
             let p = Vec2::new(x, z);
             for (town, &avg_h) in towns.iter().zip(&town_avg_heights) {
@@ -170,12 +171,22 @@ impl WorldGenerator {
                 }
             }
             h
+        };
+        let road_heights = RoadHeightField::build(&roads, &base_height);
+        // R101: the rail loop follows the same terrain grading as the roads.
+        let rail_data = RailData::load().unwrap_or_else(|_| {
+            RailData::from_json(include_str!("../../../data/train.json")).expect("data/train.json must be valid")
         });
+        let rail = RailLine::build(&rail_data, &towns, self.origin);
+        let rail_heights = RailHeightField::build(&rail, &rail_data, &base_height);
 
         self.towns = towns;
         self.town_avg_heights = town_avg_heights;
         self.rivers = rivers;
         self.roads = roads;
+        self.rail = rail;
+        self.rail_heights = rail_heights;
+        self.rail_data = rail_data;
         self.crossings = crossings;
         self.road_heights = road_heights;
         self.towns_data = towns_data.clone();

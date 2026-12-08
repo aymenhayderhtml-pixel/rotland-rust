@@ -70,6 +70,29 @@ pub(super) fn hud_panel(
     fill_hud_inputs(&mut state, world, actors, play, ui);
     vehicle::fill_hud_vehicle(&mut state, actors, ui);
     draw_hud_and_world(ctx, render, world, actors, play, ui, &mut state, on_main);
+    draw_train(ctx, world, actors);
+}
+
+/// R101: the stop picker, the ride line and a track-block warning.
+fn draw_train(ctx: &egui::Context, world: &WorldState, actors: &ActorsState) {
+    let (Some(train), Some(wgen)) = (actors.train.as_ref(), world.world_gen.as_ref()) else {
+        return;
+    };
+    let picker = train.picker.as_ref().map(|p| hud::train::TrainPickerHud {
+        station: wgen
+            .rail()
+            .stations()
+            .get(p.station)
+            .map_or_else(String::new, |s| s.name.clone()),
+        stops: p
+            .options
+            .iter()
+            .filter_map(|&i| wgen.rail().stations().get(i).map(|s| s.name.clone()))
+            .collect(),
+    });
+    let status = if train.riding() { crate::train_play::ride_line(train, wgen) } else { None };
+    let block = crate::train_play::block_line(train).map(str::to_string);
+    hud::train::draw_train_hud(ctx, &hud::train::TrainHud { picker, status, block });
 }
 
 /// Builds this frame's HUD state from the player and combat stats and refreshes the vitals.

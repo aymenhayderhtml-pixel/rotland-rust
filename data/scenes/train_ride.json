@@ -1,0 +1,15 @@
+{
+  "id": "train_ride",
+  "title": "R101: riding the passenger train, standing on the carriage platform",
+  "place": "riding the train",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 60,
+  "picture": "train_ride.png",
+  "size": [1280, 720],
+  "flags": [],
+  "setup": {
+    "train": "ride"
+  }
+}

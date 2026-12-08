@@ -20,6 +20,7 @@ pub mod noise;
 pub mod poi;
 pub mod poi_pad;
 pub mod poi_loot;
+pub mod rail;
 pub mod random;
 pub mod rivers;
 pub mod roads;
@@ -84,6 +85,7 @@ pub use poi::{PoiBuildingDef, PoiConfig, PoiConfigData, PoiGeometry, PoiInstance
 pub use random::DotnetRandom;
 pub use rivers::{River, RiverNetwork, RiversData};
 pub use roads::{Road, RoadKind, RoadNetwork, RoadsData};
+pub use rail::{RailData, RailHeightField, RailLine, RailStation};
 pub use scatter::{
     PropInstance, ScatterConfig, ScatterConfigData, ScatterLootData, ScatterPlacer, ScatterRule,
     ScatterVisibility,

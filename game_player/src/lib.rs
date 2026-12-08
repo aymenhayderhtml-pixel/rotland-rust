@@ -21,6 +21,7 @@ pub mod survival;
 pub mod swim_hands;
 pub mod swimming;
 pub mod trees;
+pub mod train;
 pub mod vault;
 pub mod vehicles;
 
