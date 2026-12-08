@@ -141,7 +141,19 @@ impl NavPlay {
             return;
         }
         let cfg = self.system.config().clone();
-        for (coord, rev) in self.system.pop_dirty_batch(focus, cap) {
+        let budget_ms = cfg.max_gather_time_ms;
+        let started = std::time::Instant::now();
+        let mut sent = 0usize;
+        while sent < cap {
+            let Some((coord, rev)) = self.system.pop_dirty_batch(focus, 1).into_iter().next() else {
+                break;
+            };
+            // Gathering a tile cannot be interrupted, so one gather may overshoot the budget;
+            // the check stops any further gather in the same frame.
+            if sent > 0 && started.elapsed().as_secs_f32() * 1000.0 >= budget_ms {
+                self.system.requeue_dirty(coord);
+                break;
+            }
             let input = gather_tile_input(coord, &cfg, world_gen, physics, &skip_leaves);
             if worker
                 .tx
@@ -154,6 +166,10 @@ impl NavPlay {
                 .is_ok()
             {
                 worker.in_flight += 1;
+                sent += 1;
+            } else {
+                self.system.requeue_dirty(coord);
+                break;
             }
         }
     }

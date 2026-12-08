@@ -53,9 +53,13 @@ pub struct NavSystem {
     dirty_queue: VecDeque<NavTileCoord>,
     dirty_set: HashSet<NavTileCoord>,
     pending_tiles: HashSet<NavTileCoord>,
+    /// Tiles whose latest build was applied, including tiles that produced no walkable mesh.
+    /// Kept so `update_focus` does not request them again every frame.
+    built_tiles: HashSet<NavTileCoord>,
     tile_revisions: HashMap<NavTileCoord, u64>,
     revision: u64,
     next_tile_revision: u64,
+    last_focus_tile: Option<NavTileCoord>,
     active_paths: Vec<Vec<Vec3>>,
 }
 
@@ -71,9 +75,11 @@ impl NavSystem {
             dirty_queue: VecDeque::new(),
             dirty_set: HashSet::new(),
             pending_tiles: HashSet::new(),
+            built_tiles: HashSet::new(),
             tile_revisions: HashMap::new(),
             revision: 1,
             next_tile_revision: 1,
+            last_focus_tile: None,
             active_paths: Vec::new(),
         }
     }
@@ -88,8 +94,13 @@ impl NavSystem {
 
     /// Ensures all tiles within `active_radius_m` of `focus` exist (or are queued) and evicts tiles
     /// further than `keep_radius_m`. Returns newly queued/prioritized dirty tiles.
+    /// Does nothing while the focus stays in the same tile: that set cannot change by itself.
     pub fn update_focus(&mut self, focus: Vec3) {
         let center_tile = world_to_tile(focus, &self.config);
+        if self.last_focus_tile == Some(center_tile) {
+            return;
+        }
+        self.last_focus_tile = Some(center_tile);
         let reach = (self.config.active_radius_m / self.config.tile_size_m).ceil() as i32;
         let active_r2 = self.config.active_radius_m * self.config.active_radius_m;
         let keep_r2 = self.config.keep_radius_m * self.config.keep_radius_m;
@@ -110,6 +121,8 @@ impl NavSystem {
                 if let Some(id) = self.islands.remove(&coord) {
                     self.archipelago.remove_island(id);
                 }
+                // Far away again: forget the build so it is rebuilt on return.
+                self.built_tiles.remove(&coord);
             }
             self.archipelago.update(0.0);
             self.revision = self.revision.wrapping_add(1);
@@ -119,7 +132,11 @@ impl NavSystem {
         for dz in -reach..=reach {
             for dx in -reach..=reach {
                 let coord = (center_tile.0 + dx, center_tile.1 + dz);
-                if self.islands.contains_key(&coord) || self.dirty_set.contains(&coord) || self.pending_tiles.contains(&coord) {
+                if self.islands.contains_key(&coord)
+                    || self.dirty_set.contains(&coord)
+                    || self.pending_tiles.contains(&coord)
+                    || self.built_tiles.contains(&coord)
+                {
                     continue;
                 }
                 let c = tile_center(coord, &self.config);
@@ -153,15 +170,29 @@ impl NavSystem {
     }
 
     fn enqueue_dirty(&mut self, coord: NavTileCoord) {
+        // Any change invalidates a finished build, so a later `update_focus` may request it again.
+        self.built_tiles.remove(&coord);
+        if !self.dirty_set.insert(coord) {
+            // Already waiting in the queue: its build will read the latest world, no new revision.
+            return;
+        }
         let rev = self.next_tile_revision;
         self.next_tile_revision = self.next_tile_revision.wrapping_add(1);
         self.tile_revisions.insert(coord, rev);
+        self.dirty_queue.push_back(coord);
+    }
+
+    /// Puts a popped tile back at the front of the queue without reserving a new revision
+    /// (used when a frame's gather budget runs out before the tile was sent to the worker).
+    pub fn requeue_dirty(&mut self, coord: NavTileCoord) {
+        self.pending_tiles.remove(&coord);
         if self.dirty_set.insert(coord) {
-            self.dirty_queue.push_back(coord);
+            self.dirty_queue.push_front(coord);
         }
     }
 
     /// Pops up to `max_take` dirty tiles closest to `focus`, reserving their latest revision numbers.
+    /// Tiles already being built stay in the queue so one tile is never built twice at once.
     pub fn pop_dirty_batch(&mut self, focus: Vec3, max_take: usize) -> Vec<(NavTileCoord, u64)> {
         if self.dirty_queue.is_empty() || max_take == 0 {
             return Vec::new();
@@ -175,16 +206,16 @@ impl NavSystem {
             da.total_cmp(&db)
         });
 
-        let take_count = max_take.min(all.len());
-        let mut out = Vec::with_capacity(take_count);
-        for coord in all.drain(..take_count) {
-            self.dirty_set.remove(&coord);
-            self.pending_tiles.insert(coord);
-            let rev = self.tile_revisions.get(&coord).copied().unwrap_or(0);
-            out.push((coord, rev));
-        }
+        let mut out = Vec::with_capacity(max_take.min(all.len()));
         for coord in all {
-            self.dirty_queue.push_back(coord);
+            if out.len() < max_take && !self.pending_tiles.contains(&coord) {
+                self.dirty_set.remove(&coord);
+                self.pending_tiles.insert(coord);
+                let rev = self.tile_revisions.get(&coord).copied().unwrap_or(0);
+                out.push((coord, rev));
+            } else {
+                self.dirty_queue.push_back(coord);
+            }
         }
         out
     }
@@ -239,8 +270,13 @@ impl NavSystem {
             let latest_rev = self.tile_revisions.get(&tile.coord).copied().unwrap_or(0);
             if tile.revision != 0 && tile.revision < latest_rev {
                 // Superseded by a newer invalidation; skip stale geometry so fresh queued job wins.
+                if self.dirty_set.insert(tile.coord) {
+                    self.dirty_queue.push_back(tile.coord);
+                }
                 continue;
             }
+            // Record even an empty result: the tile must not be requested again every frame.
+            self.built_tiles.insert(tile.coord);
             if let Some(old_id) = self.islands.remove(&tile.coord) {
                 self.archipelago.remove_island(old_id);
                 changed = true;
