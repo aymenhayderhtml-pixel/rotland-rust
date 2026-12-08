@@ -108,8 +108,10 @@ impl NavPlay {
         car_solids: &ParkedCarSolids,
     ) {
         self.drain_worker();
-        self.track_world_changes(focus, streamer, physics, trees, build_mode, car_solids);
+        // Focus first: dirty marks from newly loaded chunks can then tell near tiles (queued)
+        // from far ones (deferred until the player walks near).
         self.system.update_focus(focus);
+        self.track_world_changes(focus, streamer, physics, trees, build_mode, car_solids);
 
         let skip_leaves = unboarded_door_leaves(build_mode);
         let deterministic = streamer.is_none_or(|s| s.deterministic);
