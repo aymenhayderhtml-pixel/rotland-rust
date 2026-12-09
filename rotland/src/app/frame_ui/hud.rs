@@ -308,6 +308,7 @@ fn draw_hud_and_world(
             && ui.camp_ui.is_none()
             && ui.hub.is_none()
             && ui.gunsmith.is_none()
+            && ui.mine_shop.is_none()
         {
             crate::guild_task_view::draw_task_tracker(ctx, &play.guild_panel.rows, play.guild_panel.max_rows, night_bottom);
         }

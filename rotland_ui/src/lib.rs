@@ -14,4 +14,4 @@ pub mod map_ui;
 pub mod menus;
 pub mod metro_ui;
 pub mod settings;
-pub(crate) mod shop_ui;
+pub mod shop_ui;

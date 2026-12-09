@@ -25,7 +25,7 @@ const LEGEND_RESERVE: f32 = 44.0; // new: DECISIONS 2026-12-05 (the legend is tw
 const JOB_PIN_RGB: [u8; 3] = [70, 170, 235]; // new: DECISIONS 2026-12-05 (job pins need their own colour)
 
 const LEGEND_TEXT: &str =
-    "Arrow: you | House: camp | C H G B S T: cabin, house, gas, barn, shed, tower (grey = searched) \
+    "Arrow: you | House: camp | C H G B S T: cabin, house, gas, barn, shed, tower (grey = searched) | Gold M: mine shop \
     | Red ring: bounty | Blue square: job | Orange ring: mega-herd | Skull: death | Grey car: parked car | Red rings at camp: siege warning | Gold diamond: waypoint. \
     Drag to pan, wheel to zoom, right-click to set or clear waypoint.";
 

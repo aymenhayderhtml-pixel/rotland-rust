@@ -42,3 +42,9 @@ pub(super) fn close_gunsmith_when_far(actors: &ActorsState, play: &PlaySide, ui:
         ui.gunsmith = None;
     }
 }
+
+pub(super) fn close_mine_shop_when_far(actors: &ActorsState, play: &PlaySide, ui: &mut UiState) {
+    if ui.mine_shop.is_some() && play.mine_shop.should_close(actors.player) {
+        ui.mine_shop = None;
+    }
+}

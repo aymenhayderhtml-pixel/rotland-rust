@@ -306,3 +306,26 @@ pub fn draw_train_icon(painter: &egui::Painter, at: Pos2, name: &str) {
     );
     painter.text(label, Align2::CENTER_CENTER, name, FontId::proportional(11.0), col);
 }
+
+/// MINE-6: ore shop at the mine entrance on the big map (gold square with "M" + label).
+pub fn draw_mine_shop_icon(painter: &egui::Painter, at: Pos2, label: &str) {
+    let fill = Color32::from_rgb(235, 195, 75);
+    let outline = Color32::from_rgba_premultiplied(
+        game::OUTLINE_COLOR[0],
+        game::OUTLINE_COLOR[1],
+        game::OUTLINE_COLOR[2],
+        game::OUTLINE_COLOR[3],
+    );
+    let box_rect = Rect::from_center_size(at, vec2(15.0, 15.0));
+    painter.rect(box_rect, 2.0, fill, Stroke::new(1.5, outline), StrokeKind::Outside);
+    painter.text(at, Align2::CENTER_CENTER, "M", FontId::monospace(11.0), outline);
+    let text_pos = at + vec2(0.0, 14.0);
+    painter.text(
+        text_pos + vec2(1.0, 1.0),
+        Align2::CENTER_CENTER,
+        label,
+        FontId::proportional(12.0),
+        Color32::from_black_alpha(220),
+    );
+    painter.text(text_pos, Align2::CENTER_CENTER, label, FontId::proportional(12.0), fill);
+}

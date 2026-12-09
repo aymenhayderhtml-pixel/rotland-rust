@@ -38,6 +38,11 @@ fn apply_travel_flags(
     if let Some(key) = session.test_flags.mine.as_deref() {
         crate::app::test_flags::mine::apply_mine_tp(gpu, render, world, actors, session, key);
     }
+    if session.test_flags.mine_shop.is_some()
+        && let Some((xz, yaw)) = play.mine_shop.stand_pose_for_scene()
+    {
+        teleport_player_and_stream(gpu, render, world, actors, session, xz, yaw);
+    }
     if let Some(flag) = session.test_flags.boat {
         apply_boat_tp(gpu, render, world, actors, session, flag);
     }
@@ -187,10 +192,14 @@ fn apply_camp_ui_flags(
             .toggle(&mut play_state.inventory, &play_state.boosts_cfg.night_vision);
         play_state.hotbar.on_inventory_changed(&play_state.inventory);
     }
-    if session.test_flags.map && ui.gunsmith.is_none() && ui.hub.is_none() {
+    if session.test_flags.map && ui.gunsmith.is_none() && ui.mine_shop.is_none() && ui.hub.is_none() {
         ui.hub = Some(crate::hub_ui::HubUiState::new(
             crate::hub_ui::HubScreen::Tab(crate::hub_ui::HubTab::Map),
         ));
+        ui.cursor_captured = false;
+    }
+    if session.test_flags.mine_shop == Some(super::super::MineShopFlag::Open) {
+        ui.mine_shop = Some(rotland_ui::shop_ui::MineShopUiState::default());
         ui.cursor_captured = false;
     }
     if let Some(flag) = session.test_flags.hit_feel {

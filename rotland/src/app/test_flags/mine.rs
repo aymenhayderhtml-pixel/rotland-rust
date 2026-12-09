@@ -21,7 +21,7 @@ pub(super) fn apply_mine_tp(
     key: &str,
 ) {
     let Some(spot) = MineSpot::parse(key) else {
-        log::warn!("--mine={key}: expected entrance|hall");
+        log::warn!("--mine={key}: expected entrance|hall|drift");
         return;
     };
     let Some(pose) = render.mine.as_ref().and_then(|m| m.spot_pose(spot)) else {
@@ -38,7 +38,7 @@ pub(super) fn apply_mine_tp(
         None if pose.probe.is_some() => log::warn!("--mine={key}: no floor found under the spot"),
         None => {}
     }
-    if spot == MineSpot::Hall {
+    if matches!(spot, MineSpot::Hall | MineSpot::Drift) {
         render.flashlight_on = true;
     }
 }

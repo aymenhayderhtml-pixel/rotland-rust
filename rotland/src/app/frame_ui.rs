@@ -149,6 +149,22 @@ pub fn draw_ui(
             }
         }
     }
+    if !on_main
+        && let (Some(ms), Some(play_state)) = (ui.mine_shop.as_mut(), play.play.as_mut())
+    {
+        let view = play.mine_shop.build_view(play_state);
+        if let Some(action) =
+            rotland_ui::shop_ui::draw_mine_shop(ctx, ms, &view, Some(&mut ui.icons))
+        {
+            match play.mine_shop.apply_action(action, play_state, &mut ui.hud) {
+                Some(status) => ms.set_status(status),
+                None => {
+                    ui.mine_shop = None;
+                    ui.cursor_captured = true;
+                }
+            }
+        }
+    }
     let Some(m) = ui.menus.as_mut() else { return };
     if let Some(action) = m.ui(ctx, &session.slot_cards) {
         menu_action(action, session, world, actors, play, ui);

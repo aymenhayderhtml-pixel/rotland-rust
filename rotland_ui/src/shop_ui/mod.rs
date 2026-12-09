@@ -1,5 +1,10 @@
 //! Shared styling, cards, swatches, and quantity steppers for camp and gunsmith shop screens.
 
+pub mod mine_shop;
+pub use mine_shop::{
+    MineShopAction, MineShopBuyRow, MineShopOreRow, MineShopUiState, MineShopView, draw_mine_shop,
+};
+
 use engine::egui::{self, Color32, CornerRadius, Frame, Margin, RichText, Sense, Stroke, vec2};
 
 use crate::camp_ui::CampUiState;

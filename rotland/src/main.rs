@@ -67,6 +67,7 @@ mod heavy_carry_play;
 mod heavy_carry_play_tests;
 mod metro_subway;
 mod mine;
+mod mine_shop;
 #[cfg(test)]
 mod metro_subway_tests;
 #[cfg(test)]

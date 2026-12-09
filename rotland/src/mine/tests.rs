@@ -24,12 +24,14 @@ fn game_block_has_the_planned_numbers() {
     assert_eq!(g.uploads_per_frame, 4);
     assert_eq!(g.entrance_spot_m, 14.0);
     assert_eq!(g.hall_node, "l1hall");
+    assert_eq!(g.drift_node, "coal");
 }
 
 #[test]
 fn spot_names_parse() {
     assert_eq!(MineSpot::parse("Entrance"), Some(MineSpot::Entrance));
     assert_eq!(MineSpot::parse(" hall "), Some(MineSpot::Hall));
+    assert_eq!(MineSpot::parse("Drift"), Some(MineSpot::Drift));
     assert_eq!(MineSpot::parse("bend"), None);
 }
 
@@ -48,6 +50,46 @@ fn entrance_spot_faces_the_mouth() {
     assert_eq!(local, Vec3::new(14.0, 0.0, 0.0));
     // The facing vector points from the pad back to the mouth at the origin.
     assert!((local + facing).length() < 1e-5);
+}
+
+#[test]
+fn drift_spot_stands_in_the_coal_drift_facing_the_room() {
+    let (c, g) = (MineConfig::load().expect("mine config"), game());
+    let coal = c.nodes.iter().find(|n| n.id == g.drift_node).expect("drift node");
+    let target = Vec3::from_array(coal.pos);
+    let (at, facing) = local_spot(MineSpot::Drift, &c, &g).expect("drift spot");
+    let to_room = (target - at).normalize();
+    assert!(facing.dot(to_room) > 0.99, "the drift spot looks at the room: {facing:?} vs {to_room:?}");
+    // It is in the drift, back from the room and off the centre line (beside the rails).
+    let t = (0..c.tunnels.len()).find(|&t| {
+        let (a, b) = tunnel_ends(&c, t);
+        a.distance(target) < 1e-3 || b.distance(target) < 1e-3
+    }).expect("the tunnel to the drift node");
+    let (a, b) = tunnel_ends(&c, t);
+    let seg = (b - a).normalize();
+    let off = at - (a + seg * (at - a).dot(seg));
+    assert!((off.length() - g.drift_side_m).abs() < 0.1, "beside the rails by driftSideM: {}", off.length());
+    assert!((at - target).length() < (b - a).length(), "inside the tunnel, not past it");
+    // Inside mode: the coal drift is not one of the parts seen from outside.
+    let out = outside_ids(&c, &g);
+    assert!(classify(&c, MINE_SEED, &out, at).inside, "the drift spot is inside the mine");
+}
+
+#[test]
+fn props_face_where_the_dress_list_says() {
+    // A prop whose front is mine-local +X: at site yaw 0 that is world -Z (yaw 0, the model's own
+    // front), and the site yaw turns it further (a quarter turn gives yaw +PI/2).
+    use glam::Vec2;
+    use super::props::world_place;
+    use world::mine::{MineProp, MineSite};
+    let prop = MineProp { model: "mine_crate".into(), local: Vec3::new(2.0, 0.0, 3.0), front: Vec2::X, part: 0 };
+    let site = MineSite { origin: Vec3::new(10.0, 1.0, -5.0), yaw: 0.0 };
+    let (at, yaw) = world_place(&prop, &site);
+    assert_eq!(at, Vec3::new(13.0, 1.0, -7.0));
+    assert!(yaw.abs() < 1e-5, "local +X at yaw 0 is world -Z: yaw {yaw}");
+    let turned = MineSite { yaw: FRAC_PI_2, ..site };
+    let (_, yaw) = world_place(&prop, &turned);
+    assert!((yaw - FRAC_PI_2).abs() < 1e-5, "turned a quarter: yaw {yaw}");
 }
 
 #[test]
@@ -231,6 +273,19 @@ fn renderer_items_without_mine_light_say_so() {
         }
     }
     assert!(literals >= 4, "the literals were found ({literals})");
+}
+
+#[test]
+fn ore_and_mine_furniture_reach_the_draw_groups() {
+    // Placed props must be in the lighting list AND in the batching groups of render_frame.rs,
+    // otherwise they are lit but never drawn (MINE-4C item 3).
+    let src = include_str!("../app/render_frame.rs");
+    for name in ["ore_placed", "mine_props"] {
+        let placed = format!(".chain({name}.iter())");
+        let groups = format!(".chain({name}.iter().map(crate::props::PropGroup::One))");
+        assert!(src.contains(&placed), "{name} is in the placed list");
+        assert!(src.contains(&groups), "{name} is in the draw groups");
+    }
 }
 
 #[test]

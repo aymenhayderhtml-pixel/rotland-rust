@@ -20,6 +20,7 @@ pub(super) fn hub_panel(
     let mut hand = None;
     let mut close_hub = false;
     let day = play.clock.day;
+    let mine_shop = play.mine_shop.map_marker().map(|(p, l)| (p, l.to_string()));
     if let (Some(play_state), Some(state), false) = (play.play.as_mut(), ui.hub.as_mut(), on_main) {
         let action = view::draw_hub(
             ctx,
@@ -30,6 +31,7 @@ pub(super) fn hub_panel(
             &mut ui.icons,
             session,
             day,
+            mine_shop.as_ref().map(|(p, l)| (*p, l.as_str())),
         );
         let (change, close) =
             actions::apply(action, state, play_state, actors, &mut ui.hud);

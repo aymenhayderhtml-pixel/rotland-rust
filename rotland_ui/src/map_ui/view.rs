@@ -26,5 +26,7 @@ pub struct MapView<'a> {
     pub job_notes: &'a [String],
     /// R80: nearby wandering mega-herds `(world_xz, label)`.
     pub mega_herds: &'a [(Vec2, String)],
+    /// MINE-6: ore shop at the mine entrance `(world_xz, label)`.
+    pub mine_shop: Option<(Vec2, &'a str)>,
 }
 

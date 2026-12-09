@@ -53,6 +53,23 @@ pub(super) fn world_block(
             &mut focus.pressed,
             safe_prompt.as_deref(),
         );
+        // Mine entrance ore shop (MINE-6): E at the stall opens the ore shop screen
+        if free_world
+            && safe_absent
+            && npc_none
+            && !play_state.has_prompt()
+            && let Some((prompt, dist)) = play.mine_shop.interact_prompt(ppos)
+            && dist < other_dist
+        {
+            play_state.set_prompt(prompt);
+            other_dist = dist;
+            if focus.pressed && !ui.e_used {
+                ui.mine_shop = Some(rotland_ui::shop_ui::MineShopUiState::default());
+                ui.cursor_captured = false;
+                ui.e_used = true;
+                focus.pressed = false;
+            }
+        }
         apply_world_prompts(
             play_state,
             audio,

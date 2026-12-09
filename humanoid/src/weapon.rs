@@ -59,6 +59,7 @@ pub const TWO_HANDED_WEAPONS: &[&str] = &[
     "hammer",
     "hunting_rifle",
     "katana",
+    "pickaxe",
     "rifle",
     "shotgun",
     "smg",
@@ -84,7 +85,7 @@ pub fn is_two_handed(weapon: &str) -> bool {
 pub fn off_hand_grip_for(weapon: &str) -> Option<Vec3> {
     match weapon {
         "bat" => Some(Vec3::new(0.0, 0.0, 0.10)),
-        "axe" => Some(Vec3::new(0.0, 0.0, 0.20)),
+        "axe" | "pickaxe" => Some(Vec3::new(0.0, 0.0, 0.20)),
         "crowbar" => Some(Vec3::new(0.0, 0.0, 0.20)),
         "katana" => Some(Vec3::new(0.0, 0.0, 0.05)),
         "shotgun" => Some(Vec3::new(0.0, 0.0, -0.47)),

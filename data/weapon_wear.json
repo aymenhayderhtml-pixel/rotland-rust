@@ -19,6 +19,7 @@
     "machete": { "wearPerHit": 0.0028 },
     "knife": { "wearPerHit": 0.004 },
     "axe": { "wearPerHit": 0.0025 },
+    "pickaxe": { "wearPerHit": 0.0025 },
     "crowbar": { "wearPerHit": 0.002 },
     "katana": { "wearPerHit": 0.00333 },
     "dagger": { "wearPerHit": 0.004 },

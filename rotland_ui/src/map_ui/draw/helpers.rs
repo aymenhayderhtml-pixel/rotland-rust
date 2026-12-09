@@ -7,7 +7,8 @@ use super::{draw_job_icon, LEGEND_RESERVE, WAYPOINT_HIT_PIXELS};
 use crate::map_ui::draw_city::draw_city_and_road;
 use crate::map_ui::draw_icons::{
     draw_bounty_icon, draw_building_icon, draw_camp_icon, draw_camp_warning, draw_car_icon,
-    draw_death_icon, draw_mega_herd_icon, draw_pen_label, draw_player_icon, draw_waypoint_icon,
+    draw_death_icon, draw_mega_herd_icon, draw_mine_shop_icon, draw_pen_label, draw_player_icon,
+    draw_waypoint_icon,
 };
 use crate::map_ui::draw_lake::draw_lake;
 use crate::map_ui::{MapAction, MapUiState, MapView};
@@ -227,6 +228,14 @@ pub(super) fn draw_annotations(
     // R80: nearby wandering mega-herd hints.
     for (pos, label) in view.mega_herds {
         draw_mega_herd_icon(painter, to_screen_pos(*pos), label);
+    }
+
+    // MINE-6: ore shop marker at the mine entrance.
+    if let Some((pos, label)) = view.mine_shop {
+        let at = to_screen_pos(pos);
+        if rect.expand(36.0).contains(at) {
+            draw_mine_shop_icon(painter, at, label);
+        }
     }
 
     // Draw player arrow

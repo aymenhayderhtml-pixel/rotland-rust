@@ -1,0 +1,15 @@
+{
+  "id": "mine_drift",
+  "title": "Mine coal drift: rails, supports, lamps, the drill at the end, flashlight on",
+  "place": "mountains",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 60,
+  "picture": "mine_drift.png",
+  "size": [1920, 1080],
+  "flags": ["--god-mode"],
+  "setup": {
+    "mine": "drift"
+  }
+}

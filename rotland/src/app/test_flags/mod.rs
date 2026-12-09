@@ -91,6 +91,25 @@ pub enum TrainFlag {
     Ride,
 }
 
+/// MINE-6 `--mine-shop[=stand|open]` picture/test flag.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MineShopFlag {
+    Stand,
+    Open,
+}
+
+impl MineShopFlag {
+    fn from_args(args: &EngineArgs) -> Option<Self> {
+        if let Some(val) = args.value("--mine-shop") {
+            return match val.trim().to_ascii_lowercase().as_str() {
+                "open" | "ui" => Some(Self::Open),
+                _ => Some(Self::Stand),
+            };
+        }
+        args.flag("--mine-shop").then_some(Self::Stand)
+    }
+}
+
 impl TrainFlag {
     /// Parses `station` or `ride`.
     pub fn parse(raw: &str) -> Option<Self> {
@@ -137,6 +156,8 @@ pub struct TestFlags {
     pub metro: Option<String>,
     /// `--mine=entrance|hall`: stand at the mine entrance or on the hall floor (MINE-2B).
     pub mine: Option<String>,
+    /// `--mine-shop[=stand|open]`: stand at the mine shop stall or open its UI (MINE-6).
+    pub mine_shop: Option<MineShopFlag>,
     /// `--boat=<spot>`: teleport to a lake picture spot (`BOAT_FLAG_NAMES`, R49-01, R50-04).
     pub boat: Option<BoatFlag>,
     /// R101: `--train=station|ride` picture spot.
@@ -258,6 +279,7 @@ impl TestFlags {
             fixed_dt: args.value("--fixed-dt").is_some(),
             weather,
             mine: args.value("--mine").map(|v| v.trim().to_ascii_lowercase()),
+            mine_shop: MineShopFlag::from_args(args),
             ..Self::default()
         };
         from_scene::apply_scene_setup(&mut flags, &crate::scene::active());

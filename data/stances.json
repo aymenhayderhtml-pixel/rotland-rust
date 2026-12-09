@@ -261,6 +261,7 @@
     "molotov": "melee_1h",
     "bat": "melee_2h",
     "axe": "melee_2h",
+    "pickaxe": "melee_2h",
     "fire_axe": "melee_2h",
     "hammer": "melee_2h",
     "crowbar": "melee_2h",

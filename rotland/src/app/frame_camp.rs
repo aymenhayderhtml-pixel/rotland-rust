@@ -24,6 +24,7 @@ pub fn update_camp_and_stats(
     let menu_open = ui.camp_ui.is_some()
         || ui.hub.is_some()
         || ui.gunsmith.is_some()
+        || ui.mine_shop.is_some()
         || ui.menus.as_ref().is_some_and(|m| m.is_open());
 
     hints::update_hints(dt, world, actors, play, menu_open, alive);
@@ -40,5 +41,6 @@ pub fn update_camp_and_stats(
 
     screens::close_storage_screen(actors, ui);
     screens::close_gunsmith_when_far(actors, play, ui);
+    screens::close_mine_shop_when_far(actors, play, ui);
     trees::update_falling_trees(world, dt);
 }

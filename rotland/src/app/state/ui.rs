@@ -12,6 +12,7 @@ pub struct UiState {
     pub hub: Option<hub_ui::HubUiState>,
     pub overlays: Option<hub_ui::HubUiState>,
     pub gunsmith: Option<crate::gunsmith_play::GunsmithSession>,
+    pub mine_shop: Option<rotland_ui::shop_ui::MineShopUiState>,
     pub keys: KeyMap,
     pub cursor_captured: bool,
     pub e_used: bool,
@@ -30,6 +31,10 @@ pub struct UiState {
 impl UiState {
     /// A camp screen or the hub is open: the mouse is free and the player's hands are busy.
     pub fn screen_open(&self) -> bool {
-        self.camp_ui.is_some() || self.hub.is_some() || self.gunsmith.is_some() || self.dev_panel.open
+        self.camp_ui.is_some()
+            || self.hub.is_some()
+            || self.gunsmith.is_some()
+            || self.mine_shop.is_some()
+            || self.dev_panel.open
     }
 }

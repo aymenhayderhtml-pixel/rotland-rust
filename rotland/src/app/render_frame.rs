@@ -40,6 +40,15 @@ pub fn render_frame(
     };
     // MINE-3: is the camera inside the mine (inside mode), and which mine blocks and lamps this frame needs.
     let mine_info = render.mine.as_ref().map(|m| m.frame_info(render.camera.position)).unwrap_or_default();
+    // MINE-4C: the mine furniture is built once from the pack, then drawn like any prop.
+    if let (Some(pack), Some(mine)) = (render.pack.as_ref(), render.mine.as_mut()) {
+        mine.ensure_dressed(&gpu.device, pack, &mut render.library);
+    }
+    let mine_props: Vec<crate::props::Placed> = render
+        .mine
+        .as_ref()
+        .map(|m| m.visible_props(&mine_info).copied().collect())
+        .unwrap_or_default();
     // Inside mode drops every chunk prop, bench and gunsmith prop (take(0) of their lists).
     let props_limit = if mine_info.inside { 0 } else { usize::MAX };
     let mut items = world_props::prepare_items_and_props(
@@ -61,7 +70,8 @@ pub fn render_frame(
         streamer, &beds, play.play.as_ref(), session.bench.as_ref(), &actors.gunsmith_world, &render.ground_detail,
     )
     .take(props_limit)
-    .chain(ore_placed.iter());
+    .chain(ore_placed.iter())
+    .chain(mine_props.iter());
     let (mut lighting, small) = lighting::build_lighting(
         lighting::LightingCtx {
             camera: &mut render.camera, flashlight_on: render.flashlight_on, car_markers: render.car_markers,
@@ -89,7 +99,8 @@ pub fn render_frame(
         streamer, &beds, play.play.as_ref(), session.bench.as_ref(), &actors.gunsmith_world, &render.ground_detail,
     )
     .take(props_limit)
-    .chain(ore_placed.iter().map(crate::props::PropGroup::One));
+    .chain(ore_placed.iter().map(crate::props::PropGroup::One))
+    .chain(mine_props.iter().map(crate::props::PropGroup::One));
     let (mut main, mut shadow) = world_props::build_batches(
         &render.library, groups, &occluders, occlusion_on, &mut render.occlusion, &render.camera,
         target.aspect(), &renderer.shadows, &lighting, render.view.lod_scale,

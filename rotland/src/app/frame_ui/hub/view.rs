@@ -86,6 +86,7 @@ pub(super) fn draw_hub(
     icons: &mut crate::hud::IconCache,
     session: &SessionState,
     day: i32,
+    mine_shop: Option<(glam::Vec2, &str)>,
 ) -> Option<hub_ui::HubAction> {
     let boat_marks = actors.boats.as_ref().map(|b| b.map_marks()).unwrap_or_default();
     let camps: &[glam::Vec2] = {
@@ -115,6 +116,7 @@ pub(super) fn draw_hub(
         &hub.job_pins,
         &hub.job_notes,
         &hub.mega_herds,
+        mine_shop,
     );
     let view = build_view(ViewData {
         play_state,
@@ -143,6 +145,7 @@ fn build_map<'a>(
     job_pins: &'a [game::MapMarker],
     job_notes: &'a [String],
     mega_herds: &'a [(glam::Vec2, String)],
+    mine_shop: Option<(glam::Vec2, &'a str)>,
 ) -> map_ui::MapView<'a> {
     map_ui::MapView {
         player_pos: Some(glam::Vec2::new(actors.player.x, actors.player.z)),
@@ -162,6 +165,7 @@ fn build_map<'a>(
         job_pins,
         job_notes,
         mega_herds,
+        mine_shop,
     }
 }
 

@@ -107,6 +107,7 @@ fn handle_hotkeys(
         if input.pressed(build_key)
             && ui.camp_ui.is_none()
             && ui.gunsmith.is_none()
+            && ui.mine_shop.is_none()
             && !ui.menus.as_ref().is_some_and(|m| m.is_open())
         {
             play.build_mode.toggle();
@@ -124,6 +125,7 @@ fn handle_hotkeys(
             if input.pressed(key)
                 && ui.camp_ui.is_none()
                 && ui.gunsmith.is_none()
+                && ui.mine_shop.is_none()
                 && !ui.menus.as_ref().is_some_and(|m| m.is_open())
                 && !(in_car && key == keys.skills)
             {
@@ -224,7 +226,12 @@ fn build_actions(
     }
     // Arrow keys look around: works without mouse capture and with the dev panel open,
     // but never in the camp/hub screens or while typing in a dev panel field
-    if !dev_typing && ui.camp_ui.is_none() && ui.hub.is_none() && ui.gunsmith.is_none() {
+    if !dev_typing
+        && ui.camp_ui.is_none()
+        && ui.hub.is_none()
+        && ui.gunsmith.is_none()
+        && ui.mine_shop.is_none()
+    {
         let key_look = game::input::keyboard_look_delta(
             input.held(keys.movement.look_left),
             input.held(keys.movement.look_right),

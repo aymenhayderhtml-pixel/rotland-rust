@@ -26,6 +26,8 @@ pub struct MineConfig {
     pub site: SiteConfig,
     /// Mine lamps and their baked light (MINE-3B).
     pub lamps: LampConfig,
+    /// Mine furniture placement (MINE-4C).
+    pub dress: super::dress::DressConfig,
 }
 
 /// Where the mine goes in the world (the `site` block of data/mine.json).

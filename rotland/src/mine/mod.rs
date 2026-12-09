@@ -9,6 +9,7 @@ mod draw;
 mod inside;
 mod lamps;
 pub mod ore; // MINE-5: ore rocks the pickaxe mines
+mod props; // MINE-4C: the dressed furniture
 mod solid;
 mod spot;
 #[cfg(test)]
@@ -41,6 +42,11 @@ pub struct MineGame {
     pub entrance_spot_m: f32,
     pub hall_node: String,
     pub hall_facing: [f32; 3],
+    /// The drift spot (MINE-4C): stand in the drift that ends at `driftNode`, this far back from the
+    /// node centre along the tunnel and this far to its side (off the rails), looking at the node.
+    pub drift_node: String,
+    pub drift_back_m: f32,
+    pub drift_side_m: f32,
     pub floor_ray_m: f32,
     /// Parts seen from outside (node ids or "from-to"); the camera elsewhere in the mine is inside.
     pub outside_parts: Vec<String>,
@@ -100,6 +106,8 @@ pub struct MineWorld {
     dark: Option<Arc<crate::light_underground::SubwayDarkConfig>>,
     /// What the last frame drew (for the stats).
     pub frame: MineStats,
+    /// The dressed furniture (MINE-4C), built once from the pack.
+    props: props::MineProps,
 }
 
 impl MineWorld {
@@ -134,7 +142,7 @@ impl MineWorld {
         let dark = crate::light_underground::SubwayDarkConfig::from_repo().ok().map(Arc::new);
         Some(Self {
             game, cfg, site, rx, finished: false, deterministic, blocks: Vec::new(), build_ms: 0.0,
-            seed, outside, shape, lamps, dark, frame: MineStats::default(),
+            seed, outside, shape, lamps, dark, frame: MineStats::default(), props: props::MineProps::default(),
         })
     }
 

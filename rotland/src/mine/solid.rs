@@ -49,6 +49,8 @@ impl MineWorld {
                 SolidAction::Keep => {}
             }
         }
+        // MINE-4C: the furniture's colliders follow the same rule.
+        changed |= self.props.sync_solid(physics, player, on, off);
         if changed {
             physics.update_broad_phase();
         }
