@@ -134,6 +134,7 @@ impl Zombies {
         z.brain.set_player_facing(ctx.facing);
         z.brain.set_hunt_goal(self.influence.hunt_goal(z.position));
         z.brain.set_far_kinematic(is_far);
+        z.brain.set_player_visibility(self.player_visibility);
         if !is_far {
             self.spatial_grid.query_nearby(z.position, &mut acc.nearby_buf);
         } else {

@@ -35,7 +35,25 @@ pub(super) fn apply(
         Some(hub_ui::HubAction::Map(map_ui::MapAction::AddMarker(at))) => {
             play_state.map.set_waypoint(at)
         }
-        Some(hub_ui::HubAction::Map(_)) => play_state.map.clear_waypoint(),
+        Some(hub_ui::HubAction::Map(map_ui::MapAction::RemoveMarker)) => {
+            play_state.map.clear_waypoint()
+        }
+        Some(hub_ui::HubAction::Map(map_ui::MapAction::AddPin { position, color, label })) => {
+            play_state.map_pins.add_pin(position, color, &label);
+        }
+        Some(hub_ui::HubAction::Map(map_ui::MapAction::RemovePin(id))) => {
+            play_state.map_pins.remove_pin(id);
+        }
+        Some(hub_ui::HubAction::Map(map_ui::MapAction::SetPlaceLooted { id, looted })) => {
+            play_state.map_pins.set_looted(&id, looted);
+            if let Some(b) = play_state.map.found.iter_mut().find(|b| b.id == id) {
+                b.looted = looted;
+            }
+        }
+        Some(hub_ui::HubAction::Map(map_ui::MapAction::ToggleLayer(layer))) => {
+            play_state.map_pins.layers.toggle(layer);
+        }
+        Some(hub_ui::HubAction::Map(map_ui::MapAction::Close)) => close_hub = true,
         // R60-08: Radio Distress accept / abandon from the Jobs tab
         Some(hub_ui::HubAction::AcceptDistress { id }) => {
             let status = play_state.camp.accept_distress(&id);

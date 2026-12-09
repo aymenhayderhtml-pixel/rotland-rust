@@ -28,8 +28,8 @@ impl MineWorld {
     /// Adds and removes the block colliders around `player` (one broad-phase refresh when anything
     /// changed).
     pub fn sync_solid(&mut self, physics: &mut PhysicsWorld, player: Vec3) {
-        let on = self.game().solid_range_m;
-        let off = on + self.game().solid_off_extra_m;
+        let on = self.inside().def.solid.range_m;
+        let off = on + self.inside().def.solid.off_extra_m;
         let mut changed = false;
         for block in self.blocks_mut() {
             let dist = dist_to_box(player, block.bounds);

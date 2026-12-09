@@ -119,7 +119,7 @@ impl MineWorld {
 
     /// The furniture drawn this frame (all of it inside the mine, the outside parts outside).
     pub fn visible_props<'a>(&'a self, info: &MineFrameInfo) -> impl Iterator<Item = &'a Placed> + 'a {
-        self.props.visible(info.inside, &self.outside)
+        self.props.visible(info.inside, &self.inside().outside)
     }
 }
 

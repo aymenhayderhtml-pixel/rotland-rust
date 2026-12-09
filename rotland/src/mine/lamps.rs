@@ -3,20 +3,21 @@
 
 use engine::render::SpotLight;
 use glam::Vec3;
+use world::inside_world::InsideLampSettings;
 use world::mine::{local_lamps, MineConfig, MineSite};
 
 /// Every lamp of the mine in world metres, in the layout's fixed order (tunnels, then halls).
-pub fn world_lamps(cfg: &MineConfig, site: &MineSite) -> Vec<SpotLight> {
-    let l = &cfg.lamps;
+/// The lamp look comes from the inside-world entry (V10 W3).
+pub fn world_lamps(cfg: &MineConfig, site: &MineSite, settings: &InsideLampSettings) -> Vec<SpotLight> {
     local_lamps(cfg)
         .into_iter()
         .map(|p| SpotLight {
             position: site.to_world(p),
             direction: Vec3::NEG_Y,
-            range: l.range_m,
-            angle_deg: l.angle_deg,
-            color: Vec3::from_array(l.rgb),
-            energy: l.energy,
+            range: settings.range_m,
+            angle_deg: settings.angle_deg,
+            color: Vec3::from_array(settings.rgb),
+            energy: settings.energy,
         })
         .collect()
 }

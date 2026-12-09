@@ -253,3 +253,42 @@ fn camp_award_combat_kill_xp_grants_body_and_headshot_xp() {
     camp.award_combat_kill_xp(25.0, true);
     assert!((camp.skills.get_xp("combat") - 63.0).abs() < 1e-4);
 }
+
+#[test]
+fn faction_standing_changes_prices_refuses_and_saves() {
+    let items = Arc::new(ItemRegistry::from_repo().unwrap());
+    let mut camp = Camp::new(7, items.clone()).unwrap();
+    let def = items.get("canned_beans").unwrap();
+
+    camp.sync_trader_faction();
+    let neutral = game::buy_price_now(&camp.trader, def, camp.economy.buy_rate);
+
+    // Honored Free Traders (the camp trader's faction): 20% cheaper
+    camp.factions
+        .set_rep("free_traders", 60, &camp.factions_config);
+    camp.sync_trader_faction();
+    let honored = game::buy_price_now(&camp.trader, def, camp.economy.buy_rate);
+    assert!(honored < neutral, "expected {honored} < {neutral}");
+
+    // Hostile: the trader refuses to buy or sell
+    camp.factions
+        .set_rep("free_traders", -60, &camp.factions_config);
+    camp.sync_trader_faction();
+    assert!(camp.trader.faction_refuses());
+    let mut bag = Inventory::with_registry(items.clone());
+    bag.add("canned_beans", 1);
+    let msg = camp.apply(
+        CampAction::Buy { item: "canned_beans".into(), count: 1 },
+        &mut bag,
+        &items,
+        false,
+    );
+    assert_eq!(msg.as_deref(), Some("They refuse to trade with you"));
+
+    // The rep survives a save
+    let mut sys = save::Systems::default();
+    camp.save_into(&mut sys);
+    let mut again = Camp::new(7, Arc::new(ItemRegistry::from_repo().unwrap())).unwrap();
+    again.load_from(&sys);
+    assert_eq!(again.factions.rep("free_traders"), -60);
+}

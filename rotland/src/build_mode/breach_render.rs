@@ -47,8 +47,7 @@ pub fn push_breach_planks(
         if cfg.kind_mult(&part.part).is_none() {
             continue;
         }
-        let def_hp = build.get(&part.part).map_or(0.0, |d| d.hp);
-        let state = damage_state(part.hp, max_hp(def_hp, part.boards, cfg), cfg);
+        let state = damage_state(part.hp, max_hp(part.max_hp(build), part.boards, cfg), cfg);
         // Boards are stacked flat; damage planks sit above them, tilted
         let mut planks: Vec<(f32, f32)> = (0..part.boards)
             .map(|i| (v.board_base_y + v.board_step_y * i as f32, 0.0))

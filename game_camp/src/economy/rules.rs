@@ -9,6 +9,8 @@ pub enum BuyBlocker {
     SoldOut,
     /// The trader's town was overrun (R95).
     Closed,
+    /// The trader's faction refuses to trade (V10 N1: rep too low).
+    Refused,
     NotEnoughDollars,
     TooHeavy,
     BagIsFull,
@@ -19,6 +21,7 @@ impl BuyBlocker {
         match self {
             Self::SoldOut => "Sold out",
             Self::Closed => "Overrun",
+            Self::Refused => "Refuses to trade",
             Self::NotEnoughDollars => "Not enough dollars",
             Self::TooHeavy => "Too heavy",
             Self::BagIsFull => "Bag is full",
@@ -98,6 +101,9 @@ pub fn buy_blocker(
     if stock.is_closed() {
         return Some(BuyBlocker::Closed);
     }
+    if stock.faction_refuses() {
+        return Some(BuyBlocker::Refused);
+    }
     if stock.qty(id) == 0 {
         return Some(BuyBlocker::SoldOut);
     }
@@ -132,6 +138,9 @@ pub fn buy(
     let Some(def) = registry.get(id) else {
         return 0;
     };
+    if stock.faction_refuses() {
+        return 0;
+    }
     let price = buy_price_now(stock, def, buy_rate);
     if price <= 0 {
         return 0;
@@ -202,6 +211,9 @@ pub fn sell_to_trader(
     let Some(def) = registry.get(id) else {
         return 0;
     };
+    if stock.faction_refuses() {
+        return 0;
+    }
     let price = sell_price_now(stock, def, sell_rate);
     let n = sell_units(wallet, bag, id, amount, def, price, &mut NoUnloader);
     stock.receive(id, n);

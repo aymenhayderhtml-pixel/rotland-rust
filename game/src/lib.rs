@@ -22,11 +22,11 @@ pub use game_zombie::horde_tactics; // new: R83 horde tactics (S15) and pile-up 
 pub use game_zombie::wandering_herds; // new: R80 wandering mega-herds (S4)
 pub use game_zombie::horse_target; // new: R53-06 (shared line)
 pub use game_camp::{
-    bounties, building, camp, camp_guards, camp_nights, camp_upgrades, campfire, crafting, economy, farming,
+    bounties, building, camp, camp_guards, camp_nights, camp_upgrades, campfire, crafting, economy, factions, farming,
     guild, gunsmith, map, rescue, rescue_floor, rescue_place, team_anim,
 };
 pub use game_player::{
-    death_anim, downed, fishing, fp_motion, gun_feel, guns, heavy_carry, hit_feel, hit_react, ladders, melee_combo,
+    death_anim, downed, fishing, fp_motion, gun_feel, guns, heavy_carry, hit_feel, hit_react, ladders, medical, melee_combo,
     night_vision, player, riding_weapon, survival, swim_hands, swimming, train, trees, vault, vehicles,
 };
 pub use game_world::{animals, crows, dogs, grenade, guns_fire, horse_herds, horses, melee, melee_guard, pens, projectiles, radio, safe_house};
@@ -77,6 +77,7 @@ pub use game_camp::camp_upgrades::*;
 pub use game_camp::campfire::*;
 pub use game_camp::crafting::*;
 pub use game_camp::economy::*;
+pub use game_camp::factions::*;
 pub use game_camp::farming::*;
 pub use game_camp::guild::*;
 pub use game_camp::jobs;
@@ -118,6 +119,8 @@ pub use game_player::boats;
 pub use game_player::riding_water;
 pub use game_player::storage;
 pub use game_player::survival::*;
+pub use game_player::medical::*; // new: V10 S1 medical conditions
+pub use game_player::stealth; // new: V10 C1 player visibility rules
 pub use game_player::swim_hands::{SwimHands, SwimHandsChange};
 pub use game_player::swimming::{
     evaluate_water, is_on_dock, river_zone_at, speed_multiplier_for_zone, try_gather_dirty_water,

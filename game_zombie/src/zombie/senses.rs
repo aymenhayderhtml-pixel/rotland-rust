@@ -61,6 +61,8 @@ pub struct Senses {
     sight_fov_deg: f32,
     lose_target_time: f32,
     sight_mult: f32,
+    /// V10 C1: how visible the player is (0..1), scaling the notice range.
+    stealth_mult: f32,
     hearing_mult: f32,
     /// Counts down to the next sight check.
     timer: f32,
@@ -77,6 +79,7 @@ impl Senses {
             sight_fov_deg: def.sight_fov_deg,
             lose_target_time: def.lose_target_time,
             sight_mult: 1.0,
+            stealth_mult: 1.0,
             hearing_mult: 1.0,
             timer: 0.0,
             can_see: false,
@@ -103,6 +106,12 @@ impl Senses {
         self.hearing_mult = mults.hearing_mult.max(0.0);
     }
 
+    /// V10 C1: how visible the player is (0..1). The notice range is multiplied by it,
+    /// so crouching in the dark is spotted much later.
+    pub fn set_player_visibility(&mut self, visibility: f32) {
+        self.stealth_mult = visibility.clamp(0.0, 1.0);
+    }
+
     /// True when this zombie hears `noise`, factoring in both its base `hearing_multiplier`
     /// and the current environment `hearing_mult` (`1.0 - noise_mask`).
     pub fn hears(&self, feet: Vec3, noise: &Noise, hearing_multiplier: f32) -> bool {
@@ -124,6 +133,7 @@ impl Senses {
     /// Forget everything. Used when a pooled zombie is handed out again.
     pub fn reset(&mut self) {
         self.sight_mult = 1.0;
+        self.stealth_mult = 1.0;
         self.hearing_mult = 1.0;
         self.timer = 0.0;
         self.can_see = false;
@@ -172,7 +182,7 @@ impl Senses {
     fn in_sight_cone(&self, feet: Vec3, facing: Vec3, target: Vec3) -> bool {
         let to_target = Vec2::new(target.x - feet.x, target.z - feet.z);
         let distance = to_target.length();
-        if distance > self.sight_range * self.sight_mult {
+        if distance > self.sight_range * self.sight_mult * self.stealth_mult {
             return false;
         }
 
@@ -220,6 +230,7 @@ mod tests {
             sight_fov_deg,
             lose_target_time: 5.0,
             sight_mult: 1.0,
+            stealth_mult: 1.0,
             hearing_mult: 1.0,
             timer: 0.0,
             can_see: false,
@@ -243,6 +254,28 @@ mod tests {
         senses.set_multipliers(SenseMultipliers::from_weather(0.5, 0.0));
         assert!(!senses.in_sight_cone(feet, facing, target_15m));
         assert!(senses.in_sight_cone(feet, facing, target_9m));
+    }
+
+    #[test]
+    fn player_visibility_scales_notice_range() {
+        let mut senses = test_senses(20.0, 120.0);
+        let feet = Vec3::ZERO;
+        let facing = Vec3::NEG_Z;
+        let target_15m = Vec3::new(0.0, 0.0, -15.0);
+        let target_9m = Vec3::new(0.0, 0.0, -9.0);
+
+        // Fully visible: the 15 m target is inside the 20 m range.
+        senses.set_player_visibility(1.0);
+        assert!(senses.in_sight_cone(feet, facing, target_15m));
+
+        // Half hidden: the notice range halves to 10 m.
+        senses.set_player_visibility(0.5);
+        assert!(!senses.in_sight_cone(feet, facing, target_15m));
+        assert!(senses.in_sight_cone(feet, facing, target_9m));
+
+        // Reset forgets the stealth multiplier too.
+        senses.reset();
+        assert!(senses.in_sight_cone(feet, facing, target_15m));
     }
 
     #[test]

@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use engine::render::SpotLight;
 use glam::Vec3;
-use world::mine::{hops_from, part_at, part_name, CarvedShape, MineConfig, MineSite};
+use world::mine::{hops_from, CarvedShape, MineConfig, MineLayout, MineSite};
 
 use super::lamps::nearest;
 use super::visible::{touches_any, within_hops};
@@ -14,16 +14,12 @@ use crate::light_underground::SubwayDarkConfig;
 
 /// Where a point is: the part it is in (None in rock or outside all parts) and whether the game is
 /// in inside mode (the part is not one of the parts seen from outside).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct MineView {
-    pub inside: bool,
-    pub part: Option<usize>,
-}
+pub use world::inside_world::InsideView as MineView;
 
-/// Inside mode for a mine-local point. Pure: the layout, the seed and the outside part list.
+/// Inside mode for a mine-local point, through the generic inside-world rules (V10 W3). Pure:
+/// the layout, the seed and the outside part list.
 pub fn classify(cfg: &MineConfig, seed: i32, outside: &[usize], local: Vec3) -> MineView {
-    let part = part_at(cfg, seed, local);
-    MineView { inside: part.is_some_and(|p| !outside.contains(&p)), part }
+    world::inside_world::classify(&MineLayout::new(cfg, seed), outside, local)
 }
 
 /// Tests world points against the mine's carved shape (for the actors' inside test).
@@ -80,12 +76,12 @@ pub struct MineStats {
 impl MineWorld {
     /// Where the camera is in the mine (see `classify`).
     pub fn view_state(&self, camera: Vec3) -> MineView {
-        classify(&self.cfg, self.seed, &self.outside, self.site.to_local(camera))
+        classify(&self.cfg, self.seed, &self.inside.outside, self.site.to_local(camera))
     }
 
     /// The probe for the actors' inside test (cheap to clone, owns its data).
     pub fn probe(&self) -> MineProbe {
-        MineProbe { shape: self.shape.clone(), site: self.site, inside_m: self.game.inside_sdf_m }
+        MineProbe { shape: self.shape.clone(), site: self.site, inside_m: self.inside.def.inside_sdf_m }
     }
 
     /// The frame's mine answer: inside mode, the visible blocks, the lamps and the dark numbers.
@@ -94,25 +90,25 @@ impl MineWorld {
         let visible: Vec<usize> = match (view.inside, view.part) {
             (true, Some(part)) => {
                 let hops = hops_from(&self.cfg, part);
-                let max = self.game.visible_hops;
+                let max = self.inside.def.draw.visible_hops;
                 (0..self.blocks.len())
                     .filter(|&i| within_hops(&self.blocks[i].parts, &hops, max))
                     .collect()
             }
             _ => (0..self.blocks.len())
-                .filter(|&i| touches_any(&self.blocks[i].parts, &self.outside))
+                .filter(|&i| touches_any(&self.blocks[i].parts, &self.inside.outside))
                 .collect(),
         };
         let inside = view.inside;
         MineFrameInfo {
             inside,
-            part_name: view.part.map(|p| part_name(&self.cfg, p)).unwrap_or_default(),
+            part_name: view.part.map(|p| world::mine::part_name(&self.cfg, p)).unwrap_or_default(),
             visible,
-            lamps: if inside { nearest(&self.lamps, camera, self.game.dynamic_lamps) } else { Vec::new() },
+            lamps: if inside { nearest(&self.lamps, camera, self.inside.def.lamps.dynamic) } else { Vec::new() },
             dark: if inside { self.dark.clone() } else { None },
             probe: inside.then(|| self.probe()),
             camera,
-            actor_keep_m: self.game.actor_keep_m,
+            actor_keep_m: self.inside.def.actor_keep_m,
         }
     }
 

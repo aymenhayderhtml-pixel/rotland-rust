@@ -10,6 +10,7 @@ pub mod hit_feel;
 pub mod hit_react;
 pub mod boats;
 pub mod ladders;
+pub mod medical;
 pub mod melee_combo;
 pub mod mining;
 pub mod night_vision;
@@ -17,6 +18,7 @@ pub mod player;
 pub mod riding;
 pub mod riding_weapon;
 pub mod riding_water;
+pub mod stealth;
 pub mod storage;
 pub mod survival;
 pub mod swim_hands;
@@ -38,10 +40,15 @@ pub use guns::*;
 pub use hit_feel::{BloodMark, BloodPool, HitFeelConfig, HitPause, MeleeShake};
 pub use hit_react::{HitInput, HitReactConfig, HitReactState, HitReaction, HitSide, hit_side};
 pub use ladders::*;
+pub use medical::{
+    ActiveCondition, ConditionKind, CureDef, CureOutcome, FoodPoisoningConfig, MedicalConfig,
+    MedicalEvent, MedicalState, MedicalTick,
+};
 pub use melee_combo::{ComboMove, MeleeComboState, MeleeMovesConfig};
 pub use night_vision::{NightVision, BATTERY_ITEM};
 pub use player::*;
 pub use riding::Riding;
+pub use stealth::*;
 pub use survival::*;
 pub use swim_hands::{SwimHands, SwimHandsChange};
 pub use swimming::{

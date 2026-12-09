@@ -10,7 +10,7 @@ mod types;
 mod ui;
 
 pub use colliders::sync_colliders;
-pub use logic::{try_place, try_remove, try_toggle_door, update_raycast};
+pub use logic::{try_place, try_remove, try_toggle_door, try_upgrade, update_raycast};
 pub use render::render_placed_and_ghost;
 pub use state::BuildModeState;
 #[allow(unused_imports)]

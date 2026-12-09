@@ -8,11 +8,21 @@ impl Camp {
     pub fn apply(&mut self, action: CampAction, bag: &mut Inventory, items: &ItemRegistry, dead: bool) -> Option<String> {
         match action {
             CampAction::Buy { item, count } => {
+                if self.trader.faction_refuses() {
+                    return Some("They refuse to trade with you".into());
+                }
                 let got = game::buy(&mut self.wallet, bag, &mut self.trader, &item, count, self.economy.buy_rate, items);
                 Some(if got > 0 { format!("Bought {got} {}", label(items, &item)) } else { "Can't buy that".into() })
             }
             CampAction::Sell { item, count } => {
+                if self.trader.faction_refuses() {
+                    return Some("They refuse to trade with you".into());
+                }
                 let sold = game::sell_to_trader(&mut self.wallet, bag, &mut self.trader, &item, count, self.economy.sell_rate, items);
+                if sold > 0 {
+                    // V10 N1: selling to a faction's trader raises its rep a little
+                    self.factions.on_sold_to_trader(game::factions::CAMP_TRADER_ID, &self.factions_config);
+                }
                 Some(if sold > 0 { format!("Sold {sold} {}", label(items, &item)) } else { "Can't sell that".into() })
             }
             CampAction::Deposit { item, count } => {
@@ -181,6 +191,8 @@ impl Camp {
             G::ClaimTask { task_id } => match self.guild.claim_task(&task_id) {
                 Ok(r) => {
                     dollars += r.dollars;
+                    // V10 N1: a finished guild job raises the guild faction's rep
+                    self.factions.on_guild_job(&self.factions_config);
                     let mut text = format!("Reward: ${} and {} reputation", r.dollars, r.reputation);
                     if let Some((id, n)) = r.item {
                         let got = n - bag.add(&id, n);

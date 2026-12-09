@@ -74,6 +74,8 @@ pub struct Zombies {
     pub wind_cfg: game::wind_carry::WindCarryConfig,
     /// R88: 0..1, how much hearing rain takes away (the weather's noise mask).
     pub noise_muffle: f32,
+    /// V10 C1: how visible the player is (0..1), scaling every zombie's notice range.
+    pub player_visibility: f32,
     /// data/special_zombies.json, loaded once; None if it failed (specials then act as plain zombies).
     pub special_cfg: Option<Arc<SpecialConfig>>,
     /// data/zombie_anim.json: crossfade times, speed-matched rates and death angles.
@@ -194,6 +196,7 @@ impl Zombies {
             wind: glam::Vec2::ZERO,
             wind_cfg: new_wind_cfg(),
             noise_muffle: 0.0,
+            player_visibility: 1.0,
             special_cfg,
             anim_cfg: game::zombie::anim_fade::ZombieAnimConfig::from_repo().unwrap_or_default(),
             far_cfg: game::far_lod::FarZombieConfig::load_default().unwrap_or_default(),
@@ -268,6 +271,7 @@ impl Zombies {
             wind: glam::Vec2::ZERO,
             wind_cfg: new_wind_cfg(),
             noise_muffle: 0.0,
+            player_visibility: 1.0,
             special_cfg: None,
             anim_cfg: game::zombie::anim_fade::ZombieAnimConfig::default(),
             far_cfg: game::far_lod::FarZombieConfig::default(),

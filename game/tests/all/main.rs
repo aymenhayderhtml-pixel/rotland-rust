@@ -9,6 +9,7 @@ mod bounties_tests;
 mod building_tests;
 mod building_snap_collapse_tests;
 mod building_state_damage_tests;
+mod building_tier_tests;
 mod campfire_tests;
 mod camp_guard_posts_tests;
 mod camp_guards_tests;

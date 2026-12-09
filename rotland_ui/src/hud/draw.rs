@@ -2,7 +2,7 @@ use engine::egui::{self, pos2, Align2, Color32, FontId};
 
 use super::{
     ammo, boat_motor, boosts, clock, compass, crosshair, damage, death, downed, events, fps, hotbar, key_bar,
-    notification, pickup, region_banner, safe_zone, scope, text, vehicle, vitals, warmth, HudConfig, HudState, IconCache,
+    medical, notification, pickup, region_banner, safe_zone, scope, stealth, text, vehicle, vitals, warmth, HudConfig, HudState, IconCache,
 };
 
 /// Draws the HUD overlay using egui painter with explicit IconCache.
@@ -42,7 +42,7 @@ fn draw_top_overlays(painter: &egui::Painter, screen: &egui::Rect, s: &HudState,
     // 3. Clock "Day N · HH:MM" top right
     clock::draw_clock(painter, screen, s.hour, s.day, scale);
 
-    // 4. Compass strip top centre (with camp indicator and waypoint diamond)
+    // 4. Compass strip top centre (with camp indicator, waypoint diamond, and custom pins)
     compass::draw_compass(
         painter,
         screen,
@@ -50,6 +50,7 @@ fn draw_top_overlays(painter: &egui::Painter, screen: &egui::Rect, s: &HudState,
         s.in_safe_zone,
         s.camp.as_ref(),
         s.waypoint.as_ref(),
+        &s.pins,
         scale,
     );
 
@@ -118,6 +119,12 @@ fn draw_vitals_and_bars(
 
     // 8c. Active boosts and night-vision battery (R41-09)
     boosts::draw_boosts(painter, screen, s.boosts.as_ref(), scale, config);
+
+    // 8d. Stealth eye with the visibility value and the noise rings (V10 C1)
+    stealth::draw_stealth(painter, screen, s.stealth.as_ref(), time, scale);
+
+    // 8e. Medical condition chips: bleeding, fracture, infection, food poisoning (V10 S1)
+    medical::draw_medical_row(painter, screen, s.medical.as_ref(), scale, config);
 
     // 9. Pet Dog HUD strip above needs
     vitals::draw_dog_hud(painter, screen, time, s.dog.as_ref(), scale);

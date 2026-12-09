@@ -12,6 +12,7 @@ pub mod campfire;
 pub mod crafting;
 pub mod distress;
 pub mod economy;
+pub mod factions;
 pub mod farming;
 pub mod guild;
 pub mod gunsmith;
@@ -30,6 +31,7 @@ pub use camp_upgrades::*;
 pub use campfire::*;
 pub use crafting::*;
 pub use economy::*;
+pub use factions::*;
 pub use farming::*;
 pub use guild::*;
 pub use gunsmith::{

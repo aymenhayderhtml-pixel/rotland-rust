@@ -50,6 +50,7 @@ pub fn board_up(
 ) -> Result<BoardOutcome, BreachError> {
     let part = base.get_mut(part_id).ok_or(BreachError::NotAllowed)?;
     let def_hp = build.get(&part.part).ok_or(BreachError::NotAllowed)?.hp;
+    let def_hp = build.tiers.max_hp(def_hp, part.tier_id());
     if !cfg.is_boardable(&part.part) {
         return Err(BreachError::NotAllowed);
     }
@@ -76,6 +77,7 @@ pub fn remove_board(base: &mut BaseState, build: &BuildConfig, cfg: &BreachConfi
         return None;
     }
     let def_hp = build.get(&part.part)?.hp;
+    let def_hp = build.tiers.max_hp(def_hp, part.tier_id());
     part.boards -= 1;
     part.hp = part.hp.min(max_hp(def_hp, part.boards, cfg));
     Some(cfg.board_wood)
@@ -92,6 +94,7 @@ pub fn repair_with_wood(
 ) -> Result<RepairOutcome, BreachError> {
     let part = base.get_mut(part_id).ok_or(BreachError::NotAllowed)?;
     let def_hp = build.get(&part.part).ok_or(BreachError::NotAllowed)?.hp;
+    let def_hp = build.tiers.max_hp(def_hp, part.tier_id());
     if cfg.kind_mult(&part.part).is_none() {
         return Err(BreachError::NotAllowed);
     }

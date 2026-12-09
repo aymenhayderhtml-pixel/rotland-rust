@@ -156,6 +156,11 @@ pub fn restore_play(file: &SaveFile, play: &mut PlayState) -> Vec<String> {
     {
         play.boosts = b;
     }
+    if let Some(v) = file.systems.extra.get("medical")
+        && let Ok(m) = serde_json::from_value(v.clone())
+    {
+        play.medical = m;
+    }
     if let Some(v) = file.systems.extra.get("night_vision")
         && let Ok(nv) = serde_json::from_value(v.clone())
     {
@@ -241,6 +246,9 @@ pub fn capture(base: Option<&SaveFile>, s: &Snapshot) -> SaveFile {
     }
     if let Ok(v) = serde_json::to_value(&s.play.boosts) {
         sys.extra.insert("boosts".into(), v);
+    }
+    if let Ok(v) = serde_json::to_value(&s.play.medical) {
+        sys.extra.insert("medical".into(), v);
     }
     if let Ok(v) = serde_json::to_value(&s.play.night_vision) {
         sys.extra.insert("night_vision".into(), v);

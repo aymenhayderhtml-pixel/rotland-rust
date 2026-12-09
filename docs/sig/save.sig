@@ -60,7 +60,7 @@ pub fn import_godot(slot: usize, dest: &Slots) -> Result<SaveFile, SaveError> //
 pub fn import_godot_from(slot: usize, godot_dir: &Path, dest: &Slots) -> Result<SaveFile, SaveError> // Copies a slot from `godot_dir` into `dest` by READING only.
 
 save/src/systems/base.rs
-pub struct BasePartSaveData { id: u32, part: String, cell_x: i32, cell_z: i32, floor: u32, rot: u8, hp: f32, door_open: bool, position: Vec3Data, yaw: f32, boards: u32 } // One placed building part in a save slot.
+pub struct BasePartSaveData { id: u32, part: String, cell_x: i32, cell_z: i32, floor: u32, rot: u8, hp: f32, door_open: bool, position: Vec3Data, yaw: f32, boards: u32, tier: String } // One placed building part in a save slot.
 pub struct BaseSaveData { next_id: u32, parts: Vec<BasePartSaveData> } // Base building system save data.
 BaseSaveData::new(next_id: u32, parts: Vec<BasePartSaveData>) -> Self
 

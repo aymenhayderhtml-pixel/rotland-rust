@@ -213,6 +213,7 @@ Health::invulnerability_time(&self) -> f32
 Health::tick(&mut self, dt: f32) // Advances the invulnerability clock. Call once per game step with the step length in seconds, so
 Health::take_damage(&mut self, info: DamageInfo) -> DamageResult // Applies one hit. Dead bodies and hits inside the invulnerability window are ignored.
 Health::heal(&mut self, amount: f32) // Adds health up to max. Does nothing on a dead body.
+Health::clamp_to(&mut self, cap: f32) // Lowers health to `cap` (an infection's reduced maximum) without counting as a hit
 Health::revive(&mut self, amount: Option<f32>) // Brings the body back. Full health unless an amount is given (clamped to 0..=max). Clears the
 Health::kill(&mut self) // Kills instantly, ignoring invulnerability. Does nothing if already dead.
 Health::drain_events(&mut self) -> Vec<HealthEvent> // Returns the events since the last call, oldest first.

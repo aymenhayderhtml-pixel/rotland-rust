@@ -19,9 +19,15 @@ impl PlayState {
             "antibiotics" => {
                 if self.use_cooldown <= 0.0 && self.inventory.remove("antibiotics", 1) {
                     self.boosts.start_antibiotics(&self.boosts_cfg.antibiotics);
+                    let cfg = self.medical_cfg.clone();
+                    let cured = self.medical.apply_cure("antibiotics", &cfg);
                     self.hotbar.on_inventory_changed(&self.inventory);
                     self.use_cooldown = USE_COOLDOWN;
-                    self.show_toast("Antibiotics taken".into());
+                    self.show_toast(if cured.treated.is_empty() {
+                        "Antibiotics taken".into()
+                    } else {
+                        "Antibiotics: infection treated".into()
+                    });
                 }
                 return None;
             }
@@ -49,12 +55,17 @@ impl PlayState {
             }
             return None;
         }
+        // Cure-only medical items (splint, tourniquet, charcoal tabs, ...) are handled by the
+        // generic consumable path below: apply the item effects, then the cure.
         let def = self.items.get(item_id)?.clone();
         use game::items::ItemCategory;
         if self.use_cooldown > 0.0 || !matches!(def.category, ItemCategory::Food | ItemCategory::Drink | ItemCategory::Medical) {
             return None;
         }
-        if def.category == ItemCategory::Medical && self.health_full {
+        if def.category == ItemCategory::Medical
+            && self.health_full
+            && !self.medical.cure_would_help(item_id, &self.medical_cfg)
+        {
             return None;
         }
         if self.inventory.count(item_id) == 0 {
@@ -66,6 +77,18 @@ impl PlayState {
             1.0
         };
         let health = game::apply_item_effects(&def.effects, &mut self.hunger, &mut self.thirst, food_mult);
+        if def.category == ItemCategory::Food {
+            let cfg = self.medical_cfg.clone();
+            let events = self.medical.on_food(item_id, &cfg);
+            for event in events {
+                self.show_toast(event.message());
+            }
+        }
+        let cfg = self.medical_cfg.clone();
+        let cured = self.medical.apply_cure(item_id, &cfg);
+        if !cured.is_empty() {
+            self.show_toast(format!("Treated: {}", cured.label()));
+        }
         self.inventory.remove(item_id, 1);
         self.hotbar.on_inventory_changed(&self.inventory);
         self.use_cooldown = USE_COOLDOWN;

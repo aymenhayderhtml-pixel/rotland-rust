@@ -1,7 +1,7 @@
 //! Core placement checks, grid snapping, and interaction logic for build mode.
 
 use engine::render::Camera;
-use game::building::BuildPlan;
+use game::building::{upgrade_part, BuildPlan, UpgradeError};
 use game::Inventory;
 use glam::{IVec2, Vec2, Vec3};
 use physics::PhysicsWorld;
@@ -141,7 +141,11 @@ pub fn try_place(state: &mut BuildModeState, inventory: Option<&mut Inventory>) 
     }
 
     let part_name = placement.part.clone();
-    state.base.place(placement);
+    let id = state.base.place(placement);
+    // A new part starts at full health for its material tier.
+    if let Some(part) = state.base.get_mut(id) {
+        part.hp = part.max_hp(&state.config);
+    }
     state.toast = Some(format!("Placed {}", part_display_name(&part_name)));
     true
 }
@@ -190,4 +194,34 @@ pub fn try_toggle_door(state: &mut BuildModeState) -> bool {
         return true;
     }
     false
+}
+
+/// Attempts to upgrade the aimed building part to the next material tier,
+/// taking the materials from the bag. Sets `toast` with the result.
+pub fn try_upgrade(state: &mut BuildModeState, inventory: Option<&mut Inventory>) -> bool {
+    if !state.active {
+        return false;
+    }
+    let Some(aimed_id) = state.aimed_part_id else {
+        return false;
+    };
+    let Some(inv) = inventory else {
+        return false;
+    };
+    state.toast = None;
+    match upgrade_part(&mut state.base, &state.config, aimed_id, inv) {
+        Ok(out) => {
+            state.toast = Some(format!("Upgraded to {} ({:.0} HP)", out.tier, out.max_hp));
+            true
+        }
+        Err(err @ UpgradeError::NeedMaterials { .. }) => {
+            state.toast = Some(err.to_string());
+            false
+        }
+        Err(UpgradeError::MaxTier) => {
+            state.toast = Some("Already the best tier".into());
+            false
+        }
+        Err(UpgradeError::NotAllowed) => false,
+    }
 }

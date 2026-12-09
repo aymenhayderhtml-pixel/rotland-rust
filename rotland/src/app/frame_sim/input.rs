@@ -102,6 +102,15 @@ pub(super) fn step_zombie_core(
     let mut bites = std::mem::take(bites_scratch);
     bites.clear();
 
+    // V10 C1: how visible the player is scales every zombie's notice range this frame.
+    z.player_visibility = crate::stealth_play::sense(
+        play.hour,
+        render.flashlight_on,
+        player_ctrl.as_deref(),
+        world.world_gen.as_deref(),
+    )
+    .visibility;
+
     let z_out: ZombieStepOut = step_zombies_and_events(
         dt,
         z,

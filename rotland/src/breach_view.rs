@@ -32,7 +32,7 @@ pub fn draw_object_health(
                 (dist <= LIST_RANGE_M).then_some((part, dist))
             });
             for (part, dist) in near.take(LIST_MAX) {
-                let max = max_hp(build.get(&part.part).map_or(0.0, |d| d.hp), part.boards, cfg);
+                let max = max_hp(part.max_hp(build), part.boards, cfg);
                 let state = damage_state(part.hp, max, cfg);
                 ui.label(format!(
                     "{}: {:.0}/{:.0} HP, boards {}, {:?}, {:.1} m",

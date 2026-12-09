@@ -336,6 +336,7 @@ fn roundtrip_base_parts() {
                 position: Vec3Data::new(0.0, 0.0, 0.0),
                 yaw: 0.0,
                 boards: 0,
+                tier: "scrap_wood".to_string(),
             },
             BasePartSaveData {
                 id: 2,
@@ -349,6 +350,7 @@ fn roundtrip_base_parts() {
                 position: Vec3Data::new(1.0, 0.0, 0.0),
                 yaw: -std::f32::consts::FRAC_PI_2,
                 boards: 0,
+                tier: "plank".to_string(),
             },
             BasePartSaveData {
                 id: 3,
@@ -362,6 +364,7 @@ fn roundtrip_base_parts() {
                 position: Vec3Data::new(0.0, 0.0, 1.0),
                 yaw: 0.0,
                 boards: 0,
+                tier: "scrap_wood".to_string(),
             },
         ],
     });
@@ -376,6 +379,7 @@ fn roundtrip_base_parts() {
     assert_eq!(b.parts[0].id, 1);
     assert_eq!(b.parts[1].part, "wall");
     assert_eq!(b.parts[1].rot, 1);
+    assert_eq!(b.parts[1].tier, "plank");
     assert_eq!(b.parts[2].part, "wall_door");
     assert!(b.parts[2].door_open);
 }

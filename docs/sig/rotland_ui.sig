@@ -544,6 +544,16 @@ Hud::update_vitals(&mut self, health: f32, stamina: f32, food_frac: Option<f32>,
 Hud::populate_state(&self, state: &mut HudState) // Attaches persistent HUD state onto `HudState` before drawing.
 Hud::draw(&mut self, ctx: &egui::Context, s: &HudState, icons: &mut IconCache, now: f64) // Draws the complete HUD using this instance's persistent effects and state.
 
+rotland_ui/src/hud/medical.rs
+pub struct ConditionChip { label: String, severity: f32, color: [u8; 3] } // One active condition chip.
+ConditionChip::new(label: impl Into<String>, severity: f32, color: [u8
+pub struct MedicalHudInfo { chips: Vec<ConditionChip> } // All condition chips shown this frame.
+MedicalHudInfo::new(chips: Vec<ConditionChip>) -> Self
+MedicalHudInfo::is_empty(&self) -> bool
+pub fn medical_row_origin(screen: &Rect, scale: f32) -> Pos2 // Top-left corner of the medical row: right of the vitals bars, above the boost pills.
+pub fn chip_width(label: &str, scale: f32) -> f32 // Width of one chip: a dot plus the label.
+pub fn draw_medical_row(painter: &egui::Painter, screen: &Rect, medical: Option<&MedicalHudInfo>, scale: f32, config: &HudConfig,) // Draws the condition chips in one small row. Nothing when there is no condition.
+
 rotland_ui/src/hud/mod.rs
 pub mod ammo
 pub mod boat_motor
@@ -561,11 +571,13 @@ pub mod horse
 pub mod hint
 pub mod hotbar
 pub mod key_bar
+pub mod medical
 pub mod notification
 pub mod pickup
 pub mod region_banner
 pub mod safe_zone
 pub mod scope
+pub mod stealth
 pub mod text
 pub mod train
 pub mod vehicle
@@ -612,7 +624,12 @@ pub fn draw_scope_overlay(painter: &egui::Painter, screen: &Rect) // Draws the r
 rotland_ui/src/hud/state.rs
 pub struct HotbarSlot { label: String, count: u32, selected: bool } // One slot in the player hotbar (1..6).
 pub struct KeyLabels { attack: String, key_help: Option<String> } // Dynamic key binding labels used by the HUD.
-pub struct HudState { health: f32, max_health: f32, stamina: f32, max_stamina: f32, hour: f32, day: u32, heading_yaw: f32, hotbar: Vec<HotbarSlot>, ammo: Option<(u32, u32)>, fps: f32, food: Option<(f32, bool)>, water: Option<(f32, bool)>, warmth: Option<super::warmth::WarmthHudInfo>, message: Option<String>, dead: bool, held: HeldKind, dog: Option<DogHudInfo>, horse_trust: Option<super::horse::HorseTrustHudInfo>, tamed_horse: Option<super::horse::TamedHorseHudInfo>, in_safe_zone: bool, region_banner: Option<super::region_banner::RegionBannerInfo>, camp: Option<CampHudInfo>, waypoint: Option<WaypointHudInfo>, pins: Vec<CompassPinHudInfo>, scoped: bool, key_labels: KeyLabels, hotbar_item_ids: Option<Vec<Option<String>>>, hotbar_conditions: Option<Vec<Option<f32>>>, vehicle: Option<VehicleHudInfo>, motor_boat: Option<super::boat_motor::MotorHudInfo>, damage_indicators: Option<Vec<DamageIndicator>>, pickup_popups: Option<Vec<PickupPopup>>, notifications: Option<Vec<HudNotification>>, vitals_trail: Option<VitalsTrailState>, player_pos: Option<glam::Vec3>, horde_indicators: Option<Vec<HordeIndicator>>, downed: Option<DownedHudInfo>, boosts: Option<super::boosts::BoostsHudInfo>, mega_herd_warning: Option<String> } // The entire HUD state passed in from the game rules each frame.
+pub struct HudState { health: f32, max_health: f32, stamina: f32, max_stamina: f32, hour: f32, day: u32, heading_yaw: f32, hotbar: Vec<HotbarSlot>, ammo: Option<(u32, u32)>, fps: f32, food: Option<(f32, bool)>, water: Option<(f32, bool)>, warmth: Option<super::warmth::WarmthHudInfo>, message: Option<String>, dead: bool, held: HeldKind, dog: Option<DogHudInfo>, horse_trust: Option<super::horse::HorseTrustHudInfo>, tamed_horse: Option<super::horse::TamedHorseHudInfo>, in_safe_zone: bool, region_banner: Option<super::region_banner::RegionBannerInfo>, camp: Option<CampHudInfo>, waypoint: Option<WaypointHudInfo>, pins: Vec<CompassPinHudInfo>, scoped: bool, key_labels: KeyLabels, hotbar_item_ids: Option<Vec<Option<String>>>, hotbar_conditions: Option<Vec<Option<f32>>>, vehicle: Option<VehicleHudInfo>, motor_boat: Option<super::boat_motor::MotorHudInfo>, damage_indicators: Option<Vec<DamageIndicator>>, pickup_popups: Option<Vec<PickupPopup>>, notifications: Option<Vec<HudNotification>>, vitals_trail: Option<VitalsTrailState>, player_pos: Option<glam::Vec3>, horde_indicators: Option<Vec<HordeIndicator>>, downed: Option<DownedHudInfo>, boosts: Option<super::boosts::BoostsHudInfo>, medical: Option<super::medical::MedicalHudInfo>, mega_herd_warning: Option<String>, stealth: Option<super::stealth::StealthHudInfo> } // The entire HUD state passed in from the game rules each frame.
+
+rotland_ui/src/hud/stealth.rs
+pub struct StealthHudInfo { visibility: f32, noise_radius_m: f32 } // Live stealth snapshot passed from gameplay into the HUD.
+StealthHudInfo::new(visibility: f32, noise_radius_m: f32) -> Self
+pub fn draw_stealth(painter: &egui::Painter, screen: &Rect, info: Option<&StealthHudInfo>, time: f64, scale: f32,) // Draws the eye with the visibility value and the noise rings.
 
 rotland_ui/src/hud/text.rs
 pub fn draw_outline_text(painter: &egui::Painter, pos: Pos2, anchor: Align2, text: &str, font_id: FontId, color: Color32,) // Draws text with a 1px dark drop-shadow outline for high contrast against any game background.

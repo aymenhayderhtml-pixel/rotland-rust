@@ -63,15 +63,18 @@ pub fn update_needs(
                 false,
             );
             if ev.downed_now {
-                log::info!("the player was downed by hunger or thirst");
+                log::info!("the player was downed by hunger, thirst or a wound");
             }
             if ev.died {
                 if let Some(pv) = actors.player_visual.as_mut() {
                     pv.animator.play_die();
                 }
-                log::info!("the player died of hunger or thirst");
+                log::info!("the player died of hunger, thirst or a wound");
             }
         }
+        // An infection lowers the effective maximum health: hold the current health under it.
+        let hp_cap = c.health.max() * play_state.medical.max_health_multiplier(&play_state.medical_cfg);
+        c.health.clamp_to(hp_cap);
         play_state.health_full = c.health.current() >= c.health.max();
         if let Some(toast) = play_state.camp.craft_tick(dt, &mut play_state.inventory, dead) {
             if let Some(a) = audio.as_mut() {

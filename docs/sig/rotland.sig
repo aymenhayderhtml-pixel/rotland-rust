@@ -976,6 +976,7 @@ pub fn update_raycast(state: &mut BuildModeState, camera: &Camera, physics: &Phy
 pub fn try_place(state: &mut BuildModeState, inventory: Option<&mut Inventory>) -> bool // Attempts to place the currently selected building part, deducting cost from inventory.
 pub fn try_remove(state: &mut BuildModeState, inventory: Option<&mut Inventory>) -> bool // Attempts to remove the aimed building part, refunding materials back to inventory.
 pub fn try_toggle_door(state: &mut BuildModeState) -> bool // Attempts to toggle the door of the aimed building part.
+pub fn try_upgrade(state: &mut BuildModeState, inventory: Option<&mut Inventory>) -> bool // Attempts to upgrade the aimed building part to the next material tier,
 
 rotland/src/build_mode/mod.rs
 
@@ -1873,6 +1874,7 @@ rotland/src/inside_world/mine.rs
 pub const MINE_INSIDE_ID: &str // The mine's id in data/inside_worlds.json.
 pub fn mine_entry() -> Result<InsideWorldDef, String> // The mine's entry in the data list (no placement needed).
 pub fn mine_inside(cfg: &MineConfig, site: MineSite, seed: i32) -> Result<InsideWorld, String> // Resolves the mine's inside world for this world's mine: the outside parts come from the mine
+pub fn warn_on_mismatch(def: &InsideWorldDef, cfg: &MineConfig, game: &crate::mine::MineGame) // Warns when the mine's inside-world entry and data/mine.json disagree. The entry is used for
 
 rotland/src/inside_world/mod.rs
 pub struct InsideWorld { def: InsideWorldDef, outside: Vec<usize>, portal: Vec3 } // One inside world in the running game: its data entry resolved against a placement.
@@ -2138,7 +2140,7 @@ ParticleFx::on_puff(&mut self, name: &str, origin: Vec3, dir: Vec3) // Plays the
 ParticleFx::tick(&mut self, dt: f32, fires: impl IntoIterator<Item = (Vec3, bool)>) // Advances every particle by `dt` and feeds the campfire emitters. `fires` lists each
 
 rotland/src/play.rs
-pub struct PlayState { items: Arc<ItemRegistry>, weapons: WeaponRegistry, wear_config: game::WearConfig, attachments: game::AttachmentRegistry, inventory: Inventory, hotbar: Hotbar, spawner: Spawner, tier_zombie_mults: Vec<f32>, loot_tables: LootTableRegistry, loot_state: LootState, world_items: WorldItems, loot_multiplier: f32, world_seed: i32, shooting: Shooting, gun: Option<WeaponDef>, last_shot: ShootEvents, toast: Option<(String, f32)>, prompt: Option<String>, hunger: game::NeedStat, thirst: game::NeedStat, survival: game::SurvivalData, use_cooldown: f32, hand_warmer_pending: bool, health_full: bool, camp: crate::camp::Camp, agility_tracker: game::skills::AgilityTracker, picked_up: bool, anim_cue: Option<humanoid::ActionCue>, map: game::MapState, map_pins: game::MapPinsState, stats: game::ProfileStats, hints: Option<game::HintSystem>, pending_pickups: Vec<(String, u32)>, director: Director, player_health: f32, last_total_kills: u64, pending_horde_events: Vec<HordeEvent>, horde_test_spawned: bool, armor_cfg: game::ArmorConfig, boosts_cfg: game::BoostsConfig, boosts: game::Boosts, night_vision: game::NightVision, metro_herds: crate::play_metro::MetroHerdRuntime, mega_herds: crate::mega_herd_play::MegaHerdRuntime, stadium_horde: crate::stadium_horde_play::StadiumHordeRuntime, surgery: crate::play_metro::SurgeryUse }
+pub struct PlayState { items: Arc<ItemRegistry>, weapons: WeaponRegistry, wear_config: game::WearConfig, attachments: game::AttachmentRegistry, inventory: Inventory, hotbar: Hotbar, spawner: Spawner, tier_zombie_mults: Vec<f32>, loot_tables: LootTableRegistry, loot_state: LootState, world_items: WorldItems, loot_multiplier: f32, world_seed: i32, shooting: Shooting, gun: Option<WeaponDef>, last_shot: ShootEvents, toast: Option<(String, f32)>, prompt: Option<String>, hunger: game::NeedStat, thirst: game::NeedStat, survival: game::SurvivalData, use_cooldown: f32, hand_warmer_pending: bool, health_full: bool, camp: crate::camp::Camp, agility_tracker: game::skills::AgilityTracker, picked_up: bool, anim_cue: Option<humanoid::ActionCue>, map: game::MapState, map_pins: game::MapPinsState, stats: game::ProfileStats, hints: Option<game::HintSystem>, pending_pickups: Vec<(String, u32)>, director: Director, player_health: f32, last_total_kills: u64, pending_horde_events: Vec<HordeEvent>, horde_test_spawned: bool, armor_cfg: game::ArmorConfig, boosts_cfg: game::BoostsConfig, boosts: game::Boosts, medical_cfg: game::MedicalConfig, medical: game::MedicalState, night_vision: game::NightVision, metro_herds: crate::play_metro::MetroHerdRuntime, mega_herds: crate::mega_herd_play::MegaHerdRuntime, stadium_horde: crate::stadium_horde_play::StadiumHordeRuntime, surgery: crate::play_metro::SurgeryUse }
 pub enum HandChange { Weapon, ToggleFlashlight, Health, PlaceCampfire, Tool, ToggleNightVision, UseAdrenaline, StartSurgery, RepairCarParts } // What changed in hand this frame.
 PlayState::shooting(&self) -> &Shooting // Read-only access to the player's gun magazines (R56-05).
 PlayState::shooting_mut(&mut self) -> &mut Shooting // Mutable access to the player's gun magazines (R56-05).
@@ -2181,8 +2183,8 @@ rotland/src/play/items_use.rs
 PlayState::bag_action(&mut self, action: &crate::hub_ui::HubAction, split: u32, feet: Vec3) -> (Option<HandChange>, Option<String>) // A button on the bag screen (hub_ui). Returns a hand change and a line for the screen's status.
 
 rotland/src/play/needs.rs
-PlayState::needs_tick(&mut self, dt: f32, sprinting: bool, dead: bool, health: (f32, f32), stamina: &mut game::Stamina) -> (f32, f32) // Hunger and thirst drain; returns (damage from an empty need, healing from being well fed).
-PlayState::needs_respawn(&mut self) // After a respawn the needs start at Godot's respawn value.
+PlayState::needs_tick(&mut self, dt: f32, sprinting: bool, dead: bool, health: (f32, f32), stamina: &mut game::Stamina) -> (f32, f32) // Hunger and thirst drain, medical conditions tick; returns (damage, healing from being well fed).
+PlayState::needs_respawn(&mut self) // After a respawn the needs start at Godot's respawn value and the conditions are gone.
 
 rotland/src/play/shoot.rs
 PlayState::shoot_tick(&mut self, dt: f32, input: ShootInput, eye: Vec3, aim: Vec3, targets: &mut impl crate::shooting::TargetWorld, physics: &PhysicsWorld) -> Option<ShootEvents> // The gun in hand fires, reloads and aims (shooting.rs). Returns this frame's events.

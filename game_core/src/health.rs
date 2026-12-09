@@ -122,6 +122,19 @@ impl Health {
         self.push_changed();
     }
 
+    /// Lowers health to `cap` (an infection's reduced maximum) without counting as a hit
+    /// and without ever killing. Does nothing on a dead body.
+    pub fn clamp_to(&mut self, cap: f32) {
+        if self.dead {
+            return;
+        }
+        let cap = cap.max(0.0);
+        if self.current > cap {
+            self.current = cap;
+            self.push_changed();
+        }
+    }
+
     /// Brings the body back. Full health unless an amount is given (clamped to 0..=max). Clears the
     /// invulnerability window too, as in the C# Revive.
     pub fn revive(&mut self, amount: Option<f32>) {

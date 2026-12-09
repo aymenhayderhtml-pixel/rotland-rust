@@ -43,6 +43,16 @@ impl<'a> Default for DogView<'a> {
     }
 }
 
+/// One faction's standing shown by the hub reputation panel (V10 N1).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct FactionRepView {
+    pub name: String,
+    pub rep: i32,
+    pub tier: String,
+    /// Hex color of the faction ("#RRGGBB").
+    pub color: String,
+}
+
 /// Read-only snapshot of game state provided to player hub screens for rendering.
 pub struct HubView<'a> {
     pub inventory: Option<&'a Inventory>,
@@ -83,6 +93,8 @@ pub struct HubView<'a> {
     pub distress: DistressTabInfo,
     /// Jobs tab, Field Contracts (the guild task board).
     pub guild: Option<&'a GuildManager>,
+    /// Reputation with each faction, for the small hub panel (V10 N1).
+    pub factions: Vec<FactionRepView>,
 }
 
 impl<'a> Default for HubView<'a> {
@@ -120,6 +132,7 @@ impl<'a> Default for HubView<'a> {
             map: None,
             distress: DistressTabInfo::default(),
             guild: None,
+            factions: Vec::new(),
         }
     }
 }

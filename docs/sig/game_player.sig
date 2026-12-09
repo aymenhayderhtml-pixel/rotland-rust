@@ -328,6 +328,7 @@ pub mod hit_feel
 pub mod hit_react
 pub mod boats
 pub mod ladders
+pub mod medical
 pub mod melee_combo
 pub mod mining
 pub mod night_vision
@@ -359,13 +360,15 @@ MedicalConfig::load(path: &Path) -> Result<Self, String> // Reads a medical JSON
 MedicalConfig::from_json(raw: &str) -> Result<Self, String> // Parses medical configuration from JSON text.
 MedicalConfig::cure_for(&self, item_id: &str) -> Option<&CureDef> // The cure for an item id, if that item treats anything.
 
+game_player/src/medical/mod.rs
+
 game_player/src/medical/state.rs
 pub enum ConditionKind { Bleeding, Fracture, Infection, FoodPoisoning } // A medical condition the player can carry.
 ConditionKind::label(self) -> &'static str // Full name for toasts and the bag screen.
 ConditionKind::short(self) -> &'static str // Short name for the HUD chips.
 ConditionKind::color(self) -> [u8 // Chip colour (red, orange, green, purple).
 ConditionKind::started_message(self) -> &'static str // First-person line shown when the condition starts.
-pub enum MedicalEvent { Started, Vomit } // Something that happened to the player's medical state.
+pub enum MedicalEvent { Started } // Something that happened to the player's medical state.
 MedicalEvent::message(&self) -> String // Short line for the HUD toast.
 pub struct MedicalTick { hp_drain: f32, vomit: Option<(f32, f32)> } // One frame of medical upkeep.
 pub struct ActiveCondition { kind: ConditionKind, severity: f32 } // One condition shown on the HUD.
@@ -380,7 +383,7 @@ MedicalState::fracture(&self) -> f32
 MedicalState::infection(&self) -> f32
 MedicalState::food_poisoning_secs(&self) -> f32
 MedicalState::has_condition(&self, kind: ConditionKind) -> bool // True when the condition is present.
-MedicalState::severity(&self, kind: ConditionKind) -> f32 // Severity 0..1 of one condition.
+MedicalState::severity(&self, kind: ConditionKind) -> f32 // Severity 0..1 of one condition (seconds left for food poisoning).
 MedicalState::active(&self, cfg: &MedicalConfig) -> Vec<ActiveCondition> // The conditions to show on the HUD, worst first.
 MedicalState::move_speed_multiplier(&self, cfg: &MedicalConfig) -> f32 // Walk speed multiplier from a fracture (1.0 while painkillers last).
 MedicalState::max_health_multiplier(&self, cfg: &MedicalConfig) -> f32 // Maximum health multiplier from an infection.

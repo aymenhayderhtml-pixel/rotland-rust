@@ -99,6 +99,15 @@ pub(super) fn apply_player_bites(
         {
             a.event("playerHurt", None);
         }
+        // A bite can start bleeding or an infection.
+        if ev.bitten && !ev.died && !ev.downed_now && let Some(ps) = play.play.as_mut() {
+            let total: f32 = scaled_bites.iter().sum();
+            let cfg = ps.medical_cfg.clone();
+            let events = ps.medical.on_zombie_hit(total, &cfg);
+            for event in events {
+                ps.show_toast(event.message());
+            }
+        }
     }
 }
 

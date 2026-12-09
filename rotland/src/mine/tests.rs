@@ -242,8 +242,9 @@ fn every_tunnel_has_lamps_at_the_planned_spacing() {
 fn lamp_list_is_deterministic_and_nearest_first() {
     let c = MineConfig::load().expect("mine config");
     let site = world::mine::MineSite { origin: Vec3::ZERO, yaw: 0.0 };
-    let a = world_lamps(&c, &site);
-    let b = world_lamps(&c, &site);
+    let lamps = crate::inside_world::mine_inside(&c, site, MINE_SEED).expect("mine inside world").def.lamps;
+    let a = world_lamps(&c, &site, &lamps);
+    let b = world_lamps(&c, &site, &lamps);
     assert_eq!(a.len(), b.len());
     assert!(a.iter().zip(&b).all(|(x, y)| x.position == y.position), "same lamps every time");
     let at = Vec3::new(-34.5, -25.2, -147.0);

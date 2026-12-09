@@ -117,5 +117,16 @@ fn place_and_remove(
             }
         }
     }
+    if input.pressed(KeyCode::KeyU) {
+        build_mode::try_upgrade(
+            &mut play.build_mode,
+            play.play.as_mut().map(|p| &mut p.inventory),
+        );
+        if let (Some(toast), Some(play_state)) =
+            (play.build_mode.toast.clone(), play.play.as_mut())
+        {
+            play_state.show_toast(toast);
+        }
+    }
     build_mode::update_raycast(&mut play.build_mode, &render.camera, &world.physics);
 }

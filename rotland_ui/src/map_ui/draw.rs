@@ -6,6 +6,7 @@ use engine::egui::{self, pos2, vec2, Color32, FontId, Key, Pos2, Rect};
 use glam::Vec2;
 
 use super::action::MapAction;
+use super::pins::draw_pin_popup;
 use super::state::MapUiState;
 use super::view::MapView;
 
@@ -27,7 +28,7 @@ const JOB_PIN_RGB: [u8; 3] = [70, 170, 235]; // new: DECISIONS 2026-12-05 (job p
 const LEGEND_TEXT: &str =
     "Arrow: you | House: camp | C H G B S T: cabin, house, gas, barn, shed, tower (grey = searched) | Gold M: mine shop \
     | Red ring: bounty | Blue square: job | Orange ring: mega-herd | Skull: death | Grey car: parked car | Red rings at camp: siege warning | Gold diamond: waypoint. \
-    Drag to pan, wheel to zoom, right-click to set or clear waypoint.";
+    Right-click: place pin or mark looted | Click pin: remove | Click place: mark looted | Drag to pan, wheel to zoom.";
 
 /// Pure: the map page height for a screen of the given height, in points (R60-11 fix 2).
 /// The map is sized from the real free height, so the hub tab row and Close (Esc) stay on screen.
@@ -43,8 +44,13 @@ pub fn draw_map(
     state: &mut MapUiState,
     view: &MapView<'_>,
 ) -> Option<MapAction> {
-    // 1. Esc key closes the map
+    // 1. Esc key closes an open pin popup first, otherwise closes the map
     if ui.input(|i| i.key_pressed(Key::Escape)) {
+        if state.pin_draft.is_some() {
+            state.pin_draft = None;
+            state.last_popup_rect = None;
+            return None;
+        }
         return Some(MapAction::Close);
     }
     ui.set_max_height(map_height_for_screen(ui.ctx().content_rect().height()));
@@ -70,12 +76,18 @@ pub fn draw_map(
         paint_map_background(ui, &painter, state, view, rect, view_size);
         paint_map_layers(&painter, state, view, rect, view_size);
 
-        let to_screen_pos = |world: Vec2| -> Pos2 {
-            let s = game::world_to_screen(world, state.centre, state.scale(), view_size);
+        let centre = state.centre;
+        let scale = state.scale();
+        let to_screen_pos = move |world: Vec2| -> Pos2 {
+            let s = game::world_to_screen(world, centre, scale, view_size);
             pos2(rect.min.x + s.x, rect.min.y + s.y)
         };
         paint_markers(&painter, view, &to_screen_pos);
-        draw_annotations(&painter, view, rect, &to_screen_pos);
+        draw_annotations(&painter, state, view, rect, &to_screen_pos);
+
+        if let Some(popup_action) = draw_pin_popup(ui.ctx(), rect, state, &to_screen_pos) {
+            action = Some(popup_action);
+        }
 
         ui.add_space(4.0);
 

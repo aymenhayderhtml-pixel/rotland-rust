@@ -62,8 +62,10 @@ pub const TWO_HANDED_WEAPONS: &[&str] = &[
     "pickaxe",
     "rifle",
     "shotgun",
+    "sledgehammer",
     "smg",
     "spear",
+    "trench_shovel",
 ];
 
 /// Returns true if the weapon is two-handed (same list as data/weapons.json `twoHanded`).
@@ -82,10 +84,14 @@ pub fn is_two_handed(weapon: &str) -> bool {
 /// - rifle: (0, 0.03, -0.39) from `tools/blender/weapons/rifle.py:40`
 /// - ak47: (0, -0.01, -0.30) from `tools/blender/weapons/ak47.py:53`
 /// - smg: (0, -0.01, -0.18) from `tools/blender/weapons/smg.py:39`
+/// - sledgehammer: (0, 0, 0.20) from `data/weapons.json` (HQ model `hq/weapons_v10a.py`)
+/// - trench_shovel: (0, 0, 0.22) from `data/weapons.json` (HQ model `hq/weapons_v10a.py`)
 pub fn off_hand_grip_for(weapon: &str) -> Option<Vec3> {
     match weapon {
         "bat" => Some(Vec3::new(0.0, 0.0, 0.10)),
         "axe" | "pickaxe" => Some(Vec3::new(0.0, 0.0, 0.20)),
+        "sledgehammer" => Some(Vec3::new(0.0, 0.0, 0.20)), // data: weapons.json offHandGrip
+        "trench_shovel" => Some(Vec3::new(0.0, 0.0, 0.22)), // data: weapons.json offHandGrip
         "crowbar" => Some(Vec3::new(0.0, 0.0, 0.20)),
         "katana" => Some(Vec3::new(0.0, 0.0, 0.05)),
         "shotgun" => Some(Vec3::new(0.0, 0.0, -0.47)),

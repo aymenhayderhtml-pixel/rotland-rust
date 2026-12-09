@@ -68,12 +68,24 @@ pub(super) fn apply_zombie_attacks(
     }
 }
 
-pub(super) fn announce_events(z: &mut Zombies, team: &mut TeamScratch, hud: &mut Hud) {
+pub(super) fn announce_events(
+    z: &mut Zombies,
+    team: &mut TeamScratch,
+    hud: &mut Hud,
+    factions: &mut game::factions::FactionState,
+    faction_cfg: &game::factions::FactionsConfig,
+) {
     for ev in team.events.drain(..) {
         match ev {
             CompanionEvent::Hit { zombie_id, damage, .. } => {
                 // Like the camp guards: no kill XP for the player (game::zombie path via hit_unclaimed)
                 z.hit_unclaimed(u64::from(zombie_id), DamageInfo::new(damage), Vec3::ZERO);
+            }
+            CompanionEvent::Downed { companion } => {
+                // No hostile faction NPCs exist yet: losing a guild recruit is the closest NPC loss,
+                // so the guild faction loses rep (V10 N1).
+                factions.on_npc_killed(&faction_cfg.guild_faction, faction_cfg);
+                announce(CompanionEvent::Downed { companion }, hud);
             }
             other => announce(other, hud),
         }

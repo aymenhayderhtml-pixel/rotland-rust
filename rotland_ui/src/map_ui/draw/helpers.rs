@@ -7,14 +7,17 @@ use super::{draw_job_icon, LEGEND_RESERVE, WAYPOINT_HIT_PIXELS};
 use crate::map_ui::draw_city::draw_city_and_road;
 use crate::map_ui::draw_icons::{
     draw_bounty_icon, draw_building_icon, draw_camp_icon, draw_camp_warning, draw_car_icon,
-    draw_death_icon, draw_mega_herd_icon, draw_mine_shop_icon, draw_pen_label, draw_player_icon,
-    draw_waypoint_icon,
+    draw_death_icon, draw_mega_herd_icon, draw_pen_label, draw_player_icon, draw_waypoint_icon,
 };
 use crate::map_ui::draw_lake::draw_lake;
+use crate::map_ui::pins::{
+    draw_layer_toggles, hit_test_pin, hit_test_place, PinDraft, PIN_HIT_PIXELS, PLACE_HIT_PIXELS,
+};
+use crate::map_ui::pins_draw::{draw_looted_badge, draw_pin_and_poi_layers};
 use crate::map_ui::{MapAction, MapUiState, MapView};
 use crate::metro_ui::draw_metro_map;
 
-/// Header controls row: centre, zoom, zoom percentage and Close.
+/// Header controls row: centre, zoom, zoom percentage, layer toggles, and Close.
 pub(super) fn draw_header(
     ui: &mut egui::Ui,
     state: &mut MapUiState,
@@ -22,7 +25,7 @@ pub(super) fn draw_header(
 ) -> Option<MapAction> {
     let mut action = None;
     ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
+        ui.spacing_mut().item_spacing = vec2(6.0, 0.0);
         if ui.button("Centre on me").clicked() {
             state.centre_on_player(view.player_pos);
         }
@@ -34,6 +37,10 @@ pub(super) fn draw_header(
         }
         let zoom_pct = (state.scale() / game::SCALES[game::MAP_DEFAULT_ZOOM] * 100.0).round() as i32;
         ui.label(format!("{zoom_pct}%"));
+        ui.separator();
+        if let Some(layer_action) = draw_layer_toggles(ui, view.map_pins.layers) {
+            action = Some(layer_action);
+        }
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui.button("Close").clicked() {
@@ -44,7 +51,7 @@ pub(super) fn draw_header(
     action
 }
 
-/// Allocates the map viewport and handles wheel zoom, drag pan and right-click waypoints.
+/// Allocates the map viewport and handles wheel zoom, drag pan, left-click pin/place actions, and right-click pin popup.
 pub(super) fn interact_viewport(
     ui: &mut egui::Ui,
     state: &mut MapUiState,
@@ -59,38 +66,82 @@ pub(super) fn interact_viewport(
     );
 
     let view_size = Vec2::new(rect.width(), rect.height());
+    let over_popup = state.pin_draft.is_some()
+        && state
+            .last_popup_rect
+            .is_some_and(|r| ui.ctx().pointer_latest_pos().is_some_and(|p| r.contains(p)));
 
-    // Mouse wheel zooming
-    let scroll_y = ui.input(|i| i.smooth_scroll_delta.y);
-    if response.hovered() && scroll_y.abs() > 0.0 {
-        if scroll_y > 0.0 {
-            state.zoom(1);
-        } else {
-            state.zoom(-1);
-        }
-    }
-
-    // Drag panning
-    if response.dragged() {
-        state.pan(response.drag_delta());
-    }
-
-    // Right-click waypoint toggle
-    if response.secondary_clicked()
-        && let Some(pointer_pos) = response.interact_pointer_pos()
-    {
-        let local_screen = Vec2::new(pointer_pos.x - rect.min.x, pointer_pos.y - rect.min.y);
-        if let Some(existing_wp) = view.map_state.waypoint {
-            let wp_screen = game::world_to_screen(existing_wp, state.centre, state.scale(), view_size);
-            if (wp_screen - local_screen).length() <= WAYPOINT_HIT_PIXELS {
-                action = Some(MapAction::RemoveMarker);
+    if !over_popup {
+        // Mouse wheel zooming
+        let scroll_y = ui.input(|i| i.smooth_scroll_delta.y);
+        if response.hovered() && scroll_y.abs() > 0.0 {
+            if scroll_y > 0.0 {
+                state.zoom(1);
             } else {
-                let world_pt = game::screen_to_world(local_screen, state.centre, state.scale(), view_size);
-                action = Some(MapAction::AddMarker(world_pt));
+                state.zoom(-1);
             }
-        } else {
+        }
+
+        // Drag panning
+        if response.dragged() {
+            state.pan(response.drag_delta());
+        }
+
+        // Left-click: dismiss popup, remove clicked pin, toggle looted place, or clear legacy waypoint
+        if response.clicked()
+            && let Some(pointer_pos) = response.interact_pointer_pos()
+        {
+            if state.pin_draft.is_some() {
+                state.pin_draft = None;
+            } else {
+                let local_screen = Vec2::new(pointer_pos.x - rect.min.x, pointer_pos.y - rect.min.y);
+                if view.map_pins.layers.pins
+                    && let Some(pin_id) = hit_test_pin(
+                        &view.map_pins.pins,
+                        local_screen,
+                        state.centre,
+                        state.scale(),
+                        view_size,
+                        PIN_HIT_PIXELS,
+                    )
+                {
+                    action = Some(MapAction::RemovePin(pin_id));
+                } else if let Some(place) = hit_test_place(
+                    view,
+                    local_screen,
+                    state.centre,
+                    state.scale(),
+                    view_size,
+                    PLACE_HIT_PIXELS,
+                ) {
+                    action = Some(MapAction::SetPlaceLooted {
+                        id: place.id,
+                        looted: !place.is_looted,
+                    });
+                } else if let Some(existing_wp) = view.map_state.waypoint {
+                    let wp_screen = game::world_to_screen(existing_wp, state.centre, state.scale(), view_size);
+                    if (wp_screen - local_screen).length() <= WAYPOINT_HIT_PIXELS {
+                        action = Some(MapAction::RemoveMarker);
+                    }
+                }
+            }
+        }
+
+        // Right-click: open pin placement & mark-looted popup
+        if response.secondary_clicked()
+            && let Some(pointer_pos) = response.interact_pointer_pos()
+        {
+            let local_screen = Vec2::new(pointer_pos.x - rect.min.x, pointer_pos.y - rect.min.y);
             let world_pt = game::screen_to_world(local_screen, state.centre, state.scale(), view_size);
-            action = Some(MapAction::AddMarker(world_pt));
+            let nearby_place = hit_test_place(
+                view,
+                local_screen,
+                state.centre,
+                state.scale(),
+                view_size,
+                PLACE_HIT_PIXELS,
+            );
+            state.pin_draft = Some(PinDraft::new(world_pt, state.last_pin_color, nearby_place));
         }
     }
 
@@ -179,15 +230,22 @@ pub(super) fn paint_markers(
         let at = to_screen_pos(marker.position);
         match marker.kind {
             game::MapMarkerKind::Camp => draw_camp_icon(painter, at),
-            game::MapMarkerKind::Building => {
-                let letter = game::letter_for(&marker.building_type);
-                draw_building_icon(painter, at, letter, marker.dim);
-            }
+            game::MapMarkerKind::Building => {}
             game::MapMarkerKind::Bounty => draw_bounty_icon(painter, at),
             game::MapMarkerKind::Job => draw_job_icon(painter, at),
             game::MapMarkerKind::Death => draw_death_icon(painter, at),
             game::MapMarkerKind::Waypoint => draw_waypoint_icon(painter, at),
             game::MapMarkerKind::Car => draw_car_icon(painter, at),
+        }
+    }
+
+    for b in &view.map_state.found {
+        let at = to_screen_pos(b.position);
+        let letter = game::letter_for(&b.building_type);
+        let looted = crate::map_ui::pins::is_building_looted(b, view.map_pins);
+        draw_building_icon(painter, at, letter, looted);
+        if looted {
+            draw_looted_badge(painter, at);
         }
     }
 
@@ -200,6 +258,7 @@ pub(super) fn paint_markers(
 /// Text annotations: job notices, pen marks, camp warning, mega herds, player arrow and horse.
 pub(super) fn draw_annotations(
     painter: &egui::Painter,
+    state: &MapUiState,
     view: &MapView<'_>,
     rect: Rect,
     to_screen_pos: &impl Fn(Vec2) -> Pos2,
@@ -230,13 +289,7 @@ pub(super) fn draw_annotations(
         draw_mega_herd_icon(painter, to_screen_pos(*pos), label);
     }
 
-    // MINE-6: ore shop marker at the mine entrance.
-    if let Some((pos, label)) = view.mine_shop {
-        let at = to_screen_pos(pos);
-        if rect.expand(36.0).contains(at) {
-            draw_mine_shop_icon(painter, at, label);
-        }
-    }
+    draw_pin_and_poi_layers(painter, state, view, rect, to_screen_pos);
 
     // Draw player arrow
     if let Some(player_pos) = view.player_pos {

@@ -169,7 +169,7 @@ pub fn update(
     models: Option<&mut CompanionModels>,
 ) {
     let PlaySide { play: play_state, companions, team, .. } = side;
-    let (Some(squad), Some(pl), Some(camp)) = (companions.as_mut(), play_state.as_ref(), frame.camp) else {
+    let (Some(squad), Some(pl), Some(camp)) = (companions.as_mut(), play_state.as_mut(), frame.camp) else {
         team.figures.clear();
         team.reviver = None;
         team.reviving_player = false;
@@ -183,7 +183,7 @@ pub fn update(
     let dt = frame.dt;
     update::tick_squad(squad, z, frame, camp, team, nav, physics);
     update::apply_zombie_attacks(squad, z, team, frame.dt);
-    update::announce_events(z, team, hud);
+    update::announce_events(z, team, hud, &mut pl.camp.factions, &pl.camp.factions_config);
 
     let anim_cfg = TeamAnimConfig::load_shared();
     update::update_figures(squad, hired, frame, team, anim_cfg);

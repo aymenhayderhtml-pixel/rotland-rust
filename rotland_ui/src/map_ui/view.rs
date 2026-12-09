@@ -7,6 +7,7 @@ pub struct MapView<'a> {
     pub player_pos: Option<Vec2>,
     pub player_yaw: f32,
     pub map_state: &'a game::MapState,
+    pub map_pins: &'a game::MapPinsState,
     pub generator: Option<&'a world::WorldGenerator>,
     pub camps: &'a [Vec2],
     /// R59-08: the stable and kennel names at their pen centres (world x, z); empty when no camp.

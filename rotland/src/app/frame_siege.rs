@@ -118,8 +118,9 @@ pub fn aimed_damaged_part(base: &BaseState, config: &BuildConfig, camera: &Camer
     let part_id = base.raycast_part(camera.position, camera.forward(), PART_HEALTH_LOOK_RANGE)?;
     let part = base.get(part_id)?;
     let def = config.get(&part.part)?;
-    if def.hp > 0.0 && part.hp < def.hp {
-        Some((def.name.clone(), part.hp / def.hp))
+    let max = part.max_hp(config);
+    if max > 0.0 && part.hp < max {
+        Some((def.name.clone(), (part.hp / max).clamp(0.0, 1.0)))
     } else {
         None
     }

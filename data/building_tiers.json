@@ -1,0 +1,10 @@
+{
+  "order": ["scrap_wood", "plank", "stone", "concrete", "steel"],
+  "tiers": {
+    "scrap_wood": { "name": "Scrap Wood", "hpMult": 1.0, "upgradeCost": {} },
+    "plank":      { "name": "Plank",      "hpMult": 1.5, "upgradeCost": { "wood": 4 } },
+    "stone":      { "name": "Stone",      "hpMult": 2.5, "upgradeCost": { "wood": 2, "scrap_metal": 4 } },
+    "concrete":   { "name": "Concrete",   "hpMult": 4.0, "upgradeCost": { "scrap_metal": 4, "concrete_mix": 2 } },
+    "steel":      { "name": "Steel",      "hpMult": 6.0, "upgradeCost": { "concrete_mix": 2, "steel_ingot": 3 } }
+  }
+}

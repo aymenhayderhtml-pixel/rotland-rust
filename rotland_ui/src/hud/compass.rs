@@ -40,7 +40,44 @@ impl WaypointHudInfo {
     }
 }
 
+/// Information for a custom map pin indicator on the compass.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CompassPinHudInfo {
+    pub angle_deg: f32,
+    pub distance_metres: f32,
+    pub rgb: [u8; 3],
+    pub label: String,
+}
+
+impl CompassPinHudInfo {
+    pub const fn new(
+        angle_deg: f32,
+        distance_metres: f32,
+        rgb: [u8; 3],
+        label: String,
+    ) -> Self {
+        Self {
+            angle_deg,
+            distance_metres,
+            rgb,
+            label,
+        }
+    }
+}
+
+/// Formats a pin's compass readout (`"Label 120 m"` or `"120 m"` when unlabeled).
+pub fn format_pin_compass_text(label: &str, distance_metres: f32) -> String {
+    let trimmed = label.trim();
+    let dist = distance_metres.round() as i32;
+    if trimmed.is_empty() {
+        format!("{dist} m")
+    } else {
+        format!("{trimmed} {dist} m")
+    }
+}
+
 /// Draws the compass strip along the top-centre of the screen.
+#[allow(clippy::too_many_arguments)]
 pub fn draw_compass(
     painter: &egui::Painter,
     screen: &Rect,
@@ -48,6 +85,7 @@ pub fn draw_compass(
     in_safe_zone: bool,
     camp: Option<&CampHudInfo>,
     waypoint: Option<&WaypointHudInfo>,
+    pins: &[CompassPinHudInfo],
     scale: f32,
 ) {
     let strip_w = (600.0 * scale).min(screen.width() - 32.0 * scale);
@@ -83,6 +121,16 @@ pub fn draw_compass(
 
     // 3. Waypoint diamond indicator
     draw_waypoint_marker(painter, &strip_rect, strip_w, waypoint, scale, &colors);
+
+    // 4. Custom map pins with distance
+    draw_pin_markers(
+        painter,
+        &strip_rect,
+        strip_w,
+        pins,
+        waypoint.is_some(),
+        scale,
+    );
 }
 
 struct CompassColors {
@@ -239,5 +287,75 @@ fn draw_waypoint_marker(
             FontId::proportional(16.0 * scale),
             waypoint_color,
         );
+    }
+}
+
+fn draw_pin_markers(
+    painter: &egui::Painter,
+    strip_rect: &Rect,
+    strip_w: f32,
+    pins: &[CompassPinHudInfo],
+    has_waypoint: bool,
+    scale: f32,
+) {
+    if pins.is_empty() {
+        return;
+    }
+    let base_y = strip_rect.max.y + if has_waypoint { 82.0 } else { 64.0 } * scale;
+    let row_step = 16.0 * scale;
+    let mut rows: Vec<Vec<(f32, f32)>> = Vec::new();
+    let outline = Color32::from_rgb(18, 20, 24);
+
+    for pin in pins {
+        let px = strip_rect.min.x + marker_x(pin.angle_deg, strip_w);
+        let py = strip_rect.center().y;
+        let col = Color32::from_rgb(pin.rgb[0], pin.rgb[1], pin.rgb[2]);
+        painter.circle(pos2(px, py), 5.5 * scale, col, Stroke::new(1.2, outline));
+        painter.circle_filled(pos2(px, py), 2.0 * scale, Color32::WHITE);
+
+        let text = format_pin_compass_text(&pin.label, pin.distance_metres);
+        let half_w = (text.chars().count() as f32 * 4.2 + 8.0) * scale;
+        let span = (px - half_w, px + half_w);
+        let row_idx = assign_label_row(&mut rows, span);
+        if row_idx < 4 {
+            draw_outline_text(
+                painter,
+                pos2(px, base_y + row_idx as f32 * row_step),
+                Align2::CENTER_CENTER,
+                &text,
+                FontId::proportional(14.0 * scale),
+                col,
+            );
+        }
+    }
+}
+
+fn assign_label_row(rows: &mut Vec<Vec<(f32, f32)>>, span: (f32, f32)) -> usize {
+    for (idx, row) in rows.iter_mut().enumerate() {
+        if row.iter().all(|&(a, b)| span.1 <= a || span.0 >= b) {
+            row.push(span);
+            return idx;
+        }
+    }
+    rows.push(vec![span]);
+    rows.len() - 1
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn format_pin_compass_text_formats_with_and_without_label() {
+        assert_eq!(format_pin_compass_text("Base", 124.6), "Base 125 m");
+        assert_eq!(format_pin_compass_text("  ", 42.2), "42 m");
+    }
+
+    #[test]
+    fn assign_label_row_staggers_overlapping_pins() {
+        let mut rows = Vec::new();
+        assert_eq!(assign_label_row(&mut rows, (100.0, 180.0)), 0);
+        assert_eq!(assign_label_row(&mut rows, (140.0, 220.0)), 1);
+        assert_eq!(assign_label_row(&mut rows, (230.0, 290.0)), 0);
     }
 }

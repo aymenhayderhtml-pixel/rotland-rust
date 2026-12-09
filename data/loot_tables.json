@@ -3,6 +3,7 @@
     "rolls": [1, 3],
     "cash": { "chance": 0.25, "min": 1, "max": 5 },
     "entries": [
+      { "id": "combat_knife", "weight": 2, "count": [1, 1] },
       { "id": "canned_beans", "weight": 40, "count": [1, 2] },
       { "id": "water_bottle", "weight": 30, "count": [1, 2] },
       { "id": "bandage", "weight": 24, "count": [1, 2] },
@@ -149,6 +150,7 @@
     "rolls": [2, 3],
     "cash": { "chance": 0.4, "min": 2, "max": 12 },
     "entries": [
+      { "id": "pipe_wrench", "weight": 3, "count": [1, 1] },
       { "id": "medkit", "weight": 6, "count": [1, 1] },
       { "id": "bandage", "weight": 20, "count": [1, 2] },
       { "id": "canned_beans", "weight": 24, "count": [1, 2] },
@@ -160,13 +162,27 @@
       { "id": "revolver", "weight": 2, "count": [1, 1] },
       { "id": "revolver_ammo", "weight": 6, "count": [3, 6] },
       { "id": "flashlight", "weight": 6, "count": [1, 1] },
-      { "id": "knife", "weight": 4, "count": [1, 1] }
+      { "id": "knife", "weight": 4, "count": [1, 1] },
+      { "id": "cheese", "weight": 14, "count": [1, 2] },
+      { "id": "hardtack", "weight": 14, "count": [1, 3] },
+      { "id": "canned_stew", "weight": 12, "count": [1, 1] },
+      { "id": "trail_mix", "weight": 12, "count": [1, 2] },
+      { "id": "berry_jam", "weight": 10, "count": [1, 1] },
+      { "id": "salted_jerky", "weight": 10, "count": [1, 2] },
+      { "id": "mushroom_soup", "weight": 8, "count": [1, 1] },
+      { "id": "bone_broth", "weight": 8, "count": [1, 1] },
+      { "id": "fish_pie", "weight": 6, "count": [1, 1] },
+      { "id": "veggie_stew", "weight": 6, "count": [1, 1] },
+      { "id": "apple_pie", "weight": 6, "count": [1, 1] },
+      { "id": "painkillers", "weight": 8, "count": [1, 1] },
+      { "id": "splint", "weight": 6, "count": [1, 1] }
     ]
   },
   "gas_station": {
     "rolls": [2, 4],
     "cash": { "chance": 0.5, "min": 3, "max": 15 },
     "entries": [
+      { "id": "pipe_wrench", "weight": 4, "count": [1, 1] },
       { "id": "soda", "weight": 30, "count": [1, 3] },
       { "id": "water_bottle", "weight": 26, "count": [1, 2] },
       { "id": "canned_beans", "weight": 18, "count": [1, 2] },
@@ -207,13 +223,19 @@
       { "id": "water_bottle", "weight": 12, "count": [1, 2] },
       { "id": "canned_beans", "weight": 10, "count": [1, 2] },
       { "id": "bandage", "weight": 6, "count": [1, 2] },
-      { "id": "flashlight", "weight": 4, "count": [1, 1] }
+      { "id": "flashlight", "weight": 4, "count": [1, 1] },
+      { "id": "salted_jerky", "weight": 12, "count": [1, 2] },
+      { "id": "smoked_fish", "weight": 10, "count": [1, 2] },
+      { "id": "hardtack", "weight": 8, "count": [1, 2] },
+      { "id": "mushroom_soup", "weight": 6, "count": [1, 1] },
+      { "id": "pemmican", "weight": 6, "count": [1, 1] }
     ]
   },
   "barn": {
     "rolls": [2, 3],
     "cash": { "chance": 0.2, "min": 1, "max": 6 },
     "entries": [
+      { "id": "trench_shovel", "weight": 4, "count": [1, 1] },
       { "id": "seeds_wheat", "weight": 14, "count": [2, 6] },
       { "id": "seeds_potato", "weight": 8, "count": [2, 5] },
       { "id": "seeds_carrot", "weight": 8, "count": [2, 5] },
@@ -254,6 +276,8 @@
     "rolls": [2, 4],
     "cash": { "chance": 0.6, "min": 4, "max": 18 },
     "entries": [
+      { "id": "sledgehammer", "weight": 3, "count": [1, 1] },
+      { "id": "pipe_wrench", "weight": 4, "count": [1, 1] },
       { "id": "canned_beans", "weight": 26, "count": [1, 3] },
       { "id": "soda", "weight": 26, "count": [1, 3] },
       { "id": "water_bottle", "weight": 24, "count": [1, 2] },
@@ -297,6 +321,14 @@
       { "id": "water_bottle", "weight": 20, "count": [1, 2] },
       { "id": "cloth", "weight": 16, "count": [1, 3] },
       { "id": "soda", "weight": 10, "count": [1, 2] },
+      { "id": "painkillers", "weight": 24, "count": [1, 2] },
+      { "id": "charcoal_tabs", "weight": 20, "count": [1, 2] },
+      { "id": "disinfectant", "weight": 18, "count": [1, 1] },
+      { "id": "splint", "weight": 14, "count": [1, 1] },
+      { "id": "tourniquet", "weight": 12, "count": [1, 1] },
+      { "id": "suture_kit", "weight": 8, "count": [1, 1] },
+      { "id": "adrenaline", "weight": 8, "count": [1, 1] },
+      { "id": "herbal_tea", "weight": 12, "count": [1, 1] },
       { "id": "flashlight", "weight": 6, "count": [1, 1] }
     ]
   },
@@ -304,7 +336,11 @@
     "rolls": [2, 4],
     "cash": { "chance": 0.3, "min": 2, "max": 10 },
     "entries": [
+      { "id": "sledgehammer", "weight": 6, "count": [1, 1] },
+      { "id": "pipe_wrench", "weight": 6, "count": [1, 1] },
       { "id": "scrap_metal", "weight": 35, "count": [2, 5] },
+      { "id": "concrete_mix", "weight": 10, "count": [1, 3] },
+      { "id": "steel_ingot", "weight": 6, "count": [1, 2] },
       { "id": "wood", "weight": 30, "count": [2, 5] },
       { "id": "cloth", "weight": 18, "count": [1, 3] },
       { "id": "fuel_can", "weight": 14, "count": [1, 1] },
@@ -342,6 +378,7 @@
     "rolls": [3, 5],
     "cash": { "chance": 0.7, "min": 20, "max": 60 },
     "entries": [
+      { "id": "combat_knife", "weight": 6, "count": [1, 1] },
       { "id": "pistol_ammo", "weight": 40, "count": [8, 20] },
       { "id": "revolver_ammo", "weight": 14, "count": [6, 12] },
       { "id": "shells_12g", "weight": 28, "count": [4, 12] },
@@ -371,7 +408,14 @@
       { "id": "soda", "weight": 10, "count": [1, 2] },
       { "id": "canned_beans", "weight": 8, "count": [1, 2] },
       { "id": "flashlight", "weight": 8, "count": [1, 1] },
-      { "id": "knife", "weight": 6, "count": [1, 1] }
+      { "id": "knife", "weight": 6, "count": [1, 1] },
+      { "id": "splint", "weight": 30, "count": [1, 2] },
+      { "id": "painkillers", "weight": 26, "count": [1, 3] },
+      { "id": "disinfectant", "weight": 24, "count": [1, 2] },
+      { "id": "tourniquet", "weight": 20, "count": [1, 2] },
+      { "id": "suture_kit", "weight": 16, "count": [1, 1] },
+      { "id": "charcoal_tabs", "weight": 14, "count": [1, 2] },
+      { "id": "adrenaline", "weight": 10, "count": [1, 1] }
     ]
   },
   "town_home": {
@@ -389,7 +433,12 @@
       { "id": "revolver_ammo", "weight": 6, "count": [3, 6] },
       { "id": "shells_12g", "weight": 6, "count": [2, 6] },
       { "id": "flashlight", "weight": 6, "count": [1, 1] },
-      { "id": "knife", "weight": 4, "count": [1, 1] }
+      { "id": "knife", "weight": 4, "count": [1, 1] },
+      { "id": "hardtack", "weight": 12, "count": [1, 2] },
+      { "id": "cheese", "weight": 10, "count": [1, 1] },
+      { "id": "berry_jam", "weight": 8, "count": [1, 1] },
+      { "id": "trail_mix", "weight": 8, "count": [1, 2] },
+      { "id": "painkillers", "weight": 8, "count": [1, 1] }
     ]
   },
   "town_store": {
@@ -510,6 +559,7 @@
     "rolls": [3, 5],
     "cash": { "chance": 0.35, "min": 10, "max": 40 },
     "entries": [
+      { "id": "trench_shovel", "weight": 6, "count": [1, 1] },
       { "id": "ammo_556", "weight": 26, "count": [10, 24] },
       { "id": "army_ration", "weight": 16, "count": [1, 2] },
       { "id": "battery", "weight": 12, "count": [1, 2] },
@@ -528,7 +578,14 @@
       { "id": "medkit", "weight": 24, "count": [1, 2] },
       { "id": "antibiotics", "weight": 18, "count": [1, 2] },
       { "id": "adrenaline_shot", "weight": 14, "count": [1, 1] },
-      { "id": "surgery_kit", "weight": 6, "count": [1, 1] }
+      { "id": "surgery_kit", "weight": 6, "count": [1, 1] },
+      { "id": "painkillers", "weight": 20, "count": [1, 2] },
+      { "id": "disinfectant", "weight": 16, "count": [1, 2] },
+      { "id": "tourniquet", "weight": 14, "count": [1, 1] },
+      { "id": "suture_kit", "weight": 10, "count": [1, 1] },
+      { "id": "charcoal_tabs", "weight": 10, "count": [1, 2] },
+      { "id": "splint", "weight": 8, "count": [1, 1] },
+      { "id": "adrenaline", "weight": 6, "count": [1, 1] }
     ]
   },
   "metro_hospital": {
@@ -541,7 +598,14 @@
       { "id": "adrenaline_shot", "weight": 12, "count": [1, 1] },
       { "id": "surgery_kit", "weight": 8, "count": [1, 1] },
       { "id": "water_bottle", "weight": 14, "count": [1, 2] },
-      { "id": "battery", "weight": 3, "count": [1, 1] }
+      { "id": "battery", "weight": 3, "count": [1, 1] },
+      { "id": "splint", "weight": 22, "count": [1, 2] },
+      { "id": "painkillers", "weight": 20, "count": [1, 2] },
+      { "id": "disinfectant", "weight": 18, "count": [1, 2] },
+      { "id": "tourniquet", "weight": 14, "count": [1, 2] },
+      { "id": "suture_kit", "weight": 10, "count": [1, 1] },
+      { "id": "charcoal_tabs", "weight": 10, "count": [1, 2] },
+      { "id": "adrenaline", "weight": 8, "count": [1, 1] }
     ]
   },
   "metro_police": {

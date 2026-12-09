@@ -1,0 +1,39 @@
+{
+  "_why": "V10 N1: four world factions, reputation tiers that set trader prices, and which trader/town belongs to whom. Claude defaults 2026-12-09 (owner may change).",
+  "repMin": -100,
+  "repMax": 100,
+  "refuseAtOrBelow": -50,
+  "tiers": [
+    { "minRep": 50, "name": "Honored", "priceMult": 0.8 },
+    { "minRep": 20, "name": "Friendly", "priceMult": 0.9 },
+    { "minRep": -19, "name": "Neutral", "priceMult": 1.0 },
+    { "minRep": -49, "name": "Unfriendly", "priceMult": 1.1 },
+    { "minRep": -100, "name": "Hostile", "priceMult": 1.2 }
+  ],
+  "factions": [
+    { "id": "railroad_guild", "name": "Railroad Guild", "color": "#d9a441", "startRep": 0 },
+    { "id": "free_traders", "name": "Free Traders", "color": "#5aa9d6", "startRep": 0 },
+    { "id": "iron_remnant", "name": "Iron Remnant", "color": "#b45a5a", "startRep": 0 },
+    { "id": "scrap_raiders", "name": "Scrap Raiders", "color": "#8a8a6a", "startRep": -20 }
+  ],
+  "traders": {
+    "camp_trader": "free_traders",
+    "rooftop_trader": "railroad_guild",
+    "gunsmith": "iron_remnant",
+    "mine_shop": "iron_remnant",
+    "caravan": "free_traders"
+  },
+  "towns": {
+    "halden": "free_traders",
+    "new_halden": "railroad_guild",
+    "dusthollow": "free_traders",
+    "blackwater": "free_traders",
+    "frostmere": "iron_remnant",
+    "ridgeback_station": "iron_remnant"
+  },
+  "guildFaction": "railroad_guild",
+  "guildJobRep": 5,
+  "sellRep": 1,
+  "npcKillRep": 10,
+  "defaultFaction": "free_traders"
+}

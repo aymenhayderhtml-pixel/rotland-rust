@@ -20,6 +20,9 @@ pub struct BasePartSaveData {
     pub yaw: f32,
     /// Boards over a window or door (R84); missing in old saves, so it reads as 0.
     pub boards: u32,
+    /// Material tier id (data/building_tiers.json); missing in old saves, so it reads empty
+    /// and the game treats that as the first tier.
+    pub tier: String,
 }
 
 /// Base building system save data.

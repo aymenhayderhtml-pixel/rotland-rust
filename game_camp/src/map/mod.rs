@@ -12,6 +12,7 @@ mod math;
 mod minimap;
 mod minimap_tiles;
 pub mod noise_rings;
+mod pins;
 mod state;
 mod tiles;
 
@@ -50,6 +51,10 @@ pub use minimap_tiles::{
     sample_chunk_terrain_bilinear, smooth_explored_coverage,
 };
 pub use noise_rings::{NoiseKind, NoiseRing, NoiseRingConfig, NoiseRings};
+pub use pins::{
+    MAP_PINS_SAVE_ID, MAX_PIN_LABEL_LEN, MapLayer, MapLayerToggles, MapPin, MapPinsState,
+    PinColor, sanitize_pin_label,
+};
 pub use state::{MapBuilding, MapState};
 pub use tiles::{
     CLIFF_COLOR, CLIFF_SLOPE, TEXEL_METRES, TEXELS_PER_CHUNK, UNEXPLORED_COLOR,

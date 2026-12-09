@@ -111,7 +111,7 @@ fn target_step(input: &Input, cfg: &BreachConfig, play: &mut PlaySide, ui: &mut 
         return;
     };
     let (boards, door_open, hp) = (part.boards, part.door_open, part.hp);
-    let max = max_hp(play.build_mode.config.get(&kind).map_or(0.0, |d| d.hp), boards, cfg);
+    let max = max_hp(part.max_hp(&play.build_mode.config), boards, cfg);
     let name = cfg.part_name(&kind).to_string();
     let wood = ps.inventory.count("wood");
     let shift = input.held(KeyCode::ShiftLeft);

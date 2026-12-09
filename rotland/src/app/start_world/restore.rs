@@ -102,6 +102,9 @@ pub(super) fn restore_saved_game(
             if let Some(v) = file.systems.extra.get("mega_herds") {
                 play_state.mega_herds.restore_save(v);
             }
+            if let Some(v) = file.systems.extra.get(game::MAP_PINS_SAVE_ID) {
+                play_state.map_pins.from_save(v);
+            }
             if let Some(v) = file.systems.extra.get("metro_radio") {
                 play.metro_radio.restore_save(v);
             }

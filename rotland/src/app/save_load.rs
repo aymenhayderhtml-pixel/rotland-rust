@@ -102,6 +102,7 @@ pub fn save_now(
     if let Some(v) = play_state.mega_herds.to_save() {
         file.systems.extra.insert("mega_herds".into(), v);
     }
+    file.systems.extra.insert(game::MAP_PINS_SAVE_ID.into(), play_state.map_pins.to_save());
     if let Some(v) = play.metro_radio.to_save() {
         file.systems.extra.insert("metro_radio".into(), v);
     }

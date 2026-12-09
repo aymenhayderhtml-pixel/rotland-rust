@@ -24,6 +24,12 @@ pub struct TraderStock {
     /// True when the trader's town is overrun (R95). Set by the camp each frame, not saved.
     #[serde(skip, default)]
     closed: bool,
+    /// Faction standing multiplier on prices (V10 N1). Set by the camp each tick, not saved.
+    #[serde(skip, default = "default_restock_mult")]
+    faction_price_mult: f32,
+    /// True when the trader's faction refuses to trade (rep too low). Set by the camp, not saved.
+    #[serde(skip, default)]
+    faction_refuses: bool,
 }
 
 fn default_restock_mult() -> f32 {
@@ -68,6 +74,8 @@ impl TraderStock {
             restock_mult: 1.0,
             supply: SupplyDemand::default(),
             closed: false,
+            faction_price_mult: 1.0,
+            faction_refuses: false,
         }
     }
 
@@ -76,9 +84,30 @@ impl TraderStock {
         self.closed = closed;
     }
 
-    /// True when the shop is closed.
+    /// True when the shop is closed (its town was overrun).
     pub fn is_closed(&self) -> bool {
         self.closed
+    }
+
+    /// Sets the faction standing effects: a price multiplier and whether the faction refuses to trade.
+    /// A non-finite or non-positive multiplier counts as 1.0.
+    pub fn set_faction_standing(&mut self, price_mult: f32, refuses: bool) {
+        self.faction_price_mult = if price_mult.is_finite() && price_mult > 0.0 {
+            price_mult
+        } else {
+            1.0
+        };
+        self.faction_refuses = refuses;
+    }
+
+    /// The faction's price multiplier on this trader (1.0 when neutral).
+    pub fn faction_price_mult(&self) -> f32 {
+        self.faction_price_mult
+    }
+
+    /// True when the trader's faction refuses to trade with the player (rep at or below the floor).
+    pub fn faction_refuses(&self) -> bool {
+        self.faction_refuses
     }
 
     /// Sets the restock multiplier (the camp's stock tier). Used by the next refill.
@@ -104,9 +133,10 @@ impl TraderStock {
             .map_or(0, |entry| entry.qty)
     }
 
-    /// Price multiplier for one item from its shelf (1.0 for unknown items).
+    /// Price multiplier for one item from its shelf (1.0 for unknown items), times the
+    /// faction standing multiplier (V10 N1).
     pub fn price_multiplier_for(&self, id: &str) -> f32 {
-        price_multiplier(self.qty(id), self.base_qty(id), &self.supply)
+        price_multiplier(self.qty(id), self.base_qty(id), &self.supply) * self.faction_price_mult
     }
 
     /// Puts `units` sold by the player back on the shelf, up to the cap.

@@ -86,6 +86,8 @@ pub struct PlayState {
     pub anim_cue: Option<humanoid::ActionCue>,
     /// What the player has explored (Godot WorldMap, saved under "map").
     pub map: game::MapState,
+    /// Custom pins, manual looted-place marks, and map layer toggles (saved under "map_pins").
+    pub map_pins: game::MapPinsState,
     /// Lifetime numbers for the profile page (Godot PlayerStats, save id "stats").
     pub stats: game::ProfileStats,
     /// The tips for new players (Godot HintSystem, saved under "hints"); None if data/hints.json is broken.
@@ -104,6 +106,9 @@ pub struct PlayState {
     pub armor_cfg: game::ArmorConfig,
     pub boosts_cfg: game::BoostsConfig,
     pub boosts: game::Boosts,
+    /// Medical conditions (bleeding, fracture, infection, food poisoning) and their tuning.
+    pub medical_cfg: game::MedicalConfig,
+    pub medical: game::MedicalState,
     pub night_vision: game::NightVision,
     pub metro_herds: crate::play_metro::MetroHerdRuntime,
     pub mega_herds: crate::mega_herd_play::MegaHerdRuntime,
@@ -199,6 +204,7 @@ impl PlayState {
             picked_up: false,
             anim_cue: None,
             map: game::MapState::new(),
+            map_pins: game::MapPinsState::new(),
             stats: game::ProfileStats::default(),
             hints: game::HintSystem::from_repo().map_err(|e| log::warn!("data/hints.json: {e}")).ok(),
             pending_pickups: Vec::new(),
@@ -210,6 +216,8 @@ impl PlayState {
             armor_cfg: game::ArmorConfig::from_repo().unwrap_or_default(),
             boosts_cfg: game::BoostsConfig::from_repo().unwrap_or_default(),
             boosts: game::Boosts::new(),
+            medical_cfg: game::MedicalConfig::from_repo().unwrap_or_default(),
+            medical: game::MedicalState::new(seed),
             night_vision: game::NightVision::new(),
             metro_herds: crate::play_metro::MetroHerdRuntime::default(),
             mega_herds: crate::mega_herd_play::MegaHerdRuntime::default(),

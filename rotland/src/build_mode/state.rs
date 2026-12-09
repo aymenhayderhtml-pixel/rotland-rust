@@ -85,6 +85,7 @@ impl BuildModeState {
                 position: save::Vec3Data::new(p.position.x, p.position.y, p.position.z),
                 yaw: p.yaw,
                 boards: p.boards,
+                tier: p.tier.clone(),
             })
             .collect();
         save::BaseSaveData::new(self.base.next_id, parts)
@@ -106,6 +107,7 @@ impl BuildModeState {
                 position: glam::Vec3::new(p.position.x, p.position.y, p.position.z),
                 yaw: p.yaw,
                 boards: p.boards,
+                tier: p.tier.clone(),
             });
         }
         self.part_colliders.clear();
@@ -283,6 +285,7 @@ mod tests {
         state.base.next_id = 4;
         state.base.parts.push(game::building::PlacedPart {
             boards: 0,
+            tier: "scrap_wood".to_string(),
             id: 1,
             part: "floor".into(),
             cell: glam::IVec2::new(1, 2),
@@ -295,6 +298,7 @@ mod tests {
         });
         state.base.parts.push(game::building::PlacedPart {
             boards: 0,
+            tier: "plank".to_string(),
             id: 2,
             part: "wall".into(),
             cell: glam::IVec2::new(1, 2),
@@ -307,6 +311,7 @@ mod tests {
         });
         state.base.parts.push(game::building::PlacedPart {
             boards: 0,
+            tier: "scrap_wood".to_string(),
             id: 3,
             part: "wall_door".into(),
             cell: glam::IVec2::new(1, 3),
@@ -331,6 +336,7 @@ mod tests {
         assert_eq!(loaded_state.base.parts[0].cell, glam::IVec2::new(1, 2));
         assert_eq!(loaded_state.base.parts[1].part, "wall");
         assert_eq!(loaded_state.base.parts[1].rot, 1);
+        assert_eq!(loaded_state.base.parts[1].tier, "plank");
         assert_eq!(loaded_state.base.parts[2].part, "wall_door");
         assert!(loaded_state.base.parts[2].door_open);
     }

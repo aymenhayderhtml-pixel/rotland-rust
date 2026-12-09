@@ -29,8 +29,9 @@ pub fn draw(
     view: &HubView,
     icons: &mut crate::hud::IconCache,
 ) -> Option<HubAction> {
-    // 1. Esc key closes any open hub screen
-    if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+    // 1. Esc key closes any open hub screen (unless a pin-label popup is active on Map)
+    let editing_map_pin = state.tab == HubTab::Map && state.map_ui.pin_draft.is_some();
+    if !editing_map_pin && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
         return Some(HubAction::Close);
     }
 
@@ -43,12 +44,14 @@ pub fn draw(
         HubScreen::Tab(_) => {}
     }
 
-    // 2. Q and E switch tabs while the main hub is open
-    if ctx.input(|i| i.key_pressed(egui::Key::Q)) {
-        state.prev_tab();
-    }
-    if ctx.input(|i| i.key_pressed(egui::Key::E)) {
-        state.next_tab();
+    // 2. Q and E switch tabs while the main hub is open (unless typing in a text field)
+    if !ctx.egui_wants_keyboard_input() {
+        if ctx.input(|i| i.key_pressed(egui::Key::Q)) {
+            state.prev_tab();
+        }
+        if ctx.input(|i| i.key_pressed(egui::Key::E)) {
+            state.next_tab();
+        }
     }
 
     // 3. Fullscreen dim background

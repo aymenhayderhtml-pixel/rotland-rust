@@ -162,6 +162,7 @@ mod tests {
             door_open: false,
             position: glam::Vec3::ZERO,
             yaw: 0.0,
+            tier: "scrap_wood".to_string(),
         });
 
         // 1. Initial sync adds collider

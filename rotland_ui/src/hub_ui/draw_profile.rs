@@ -6,6 +6,7 @@ use engine::egui::{
 };
 
 use super::action::HubAction;
+use super::draw_factions::draw_factions;
 use super::state::HubUiState;
 use super::view::HubView;
 
@@ -94,6 +95,9 @@ fn draw_stats_column(ui: &mut egui::Ui, view: &HubView, action: &mut Option<HubA
                 ui.add_space(6.0);
 
                 draw_difficulty_section(ui, view, action);
+
+                // V10 N1: the small faction reputation list
+                draw_factions(ui, view);
             });
     });
 }

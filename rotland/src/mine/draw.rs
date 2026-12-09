@@ -15,7 +15,7 @@ impl MineWorld {
     /// Nearest to the camera first (MINE-3B: the front blocks write depth first, so the blocks behind
     /// fail the early depth test and are not shaded).
     pub(super) fn drawn<'a>(&'a self, info: &MineFrameInfo, player: Vec3) -> Vec<&'a MineBlock> {
-        let range = self.game().draw_range_m;
+        let range = self.inside().def.draw.range_m;
         let mut out: Vec<(f32, &MineBlock)> = info
             .visible
             .iter()

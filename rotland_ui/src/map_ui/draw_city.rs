@@ -136,7 +136,7 @@ pub fn draw_city_and_road(
         pos2(rect.min.x + s.x, rect.min.y + s.y)
     };
 
-    draw_towns_and_trailheads(painter, world_gen, rect, &to_screen_pos);
+    draw_towns_and_trailheads(painter, world_gen, view, rect, &to_screen_pos);
 
     let Some(city) = world_gen.city() else {
         return;

@@ -239,14 +239,26 @@ pub(super) fn step_locomotion(
             let heavy = crate::heavy_carry_play::heavy_mul_for_player(&ps.inventory, &ps.items, &cfg);
             p.speed_multiplier = crate::heavy_carry_play::walk_mul_with_heavy(p.speed_multiplier, heavy);
             p.speed_multiplier *= 1.0 + ps.camp.skills.get_bonus("moveSpeed");
+            // A fracture limps until splinted (painkillers hide it for a while).
+            p.speed_multiplier *= ps.medical.move_speed_multiplier(&ps.medical_cfg);
         }
         if play.play.as_ref().is_some_and(|ps| ps.boosts.free_sprint()) {
             p.stamina.sprint_cost_per_sec = 0.0; // new: DECISIONS 2026-11-27
         }
         let prev_pos = p.position;
+        let fall_speed = (-p.velocity.y).max(0.0);
+        let was_airborne = !p.on_floor;
         p.update(actions, rig.yaw, &world.physics, &actors.mover, dt);
         p.speed_multiplier = saved_speed_mul;
         p.stamina.sprint_cost_per_sec = saved_sprint_cost;
+        // A hard landing can break a bone.
+        if was_airborne && p.on_floor && !downed && actors.riding.is_none() && let Some(ps) = play.play.as_mut() {
+            let cfg = ps.medical_cfg.clone();
+            let events = ps.medical.on_fall(fall_speed, &cfg);
+            for event in events {
+                ps.show_toast(event.message());
+            }
+        }
         if !dead
             && !downed
             && p.is_sprinting

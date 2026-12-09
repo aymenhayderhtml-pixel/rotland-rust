@@ -66,6 +66,7 @@ mod heavy_carry_play;
 #[cfg(test)]
 mod heavy_carry_play_tests;
 mod metro_subway;
+mod inside_world;
 mod mine;
 mod mine_shop;
 #[cfg(test)]
@@ -111,6 +112,7 @@ mod stadium_horde_play;
 mod river_view;
 mod session;
 mod siege_view;
+mod stealth_play;
 mod camp_night_view;
 mod guild_task_view;
 mod swim_view;

@@ -71,6 +71,23 @@ pub(super) fn build_view(data: ViewData<'_>) -> hub_ui::HubView<'_> {
         list_label: storage_play::list_label(storage),
         // the hotbar decides what is in the hand (R20-02)
         equipped_weapon: play_state.hotbar.equipped_item_id(),
+        // V10 N1: the small faction rep panel on the Profile tab
+        factions: play_state
+            .camp
+            .factions_config
+            .factions
+            .iter()
+            .map(|f| hub_ui::FactionRepView {
+                name: f.name.clone(),
+                rep: play_state.camp.factions.rep(&f.id),
+                tier: play_state
+                    .camp
+                    .factions
+                    .tier_name(&f.id, &play_state.camp.factions_config)
+                    .to_string(),
+                color: f.color.clone(),
+            })
+            .collect(),
         ..Default::default()
     }
 }
@@ -151,6 +168,7 @@ fn build_map<'a>(
         player_pos: Some(glam::Vec2::new(actors.player.x, actors.player.z)),
         player_yaw: yaw,
         map_state: &play_state.map,
+        map_pins: &play_state.map_pins,
         generator: world.world_gen.as_deref(),
         camps,
         pen_marks,

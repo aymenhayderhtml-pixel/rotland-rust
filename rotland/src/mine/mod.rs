@@ -88,6 +88,8 @@ pub struct MineBlock {
 /// The mine of this world: the build thread's channel, the finished blocks and the game numbers.
 pub struct MineWorld {
     game: MineGame,
+    /// The mine's entry of the inside-world list (V10 W3): outside parts, lamps and ranges.
+    inside: crate::inside_world::InsideWorld,
     cfg: MineConfig,
     site: MineSite,
     rx: Receiver<BuildMsg>,
@@ -97,8 +99,6 @@ pub struct MineWorld {
     /// Milliseconds the background build took (0 until it is done).
     pub build_ms: f32,
     seed: i32,
-    /// Part numbers seen from outside (from `outsideParts`).
-    outside: Vec<usize>,
     /// The whole mine's carved shape (for "is this actor inside the mine").
     shape: Arc<CarvedShape>,
     /// Every mine lamp in world metres (nearest ones are used in inside mode).
@@ -126,24 +126,22 @@ impl MineWorld {
         let (cfg, site) = (placement.cfg.clone(), placement.site);
         log::info!("mine: mouth at {:?}, yaw {:.2}", site.origin, site.yaw);
         let seed = world_gen.seed();
+        let inside = match crate::inside_world::mine_inside(&cfg, site, seed) {
+            Ok(inside) => inside,
+            Err(e) => {
+                log::warn!("mine: {e}; the mine is not built");
+                return None;
+            }
+        };
+        log::info!("inside world '{}': portal at {:?}", inside.def.id, inside.portal);
+        crate::inside_world::warn_on_mismatch(&inside.def, &cfg, &game);
         let rx = build::spawn(world_gen.clone(), cfg.clone(), site, seed);
-        let outside = game
-            .outside_parts
-            .iter()
-            .filter_map(|name| {
-                let part = world::mine::part_index(&cfg, name);
-                if part.is_none() {
-                    log::warn!("mine: outside part '{name}' is not in the layout");
-                }
-                part
-            })
-            .collect();
         let shape = Arc::new(CarvedShape::new(&cfg, seed));
-        let lamps = lamps::world_lamps(&cfg, &site);
+        let lamps = lamps::world_lamps(&cfg, &site, &inside.def.lamps);
         let dark = crate::light_underground::SubwayDarkConfig::from_repo().ok().map(Arc::new);
         Some(Self {
-            game, cfg, site, rx, finished: false, deterministic, blocks: Vec::new(), build_ms: 0.0,
-            seed, outside, shape, lamps, dark, frame: MineStats::default(), props: props::MineProps::default(),
+            game, inside, cfg, site, rx, finished: false, deterministic, blocks: Vec::new(), build_ms: 0.0,
+            seed, shape, lamps, dark, frame: MineStats::default(), props: props::MineProps::default(),
         })
     }
 
@@ -155,6 +153,11 @@ impl MineWorld {
     /// The game numbers in use.
     pub fn game(&self) -> &MineGame {
         &self.game
+    }
+
+    /// The mine's inside world (entry #1 of data/inside_worlds.json, V10 W3).
+    pub fn inside(&self) -> &crate::inside_world::InsideWorld {
+        &self.inside
     }
 
     pub(super) fn blocks_mut(&mut self) -> &mut [MineBlock] {
@@ -187,7 +190,13 @@ impl MineWorld {
         if self.deterministic && !self.finished && self.near(player) {
             self.wait_built();
         }
-        draw::upload_near(device, &mut self.blocks, player, self.game.draw_range_m, self.game.uploads_per_frame);
+        draw::upload_near(
+            device,
+            &mut self.blocks,
+            player,
+            self.inside.def.draw.range_m,
+            self.inside.def.draw.uploads_per_frame,
+        );
         self.sync_solid(physics, player);
     }
 
@@ -228,7 +237,7 @@ impl MineWorld {
     /// True when the player is within `drawRangeM` of the mine's ground footprint.
     fn near(&self, player: Vec3) -> bool {
         let (lo, hi) = self.site.world_xz_bounds(&self.cfg);
-        rect_distance(Vec2::new(player.x, player.z), lo, hi) <= self.game.draw_range_m
+        rect_distance(Vec2::new(player.x, player.z), lo, hi) <= self.inside.def.draw.range_m
     }
 }
 

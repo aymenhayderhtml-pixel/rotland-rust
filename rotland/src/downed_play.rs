@@ -156,6 +156,8 @@ pub fn tick(
         DownedEvent::BandageUsed => {
             if let Some(ps) = play.play.as_mut() {
                 ps.inventory.remove(BANDAGE_ITEM, 1);
+                let cfg = ps.medical_cfg.clone();
+                ps.medical.apply_cure(BANDAGE_ITEM, &cfg);
                 ps.hotbar.on_inventory_changed(&ps.inventory);
             }
             finish_revive(

@@ -10,7 +10,11 @@ fn golden_crate_loot_matches_godot_dump() {
     let text = std::fs::read_to_string(&path).expect("read golden/world.json");
     let golden: serde_json::Value = serde_json::from_str(&text).expect("valid golden json");
 
-    let tables = LootTableRegistry::from_repo().expect("LootTableRegistry loads");
+    // The dump is a frozen Godot artifact, so this compares the roller against the table
+    // snapshot of that era (`golden/loot_tables.json`). The live tables gain new content and
+    // are covered by `loot_tables_load_and_validate_against_items` instead.
+    let tables = LootTableRegistry::load(&paths::repo_path("golden/loot_tables.json"))
+        .expect("golden loot tables load");
 
     let worlds = golden["worlds"].as_array().expect("worlds array");
     assert!(!worlds.is_empty(), "golden file must have worlds");

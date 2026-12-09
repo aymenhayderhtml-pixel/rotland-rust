@@ -1,6 +1,6 @@
 # STATUS (read this first; keep it under ~80 lines)
 
-Updated: 2026-12-08 by Claude (v2.2 speed + detail steps T1-T6 done).
+Updated: 2026-12-09 by Claude (mine done; v10 marathon wave 1 done, plan in docs/PLAN_V10.md).
 
 ## Where we are
 - **v1.1 tagged (New Halden, R38-R47). v1.2 tagged = boats + horse**, R49-R54.
@@ -17,6 +17,7 @@ Build after a 1-line change: ~2 s (was 4.4 s), test build 28 s (was 56 s): `docs
 Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_camp`, `game_player`, `game_world`; UI moved to `rotland_ui`.
 
 ## Round rows (last 3)
+- 2026-12-09: **Mine finished (M4-M8) + v10 Wave 1**. Mine: shop, zombies, 960 props, hall set pieces; mine_inside 40.7 FPS release with 1.6M triangles. New workflow: slim AGENTS.md, docs/sig code map, write-blind waves + 1 fixer (`docs/PLAN_V10.md`). Wave 1: inside-world list, wounds, stealth, factions, building tiers, map pins, 5 melee weapons, 22 items. 3515 tests, 0 clippy. LEFT: owner play-test; rough edges listed in PLAN_V10 Results.
 - 2026-12-08: **v2.2 T1-T6 (owner: best quality at 30 FPS average)**. Indexed meshes, meshoptimizer, character LODs, view distance settings, stutter fixes (ground clutter and skyline were remade on every chunk load), then High preset spent on detail: models 3x as far, clutter 3x, 384 m view, fog 400 m. fps5 avg FPS (cool machine): forest 55, city 66, metro 44 (3.0M triangles), camp 66, zombies 53. Table in `docs/PLAN_2.2.md`. 3350 tests, 0 clippy. LEFT: owner play-test; far zombie animation throttling and far stand-ins not done.
 - 2026-12-08: **v2.1 CLOSED and tagged `v2.1`** (git tag only, no GitHub release). R97 character overhaul then rebuilt by hand as the HQ player (sculpted face, eyes, lids, beard, hair; character budget 60k), R98 motorbike model + 6 paint jobs (HQ rebuild), R100 double-bladed spear (HQ rebuild, weapon budget 16k), R101 passenger train, rail line and stations (HQ locomotive, carriage, wreck). Play build OK. LEFT: **R99 motorbike riding was not built** (bike is a model + data only; moved to a later version); owner play-test of the train.
 - 2026-12-07: **v2.0.1 cleanup CLOSED by owner** ("enough code quality, next is 2.1"). Waves 2-13 merged: all 45 entries in `docs/BUGS_2.0.1.md` fixed or decided; long functions over 80 lines cut from 219 to about 60 (rotland_ui done; rest mostly in `rotland/src/app`, plus ~26 outside rotland listed in `tasks/V201-W13B-notes.md`); big files split; menu theme compiled once. Pure moves, no gameplay change. 3288 tests, 0 clippy warnings. Forge (LLVM-replacement) benchmarked: 2x faster cold build, 5x slower edit rebuild, 60% smaller binary, FPS about the same: NOT adopted. Not tagged/released (owner decides). LEFT: not played since the splits; owner should play-test once.

@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use super::def::BuildConfig;
 use super::plan::{canonical_edge, neighbor_cell, rot_to_yaw, Placement};
+use super::tier::DEFAULT_TIER;
 
 /// Helper to identify edge-placed parts (walls, doors, windows, half walls).
 pub fn is_edge_part(part_name: &str) -> bool {
@@ -41,6 +42,9 @@ pub struct PlacedPart {
     /// Boards nailed over a window or door (R84); old saves load with none.
     #[serde(default)]
     pub boards: u32,
+    /// Material tier id (data/building_tiers.json); empty in old saves means the first tier.
+    #[serde(default)]
+    pub tier: String,
 }
 
 impl Default for PlacedPart {
@@ -56,7 +60,21 @@ impl Default for PlacedPart {
             position: Vec3::ZERO,
             yaw: 0.0,
             boards: 0,
+            tier: DEFAULT_TIER.to_string(),
         }
+    }
+}
+
+impl PlacedPart {
+    /// Material tier id; an empty value from an old save means the first tier.
+    pub fn tier_id(&self) -> &str {
+        if self.tier.is_empty() { DEFAULT_TIER } else { &self.tier }
+    }
+
+    /// Maximum health of this part at its tier (board bonuses are added by the breach code).
+    pub fn max_hp(&self, build: &BuildConfig) -> f32 {
+        let def_hp = build.get(&self.part).map_or(0.0, |d| d.hp);
+        build.tiers.max_hp(def_hp, self.tier_id())
     }
 }
 
@@ -106,6 +124,7 @@ impl BaseState {
             position: placement.position,
             yaw: placement.yaw,
             boards: 0,
+            tier: DEFAULT_TIER.to_string(),
         };
         self.parts.push(placed);
         id
@@ -113,6 +132,9 @@ impl BaseState {
 
     /// Directly inserts a PlacedPart, updating next_id if needed.
     pub fn place_part(&mut self, mut part: PlacedPart) -> u32 {
+        if part.tier.is_empty() {
+            part.tier = DEFAULT_TIER.to_string();
+        }
         if part.id == 0 {
             let id = if self.next_id == 0 { 1 } else { self.next_id };
             self.next_id = id + 1;
@@ -187,27 +209,31 @@ impl BaseState {
         }
     }
 
-    /// Repairs a placed part back to its maximum HP.
+    /// Repairs a placed part back to its maximum HP (at its material tier).
     pub fn repair(&mut self, cfg: &BuildConfig, part_id: u32) -> bool {
         let Some(part) = self.parts.iter_mut().find(|p| p.id == part_id) else {
             return false;
         };
-        let Some(def) = cfg.get(&part.part) else {
+        if cfg.get(&part.part).is_none() {
             return false;
-        };
-        part.hp = def.hp;
+        }
+        let max = part.max_hp(cfg);
+        part.hp = part.hp.max(max);
         true
     }
 
-    /// Repairs a placed part by a specific amount, capped at maximum HP.
+    /// Repairs a placed part by a specific amount, capped at its maximum HP.
     pub fn repair_amount(&mut self, cfg: &BuildConfig, part_id: u32, amount: f32) -> bool {
         let Some(part) = self.parts.iter_mut().find(|p| p.id == part_id) else {
             return false;
         };
-        let Some(def) = cfg.get(&part.part) else {
+        if cfg.get(&part.part).is_none() {
             return false;
-        };
-        part.hp = (part.hp + amount).min(def.hp);
+        }
+        let max = part.max_hp(cfg);
+        if part.hp < max {
+            part.hp = (part.hp + amount).min(max);
+        }
         true
     }
 

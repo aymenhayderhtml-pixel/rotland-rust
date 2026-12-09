@@ -1,0 +1,37 @@
+{
+  "_why": "Inside worlds (pocket interiors) the game can enter (V10 W3). Each entry is a separate small world reached through a portal; while the camera is past the portal the game draws the interior only. The mountain mine is entry #1 and its numbers match data/mine.json `game`/`lamps` (the mine reads these for inside mode). Metres. new: DECISIONS 2026-12-09 (inside worlds)",
+  "worlds": [
+    {
+      "id": "mine",
+      "layout": "mine",
+      "_layout": "the mine's own layout generator (world::mine); a new interior names its own",
+      "portal": [0.0, 0.0, 0.0],
+      "_portal": "the portal in the interior's own metres: the mine's mouth is its [0,0,0], so the world position is the mine site origin",
+      "outsideParts": ["entrance", "entrance-adit", "adit", "adit-bend", "bend"],
+      "_outsideParts": "parts seen from outside: while the camera is in any other part the game is in inside mode",
+      "lamps": {
+        "rgb": [1.0, 0.67, 0.35],
+        "rangeM": 9.0,
+        "energy": 0.8,
+        "angleDeg": 180.0,
+        "dynamic": 8,
+        "_dynamic": "inside mode: moving things get this many nearest lamps; the cave light is baked"
+      },
+      "draw": {
+        "rangeM": 250.0,
+        "uploadsPerFrame": 4,
+        "visibleHops": 3,
+        "_visibleHops": "inside mode draws the blocks of parts this many graph steps from the camera's part"
+      },
+      "solid": {
+        "rangeM": 120.0,
+        "offExtraM": 40.0,
+        "_offExtraM": "a block's collider is removed only when the player is rangeM + this far"
+      },
+      "insideSdfM": 0.5,
+      "_insideSdfM": "a point is inside the mine when its carved distance is below this",
+      "actorKeepM": 3.0,
+      "_actorKeepM": "inside mode, actors outside the interior are still drawn this close to the camera"
+    }
+  ]
+}

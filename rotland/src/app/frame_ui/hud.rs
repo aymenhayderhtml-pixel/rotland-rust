@@ -116,9 +116,11 @@ fn build_hud_state(
     };
     let show_fps = !session.test_flags.no_fps && ui.menus.as_ref().is_none_or(|m| m.settings.show_fps);
     let fps = if show_fps { render.fps } else { 0.0 };
+    // An infection lowers the maximum health shown on the HUD.
+    let max_health = c.health.max() * play_state.medical.max_health_multiplier(&play_state.medical_cfg);
     let state = play_state.hud(
         c.health.current(),
-        c.health.max(),
+        max_health,
         p.stamina.current,
         p.stamina.max,
         hour,
@@ -137,6 +139,14 @@ fn build_hud_state(
         );
     }
     state.region_banner = play.region_banner.active();
+    // V10 C1: the stealth eye with the visibility value and the noise ring
+    let sense = crate::stealth_play::sense(
+        hour,
+        render.flashlight_on,
+        actors.player_ctrl.as_ref(),
+        world.world_gen.as_deref(),
+    );
+    state.stealth = Some(hud::StealthHudInfo::new(sense.visibility, sense.noise_radius_m));
     let now = ctx.input(|i| i.time);
     let dt = session.last_dt;
     ui.hud.update(dt, now, p.position, p.yaw);
@@ -204,6 +214,20 @@ fn fill_hud_inputs(
             dist,
         ));
     }
+    state.pins = play_state
+        .map_pins
+        .pins
+        .iter()
+        .map(|pin| {
+            let dist = glam::Vec2::new(pin.position.x - at.x, pin.position.y - at.z).length();
+            hud::CompassPinHudInfo::new(
+                game::hud_math::relative_angle_deg(at.x, at.z, pin.position.x, pin.position.y, p.yaw),
+                dist,
+                pin.color.rgb(),
+                pin.label.clone(),
+            )
+        })
+        .collect();
     if let Some(d) = actors.dogs.as_ref().and_then(|d| d.sim.dog()).filter(|d| !d.is_dead()) {
         state.dog = Some(hud::DogHudInfo::new(d.name().to_string(), d.health().current(), d.health().max()));
     }
@@ -227,6 +251,14 @@ fn fill_hud_inputs(
         nvg_on: play_state.night_vision.on,
         nvg_charge_frac: (play_state.night_vision.charge / max_charge).clamp(0.0, 1.0),
     });
+    // V10 S1: active medical conditions as small chips above the health bar.
+    let chips: Vec<hud::ConditionChip> = play_state
+        .medical
+        .active(&play_state.medical_cfg)
+        .into_iter()
+        .map(|c| hud::ConditionChip::new(c.kind.short(), c.severity, c.kind.color()))
+        .collect();
+    state.medical = (!chips.is_empty()).then(|| hud::MedicalHudInfo::new(chips));
 }
 
 /// True when the play-side guard (play state, player and combat) is not all present.

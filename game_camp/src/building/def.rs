@@ -6,6 +6,8 @@ use std::path::Path;
 use glam::Vec2;
 use serde::{Deserialize, Serialize};
 
+use super::tier::TiersConfig;
+
 /// Snap target of a build part: either placed in a cell or along a cell edge.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -94,6 +96,10 @@ pub struct BuildConfig {
     pub refund_share: f32,
     #[serde(default)]
     pub parts: HashMap<String, BuildPartDef>,
+    /// Material tiers (HP multiplier and upgrade cost per tier), loaded from
+    /// data/building_tiers.json at runtime; not part of build_parts.json.
+    #[serde(skip)]
+    pub tiers: TiersConfig,
 }
 
 impl Default for BuildConfig {
@@ -108,6 +114,7 @@ impl Default for BuildConfig {
             camp_pos: [0.0, 0.0],
             refund_share: default_refund_share(),
             parts: HashMap::new(),
+            tiers: TiersConfig::default(),
         }
     }
 }
@@ -150,6 +157,8 @@ impl BuildConfig {
     /// Loads the default build_parts.json using paths::repo_path.
     pub fn load_default() -> Result<Self, std::io::Error> {
         let path = paths::repo_path("data/build_parts.json");
-        Self::load_from_file(path)
+        let mut cfg = Self::load_from_file(path)?;
+        cfg.tiers = TiersConfig::from_repo().unwrap_or_default();
+        Ok(cfg)
     }
 }

@@ -1,6 +1,15 @@
 use std::collections::HashMap;
 
+use crate::hub_ui::draw_factions::format_rep;
 use crate::hub_ui::view::{DogView, HubView};
+
+#[test]
+fn test_format_faction_rep() {
+    assert_eq!(format_rep(0), "0");
+    assert_eq!(format_rep(25), "+25");
+    assert_eq!(format_rep(-10), "-10");
+    assert_eq!(format_rep(100), "+100");
+}
 
 #[test]
 fn test_format_play_time() {

@@ -1,6 +1,7 @@
 use super::{
-    CampHudInfo, DamageIndicator, DogHudInfo, DownedHudInfo, HeldKind, HordeIndicator,
-    HudNotification, PickupPopup, VehicleHudInfo, VitalsTrailState, WaypointHudInfo,
+    CampHudInfo, CompassPinHudInfo, DamageIndicator, DogHudInfo, DownedHudInfo, HeldKind,
+    HordeIndicator, HudNotification, PickupPopup, VehicleHudInfo, VitalsTrailState,
+    WaypointHudInfo,
 };
 
 /// One slot in the player hotbar (1..6).
@@ -69,6 +70,8 @@ pub struct HudState {
     pub camp: Option<CampHudInfo>,
     /// Compass waypoint diamond indicator.
     pub waypoint: Option<WaypointHudInfo>,
+    /// Custom map pins shown on the compass bar with distance.
+    pub pins: Vec<CompassPinHudInfo>,
     /// Whether rifle scope overlay is active (hides normal crosshair).
     pub scoped: bool,
     /// Dynamic key bindings for HUD prompts and key help bar (#18 UI-002).
@@ -99,8 +102,12 @@ pub struct HudState {
     pub downed: Option<DownedHudInfo>,
     /// Active medical boosts and night-vision battery (R41-09).
     pub boosts: Option<super::boosts::BoostsHudInfo>,
+    /// Active medical conditions (bleeding, fracture, infection, food poisoning).
+    pub medical: Option<super::medical::MedicalHudInfo>,
     /// R80: clear HUD warning while a wandering mega-herd is near.
     pub mega_herd_warning: Option<String>,
+    /// V10 C1: visibility eye and noise rings; `None` hides them.
+    pub stealth: Option<super::stealth::StealthHudInfo>,
 }
 
 impl Default for HudState {
@@ -129,6 +136,7 @@ impl Default for HudState {
             region_banner: None,
             camp: None,
             waypoint: None,
+            pins: Vec::new(),
             scoped: false,
             key_labels: KeyLabels::default(),
             motor_boat: None,
@@ -143,7 +151,9 @@ impl Default for HudState {
             horde_indicators: None,
             downed: None,
             boosts: None,
+            medical: None,
             mega_herd_warning: None,
+            stealth: None,
         }
     }
 }

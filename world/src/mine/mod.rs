@@ -35,6 +35,37 @@ pub use sdf::{CarvedShape, Sample};
 pub use site::{cover_margins, find_site, pad_height, MinePlacement, MineSite, SiteInputs, SiteSearch};
 pub use surface::{cell_is_cut, trim_above_ground, world_blocks, Ground};
 
+/// The mine layout through the generic inside-world interface (V10 W3): the mine is entry #1 of
+/// `data/inside_worlds.json`.
+pub struct MineLayout<'a> {
+    cfg: &'a MineConfig,
+    seed: i32,
+}
+
+impl<'a> MineLayout<'a> {
+    pub fn new(cfg: &'a MineConfig, seed: i32) -> Self {
+        Self { cfg, seed }
+    }
+}
+
+impl crate::inside_world::InsideLayout for MineLayout<'_> {
+    fn part_at(&self, local: glam::Vec3) -> Option<usize> {
+        part_at(self.cfg, self.seed, local)
+    }
+
+    fn part_index(&self, name: &str) -> Option<usize> {
+        part_index(self.cfg, name)
+    }
+
+    fn part_name(&self, part: usize) -> String {
+        part_name(self.cfg, part)
+    }
+
+    fn hops_from(&self, part: usize) -> Vec<usize> {
+        hops_from(self.cfg, part)
+    }
+}
+
 /// Union of two ground cut masks (32 x 32 cells each, None = no cut). None when neither cuts.
 pub fn merge_cut_masks(a: Option<Vec<bool>>, b: Option<Vec<bool>>) -> Option<Vec<bool>> {
     match (a, b) {

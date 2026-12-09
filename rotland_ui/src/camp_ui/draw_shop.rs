@@ -29,6 +29,9 @@ fn draw_buy_column(
     // R95: an overrun trader town closes the shop (buy and sell greyed out, row text says Overrun)
     if view.trader_stock.is_some_and(|s| s.is_closed()) {
         ui.label("Overrun: this trader is closed.");
+    } else if view.trader_stock.is_some_and(|s| s.faction_refuses()) {
+        // V10 N1: a faction at the bottom rep tier refuses to trade
+        ui.label("Your standing with this faction is too low to trade.");
     }
     ScrollArea::vertical()
         .id_salt("shop_buy_scroll")
@@ -162,7 +165,7 @@ fn draw_sell_column(
     view: &CampView,
 ) -> Option<CampAction> {
     let mut action = None;
-    let closed = view.trader_stock.is_some_and(|s| s.is_closed());
+    let closed = view.trader_stock.is_some_and(|s| s.is_closed() || s.faction_refuses());
     shop_ui::draw_column_header(ui, "Your bag (sell)");
     ScrollArea::vertical()
         .id_salt("shop_sell_scroll")
@@ -223,7 +226,7 @@ fn draw_sell_row(
             });
             let mut row = ui.button(row_text);
             if closed {
-                row = row.on_hover_text("Overrun");
+                row = row.on_hover_text("Trading closed");
             }
             if row.clicked() {
                 state.select_row(format!("sell_{slot_idx}_{item_id}"));

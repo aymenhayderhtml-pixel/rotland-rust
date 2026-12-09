@@ -228,7 +228,7 @@ fn draw_cost_line(
     }
 }
 
-/// The placement status, the toast message, and the controls cheat sheet.
+/// The placement status, the aimed part's tier, the toast message, and the controls cheat sheet.
 fn draw_status_messages(ui: &mut egui::Ui, state: &BuildModeState) {
     // Placement status message
     if let Some(err) = state.last_error {
@@ -247,6 +247,8 @@ fn draw_status_messages(ui: &mut egui::Ui, state: &BuildModeState) {
         );
     }
 
+    draw_aimed_part(ui, state);
+
     // Toast message if active
     if let Some(ref toast) = state.toast {
         ui.label(
@@ -258,8 +260,57 @@ fn draw_status_messages(ui: &mut egui::Ui, state: &BuildModeState) {
 
     // Controls cheat sheet
     ui.label(
-        RichText::new("[Wheel / 1-9] Cycle  [R] Rotate  [LMB] Place  [RMB] Remove (refund)  [E] Door  [Esc/B] Exit")
+        RichText::new("[Wheel / 1-9] Cycle  [R] Rotate  [LMB] Place  [RMB] Remove (refund)  [U] Upgrade  [E] Door  [Esc/B] Exit")
             .font(FontId::proportional(11.0)) // new: DECISIONS 2026-11-22
             .color(Color32::from_rgb(150, 155, 170)),
     );
+}
+
+/// The aimed placed part: its tier and health, then the next tier and what it costs.
+fn draw_aimed_part(ui: &mut egui::Ui, state: &BuildModeState) {
+    let Some(part) = state.aimed_part_id.and_then(|id| state.base.get(id)) else {
+        return;
+    };
+    let tiers = &state.config.tiers;
+    ui.label(
+        RichText::new(format!(
+            "Aimed: {} [{}]  {:.0}/{:.0} HP",
+            part_display_name(&part.part),
+            tiers.name(part.tier_id()),
+            part.hp,
+            part.max_hp(&state.config)
+        ))
+        .font(FontId::proportional(12.0))
+        .color(Color32::from_rgb(200, 205, 220)),
+    );
+    match tiers.next(part.tier_id()) {
+        Some(next) => {
+            let cost = tiers
+                .tier(next)
+                .map(|t| cost_text(&t.upgrade_cost))
+                .unwrap_or_default();
+            ui.label(
+                RichText::new(format!("[U] Upgrade to {}: {cost}", tiers.name(next)))
+                    .font(FontId::proportional(12.0))
+                    .color(Color32::from_rgb(255, 200, 70)),
+            );
+        }
+        None => {
+            ui.label(
+                RichText::new("Best tier")
+                    .font(FontId::proportional(12.0))
+                    .color(Color32::from_rgb(150, 155, 170)),
+            );
+        }
+    }
+}
+
+/// "wood 4, scrap_metal 2" for an upgrade price; "free" when it costs nothing.
+fn cost_text(cost: &std::collections::HashMap<String, u32>) -> String {
+    if cost.is_empty() {
+        return "free".to_string();
+    }
+    let mut parts: Vec<String> = cost.iter().map(|(item, qty)| format!("{item} {qty}")).collect();
+    parts.sort();
+    parts.join(", ")
 }

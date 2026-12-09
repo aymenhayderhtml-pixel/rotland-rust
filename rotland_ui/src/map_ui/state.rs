@@ -7,6 +7,7 @@ use glam::{IVec2, Vec2};
 
 use super::draw_city::MapStreetsConfig;
 use super::draw_lake::MapLakeConfig;
+use super::pins::PinDraft;
 use crate::metro_ui::MetroMapConfig;
 
 /// Persistent interactive state of the map view.
@@ -19,10 +20,15 @@ pub struct MapUiState {
     pub streets_cfg: MapStreetsConfig,
     pub lake_cfg: MapLakeConfig,
     pub metro_cfg: MetroMapConfig,
+    pub(crate) trader_stall_offset: Vec2,
+    pub last_pin_color: game::PinColor,
+    pub pin_draft: Option<PinDraft>,
+    pub(crate) last_popup_rect: Option<egui::Rect>,
 }
 
 impl Default for MapUiState {
     fn default() -> Self {
+        let stall = world::CampLayoutConfigData::load_default().trader_stall_offset;
         Self {
             centre: Vec2::ZERO,
             zoom_index: game::MAP_DEFAULT_ZOOM,
@@ -32,6 +38,10 @@ impl Default for MapUiState {
             streets_cfg: MapStreetsConfig::load_default(),
             lake_cfg: MapLakeConfig::load_default(),
             metro_cfg: MetroMapConfig::load_default(),
+            trader_stall_offset: Vec2::new(stall[0], stall[1]),
+            last_pin_color: game::PinColor::Red,
+            pin_draft: None,
+            last_popup_rect: None,
         }
     }
 }

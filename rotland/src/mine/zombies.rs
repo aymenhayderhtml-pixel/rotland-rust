@@ -101,7 +101,7 @@ impl MineZombieRuntime {
         hops: &[usize],
         player: Vec3,
     ) {
-        let max_hops = mine.game().visible_hops; // data: mine.json game.visibleHops
+        let max_hops = mine.inside().def.draw.visible_hops; // data: inside_worlds.json draw.visibleHops
         let max_awake = self.config.max_awake as usize; // data: mine.json zombies.maxAwake
 
         let mut candidates: Vec<&MineSpawnPoint> = self
@@ -178,15 +178,15 @@ pub fn build(world_gen: &WorldGenerator) -> Option<MineZombieRuntime> {
             return None;
         }
     };
-    let game = match crate::mine::MineGame::load() {
-        Ok(g) => g,
+    let def = match crate::inside_world::mine_entry() {
+        Ok(def) => def,
         Err(e) => {
             log::warn!("mine zombies: {e}; no mine zombies");
             return None;
         }
     };
     let seed = world_gen.seed();
-    let points = mine_spawn_points(&placement.cfg, &game.outside_parts, seed, &config);
+    let points = mine_spawn_points(&placement.cfg, &def.outside_parts, seed, &config);
     Some(MineZombieRuntime {
         points,
         config,

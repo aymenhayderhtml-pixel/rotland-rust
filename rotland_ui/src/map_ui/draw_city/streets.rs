@@ -8,14 +8,18 @@ use super::{MapStreetsConfig, MapView};
 pub(super) fn draw_towns_and_trailheads(
     painter: &egui::Painter,
     world_gen: &world::WorldGenerator,
+    view: &MapView<'_>,
     rect: Rect,
     to_screen_pos: &impl Fn(Vec2) -> Pos2,
 ) {
     // Outer towns and trailheads (outside core)
-    for town in world_gen.towns() {
-        let p = to_screen_pos(town.center);
-        if rect.expand(48.0).contains(p) {
-            super::super::draw_icons::draw_town_icon(painter, p, &town.name);
+    if view.map_pins.layers.towns {
+        for town in world_gen.towns() {
+            let p = to_screen_pos(town.center);
+            if rect.expand(48.0).contains(p) {
+                let looted = view.map_pins.is_looted(&game::MapPinsState::town_place_id(&town.key));
+                crate::map_ui::pins_draw::draw_town_marker(painter, p, &town.name, looted);
+            }
         }
     }
     for &trailhead in world_gen.roads().trailheads() {

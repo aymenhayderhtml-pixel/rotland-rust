@@ -20,6 +20,7 @@ impl Camp {
         sys.extra.insert("skills".into(), self.skills.to_save());
         sys.extra.insert("bounties".into(), self.bounties.to_save());
         sys.extra.insert("distress".into(), self.distress.to_save());
+        sys.extra.insert(game::factions::FACTIONS_SAVE_ID.into(), self.factions.to_save());
         if let Ok(v) = serde_json::to_value(self.guild.to_state()) {
             sys.extra.insert("guild".into(), v);
         }
@@ -85,6 +86,12 @@ impl Camp {
         {
             log::warn!("distress not loaded: {e}");
             warnings.push("Radio call data was damaged and was reset".to_string());
+        }
+        if let Some(v) = sys.extra.get(game::factions::FACTIONS_SAVE_ID)
+            && let Err(e) = self.factions.from_save(v, &self.factions_config)
+        {
+            log::warn!("factions not loaded: {e}");
+            warnings.push("Faction data was damaged and was reset".to_string());
         }
         if let Some(v) = sys.extra.get("guild") {
             match serde_json::from_value(v.clone()) {

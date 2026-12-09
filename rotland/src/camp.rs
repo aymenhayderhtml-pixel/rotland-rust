@@ -60,6 +60,9 @@ pub struct Camp {
     pub distress: game::distress::DistressState,
     /// The radio settings the distress state was built with (accept limit for messages).
     pub distress_config: game::distress::DistressConfig,
+    /// Faction reputation (V10 N1). Saved under "factions".
+    pub factions: game::factions::FactionState,
+    pub factions_config: game::factions::FactionsConfig,
     /// Living world (R95): town food, threat and caravans. Saved under "livingWorld".
     pub living: game::LivingWorld,
     pub living_cfg: game::LivingConfig,
@@ -83,6 +86,10 @@ impl Camp {
         });
         let living_cfg = game::LivingConfig::from_repo().map_err(|e| format!("data/living_world.json: {e}"))?;
         let threat_cfg = game::ThreatConfig::from_repo().map_err(|e| format!("data/town_threat.json: {e}"))?;
+        let factions_config = game::factions::FactionsConfig::from_repo().unwrap_or_else(|e| {
+            log::warn!("data/factions.json not loaded, factions off: {e}");
+            game::factions::FactionsConfig::default()
+        });
         let mut upgrades = CampUpgradeState::default();
         if let Some(levels) = camp_upgrade_view::override_levels() {
             upgrades.walls_level = levels.walls;
@@ -116,6 +123,8 @@ impl Camp {
             player_at: Vec3::ZERO,
             distress: game::distress::DistressState::new(distress_config.clone()),
             distress_config,
+            factions: game::factions::FactionState::new(&factions_config),
+            factions_config,
             living: game::LivingWorld::new(&living_cfg, &threat_cfg),
             living_cfg,
             threat_cfg,
@@ -131,6 +140,7 @@ impl Camp {
         let restock_mult = self.effects().trader_restock_mult;
         self.trader.set_restock_mult(restock_mult);
         self.trader.set_supply_demand(&self.economy.supply_demand);
+        self.sync_trader_faction();
         self.trader.tick_with_config(day, hour as u32, &self.economy);
         self.living_tick(day);
         self.gunsmith.tick_with_config(day, hour as u32, &self.gunsmith_config);
@@ -142,6 +152,18 @@ impl Camp {
             self.wallet.set(dollars);
         }
         morning
+    }
+
+    /// Copies the camp trader's faction standing onto its stock: the price multiplier of the
+    /// current tier and whether the faction refuses to trade at the bottom (V10 N1).
+    fn sync_trader_faction(&mut self) {
+        let faction = self
+            .factions_config
+            .faction_for_trader(game::factions::CAMP_TRADER_ID)
+            .to_string();
+        let mult = self.factions.price_multiplier(&faction, &self.factions_config);
+        let refuses = self.factions.refuses(&faction, &self.factions_config);
+        self.trader.set_faction_standing(mult, refuses);
     }
 
     /// The living world (R95): the daily step runs once per day (it guards itself), then the

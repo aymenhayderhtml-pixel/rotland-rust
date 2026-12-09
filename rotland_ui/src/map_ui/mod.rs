@@ -7,6 +7,8 @@ mod draw;
 mod draw_city;
 mod draw_icons;
 mod draw_lake;
+mod pins;
+mod pins_draw;
 mod state;
 mod view;
 
@@ -15,5 +17,6 @@ mod tests;
 
 pub use action::MapAction;
 pub use draw::draw_map;
+pub use pins::{NearbyPlaceTarget, PinDraft};
 pub use state::MapUiState;
 pub use view::MapView;

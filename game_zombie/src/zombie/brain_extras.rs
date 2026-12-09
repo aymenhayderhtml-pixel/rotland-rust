@@ -49,6 +49,11 @@ impl ZombieBrain {
         self.far_kinematic = far;
     }
 
+    /// V10 C1: how visible the player is (0..1), scaling this zombie's notice range.
+    pub fn set_player_visibility(&mut self, visibility: f32) {
+        self.senses.set_player_visibility(visibility);
+    }
+
     /// R83: allows a zombie that climbed over intact camp walls to target the player inside camp.
     pub fn set_ignores_safe_zone(&mut self, on: bool) {
         self.ignores_safe_zone = on;

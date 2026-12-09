@@ -1,0 +1,43 @@
+{
+  "bleeding": {
+    "hpDrainPerSec": 1.2,
+    "biteChance": 0.35,
+    "biteSeverity": 0.5,
+    "severityPerDamage": 0.01
+  },
+  "fracture": {
+    "moveSpeedMultiplier": 0.6,
+    "fallChance": 0.6,
+    "minImpactSpeed": 12.0,
+    "fullImpactSpeed": 24.0,
+    "severityFloor": 0.3
+  },
+  "infection": {
+    "growthPerSec": 0.01,
+    "maxHpDropFraction": 0.3,
+    "biteChance": 0.2,
+    "biteSeverity": 0.4,
+    "severityPerDamage": 0.005
+  },
+  "foodPoisoning": {
+    "durationSec": 60.0,
+    "vomitIntervalSec": 12.0,
+    "vomitHunger": 15.0,
+    "vomitThirst": 10.0,
+    "rawChance": 0.5,
+    "spoiledChance": 0.85,
+    "rawItems": ["raw_meat", "fish_raw"],
+    "spoiledItems": []
+  },
+  "cures": [
+    { "item": "bandage", "treats": ["bleeding"], "painReliefSec": 0.0 },
+    { "item": "tourniquet", "treats": ["bleeding"], "painReliefSec": 0.0 },
+    { "item": "suture_kit", "treats": ["bleeding"], "painReliefSec": 0.0 },
+    { "item": "splint", "treats": ["fracture"], "painReliefSec": 0.0 },
+    { "item": "antibiotics", "treats": ["infection"], "painReliefSec": 0.0 },
+    { "item": "disinfectant", "treats": ["infection"], "painReliefSec": 0.0 },
+    { "item": "charcoal_tabs", "treats": ["foodPoisoning"], "painReliefSec": 0.0 },
+    { "item": "painkillers", "treats": [], "painReliefSec": 90.0 },
+    { "item": "adrenaline", "treats": [], "painReliefSec": 30.0 }
+  ]
+}
