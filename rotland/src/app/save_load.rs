@@ -77,6 +77,12 @@ pub fn save_now(
     if let Some(o) = &world.ore {
         file.systems.extra.insert(game::MINE_ORE_SAVE_ID.into(), o.to_save());
     }
+    if let Some(mz) = &world.mine_zombies {
+        file.systems.extra.insert(
+            crate::mine::zombies::MINE_ZOMBIES_SAVE_ID.into(),
+            mz.to_save(),
+        );
+    }
     if let Some(h) = &actors.horses {
         file.systems.extra.insert(crate::horse_save::KEY.into(), crate::horse_save::to_extra(&h.sim));
     }

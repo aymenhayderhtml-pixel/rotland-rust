@@ -94,6 +94,23 @@
     },
     "_ores": "hits to break one rock and the [min, max] items it yields (new: DECISIONS 2026-12-08 (mine))"
   },
+  "zombies": {
+    "_why": "Zombies inside the mineral mine (MINE-7): deterministic spawn points in halls, rooms and drift ends, never at the entrance. Counts, spacing, awake cap and respawn. new: DECISIONS 2026-12-09 (mine).",
+    "minFromEntranceM": 90,
+    "_minFromEntranceM": "no mine zombie spawn point is this close to the entrance mouth, in addition to game.outsideParts (new: DECISIONS 2026-12-09)",
+    "spacingM": 16,
+    "_spacingM": "minimum metres between two selected spawn points (new: DECISIONS 2026-12-09)",
+    "maxAwake": 6,
+    "_maxAwake": "most mine zombies active near the player at once; the other spawn points stay unactivated (new: DECISIONS 2026-12-09)",
+    "respawnDays": 7,
+    "_respawnDays": "a killed mine zombie is replaced this many game days after it died; the dead point is saved under the mine_zombies key (new: DECISIONS 2026-12-09)",
+    "kind": "walker",
+    "_kind": "zombie kind id from data/zombies.json; mine zombies use the normal models, pooling and chase/attack",
+    "levelDepthM": [40, 68],
+    "_levelDepthM": "depth below the mouth (metres) where mine level 1 ends and level 2 ends; deeper levels are the lower bands (new: DECISIONS 2026-12-09)",
+    "perLevel": [4, 6, 8],
+    "_perLevel": "target spawn points on mine levels 1, 2 and 3 (deeper gets more); best-effort when a level has fewer spots (new: DECISIONS 2026-12-09)"
+  },
   "lamps": {
     "_why": "Mine lamps (MINE-3, placement and colour) and their baked light in the cave rock (MINE-3B). Metres. new: DECISIONS 2026-12-08 (mine)",
     "spacingM": 12,

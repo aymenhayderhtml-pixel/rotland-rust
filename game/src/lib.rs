@@ -60,6 +60,7 @@ pub use game_zombie::director::*;
 pub use game_zombie::flowfield::FlowField;
 pub use game_zombie::horde::*;
 pub use game_zombie::metro_spawn::*;
+pub use game_zombie::mine_spawn::*; // new: MINE-7 mine zombie spawn points
 pub use game_zombie::poi_zombies::*;
 pub use game_zombie::spawner::{
     ActiveZombie, CampDensityRule, SpawnConfig, SpawnConfigData, SpawnContext, SpawnOrder,
