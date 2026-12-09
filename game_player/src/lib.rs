@@ -9,7 +9,9 @@ pub mod heavy_carry;
 pub mod hit_feel;
 pub mod hit_react;
 pub mod boats;
+pub mod clothing;
 pub mod ladders;
+pub mod mantle;
 pub mod medical;
 pub mod melee_combo;
 pub mod mining;
@@ -40,6 +42,9 @@ pub use guns::*;
 pub use hit_feel::{BloodMark, BloodPool, HitFeelConfig, HitPause, MeleeShake};
 pub use hit_react::{HitInput, HitReactConfig, HitReactState, HitReaction, HitSide, hit_side};
 pub use ladders::*;
+pub use mantle::{
+    MANTLE_CLIP, MantleConfig, MantlePlan, MantleState, SlideConfig, SlideState, find_mantle,
+};
 pub use medical::{
     ActiveCondition, ConditionKind, CureDef, CureOutcome, FoodPoisoningConfig, MedicalConfig,
     MedicalEvent, MedicalState, MedicalTick,

@@ -12,6 +12,6 @@
     { "front": "storm", "weight": 0.15 },
     { "front": "snow", "weight": 0.15 }
   ],
-  "cold_biomes": ["snow", "mountains"],
-  "desert_biomes": ["desert"]
+  "cold_biomes": ["snow", "mountains", "taiga"],
+  "desert_biomes": ["desert", "badlands"]
 }

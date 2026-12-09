@@ -374,11 +374,81 @@ def _book_builder(cover, spine, emblem):
     return build
 
 
+def _ingot(color):
+    # A tapered metal bar: wide base, narrower top, a bright top face
+    return [_box((0.24, 0.11, 0.05), (0.0, 0.0, 0.025), color),
+            _box((0.20, 0.09, 0.035), (0.0, 0.0, 0.065), color),
+            _box((0.21, 0.10, 0.006), (0.0, 0.0, 0.085), "rock_light")]
+
+
+def iron_ingot():
+    return _ingot("metal")
+
+
+def copper_ingot():
+    return _ingot("rust")
+
+
+def silver_ingot():
+    return _ingot("chrome")
+
+
+def gold_ingot():
+    return _ingot("brass")
+
+
+def brass():
+    # Three short brass rods standing together
+    return [common.make_frustum(0.025, 0.025, 0.0, 0.16 - abs(x) * 0.5, segments=8,
+                                center=(x, 0.0), color="brass")
+            for x in (-0.05, 0.0, 0.05)]
+
+
+def brass_casing():
+    # One empty cartridge case: brass body, dark open mouth
+    return [_cyl(0.03, 0.03, 0.0, 0.12, "brass"),
+            _cyl(0.03, 0.022, 0.12, 0.135, "gun_black"),
+            _cyl(0.032, 0.032, 0.0, 0.012, "brass")]
+
+
+def glass():
+    # A small pane with a dark frame
+    return [_box((0.18, 0.012, 0.16), (0.0, 0.0, 0.085), "glass_tint"),
+            _box((0.20, 0.024, 0.018), (0.0, 0.0, 0.009), "rock_dark"),
+            _box((0.20, 0.024, 0.018), (0.0, 0.0, 0.161), "rock_dark"),
+            _box((0.018, 0.024, 0.16), (-0.091, 0.0, 0.085), "rock_dark"),
+            _box((0.018, 0.024, 0.16), (0.091, 0.0, 0.085), "rock_dark")]
+
+
+def gunpowder():
+    # A dark powder keg with metal hoops
+    return [_cyl(0.07, 0.07, 0.0, 0.15, "gun_black", seg=12),
+            _cyl(0.072, 0.072, 0.02, 0.04, "metal", seg=12),
+            _cyl(0.072, 0.072, 0.11, 0.13, "metal", seg=12),
+            _cyl(0.05, 0.05, 0.15, 0.17, "bark_dark", seg=12)]
+
+
+def leather():
+    # A rolled hide standing on end
+    return [_cyl(0.09, 0.09, 0.0, 0.10, "leather", seg=12),
+            _box((0.18, 0.05, 0.02), (0.0, 0.0, 0.11), "leather", rot=(0.0, 0.2, 0.0)),
+            _cyl(0.05, 0.05, 0.0, 0.105, "deer_fur", seg=12)]
+
+
 BUILDERS = {
     "arrow": arrow,
     "arrow_broken": arrow_broken,
     "hide": hide,
     "antler": antler,
+    "brass": brass,
+    "brass_casing": brass_casing,
+    "copper_ingot": copper_ingot,
+    "glass": glass,
+    "gold_ingot": gold_ingot,
+    "gunpowder": gunpowder,
+    "iron_ingot": iron_ingot,
+    "leather": leather,
+    "silver_ingot": silver_ingot,
     "campfire_kit": campfire_kit,
     "fuel_can": fuel_can,
     "canned_beans": canned_beans,
@@ -414,6 +484,23 @@ BUILDERS = {
     "wool_hat": warm_clothes_meshes.wool_hat,
     "desert_scarf": warm_clothes_meshes.desert_scarf,
     "hand_warmer": warm_clothes_meshes.hand_warmer,
+    # V10 S2 clothing
+    "cloth_cap": warm_clothes_meshes.cloth_cap,
+    "wool_beanie": warm_clothes_meshes.wool_beanie,
+    "cotton_shirt": warm_clothes_meshes.cotton_shirt,
+    "flannel_shirt": warm_clothes_meshes.flannel_shirt,
+    "thermal_undershirt": warm_clothes_meshes.thermal_undershirt,
+    "denim_jacket": warm_clothes_meshes.denim_jacket,
+    "leather_jacket": warm_clothes_meshes.leather_jacket,
+    "rain_coat": warm_clothes_meshes.rain_coat,
+    "puffer_jacket": warm_clothes_meshes.puffer_jacket,
+    "jeans": warm_clothes_meshes.jeans,
+    "cargo_pants": warm_clothes_meshes.cargo_pants,
+    "sneakers": warm_clothes_meshes.sneakers,
+    "work_boots": warm_clothes_meshes.work_boots,
+    "work_gloves": warm_clothes_meshes.work_gloves,
+    "bandana": warm_clothes_meshes.bandana,
+    "balaclava": warm_clothes_meshes.balaclava,
     "revolver_ammo": revolver_ammo,
     "crossbow_bolt": crossbow_bolt,
     "grenade": grenade,

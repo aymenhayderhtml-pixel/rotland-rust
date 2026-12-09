@@ -42,6 +42,10 @@ mod tests {
             BiomeId::Snow => "Snow",
             BiomeId::Swamp => "Swamp",
             BiomeId::Mountains => "Mountains",
+            BiomeId::Badlands => "Badlands",
+            BiomeId::CoastalCliffs => "Coastal Cliffs",
+            BiomeId::Taiga => "Taiga",
+            BiomeId::BirchWoods => "Birch Woods",
         }
         .to_string()
     }

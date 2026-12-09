@@ -43,6 +43,8 @@ pub struct Camp {
     pub farm: FarmManager,
     /// The camp's fire and the ones the player placed (Godot WorldState "campfires").
     pub campfires: game::CampfireManager,
+    /// Placed workstations and their crafting queues (V10-W3 B5). Saved under "workstations".
+    pub workstations: game::workstations::WorkstationManager,
     /// Settlements visited and respawn camp tracking (Godot: SettlementWatcher).
     pub settlements: game::SettlementWatcher,
     /// Camp upgrade progression (walls, guards, workshop, traders).
@@ -114,6 +116,10 @@ impl Camp {
             crafting: CraftingSystem::new(),
             farm: FarmManager::from_repo().map_err(|e| format!("data/farming.json: {e:?}"))?,
             campfires: game::CampfireManager::new(),
+            workstations: game::workstations::WorkstationManager::from_repo().unwrap_or_else(|e| {
+                log::warn!("data/workstations.json not loaded, workstations off: {e}");
+                game::workstations::WorkstationManager::default()
+            }),
             settlements: game::SettlementWatcher::new(),
             upgrades,
             upgrades_config,

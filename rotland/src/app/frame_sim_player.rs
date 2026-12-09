@@ -22,10 +22,16 @@ pub(super) fn apply_player_bites(
 ) {
     if let Some(c) = combat {
         let was_down = downed.is_down();
-        let reduction = play
-            .play
-            .as_ref()
-            .map_or(0.0, |ps| game::armor_reduction(&ps.inventory, &ps.armor_cfg));
+        // V10 S2: clothing bite armor stacks with the armor in the bag, and lowers the
+        // chance that a bite starts bleeding or an infection.
+        let (reduction, wound_mul) = play.play.as_ref().map_or((0.0, 1.0), |ps| {
+            let armor = game::armor_reduction(&ps.inventory, &ps.armor_cfg).clamp(0.0, 1.0);
+            let cloth = ps.clothing.bite_armor(&ps.clothing_cfg);
+            (
+                1.0 - (1.0 - armor) * (1.0 - cloth),
+                ps.clothing.wound_chance_mul(&ps.clothing_cfg),
+            )
+        });
         let scaled_bites: Vec<f32> = bites
             .iter()
             .map(|&d| game::apply_armor_damage(d, reduction))
@@ -102,7 +108,9 @@ pub(super) fn apply_player_bites(
         // A bite can start bleeding or an infection.
         if ev.bitten && !ev.died && !ev.downed_now && let Some(ps) = play.play.as_mut() {
             let total: f32 = scaled_bites.iter().sum();
-            let cfg = ps.medical_cfg.clone();
+            let mut cfg = ps.medical_cfg.clone();
+            cfg.bleeding.bite_chance = (cfg.bleeding.bite_chance * wound_mul).clamp(0.0, 1.0);
+            cfg.infection.bite_chance = (cfg.infection.bite_chance * wound_mul).clamp(0.0, 1.0);
             let events = ps.medical.on_zombie_hit(total, &cfg);
             for event in events {
                 ps.show_toast(event.message());

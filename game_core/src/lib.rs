@@ -11,6 +11,7 @@ pub mod health;
 pub mod hints;
 pub mod hud_math;
 pub mod items;
+pub mod journal; // new: V10 P6 the auto journal
 pub mod loot;
 pub mod marks;
 pub mod nav; // new: R90 navmesh pathfinding

@@ -122,8 +122,16 @@ pub(super) fn restore_saved_game(
             if let Some(v) = file.systems.extra.get(game::MAP_PINS_SAVE_ID) {
                 play_state.map_pins.from_save(v);
             }
+            // V10 P6: the journal entries unlocked before the save (old saves: none yet)
+            if let Some(v) = file.systems.extra.get(game::journal::JOURNAL_SAVE_ID) {
+                play_state.journal.from_save(v);
+            }
             if let Some(v) = file.systems.extra.get("metro_radio") {
                 play.metro_radio.restore_save(v);
+            }
+            // V10 S2: worn clothing and wetness (old saves have no key: nothing worn)
+            if let Some(v) = file.systems.extra.get(game::clothing::SAVE_ID) {
+                play_state.clothing.from_save(v);
             }
             let warnings = crate::session::restore_play(file, play_state);
             for w in warnings {

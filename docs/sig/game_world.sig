@@ -36,7 +36,7 @@ AnimalCombat::strike(&mut self, animal_id: u64, animal_pos: Vec3, animal_yaw: f3
 AnimalCombat::fight_zombies(&mut self, animal_id: u64, animal_pos: Vec3, zombies: &[(u64, Vec3, bool)], sp: &AnimalSpeciesData,) -> Vec<AnimalAttackHit> // Checks if a zombie is within fight range and attacks it.
 
 game_world/src/animals/config.rs
-pub struct AnimalSpeciesData { name: String, model: String, buck_model: Option<String>, buck_chance: f32, health: f32, body_radius: f32, body_height: f32, walk_speed: f32, run_speed: f32, detect_range: f32, herd: Vec<usize>, zigzag: bool, danger: bool, flees_zombies: bool, zombie_sense_range: f32, pack_hunt: bool, clip_fallbacks: HashMap<String, String>, charge_speed: f32, attack_range: f32, attack_damage: f32, attack_cooldown: f32, attack_knockback: f32, fight_range: f32, fight_damage: f32, xp: u32, meat: u32, hide: u32, antler: u32, alert_sound: Option<String>, attack_sound: Option<String> } // One wild species from the "species" block of data/animals.json.
+pub struct AnimalSpeciesData { name: String, model: String, buck_model: Option<String>, buck_chance: f32, health: f32, body_radius: f32, body_height: f32, walk_speed: f32, run_speed: f32, detect_range: f32, herd: Vec<usize>, zigzag: bool, danger: bool, flees_zombies: bool, zombie_sense_range: f32, pack_hunt: bool, clip_fallbacks: HashMap<String, String>, scale: f32, stalk: bool, pounce_range: f32, territory: Option<f32>, charge_speed: f32, attack_range: f32, attack_damage: f32, attack_cooldown: f32, attack_knockback: f32, fight_range: f32, fight_damage: f32, xp: u32, meat: u32, hide: u32, antler: u32, alert_sound: Option<String>, attack_sound: Option<String> } // One wild species from the "species" block of data/animals.json.
 pub struct AnimalSpawnData { start_delay: f32, interval: f32, min_dist: f32, max_dist: f32, despawn_dist: f32, out_of_view_angle_deg: f32, day_cap: usize, night_cap: usize, biomes: HashMap<String, Vec<String>> } // The "spawn" block of data/animals.json.
 pub struct AnimalBehaviourData { crouch_factor: f32, sprint_factor: f32, min_stealth_factor: f32, sight_front_deg: f32, close_sense_dist: f32, gunshot_noise: f32, gunshot_range: f32, alert_seconds: f32, flee_seconds: f32, flee_distance: f32, zigzag_deg: f32, zigzag_seconds: f32, graze_min: f32, graze_max: f32, wander_radius: f32, boar_leash: f32 } // The "behaviour" block of data/animals.json.
 pub struct AnimalButcherData { seconds: f32, tool_speed_factor: f32, tool_ids: Vec<String>, tool_slots: usize, range: f32, give_up_range: f32, xp: u32, extra_meat_levels: Vec<u32>, body_seconds: f32 } // The "butcher" block of data/animals.json.
@@ -526,6 +526,7 @@ pub mod melee_depth
 pub mod melee_guard
 pub mod pens
 pub mod projectiles
+pub mod raiders
 pub mod radio
 pub mod safe_house
 
@@ -623,6 +624,66 @@ RadioState::from_json(value: &serde_json::Value) -> Self // Restores the radio s
 pub struct RadioOutcome { lines: Vec<String>, unlock_crate: String } // Result of activating the radio for the first time.
 pub fn radio_prompt<'a>(state: &RadioState, player_pos: Vec3, console_pos: Vec3, cfg: &'a RadioConfig,) -> Option<&'a str> // Returns the HUD prompt when `player_pos` is within `cfg.use_radius_m` (3D) of `console_pos`.
 pub fn use_radio(state: &mut RadioState, player_pos: Vec3, console_pos: Vec3, cfg: &RadioConfig,) -> Option<RadioOutcome> // Uses the radio if in 3D range and not yet used; returns lines and crate ID on first use only.
+
+game_world/src/raiders/ai.rs
+pub struct AiInput<'a> { player: Vec3, player_alive: bool, player_visibility: f32, zombies: &'a [(u64, Vec3, bool)], cover_points: &'a [Vec3], los: &'a dyn Fn(Vec3, Vec3) -> bool, ground: &'a dyn Fn(f32, f32) -> Option<f32>, cfg: &'a RaiderConfig, rng: &'a mut RaiderRng } // The world as one raider sees it this tick.
+pub struct AiOutput { shot: Option<RaiderShot>, bite_damage: f32 } // What one raider decided this tick.
+pub struct RaiderShot { raider_id: u64, from: Vec3, to: Vec3, target: RaiderTarget, damage: f32, hit: bool } // One shot: from the raider's eye toward the target's chest. `hit` is the loose accuracy roll.
+pub fn step_ai(r: &mut Raider, dt: f32, input: &mut AiInput) -> AiOutput // Runs one tick of one raider and returns its shot and any bite it took.
+
+game_world/src/raiders/config.rs
+pub struct LootEntry { item: String, min: u32, max: u32, chance: f32 } // One possible item a dead raider drops.
+pub struct RaiderConfig { max_active: usize, group_min: usize, group_max: usize, group_spread_m: f32, checkpoint_spacing_m: f32, checkpoint_chance: f32, spawn_radius_m: f32, min_spawn_distance_m: f32, despawn_radius_m: f32, respawn_seconds: f32, roam_interval_s: f32, roam_chance: f32, roam_min_m: f32, roam_max_m: f32, patrol_radius_m: f32, patrol_speed_mps: f32, chase_speed_mps: f32, patrol_pause_min_s: f32, patrol_pause_max_s: f32, sight_range_m: f32, sight_front_deg: f32, min_visibility: f32, alert_seconds: f32, lose_target_seconds: f32, fire_range_m: f32, preferred_range_m: f32, fire_interval_s: f32, shot_damage: f32, hit_chance: f32, zombie_hit_chance: f32, zombie_engage_range_m: f32, zombie_bite_range_m: f32, zombie_bite_damage: f32, zombie_bite_interval_s: f32, cover_below_health_frac: f32, cover_seconds: f32, health: f32, body_seconds: f32, body_radius: f32, eye_height_m: f32, chest_height_m: f32, head_height_m: f32, head_radius_m: f32, scrap_raider_faction: String, other_rep: i32, loot: Vec<LootEntry> } // Every raider number. Loaded from `data/raiders.json`.
+RaiderConfig::from_repo() -> Result<Self, String> // Loads `data/raiders.json` from the repository path.
+RaiderConfig::from_path(path: &Path) -> Result<Self, String> // Loads the config from a JSON file at `path`.
+RaiderConfig::from_json(json: &str) -> Result<Self, String> // Parses and checks JSON text.
+RaiderConfig::validate(&self) -> Result<(), String> // True when every number makes sense.
+
+game_world/src/raiders/loot.rs
+pub fn roll_loot(cfg: &RaiderConfig, rng: &mut RaiderRng) -> Vec<(String, u32)> // Rolls the loot table: each entry drops its own chance, with a count in min..=max.
+
+game_world/src/raiders/mod.rs
+
+game_world/src/raiders/placement.rs
+pub struct CheckpointSpot { key: u64, position: Vec3, yaw: f32 } // One road checkpoint: a stable key (same spot every time) and where it stands.
+pub fn checkpoint_spots(roads: &[Road], seed: u64, player: Vec3, cfg: &RaiderConfig, ground: &dyn Fn(f32, f32) -> Option<f32>,) -> Vec<CheckpointSpot> // Every checkpoint near `player` that the seed gives a group. The same seed and
+pub fn roam_spot(player: Vec3, rng: &mut RaiderRng, cfg: &RaiderConfig, ground: &dyn Fn(f32, f32) -> Option<f32>,) -> Option<Vec3> // A random point 45..85 m around the player on loaded ground, for a roaming band.
+
+game_world/src/raiders/rng.rs
+pub struct RaiderRng { state: u64 } // A tiny seeded generator: the same seed gives the same raider groups and loot.
+RaiderRng::new(seed: u64) -> Self // A generator from a seed. Zero is remapped so it never sticks.
+RaiderRng::next_u64(&mut self) -> u64 // The next 64 random bits.
+RaiderRng::next_f32(&mut self) -> f32 // A number in `[0, 1)`.
+RaiderRng::range_f32(&mut self, min: f32, max: f32) -> f32 // A number in `[min, max)` (or `min` when the range is empty).
+RaiderRng::range_usize(&mut self, min: usize, max: usize) -> usize // An integer in `[min, max)` (or `min` when the range is empty).
+RaiderRng::chance(&mut self, chance: f32) -> bool // True with probability `chance`.
+
+game_world/src/raiders/squad.rs
+pub struct RaiderWorld<'a> { player: Vec3, player_alive: bool, player_visibility: f32, zombies: &'a [(u64, Vec3, bool)], ground: &'a dyn Fn(f32, f32) -> Option<f32>, los: &'a dyn Fn(Vec3, Vec3) -> bool, cover: &'a dyn Fn(Vec3, Vec3) -> Vec<Vec3> } // The world a raider tick reads.
+pub struct RaiderFrame { shots: Vec<RaiderShot> } // What happened to the raiders this tick.
+pub struct RaiderDeath { id: u64, group: u64, position: Vec3, killed_by_player: bool, loot: Vec<(String, u32)> } // A raider death: where, what dropped and whether the player did it.
+pub struct Raiders { cfg: RaiderConfig, seed: u64, rng: RaiderRng, list: Vec<Raider>, next_id: u64, next_group: u64, roam_timer: f32, group_cooldowns: HashMap<u64, f32>, pending_deaths: Vec<RaiderDeath> } // All raiders of this world and the timers that spawn them.
+Raiders::new(cfg: RaiderConfig, seed: u64) -> Self // A squad for `seed` with the given numbers.
+Raiders::from_repo(seed: u64) -> Result<Self, String> // Loads `data/raiders.json` and makes a squad for `seed`.
+Raiders::config(&self) -> &RaiderConfig
+Raiders::raiders(&self) -> &[Raider] // Every raider, living or a body.
+Raiders::active_count(&self) -> usize // Living raiders.
+Raiders::take_deaths(&mut self) -> Vec<RaiderDeath> // Deaths since the last call, for loot drops and reputation.
+Raiders::sync(&mut self, player: Vec3, roads: &[Road], ground: &dyn Fn(f32, f32) -> Option<f32>, no_spawn: &dyn Fn(Vec3) -> bool,) // Spawns checkpoint groups near the player and forgets raiders left far behind.
+Raiders::tick(&mut self, dt: f32, world: &RaiderWorld) -> RaiderFrame // Steps every raider and returns this tick's shots. Kills wait in `take_deaths`.
+Raiders::hit(&mut self, id: u64, damage: f32, _knockback: Vec3) -> bool // A hit from the player (gun, bow or melee). Returns true when it killed.
+Raiders::gun_targets(&self) -> Vec<GunTarget> // Living raiders as gun targets.
+Raiders::melee_targets(&self) -> Vec<MeleeTarget> // Living raiders as melee targets.
+
+game_world/src/raiders/state.rs
+pub const FIRST_RAIDER_ID: u64 // Raiders start their ids here so they never collide with zombies (from 100),
+pub enum RaiderState { Patrol, Alert, Combat, Cover, Dead } // What a raider is doing. `Dead` is final; the body stays for a while.
+pub enum RaiderTarget { Player, Zombie } // Who a raider is fighting.
+pub enum RaiderAnim { Idle, Walk, Run, Aim, Fire, Die } // Animation state of a raider, mapped to a clip by the model code.
+pub struct Raider { id: u64, group: u64, home: Vec3, patrol_point: Vec3, position: Vec3, yaw: f32, health: f32, max_health: f32, state: RaiderState, target: Option<RaiderTarget>, state_timer: f32, fire_timer: f32, bite_timer: f32, lost_timer: f32, cover_point: Option<Vec3>, cover_timer: f32, death_timer: f32, anim: RaiderAnim } // One armed raider.
+Raider::new(id: u64, group: u64, at: Vec3, max_health: f32) -> Self // A fresh raider of a group at `at`, at full health.
+Raider::health_fraction(&self) -> f32 // Health as 0.0..=1.0 (0 when max is 0).
+Raider::is_dead(&self) -> bool // True once killed (the body may still be there).
 
 game_world/src/safe_house.rs
 pub struct SafeHousePrompts { claim: String, bed: String, chest: String, ladder_up: String, ladder_down: String, travel_to_safe_house: String, travel_to_camp: String, travel_blocked: String, not_claimed: String, claimed_toast: String, rested: String } // Prompt and toast texts for the safe house, from the `prompts` block.

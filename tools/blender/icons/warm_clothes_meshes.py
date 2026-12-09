@@ -129,3 +129,135 @@ def hand_warmer():
                 rot=(0.0, sign * 0.38, 0.0),
             ))
     return parts
+
+
+# --- V10 S2 clothing: one simple shape per layer, coloured per item ---
+
+def _hat(color, band):
+    return [
+        _cyl(0.105, 0.100, 0.0, 0.020, band, seg=12),
+        _cyl(0.098, 0.090, 0.020, 0.070, color, seg=12),
+        _cyl(0.090, 0.068, 0.070, 0.120, color, seg=12),
+    ]
+
+
+def _shirt(color, trim):
+    return [
+        _box((0.24, 0.14, 0.24), (0.0, 0.0, 0.12), color),
+        _box((0.08, 0.10, 0.16), (-0.16, 0.0, 0.13), color, rot=(0.0, -0.5, 0.0)),
+        _box((0.08, 0.10, 0.16), (0.16, 0.0, 0.13), color, rot=(0.0, 0.5, 0.0)),
+        _box((0.05, 0.015, 0.20), (0.0, -0.075, 0.14), trim),
+    ]
+
+
+def _jacket(color, trim):
+    return [
+        _box((0.28, 0.17, 0.26), (0.0, 0.0, 0.13), color),
+        _box((0.09, 0.12, 0.20), (-0.18, 0.0, 0.14), color, rot=(0.0, -0.45, 0.0)),
+        _box((0.09, 0.12, 0.20), (0.18, 0.0, 0.14), color, rot=(0.0, 0.45, 0.0)),
+        _box((0.30, 0.18, 0.03), (0.0, 0.0, 0.01), trim),
+        _box((0.06, 0.02, 0.24), (0.0, -0.09, 0.14), trim),
+    ]
+
+
+def _pants(color, belt):
+    return [
+        _box((0.22, 0.13, 0.08), (0.0, 0.0, 0.22), color),
+        _box((0.09, 0.11, 0.24), (-0.06, 0.0, 0.10), color),
+        _box((0.09, 0.11, 0.24), (0.06, 0.0, 0.10), color),
+        _box((0.22, 0.135, 0.025), (0.0, 0.0, 0.255), belt),
+    ]
+
+
+def _boots(color, sole):
+    parts = []
+    for side in (-1.0, 1.0):
+        parts.extend([
+            _box((0.09, 0.12, 0.16), (side * 0.07, 0.0, 0.12), color),
+            _box((0.10, 0.20, 0.06), (side * 0.07, -0.03, 0.03), color),
+            _box((0.105, 0.21, 0.02), (side * 0.07, -0.03, 0.0), sole),
+        ])
+    return parts
+
+
+def _gloves(color, cuff):
+    parts = []
+    for side in (-1.0, 1.0):
+        parts.extend([
+            _box((0.10, 0.06, 0.10), (side * 0.07, 0.0, 0.06), color),
+            _box((0.025, 0.05, 0.07), (side * 0.13, 0.0, 0.06), color),
+            _box((0.11, 0.07, 0.025), (side * 0.07, 0.0, 0.0), cuff),
+        ])
+    return parts
+
+
+def _face_mask(color, trim):
+    return [
+        _box((0.17, 0.07, 0.10), (0.0, 0.0, 0.13), color),
+        _box((0.175, 0.02, 0.02), (0.0, -0.03, 0.13), trim),
+        _box((0.17, 0.05, 0.05), (0.0, 0.02, 0.06), color),
+    ]
+
+
+def cloth_cap():
+    return _hat("cloth_olive", "leather")
+
+
+def wool_beanie():
+    return _hat("shirt_red", "white")
+
+
+def cotton_shirt():
+    return _shirt("white", "water_blue")
+
+
+def flannel_shirt():
+    return _shirt("shirt_red", "gun_black")
+
+
+def thermal_undershirt():
+    return _shirt("pants_denim", "white")
+
+
+def denim_jacket():
+    return _jacket("pants_denim", "brass")
+
+
+def leather_jacket():
+    return _jacket("leather", "gun_black")
+
+
+def rain_coat():
+    return _jacket("sand_dark", "water_blue")
+
+
+def puffer_jacket():
+    return _jacket("pine_snow_dark", "pine_dark")
+
+
+def jeans():
+    return _pants("pants_denim", "brass")
+
+
+def cargo_pants():
+    return _pants("cloth_olive", "leather")
+
+
+def sneakers():
+    return _boots("white", "gun_black")
+
+
+def work_boots():
+    return _boots("leather", "gun_black")
+
+
+def work_gloves():
+    return _gloves("leather", "brass")
+
+
+def bandana():
+    return _face_mask("shirt_red", "white")
+
+
+def balaclava():
+    return _face_mask("gun_black", "white")

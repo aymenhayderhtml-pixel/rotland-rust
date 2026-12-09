@@ -1,3 +1,47 @@
+game_camp/src/blood_moon/config.rs
+pub struct BloodHeatConfig { generator_per_sec: f32, gunshot: f32, decay_per_sec: f32, max: f32 } // Heat numbers: what running generators and gunfire at the camp add.
+pub struct BloodRewardEntry { item: String, count: u32 } // One item of the dawn reward crate.
+pub struct BloodMoonConfig { every_nights: i32, dusk_hour: f32, dawn_hour: f32, waves: u32, wave_size: Vec<usize>, grow_per_day: f32, max_awake: usize, special_from_wave: u32, special_share: f32, special_kinds: Vec<String>, spawn_dist_m: f32, heat: BloodHeatConfig, sky_tint: [f32; 3], sky_strength: f32, reward: Vec<BloodRewardEntry> } // Tuning loaded from `data/blood_moon.json`.
+BloodMoonConfig::from_json(json: &str) -> Result<Self, serde_json::Error> // Parses Blood Moon configuration from JSON text.
+BloodMoonConfig::from_repo() -> Result<Self, String> // Loads Blood Moon configuration from `data/blood_moon.json`.
+
+game_camp/src/blood_moon/mod.rs
+pub mod config
+pub mod rules
+pub mod runtime
+
+game_camp/src/blood_moon/rules.rs
+pub fn is_blood_moon_night(night_day: i32, every: i32) -> bool // True when `night_day` is a Blood Moon night (every `every` nights; night 0 never).
+pub fn is_blood_window(hour: f32, dusk: f32, dawn: f32) -> bool // True from dusk until dawn (`dusk` > `dawn` wraps over midnight).
+pub fn tint_strength(hour: f32, dusk: f32, dawn: f32) -> f32 // Red sky strength (0..1): fades in over one hour from dusk, full at night, out to dawn.
+pub fn wave_size(wave: usize, day: i32, cfg: &BloodMoonConfig) -> usize // Zombies in one wave: the wave's base size grows with the days survived.
+pub fn wave_specials(wave: usize, size: usize, cfg: &BloodMoonConfig) -> usize // Special zombies in one wave: later waves only, a share of the wave rounded.
+pub fn spawn_now(queued: usize, awake: usize, max_awake: usize) -> usize // Zombies that may spawn now: the wave queue capped by the awake limit.
+pub fn heat_zombies(heat: f32) -> usize // Extra zombies from the camp's heat (running generators, gunfire).
+pub fn tint_color(base: Vec3, tint: Vec3, strength: f32) -> Vec3 // Colours `base` toward `tint` by `strength` (0..1), never brighter than `base`.
+
+game_camp/src/blood_moon/runtime.rs
+pub enum BloodMoonEvent { Dusk, Started, Ended } // Events the Blood Moon sends to the camp-night messages.
+pub struct BloodMoonInput { dt: f32, day: i32, hour: f32, player_near: bool } // One tick's inputs for the Blood Moon.
+pub struct BloodMoonOut { events: Vec<BloodMoonEvent> } // What one tick produced.
+pub struct BloodWavePlan { wave: usize, size: usize, specials: usize } // One wave's spawn plan, already capped by the awake limit.
+pub struct BloodMoonHud { text: String, danger: bool } // HUD line for the Blood Moon.
+pub struct BloodMoon { cfg: BloodMoonConfig, night: Option<i32>, wave: usize, queued: usize, heat: f32, generators_running: bool, pending_shots: u32, reward: bool, dusk_warned: bool, tint: f32, hud: Option<BloodMoonHud> } // Blood Moon state kept inside `CampNights`.
+BloodMoon::new(cfg: BloodMoonConfig) -> Self // Creates the Blood Moon state with the given tuning.
+BloodMoon::config(&self) -> &BloodMoonConfig
+BloodMoon::set_heat_inputs(&mut self, generators_running: bool, gunshots: u32) // Feeds this frame's heat sources (running generators, gunshots at the camp).
+BloodMoon::active(&self) -> bool // The assault is running (the player was at the camp during a Blood Moon night).
+BloodMoon::tint(&self) -> f32 // Red sky strength this frame (0 by day).
+BloodMoon::hud(&self) -> Option<&BloodMoonHud> // HUD line for this frame, if any.
+BloodMoon::heat(&self) -> f32 // Heat collected so far (extra zombies at the next wave).
+BloodMoon::wave(&self) -> usize // Waves started tonight (1-based after the first spawn).
+BloodMoon::reward_pending(&self) -> bool // The reward crate is waiting for the player.
+BloodMoon::tick(&mut self, input: BloodMoonInput) -> BloodMoonOut // Advances the calendar, heat, warning and HUD by one frame.
+BloodMoon::begin_wave(&mut self, day: i32, awake: usize) -> Option<BloodWavePlan> // Starts the next wave: spawns what fits under the awake cap and queues the rest.
+BloodMoon::reinforce(&mut self, awake: usize) -> Option<(usize, usize)> // Spawns the next queued batch of the current wave once there is room.
+BloodMoon::wave_cleared(&self) -> bool // Every zombie of the current wave has spawned.
+BloodMoon::wants_next_wave(&self) -> bool // The running Blood Moon has another wave to start.
+
 game_camp/src/bounties/board.rs
 pub struct BountyBoard { position: Vec3 } // The notice board in camp (port of scripts/Bounties/BountyBoard.cs).
 BountyBoard::new(position: Vec3) -> Self
@@ -434,7 +478,14 @@ pub fn repair_take(have: &dyn Fn(&str) -> u32, missing_hp: f32, hp_per_item: &Ha
 pub fn bang_wall_damage(cfg: &CampNightsConfig, input: &CampNightInput<'_>, z: &NightZombie<'_>, dt: f32, mult: f32, bangers: &mut usize,) -> f32 // Wall HP per second from one attacker this frame. 0 unless it is banging within reach of the
 
 game_camp/src/camp_nights/runtime.rs
-pub struct CampNights { cfg: CampNightsConfig, save: CampNightsSave, test_mode: bool, attack: Option<(NightKind, bool)>, timer: f32, attackers: Vec<u64>, banged: Vec<u64>, spawned: bool, breach: bool, warned: bool, hud: Option<CampNightHud>, map: Option<String>, smoke: bool, anchor: Option<Vec3>, learn_cfg: SiegeLearningConfig, side_defences: [f32; 4], siege_hits: [f32; 4], siege_undefended: [f32; 4], active_focus: Option<SiegeSide>, recorded_this_siege: bool } // Pure camp-nights state machine updated once per frame.
+pub struct CampNights { cfg: CampNightsConfig, save: CampNightsSave, test_mode: bool, attack: Option<(NightKind, bool)>, timer: f32, attackers: Vec<u64>, banged: Vec<u64>, spawned: bool, breach: bool, warned: bool, hud: Option<CampNightHud>, map: Option<String>, smoke: bool, anchor: Option<Vec3>, learn_cfg: SiegeLearningConfig, side_defences: [f32; 4], siege_hits: [f32; 4], siege_undefended: [f32; 4], active_focus: Option<SiegeSide>, recorded_this_siege: bool, blood: BloodMoon } // Pure camp-nights state machine updated once per frame.
+
+game_camp/src/camp_nights/runtime/blood.rs
+CampNights::set_heat(&mut self, generators_running: bool, gunshots: u32) // Feeds this frame's heat sources (running generators, gunshots at the camp) to the Blood Moon.
+CampNights::blood_moon_sky(&self) -> Option<(Vec3, f32)> // Red sky tint for the render lighting: `(colour, strength 0..1)`, or `None` by day.
+CampNights::blood_reward(&self) -> &[BloodRewardEntry] // Items the dawn reward crate drops at the camp gate.
+CampNights::blood_special_kinds(&self) -> &[String] // Special zombie kinds used by the later Blood Moon waves.
+CampNights::push_attackers(&mut self, ids: Vec<u64>) // Adds spawned zombie ids to the running attack (Blood Moon wave or reinforcement).
 
 game_camp/src/camp_nights/runtime/construct.rs
 CampNights::new(cfg: CampNightsConfig) -> Self // Creates a new camp-nights controller with the given config.
@@ -469,7 +520,7 @@ pub enum NightKind { Probe, Siege } // Type of camp-night attack.
 pub struct CampNightsSave { next_siege_day: i32, last_night_day: i32, pending_yard: bool, breached: bool, learning: SiegeMemory } // Persistent camp-night schedule, breach state, and S16 siege memory stored in save files.
 pub struct NightZombie<'a> { id: u64, kind: &'a str, position: Vec3, banging: bool } // Snapshot of one living zombie near the camp for a single simulation tick.
 pub struct CampNightInput<'a> { dt: f32, day: i32, hour: f32, camp_center: Vec3, camp_yaw: f32, wall_radius: f32, player: Vec3, walls_level: u8, wall_hp: f32, wall_hp_max: f32, zombies: &'a [NightZombie<'a>] } // Inputs passed into `CampNights::tick` once per frame.
-pub enum CampNightEvent { WarningStarted, SpawnAttack, SpawnYard, AwayResolved, WallsBreached, YardCleared, AttackOver } // Events emitted by `CampNights::tick` for spawning, damage, and HUD notices.
+pub enum CampNightEvent { WarningStarted, SpawnAttack, SpawnYard, AwayResolved, WallsBreached, YardCleared, AttackOver, BloodMoonDusk, BloodWave, BloodMoonEnded } // Events emitted by `CampNights::tick` for spawning, damage, and HUD notices.
 pub enum AttackerOrder { BangAt, EnterYard } // Movement/attack directive issued to an active night attacker.
 pub struct CampNightOut { events: Vec<CampNightEvent>, wall_damage: f32, orders: Vec<(u64, AttackerOrder)> } // Output of one `CampNights::tick` call.
 pub struct CampNightHud { text: String, wall_fraction: Option<f32>, danger: bool } // HUD status banner state produced by `CampNights`.
@@ -1392,6 +1443,7 @@ pub fn job_rows(bounties: &[BountyDef], guild_tasks: &[GuildTask], distress_name
 pub fn cap_rows(rows: &[JobRow], max: usize) -> &[JobRow] // The first `max` rows (the list is never made longer).
 
 game_camp/src/lib.rs
+pub mod blood_moon
 pub mod bounties
 pub mod building
 pub mod camp
@@ -1414,6 +1466,7 @@ pub mod rescue
 pub mod rescue_place
 pub mod rescue_floor
 pub mod team_anim
+pub mod workstations
 
 game_camp/src/map/buildings.rs
 pub struct PoiSiteInfo { poi_id: String, building_type: String, position: Vec2, crate_ids: Vec<String> } // A POI building lot that can be discovered on the map.
@@ -1698,3 +1751,67 @@ pub struct NpcAnimPlan<'a> { weapon: Option<&'a str>, aiming: bool, gun_fired: b
 pub fn plan_npc_anim<'a>(cfg: &'a TeamAnimConfig, input: &NpcAnimInput<'a>, track: &mut NpcAnimTrack,) -> NpcAnimPlan<'a> // Maps an NPC's gameplay state to `HumanoidAnimator` parameters and one-shot triggers.
 
 game_camp/src/team_anim/companion.rs
+
+game_camp/src/workstations/config.rs
+pub struct StationItem { id: String, count: u32 } // One ingredient or result line: an item id and how many (same shape as recipes.json).
+StationItem::new(id: impl Into<String>, count: u32) -> Self
+StationItem::label(&self) -> String // "2 Iron Ore" style label for prompts.
+pub struct StationXp { skill: String, amount: f32 } // Skill XP a finished station recipe gives.
+pub struct StationRecipeDef { id: String, name: String, inputs: Vec<StationItem>, outputs: Vec<StationItem>, seconds: f32, xp: Option<StationXp> } // One recipe a workstation can run.
+pub struct PassiveDef { item: String, seconds: f32, max: u32 } // A station that makes something by itself over time (rain collector).
+pub struct StationDef { name: String, model: String, range: f32, max_queue: usize, recipes: Vec<StationRecipeDef>, passive: Option<PassiveDef> } // One workstation kind: its name, model, reach, recipes and optional passive output.
+pub struct WorkstationsConfigData { stations: BTreeMap<String, StationDef> } // Shape of `data/workstations.json`.
+pub enum WorkstationsLoadError { Io, Parse, Validation }
+pub struct WorkstationsConfig // Loader and validator for `data/workstations.json`.
+WorkstationsConfig::from_repo() -> Result<WorkstationsConfigData, WorkstationsLoadError> // Loads the real file from the repository root.
+WorkstationsConfig::load(path: &Path) -> Result<WorkstationsConfigData, WorkstationsLoadError> // Reads and validates a workstations.json at `path`.
+WorkstationsConfig::from_json(text: &str) -> Result<WorkstationsConfigData, WorkstationsLoadError> // Parses workstations.json text and validates it.
+WorkstationsConfig::validate(data: &WorkstationsConfigData) -> Result<(), WorkstationsLoadError> // Checks that every station can actually run something and that counts are sane.
+
+game_camp/src/workstations/manager.rs
+pub const WORKSTATIONS_SAVE_ID: &str // Save key of the workstation manager.
+pub const USE_REACH: f32 // Default reach when a station definition has none.
+pub const USE_FACING_DOT: f32 // How much the player must face a station to use it.
+pub struct PlacedStation { part_id: u32, kind: String, position: Vec3, queue: StationQueue, passive_elapsed: f32, passive_ready: u32 } // One station standing in the world.
+pub struct StationEvent { part_id: u32, kind: String, name: String, outputs: Vec<StationItem>, xp_skill: String, xp: f32 } // Something a finished job did, for toasts and skill XP.
+pub enum UseOutcome { Collected, Started, Full, Missing, Nothing } // What pressing E at a station did.
+pub struct WorkstationManager { config: WorkstationsConfigData, stations: BTreeMap<u32, PlacedStation>, restored: BTreeMap<u32, StationSave> } // All placed workstations and their queues.
+WorkstationManager::new(config: WorkstationsConfigData) -> Self
+WorkstationManager::from_repo() -> Result<Self, WorkstationsLoadError> // Loads `data/workstations.json` from the repository root.
+WorkstationManager::config(&self) -> &WorkstationsConfigData
+WorkstationManager::placed(&self) -> &BTreeMap<u32, PlacedStation>
+WorkstationManager::station(&self, part_id: u32) -> Option<&PlacedStation>
+WorkstationManager::def(&self, kind: &str) -> Option<&StationDef>
+WorkstationManager::is_station_part(&self, part: &str) -> bool // True when this build part id is one of our station kinds.
+WorkstationManager::sync_from_base(&mut self, base: &BaseState) // Matches the stations to the station parts standing in the base:
+WorkstationManager::tick(&mut self, dt: f32) -> Vec<StationEvent> // Advances every station queue and passive producer by `dt` seconds.
+WorkstationManager::nearest(&self, pos: Vec3, facing: Vec3) -> Option<u32> // Nearest station in front of the player, within its own reach.
+WorkstationManager::prompt(&self, part_id: u32, bag: &Inventory) -> Option<String> // The "[E] ..." line for a station, or None when it is not a station.
+WorkstationManager::use_station(&mut self, part_id: u32, bag: &mut Inventory) -> UseOutcome // E at a station: collect what is ready first, otherwise start the first
+WorkstationManager::to_save(&self) -> Value // Writes every station queue (part ids are stable in the base save).
+WorkstationManager::from_save(&mut self, data: &Value) // Reads saved queues; they attach to their parts on the next sync.
+
+game_camp/src/workstations/mod.rs
+pub mod config
+pub mod manager
+pub mod queue
+
+game_camp/src/workstations/queue.rs
+pub struct QueuedJob { recipe_id: String, name: String, inputs: Vec<StationItem>, outputs: Vec<StationItem>, seconds: f32, elapsed: f32, xp_skill: String, xp: f32 } // One queued job with its own timer.
+QueuedJob::new(def: &StationRecipeDef) -> Self // A fresh job from a recipe definition.
+QueuedJob::remaining(&self) -> f32 // Seconds left on this job (never below 0).
+QueuedJob::progress(&self) -> f32 // Share done from 0.0 to 1.0.
+pub struct FinishedJob { recipe_id: String, name: String, outputs: Vec<StationItem>, xp_skill: String, xp: f32 } // A job that just finished, reported by [`StationQueue::tick`].
+pub fn merge_item(list: &mut Vec<StationItem>, id: &str, count: u32) // Adds `count` of `id` into a list, merging with an existing line.
+pub struct StationQueue { jobs: Vec<QueuedJob>, ready: Vec<StationItem> } // Ordered jobs and the finished outputs waiting to be picked up.
+StationQueue::new() -> Self
+StationQueue::jobs(&self) -> &[QueuedJob]
+StationQueue::ready(&self) -> &[StationItem]
+StationQueue::ready_mut(&mut self) -> &mut Vec<StationItem>
+StationQueue::len(&self) -> usize
+StationQueue::is_empty(&self) -> bool
+StationQueue::front(&self) -> Option<&QueuedJob> // The job running right now (the first in line).
+StationQueue::enqueue(&mut self, def: &StationRecipeDef) // Adds a job at the back of the line.
+StationQueue::tick(&mut self, dt: f32) -> Vec<FinishedJob> // Advances the front job by `dt` seconds. Returns every job that finished
+StationQueue::take_ready(&mut self) -> Vec<StationItem> // Takes all finished outputs out of the queue.
+StationQueue::clear(&mut self) // Drops every job and finished output.

@@ -101,6 +101,7 @@ fn run_shoot(
             animals: actors.wildlife.as_mut().map(|w| &mut w.sim),
             animal_bonus,
             horses: actors.horses.as_mut(),
+            raiders: play.raiders.as_mut(),
         },
         &world.physics,
     )?;

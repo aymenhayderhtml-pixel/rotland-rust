@@ -308,7 +308,7 @@ pub struct DataError { file_name: String, message: String } // Error when loadin
 pub fn load_world_generator(seed: i32, data_dir: impl AsRef<Path>,) -> Result<world::WorldGenerator, DataError> // Loads a `WorldGenerator` from the given data directory with clean file-naming error reporting.
 
 game_core/src/items/def.rs
-pub enum ItemCategory { Food, Drink, Medical, Weapon, Ammo, Material, Tool, Placeable, Fuel, Attachment } // Categories of items in Rotland (matches scripts/Items/ItemRegistry.cs Categories).
+pub enum ItemCategory { Food, Drink, Medical, Weapon, Ammo, Material, Tool, Placeable, Fuel, Attachment, Clothing } // Categories of items in Rotland (matches scripts/Items/ItemRegistry.cs Categories).
 ItemCategory::as_str(&self) -> &'static str
 pub struct ItemEffects { hunger: f32, thirst: f32, health: f32 } // Change to each survival stat when an item is used (port of scripts/Items/ItemEffects.cs).
 pub struct SkillBookDef { skill: String, xp_boost: f32 } // Skill book boost metadata loaded from `data/items.json` (`skillBook`).
@@ -429,6 +429,52 @@ pub fn try_start_inventory(registry: &ItemRegistry) -> Result<Inventory, StartIn
 pub fn start_inventory(registry: &ItemRegistry) -> Inventory // Creates a new Inventory pre-populated with starting items from data/start_inventory.json.
 pub fn start_inventory_from_path(registry: &ItemRegistry, path: &Path,) -> Result<Inventory, StartInventoryLoadError> // Creates a new Inventory pre-populated from the specified start_inventory.json path.
 
+game_core/src/journal/category.rs
+pub enum JournalCategory { Zombies, Animals, Ores, Recipes, Factions, Notes }
+JournalCategory::key(&self) -> &'static str // The key of the page in data/journal.json and in the save.
+JournalCategory::label(&self) -> &'static str // The tab label on the journal screen.
+JournalCategory::from_key(key: &str) -> Option<Self> // The page with this key, None for an unknown key.
+
+game_core/src/journal/data.rs
+pub struct SeeDistances { zombie_metres: f32, animal_metres: f32, ore_metres: f32 } // How close something must be to count as seen. Numbers live in data/journal.json `see`.
+SeeDistances::metres(&self, category: JournalCategory) -> f32 // The see distance of one page (0 for pages that unlock on an action, not on sight).
+pub struct JournalData { see: SeeDistances, zombies: Vec<JournalEntry>, animals: Vec<JournalEntry>, ores: Vec<JournalEntry>, recipes: Vec<JournalEntry>, factions: Vec<JournalEntry>, notes: Vec<JournalEntry> } // Shape of data/journal.json: the see distances and one entry list per page.
+JournalData::from_json(text: &str) -> Result<Self, String> // Parses and checks the JSON text of data/journal.json.
+JournalData::load(path: impl AsRef<Path>) -> Result<Self, String> // Reads data/journal.json from a path.
+JournalData::from_repo() -> Result<Self, String> // Reads the repo's data/journal.json.
+JournalData::validate(&self) -> Result<(), String> // Every id is non-empty and used once per page.
+JournalData::entries(&self, category: JournalCategory) -> &[JournalEntry] // The entries of one page, in file order.
+JournalData::entry(&self, category: JournalCategory, id: &str) -> Option<&JournalEntry> // One entry of a page by id.
+JournalData::count(&self, category: JournalCategory) -> usize // How many entries a page has.
+
+game_core/src/journal/entry.rs
+pub struct JournalEntry { id: String, name: String, text: String, weak: Option<String> } // One entry of a journal page: a zombie kind, an animal species, an ore, a recipe, a faction
+JournalEntry::new(id: impl Into<String>, name: impl Into<String>, text: impl Into<String>) -> Self // A plain entry with no weak spot.
+
+game_core/src/journal/mod.rs
+
+game_core/src/journal/state.rs
+pub const JOURNAL_SAVE_ID: &str // Save key of the journal in `systems.extra`.
+pub struct Journal { data: JournalData, seen: BTreeSet<String> } // The auto journal. The text comes from data/journal.json; only the unlocked ids are saved.
+Journal::new(data: JournalData) -> Self // A journal with the given text and nothing unlocked yet.
+Journal::from_repo() -> Result<Self, String> // Loads the real data/journal.json.
+Journal::data(&self) -> &JournalData
+Journal::unlock(&mut self, category: JournalCategory, id: &str) -> bool // Unlocks one entry. Returns true the first time it happens (false when already there or
+Journal::has(&self, category: JournalCategory, id: &str) -> bool // True when the entry is unlocked.
+Journal::see_zombie(&mut self, kind: &str) -> bool // A zombie kind was seen.
+Journal::see_animal(&mut self, species: &str) -> bool // An animal species was seen.
+Journal::mine_ore(&mut self, ore: &str) -> bool // An ore rock was seen or mined.
+Journal::learn_recipe(&mut self, recipe: &str) -> bool // A recipe was first crafted.
+Journal::meet_faction(&mut self, faction: &str) -> bool // A faction was met (its standing changed from where it started).
+Journal::entries(&self, category: JournalCategory) -> Vec<&JournalEntry> // The unlocked entries of a page, in data/journal.json order.
+Journal::unlocked_count(&self, category: JournalCategory) -> usize // How many entries of a page are unlocked.
+Journal::total_count(&self, category: JournalCategory) -> usize // How many entries a page has in total.
+Journal::see_zombie_metres(&self) -> f32 // How close a zombie must be to be recorded as seen.
+Journal::see_animal_metres(&self) -> f32 // How close an animal must be to be recorded as seen.
+Journal::see_ore_metres(&self) -> f32 // How close an ore rock must be to be recorded as seen.
+Journal::to_save(&self) -> Value // The save value: `{"seen": ["zombies/walker", ...]}`.
+Journal::from_save(&mut self, value: &Value) // Reads a save value. Entries that no longer exist in data/journal.json are dropped, so an
+
 game_core/src/lib.rs
 pub mod actions
 pub mod armor
@@ -443,6 +489,7 @@ pub mod health
 pub mod hints
 pub mod hud_math
 pub mod items
+pub mod journal
 pub mod loot
 pub mod marks
 pub mod nav

@@ -1,0 +1,80 @@
+{
+  "_why": "V10 P6: the auto journal. Text for every entry the player can unlock; ids match the other data files (zombies.json types, animals.json species, mine ore keys, recipes.json ids, factions.json ids).",
+  "see": {
+    "zombieMetres": 45.0,
+    "animalMetres": 40.0,
+    "oreMetres": 18.0
+  },
+  "zombies": [
+    { "id": "walker", "name": "Walker", "text": "The common dead: slow, stubborn and always in groups.", "weak": "The head. One clean headshot usually ends it." },
+    { "id": "runner", "name": "Runner", "text": "Fast and thin. It closes the gap while you reload.", "weak": "Leg hits slow it down. Otherwise the head." },
+    { "id": "brute", "name": "Brute", "text": "A wall of muscle that charges when it spots you.", "weak": "Step aside from the charge, then shoot the head while it recovers." },
+    { "id": "screamer", "name": "Screamer", "text": "Screams to call more of the dead to your position.", "weak": "Kill it first, from range. The head." },
+    { "id": "crawler", "name": "Crawler", "text": "Drags itself along the ground and lunges at your legs.", "weak": "Step back and shoot down. The head sits low." },
+    { "id": "frozen", "name": "Frozen", "text": "Cold-slowed but tough. Its bite chills you to the bone.", "weak": "The head. Warm up by a fire after the fight." },
+    { "id": "husk", "name": "Husk", "text": "Thin, fast and fragile: it lunges from close range.", "weak": "It dies easily. Watch the lunge and hit the head." },
+    { "id": "bloater", "name": "Bloater", "text": "Swollen with gas. It bursts into a toxic cloud when it dies.", "weak": "Kill it from far away. The cloud is the real danger." },
+    { "id": "spitter", "name": "Spitter", "text": "Keeps its distance and spits acid that leaves a burning puddle.", "weak": "Strafe the spit, then close in. The head." },
+    { "id": "riot", "name": "Riot", "text": "Still wears riot armour. Body shots barely scratch it.", "weak": "Only the exposed head takes full damage." },
+    { "id": "stalker", "name": "Stalker", "text": "Hunts at night, follows quietly and strikes from behind.", "weak": "Watch the shadows after dark. The head." }
+  ],
+  "animals": [
+    { "id": "deer", "name": "Deer", "text": "A shy grazer. It runs at the first noise." },
+    { "id": "rabbit", "name": "Rabbit", "text": "Small and quick. A lucky shot or a snare gets it." },
+    { "id": "boar", "name": "Boar", "text": "Charges when cornered. Its meat feeds you for days." },
+    { "id": "wolf", "name": "Wolf", "text": "Hunts in packs. Alone, you are the prey." },
+    { "id": "bear", "name": "Bear", "text": "Slow, huge and territorial. Do not wake it." },
+    { "id": "cougar", "name": "Cougar", "text": "Stalks you quietly, then pounces." },
+    { "id": "moose", "name": "Moose", "text": "Big and bad-tempered. It charges anything close." },
+    { "id": "fox", "name": "Fox", "text": "Small, shy and clever. It flees before you can aim." }
+  ],
+  "ores": [
+    { "id": "coal", "name": "Coal", "text": "Black rock that burns: furnaces, forges and campfires." },
+    { "id": "copper", "name": "Copper", "text": "Soft orange metal for wires, pots and bullet jackets." },
+    { "id": "iron", "name": "Iron", "text": "The workhorse metal: tools, nails, guns and armour." },
+    { "id": "silver", "name": "Silver", "text": "A pale shine. Traders pay well for it." },
+    { "id": "quartz", "name": "Quartz", "text": "Clear crystal that melts into glass." },
+    { "id": "gold", "name": "Gold", "text": "Rare and soft. Worth a fortune to the right trader." },
+    { "id": "gem", "name": "Gem", "text": "A cut stone in the rough. The rarest find in the mine." }
+  ],
+  "recipes": [
+    { "id": "bandage", "name": "Bandage", "text": "Cloth torn into strips. Stops bleeding." },
+    { "id": "campfire_kit", "name": "Campfire Kit", "text": "Stones, wood and tinder: a fire you can place anywhere." },
+    { "id": "cooked_meat", "name": "Cook Meat", "text": "Raw meat over a fire. Safer and better than eating it raw." },
+    { "id": "water_bottle", "name": "Boil Water", "text": "Boils dirty water clean in a bottle." },
+    { "id": "bread", "name": "Bake Bread", "text": "Flour and water into a warm loaf." },
+    { "id": "baked_potato", "name": "Bake Potato", "text": "A potato in the embers: simple and filling." },
+    { "id": "vegetable_stew", "name": "Make Vegetable Stew", "text": "Vegetables simmered together. Warms you through." },
+    { "id": "fish_cooked", "name": "Cook Fish", "text": "Fresh fish over the fire." },
+    { "id": "warm_jacket", "name": "Warm Jacket", "text": "Stitched hide and wool: keeps the cold out." },
+    { "id": "wool_hat", "name": "Wool Hat", "text": "A knitted hat. Half the warmth leaves through your head." },
+    { "id": "desert_scarf", "name": "Desert Scarf", "text": "Light cloth against sun and sand." },
+    { "id": "hand_warmer", "name": "Hand Warmer", "text": "A small heat pack for frozen fingers." },
+    { "id": "molotov", "name": "Molotov", "text": "A bottle of fuel and a rag. Throw it and run." },
+    { "id": "splint", "name": "Make Splint", "text": "Wood and cloth that hold a broken bone still." },
+    { "id": "tourniquet", "name": "Make Tourniquet", "text": "Stops heavy bleeding fast, but not for long." },
+    { "id": "suture_kit", "name": "Make Suture Kit", "text": "Needle and thread for closing deep wounds." },
+    { "id": "charcoal_tabs", "name": "Burn Charcoal", "text": "Charcoal tablets: soothes a poisoned stomach." },
+    { "id": "disinfectant", "name": "Mix Disinfectant", "text": "Alcohol and herbs that clean a wound." },
+    { "id": "salted_jerky", "name": "Dry Meat", "text": "Salted, dried meat that keeps for a long trip." },
+    { "id": "smoked_fish", "name": "Smoke Fish", "text": "Fish smoked over a low fire. Keeps for days." },
+    { "id": "canned_stew", "name": "Open a Stew", "text": "A can of stew warmed by the fire." },
+    { "id": "berry_jam", "name": "Mash Fruit Jam", "text": "Berries mashed into a sweet spread." },
+    { "id": "herbal_tea", "name": "Brew Herbal Tea", "text": "Herbs in hot water: calms and heals a little." },
+    { "id": "mushroom_soup", "name": "Cook Mushroom Soup", "text": "Mushrooms boiled into a thin soup. Check them twice." },
+    { "id": "hardtack", "name": "Bake Hardtack", "text": "Flour and water baked rock hard. Keeps forever." },
+    { "id": "bone_broth", "name": "Boil Bone Broth", "text": "Bones simmered for hours. Restores a lot." },
+    { "id": "pemmican", "name": "Make Pemmican", "text": "Dried meat, fat and berries: the best travel food." },
+    { "id": "fish_pie", "name": "Bake Fish Pie", "text": "Fish and roots under a crust." },
+    { "id": "veggie_stew", "name": "Make Veggie Stew", "text": "Whatever grew, simmered together." },
+    { "id": "apple_pie", "name": "Bake Apple Pie", "text": "Apples and pastry. A rare treat." },
+    { "id": "trail_mix", "name": "Mix Trail Mix", "text": "Nuts, dried fruit and seeds for the road." }
+  ],
+  "factions": [
+    { "id": "railroad_guild", "name": "Railroad Guild", "text": "Keeps the trains and the lines running. Their traders travel the rail." },
+    { "id": "free_traders", "name": "Free Traders", "text": "Neutral merchants. They sell to anyone with dollars." },
+    { "id": "iron_remnant", "name": "Iron Remnant", "text": "Old army people and gunmakers. They value order and steel." },
+    { "id": "scrap_raiders", "name": "Scrap Raiders", "text": "Bandits of the roads and the scrap piles. They start hostile." }
+  ],
+  "notes": []
+}

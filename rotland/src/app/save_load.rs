@@ -108,6 +108,10 @@ pub fn save_now(
         file.systems.extra.insert("mega_herds".into(), v);
     }
     file.systems.extra.insert(game::MAP_PINS_SAVE_ID.into(), play_state.map_pins.to_save());
+    // V10 P6: the journal (only the ids of the entries the player unlocked)
+    file.systems
+        .extra
+        .insert(game::journal::JOURNAL_SAVE_ID.into(), play_state.journal.to_save());
     // V10 W1: the season state (the clock day still decides it each frame)
     file.systems
         .extra
@@ -147,6 +151,10 @@ pub fn save_now(
         crate::comfort_play::COMFORT_SAVE_ID.into(),
         crate::comfort_play::to_save(&play.comfort),
     );
+    // V10 S2: worn clothing and its wetness
+    file.systems
+        .extra
+        .insert(game::clothing::SAVE_ID.into(), play_state.clothing.to_save());
     match slots.write(session.active_slot as usize, &file) {
         Ok(()) => {
             log::info!(

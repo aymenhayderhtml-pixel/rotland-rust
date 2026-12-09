@@ -31,7 +31,7 @@ world/src/biome/mod.rs
 pub mod ambient
 pub mod layout
 pub mod registry
-pub enum BiomeId { Plains, Forest, Desert, Snow, Swamp, Mountains } // The six biomes of the open world. Plains and Forest keep discriminants 0 and 1 for golden save/test compatibility.
+pub enum BiomeId { Plains, Forest, Desert, Snow, Swamp, Mountains, Badlands, CoastalCliffs, Taiga, BirchWoods } // The ten biomes of the open world. Plains and Forest keep discriminants 0 and 1 for golden
 BiomeId::key(self) -> &'static str
 BiomeId::from_key(key: &str) -> Option<BiomeId>
 BiomeId::index(self) -> usize
@@ -40,11 +40,11 @@ world/src/biome/registry.rs
 pub struct BiomeGround { base: [u8; 3], alt: [u8; 3], slope: [u8; 3], peak: Option<[u8; 3]>, peak_height: f32 } // Ground RGB colors (0-255) for a biome outside the core circle.
 pub struct BiomeHeight { base: f32, amplitude: f32, frequency: f32, octaves: i32, ridged: bool, dune: f32 } // Procedural heightfield parameters for a biome outside the core circle.
 pub struct BiomeDef { key: String, name: String, why: String, map_color: [u8; 3], fog_tint: [u8; 3], ground: BiomeGround, height: BiomeHeight, scatter: Vec<ScatterRule>, zombie_density: f32, loot_table: String, animals: Vec<String>, temperature_day: f32, temperature_night: f32, thirst_mult: f32, footstep: String } // Complete data-driven definition for one biome loaded from `data/biomes.json`.
-pub struct BiomeRegistry { biomes: [BiomeDef; BiomeId::COUNT] } // Registry holding all 6 biome definitions indexed by `BiomeId`.
+pub struct BiomeRegistry { biomes: [BiomeDef; BiomeId::COUNT] } // Registry holding all biome definitions indexed by `BiomeId`.
 BiomeRegistry::load() -> Result<Self, String> // Loads `data/biomes.json` via `paths::try_repo_path`.
 BiomeRegistry::load_from_file(path: impl AsRef<Path>) -> Result<Self, String> // Loads a biome registry from an explicit file path.
-BiomeRegistry::from_json(json: &str) -> Result<Self, String> // Parses and validates biome definitions from a JSON string, ensuring all 6 biomes exist.
-BiomeRegistry::get(&self, id: BiomeId) -> &BiomeDef // Returns the biome definition for `id`. Never panics because `from_json` guarantees all 6 keys.
+BiomeRegistry::from_json(json: &str) -> Result<Self, String> // Parses and validates biome definitions from a JSON string, ensuring every biome exists.
+BiomeRegistry::get(&self, id: BiomeId) -> &BiomeDef // Returns the biome definition for `id`. Never panics because `from_json` guarantees all keys.
 
 world/src/camp_layout/buildings.rs
 pub fn camp_gunsmith_prop(site: &SettlementSite) -> PropInstance // Returns the camp gunsmith workbench prop inside the settlement (present at all gunsmith tiers, 0..=3).

@@ -9,12 +9,16 @@
     "dayCap": 6,
     "nightCap": 3,
     "biomes": {
-      "forest": ["deer", "boar", "wolf"],
-      "plains": ["deer", "rabbit"],
+      "forest": ["deer", "boar", "wolf", "bear", "cougar", "fox", "moose"],
+      "plains": ["deer", "rabbit", "fox"],
       "desert": ["rabbit"],
-      "snow": ["deer", "rabbit"],
-      "swamp": ["boar"],
-      "mountains": ["deer", "rabbit", "wolf"]
+      "snow": ["deer", "rabbit", "bear", "moose", "fox", "cougar"],
+      "swamp": ["boar", "bear", "fox"],
+      "mountains": ["deer", "rabbit", "wolf", "cougar", "moose"],
+      "taiga": ["deer", "boar", "wolf", "bear", "cougar", "fox", "moose"],
+      "badlands": ["rabbit", "fox"],
+      "coastal_cliffs": ["deer", "rabbit", "wolf"],
+      "birch_woods": ["deer", "boar", "rabbit", "fox"]
     }
   },
   "behaviour": {
@@ -78,6 +82,47 @@
       "attackRange": 1.8, "attackDamage": 12, "attackCooldown": 1.2, "attackKnockback": 4,
       "xp": 40, "meat": 3, "hide": 1,
       "clipFallbacks": {"charge": "run", "attack": "run", "alert": "idle"}
+    },
+    "bear": {
+      "name": "Bear", "model": "boar", "scale": 1.6,
+      "health": 320, "bodyRadius": 0.7, "bodyHeight": 1.5,
+      "walkSpeed": 0.9, "runSpeed": 6.5, "detectRange": 18, "herd": [1, 1],
+      "danger": true, "territory": 16, "chargeSpeed": 7.5,
+      "attackRange": 2.2, "attackDamage": 45, "attackCooldown": 1.8, "attackKnockback": 10,
+      "fightRange": 2.6, "fightDamage": 40,
+      "xp": 150, "meat": 8, "hide": 2,
+      "alertSound": "bear_growl", "attackSound": "bear_maul"
+    },
+    "cougar": {
+      "name": "Cougar", "model": "dog_dark", "scale": 0.9,
+      "health": 90, "bodyRadius": 0.35, "bodyHeight": 0.7,
+      "walkSpeed": 1.6, "runSpeed": 10, "detectRange": 35, "herd": [1, 1],
+      "danger": true, "stalk": true, "pounceRange": 7, "chargeSpeed": 12,
+      "attackRange": 1.7, "attackDamage": 18, "attackCooldown": 1.0, "attackKnockback": 5,
+      "fightRange": 1.8, "fightDamage": 12,
+      "xp": 60, "meat": 3, "hide": 1,
+      "clipFallbacks": {"graze": "idle", "alert": "idle", "charge": "run", "attack": "bite"},
+      "alertSound": "cougar_hiss", "attackSound": "cougar_yowl"
+    },
+    "moose": {
+      "name": "Moose", "model": "deer_buck", "buckModel": "deer_buck", "buckChance": 1.0, "scale": 1.45,
+      "health": 220, "bodyRadius": 0.6, "bodyHeight": 1.8,
+      "walkSpeed": 1.0, "runSpeed": 8, "detectRange": 13, "herd": [1, 1],
+      "danger": true, "chargeSpeed": 11,
+      "attackRange": 2.4, "attackDamage": 32, "attackCooldown": 1.6, "attackKnockback": 9,
+      "fightRange": 2.5, "fightDamage": 28,
+      "xp": 100, "meat": 10, "hide": 2, "antler": 2,
+      "clipFallbacks": {"charge": "run", "attack": "run"},
+      "alertSound": "moose_bellow", "attackSound": "moose_stomp"
+    },
+    "fox": {
+      "name": "Fox", "model": "dog_dark", "scale": 0.5,
+      "health": 20, "bodyRadius": 0.18, "bodyHeight": 0.45,
+      "walkSpeed": 1.2, "runSpeed": 9, "detectRange": 18, "herd": [1, 1], "zigzag": true,
+      "fleesZombies": true, "zombieSenseRange": 14,
+      "xp": 15, "meat": 1, "hide": 1,
+      "clipFallbacks": {"graze": "idle", "alert": "idle"},
+      "alertSound": "fox_yip"
     }
   }
 }

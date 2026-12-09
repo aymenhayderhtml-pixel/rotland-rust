@@ -8,6 +8,7 @@ use super::action::HubAction;
 use super::draw_bag::draw_bag;
 use super::draw_bounties::draw_bounties;
 use super::draw_dog::{draw_dog_menu, draw_dog_name_dialog, draw_dog_pack};
+use super::draw_journal::draw_journal;
 use super::draw_profile::draw_profile;
 use super::draw_skills::draw_skills;
 use super::draw_trunk::draw_trunk;
@@ -187,6 +188,10 @@ fn draw_body(
                 None
             }
         },
+        HubTab::Journal => {
+            draw_journal(ui, state, view);
+            None
+        }
         HubTab::Settings => {
             ui.vertical_centered(|ui| {
                 ui.add_space(80.0);

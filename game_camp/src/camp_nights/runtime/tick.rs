@@ -25,6 +25,10 @@ impl CampNights {
             .length()
             <= self.cfg.near_camp_m;
 
+        // V10-W3: the Blood Moon rides on the camp-night rhythm (every 7th night).
+        out.events.extend(self.tick_blood_moon(&input));
+        let blood_assault = self.blood.active() && player_near;
+
         if self.save.next_siege_day <= 0 && self.save.last_night_day >= 0 {
             self.save.next_siege_day = first_siege_day(input.day, self.cfg.siege_every_nights);
         }
@@ -45,8 +49,12 @@ impl CampNights {
 
         if is_night && nd != self.save.last_night_day {
             self.save.last_night_day = nd;
-            let kind = if nd >= self.save.next_siege_day {
+            let scheduled = nd >= self.save.next_siege_day;
+            if scheduled {
                 self.save.next_siege_day += self.cfg.siege_every_nights.max(1);
+            }
+            // A Blood Moon night is a siege with more waves when the player is at the camp.
+            let kind = if blood_assault || scheduled {
                 NightKind::Siege
             } else {
                 NightKind::Probe
@@ -112,9 +120,15 @@ impl CampNights {
             return false;
         }
         if player_near {
-            let (size, brutes) = match kind {
-                NightKind::Probe => (self.cfg.probe_size, 0),
-                NightKind::Siege => (self.cfg.siege_size, self.cfg.siege_brutes),
+            // V10-W3: on a Blood Moon the wave plan (specials, heat, awake cap) replaces the
+            // plain siege size; the wall/breach flow below stays the same siege attack.
+            let blood = self.begin_blood_wave(input.day, input.zombies.len());
+            let (kind, size, brutes, specials) = match blood {
+                Some(plan) => (NightKind::Siege, plan.size, 0, plan.specials),
+                None => match kind {
+                    NightKind::Probe => (NightKind::Probe, self.cfg.probe_size, 0, 0),
+                    NightKind::Siege => (NightKind::Siege, self.cfg.siege_size, self.cfg.siege_brutes, 0),
+                },
             };
             let spawn_dist = if self.test_mode { self.cfg.test_mode.spawn_dist_m } else { self.cfg.spawn_dist_m };
             self.clear_attack();
@@ -131,7 +145,15 @@ impl CampNights {
                 self.recorded_this_siege = false;
             }
             self.attack = Some((kind, true));
-            out.events.push(CampNightEvent::SpawnAttack { kind, size, brutes, spawn_dist });
+            match blood {
+                Some(plan) => out.events.push(CampNightEvent::BloodWave {
+                    wave: plan.wave,
+                    size,
+                    specials,
+                    spawn_dist,
+                }),
+                None => out.events.push(CampNightEvent::SpawnAttack { kind, size, brutes, spawn_dist }),
+            }
             return false;
         }
         let wall_damage = if kind == NightKind::Siege && input.walls_level > 0 {
@@ -221,7 +243,28 @@ impl CampNights {
         self.banged.extend(started);
         self.attackers.retain(|id| !finished.contains(id));
 
-        if (self.spawned && self.attackers.is_empty()) || !is_night {
+        // V10-W3: keep the Blood Moon wave fed under the awake cap.
+        if self.blood.active()
+            && let Some((size, specials)) = self.reinforce_blood_wave(input.zombies.len())
+        {
+            let spawn_dist = if self.test_mode { self.cfg.test_mode.spawn_dist_m } else { self.cfg.spawn_dist_m };
+            out.events.push(CampNightEvent::BloodWave {
+                wave: self.blood_wave(),
+                size,
+                specials,
+                spawn_dist,
+            });
+            self.spawned = false;
+        }
+
+        if (self.spawned && self.attackers.is_empty() && self.blood_wave_cleared()) || !is_night {
+            if is_night && self.blood_wants_next_wave() {
+                // The next Blood Moon wave spawns through `step_pending` after a short pause.
+                self.attack = Some((NightKind::Siege, false));
+                self.timer = 0.0;
+                self.spawned = false;
+                return;
+            }
             if kind == NightKind::Siege {
                 self.record_siege_outcome();
             }
@@ -239,6 +282,10 @@ impl CampNights {
         let effective_hp = (input.wall_hp - dmg).max(0.0);
         self.hud = build_hud(self.breach, attack_started, warning, hours_left, effective_hp, input.wall_hp_max);
         self.map = build_map_warning(self.breach, attack_started, warning, hours_left);
+        self.merge_blood_hud();
+        if self.blood.active() {
+            self.map = Some("Blood Moon!".to_string());
+        }
     }
 
     fn record_siege_outcome(&mut self) {

@@ -12,7 +12,7 @@ fn test_data_loads_completely() {
     let config = AnimalConfigData::from_repo().expect("data/animals.json must load");
     let mut compared = 0;
 
-    assert_eq!(config.species.len(), 4, "animals.json has 4 species (R93 adds wolf)");
+    assert_eq!(config.species.len(), 8, "animals.json has 8 species (V10-D4 adds bear, cougar, moose, fox)");
     compared += 1;
 
     let deer = config.species("deer").expect("deer species");
@@ -63,11 +63,12 @@ fn test_spawn_picks_on_real_data_for_fixed_seed() {
     assert!(spawned > 0, "Animals should have spawned");
     assert!(spawned <= 6, "Must not exceed day cap (6)");
 
+    let forest = animals.config.spawn.biomes.get("forest").expect("forest spawn table").clone();
     let mut compared = 0;
     for animal in &animals.list {
         assert!(
-            animal.species_id == "deer" || animal.species_id == "boar" || animal.species_id == "wolf",
-            "Forest species must be deer, boar or wolf, got {}",
+            forest.contains(&animal.species_id),
+            "Forest species must come from the forest spawn table, got {}",
             animal.species_id
         );
         let dist = animal.position.length();

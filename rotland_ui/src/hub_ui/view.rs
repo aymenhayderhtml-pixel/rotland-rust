@@ -7,6 +7,7 @@ use game::{
     Bank, BountyManager, CraftingSystem, DifficultyConfigData, DifficultySettings, Hotbar,
     Inventory, ItemDef, ItemRegistry, RecipeRegistry, SkillRegistry, SkillSystem, Wallet,
 };
+use game::clothing::{ClothingConfig, ClothingState};
 
 use crate::camp_ui::DistressTabInfo;
 
@@ -95,6 +96,11 @@ pub struct HubView<'a> {
     pub guild: Option<&'a GuildManager>,
     /// Reputation with each faction, for the small hub panel (V10 N1).
     pub factions: Vec<FactionRepView>,
+    /// V10 S2: worn clothing (7 layers) and its numbers, for the bag's Wearing strip.
+    pub clothing: Option<&'a ClothingState>,
+    pub clothing_cfg: Option<&'a ClothingConfig>,
+    /// The player's auto journal (V10 P6).
+    pub journal: Option<&'a game::journal::Journal>,
 }
 
 impl<'a> Default for HubView<'a> {
@@ -133,6 +139,9 @@ impl<'a> Default for HubView<'a> {
             distress: DistressTabInfo::default(),
             guild: None,
             factions: Vec::new(),
+            clothing: None,
+            clothing_cfg: None,
+            journal: None,
         }
     }
 }

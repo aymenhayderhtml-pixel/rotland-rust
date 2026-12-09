@@ -9,16 +9,19 @@ pub enum HubTab {
     Skills,
     Bounties,
     Map,
+    /// The auto journal (V10 P6).
+    Journal,
     Settings,
 }
 
 impl HubTab {
-    pub const ALL: [HubTab; 6] = [
+    pub const ALL: [HubTab; 7] = [
         HubTab::Profile,
         HubTab::Bag,
         HubTab::Skills,
         HubTab::Bounties,
         HubTab::Map,
+        HubTab::Journal,
         HubTab::Settings,
     ];
 
@@ -30,6 +33,7 @@ impl HubTab {
             Self::Skills => "Skills (L)",
             Self::Bounties => "Jobs (J)",
             Self::Map => "Map (M)",
+            Self::Journal => "Journal",
             Self::Settings => "Settings",
         }
     }
@@ -42,6 +46,7 @@ impl HubTab {
             Self::Skills => "Skills",
             Self::Bounties => "Jobs",
             Self::Map => "Map",
+            Self::Journal => "Journal",
             Self::Settings => "Settings",
         }
     }

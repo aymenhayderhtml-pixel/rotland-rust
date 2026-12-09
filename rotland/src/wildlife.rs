@@ -16,6 +16,7 @@ use physics::PhysicsWorld;
 use crate::combat::MeleeWorld;
 use crate::horse_view::{FIRST_HORSE_ID, HorseView};
 use crate::shooting::TargetWorld;
+use game::raiders::{FIRST_RAIDER_ID, Raiders};
 use crate::zombies::Zombies;
 
 /// Animal ids start here so they never meet zombie ids (zombies count up from 100).
@@ -83,7 +84,10 @@ impl Wildlife {
             let base = bones.len();
             bones.resize(base + look.rig.joint_count(), Mat4::IDENTITY);
             look.rig.sample(clip, t, &mut bones[base..]);
-            let model = Mat4::from_translation(a.position) * Mat4::from_rotation_y(a.yaw);
+            // V10-D4: reused models are scaled per species (a fox is a small dog, a bear a big boar).
+            let model = Mat4::from_translation(a.position)
+                * Mat4::from_rotation_y(a.yaw)
+                * Mat4::from_scale(Vec3::splat(a.species_data.scale));
             per_look[li].push(SkinInstance::new(model, base as u32));
         }
         per_look
@@ -163,10 +167,17 @@ pub struct Prey<'a> {
     pub animal_bonus: f32,
     /// Wild horses (R51-06a): they can be shot and struck, and drop nothing.
     pub horses: Option<&'a mut HorseView>,
+    /// V10 N2: armed raiders can be shot and struck too.
+    pub raiders: Option<&'a mut Raiders>,
 }
 
 impl Prey<'_> {
     fn hit_any(&mut self, id: u64, mut damage: DamageInfo, knockback: Vec3) -> bool {
+        if id >= FIRST_RAIDER_ID
+            && let Some(raiders) = self.raiders.as_deref_mut()
+        {
+            return raiders.hit(id, damage.amount, knockback);
+        }
         if id >= FIRST_HORSE_ID
             && let Some(horses) = self.horses.as_deref_mut()
         {
@@ -191,6 +202,9 @@ impl MeleeWorld for Prey<'_> {
         if let Some(h) = &self.horses {
             list.extend(h.sim.wild_melee_targets());
         }
+        if let Some(r) = &self.raiders {
+            list.extend(r.melee_targets());
+        }
         list
     }
 
@@ -211,6 +225,9 @@ impl TargetWorld for Prey<'_> {
         }
         if let Some(h) = &self.horses {
             list.extend(h.sim.wild_gun_targets());
+        }
+        if let Some(r) = &self.raiders {
+            list.extend(r.gun_targets());
         }
         list
     }

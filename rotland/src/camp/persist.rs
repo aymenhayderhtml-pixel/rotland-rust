@@ -26,6 +26,8 @@ impl Camp {
         }
         sys.extra.insert("camp_nights".into(), self.nights.to_save());
         sys.extra.insert(game::LIVING_WORLD_SAVE_ID.into(), self.living.to_save());
+        // V10-W3 B5: workstation queues attach to their build part ids on load
+        sys.extra.insert("workstations".into(), self.workstations.to_save());
         let mut visited: Vec<String> = self.settlements.visited().iter().cloned().collect();
         visited.sort();
         sys.settlements = Some(save::SettlementsSaveData {
@@ -108,6 +110,10 @@ impl Camp {
         {
             log::warn!("camp_nights not loaded: damaged data");
             warnings.push("Camp night data was damaged and was reset".to_string());
+        }
+        // V10-W3 B5: saved workstation queues (they attach to their parts on the next sync)
+        if let Some(v) = sys.extra.get("workstations") {
+            self.workstations.from_save(v);
         }
         if let Some(st) = &sys.settlements {
             self.load_upgrades_from_save(&st.camp_upgrades);

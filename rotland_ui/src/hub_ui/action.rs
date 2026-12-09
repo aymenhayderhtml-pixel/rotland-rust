@@ -27,6 +27,8 @@ pub enum HubAction {
     UseItem { slot: usize },
     /// Equip or unequip weapon in bag slot.
     EquipItem { slot: usize },
+    /// Take a worn clothing layer off (slot id, such as "head"), back into the bag.
+    UnequipClothing { slot: String },
     /// Drop count items from bag slot (0 = drop whole stack).
     DropItem { slot: usize, count: u32 },
     /// Split stack in the given bag slot.

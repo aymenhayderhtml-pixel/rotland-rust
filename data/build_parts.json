@@ -190,6 +190,56 @@
       "hp": 60.0,
       "cost": { "wood": 2, "scrap_metal": 1 },
       "blocksZombies": false
+    },
+    "furnace": {
+      "id": "furnace",
+      "name": "Furnace",
+      "snap": "cell",
+      "footprint": [[0, 0]],
+      "height": 1.6,
+      "hp": 180.0,
+      "cost": { "scrap_metal": 8, "wood": 4 },
+      "blocksZombies": true
+    },
+    "chem_bench": {
+      "id": "chem_bench",
+      "name": "Chemistry Bench",
+      "snap": "cell",
+      "footprint": [[0, 0]],
+      "height": 1.1,
+      "hp": 120.0,
+      "cost": { "wood": 6, "glass": 2, "scrap_metal": 2 },
+      "blocksZombies": true
+    },
+    "reload_bench": {
+      "id": "reload_bench",
+      "name": "Reloading Bench",
+      "snap": "cell",
+      "footprint": [[0, 0]],
+      "height": 1.0,
+      "hp": 120.0,
+      "cost": { "wood": 6, "steel_ingot": 1 },
+      "blocksZombies": true
+    },
+    "tanning_rack": {
+      "id": "tanning_rack",
+      "name": "Tanning Rack",
+      "snap": "cell",
+      "footprint": [[0, 0]],
+      "height": 1.8,
+      "hp": 100.0,
+      "cost": { "wood": 8, "hide": 2 },
+      "blocksZombies": true
+    },
+    "rain_collector": {
+      "id": "rain_collector",
+      "name": "Rain Collector",
+      "snap": "cell",
+      "footprint": [[0, 0]],
+      "height": 1.6,
+      "hp": 100.0,
+      "cost": { "wood": 4, "cloth": 2, "scrap_metal": 2 },
+      "blocksZombies": true
     }
   }
 }

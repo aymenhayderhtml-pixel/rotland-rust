@@ -23,7 +23,7 @@ fn economy_config_loads_from_repo_and_validates() {
         stock_count += 1;
     }
 
-    assert_eq!(stock_count, 23);
+    assert_eq!(stock_count, 39);
     assert!(stock_count > 0);
 }
 

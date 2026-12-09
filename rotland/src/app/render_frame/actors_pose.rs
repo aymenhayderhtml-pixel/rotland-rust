@@ -26,6 +26,7 @@ pub(super) struct ActorsPoseCtx<'a, 'b> {
     pub dogs: Option<&'a DogView>,
     pub horses: Option<&'a HorseView>,
     pub team_models: Option<&'a CompanionModels>,
+    pub raider_models: Option<&'a crate::raiders::RaiderModels>,
     pub player: Vec3,
     pub play: &'b PlaySide,
     pub camera_pos: Vec3,
@@ -95,6 +96,9 @@ pub(super) fn pose_actors<'a>(
     );
     if let Some(models) = ctx.team_models {
         actors.extend(models.pose(&ctx.play.team.figures, ctx.bones));
+    }
+    if let Some(models) = ctx.raider_models {
+        actors.extend(models.pose(ctx.play.raiders.as_ref(), ctx.bones));
     }
     keep_in_mine(&mut actors, ctx.mine);
     for batch in actors {

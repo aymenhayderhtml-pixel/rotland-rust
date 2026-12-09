@@ -3,9 +3,13 @@
   "blend_band": 400.0,
   "sectors": [
     { "biome": "desert", "center_deg": 0.0 },
+    { "biome": "badlands", "center_deg": 45.0 },
     { "biome": "swamp", "center_deg": 90.0 },
+    { "biome": "birch_woods", "center_deg": 135.0 },
     { "biome": "snow", "center_deg": 180.0 },
-    { "biome": "mountains", "center_deg": 270.0 }
+    { "biome": "taiga", "center_deg": 225.0 },
+    { "biome": "mountains", "center_deg": 270.0 },
+    { "biome": "coastal_cliffs", "center_deg": 315.0 }
   ],
   "sector_blend_deg": 14.0,
   "warp_deg": 22.0,

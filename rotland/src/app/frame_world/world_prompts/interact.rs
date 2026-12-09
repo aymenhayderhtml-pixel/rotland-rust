@@ -130,12 +130,35 @@ pub(super) fn world_props_interact(
         };
         *other_dist = (*other_dist).min(d);
     }
+    // V10-W3 B5: a placed workstation in front (collect ready goods or start a recipe)
+    let mut station_used = false;
+    if free_world && !play_state.has_prompt()
+        && let Some((prompt, toast)) = play_state.camp.workstation_interact(
+            ppos,
+            facing,
+            &mut play_state.inventory,
+            pressed,
+        )
+    {
+        if !prompt.is_empty() {
+            play_state.set_prompt(prompt);
+            *other_dist = (*other_dist).min(2.5);
+        }
+        if let Some(t) = toast {
+            play_state.show_toast(t);
+            play_state.hotbar.on_inventory_changed(&play_state.inventory);
+            if pressed {
+                station_used = true;
+                *pressed_out = false;
+            }
+        }
+    }
     farm_interact(
         play_state,
         world,
         ppos,
         facing,
-        pressed,
+        pressed && !station_used,
         bed,
         free_world,
         other_dist,

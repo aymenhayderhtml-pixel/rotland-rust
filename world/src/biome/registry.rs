@@ -58,7 +58,7 @@ struct BiomesFile {
     biomes: Vec<BiomeDef>,
 }
 
-/// Registry holding all 6 biome definitions indexed by `BiomeId`.
+/// Registry holding all biome definitions indexed by `BiomeId`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BiomeRegistry {
     biomes: [BiomeDef; BiomeId::COUNT],
@@ -80,7 +80,7 @@ impl BiomeRegistry {
         Self::from_json(&json)
     }
 
-    /// Parses and validates biome definitions from a JSON string, ensuring all 6 biomes exist.
+    /// Parses and validates biome definitions from a JSON string, ensuring every biome exists.
     pub fn from_json(json: &str) -> Result<Self, String> {
         let parsed: BiomesFile = serde_json::from_str(json)
             .map_err(|e| format!("failed to parse biomes JSON: {e}"))?;
@@ -109,18 +109,39 @@ impl BiomeRegistry {
             ));
         }
 
-        let [Some(plains), Some(forest), Some(desert), Some(snow), Some(swamp), Some(mountains)] =
-            slots
+        let [
+            Some(plains),
+            Some(forest),
+            Some(desert),
+            Some(snow),
+            Some(swamp),
+            Some(mountains),
+            Some(badlands),
+            Some(coastal_cliffs),
+            Some(taiga),
+            Some(birch_woods),
+        ] = slots
         else {
             return Err("internal error assembling biome registry".to_string());
         };
 
         Ok(Self {
-            biomes: [plains, forest, desert, snow, swamp, mountains],
+            biomes: [
+                plains,
+                forest,
+                desert,
+                snow,
+                swamp,
+                mountains,
+                badlands,
+                coastal_cliffs,
+                taiga,
+                birch_woods,
+            ],
         })
     }
 
-    /// Returns the biome definition for `id`. Never panics because `from_json` guarantees all 6 keys.
+    /// Returns the biome definition for `id`. Never panics because `from_json` guarantees all keys.
     pub fn get(&self, id: BiomeId) -> &BiomeDef {
         &self.biomes[id.index()]
     }

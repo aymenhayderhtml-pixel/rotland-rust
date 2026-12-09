@@ -97,6 +97,8 @@ pub struct ActorsState {
     pub horses: Option<crate::horse_view::HorseView>,
     /// Teammates' person models on screen (R23-N5).
     pub team_models: Option<crate::companion_model::CompanionModels>,
+    /// V10 N2: raider person models on screen.
+    pub raider_models: Option<crate::raiders::RaiderModels>,
     pub cars: Option<game::Cars>,
     /// Motorbikes (V1).
     pub bikes: Option<game::Bikes>,
@@ -112,6 +114,8 @@ pub struct ActorsState {
     pub fp_sway: fp_weapon::FpSway,
     pub fp_motion: game::FpMotion,
     pub vault: game::VaultState,
+    pub mantle: game::MantleState,
+    pub slide: game::SlideState,
     pub hit_react: game::HitReactState,
     pub guard: game::GuardState,
     pub shove_scratch: Vec<(u64, Vec3)>,

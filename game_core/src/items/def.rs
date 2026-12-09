@@ -17,6 +17,8 @@ pub enum ItemCategory {
     Placeable,
     Fuel,
     Attachment,
+    /// Wearable clothing (V10 S2): equipped from the bag into a clothing slot, never used up.
+    Clothing,
 }
 
 impl ItemCategory {
@@ -32,6 +34,7 @@ impl ItemCategory {
             Self::Placeable => "placeable",
             Self::Fuel => "fuel",
             Self::Attachment => "attachment",
+            Self::Clothing => "clothing",
         }
     }
 }

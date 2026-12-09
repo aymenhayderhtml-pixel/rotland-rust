@@ -60,6 +60,8 @@ pub struct TemperatureTickInput<'a> {
     /// Player inventory; carried warmth gear grants protection because no separate
     /// equipment slot system exists yet.
     pub inventory: &'a Inventory,
+    /// V10 S2: insulation (0..1) from the worn clothing, added to the bag items.
+    pub clothing_insulation: f32,
     /// V10 W1: the season's temperature offset in degrees Celsius (0 = no season).
     pub season_temp_offset_c: f32,
 }
@@ -173,6 +175,8 @@ impl TemperaturePlay {
         let near_fire = near_campfire || self.hand_warmer_remaining > 0.0;
 
         let (insulation, sun_protection) = self.clothing_protection(input.inventory);
+        let insulation =
+            (insulation + input.clothing_insulation.clamp(0.0, 1.0)).clamp(0.0, 1.0);
         let sources = WarmthSources {
             near_fire,
             in_camp: input.in_camp,

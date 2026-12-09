@@ -45,6 +45,18 @@ pub fn event_message(ev: &CampNightEvent) -> Option<String> {
         CampNightEvent::AttackOver {
             kind: NightKind::Siege,
         } => Some("The siege is over".to_string()),
+        CampNightEvent::BloodMoonDusk => {
+            Some("The sky turns red: BLOOD MOON at the camp tonight".to_string())
+        }
+        CampNightEvent::BloodWave { wave, .. } => {
+            Some(format!("BLOOD MOON wave {wave}: they are at the walls"))
+        }
+        CampNightEvent::BloodMoonEnded { reward: true } => {
+            Some("Dawn: the Blood Moon is over. Reward at the camp gate".to_string())
+        }
+        CampNightEvent::BloodMoonEnded { reward: false } => {
+            Some("Dawn: the Blood Moon is over".to_string())
+        }
     }
 }
 
@@ -57,6 +69,7 @@ pub fn event_is_danger(ev: &CampNightEvent) -> bool {
             ..
         } | CampNightEvent::SpawnYard { .. }
             | CampNightEvent::WallsBreached
+            | CampNightEvent::BloodWave { .. }
     )
 }
 

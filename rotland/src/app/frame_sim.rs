@@ -181,4 +181,9 @@ pub fn update_sim(
         let _phase = engine::timing::PhaseScope::new("water");
         step_water(dt, alive, world, actors, play, session, audio);
     }
+    // V10 P6: the auto journal records what the player sees and does
+    {
+        let _phase = engine::timing::PhaseScope::new("journal");
+        crate::journal_play::update(world, actors, play);
+    }
 }

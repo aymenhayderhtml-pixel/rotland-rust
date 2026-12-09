@@ -2,10 +2,13 @@
 
 use glam::Vec3;
 
+use crate::blood_moon::BloodMoon;
+
 use super::config::CampNightsConfig;
 use super::learning::{SiegeLearningConfig, SiegeSide};
 use super::state::{CampNightHud, CampNightsSave, NightKind};
 
+mod blood;
 mod construct;
 mod tick;
 
@@ -33,6 +36,8 @@ pub struct CampNights {
     siege_undefended: [f32; 4],
     active_focus: Option<SiegeSide>,
     recorded_this_siege: bool,
+    /// V10-W3: Blood Moon waves, heat, red sky and dawn reward on top of the siege rhythm.
+    blood: BloodMoon,
 }
 
 impl CampNights {

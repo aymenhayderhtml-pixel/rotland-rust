@@ -66,6 +66,7 @@ pub(super) fn spawn_entities(
                 Err(e) => log::warn!("horse data: {e}"),
             }
             actors.team_models = Some(crate::companion_model::CompanionModels::new(&gpu.device, pack));
+            actors.raider_models = Some(crate::raiders::RaiderModels::new(&gpu.device, pack));
             match play::PlayState::new(session.seed as u64) {
                 Ok(state) => play.play = Some(state),
                 Err(e) => log::warn!("play systems not loaded: {e}"),

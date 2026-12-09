@@ -8,7 +8,7 @@ pub mod input;
 pub mod keybinds;
 
 pub use game_core::{
-    armor, damage, dev_panel, difficulty, dir, health, hints, hud_math, items, loot, nav,
+    armor, damage, dev_panel, difficulty, dir, health, hints, hud_math, items, journal, loot, nav,
     profile_stats, skills, weapons,
 };
 pub use game_zombie::{
@@ -22,14 +22,14 @@ pub use game_zombie::horde_tactics; // new: R83 horde tactics (S15) and pile-up 
 pub use game_zombie::wandering_herds; // new: R80 wandering mega-herds (S4)
 pub use game_zombie::horse_target; // new: R53-06 (shared line)
 pub use game_camp::{
-    bounties, building, camp, camp_guards, camp_nights, camp_upgrades, campfire, comfort, crafting, economy, factions,
-    farming, guild, gunsmith, map, power, rescue, rescue_floor, rescue_place, team_anim,
+    blood_moon, bounties, building, camp, camp_guards, camp_nights, camp_upgrades, campfire, comfort, crafting, economy, factions,
+    farming, guild, gunsmith, map, power, rescue, rescue_floor, rescue_place, team_anim, workstations,
 };
 pub use game_player::{
-    death_anim, downed, fishing, fp_motion, gun_feel, guns, heavy_carry, hit_feel, hit_react, ladders, medical, melee_combo,
+    clothing, death_anim, downed, fishing, fp_motion, gun_feel, guns, heavy_carry, hit_feel, hit_react, ladders, medical, melee_combo,
     night_vision, player, riding_weapon, survival, swim_hands, swimming, train, trees, vault, vehicles,
 };
-pub use game_world::{animals, crows, dogs, grenade, guns_fire, horse_herds, horses, melee, melee_depth, melee_guard, pens, projectiles, radio, safe_house};
+pub use game_world::{animals, crows, dogs, grenade, guns_fire, horse_herds, horses, melee, melee_depth, melee_guard, pens, projectiles, radio, raiders, safe_house};
 
 pub use game_core::armor::*;
 pub use game_core::springs; // new: R85 springs (S9)
@@ -129,6 +129,9 @@ pub use game_player::swimming::{
 };
 pub use game_player::trees::*;
 pub use game_player::vault::{VaultConfig, VaultKind, VaultPlan, VaultState, find_vault};
+pub use game_player::mantle::{
+    MANTLE_CLIP, MantleConfig, MantlePlan, MantleState, SlideConfig, SlideState, find_mantle,
+}; // new: V10 C6 mantle + slide
 pub use game_player::vehicles::*;
 
 pub use game_world::animals::*;

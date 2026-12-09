@@ -1,0 +1,26 @@
+{
+  "everyNights": 7,
+  "duskHour": 19.0,
+  "dawnHour": 6.0,
+  "waves": 3,
+  "waveSize": [8, 12, 16],
+  "growPerDay": 1.0,
+  "maxAwake": 40,
+  "specialFromWave": 2,
+  "specialShare": 0.3,
+  "specialKinds": ["spitter", "riot", "stalker"],
+  "spawnDistM": 60.0,
+  "heat": {
+    "generatorPerSec": 0.5,
+    "gunshot": 1.0,
+    "decayPerSec": 0.15,
+    "max": 12.0
+  },
+  "skyTint": [0.55, 0.08, 0.08],
+  "skyStrength": 0.85,
+  "reward": [
+    { "item": "bandage", "count": 2 },
+    { "item": "pistol_ammo", "count": 18 },
+    { "item": "medkit", "count": 1 }
+  ]
+}

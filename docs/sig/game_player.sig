@@ -120,6 +120,56 @@ pub fn dock_spots(lake: &LakeLayout, cfg: &BoatConfig) -> Vec<Boat> // One boat 
 game_player/src/boats/weapon_rule.rs
 pub fn weapon_allowed_in_boat(two_handed: bool) -> bool // True when the weapon may be used while rowing. Only the `twoHanded` flag decides.
 
+game_player/src/clothing/armor.rs
+ClothingState::bite_armor(&self, cfg: &ClothingConfig) -> f32 // Summed bite armor, capped (0..1).
+ClothingState::slash_armor(&self, cfg: &ClothingConfig) -> f32 // Summed slash armor, capped (0..1).
+ClothingState::wound_chance_mul(&self, cfg: &ClothingConfig) -> f32 // Multiplier for the bleed and infection chance of a zombie bite:
+
+game_player/src/clothing/config.rs
+pub struct ClothingWetnessConfig { rain_soak_per_sec: f32, swim_soak_per_sec: f32, dry_per_sec: f32, dry_near_fire_per_sec: f32, wet_warmth_loss: f32, inner_layer_soak_mul: f32 } // How wet clothing gets and how fast it dries.
+pub struct ClothingItemDef { slot: ClothingSlot, warmth: f32, waterproof: f32, bite_armor: f32, slash_armor: f32 } // One wearable item's clothing numbers.
+pub struct ClothingConfig { max_warmth: f32, max_bite_armor: f32, max_slash_armor: f32, min_wound_chance_mul: f32, wetness: ClothingWetnessConfig, items: BTreeMap<String, ClothingItemDef> } // Everything from `data/clothing.json`.
+ClothingConfig::from_repo() -> Result<Self, String> // Loads `data/clothing.json` from the repository root.
+ClothingConfig::load(path: &Path) -> Result<Self, String> // Reads a clothing JSON file at `path`.
+ClothingConfig::from_json(raw: &str) -> Result<Self, String> // Parses clothing configuration from JSON text.
+ClothingConfig::item(&self, item_id: &str) -> Option<&ClothingItemDef> // The clothing stats of an item id, if it is wearable.
+ClothingConfig::is_clothing(&self, item_id: &str) -> bool // True when the item id can be worn.
+
+game_player/src/clothing/mod.rs
+pub const SAVE_ID: &str // Save key of the clothing state (`systems.extra`).
+
+game_player/src/clothing/save.rs
+ClothingState::to_save(&self) -> Value // `{ "worn": { "head": "cloth_cap" }, "wet": { "head": 0.4 } }`.
+ClothingState::from_save(&mut self, value: &Value) // Restores the state. A missing or damaged value clears it (old saves have no key).
+
+game_player/src/clothing/slots.rs
+pub enum ClothingSlot { Head, Torso, Jacket, Legs, Boots, Gloves, Face } // One layer clothing can be worn on. The ids are the keys used by
+ClothingSlot::index(self) -> usize // Position in the state arrays (0..COUNT).
+ClothingSlot::id(self) -> &'static str // The data and save id, such as `"head"`.
+ClothingSlot::name(self) -> &'static str // The short label the bag screen shows.
+ClothingSlot::from_id(id: &str) -> Option<Self> // Parses a slot id; `None` for an unknown one.
+
+game_player/src/clothing/state.rs
+pub enum EquipOutcome { Equipped, NotClothing, NoItem, NoRoom } // What happened when a bag item was put on.
+pub struct ClothingState { worn: [Option<String>; ClothingSlot::COUNT], wet: [f32; ClothingSlot::COUNT] } // The seven worn layers and their wetness (0 dry .. 1 soaked).
+ClothingState::new() -> Self // Nothing worn, everything dry.
+ClothingState::worn(&self, slot: ClothingSlot) -> Option<&str> // The item id worn on one layer.
+ClothingState::wetness(&self, slot: ClothingSlot) -> f32 // Wetness of one layer (0..1).
+ClothingState::worn_count(&self) -> usize // How many layers are worn.
+ClothingState::equip(&mut self, slot: ClothingSlot, item_id: &str) -> Option<String> // Puts an item on a layer and returns what was there before. Wetness stays on
+ClothingState::unequip(&mut self, slot: ClothingSlot) -> Option<String> // Takes a layer off (and dries it). Returns the item id.
+ClothingState::is_worn(&self, item_id: &str) -> bool // True when the item id is worn on any layer.
+ClothingState::equip_from_bag(&mut self, bag_slot: usize, inventory: &mut Inventory, cfg: &ClothingConfig,) -> EquipOutcome // Puts one item from a bag slot on. The item leaves the bag; the replaced item goes back in.
+ClothingState::unequip_to_bag(&mut self, slot: ClothingSlot, inventory: &mut Inventory) -> Option<String> // Takes a layer off into the bag. Returns the item id, or None when the layer was
+
+game_player/src/clothing/warmth.rs
+ClothingState::warmth_points(&self, cfg: &ClothingConfig) -> f32 // Total warmth points of the worn layers, wetness taken off.
+ClothingState::warmth_insulation(&self, cfg: &ClothingConfig) -> f32 // Warmth as 0..1 insulation for the body temperature model (`maxWarmth` = 1.0).
+
+game_player/src/clothing/wetness.rs
+ClothingState::step_wetness(&mut self, cfg: &ClothingConfig, dt: f32, rain: f32, swimming: bool, near_fire: bool,) // Advances wetness by `dt` seconds. `rain` is 0 (dry) .. 1 (pouring);
+ClothingState::wettest(&self) -> f32 // The wettest layer (0..1), for a HUD or a test.
+
 game_player/src/death_anim.rs
 pub enum DeathCause { Zombie, Drowned, Other } // Cause of player death used to pick a death animation clip.
 DeathCause::as_key(self) -> &'static str // Key used to look up cause-specific clips in `data/death_anim.json`.
@@ -327,7 +377,9 @@ pub mod heavy_carry
 pub mod hit_feel
 pub mod hit_react
 pub mod boats
+pub mod clothing
 pub mod ladders
+pub mod mantle
 pub mod medical
 pub mod melee_combo
 pub mod mining
@@ -345,6 +397,34 @@ pub mod trees
 pub mod train
 pub mod vault
 pub mod vehicles
+
+game_player/src/mantle/config.rs
+pub struct MantleConfig { version: u32, probe_distance: f32, min_ledge_height: f32, max_ledge_height: f32, face_ray_height: f32, top_ray_margin: f32, clearance_above: f32, stand_depth: f32, top_tolerance: f32, landing_forward: f32, top_lift: f32, min_forward_input: f32, pull_up_seconds: f32, speed_after: f32, mantle_xp: f32, slide: SlideConfig } // Tuning parameters for mantling onto high ledges.
+pub struct SlideConfig { min_speed: f32, seconds: f32, start_speed: f32, end_speed: f32, cooldown_seconds: f32, xp: f32 } // Tuning parameters for the sprint slide.
+MantleConfig::from_json(s: &str) -> Result<Self, String> // Parses a mantle configuration from a JSON string.
+MantleConfig::from_repo() -> Result<Self, String> // Loads `data/mantle.json` from the repository root.
+
+game_player/src/mantle/mod.rs
+pub const MANTLE_CLIP: &str // Full-body clip reused for the mantle pull-up (the ladder climb pose).
+
+game_player/src/mantle/probe.rs
+pub struct MantlePlan { start: Vec3, top: Vec3, land: Vec3, ledge_y: f32, seconds: f32 } // Scripted pull-up path computed by [`find_mantle`].
+pub fn find_mantle(physics: &PhysicsWorld, feet: Vec3, forward: Vec3, cfg: &MantleConfig,) -> Option<MantlePlan> // Pure probe: returns a plan when a ledge `minLedgeHeight..=maxLedgeHeight`
+
+game_player/src/mantle/slide.rs
+pub struct SlideState { active: bool, elapsed: f32, cooldown: f32, last_crouch: bool } // Slide state: active timer, cooldown, and the crouch-key edge.
+SlideState::is_active(&self) -> bool // True while the slide is running.
+SlideState::cooldown(&self) -> f32 // Seconds left before another slide may start.
+SlideState::try_start(&mut self, player: &Player, actions: &Actions, cfg: &SlideConfig) -> bool // Starts a slide on a fresh crouch press while sprinting fast on the ground.
+SlideState::step(&mut self, dt: f32, cfg: &SlideConfig) -> Option<f32> // Advances the slide and its cooldown by `dt`. Returns the multiplier to
+SlideState::cancel(&mut self) // Ends the slide now (crouch released, death, riding).
+
+game_player/src/mantle/state.rs
+pub struct MantleState { plan: Option<MantlePlan>, elapsed: f32, forward: Vec3, speed_after: f32 } // Active mantle movement state for the player.
+MantleState::is_active(&self) -> bool // True while a scripted mantle is in progress.
+MantleState::try_start(&mut self, player: &mut Player, physics: &PhysicsWorld, forward_input: f32, cfg: &MantleConfig,) -> Option<&'static str> // Starts a mantle if allowed: in the air (after a jump), not crouching,
+MantleState::step(&mut self, player: &mut Player, dt: f32) -> bool // Moves the player along the pull-up path. Returns true while still mantling.
+MantleState::cancel(&mut self) // Aborts any active mantle immediately.
 
 game_player/src/medical/config.rs
 pub struct BleedingConfig { hp_drain_per_sec: f32, bite_chance: f32, bite_severity: f32, severity_per_damage: f32 } // Bleeding: health drains over time until the wound is bandaged.

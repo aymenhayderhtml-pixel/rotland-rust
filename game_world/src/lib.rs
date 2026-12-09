@@ -14,6 +14,7 @@ pub mod melee_depth;
 pub mod melee_guard;
 pub mod pens;
 pub mod projectiles;
+pub mod raiders;
 pub mod radio;
 pub mod safe_house;
 
@@ -28,4 +29,5 @@ pub use melee::*;
 pub use melee_depth::{ChargeScale, HitZone, MeleeDepthConfig, charge_scale, zone_damage_mult, zone_for};
 pub use melee_guard::{GuardConfig, GuardEvent, GuardInput, GuardState, shove_targets};
 pub use projectiles::*;
+pub use raiders::*;
 pub use radio::*;

@@ -88,6 +88,11 @@ pub(super) fn build_view(data: ViewData<'_>) -> hub_ui::HubView<'_> {
                 color: f.color.clone(),
             })
             .collect(),
+        // V10 S2: the worn clothing strip on the Bag tab
+        clothing: Some(&play_state.clothing),
+        clothing_cfg: Some(&play_state.clothing_cfg),
+        // V10 P6: the Journal tab
+        journal: Some(&play_state.journal),
         ..Default::default()
     }
 }

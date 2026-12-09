@@ -48,6 +48,7 @@ pub(super) fn handle_events(
                 let ids = play_state.spawn_camp_night_attack(
                     size,
                     brutes,
+                    &[],
                     spawn_dist,
                     site.center,
                     site.yaw,
@@ -65,6 +66,7 @@ pub(super) fn handle_events(
                 let _ = play_state.spawn_camp_night_attack(
                     size,
                     0,
+                    &[],
                     0.0,
                     site.center,
                     site.yaw,
@@ -86,13 +88,66 @@ pub(super) fn handle_events(
                 zombies.pile_overrides.clear();
                 zombies.pile_spots.clear();
             }
+            CampNightEvent::BloodWave {
+                wave,
+                size,
+                specials,
+                spawn_dist,
+            } => {
+                zombies.pile_tracker.reset();
+                let focus_side = play_state.camp.nights.attack_focus_side().map(to_camp_side);
+                let spot_out = play_state.camp.nights.config().attack_spot_out_m;
+                let kinds = play_state.camp.nights.blood_special_kinds();
+                let picks: Vec<String> = if kinds.is_empty() {
+                    Vec::new()
+                } else {
+                    let start = wave.saturating_sub(1) % kinds.len();
+                    (0..specials)
+                        .filter_map(|i| kinds.get((start + i) % kinds.len()).cloned())
+                        .collect()
+                };
+                let ids = play_state.spawn_camp_night_attack(
+                    size,
+                    0,
+                    &picks,
+                    spawn_dist,
+                    site.center,
+                    site.yaw,
+                    setup.wall_radius,
+                    spot_out,
+                    focus_side,
+                    setup.weakest_side,
+                    zombies,
+                    physics,
+                );
+                play_state.camp.nights.push_attackers(ids);
+            }
+            CampNightEvent::BloodMoonEnded { reward: true } => {
+                let pos = game::camp_nights::to_world(
+                    site.center,
+                    site.yaw,
+                    0.0,
+                    -(setup.wall_radius + 2.0),
+                );
+                let items = play_state.camp.nights.blood_reward().to_vec();
+                for (i, entry) in items.iter().enumerate() {
+                    play_state.world_items.add(
+                        entry.item.clone(),
+                        entry.count,
+                        pos + Vec3::new(i as f32 * 0.5, 0.0, 0.0),
+                    );
+                }
+            }
             _ => {}
         }
 
         if let Some(msg) = event_message(&ev) {
             let kind = if event_is_danger(&ev) {
                 NotificationKind::Danger
-            } else if matches!(ev, CampNightEvent::WarningStarted { .. }) {
+            } else if matches!(
+                ev,
+                CampNightEvent::WarningStarted { .. } | CampNightEvent::BloodMoonDusk
+            ) {
                 NotificationKind::Warning
             } else {
                 NotificationKind::Info

@@ -2,6 +2,7 @@
 //!
 //! Camp, settlement, economy, crafting, farming, guild, and map systems.
 
+pub mod blood_moon;
 pub mod bounties;
 pub mod building;
 pub mod camp;
@@ -24,6 +25,7 @@ pub mod rescue;
 pub mod rescue_place;
 pub mod rescue_floor;
 pub mod team_anim;
+pub mod workstations;
 
 pub use bounties::*;
 pub use building::*;

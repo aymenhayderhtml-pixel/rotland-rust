@@ -67,6 +67,12 @@ pub fn draw_bag(
             }
 
             ui.add_space(8.0);
+            // V10 S2: the seven worn clothing layers (click to take one off)
+            if let Some(act) = super::draw_wearing::draw_wearing(ui, view) {
+                action = Some(act);
+            }
+
+            ui.add_space(8.0);
             ui.separator();
             ui.add_space(4.0);
 

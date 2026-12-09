@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "probeDistance": 0.9,
+  "minLedgeHeight": 1.2,
+  "maxLedgeHeight": 2.2,
+  "faceRayHeight": 0.9,
+  "topRayMargin": 0.1,
+  "clearanceAbove": 1.8,
+  "standDepth": 0.6,
+  "topTolerance": 0.15,
+  "landingForward": 0.4,
+  "topLift": 0.1,
+  "minForwardInput": 0.3,
+  "pullUpSeconds": 0.6,
+  "speedAfter": 2.0,
+  "mantleXp": 4.0,
+  "slide": {
+    "minSpeed": 5.0,
+    "seconds": 0.6,
+    "startSpeed": 9.0,
+    "endSpeed": 2.5,
+    "cooldownSeconds": 0.8,
+    "xp": 2.0
+  }
+}

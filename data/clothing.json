@@ -1,0 +1,33 @@
+{
+  "_why": "V10 S2 clothing. The 7 worn layers and their stats by item id; the items themselves (name, weight, value, icon colour) are in data/items.json. Warmth is points, maxWarmth = full insulation. Armor 0..1 is a share of the hit.",
+  "maxWarmth": 60.0,
+  "maxBiteArmor": 0.55,
+  "maxSlashArmor": 0.6,
+  "minWoundChanceMul": 0.15,
+  "wetness": {
+    "rainSoakPerSec": 0.012,
+    "swimSoakPerSec": 0.35,
+    "dryPerSec": 0.004,
+    "dryNearFirePerSec": 0.08,
+    "wetWarmthLoss": 0.8,
+    "innerLayerSoakMul": 0.25
+  },
+  "items": {
+    "cloth_cap":           { "slot": "head",   "warmth": 3.0,  "waterproof": 0.10, "biteArmor": 0.02, "slashArmor": 0.02 },
+    "wool_beanie":         { "slot": "head",   "warmth": 8.0,  "waterproof": 0.05, "biteArmor": 0.02, "slashArmor": 0.02 },
+    "cotton_shirt":        { "slot": "torso",  "warmth": 4.0,  "waterproof": 0.00, "biteArmor": 0.02, "slashArmor": 0.03 },
+    "flannel_shirt":       { "slot": "torso",  "warmth": 7.0,  "waterproof": 0.10, "biteArmor": 0.03, "slashArmor": 0.04 },
+    "thermal_undershirt":  { "slot": "torso",  "warmth": 10.0, "waterproof": 0.00, "biteArmor": 0.02, "slashArmor": 0.02 },
+    "denim_jacket":        { "slot": "jacket", "warmth": 6.0,  "waterproof": 0.25, "biteArmor": 0.08, "slashArmor": 0.10 },
+    "leather_jacket":      { "slot": "jacket", "warmth": 8.0,  "waterproof": 0.40, "biteArmor": 0.12, "slashArmor": 0.14 },
+    "rain_coat":           { "slot": "jacket", "warmth": 3.0,  "waterproof": 0.90, "biteArmor": 0.04, "slashArmor": 0.05 },
+    "puffer_jacket":       { "slot": "jacket", "warmth": 12.0, "waterproof": 0.20, "biteArmor": 0.06, "slashArmor": 0.07 },
+    "jeans":               { "slot": "legs",   "warmth": 5.0,  "waterproof": 0.10, "biteArmor": 0.04, "slashArmor": 0.06 },
+    "cargo_pants":         { "slot": "legs",   "warmth": 6.0,  "waterproof": 0.20, "biteArmor": 0.05, "slashArmor": 0.07 },
+    "sneakers":            { "slot": "boots",  "warmth": 2.0,  "waterproof": 0.00, "biteArmor": 0.01, "slashArmor": 0.02 },
+    "work_boots":          { "slot": "boots",  "warmth": 6.0,  "waterproof": 0.50, "biteArmor": 0.04, "slashArmor": 0.06 },
+    "work_gloves":         { "slot": "gloves", "warmth": 3.0,  "waterproof": 0.20, "biteArmor": 0.03, "slashArmor": 0.05 },
+    "bandana":             { "slot": "face",   "warmth": 2.0,  "waterproof": 0.10, "biteArmor": 0.02, "slashArmor": 0.02 },
+    "balaclava":           { "slot": "face",   "warmth": 6.0,  "waterproof": 0.05, "biteArmor": 0.03, "slashArmor": 0.03 }
+  }
+}

@@ -74,6 +74,19 @@ pub enum CampNightEvent {
     AttackOver {
         kind: NightKind,
     },
+    /// V10-W3: dusk on a Blood Moon night (red sky, HUD warning).
+    BloodMoonDusk,
+    /// V10-W3: one Blood Moon wave (already capped by the awake limit).
+    BloodWave {
+        wave: usize,
+        size: usize,
+        specials: usize,
+        spawn_dist: f32,
+    },
+    /// V10-W3: the Blood Moon ended at dawn; `reward` = the crate waits at the camp gate.
+    BloodMoonEnded {
+        reward: bool,
+    },
 }
 
 /// Movement/attack directive issued to an active night attacker.

@@ -17,6 +17,7 @@ pub(super) fn step_projectiles(ctx: &mut Ctx) {
             animals: ctx.actors.wildlife.as_mut().map(|w| &mut w.sim),
             animal_bonus,
             horses: ctx.actors.horses.as_mut(),
+            raiders: ctx.play.raiders.as_mut(),
         };
         let targets = prey.gun_targets();
         let events = c.projectiles.step(ctx.dt, |from, to| {

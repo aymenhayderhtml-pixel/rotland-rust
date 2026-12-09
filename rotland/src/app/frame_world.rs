@@ -78,7 +78,7 @@ pub fn update_needs(
         let hp_cap = c.health.max() * play_state.medical.max_health_multiplier(&play_state.medical_cfg);
         c.health.clamp_to(hp_cap);
         play_state.health_full = c.health.current() >= c.health.max();
-        if let Some(toast) = play_state.camp.craft_tick(dt, &mut play_state.inventory, dead) {
+        if let Some(toast) = play_state.camp.craft_tick(dt, &mut play_state.inventory, dead, &mut play_state.journal) {
             if let Some(a) = audio.as_mut() {
                 a.event("craftDone", None);
             }

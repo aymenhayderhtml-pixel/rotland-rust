@@ -43,6 +43,8 @@ pub(super) fn reset_world(
     actors.dogs = None;
     actors.horses = None;
     actors.team_models = None;
+    actors.raider_models = None;
+    play.raiders = None;
     actors.cars = None;
     actors.bikes = None;
     actors.riding = game::Riding::None;

@@ -255,6 +255,183 @@
       "temperature_night": -10.0,
       "thirst_mult": 1.0,
       "footstep": "stone"
+    },
+    {
+      "key": "badlands",
+      "name": "Badlands",
+      "_why": "Rusty-red cracked clay and dry ridged gullies next to the desert; dead trees, sandstone outcrops and scrap piles, hot days and 1.4x thirst.",
+      "map_color": [148, 74, 52],
+      "fog_tint": [212, 168, 138],
+      "ground": {
+        "base": [148, 74, 52],
+        "alt": [122, 58, 42],
+        "slope": [104, 66, 54],
+        "peak": [168, 122, 92],
+        "peak_height": 40.0
+      },
+      "height": {
+        "base": 6.0,
+        "amplitude": 20.0,
+        "frequency": 0.0045,
+        "octaves": 3,
+        "ridged": true,
+        "dune": 0.0
+      },
+      "scatter": [
+        { "model": "tree_dead", "perChunk": 6, "scale": [0.7, 1.2], "minSpacing": 6.0, "maxSlope": 0.7 },
+        { "model": "tree_desert_dead", "perChunk": 3, "chance": 0.5, "scale": [0.8, 1.2], "minSpacing": 8.0, "maxSlope": 0.7 },
+        { "model": "rock_sandstone_01", "perChunk": 8, "scale": [0.6, 1.4], "minSpacing": 3.0, "maxSlope": 0.6 },
+        { "model": "rock_sandstone_02", "perChunk": 6, "scale": [0.6, 1.4], "minSpacing": 3.0, "maxSlope": 0.6 },
+        { "model": "rock_03", "perChunk": 4, "scale": [0.7, 1.3], "minSpacing": 2.0, "maxSlope": 0.6 },
+        { "model": "tumbleweed", "perChunk": 6, "scale": [0.8, 1.3], "minSpacing": 3.0, "maxSlope": 0.75 },
+        { "model": "weeds_crack", "perChunk": 12, "scale": [0.8, 1.3], "minSpacing": 1.0, "maxSlope": 0.8 },
+        { "model": "ash_patch", "perChunk": 6, "scale": [0.8, 1.4], "minSpacing": 2.0, "maxSlope": 0.85 },
+        { "model": "barrel_rusty", "perChunk": 3, "chance": 0.5, "scale": [0.9, 1.1], "minSpacing": 4.0, "maxSlope": 0.8 },
+        { "model": "tire_pile", "perChunk": 2, "chance": 0.4, "scale": [0.9, 1.1], "minSpacing": 8.0, "maxSlope": 0.85 },
+        { "model": "rubble_field_m", "perChunk": 3, "chance": 0.5, "scale": [0.8, 1.2], "minSpacing": 6.0, "maxSlope": 0.7 },
+        { "model": "rubble_pile", "perChunk": 2, "chance": 0.4, "scale": [0.8, 1.2], "minSpacing": 6.0, "maxSlope": 0.7 },
+        { "model": "car_wreck", "perChunk": 1, "chance": 0.15, "scale": [0.95, 1.05], "minSpacing": 20.0, "maxSlope": 0.85 },
+        { "model": "bleached_bones", "perChunk": 3, "chance": 0.5, "scale": [0.85, 1.2], "minSpacing": 4.0, "maxSlope": 0.8 },
+        { "model": "cattle_skull", "perChunk": 1, "chance": 0.3, "scale": [0.9, 1.15], "minSpacing": 8.0, "maxSlope": 0.8 },
+        { "model": "fence_post_desert", "perChunk": 1, "chance": 0.2, "scale": [0.9, 1.1], "minSpacing": 10.0, "maxSlope": 0.85 }
+      ],
+      "zombie_density": 0.5,
+      "loot_table": "badlands",
+      "animals": ["rabbit"],
+      "temperature_day": 30.0,
+      "temperature_night": 10.0,
+      "thirst_mult": 1.4,
+      "footstep": "sand"
+    },
+    {
+      "key": "coastal_cliffs",
+      "name": "Coastal Cliffs",
+      "_why": "Steep rocky coast climbing from the water edge: grass on the tops, boulders and cliff faces on the slopes, gulls-and-pines feel, mild and damp.",
+      "map_color": [110, 120, 100],
+      "fog_tint": [198, 210, 206],
+      "ground": {
+        "base": [106, 124, 82],
+        "alt": [128, 124, 112],
+        "slope": [96, 94, 90],
+        "peak": [172, 172, 166],
+        "peak_height": 60.0
+      },
+      "height": {
+        "base": 8.0,
+        "amplitude": 46.0,
+        "frequency": 0.0028,
+        "octaves": 4,
+        "ridged": true,
+        "dune": 0.0
+      },
+      "scatter": [
+        { "model": "rock_cliff_01", "perChunk": 10, "scale": [1.0, 1.8], "minSpacing": 6.0, "maxSlope": 0.5 },
+        { "model": "boulder_big", "perChunk": 6, "scale": [0.8, 1.4], "minSpacing": 5.0, "maxSlope": 0.5 },
+        { "model": "rock_01", "perChunk": 6, "scale": [0.7, 1.4], "minSpacing": 2.0, "maxSlope": 0.55 },
+        { "model": "rock_02", "perChunk": 5, "scale": [0.7, 1.4], "minSpacing": 2.0, "maxSlope": 0.55 },
+        { "model": "rock_03", "perChunk": 5, "scale": [0.7, 1.4], "minSpacing": 2.0, "maxSlope": 0.55 },
+        { "model": "scree_patch", "perChunk": 6, "scale": [0.8, 1.3], "minSpacing": 2.5, "maxSlope": 0.55 },
+        { "model": "grass_tuft_a", "perChunk": 30, "scale": [0.8, 1.3], "minSpacing": 1.0, "maxSlope": 0.7 },
+        { "model": "grass_tuft_b", "perChunk": 20, "scale": [0.8, 1.3], "minSpacing": 1.0, "maxSlope": 0.7 },
+        { "model": "shrub_wild", "perChunk": 8, "scale": [0.8, 1.3], "minSpacing": 2.0, "maxSlope": 0.7 },
+        { "model": "pine_tall", "perChunk": 3, "chance": 0.4, "scale": [0.8, 1.15], "minSpacing": 5.0, "maxSlope": 0.7 },
+        { "model": "alpine_flowers", "perChunk": 4, "scale": [0.8, 1.2], "minSpacing": 2.0, "maxSlope": 0.65 },
+        { "model": "cairn", "perChunk": 1, "chance": 0.3, "scale": [0.9, 1.15], "minSpacing": 8.0, "maxSlope": 0.75 }
+      ],
+      "zombie_density": 0.6,
+      "loot_table": "coastal_cliffs",
+      "animals": ["deer", "rabbit"],
+      "temperature_day": 14.0,
+      "temperature_night": 7.0,
+      "thirst_mult": 1.0,
+      "footstep": "stone"
+    },
+    {
+      "key": "taiga",
+      "name": "Taiga",
+      "_why": "Cold dark-pine boreal woodland with light snow patches; dense conifers, drifted snow and frozen logs, sub-zero nights and 0.9x thirst.",
+      "map_color": [64, 84, 66],
+      "fog_tint": [200, 214, 220],
+      "ground": {
+        "base": [62, 84, 66],
+        "alt": [188, 198, 202],
+        "slope": [96, 94, 88],
+        "peak": null,
+        "peak_height": 0.0
+      },
+      "height": {
+        "base": 7.0,
+        "amplitude": 14.0,
+        "frequency": 0.005,
+        "octaves": 4,
+        "ridged": false,
+        "dune": 0.0
+      },
+      "scatter": [
+        { "model": "tree_pine_01", "perChunk": 20, "scale": [0.9, 1.3], "minSpacing": 3.0, "maxSlope": 0.8 },
+        { "model": "tree_pine_02", "perChunk": 12, "scale": [0.9, 1.2], "minSpacing": 3.0, "maxSlope": 0.8 },
+        { "model": "pine_tall", "perChunk": 10, "scale": [0.85, 1.2], "minSpacing": 3.5, "maxSlope": 0.8 },
+        { "model": "pine_snow", "perChunk": 8, "scale": [0.85, 1.25], "minSpacing": 3.0, "maxSlope": 0.8 },
+        { "model": "snow_drift", "perChunk": 8, "scale": [0.8, 1.3], "minSpacing": 3.0, "maxSlope": 0.8 },
+        { "model": "snow_bush_small", "perChunk": 8, "scale": [0.8, 1.2], "minSpacing": 2.0, "maxSlope": 0.75 },
+        { "model": "rock_01", "perChunk": 4, "scale": [0.7, 1.3], "minSpacing": 2.0, "maxSlope": 0.6 },
+        { "model": "mushrooms", "perChunk": 6, "scale": [0.8, 1.2], "minSpacing": 2.0, "maxSlope": 0.7 },
+        { "model": "fern", "perChunk": 6, "scale": [0.8, 1.2], "minSpacing": 1.5, "maxSlope": 0.7 },
+        { "model": "log_fallen", "perChunk": 3, "chance": 0.4, "scale": [0.9, 1.2], "minSpacing": 4.0, "maxSlope": 0.7 },
+        { "model": "frozen_log", "perChunk": 2, "chance": 0.3, "scale": [0.85, 1.2], "minSpacing": 4.0, "maxSlope": 0.75 }
+      ],
+      "zombie_density": 0.9,
+      "loot_table": "taiga",
+      "animals": ["deer", "wolf"],
+      "temperature_day": -6.0,
+      "temperature_night": -18.0,
+      "thirst_mult": 0.9,
+      "footstep": "snow"
+    },
+    {
+      "key": "birch_woods",
+      "name": "Birch Woods",
+      "_why": "Pale birch groves under autumn-orange leaves; soft rolling ground, leaf litter and mushrooms, mild weather and friendly 0.8 zombie density.",
+      "map_color": [110, 104, 62],
+      "fog_tint": [224, 206, 172],
+      "ground": {
+        "base": [96, 110, 72],
+        "alt": [150, 112, 58],
+        "slope": [104, 96, 80],
+        "peak": null,
+        "peak_height": 0.0
+      },
+      "height": {
+        "base": 5.0,
+        "amplitude": 10.0,
+        "frequency": 0.0055,
+        "octaves": 4,
+        "ridged": false,
+        "dune": 0.0
+      },
+      "scatter": [
+        { "model": "tree_birch", "perChunk": 26, "scale": [0.9, 1.25], "minSpacing": 3.0, "maxSlope": 0.8 },
+        { "model": "tree_autumn", "perChunk": 8, "scale": [0.85, 1.2], "minSpacing": 4.0, "maxSlope": 0.8 },
+        { "model": "tree_broadleaf_01", "perChunk": 6, "scale": [0.8, 1.2], "minSpacing": 3.5, "maxSlope": 0.8 },
+        { "model": "bush_01", "perChunk": 14, "scale": [0.7, 1.3], "minSpacing": 1.5, "maxSlope": 0.75 },
+        { "model": "fern", "perChunk": 10, "scale": [0.8, 1.2], "minSpacing": 1.5, "maxSlope": 0.7 },
+        { "model": "mushrooms", "perChunk": 8, "scale": [0.8, 1.2], "minSpacing": 2.0, "maxSlope": 0.7 },
+        { "model": "leaves_litter", "perChunk": 14, "scale": [0.8, 1.3], "minSpacing": 2.0, "maxSlope": 0.85 },
+        { "model": "grass_tuft_a", "perChunk": 22, "scale": [0.8, 1.3], "minSpacing": 1.0, "maxSlope": 0.75 },
+        { "model": "grass_tuft_b", "perChunk": 16, "scale": [0.8, 1.3], "minSpacing": 1.0, "maxSlope": 0.75 },
+        { "model": "flowers_white", "perChunk": 8, "scale": [0.8, 1.2], "minSpacing": 1.5, "maxSlope": 0.75 },
+        { "model": "flowers_yellow", "perChunk": 8, "scale": [0.8, 1.2], "minSpacing": 1.5, "maxSlope": 0.75 },
+        { "model": "rock_01", "perChunk": 3, "scale": [0.6, 1.2], "minSpacing": 2.0, "maxSlope": 0.6 },
+        { "model": "log_fallen", "perChunk": 2, "chance": 0.3, "scale": [0.9, 1.2], "minSpacing": 4.0, "maxSlope": 0.7 },
+        { "model": "stump", "perChunk": 2, "chance": 0.4, "scale": [0.8, 1.2], "minSpacing": 3.0, "maxSlope": 0.8 }
+      ],
+      "zombie_density": 0.8,
+      "loot_table": "birch_woods",
+      "animals": ["deer", "boar", "rabbit"],
+      "temperature_day": 16.0,
+      "temperature_night": 6.0,
+      "thirst_mult": 1.0,
+      "footstep": "grass"
     }
   ]
 }

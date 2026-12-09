@@ -20,6 +20,11 @@ pub const PARTS_ORDER: &[&str] = &[
     "battery_bank",
     "floodlight",
     "power_pole",
+    "furnace",
+    "chem_bench",
+    "reload_bench",
+    "tanning_rack",
+    "rain_collector",
 ];
 
 /// Returns the pack model name for a building part (e.g. "floor" -> "base_floor").
@@ -27,6 +32,10 @@ pub fn part_model_name(part_id: &str) -> String {
     match part_id {
         // V10-W2 power kit: models live in assets/models/camp under their own names.
         "generator_small" | "solar_panel" | "battery_bank" | "floodlight" | "power_pole" => {
+            part_id.to_string()
+        }
+        // V10-W3 B5 workstations: also in assets/models/camp under their own names.
+        "furnace" | "chem_bench" | "reload_bench" | "tanning_rack" | "rain_collector" => {
             part_id.to_string()
         }
         _ => format!("base_{part_id}"),
@@ -54,6 +63,11 @@ pub fn part_display_name(part_id: &str) -> &'static str {
         "battery_bank" => "Battery Bank",
         "floodlight" => "Floodlight",
         "power_pole" => "Power Pole",
+        "furnace" => "Furnace",
+        "chem_bench" => "Chemistry Bench",
+        "reload_bench" => "Reloading Bench",
+        "tanning_rack" => "Tanning Rack",
+        "rain_collector" => "Rain Collector",
         _ => "Unknown Part",
     }
 }

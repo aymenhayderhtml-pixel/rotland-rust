@@ -41,6 +41,10 @@ pub struct HubUiState {
     pub job_tab: crate::camp_ui::JobTab,
     /// Currently selected skill id on the Skills tree screen.
     pub selected_skill: String,
+    /// The Journal tab's open page (V10 P6).
+    pub journal_category: game::journal::JournalCategory,
+    /// The selected entry in the Journal page's unlocked list.
+    pub journal_index: usize,
 }
 
 impl Default for HubUiState {
@@ -67,6 +71,8 @@ impl HubUiState {
             map_ui: crate::map_ui::MapUiState::new(),
             job_tab: crate::camp_ui::JobTab::default(),
             selected_skill: "combat".to_string(),
+            journal_category: game::journal::JournalCategory::Zombies,
+            journal_index: 0,
         }
     }
 
@@ -217,6 +223,24 @@ impl HubUiState {
 
     pub fn select_skill(&mut self, skill_id: impl Into<String>) {
         self.selected_skill = skill_id.into();
+    }
+
+    // --- Journal tab (V10 P6) ---
+
+    /// The journal page shown.
+    pub fn journal_category(&self) -> game::journal::JournalCategory {
+        self.journal_category
+    }
+
+    /// Opens a journal page, resetting the selected entry.
+    pub fn select_journal_category(&mut self, category: game::journal::JournalCategory) {
+        self.journal_category = category;
+        self.journal_index = 0;
+    }
+
+    /// Selects an entry, keeping the index inside `len` entries.
+    pub fn select_journal_entry(&mut self, index: usize, len: usize) {
+        self.journal_index = if len == 0 { 0 } else { index.min(len - 1) };
     }
 
     // --- Overlays: Level Up Banner and XP Toasts ---

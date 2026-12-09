@@ -202,9 +202,13 @@ pub(super) fn step_locomotion(
         && game::climb_tick(&mut actors.climb, p, &climb_in, rails, dt);
     ui.e_used = ui.e_used || (grab && (climbing || was_climbing));
     static VAULT_CFG: std::sync::OnceLock<game::VaultConfig> = std::sync::OnceLock::new();
+    static MANTLE_CFG: std::sync::OnceLock<game::MantleConfig> = std::sync::OnceLock::new();
     let vault_cfg = VAULT_CFG.get_or_init(|| game::VaultConfig::from_repo().unwrap_or_default());
-    if dead || downed || in_car || climbing {
+    let mantle_cfg = MANTLE_CFG.get_or_init(|| game::MantleConfig::from_repo().unwrap_or_default());
+    if dead || downed || in_car || climbing || actors.riding != game::Riding::None {
         actors.vault.cancel();
+        actors.mantle.cancel();
+        actors.slide.cancel();
     }
     if in_car {
         // the car moves the player (above)
@@ -212,6 +216,8 @@ pub(super) fn step_locomotion(
         rig.yaw = p.yaw;
     } else if actors.vault.is_active() {
         actors.vault.step(p, dt);
+    } else if actors.mantle.is_active() {
+        actors.mantle.step(p, dt);
     } else if let Some(clip) = (!dead && !downed && actions.jump)
         .then(|| actors.vault.try_start(p, &world.physics, -actions.move_vec.y, vault_cfg))
         .flatten()
@@ -223,6 +229,20 @@ pub(super) fn step_locomotion(
                 ..humanoid::FullBodyOptions::default()
             };
             pv.animator.play_full_body(clip, opts);
+        }
+    } else if let Some(clip) = (!dead && !downed && actors.riding.is_none())
+        .then(|| actors.mantle.try_start(p, &world.physics, -actions.move_vec.y, mantle_cfg))
+        .flatten()
+    {
+        if let Some(pv) = actors.player_visual.as_mut() {
+            let opts = humanoid::FullBodyOptions {
+                hold_last: false,
+                ..humanoid::FullBodyOptions::default()
+            };
+            pv.animator.play_full_body(clip, opts);
+        }
+        if let Some(ps) = play.play.as_mut() {
+            ps.camp.skills.add_xp("agility", mantle_cfg.mantle_xp);
         }
     } else {
         let saved_speed_mul = p.speed_multiplier;
@@ -248,7 +268,30 @@ pub(super) fn step_locomotion(
         let prev_pos = p.position;
         let fall_speed = (-p.velocity.y).max(0.0);
         let was_airborne = !p.on_floor;
-        p.update(actions, rig.yaw, &world.physics, &actors.mover, dt);
+        if !dead
+            && !downed
+            && actors.riding.is_none()
+            && actors.slide.try_start(&*p, actions, &mantle_cfg.slide)
+            && let Some(ps) = play.play.as_mut()
+        {
+            ps.camp.skills.add_xp("agility", mantle_cfg.slide.xp);
+        }
+        if !actions.crouch {
+            actors.slide.cancel();
+        }
+        if let Some(mul) = actors.slide.step(dt, &mantle_cfg.slide) {
+            // Sliding: stay low, keep the momentum forward, and fade the boost.
+            let mut slide_actions = *actions;
+            slide_actions.crouch = true;
+            slide_actions.sprint = false;
+            if slide_actions.move_vec.length_squared() < 0.01 {
+                slide_actions.move_vec = glam::Vec2::new(0.0, -1.0);
+            }
+            p.speed_multiplier *= mul;
+            p.update(&slide_actions, rig.yaw, &world.physics, &actors.mover, dt);
+        } else {
+            p.update(actions, rig.yaw, &world.physics, &actors.mover, dt);
+        }
         p.speed_multiplier = saved_speed_mul;
         p.stamina.sprint_cost_per_sec = saved_sprint_cost;
         // A hard landing can break a bone.

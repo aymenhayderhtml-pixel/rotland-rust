@@ -43,7 +43,7 @@ fn sample_towns(layout: &WorldLayout, origin: Vec2) -> Vec<TownSite> {
 }
 
 #[test]
-fn four_trailheads_sit_at_sector_angles_and_expected_radius() {
+fn trailheads_sit_at_sector_angles_and_expected_radius() {
     let origin = Vec2::new(120.0, -80.0);
     let layout = sample_layout(42, origin);
     let roads_data = RoadsData::load().expect("load data/roads.json");
@@ -51,10 +51,16 @@ fn four_trailheads_sit_at_sector_angles_and_expected_radius() {
 
     let net = RoadNetwork::build(&roads_data, &towns, &layout, 42, origin);
     let trailheads = net.trailheads();
-    assert_eq!(trailheads.len(), 4);
+    let mut expected_degs: Vec<f32> = layout
+        .data()
+        .sectors
+        .iter()
+        .map(|s| s.center_deg.rem_euclid(360.0))
+        .collect();
+    expected_degs.sort_by(f32::total_cmp);
+    assert_eq!(trailheads.len(), expected_degs.len());
 
     let expected_radius = layout.data().core_radius + roads_data.trailhead_margin;
-    let expected_degs = [0.0_f32, 90.0_f32, 180.0_f32, 270.0_f32];
 
     for (th, deg) in trailheads.iter().zip(expected_degs) {
         let expected_pos = origin + layout.direction_at_deg(deg) * expected_radius;
@@ -82,11 +88,21 @@ fn roads_start_and_end_at_trailheads_and_towns_with_expected_names() {
         .collect();
     assert_eq!(highways.len(), 4);
 
-    for (i, hw) in highways.iter().enumerate() {
-        let th = net.trailheads()[i];
-        let town = &towns[i];
-        assert_eq!(hw.name, format!("Route to {}", town.name));
-        assert_eq!(*hw.points.first().unwrap(), th);
+    for hw in &highways {
+        let town = towns
+            .iter()
+            .find(|t| hw.name == format!("Route to {}", t.name))
+            .expect("every highway leads to one of the towns");
+        let sector_deg = layout
+            .data()
+            .sectors
+            .iter()
+            .find(|s| s.biome == town.biome)
+            .expect("every town has its sector")
+            .center_deg;
+        let expected_th = origin
+            + layout.direction_at_deg(sector_deg) * (layout.data().core_radius + roads_data.trailhead_margin);
+        assert_eq!(*hw.points.first().unwrap(), expected_th);
         assert_eq!(*hw.points.last().unwrap(), town.center);
     }
 

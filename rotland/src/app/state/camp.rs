@@ -30,6 +30,8 @@ pub struct PlaySide {
     pub breach: crate::breach_play::BreachPlay,
     /// Hired teammates' runtime bodies (R23-N5); `None` when data/companions.json fails to load.
     pub companions: Option<game::guild::companion::CompanionSquad>,
+    /// V10 N2: armed Scrap Raiders groups at road checkpoints and roaming; `None` until a world loads.
+    pub raiders: Option<game::raiders::Raiders>,
     /// Reused buffers and the guild sync key for the teammates.
     pub team: super::super::frame_team::TeamScratch,
     /// Guild task hooks (fetch hand-ins, explore places, ready notices); `None` when data/guild.json fails to load (R24-N6).
@@ -83,6 +85,7 @@ impl Default for PlaySide {
             siege: super::super::frame_siege::load_system(),
             breach: crate::breach_play::BreachPlay::load(),
             companions: super::super::frame_team::load_squad(),
+            raiders: None,
             team: super::super::frame_team::TeamScratch::default(),
             guild_hooks: super::super::frame_guild::load_hooks(),
             region_banner: crate::region_banner::RegionBannerTracker::default(),

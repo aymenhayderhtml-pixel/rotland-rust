@@ -44,6 +44,11 @@ pub(super) fn update_camp_nights(
         return;
     };
 
+    // V10-W3: running generators and gunfire at the camp feed the Blood Moon heat.
+    let generators_running = play.power.frame.input_w > 0.0;
+    let gunshots = play_state.last_shot.shots_fired;
+    play_state.camp.nights.set_heat(generators_running, gunshots);
+
     phases::force_test_night(session, play_state, play.clock.day, play.hour);
 
     let setup = phases::update_defences(

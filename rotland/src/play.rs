@@ -94,6 +94,8 @@ pub struct PlayState {
     pub stats: game::ProfileStats,
     /// The tips for new players (Godot HintSystem, saved under "hints"); None if data/hints.json is broken.
     pub hints: Option<game::HintSystem>,
+    /// The auto journal (V10 P6): what the player has seen and done, saved under "journal".
+    pub journal: game::journal::Journal,
     /// Items collected this frame for HUD pickup popups.
     pub pending_pickups: Vec<(String, u32)>,
     /// AI director pacing pressure and wave hordes.
@@ -111,6 +113,9 @@ pub struct PlayState {
     /// Medical conditions (bleeding, fracture, infection, food poisoning) and their tuning.
     pub medical_cfg: game::MedicalConfig,
     pub medical: game::MedicalState,
+    /// V10 S2: the worn clothing (7 layers, wetness) and its numbers from data/clothing.json.
+    pub clothing_cfg: game::clothing::ClothingConfig,
+    pub clothing: game::clothing::ClothingState,
     pub night_vision: game::NightVision,
     pub metro_herds: crate::play_metro::MetroHerdRuntime,
     pub mega_herds: crate::mega_herd_play::MegaHerdRuntime,
@@ -210,6 +215,10 @@ impl PlayState {
             map_pins: game::MapPinsState::new(),
             stats: game::ProfileStats::default(),
             hints: game::HintSystem::from_repo().map_err(|e| log::warn!("data/hints.json: {e}")).ok(),
+            journal: game::journal::Journal::from_repo().unwrap_or_else(|e| {
+                log::warn!("data/journal.json: {e}; the journal starts empty");
+                game::journal::Journal::default()
+            }),
             pending_pickups: Vec::new(),
             director,
             player_health: 1.0,
@@ -221,6 +230,11 @@ impl PlayState {
             boosts: game::Boosts::new(),
             medical_cfg: game::MedicalConfig::from_repo().unwrap_or_default(),
             medical: game::MedicalState::new(seed),
+            clothing_cfg: game::clothing::ClothingConfig::from_repo().unwrap_or_else(|e| {
+                log::warn!("data/clothing.json: {e}; clothing uses defaults");
+                game::clothing::ClothingConfig::default()
+            }),
+            clothing: game::clothing::ClothingState::new(),
             night_vision: game::NightVision::new(),
             metro_herds: crate::play_metro::MetroHerdRuntime::default(),
             mega_herds: crate::mega_herd_play::MegaHerdRuntime::default(),

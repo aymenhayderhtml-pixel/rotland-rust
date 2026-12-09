@@ -45,6 +45,24 @@ pub fn update_weather_and_warmth(dt: f32, play: &mut PlaySide, world: &WorldStat
         .filter(|c| c.permanent || c.remaining_hours > 0.0)
         .map(|c| c.position)
         .collect();
+    // V10 S2: the worn clothing soaks in the rain or while swimming and dries fast near a fire.
+    let near_fire = lit.iter().any(|fire| {
+        fire.distance_squared(player)
+            <= crate::temperature_play::CAMPFIRE_WARMTH_RADIUS_M
+                * crate::temperature_play::CAMPFIRE_WARMTH_RADIUS_M
+    });
+    let swimming = actors
+        .player_ctrl
+        .as_ref()
+        .is_some_and(|ctrl| ctrl.in_deep_water);
+    let rain = if weather.raining() {
+        weather.state.intensity.max(0.2)
+    } else {
+        0.0
+    };
+    pl.clothing
+        .step_wetness(&pl.clothing_cfg, dt_game, rain, swimming, near_fire);
+    let clothing_insulation = pl.clothing.warmth_insulation(&pl.clothing_cfg);
     let in_camp = generator
         .settlements()
         .iter()
@@ -61,6 +79,7 @@ pub fn update_weather_and_warmth(dt: f32, play: &mut PlaySide, world: &WorldStat
             in_camp,
             indoors: generator.indoors(player.x, player.z),
             inventory: &pl.inventory,
+            clothing_insulation,
             season_temp_offset_c: season_temp_offset,
         },
         Some(&mut pl.thirst),

@@ -108,18 +108,56 @@ impl Camp {
     }
 
     /// A running craft moves on; finished crafts give their items and skill XP. Returns a toast.
-    pub fn craft_tick(&mut self, dt: f32, bag: &mut Inventory, dead: bool) -> Option<String> {
+    pub fn craft_tick(&mut self, dt: f32, bag: &mut Inventory, dead: bool, journal: &mut game::journal::Journal) -> Option<String> {
         let near = self.campfires.near_campfire(self.player_at);
-        match self.crafting.update(dt, bag, near, dead) {
+        let mut toast = match self.crafting.update(dt, bag, near, dead) {
             CraftUpdate::Finished(r) => {
                 if let Some(xp) = &r.xp {
                     self.skills.add_xp(&xp.skill, xp.amount);
                 }
+                // V10 P6: a finished recipe goes into the journal
+                journal.learn_recipe(&r.recipe_id);
                 Some(format!("Crafted {}", r.recipe_id.replace('_', " ")))
             }
             CraftUpdate::Cancelled(_) => Some("Crafting stopped".into()),
             _ => None,
+        };
+        // V10-W3 B5: workstation queues run on the same frame tick
+        for ev in self.workstations.tick(dt) {
+            if !ev.xp_skill.is_empty() && ev.xp > 0.0 {
+                self.skills.add_xp(&ev.xp_skill, ev.xp);
+            }
+            let what = ev.outputs.iter().map(|o| o.label()).collect::<Vec<_>>().join(", ");
+            toast = Some(format!("{} ready: {what}", ev.kind.replace('_', " ")));
         }
+        toast
+    }
+
+    /// What E does at a placed workstation (V10-W3 B5): collect ready goods or start a recipe.
+    pub fn workstation_interact(
+        &mut self,
+        player: Vec3,
+        facing: Vec3,
+        bag: &mut Inventory,
+        pressed: bool,
+    ) -> Option<(String, Option<String>)> {
+        let part_id = self.workstations.nearest(player, facing)?;
+        let prompt = self.workstations.prompt(part_id, bag).unwrap_or_default();
+        if !pressed {
+            return Some((prompt, None));
+        }
+        use game::workstations::UseOutcome;
+        let toast = match self.workstations.use_station(part_id, bag) {
+            UseOutcome::Collected(items) => {
+                let what = items.iter().map(|i| i.label()).collect::<Vec<_>>().join(", ");
+                Some(format!("Collected {what}"))
+            }
+            UseOutcome::Started { recipe, .. } => Some(format!("Started {}", recipe.replace('_', " "))),
+            UseOutcome::Full => Some("The queue is full".into()),
+            UseOutcome::Missing => Some("Missing materials".into()),
+            UseOutcome::Nothing => None,
+        };
+        Some((prompt, toast))
     }
 
     /// The bed in front of the player within reach, if any (Godot aims a ray at the bed's collider).

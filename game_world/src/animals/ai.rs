@@ -200,6 +200,16 @@ impl AnimalAI {
             _ => None,
         };
 
+        // V10-D4: a territorial species charges anyone who steps into its home area, even unseen.
+        if let Some(territory) = sp.territory
+            && self.state == AnimalState::Calm
+            && let Some(p_pos) = living_player_pos
+            && AnimalMotion::flat(p_pos - self.home).length() <= territory
+            && let Some(out) = self.begin_charge(false, sp, animal_pos)
+        {
+            return out;
+        }
+
         // Sense the player every 0.2s
         self.sense_timer -= dt;
         if self.sense_timer <= 0.0 {
@@ -227,12 +237,16 @@ impl AnimalAI {
         }
     }
 
-    pub(crate) fn hunting(&self, animal_pos: Vec3, player_pos: Option<Vec3>, b: &AnimalBehaviourData) -> bool {
+    pub(crate) fn hunting(&self, animal_pos: Vec3, player_pos: Option<Vec3>, sp: &AnimalSpeciesData, b: &AnimalBehaviourData) -> bool {
         let Some(p_pos) = player_pos else {
             return false;
         };
         if self.hit_charge {
             return self.timer > 0.0;
+        }
+        // V10-D4: a territorial species (bear) gives up once the player leaves its home area.
+        if let Some(territory) = sp.territory {
+            return AnimalMotion::flat(p_pos - self.home).length() <= territory;
         }
         AnimalMotion::flat(p_pos - animal_pos).length() <= b.boar_leash
     }

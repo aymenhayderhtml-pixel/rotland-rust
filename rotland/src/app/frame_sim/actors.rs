@@ -102,6 +102,22 @@ pub(super) fn step_wildlife_and_spawn(
     ) {
         frame_cars::spawn_poi_cars(cars, st, g);
     }
+
+    // V10 N2: armed Scrap Raiders at road checkpoints, roaming and fighting.
+    crate::raiders::step_raiders(
+        dt,
+        z,
+        actors.player,
+        alive,
+        world,
+        &mut play.raiders,
+        actors.raider_models.as_mut(),
+        play.play.as_mut(),
+        &mut ui.hud,
+        audio,
+        bites,
+        zombie_status,
+    );
 }
 
 /// Cars, ramming and trunk state.

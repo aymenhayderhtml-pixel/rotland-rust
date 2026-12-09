@@ -48,6 +48,8 @@ pub(super) fn update_camp_progress(
 ) {
     if let (Some(play_state), Some(_z)) = (play.play.as_mut(), actors.zombies.as_mut()) {
         let morning = play_state.camp.tick(play.clock.day, play.hour);
+        // V10-W3 B5: workstation runtimes follow the station parts placed in the base
+        play_state.camp.workstations.sync_from_base(&play.build_mode.base);
         // Living world (R95): caravan and overrun news goes to the HUD message line (its own timer)
         if let Some(note) = play_state.camp.living_note.take() {
             ui.hud.notify(note, crate::hud::NotificationKind::Info);

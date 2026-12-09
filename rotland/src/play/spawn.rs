@@ -138,6 +138,7 @@ impl PlayState {
         &mut self,
         size: usize,
         brutes: usize,
+        specials: &[String],
         spawn_dist: f32,
         camp_center: Vec3,
         camp_yaw: f32,
@@ -194,6 +195,8 @@ impl PlayState {
             };
             let kind = if i < brutes {
                 "brute"
+            } else if let Some(kind) = specials.get(i - brutes) {
+                kind.as_str()
             } else {
                 self.spawner
                     .config

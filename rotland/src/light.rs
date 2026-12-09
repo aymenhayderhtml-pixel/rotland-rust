@@ -167,6 +167,21 @@ fn luminance(color: Vec3) -> f32 {
     color.x * LUMA_R + color.y * LUMA_G + color.z * LUMA_B
 }
 
+/// Reddens fog and sky for the Blood Moon: `strength` 0..1, `tint` from `data/blood_moon.json`.
+/// The tint is luminance-capped, so the night never gets brighter.
+#[allow(dead_code)] // unused by the humanoid_view example, which includes this file
+pub fn apply_blood_moon(lighting: &mut Lighting, tint: Vec3, strength: f32) {
+    let s = strength.clamp(0.0, 1.0);
+    if s <= 0.0 {
+        return;
+    }
+    lighting.fog_color = lighting.fog_color.lerp(darken_tint_to_base(lighting.fog_color, tint), s);
+    lighting.sky_horizon =
+        lighting.sky_horizon.lerp(darken_tint_to_base(lighting.sky_horizon, tint), s);
+    lighting.sky_top =
+        lighting.sky_top.lerp(darken_tint_to_base(lighting.sky_top, tint), s * SKY_TOP_TINT_SCALE);
+}
+
 /// Scales `tint` down if it is brighter than `base`, keeping hue while never brightening dark fog/sky.
 fn darken_tint_to_base(base: Vec3, tint: Vec3) -> Vec3 {
     let base_luma = luminance(base).max(0.0);
@@ -304,6 +319,25 @@ mod tests {
         let base_rb = base.fog_color.x - base.fog_color.z;
         let tinted_rb = desert_sandstorm.fog_color.x - desert_sandstorm.fog_color.z;
         assert!(tinted_rb > base_rb + 0.1);
+    }
+
+    #[test]
+    fn blood_moon_tints_red_without_brightening() {
+        let base = at_hour(22.0, None);
+        let mut tinted = base;
+        apply_blood_moon(&mut tinted, Vec3::new(0.55, 0.08, 0.08), 1.0);
+        assert!(tinted.fog_color.x > tinted.fog_color.z, "fog turns red: {:?}", tinted.fog_color);
+        assert!(
+            luminance(tinted.fog_color) <= luminance(base.fog_color) + 1e-4,
+            "fog never brightens"
+        );
+        assert!(
+            luminance(tinted.sky_horizon) <= luminance(base.sky_horizon) + 1e-4,
+            "sky never brightens"
+        );
+        let mut none = base;
+        apply_blood_moon(&mut none, Vec3::new(0.55, 0.08, 0.08), 0.0);
+        assert_eq!(none.fog_color, base.fog_color);
     }
 
     #[test]

@@ -7,6 +7,7 @@ use super::super::learning::{SiegeLearningConfig, SiegeMemory, SiegeSide};
 use super::super::rules::night_day;
 use super::super::state::{CampNightHud, CampNightsSave, NightKind};
 use super::CampNights;
+use crate::blood_moon::{BloodMoon, BloodMoonConfig};
 
 impl CampNights {
     /// Creates a new camp-nights controller with the given config.
@@ -18,6 +19,7 @@ impl CampNights {
             hud: None, map: None, smoke: false, anchor: None,
             learn_cfg, side_defences: [0.0; 4], siege_hits: [0.0; 4], siege_undefended: [0.0; 4],
             active_focus: None, recorded_this_siege: false,
+            blood: BloodMoon::new(BloodMoonConfig::from_repo().unwrap_or_default()),
         }
     }
 

@@ -8,13 +8,15 @@ fn test_tab_order_and_wrap() {
     let mut state = HubUiState::new(HubScreen::Tab(HubTab::Bag));
     assert_eq!(state.tab(), HubTab::Bag);
 
-    // Forward cycle (TabOrder: Profile, Bag, Skills, Jobs, Map, Settings)
+    // Forward cycle (TabOrder: Profile, Bag, Skills, Jobs, Map, Journal, Settings)
     state.next_tab();
     assert_eq!(state.tab(), HubTab::Skills);
     state.next_tab();
     assert_eq!(state.tab(), HubTab::Bounties);
     state.next_tab();
     assert_eq!(state.tab(), HubTab::Map);
+    state.next_tab();
+    assert_eq!(state.tab(), HubTab::Journal);
     state.next_tab();
     assert_eq!(state.tab(), HubTab::Settings);
     state.next_tab();
@@ -27,6 +29,8 @@ fn test_tab_order_and_wrap() {
     assert_eq!(state.tab(), HubTab::Profile);
     state.prev_tab();
     assert_eq!(state.tab(), HubTab::Settings);
+    state.prev_tab();
+    assert_eq!(state.tab(), HubTab::Journal);
     state.prev_tab();
     assert_eq!(state.tab(), HubTab::Map);
     state.prev_tab();
@@ -53,6 +57,7 @@ fn job_hub_tab_order_unchanged() {
             HubTab::Skills,
             HubTab::Bounties,
             HubTab::Map,
+            HubTab::Journal,
             HubTab::Settings,
         ]
     );

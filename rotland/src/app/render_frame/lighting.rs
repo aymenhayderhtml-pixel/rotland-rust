@@ -82,6 +82,12 @@ pub(super) fn build_lighting<'items, 'placed>(
     if let (Some(sky), Some(generator)) = (ctx.play_sky, ctx.world_gen) {
         sky.apply_biome_fog(&mut lighting, ctx.actors.player, generator);
     }
+    // V10-W3: the Blood Moon reddens the sky and fog from dusk.
+    if let Some(ps) = ctx.play_state
+        && let Some((tint, strength)) = ps.camp.nights.blood_moon_sky()
+    {
+        light::apply_blood_moon(&mut lighting, tint, strength);
+    }
     // New Halden's grey-green haze near the city, then the far skyline (main pass only, see fog_scale)
     if let (Some(metro), Some(generator)) = (ctx.play_metro, ctx.world_gen) {
         crate::metro_haze::apply(

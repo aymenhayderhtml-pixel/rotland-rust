@@ -6,7 +6,7 @@ use world::BiomeId;
 #[test]
 fn registry_loads_real_data_and_round_trips_keys() {
     let registry = BiomeRegistry::load().expect("failed to load data/biomes.json");
-    assert_eq!(BiomeId::ALL.len(), 6);
+    assert_eq!(BiomeId::ALL.len(), 10);
 
     for id in BiomeId::ALL {
         let key = id.key();
@@ -72,15 +72,22 @@ fn outer_is_zero_inside_core_and_one_past_blend_band() {
 
 #[test]
 fn sector_centres_at_4000m_return_expected_biome_with_zero_blend() {
-    let data = WorldLayoutData::load().expect("failed to load data/world_layout.json");
+    let mut data = WorldLayoutData::load().expect("failed to load data/world_layout.json");
+    // Eight sectors put every centre only 22.5 deg from a border, inside warp reach, so pin warp off
+    // for the exact-centre checks.
+    data.warp_deg = 0.0;
     let origin = Vec2::ZERO;
     let layout = WorldLayout::new(&data, 42, origin, Vec2::X);
 
     let expected = [
         (0.0_f32, BiomeId::Desert, Vec2::new(4000.0, 0.0)),
+        (45.0, BiomeId::Badlands, Vec2::new(2828.427, -2828.427)),
         (90.0_f32, BiomeId::Swamp, Vec2::new(0.0, -4000.0)),
+        (135.0, BiomeId::BirchWoods, Vec2::new(-2828.427, -2828.427)),
         (180.0_f32, BiomeId::Snow, Vec2::new(-4000.0, 0.0)),
+        (225.0, BiomeId::Taiga, Vec2::new(-2828.427, 2828.427)),
         (270.0_f32, BiomeId::Mountains, Vec2::new(0.0, 4000.0)),
+        (315.0, BiomeId::CoastalCliffs, Vec2::new(2828.427, 2828.427)),
     ];
 
     for (deg, biome, expected_pos) in expected {
@@ -101,11 +108,11 @@ fn sector_centres_at_4000m_return_expected_biome_with_zero_blend() {
 fn sector_border_blends_near_half() {
     let data = WorldLayoutData::load().expect("failed to load data/world_layout.json");
 
-    // 1. Exact unwarped border at 45 deg gives blend = 0.5 between Desert and Swamp.
+    // 1. Exact unwarped border at 22.5 deg gives blend = 0.5 between Desert and Badlands.
     let mut unwarped = data.clone();
     unwarped.warp_deg = 0.0;
     let flat_layout = WorldLayout::new(&unwarped, 42, Vec2::ZERO, Vec2::X);
-    let border_dir = flat_layout.direction_at_deg(45.0) * 4000.0;
+    let border_dir = flat_layout.direction_at_deg(22.5) * 4000.0;
     let exact_border = flat_layout.sample(border_dir.x, border_dir.y);
     assert!(
         (exact_border.blend - 0.5).abs() < 1e-5,
@@ -114,7 +121,7 @@ fn sector_border_blends_near_half() {
     );
     assert_ne!(exact_border.primary, exact_border.secondary);
 
-    // 2. With warp enabled, sweeping across the Desert->Swamp transition reaches blend near 0.5.
+    // 2. With warp enabled, sweeping across the Desert->Badlands transition reaches blend near 0.5.
     let warped_layout = WorldLayout::new(&data, 42, Vec2::ZERO, Vec2::X);
     let mut max_blend = 0.0_f32;
     for step in 0..=360 {
@@ -180,7 +187,7 @@ fn layout_is_deterministic_and_seed_shifts_borders() {
     let mut border_differences = 0;
     for k in 0..40 {
         let dist = 2800.0 + (k as f32) * 200.0;
-        let deg = 45.0 + ((k % 4) as f32) * 90.0;
+        let deg = 22.5 + ((k % 4) as f32) * 90.0;
         let p = origin + a1.direction_at_deg(deg) * dist;
         let sa = a1.sample(p.x, p.y);
         let sb = b.sample(p.x, p.y);

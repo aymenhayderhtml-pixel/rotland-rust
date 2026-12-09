@@ -144,6 +144,7 @@ pub fn render_frame(
             gunsmith_world: &actors.gunsmith_world, zombies: actors.zombies.as_ref(),
             wildlife: actors.wildlife.as_ref(), dogs: actors.dogs.as_ref(),
             horses: actors.horses.as_ref(), team_models: actors.team_models.as_ref(),
+            raider_models: actors.raider_models.as_ref(),
             player: actors.player, play, camera_pos: render.camera.position, bones: &mut render.bones,
             lod_scale: render.view.lod_scale, mine: &mine_info,
         },

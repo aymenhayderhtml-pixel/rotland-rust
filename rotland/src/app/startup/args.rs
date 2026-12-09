@@ -74,6 +74,7 @@ pub(super) fn apply_menu_args(args: &EngineArgs, ui: &mut UiState, session: &mut
             "bounties" => T::Bounties,
             "profile" => T::Profile,
             "map" => T::Map,
+            "journal" => T::Journal,
             _ => return None,
         };
         Some(hub_ui::HubUiState::new(hub_ui::HubScreen::Tab(tab)))

@@ -1,7 +1,7 @@
 {
   "riverName": "mire_creek",
-  "startM": 1600.0,
-  "lengthM": 2840.0,
+  "startM": 1700.0,
+  "lengthM": 2720.0,
   "spawnNearStartM": 20.0,
   "minDepthM": 0.3,
   "minWidthM": 4.0,
@@ -12,8 +12,8 @@
   "exitSideStepM": 0.1,
   "_why": {
     "riverName": "index 2 in data/rivers.json (mire_creek), the river with the longest bridge-free stretch",
-    "startM": "measured R50-08: 43 m past the trail bridge at arc 1557 m (bridge footprint about 11 m, pad 32 m); river arc measured in rotland boat_river_probe, see docs/RIVER_BOATS.md",
-    "lengthM": "measured R50-08: ends 43 m before the highway bridge at arc 4483 m (its footprint about 11 m); the stretch has no bridge and no solid thing in the water",
+    "startM": "measured R50-08: past the trail bridge; set to 1700 in V10-W3 (the trail bridge moved to arc 1672, span 16, when the V10 biome terrain shifted the river), so the stretch starts clear of its footprint and pad; river arc measured in rotland boat_river_probe, see docs/RIVER_BOATS.md",
+    "lengthM": "measured R50-08: ends 43 m before the highway bridge; set to 2720 in V10-W3 (the bridge moved to arc 4450, span 16, when the V10 biome terrain shifted the river), so the stretch ends at arc 4420, clear of its footprint and pad; the stretch has no bridge and no solid thing in the water",
     "spawnNearStartM": "new: DECISIONS 2026-11-30 (the search for the mooring spot starts 20 m into the stretch; the first spot with room to row and a bank in reach is used)",
     "minDepthM": "new: DECISIONS 2026-11-30 (RIVER_BOATS.md rule: water at least 0.3 m deep under the hull)",
     "minWidthM": "new: DECISIONS 2026-11-30 (RIVER_BOATS.md rule: river at least 4 m wide)",

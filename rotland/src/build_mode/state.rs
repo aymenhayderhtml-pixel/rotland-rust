@@ -215,7 +215,7 @@ mod tests {
         state.cycle_prev();
         assert_eq!(state.selected_part(), "floor");
         state.cycle_prev();
-        assert_eq!(state.selected_part(), "power_pole");
+        assert_eq!(state.selected_part(), PARTS_ORDER[PARTS_ORDER.len() - 1]);
 
         state.select_slot(3);
         assert_eq!(state.selected_part(), "wall_door");

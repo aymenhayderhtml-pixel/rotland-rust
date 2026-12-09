@@ -163,6 +163,29 @@ impl PlayState {
                     (Some(HandChange::ToggleNightVision), None)
                 } else if id == "campfire_kit" {
                     (Some(HandChange::PlaceCampfire), None)
+                } else if self.clothing_cfg.is_clothing(&id) {
+                    // V10 S2: clothing goes onto its layer (the old layer back into the bag)
+                    match self
+                        .clothing
+                        .equip_from_bag(*slot, &mut self.inventory, &self.clothing_cfg)
+                    {
+                        game::clothing::EquipOutcome::Equipped { item, replaced } => {
+                            let label = self
+                                .items
+                                .get(&item)
+                                .map(|d| d.name.clone())
+                                .unwrap_or_else(|| item.clone());
+                            let msg = match replaced {
+                                Some(old) => format!("Wearing {label} (put away {old})"),
+                                None => format!("Wearing {label}"),
+                            };
+                            (None, Some(msg))
+                        }
+                        game::clothing::EquipOutcome::NoRoom(old) => {
+                            (None, Some(format!("No room in the bag for {old}")))
+                        }
+                        _ => (None, Some("Can't wear that".into())),
+                    }
                 } else if self.items.get(&id).is_some_and(|d| d.holdable) {
                     // A holdable tool (fishing rod) goes in hand instead of being used up
                     if self.hotbar.toggle_equip_item(&id, &self.inventory, &self.items) {
@@ -207,6 +230,20 @@ impl PlayState {
                         (None, Some(format!("Split off {n}")))
                     }
                     _ => (None, Some("No free slot".into())),
+                }
+            }
+            HubAction::UnequipClothing { slot } => {
+                let Some(slot) = game::clothing::ClothingSlot::from_id(slot) else {
+                    return (None, None);
+                };
+                let worn = self.clothing.worn(slot).map(str::to_string);
+                match self.clothing.unequip_to_bag(slot, &mut self.inventory) {
+                    Some(id) => {
+                        let label = self.items.get(&id).map(|d| d.name.clone());
+                        (None, Some(format!("Took off {}", label.unwrap_or(id))))
+                    }
+                    None if worn.is_some() => (None, Some("No room in the bag".into())),
+                    None => (None, None),
                 }
             }
             _ => (None, None),

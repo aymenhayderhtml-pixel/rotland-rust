@@ -326,7 +326,7 @@ mod tests {
             .collect();
 
         let (trailheads, roads) = build_network(&roads_data, &towns, &layout, 42, origin);
-        assert_eq!(trailheads.len(), 4);
+        assert_eq!(trailheads.len(), layout_data.sectors.len());
 
         let core_radius = layout_data.core_radius;
         for th in &trailheads {

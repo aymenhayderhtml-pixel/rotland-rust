@@ -196,10 +196,33 @@ fn parse_biome_tints(raw: HashMap<String, [u8; 3]>) -> Result<[Vec3; BiomeId::CO
     if !missing.is_empty() {
         return Err(format!("missing biome key(s) in sky.json: {}", missing.join(", ")));
     }
-    let [Some(plains), Some(forest), Some(desert), Some(snow), Some(swamp), Some(mountains)] = slots else {
+    let [
+        Some(plains),
+        Some(forest),
+        Some(desert),
+        Some(snow),
+        Some(swamp),
+        Some(mountains),
+        Some(badlands),
+        Some(coastal_cliffs),
+        Some(taiga),
+        Some(birch_woods),
+    ] = slots
+    else {
         return Err("internal error assembling sky biome fog table".to_string());
     };
-    Ok([plains, forest, desert, snow, swamp, mountains])
+    Ok([
+        plains,
+        forest,
+        desert,
+        snow,
+        swamp,
+        mountains,
+        badlands,
+        coastal_cliffs,
+        taiga,
+        birch_woods,
+    ])
 }
 
 /// Active cloud simulation and per-biome fog tint controller.

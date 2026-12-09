@@ -25,6 +25,7 @@ pub fn draw_details_panel(
         let def = view.item_def(&s.item_id);
         let is_weapon = def.is_some_and(|d| d.is_weapon());
         let in_hand = view.is_in_hand(&s.item_id);
+        let is_clothing = def.is_some_and(|d| d.category == ItemCategory::Clothing);
 
         let can_use = def.is_some_and(|d| {
             let usable = matches!(
@@ -34,6 +35,7 @@ pub fn draw_details_panel(
                     | ItemCategory::Medical
                     | ItemCategory::Tool
                     | ItemCategory::Placeable
+                    | ItemCategory::Clothing
             );
             let full_health = d.category == ItemCategory::Medical
                 && view.health.is_some_and(|(curr, max)| curr >= max);
@@ -50,7 +52,7 @@ pub fn draw_details_panel(
         state.clamp_split_count(s.count / 2);
 
         action = draw_action_buttons(
-            ui, state, s.count, selected, can_use, is_weapon, in_hand, can_split,
+            ui, state, s.count, selected, can_use, is_weapon, in_hand, can_split, is_clothing,
         );
 
         draw_item_details(ui, def, is_weapon, view);
@@ -101,12 +103,14 @@ fn draw_action_buttons(
     is_weapon: bool,
     in_hand: bool,
     can_split: bool,
+    is_clothing: bool,
 ) -> Option<HubAction> {
     let mut action = None;
     Grid::new("bag_action_buttons")
         .spacing(vec2(8.0, 8.0))
         .show(ui, |ui| {
-            if action_button(ui, "Use", can_use).clicked() {
+            let use_label = if is_clothing { "Wear" } else { "Use" };
+            if action_button(ui, use_label, can_use).clicked() {
                 action = Some(HubAction::UseItem { slot: selected });
             }
 

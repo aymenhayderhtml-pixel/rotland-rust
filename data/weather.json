@@ -9,7 +9,11 @@
     "desert": "Arid dunes: mostly clear sun (0.65) interrupted by harsh sandstorms (0.35), never rain or snow.",
     "snow": "Frigid boreal snowfield: frequent snowfall (0.6), clear cold breaks (0.35), and rare freezing fog (0.05).",
     "mountains": "Alpine ridges: heavy snow (0.5), clear alpine skies (0.4), and cloud-level fog (0.1).",
-    "swamp": "Damp boggy wetlands: persistent fog (0.45) and frequent rain (0.35), with brief clear spells (0.2)."
+    "swamp": "Damp boggy wetlands: persistent fog (0.45) and frequent rain (0.35), with brief clear spells (0.2).",
+    "badlands": "Dry cracked clay: mostly clear (0.6) with dusty sandstorms (0.25) and haze (0.15).",
+    "coastal_cliffs": "Windy coast: clear breaks (0.5), sea rain (0.3) and clinging fog (0.2).",
+    "taiga": "Cold boreal woods: frequent snow (0.6), clear cold spells (0.3) and rare fog (0.1).",
+    "birch_woods": "Mild autumn groves: clear (0.6), light rain (0.3) and morning fog (0.1)."
   },
   "biomes": {
     "plains": [
@@ -40,6 +44,26 @@
       { "kind": "fog", "weight": 0.45 },
       { "kind": "rain", "weight": 0.35 },
       { "kind": "clear", "weight": 0.2 }
+    ],
+    "badlands": [
+      { "kind": "clear", "weight": 0.6 },
+      { "kind": "sandstorm", "weight": 0.25 },
+      { "kind": "fog", "weight": 0.15 }
+    ],
+    "coastal_cliffs": [
+      { "kind": "clear", "weight": 0.5 },
+      { "kind": "rain", "weight": 0.3 },
+      { "kind": "fog", "weight": 0.2 }
+    ],
+    "taiga": [
+      { "kind": "clear", "weight": 0.3 },
+      { "kind": "snow", "weight": 0.6 },
+      { "kind": "fog", "weight": 0.1 }
+    ],
+    "birch_woods": [
+      { "kind": "clear", "weight": 0.6 },
+      { "kind": "rain", "weight": 0.3 },
+      { "kind": "fog", "weight": 0.1 }
     ]
   },
   "kinds": {

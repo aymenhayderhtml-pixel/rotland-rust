@@ -95,12 +95,14 @@ mod metro_play;
 mod metro_radio;
 mod metro_render;
 mod comfort_play;
+mod journal_play; // new: V10 P6 the auto journal
 mod play;
 mod play_metro;
 mod player_visual;
 mod poi_links;
 mod power_play;
 mod props;
+mod raiders;
 mod region_banner;
 mod rescue_play;
 mod distress_play;

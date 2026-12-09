@@ -280,7 +280,7 @@ GunsmithLayout::fits_in(&self, screen: Vec2) -> bool // Returns true if the pane
 
 rotland_ui/src/hub_ui/action.rs
 pub enum DogCommand { OpenPack, Feed, ToggleStay, StorePack, TakePack, Close } // Dog-specific commands from the dog menu and dog pack screens.
-pub enum HubAction { MoveSlot, UseItem, EquipItem, DropItem, SplitStack, AssignHotbar, Craft, CancelCraft, TrunkMove, DogCommand, RenameDog, SetDifficulty, AcceptDistress, AbandonDistress, Map, PickPerk, Close } // Action chosen by the player on the hub or modal screens.
+pub enum HubAction { MoveSlot, UseItem, EquipItem, UnequipClothing, DropItem, SplitStack, AssignHotbar, Craft, CancelCraft, TrunkMove, DogCommand, RenameDog, SetDifficulty, AcceptDistress, AbandonDistress, Map, PickPerk, Close } // Action chosen by the player on the hub or modal screens.
 
 rotland_ui/src/hub_ui/draw.rs
 pub const PANEL_WIDTH: f32
@@ -323,6 +323,9 @@ rotland_ui/src/hub_ui/draw_factions.rs
 pub fn format_rep(rep: i32) -> String // The rep as text: "+25", "-10" or "0".
 pub fn draw_factions(ui: &mut egui::Ui, view: &HubView) // Draws the four-faction rep list. Draws nothing when no faction data reached the view.
 
+rotland_ui/src/hub_ui/draw_journal.rs
+pub fn draw_journal(ui: &mut egui::Ui, state: &mut HubUiState, view: &HubView) // Draws the Journal tab: the page tabs, the unlocked entries and the selected entry's text.
+
 rotland_ui/src/hub_ui/draw_overlays.rs
 pub const TOAST_RIGHT_MARGIN: f32
 pub const TOAST_BOTTOM_MARGIN: f32
@@ -343,6 +346,9 @@ pub const TRUNK_PANEL_WIDTH: f32
 pub const TRUNK_PANEL_HEIGHT: f32
 pub fn draw_trunk(ctx: &egui::Context, state: &mut HubUiState, view: &HubView,) -> Option<HubAction> // Draws the Car Trunk screen: player bag on the left, trunk inventory on the right.
 
+rotland_ui/src/hub_ui/draw_wearing.rs
+pub fn draw_wearing(ui: &mut egui::Ui, view: &HubView) -> Option<HubAction> // Draws the seven worn layers and the warmth they give. Returns an action when a
+
 rotland_ui/src/hub_ui/item_text.rs
 pub const ACTION_BTN_SIZE: egui::Vec2
 pub fn action_button(ui: &mut Ui, text: impl Into<WidgetText>, enabled: bool) -> Response // Reusable action button helper for bag and details panels (Issue #10).
@@ -360,7 +366,7 @@ rotland_ui/src/hub_ui/mod.rs
 pub mod item_text
 
 rotland_ui/src/hub_ui/screen.rs
-pub enum HubTab { Profile, Bag, Skills, Bounties, Map, Settings } // The tabs of the player hub, in tab-bar order (matches scripts/UI/HubTab.cs).
+pub enum HubTab { Profile, Bag, Skills, Bounties, Map, Journal, Settings } // The tabs of the player hub, in tab-bar order (matches scripts/UI/HubTab.cs).
 HubTab::tab_name(&self) -> &'static str // Tab label displayed in the top bar.
 HubTab::title(&self) -> &'static str // Screen title in header.
 HubTab::next(&self) -> Self // Next tab with wrapping.
@@ -378,7 +384,7 @@ pub const XP_TOAST_LIFETIME: f32
 pub const XP_TOAST_MERGE_WINDOW: f32
 pub struct LevelUpBannerState { text: String, time_left: f32 } // State for the big centered "LEVEL UP" announcement banner on HUD.
 pub struct XpToast { skill_id: String, skill_name: String, amount: f32, age: f32 } // One line in the "+25 Combat XP" stack on the HUD.
-pub struct HubUiState { screen: HubScreen, tab: HubTab, selected_slot: usize, dragged_slot: Option<usize>, split_count: u32, dog_name_input: String, status: String, level_up_banner: Option<LevelUpBannerState>, xp_toasts: Vec<XpToast>, pending_level_ups: Vec<String>, map_ui: crate::map_ui::MapUiState, job_tab: crate::camp_ui::JobTab, selected_skill: String } // UI state persisting across frames for the hub and modal screens.
+pub struct HubUiState { screen: HubScreen, tab: HubTab, selected_slot: usize, dragged_slot: Option<usize>, split_count: u32, dog_name_input: String, status: String, level_up_banner: Option<LevelUpBannerState>, xp_toasts: Vec<XpToast>, pending_level_ups: Vec<String>, map_ui: crate::map_ui::MapUiState, job_tab: crate::camp_ui::JobTab, selected_skill: String, journal_category: game::journal::JournalCategory, journal_index: usize } // UI state persisting across frames for the hub and modal screens.
 HubUiState::new(initial_screen: HubScreen) -> Self // Creates UI state initialized to the given screen.
 HubUiState::screen(&self) -> HubScreen
 HubUiState::set_screen(&mut self, screen: HubScreen)
@@ -406,6 +412,9 @@ HubUiState::set_status(&mut self, msg: impl Into<String>)
 HubUiState::clear_status(&mut self)
 HubUiState::selected_skill(&self) -> &str
 HubUiState::select_skill(&mut self, skill_id: impl Into<String>)
+HubUiState::journal_category(&self) -> game::journal::JournalCategory // The journal page shown.
+HubUiState::select_journal_category(&mut self, category: game::journal::JournalCategory) // Opens a journal page, resetting the selected entry.
+HubUiState::select_journal_entry(&mut self, index: usize, len: usize) // Selects an entry, keeping the index inside `len` entries.
 HubUiState::trigger_level_up(&mut self, skill_name: &str, level: u32) // Triggers the level up banner for a skill. Replaces any existing banner and restarts timer.
 HubUiState::add_xp_toast(&mut self, skill_id: &str, skill_name: &str, amount: f32) // Adds an XP gain toast. Merges into recent toast for same skill within 1.0s.
 HubUiState::update_overlays(&mut self, dt: f32) // Advances timers for active level up banner and toasts.
@@ -413,7 +422,7 @@ HubUiState::update_overlays(&mut self, dt: f32) // Advances timers for active le
 rotland_ui/src/hub_ui/view.rs
 pub struct DogView<'a> { name: String, mode: String, hunger: f32, health: f32, max_health: f32, age: u32, has_food_in_bag: bool, pack_inventory: Option<&'a Inventory>, pack_max_weight: f32, pack_slots: usize } // Read-only snapshot of dog state provided to dog screens.
 pub struct FactionRepView { name: String, rep: i32, tier: String, color: String } // One faction's standing shown by the hub reputation panel (V10 N1).
-pub struct HubView<'a> { inventory: Option<&'a Inventory>, hotbar: Option<&'a Hotbar>, item_registry: Option<&'a ItemRegistry>, crafting: Option<&'a CraftingSystem>, recipe_registry: Option<&'a RecipeRegistry>, skills: Option<&'a SkillSystem>, skill_registry: Option<&'a SkillRegistry>, bounty_manager: Option<&'a BountyManager>, wallet: Option<&'a Wallet>, bank: Option<&'a Bank>, difficulty_settings: Option<&'a DifficultySettings>, difficulty_config: Option<&'a DifficultyConfigData>, dog: Option<DogView<'a>>, dogs_lost: Option<u32>, days_survived: i32, play_time_seconds: f64, kills: u32, kills_by_type: Option<&'a HashMap<String, u32>>, headshots: u32, deaths: u32, distance_metres: f32, trunk_inventory: Option<&'a Inventory>, trunk_max_weight: f32, storage_title: &'a str, list_label: &'a str, near_lit_campfire: bool, is_dead: bool, health: Option<(f32, f32)>, equipped_weapon: Option<&'a str>, map: Option<crate::map_ui::MapView<'a>>, distress: DistressTabInfo, guild: Option<&'a GuildManager>, factions: Vec<FactionRepView> } // Read-only snapshot of game state provided to player hub screens for rendering.
+pub struct HubView<'a> { inventory: Option<&'a Inventory>, hotbar: Option<&'a Hotbar>, item_registry: Option<&'a ItemRegistry>, crafting: Option<&'a CraftingSystem>, recipe_registry: Option<&'a RecipeRegistry>, skills: Option<&'a SkillSystem>, skill_registry: Option<&'a SkillRegistry>, bounty_manager: Option<&'a BountyManager>, wallet: Option<&'a Wallet>, bank: Option<&'a Bank>, difficulty_settings: Option<&'a DifficultySettings>, difficulty_config: Option<&'a DifficultyConfigData>, dog: Option<DogView<'a>>, dogs_lost: Option<u32>, days_survived: i32, play_time_seconds: f64, kills: u32, kills_by_type: Option<&'a HashMap<String, u32>>, headshots: u32, deaths: u32, distance_metres: f32, trunk_inventory: Option<&'a Inventory>, trunk_max_weight: f32, storage_title: &'a str, list_label: &'a str, near_lit_campfire: bool, is_dead: bool, health: Option<(f32, f32)>, equipped_weapon: Option<&'a str>, map: Option<crate::map_ui::MapView<'a>>, distress: DistressTabInfo, guild: Option<&'a GuildManager>, factions: Vec<FactionRepView>, clothing: Option<&'a ClothingState>, clothing_cfg: Option<&'a ClothingConfig>, journal: Option<&'a game::journal::Journal> } // Read-only snapshot of game state provided to player hub screens for rendering.
 HubView<'a>::new() -> Self
 HubView<'a>::is_in_hand(&self, item_id: &str) -> bool // Returns true if the item is currently held in hand or selected in hotbar.
 HubView<'a>::player_dollars(&self) -> i32

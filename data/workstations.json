@@ -1,0 +1,220 @@
+{
+  "stations": {
+    "furnace": {
+      "name": "Furnace",
+      "model": "furnace",
+      "range": 2.5,
+      "maxQueue": 4,
+      "recipes": [
+        {
+          "id": "smelt_iron",
+          "name": "Iron Ingot",
+          "inputs": [{"id": "iron_ore", "count": 2}, {"id": "coal", "count": 1}],
+          "outputs": [{"id": "iron_ingot", "count": 1}],
+          "seconds": 20,
+          "xp": {"skill": "crafting", "amount": 3}
+        },
+        {
+          "id": "smelt_iron_wood",
+          "name": "Iron Ingot (wood fire)",
+          "inputs": [{"id": "iron_ore", "count": 2}, {"id": "wood", "count": 2}],
+          "outputs": [{"id": "iron_ingot", "count": 1}],
+          "seconds": 24,
+          "xp": {"skill": "crafting", "amount": 3}
+        },
+        {
+          "id": "smelt_copper",
+          "name": "Copper Ingot",
+          "inputs": [{"id": "copper_ore", "count": 2}, {"id": "coal", "count": 1}],
+          "outputs": [{"id": "copper_ingot", "count": 1}],
+          "seconds": 18,
+          "xp": {"skill": "crafting", "amount": 3}
+        },
+        {
+          "id": "smelt_copper_wood",
+          "name": "Copper Ingot (wood fire)",
+          "inputs": [{"id": "copper_ore", "count": 2}, {"id": "wood", "count": 2}],
+          "outputs": [{"id": "copper_ingot", "count": 1}],
+          "seconds": 21,
+          "xp": {"skill": "crafting", "amount": 3}
+        },
+        {
+          "id": "smelt_silver",
+          "name": "Silver Ingot",
+          "inputs": [{"id": "silver_ore", "count": 2}, {"id": "coal", "count": 1}],
+          "outputs": [{"id": "silver_ingot", "count": 1}],
+          "seconds": 22,
+          "xp": {"skill": "crafting", "amount": 4}
+        },
+        {
+          "id": "smelt_silver_wood",
+          "name": "Silver Ingot (wood fire)",
+          "inputs": [{"id": "silver_ore", "count": 2}, {"id": "wood", "count": 2}],
+          "outputs": [{"id": "silver_ingot", "count": 1}],
+          "seconds": 25,
+          "xp": {"skill": "crafting", "amount": 4}
+        },
+        {
+          "id": "smelt_gold",
+          "name": "Gold Ingot",
+          "inputs": [{"id": "gold_ore", "count": 2}, {"id": "coal", "count": 1}],
+          "outputs": [{"id": "gold_ingot", "count": 1}],
+          "seconds": 25,
+          "xp": {"skill": "crafting", "amount": 5}
+        },
+        {
+          "id": "smelt_gold_wood",
+          "name": "Gold Ingot (wood fire)",
+          "inputs": [{"id": "gold_ore", "count": 2}, {"id": "wood", "count": 2}],
+          "outputs": [{"id": "gold_ingot", "count": 1}],
+          "seconds": 28,
+          "xp": {"skill": "crafting", "amount": 5}
+        },
+        {
+          "id": "make_glass",
+          "name": "Glass",
+          "inputs": [{"id": "quartz", "count": 2}, {"id": "coal", "count": 1}],
+          "outputs": [{"id": "glass", "count": 1}],
+          "seconds": 15,
+          "xp": {"skill": "crafting", "amount": 2}
+        },
+        {
+          "id": "make_glass_wood",
+          "name": "Glass (wood fire)",
+          "inputs": [{"id": "quartz", "count": 2}, {"id": "wood", "count": 2}],
+          "outputs": [{"id": "glass", "count": 1}],
+          "seconds": 18,
+          "xp": {"skill": "crafting", "amount": 2}
+        },
+        {
+          "id": "make_steel",
+          "name": "Steel Ingot",
+          "inputs": [{"id": "iron_ingot", "count": 2}, {"id": "coal", "count": 2}],
+          "outputs": [{"id": "steel_ingot", "count": 1}],
+          "seconds": 40,
+          "xp": {"skill": "crafting", "amount": 6}
+        }
+      ]
+    },
+    "chem_bench": {
+      "name": "Chemistry Bench",
+      "model": "chem_bench",
+      "range": 2.5,
+      "maxQueue": 4,
+      "recipes": [
+        {
+          "id": "make_gunpowder",
+          "name": "Gunpowder",
+          "inputs": [{"id": "coal", "count": 2}, {"id": "wood", "count": 1}],
+          "outputs": [{"id": "gunpowder", "count": 1}],
+          "seconds": 15,
+          "xp": {"skill": "crafting", "amount": 4}
+        },
+        {
+          "id": "make_disinfectant",
+          "name": "Disinfectant",
+          "inputs": [{"id": "dirty_water", "count": 1}, {"id": "coal", "count": 1}],
+          "outputs": [{"id": "disinfectant", "count": 1}],
+          "seconds": 20,
+          "xp": {"skill": "medicine", "amount": 4}
+        },
+        {
+          "id": "make_antibiotics",
+          "name": "Antibiotics",
+          "inputs": [{"id": "medkit", "count": 1}, {"id": "disinfectant", "count": 1}],
+          "outputs": [{"id": "antibiotics", "count": 1}],
+          "seconds": 60,
+          "xp": {"skill": "medicine", "amount": 10}
+        }
+      ]
+    },
+    "reload_bench": {
+      "name": "Reloading Bench",
+      "model": "reload_bench",
+      "range": 2.5,
+      "maxQueue": 6,
+      "recipes": [
+        {
+          "id": "make_brass",
+          "name": "Brass",
+          "inputs": [{"id": "copper_ingot", "count": 1}, {"id": "scrap_metal", "count": 1}],
+          "outputs": [{"id": "brass", "count": 2}],
+          "seconds": 8,
+          "xp": {"skill": "crafting", "amount": 2}
+        },
+        {
+          "id": "make_casings",
+          "name": "Brass Casings",
+          "inputs": [{"id": "brass", "count": 1}],
+          "outputs": [{"id": "brass_casing", "count": 5}],
+          "seconds": 4,
+          "xp": {"skill": "crafting", "amount": 1}
+        },
+        {
+          "id": "load_pistol",
+          "name": "Pistol Ammo",
+          "inputs": [{"id": "brass_casing", "count": 2}, {"id": "gunpowder", "count": 1}, {"id": "scrap_metal", "count": 1}],
+          "outputs": [{"id": "pistol_ammo", "count": 5}],
+          "seconds": 12,
+          "xp": {"skill": "crafting", "amount": 3}
+        },
+        {
+          "id": "load_revolver",
+          "name": "Revolver Ammo",
+          "inputs": [{"id": "brass_casing", "count": 2}, {"id": "gunpowder", "count": 1}, {"id": "scrap_metal", "count": 1}],
+          "outputs": [{"id": "revolver_ammo", "count": 6}],
+          "seconds": 12,
+          "xp": {"skill": "crafting", "amount": 3}
+        },
+        {
+          "id": "load_rifle",
+          "name": "Rifle Rounds",
+          "inputs": [{"id": "brass_casing", "count": 2}, {"id": "gunpowder", "count": 1}, {"id": "scrap_metal", "count": 1}],
+          "outputs": [{"id": "rifle_rounds", "count": 5}],
+          "seconds": 14,
+          "xp": {"skill": "crafting", "amount": 4}
+        },
+        {
+          "id": "load_762",
+          "name": "7.62 Ammo",
+          "inputs": [{"id": "brass_casing", "count": 2}, {"id": "gunpowder", "count": 2}, {"id": "scrap_metal", "count": 1}],
+          "outputs": [{"id": "ammo_762", "count": 5}],
+          "seconds": 16,
+          "xp": {"skill": "crafting", "amount": 4}
+        },
+        {
+          "id": "load_shells",
+          "name": "12 Gauge Shells",
+          "inputs": [{"id": "brass_casing", "count": 1}, {"id": "gunpowder", "count": 2}, {"id": "scrap_metal", "count": 1}],
+          "outputs": [{"id": "shells_12g", "count": 3}],
+          "seconds": 14,
+          "xp": {"skill": "crafting", "amount": 4}
+        }
+      ]
+    },
+    "tanning_rack": {
+      "name": "Tanning Rack",
+      "model": "tanning_rack",
+      "range": 2.5,
+      "maxQueue": 3,
+      "recipes": [
+        {
+          "id": "tan_leather",
+          "name": "Leather",
+          "inputs": [{"id": "hide", "count": 2}],
+          "outputs": [{"id": "leather", "count": 1}],
+          "seconds": 30,
+          "xp": {"skill": "crafting", "amount": 3}
+        }
+      ]
+    },
+    "rain_collector": {
+      "name": "Rain Collector",
+      "model": "rain_collector",
+      "range": 2.5,
+      "maxQueue": 1,
+      "recipes": [],
+      "passive": {"item": "water_bottle", "seconds": 90, "max": 5}
+    }
+  }
+}

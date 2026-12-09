@@ -35,6 +35,22 @@
     { "id": "cloth", "qty": 6 },
     { "id": "machete", "qty": 1 },
     { "id": "seeds_potato", "qty": 6 },
-    { "id": "seeds_carrot", "qty": 6 }
+    { "id": "seeds_carrot", "qty": 6 },
+    { "id": "cloth_cap", "qty": 1 },
+    { "id": "wool_beanie", "qty": 1 },
+    { "id": "cotton_shirt", "qty": 1 },
+    { "id": "flannel_shirt", "qty": 1 },
+    { "id": "thermal_undershirt", "qty": 1 },
+    { "id": "denim_jacket", "qty": 1 },
+    { "id": "leather_jacket", "qty": 1 },
+    { "id": "rain_coat", "qty": 1 },
+    { "id": "puffer_jacket", "qty": 1 },
+    { "id": "jeans", "qty": 1 },
+    { "id": "cargo_pants", "qty": 1 },
+    { "id": "sneakers", "qty": 1 },
+    { "id": "work_boots", "qty": 1 },
+    { "id": "work_gloves", "qty": 1 },
+    { "id": "bandana", "qty": 1 },
+    { "id": "balaclava", "qty": 1 }
   ]
 }

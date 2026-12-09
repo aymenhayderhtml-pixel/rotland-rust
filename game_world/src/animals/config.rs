@@ -18,6 +18,8 @@ fn default_attack_cooldown() -> f32 { 1.5 }
 fn default_attack_knockback() -> f32 { 6.0 }
 fn default_fight_range() -> f32 { 2.0 }
 fn default_fight_damage() -> f32 { 15.0 }
+fn default_scale() -> f32 { 1.0 }
+fn default_pounce_range() -> f32 { 7.0 }
 
 /// One wild species from the "species" block of data/animals.json.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -59,6 +61,18 @@ pub struct AnimalSpeciesData {
     /// R93: when the model has no clip with this name, play the mapped clip instead (`clipFallbacks`).
     #[serde(default)]
     pub clip_fallbacks: HashMap<String, String>,
+    /// V10-D4: visual size of the model (a reused model is scaled to the species).
+    #[serde(default = "default_scale")]
+    pub scale: f32,
+    /// V10-D4: a dangerous species that stalks: closes in slowly until `pounceRange`, then charges.
+    #[serde(default)]
+    pub stalk: bool,
+    /// V10-D4: metres at which a stalking species stops stalking and pounces.
+    #[serde(default = "default_pounce_range")]
+    pub pounce_range: f32,
+    /// V10-D4: a territorial species only hunts a player who is within this many metres of its home.
+    #[serde(default)]
+    pub territory: Option<f32>,
     #[serde(default = "default_charge_speed")]
     pub charge_speed: f32,
     #[serde(default = "default_attack_range")]
@@ -328,6 +342,7 @@ impl AnimalConfigData {
                 || sp.run_speed < sp.walk_speed
                 || sp.detect_range <= 0.0
                 || sp.model.is_empty()
+                || sp.scale <= 0.0
                 || sp.herd.len() != 2
                 || sp.herd[0] < 1
                 || sp.herd[1] < sp.herd[0]
@@ -336,6 +351,12 @@ impl AnimalConfigData {
             }
             if sp.danger && (sp.attack_range <= 0.0 || sp.charge_speed <= 0.0 || sp.attack_cooldown <= 0.0) {
                 return Err(format!("animals.json species '{id}' is dangerous but has no attack numbers"));
+            }
+            if sp.stalk && (!sp.danger || sp.pounce_range <= 0.0) {
+                return Err(format!("animals.json species '{id}' stalks but is not a dangerous pouncer"));
+            }
+            if sp.territory.is_some_and(|t| t <= 0.0) {
+                return Err(format!("animals.json species '{id}' has a territory out of range"));
             }
         }
         if self.butcher.seconds <= 0.0

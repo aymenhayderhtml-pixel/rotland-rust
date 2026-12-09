@@ -125,7 +125,7 @@ impl AnimalAI {
         sp: &AnimalSpeciesData,
         b: &AnimalBehaviourData,
     ) -> AnimalAIOutput {
-        if !self.hunting(animal_pos, player_pos, b) {
+        if !self.hunting(animal_pos, player_pos, sp, b) {
             self.give_up();
             return AnimalAIOutput {
                 locomotion: "idle",
@@ -147,6 +147,14 @@ impl AnimalAI {
             };
         }
         self.timer -= dt;
+        // V10-D4: a stalking species (cougar) closes in quietly and pounces inside `pounceRange`.
+        if sp.stalk && dist > sp.pounce_range {
+            return AnimalAIOutput {
+                wanted_target: Some((p_pos, sp.walk_speed)),
+                locomotion: "walk",
+                ..Default::default()
+            };
+        }
         AnimalAIOutput {
             wanted_target: Some((p_pos, sp.charge_speed)),
             locomotion: "charge",
@@ -163,7 +171,7 @@ impl AnimalAI {
         sp: &AnimalSpeciesData,
         b: &AnimalBehaviourData,
     ) -> AnimalAIOutput {
-        if !self.hunting(animal_pos, player_pos, b) {
+        if !self.hunting(animal_pos, player_pos, sp, b) {
             self.give_up();
             return AnimalAIOutput {
                 locomotion: "idle",
