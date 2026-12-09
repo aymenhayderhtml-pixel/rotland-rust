@@ -478,6 +478,7 @@ pub mod random
 pub mod rivers
 pub mod roads
 pub mod scatter
+pub mod seasons
 pub mod settlement
 pub mod terrain_paint
 pub mod terrain_shape
@@ -1366,6 +1367,54 @@ pub struct ScatterConfig
 ScatterConfig::load_from_file(path: impl AsRef<Path>) -> Result<ScatterConfigData, std::io::Error>
 ScatterConfig::from_json(json: &str) -> Result<ScatterConfigData, serde_json::Error>
 
+world/src/seasons/calendar.rs
+pub enum Season { Spring, Summer, Autumn, Winter } // The four seasons of the year, in order.
+Season::index(self) -> usize // Position in the year (0 spring .. 3 winter).
+Season::key(self) -> &'static str // The data key (`"spring"` .. `"winter"`).
+Season::from_key(key: &str) -> Option<Season> // The season for a data key, if it is one.
+pub fn year_day(day: i32) -> i64 // Zero-based day of the year for a 1-based game day (day 1 is 0; day 0 or less counts as day 1).
+pub fn season_index(day: i32, days_per_season: u32) -> usize // Index of the season (0..4) that `day` falls in.
+pub fn season_of(day: i32, days_per_season: u32) -> Season // The season that `day` falls in.
+pub fn season_fraction(day_f: f32, days_per_season: u32) -> f32 // How far `day_f` is through its season, `0..1`. `day_f` is a day number with the hour as a
+
+world/src/seasons/config.rs
+pub struct SeasonDef { name: String, temp_offset_c: f32, crop_growth: f32, snow: f32, weather_mult: HashMap<String, f32> } // What one season does, from `data/seasons.json`.
+pub struct SeasonsData { days_per_season: u32, snow_blend_days: f32, seasons: [SeasonDef; Season::COUNT] } // The whole of `data/seasons.json`: four seasons that drive temperature, weather, snow and crops.
+SeasonsData::load() -> Result<Self, String> // Loads `data/seasons.json` via `paths::repo_path`.
+SeasonsData::load_from_file(path: impl AsRef<Path>) -> Result<Self, String> // Loads the seasons from an explicit file path.
+SeasonsData::from_json(text: &str) -> Result<Self, String> // Parses and validates `data/seasons.json` text.
+SeasonsData::days_per_season(&self) -> u32 // Days in one season (a year is four of them).
+SeasonsData::snow_blend_days(&self) -> f32 // Days over which snow fades in and out at the edges of a snowy season.
+SeasonsData::season(&self, season: Season) -> &SeasonDef // One season's definition.
+SeasonsData::season_for_day(&self, day: i32) -> Season // The season of a 1-based game day.
+SeasonsData::temp_offset_c(&self, season: Season) -> f32 // Added to the ambient temperature in degrees Celsius.
+SeasonsData::crop_growth(&self, season: Season) -> f32 // Crop growth speed (0 = none).
+SeasonsData::weather_mult(&self, season: Season, kind: WeatherKind) -> f32 // Weight of one weather kind in `season` (1 = unchanged, 0 = never).
+SeasonsData::weather_weights(&self, season: Season) -> [f32 // All weather weights of `season`, indexed by `WeatherKind::index`.
+SeasonsData::snow_at(&self, season: Season, day_f: f32) -> f32 // Snow cover 0..1 at `day_f` (a day number with the hour as a fraction). A snowy season
+pub fn seasons_data() -> &'static SeasonsData // The seasons data, loaded once from `data/seasons.json`. A broken file (or a missing repo)
+
+world/src/seasons/effects.rs
+pub fn temperature_offset(ambient_c: f32, offset_c: f32) -> f32 // Adds the season's temperature offset to an ambient temperature in degrees Celsius.
+pub fn adjust_weather(weights: &[f32 // Scales one weather kind by the season's weights: a kind the season never brings becomes
+
+world/src/seasons/mod.rs
+
+world/src/seasons/state.rs
+pub const SAVE_ID: &str // Save key of the season state in `systems.extra`.
+pub struct SeasonsState { data: SeasonsData, season: Season, snow: f32 } // The current season and the snow cover it brings.
+SeasonsState::new(data: SeasonsData) -> Self // A season state at the start of the first day.
+SeasonsState::from_cached() -> Self // A season state with the data of `data/seasons.json` (loaded once).
+SeasonsState::update(&mut self, day: i32, hour: f32) -> bool // Follows the clock. Returns true when the season changed.
+SeasonsState::season(&self) -> Season // The season now.
+SeasonsState::season_name(&self) -> &str // The season's display name (shown next to the HUD clock).
+SeasonsState::snow(&self) -> f32 // Snow cover now, 0..1.
+SeasonsState::temp_offset_c(&self) -> f32 // Added to the ambient temperature in degrees Celsius.
+SeasonsState::crop_growth(&self) -> f32 // Crop growth speed (0 = none in winter).
+SeasonsState::weather_weights(&self) -> [f32 // Weather weight per kind for the season.
+SeasonsState::to_save(&self) -> Value // The season state as saved in `systems.extra["seasons"]`.
+SeasonsState::from_save(&mut self, saved: Option<&Value>) // Reads a saved season state (absent in old saves: the clock decides it).
+
 world/src/settlement.rs
 pub struct SettlementConfigData { search_radius_chunks: i32, lot_size: f32, flat_radius: f32, blend_radius: f32, relief_limit: f32, cliff_check_radius: f32, max_slope_deg: f32, clear_radius: f32, safe_zone_half: f32, safe_zone_padding: f32, respawn_offset: [f32; 2], guard_range: f32, guard_sight_interval: f32, guard_fire_interval: f32, guard_damage: f32, guard_miss_chance: f32, guard_eye_height: f32, npc_models: HashMap<String, String> } // Shape of data/settlements.json.
 SettlementConfigData::validate(&self) -> Result<(), String>
@@ -1487,6 +1536,7 @@ WeatherData::from_json(json: &str) -> Result<Self, String> // Parses and validat
 WeatherData::biome_weights(&self, biome: BiomeId) -> &[WeatherWeight] // Returns the weighted weather list for `biome`.
 WeatherData::biome_allows(&self, biome: BiomeId, kind: WeatherKind) -> bool // Returns true if `kind` appears with positive weight in `biome`'s weather list.
 WeatherData::kind(&self, kind: WeatherKind) -> &WeatherKindDef // Returns the definition for `kind`. Never panics because `from_json` validates all 5 kinds.
+WeatherData::with_weight_multipliers(&self, mult: &[f32 // A copy of these weather rules with each kind's biome weight multiplied (the season hook:
 
 world/src/weather/follow.rs
 WeatherState::follow_front(&mut self, kind: WeatherKind, intensity: f32, wind_angle: Option<f32>, dt_game_seconds: f32, data: &WeatherData,) // Sets the weather to a front's `kind` and `intensity` (0..1). `wind_angle` (radians) turns the

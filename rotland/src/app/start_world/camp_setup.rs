@@ -11,6 +11,7 @@ pub(super) fn camp_setup(
     save_file: &Option<save::SaveFile>,
 ) {
     ensure_camp_car(actors, world_gen);
+    crate::bike_play::spawn_bikes(actors, world_gen);
     ensure_camp_visuals(gpu, render, play, session, world_gen);
     apply_start_yaw(session, actors);
     place_test_animals(actors, play, session, world_gen);

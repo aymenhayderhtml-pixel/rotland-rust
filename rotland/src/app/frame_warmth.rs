@@ -12,11 +12,16 @@ pub fn update_weather_and_warmth(dt: f32, play: &mut PlaySide, world: &WorldStat
     };
     let player = actors.player;
     let dt_game = if play.clock_frozen { 0.0 } else { dt };
+    // V10 W1: the season follows the clock (day + hour) and drives warmth, weather, snow and crops.
+    let (day, hour_now) = (play.clock.day, play.hour);
+    play.seasons.update(day, hour_now);
+    let season_temp_offset = play.seasons.temp_offset_c();
+    let season_weather = play.seasons.weather_weights();
     // R88: game day with the hour as a fraction (day 1 at 00:00 is 0.0) for the storm fronts
     let day_f = (play.clock.day - 1) as f32 + play.hour / 24.0;
     let hour = play.hour;
     if let Some(weather) = play.weather.as_mut() {
-        weather.tick(dt_game, player, generator, day_f, hour);
+        weather.tick(dt_game, player, generator, day_f, hour, season_weather);
     }
     if let Some(sky) = play.sky.as_mut() {
         sky.tick(dt_game, play.weather.as_ref().map(|w| &w.state));
@@ -56,6 +61,7 @@ pub fn update_weather_and_warmth(dt: f32, play: &mut PlaySide, world: &WorldStat
             in_camp,
             indoors: generator.indoors(player.x, player.z),
             inventory: &pl.inventory,
+            season_temp_offset_c: season_temp_offset,
         },
         Some(&mut pl.thirst),
     );

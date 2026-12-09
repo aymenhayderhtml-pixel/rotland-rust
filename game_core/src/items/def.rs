@@ -82,6 +82,14 @@ pub struct ItemEffects {
     pub health: f32,
 }
 
+/// Skill book boost metadata loaded from `data/items.json` (`skillBook`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct SkillBookDef {
+    pub skill: String,
+    pub xp_boost: f32,
+}
+
 /// One item type definition loaded from data/items.json (port of scripts/Items/ItemDef.cs).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -117,6 +125,9 @@ pub struct ItemDef {
     /// Heavy salvage: carrying one slows walking (R61, data/carry.json).
     #[serde(default)]
     pub heavy: bool,
+    /// For skill book items: skill id and permanent XP multiplier boost.
+    #[serde(default)]
+    pub skill_book: Option<SkillBookDef>,
 }
 
 impl Default for ItemDef {
@@ -137,6 +148,7 @@ impl Default for ItemDef {
             ammo_type: String::new(),
             holdable: false,
             heavy: false,
+            skill_book: None,
         }
     }
 }

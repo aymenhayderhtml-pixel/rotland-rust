@@ -51,6 +51,8 @@ pub fn update_needs(
             && play_state.inventory.remove("surgery_kit", 1)
         {
             c.health.heal(c.health.max());
+            let med_xp = play_state.camp.skills.perks().xp_rewards().medical_item;
+            play_state.camp.skills.add_xp("medicine", med_xp);
             play_state.hotbar.on_inventory_changed(&play_state.inventory);
             play_state.show_toast("Surgery complete: full health".into());
         }

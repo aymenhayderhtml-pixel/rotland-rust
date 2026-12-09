@@ -42,6 +42,8 @@ fn default_model_for_kind(kind: &str) -> &'static str {
         "frozen" => "zombie_frozen",
         "husk" => "zombie_husk",
         "bloater" => "zombie_bloater",
+        "spitter" => "zombie_spitter",
+        "riot" => "zombie_riot",
         _ => "zombie_01",
     }
 }

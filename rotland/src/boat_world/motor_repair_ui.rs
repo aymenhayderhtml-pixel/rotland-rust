@@ -29,6 +29,8 @@ pub struct MotorOutcome {
     pub toast: Option<String>,
     /// The bag changed: the caller refreshes the hotbar.
     pub bag_changed: bool,
+    /// True if a repair succeeded this frame.
+    pub repaired: bool,
     /// Distance from the player to the motor boat's hull (infinity when there is no motor boat).
     pub distance: f32,
 }
@@ -145,6 +147,7 @@ fn repair_with_bag(
         bw.place_motor_boat(pos, yaw);
     }
     out.bag_changed = true;
+    out.repaired = true;
     out.toast = Some(if was_wrecked {
         "Motor boat repaired".to_string()
     } else {

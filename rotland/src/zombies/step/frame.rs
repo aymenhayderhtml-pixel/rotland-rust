@@ -129,6 +129,7 @@ impl Zombies {
         physics: &PhysicsWorld,
         frame: &mut crate::zombies::types::ZombieFrame,
     ) {
+        self.step_acid(dt, player, physics, frame);
         self.ragdoll_frame(dt, player, physics);
         let life = self.ragdolls.corpse_seconds();
         self.list.retain(|z| z.dead_for < life);
@@ -146,5 +147,55 @@ impl Zombies {
             5,    // data: hud.json horde_events horde_min_size
             &mut frame.events,
         );
+    }
+
+    /// V10 Z1: steps the spitters' acid blobs and puddles. A landed blob becomes a puddle; the
+    /// puddles hurt the player (the caller applies `acid_player_dps` / `acid_player_hit`) and the
+    /// zombies standing in them.
+    fn step_acid(
+        &mut self,
+        dt: f32,
+        player: Option<Vec3>,
+        physics: &PhysicsWorld,
+        frame: &mut crate::zombies::types::ZombieFrame,
+    ) {
+        self.acid_blobs.append(&mut frame.acid_blobs);
+        let mut landed = Vec::new();
+        self.acid_blobs.retain_mut(|blob| {
+            let (_, is_landed) = blob.step(dt);
+            if is_landed {
+                landed.push(blob.splash());
+            }
+            !is_landed
+        });
+        for mut splash in landed {
+            // The puddle sits on the ground, even when the blob was aimed at a jumping player.
+            if let Some(y) = physics.ground_height(splash.pos.x, splash.pos.z) {
+                splash.pos.y = y;
+            }
+            self.acid.spawn(splash);
+            frame.acid_splashes.push(splash);
+        }
+        self.acid.update(dt);
+        if let Some(p) = player {
+            frame.acid_player_dps = self.acid.damage_at(p).0;
+            frame.acid_player_hit = frame
+                .acid_splashes
+                .iter()
+                .filter(|s| s.hits(p))
+                .map(|s| s.damage)
+                .sum();
+        }
+        for z in &mut self.list {
+            if z.health.is_dead() {
+                continue;
+            }
+            let (_, zombie_dps) = self.acid.damage_at(z.position);
+            if zombie_dps > 0.0 {
+                let mut info = game::DamageInfo::new(zombie_dps * dt);
+                info.damage_type = "acid".to_string();
+                z.health.take_damage(info);
+            }
+        }
     }
 }

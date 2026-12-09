@@ -1,0 +1,317 @@
+{
+  "tiers": [5, 10, 15, 20],
+  "xpRewards": {
+    "medicalItem": 20.0,
+    "buildPlace": 15.0,
+    "buildUpgrade": 25.0,
+    "campUpgrade": 40.0,
+    "metresPerStealthXp": 15.0,
+    "stealthKill": 30.0,
+    "vehicleRepair": 25.0,
+    "campJobClaim": 30.0,
+    "recruitHire": 35.0,
+    "maxBookXpBoost": 1.0
+  },
+  "skills": {
+    "combat": [
+      {
+        "level": 5,
+        "choices": [
+          { "id": "combat_5_brawler", "name": "Brawler", "description": "+12% melee damage.", "bonuses": { "meleeDamage": 0.12 } },
+          { "id": "combat_5_marksman", "name": "Marksman", "description": "+10% gun damage.", "bonuses": { "gunDamage": 0.10 } }
+        ]
+      },
+      {
+        "level": 10,
+        "choices": [
+          { "id": "combat_10_executioner", "name": "Executioner", "description": "+15% melee damage.", "bonuses": { "meleeDamage": 0.15 } },
+          { "id": "combat_10_deadeye", "name": "Deadeye", "description": "+12% gun damage.", "bonuses": { "gunDamage": 0.12 } }
+        ]
+      },
+      {
+        "level": 15,
+        "choices": [
+          { "id": "combat_15_berserker", "name": "Berserker", "description": "+18% melee damage.", "bonuses": { "meleeDamage": 0.18 } },
+          { "id": "combat_15_commando", "name": "Commando", "description": "+15% gun damage.", "bonuses": { "gunDamage": 0.15 } }
+        ]
+      },
+      {
+        "level": 20,
+        "choices": [
+          { "id": "combat_20_warlord", "name": "Warlord", "description": "+20% melee and +10% gun damage.", "bonuses": { "meleeDamage": 0.20, "gunDamage": 0.10 } },
+          { "id": "combat_20_sharpshooter", "name": "Sharpshooter", "description": "+25% gun damage.", "bonuses": { "gunDamage": 0.25 } }
+        ]
+      }
+    ],
+    "hunting": [
+      {
+        "level": 5,
+        "choices": [
+          { "id": "hunting_5_tracker", "name": "Tracker", "description": "+15% animal stealth.", "bonuses": { "animalStealth": 0.15 } },
+          { "id": "hunting_5_skinner", "name": "Sharp Edge", "description": "+15% damage vs wildlife.", "bonuses": { "animalDamage": 0.15 } }
+        ]
+      },
+      {
+        "level": 10,
+        "choices": [
+          { "id": "hunting_10_stalker", "name": "Forest Ghost", "description": "+20% animal stealth.", "bonuses": { "animalStealth": 0.20 } },
+          { "id": "hunting_10_big_game", "name": "Big Game Hunter", "description": "+20% damage vs wildlife.", "bonuses": { "animalDamage": 0.20 } }
+        ]
+      },
+      {
+        "level": 15,
+        "choices": [
+          { "id": "hunting_15_ambusher", "name": "Ambusher", "description": "+10% stealth and +15% animal damage.", "bonuses": { "animalStealth": 0.10, "animalDamage": 0.15 } },
+          { "id": "hunting_15_predator", "name": "Apex Predator", "description": "+25% damage vs wildlife.", "bonuses": { "animalDamage": 0.25 } }
+        ]
+      },
+      {
+        "level": 20,
+        "choices": [
+          { "id": "hunting_20_warden", "name": "Wild Warden", "description": "+25% animal stealth and +20% animal damage.", "bonuses": { "animalStealth": 0.25, "animalDamage": 0.20 } },
+          { "id": "hunting_20_slayer", "name": "Beast Slayer", "description": "+35% damage vs wildlife.", "bonuses": { "animalDamage": 0.35 } }
+        ]
+      }
+    ],
+    "cooking": [
+      {
+        "level": 5,
+        "choices": [
+          { "id": "cooking_5_hearty", "name": "Hearty Meals", "description": "+12% food value.", "bonuses": { "foodValue": 0.12 } },
+          { "id": "cooking_5_rations", "name": "Camp Chef", "description": "+8% food value and +5% heal bonus.", "bonuses": { "foodValue": 0.08, "healBonus": 0.05 } }
+        ]
+      },
+      {
+        "level": 10,
+        "choices": [
+          { "id": "cooking_10_feast", "name": "Trail Feast", "description": "+15% food value.", "bonuses": { "foodValue": 0.15 } },
+          { "id": "cooking_10_tonic", "name": "Herbal Tonic", "description": "+10% food value and +10% stamina.", "bonuses": { "foodValue": 0.10, "staminaMax": 0.10 } }
+        ]
+      },
+      {
+        "level": 15,
+        "choices": [
+          { "id": "cooking_15_gourmet", "name": "Wasteland Gourmet", "description": "+20% food value.", "bonuses": { "foodValue": 0.20 } },
+          { "id": "cooking_15_restorative", "name": "Restorative Broth", "description": "+12% food value and +12% heal bonus.", "bonuses": { "foodValue": 0.12, "healBonus": 0.12 } }
+        ]
+      },
+      {
+        "level": 20,
+        "choices": [
+          { "id": "cooking_20_master", "name": "Master Chef", "description": "+30% food value.", "bonuses": { "foodValue": 0.30 } },
+          { "id": "cooking_20_iron_gut", "name": "Iron Stomach", "description": "+18% food value and +15% stamina.", "bonuses": { "foodValue": 0.18, "staminaMax": 0.15 } }
+        ]
+      }
+    ],
+    "agility": [
+      {
+        "level": 5,
+        "choices": [
+          { "id": "agility_5_lungs", "name": "Second Wind", "description": "+15% max stamina.", "bonuses": { "staminaMax": 0.15 } },
+          { "id": "agility_5_stride", "name": "Quick Stride", "description": "+6% movement speed.", "bonuses": { "moveSpeed": 0.06 } }
+        ]
+      },
+      {
+        "level": 10,
+        "choices": [
+          { "id": "agility_10_marathon", "name": "Marathoner", "description": "+20% max stamina.", "bonuses": { "staminaMax": 0.20 } },
+          { "id": "agility_10_fleet", "name": "Fleet Foot", "description": "+8% movement speed.", "bonuses": { "moveSpeed": 0.08 } }
+        ]
+      },
+      {
+        "level": 15,
+        "choices": [
+          { "id": "agility_15_endurance", "name": "Endless Lung", "description": "+25% max stamina.", "bonuses": { "staminaMax": 0.25 } },
+          { "id": "agility_15_dash", "name": "Ghost Step", "description": "+6% speed and +5% stealth.", "bonuses": { "moveSpeed": 0.06, "stealthReduce": 0.05 } }
+        ]
+      },
+      {
+        "level": 20,
+        "choices": [
+          { "id": "agility_20_tireless", "name": "Tireless", "description": "+35% max stamina.", "bonuses": { "staminaMax": 0.35 } },
+          { "id": "agility_20_wind", "name": "Windrunner", "description": "+12% movement speed.", "bonuses": { "moveSpeed": 0.12 } }
+        ]
+      }
+    ],
+    "farming": [
+      {
+        "level": 5,
+        "choices": [
+          { "id": "farming_5_green_thumb", "name": "Green Thumb", "description": "+15% crop growth speed.", "bonuses": { "cropGrowth": 0.15 } },
+          { "id": "farming_5_bountiful", "name": "Rich Soil", "description": "+15% crop yield.", "bonuses": { "cropYield": 0.15 } }
+        ]
+      },
+      {
+        "level": 10,
+        "choices": [
+          { "id": "farming_10_irrigator", "name": "Irrigator", "description": "+20% crop growth speed.", "bonuses": { "cropGrowth": 0.20 } },
+          { "id": "farming_10_harvester", "name": "Heavy Harvest", "description": "+20% crop yield.", "bonuses": { "cropYield": 0.20 } }
+        ]
+      },
+      {
+        "level": 15,
+        "choices": [
+          { "id": "farming_15_botanist", "name": "Botanist", "description": "+25% crop growth speed.", "bonuses": { "cropGrowth": 0.25 } },
+          { "id": "farming_15_seed_saver", "name": "Seed Saver", "description": "+25% crop yield.", "bonuses": { "cropYield": 0.25 } }
+        ]
+      },
+      {
+        "level": 20,
+        "choices": [
+          { "id": "farming_20_agrarian", "name": "Master Agrarian", "description": "+30% growth and +20% yield.", "bonuses": { "cropGrowth": 0.30, "cropYield": 0.20 } },
+          { "id": "farming_20_cornucopia", "name": "Cornucopia", "description": "+40% crop yield.", "bonuses": { "cropYield": 0.40 } }
+        ]
+      }
+    ],
+    "medicine": [
+      {
+        "level": 5,
+        "choices": [
+          { "id": "medicine_5_surgeon", "name": "Field Surgeon", "description": "+15% healing from medical items.", "bonuses": { "healBonus": 0.15 } },
+          { "id": "medicine_5_chemist", "name": "Combat Chemist", "description": "+10% heal bonus and +10% stamina.", "bonuses": { "healBonus": 0.10, "staminaMax": 0.10 } }
+        ]
+      },
+      {
+        "level": 10,
+        "choices": [
+          { "id": "medicine_10_triage", "name": "Triage Expert", "description": "+20% healing from medical items.", "bonuses": { "healBonus": 0.20 } },
+          { "id": "medicine_10_resilience", "name": "Hardy Constitution", "description": "+12% heal bonus and +10% food value.", "bonuses": { "healBonus": 0.12, "foodValue": 0.10 } }
+        ]
+      },
+      {
+        "level": 15,
+        "choices": [
+          { "id": "medicine_15_medic", "name": "Trauma Specialist", "description": "+25% healing from medical items.", "bonuses": { "healBonus": 0.25 } },
+          { "id": "medicine_15_adrenal", "name": "Adrenal Surge", "description": "+15% heal bonus and +8% move speed.", "bonuses": { "healBonus": 0.15, "moveSpeed": 0.08 } }
+        ]
+      },
+      {
+        "level": 20,
+        "choices": [
+          { "id": "medicine_20_miracle", "name": "Miracle Worker", "description": "+35% healing from medical items.", "bonuses": { "healBonus": 0.35 } },
+          { "id": "medicine_20_vitality", "name": "Peak Vitality", "description": "+20% heal bonus and +25% stamina.", "bonuses": { "healBonus": 0.20, "staminaMax": 0.25 } }
+        ]
+      }
+    ],
+    "engineering": [
+      {
+        "level": 5,
+        "choices": [
+          { "id": "engineering_5_mason", "name": "Fortifier", "description": "+15% structure durability.", "bonuses": { "buildDurability": 0.15 } },
+          { "id": "engineering_5_salvager", "name": "Efficient Builder", "description": "+10% durability and +10% vehicle repair.", "bonuses": { "buildDurability": 0.10, "vehicleRepair": 0.10 } }
+        ]
+      },
+      {
+        "level": 10,
+        "choices": [
+          { "id": "engineering_10_architect", "name": "Bastion Architect", "description": "+20% structure durability.", "bonuses": { "buildDurability": 0.20 } },
+          { "id": "engineering_10_tinker", "name": "Field Tinker", "description": "+15% durability and +10% gun damage.", "bonuses": { "buildDurability": 0.15, "gunDamage": 0.10 } }
+        ]
+      },
+      {
+        "level": 15,
+        "choices": [
+          { "id": "engineering_15_steel", "name": "Reinforced Framing", "description": "+25% structure durability.", "bonuses": { "buildDurability": 0.25 } },
+          { "id": "engineering_15_sapper", "name": "Combat Sapper", "description": "+15% durability and +15% melee damage.", "bonuses": { "buildDurability": 0.15, "meleeDamage": 0.15 } }
+        ]
+      },
+      {
+        "level": 20,
+        "choices": [
+          { "id": "engineering_20_citadel", "name": "Citadel Master", "description": "+35% structure durability.", "bonuses": { "buildDurability": 0.35 } },
+          { "id": "engineering_20_wright", "name": "Master Wright", "description": "+20% durability and +20% vehicle repair.", "bonuses": { "buildDurability": 0.20, "vehicleRepair": 0.20 } }
+        ]
+      }
+    ],
+    "stealth": [
+      {
+        "level": 5,
+        "choices": [
+          { "id": "stealth_5_shadow", "name": "Light Foot", "description": "-8% zombie detection range.", "bonuses": { "stealthReduce": 0.08 } },
+          { "id": "stealth_5_assassin", "name": "Quiet Blade", "description": "+10% melee damage and -4% visibility.", "bonuses": { "meleeDamage": 0.10, "stealthReduce": 0.04 } }
+        ]
+      },
+      {
+        "level": 10,
+        "choices": [
+          { "id": "stealth_10_shade", "name": "Night Shade", "description": "-10% zombie detection range.", "bonuses": { "stealthReduce": 0.10 } },
+          { "id": "stealth_10_prowler", "name": "Prowler", "description": "+6% move speed and -6% visibility.", "bonuses": { "moveSpeed": 0.06, "stealthReduce": 0.06 } }
+        ]
+      },
+      {
+        "level": 15,
+        "choices": [
+          { "id": "stealth_15_phantom", "name": "Phantom", "description": "-12% zombie detection range.", "bonuses": { "stealthReduce": 0.12 } },
+          { "id": "stealth_15_backstab", "name": "Silent Strike", "description": "+15% melee damage and -6% visibility.", "bonuses": { "meleeDamage": 0.15, "stealthReduce": 0.06 } }
+        ]
+      },
+      {
+        "level": 20,
+        "choices": [
+          { "id": "stealth_20_wraith", "name": "Wraith", "description": "-15% zombie detection range.", "bonuses": { "stealthReduce": 0.15 } },
+          { "id": "stealth_20_ninja", "name": "Shadow Master", "description": "-10% visibility and +10% move speed.", "bonuses": { "stealthReduce": 0.10, "moveSpeed": 0.10 } }
+        ]
+      }
+    ],
+    "mechanics": [
+      {
+        "level": 5,
+        "choices": [
+          { "id": "mechanics_5_wrench", "name": "Grease Monkey", "description": "+15% vehicle repair efficiency.", "bonuses": { "vehicleRepair": 0.15 } },
+          { "id": "mechanics_5_gearhead", "name": "Gearhead", "description": "+10% vehicle repair and +10% build durability.", "bonuses": { "vehicleRepair": 0.10, "buildDurability": 0.10 } }
+        ]
+      },
+      {
+        "level": 10,
+        "choices": [
+          { "id": "mechanics_10_overhaul", "name": "Quick Overhaul", "description": "+20% vehicle repair efficiency.", "bonuses": { "vehicleRepair": 0.20 } },
+          { "id": "mechanics_10_gunsmith", "name": "Field Gunsmith", "description": "+10% gun damage and +12% vehicle repair.", "bonuses": { "gunDamage": 0.10, "vehicleRepair": 0.12 } }
+        ]
+      },
+      {
+        "level": 15,
+        "choices": [
+          { "id": "mechanics_15_tuner", "name": "Master Tuner", "description": "+25% vehicle repair efficiency.", "bonuses": { "vehicleRepair": 0.25 } },
+          { "id": "mechanics_15_ironclad", "name": "Heavy Armor", "description": "+15% build durability and +15% vehicle repair.", "bonuses": { "buildDurability": 0.15, "vehicleRepair": 0.15 } }
+        ]
+      },
+      {
+        "level": 20,
+        "choices": [
+          { "id": "mechanics_20_chief", "name": "Chief Mechanic", "description": "+35% vehicle repair efficiency.", "bonuses": { "vehicleRepair": 0.35 } },
+          { "id": "mechanics_20_artisan", "name": "Scrap Artisan", "description": "+20% vehicle repair and +15% gun damage.", "bonuses": { "vehicleRepair": 0.20, "gunDamage": 0.15 } }
+        ]
+      }
+    ],
+    "leadership": [
+      {
+        "level": 5,
+        "choices": [
+          { "id": "leadership_5_broker", "name": "Task Broker", "description": "+12% job cash rewards.", "bonuses": { "rewardBonus": 0.12 } },
+          { "id": "leadership_5_mentor", "name": "Camp Mentor", "description": "+8% reward bonus and +8% stamina.", "bonuses": { "rewardBonus": 0.08, "staminaMax": 0.08 } }
+        ]
+      },
+      {
+        "level": 10,
+        "choices": [
+          { "id": "leadership_10_quartermaster", "name": "Quartermaster", "description": "+15% job cash rewards.", "bonuses": { "rewardBonus": 0.15 } },
+          { "id": "leadership_10_rally", "name": "Rally Cry", "description": "+10% reward bonus and +10% melee damage.", "bonuses": { "rewardBonus": 0.10, "meleeDamage": 0.10 } }
+        ]
+      },
+      {
+        "level": 15,
+        "choices": [
+          { "id": "leadership_15_commander", "name": "Camp Commander", "description": "+20% job cash rewards.", "bonuses": { "rewardBonus": 0.20 } },
+          { "id": "leadership_15_tactician", "name": "Field Tactician", "description": "+12% reward bonus and +12% gun damage.", "bonuses": { "rewardBonus": 0.12, "gunDamage": 0.12 } }
+        ]
+      },
+      {
+        "level": 20,
+        "choices": [
+          { "id": "leadership_20_mayor", "name": "Settlement Leader", "description": "+30% job cash rewards.", "bonuses": { "rewardBonus": 0.30 } },
+          { "id": "leadership_20_inspiration", "name": "Inspiring Presence", "description": "+20% reward bonus and +20% stamina.", "bonuses": { "rewardBonus": 0.20, "staminaMax": 0.20 } }
+        ]
+      }
+    ]
+  }
+}

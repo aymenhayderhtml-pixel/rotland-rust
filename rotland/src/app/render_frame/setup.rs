@@ -47,6 +47,7 @@ pub(super) fn prepare_frame(
     beds::farm_beds(gpu, render, play, &mut beds);
     torches::torch_parts(gpu, render, play, &mut beds);
     let car_draw_states = cars::car_parts(gpu, render, actors, &mut beds);
+    crate::bike_visuals::bike_parts(gpu, render, actors, &mut beds);
     boats::boat_parts(gpu, render, actors, world, &mut beds);
     train::train_parts(gpu, render, actors, world, &mut beds);
     boat_pose::oar_parts(gpu, render, actors, world, session.play_time, &mut beds);

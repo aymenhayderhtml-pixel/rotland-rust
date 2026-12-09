@@ -135,6 +135,8 @@ pub(super) fn step_cars(
         &mut actors.scream_noises,
         &mut actors.noise_rings,
     );
+    // Motorbikes (V1): the same frame slot as the cars
+    crate::bike_play::step_bikes(dt, actors, world, play, audio);
 }
 
 /// Base siege, map buildings and the navigation update.

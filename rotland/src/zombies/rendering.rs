@@ -60,12 +60,21 @@ impl Zombies {
             } else {
                 look.rig.sample(clip, t, &mut bones[base..]);
             }
-            let model = Mat4::from_translation(z.position + z.shove.pos) * Mat4::from_rotation_y(z.yaw);
+            let model = Mat4::from_translation(z.position + z.shove.pos)
+                * Mat4::from_rotation_y(z.yaw)
+                * Mat4::from_scale(Vec3::splat(look.scale));
             self.gore_pose(z.id, model, model, &mut bones[base..], gore);
             let flash = zombie_flash_level(z.hit_flash_timer, self.hit_flash_duration);
             per_look[z.look].push((SkinInstance::new(model, base as u32).with_hit_flash(flash), dist));
         }
         self.gore_pose_loose(gore);
+        // V10 Z1: acid puddles as flat ground discs (radius 1 mesh scaled to each puddle).
+        for p in self.acid.active() {
+            gore.acid.push(
+                Mat4::from_translation(p.pos + Vec3::Y * 0.02)
+                    * Mat4::from_scale(Vec3::new(p.radius, 1.0, p.radius)),
+            );
+        }
         let cfg = &character_lod::config().scaled(lod_scale);
         let (mut main, mut shadow) = (Vec::new(), Vec::new());
         for (items, look) in per_look.into_iter().zip(&self.looks) {

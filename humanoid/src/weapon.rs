@@ -36,7 +36,8 @@ pub fn weapon_hand_offset(hold_pos: Vec3, hold_rot_deg: Vec3) -> Mat4 {
 pub fn weapon_hold_for(weapon: &str) -> (Vec3, Vec3) {
     match weapon {
         "bat" | "axe" | "crowbar" | "katana" | "knife" | "pistol" | "shotgun" | "rifle"
-        | "ak47" | "smg" | "dagger" | "bow" | "fishing_rod" => {
+        | "ak47" | "smg" | "dagger" | "bow" | "fishing_rod" | "sawed_off" | "lever_carbine"
+        | "bolt_sniper" | "flare_gun" => {
             // data: weapons.json knife
             (Vec3::ZERO, Vec3::new(90.0, 0.0, 0.0))
         }
@@ -51,6 +52,7 @@ pub const TWO_HANDED_WEAPONS: &[&str] = &[
     "army_rifle",
     "axe",
     "bat",
+    "bolt_sniper",
     "bow",
     "crossbow",
     "crowbar",
@@ -59,8 +61,10 @@ pub const TWO_HANDED_WEAPONS: &[&str] = &[
     "hammer",
     "hunting_rifle",
     "katana",
+    "lever_carbine",
     "pickaxe",
     "rifle",
+    "sawed_off",
     "shotgun",
     "sledgehammer",
     "smg",
@@ -98,6 +102,9 @@ pub fn off_hand_grip_for(weapon: &str) -> Option<Vec3> {
         "rifle" => Some(Vec3::new(0.0, 0.03, -0.39)),
         "ak47" => Some(Vec3::new(0.0, -0.01, -0.30)),
         "smg" => Some(Vec3::new(0.0, -0.01, -0.18)),
+        "sawed_off" => Some(Vec3::new(0.0, 0.02, -0.17)), // data: weapons.json offHandGrip
+        "lever_carbine" => Some(Vec3::new(0.0, 0.015, -0.26)), // data: weapons.json offHandGrip
+        "bolt_sniper" => Some(Vec3::new(0.0, 0.02, -0.45)), // data: weapons.json offHandGrip
         _ => None,
     }
 }
@@ -184,4 +191,3 @@ mod tests {
         assert_eq!(off_hand_grip_for("pistol"), None);
     }
 }
-

@@ -102,14 +102,19 @@ pub(super) fn step_zombie_core(
     let mut bites = std::mem::take(bites_scratch);
     bites.clear();
 
-    // V10 C1: how visible the player is scales every zombie's notice range this frame.
-    z.player_visibility = crate::stealth_play::sense(
+    // V10 C1 + P1: how visible the player is scales every zombie's notice range this frame.
+    let base_vis = crate::stealth_play::sense(
         play.hour,
         render.flashlight_on,
         player_ctrl.as_deref(),
         world.world_gen.as_deref(),
     )
     .visibility;
+    let stealth_reduce = play
+        .play
+        .as_ref()
+        .map_or(0.0, |pl| pl.camp.skills.get_bonus("stealthReduce"));
+    z.player_visibility = (base_vis * (1.0 - stealth_reduce).max(0.25)).clamp(0.0, 1.0);
 
     let z_out: ZombieStepOut = step_zombies_and_events(
         dt,
@@ -164,6 +169,9 @@ pub(super) fn step_zombie_core(
         play,
         z_out.chill,
         z_out.toxic_bursts,
+        z_out.acid_splashes,
+        z_out.acid_player_dps,
+        z_out.acid_player_hit,
     );
 
     (hit_from, big_knock, bites)
@@ -183,6 +191,9 @@ fn apply_toxic(
     play: &mut PlaySide,
     chill: f32,
     toxic_bursts: Vec<ToxicBurst>,
+    acid_splashes: Vec<game::zombie::AcidSplash>,
+    acid_player_dps: f32,
+    acid_player_hit: f32,
 ) {
     // R32-06/07: frozen bites chill the body; bloater bursts make toxic clouds.
     if chill > 0.0
@@ -200,15 +211,20 @@ fn apply_toxic(
             zombie_dps: b.zombie_dps,
         });
     }
+    // V10 Z1: a short green puff at impact; the lasting puddle is drawn as a ground disc.
+    for s in acid_splashes {
+        render.toxic_cloud_view.spawn(s.pos, s.radius * 0.6, s.seconds.min(0.8)); // new: DECISIONS 2026-12-09
+    }
     toxic_clouds.update(dt);
     render.toxic_cloud_view.update(dt);
     if alive {
         let (player_dps, _) = toxic_clouds.damage_at(player);
-        if player_dps > 0.0
+        let total = player_dps * dt + acid_player_dps * dt + acid_player_hit;
+        if total > 0.0
             && let Some(c) = combat.as_mut()
         {
             let now = downed.last_play_time();
-            c.take_damage_with_downed(&[player_dps * dt], &mut downed.machine, now, false);
+            c.take_damage_with_downed(&[total], &mut downed.machine, now, false);
         }
     }
     for zb in &mut z.list {

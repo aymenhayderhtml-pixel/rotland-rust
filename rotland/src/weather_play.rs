@@ -76,19 +76,34 @@ impl WeatherPlay {
     }
 
     /// Advances the weather unless locked by `--weather`. `day_f` is the game day with the hour as a
-    /// fraction (day 1 at 00:00 is 0.0); `hour` is the clock. R88: the storm fronts set the weather
+    /// fraction (day 1 at 00:00 is 0.0); `hour` is the clock; `season_weather` is the season's
+    /// weight per weather kind (V10 W1). R88: the storm fronts set the weather
     /// from the day; without fronts the old random spells run. Wetness rises in rain and dries in sun.
-    pub fn tick(&mut self, dt_game: f32, player_pos: Vec3, generator: &WorldGenerator, day_f: f32, hour: f32) {
+    pub fn tick(
+        &mut self,
+        dt_game: f32,
+        player_pos: Vec3,
+        generator: &WorldGenerator,
+        day_f: f32,
+        hour: f32,
+        season_weather: [f32; WeatherKind::COUNT],
+    ) {
         let biome = generator.biome(player_pos.x, player_pos.z);
         if self.forced.is_none() {
             match &self.fronts {
                 Some(cfg) => {
                     let front = world::weather::front::sample(cfg, self.seed, day_f);
                     let (kind, intensity) = weather_for(cfg, &front, biome.key());
+                    // V10 W1: the season scales the front (no snow in summer, heavier in winter).
+                    let (kind, intensity) = world::seasons::adjust_weather(&season_weather, kind, intensity);
                     let angle = (kind != WeatherKind::Clear).then_some(front.wind_angle);
                     self.state.follow_front(kind, intensity, angle, dt_game, &self.data);
                 }
-                None => self.state.update(dt_game, biome, &self.data),
+                None => {
+                    // V10 W1: the season reweights the biome's weather table from weather.json.
+                    let data = self.data.with_weight_multipliers(&season_weather);
+                    self.state.update(dt_game, biome, &data);
+                }
             }
         }
         let rain = rain_strength(&self.wet_cfg, self.state.kind, self.state.intensity);

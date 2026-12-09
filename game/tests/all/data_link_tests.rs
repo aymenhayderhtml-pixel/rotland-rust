@@ -26,7 +26,10 @@ const ACTION_SOURCES: &[(&str, &str)] = &[
 ];
 
 /// Model names that are allowed to be missing from `assets/models.pack`, each with its reason.
-const MODEL_ALLOW_LIST: &[(&str, &str)] = &[];
+const MODEL_ALLOW_LIST: &[(&str, &str)] = &[
+    ("zombie_spitter", "V10 Z1: the walker look tinted at runtime, no baked model needed."),
+    ("zombie_riot", "V10 Z1: the walker look tinted at runtime, no baked model needed."),
+];
 
 /// Growth stages of a farm crop: each crop's `model` is a prefix (`wheat` -> `wheat_sprout` ...).
 const CROP_STAGES: &[&str] = &["sprout", "young", "ripe"];

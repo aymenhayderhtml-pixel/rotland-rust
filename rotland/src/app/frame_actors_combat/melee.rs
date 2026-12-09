@@ -21,6 +21,7 @@ pub(in crate::app) fn step_melee_and_respawn(
     dt: f32,
     hit_paused: bool,
     attack: bool,
+    attack_held: bool,
     downed: bool,
     world: &WorldState,
     actors: &mut ActorsState,
@@ -52,9 +53,12 @@ pub(in crate::app) fn step_melee_and_respawn(
         // Noises from a paused stretch (gunshots, grenades) wait in the list until the sim reads them;
         // the melee update below clears the list, so keep them and put them back after it (R57-08)
         let waiting = std::mem::take(&mut c.noises);
-        let ev = c.update_with_wear(
+        c.set_aim_pitch(rig.pitch);
+        let can_swing = !downed && !actors.guard.is_blocking();
+        let ev = c.update_with_charge(
             dt,
-            attack && !downed && !actors.guard.is_blocking(),
+            attack && can_swing,
+            attack_held && can_swing,
             p,
             &mut prey,
             &world.physics,

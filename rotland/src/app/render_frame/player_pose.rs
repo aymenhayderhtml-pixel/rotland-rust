@@ -60,6 +60,43 @@ pub(super) fn pose_car<'a>(
     }
 }
 
+/// The motorbike's world matrix and steer angle when the player rides one (V1).
+pub(super) fn driven_bike(actors: &ActorsState) -> Option<(Mat4, f32)> {
+    let id = actors.riding.bike_id()?;
+    let bike = actors.bikes.as_ref()?.get(id)?;
+    Some((bike.rider_world(), bike.motion.steer))
+}
+
+/// Poses the player seated on the motorbike, reusing the seated driver clips (V1).
+pub(super) fn pose_bike<'a>(
+    player_visual: &'a mut Option<PlayerVisual>,
+    player_pose: Option<PlayerPose>,
+    bike_world: Mat4,
+    steer: f32,
+    last_dt: f32,
+    bones: &mut Vec<Mat4>,
+    main: &mut Vec<SkinnedBatch<'a>>,
+    shadow: &mut Vec<SkinnedBatch<'a>>,
+) {
+    if let (Some(pv), Some(pose)) = (player_visual.as_mut(), player_pose)
+        && !pose.first_person
+    {
+        pv.animator.set_car(true, steer, false);
+        let loco = humanoid::Locomotion {
+            speed: 0.0,
+            on_floor: true,
+            crouching: false,
+        };
+        let (body, _weapon) = pv.pose_world(last_dt, bike_world, loco, bones, false);
+        main.push(SkinnedBatch {
+            lod: 0,
+            mesh: body.mesh,
+            instances: body.instances.clone(),
+        });
+        shadow.push(body);
+    }
+}
+
 /// Poses the player seated in a boat (motor or rowing).
 pub(super) fn pose_rower<'a>(
     player_visual: &'a mut Option<PlayerVisual>,

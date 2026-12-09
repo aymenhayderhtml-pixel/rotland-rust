@@ -15,6 +15,7 @@ pub(crate) struct GoreView {
     dried: Option<GpuMesh>,
     stump: Option<GpuMesh>,
     piece: Option<GpuMesh>,
+    acid: Option<GpuMesh>,
     piece_len_m: f32,
     piece_thick_m: f32,
 }
@@ -34,6 +35,7 @@ impl GoreView {
             dried: None,
             stump: None,
             piece: None,
+            acid: None,
             piece_len_m: cfg.loose_limb_length_m,
             piece_thick_m: cfg.loose_limb_thick_m,
         }
@@ -58,6 +60,11 @@ impl GoreView {
         if !d.loose.is_empty() {
             let mesh = self.piece.get_or_insert_with(|| GpuMesh::new(device, "limb_piece", &mesh::box_vertices(len, thick, mesh::PIECE_COLOR)));
             out.push(SkinnedBatch { lod: 0, mesh, instances: instances(&d.loose) });
+        }
+        // V10 Z1: the spitter acid puddles on the ground.
+        if !d.acid.is_empty() {
+            let mesh = self.acid.get_or_insert_with(|| GpuMesh::new(device, "acid_puddle", &mesh::disc_vertices(mesh::ACID_COLOR)));
+            out.push(SkinnedBatch { lod: 0, mesh, instances: instances(&d.acid) });
         }
         out
     }

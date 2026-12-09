@@ -9,6 +9,7 @@ pub mod projectiles_view;
 pub use bow::BowState;
 
 use game::melee::{Attacker, MeleeSwing, SwingState};
+use game::melee_depth;
 use game::projectiles::ProjectileSim;
 use game::zombie::Noise;
 use game::{Health, Player, WeaponDef, WeaponRegistry};
@@ -30,6 +31,8 @@ pub struct Combat {
     weapon: Option<WeaponDef>,
     pub bash_weapon: Option<WeaponDef>,
     pub(crate) pending_swing_started: Option<String>,
+    /// Seconds the attack button has been held, for a charged heavy swing.
+    charge_held: f32,
     pub dead_for: Option<f32>,
     pub kills: u32,
     /// Gun shots fired (stats only).
@@ -77,6 +80,7 @@ impl Combat {
             weapon,
             bash_weapon: None,
             pending_swing_started: None,
+            charge_held: 0.0,
             dead_for: None,
             kills: 0,
             shots: 0,
@@ -94,6 +98,7 @@ impl Combat {
         self.bow.cancel();
         self.bash_weapon = None;
         self.pending_swing_started = None;
+        self.charge_held = 0.0;
         self.weapon = weapon;
     }
 
@@ -129,12 +134,25 @@ impl Combat {
 
     /// One frame with melee damage scaled by weapon condition (`melee_dmg_mult`).
     pub fn update_with_wear(&mut self, dt: f32, attack_pressed: bool, player: &mut Player, zombies: &mut impl MeleeWorld, physics: &PhysicsWorld, melee_dmg_mult: f32) -> CombatEvents {
+        self.update_with_charge(dt, attack_pressed, false, player, zombies, physics, melee_dmg_mult)
+    }
+
+    /// Aims the swing up or down the target body (camera pitch in radians): down hits legs, up hits heads.
+    pub fn set_aim_pitch(&mut self, pitch: f32) {
+        self.swing.set_aim_pitch(pitch);
+    }
+
+    /// One frame with the attack button's held state: holding past the charge threshold turns
+    /// the next swing into a heavier, slower, costlier one (`data/melee_depth.json`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn update_with_charge(&mut self, dt: f32, attack_pressed: bool, attack_held: bool, player: &mut Player, zombies: &mut impl MeleeWorld, physics: &PhysicsWorld, melee_dmg_mult: f32) -> CombatEvents {
         let mut ev = CombatEvents::default();
         self.noises.clear();
         self.hits = 0;
         self.health.tick(dt);
 
         if let Some(t) = self.dead_for.as_mut() {
+            self.charge_held = 0.0;
             *t += dt;
             if *t >= RESPAWN_SECONDS {
                 self.dead_for = None;
@@ -146,13 +164,25 @@ impl Combat {
 
         let moves = melee_moves();
         self.combo.tick(dt);
+        if attack_held {
+            self.charge_held += dt.max(0.0);
+        } else {
+            self.charge_held = 0.0;
+        }
         if let Some(weapon) = &self.weapon
             && !weapon.is_bow()
-            && self.combo.wants_swing(attack_pressed, self.swing.state() == SwingState::Idle, moves)
+            && self.combo.wants_swing(attack_pressed || attack_held, self.swing.state() == SwingState::Idle, moves)
         {
             let mut mv = self.combo.next_move(weapon, moves);
             mv.weapon.damage *= melee_dmg_mult.max(0.0);
+            let charge = melee_depth::charge_scale(self.charge_held, melee_depth::config());
+            mv.weapon.damage *= charge.damage;
+            mv.weapon.stagger *= charge.stagger;
+            mv.weapon.knockback *= charge.knockback;
+            mv.weapon.stamina_cost *= charge.stamina;
+            mv.weapon.windup *= charge.windup;
             if self.swing.try_start(&mv.weapon, &mut player.stamina) {
+                self.charge_held = 0.0;
                 self.combo.on_started(&mv, moves);
                 ev.swing_started = Some(mv.clip);
                 ev.swing_speed = mv.clip_speed;
@@ -202,6 +232,7 @@ impl Combat {
         self.bow.cancel();
         self.bash_weapon = None;
         self.pending_swing_started = None;
+        self.charge_held = 0.0;
     }
 }
 

@@ -74,6 +74,8 @@ fn step_incapacitated_vehicles(ctx: &mut Ctx, downed: bool) {
             p.velocity = Vec3::ZERO;
         }
     }
+    // V1: the same for a motorbike
+    crate::bike_play::eject_if_incapacitated(ctx.actors, ctx.world);
     if ctx.actors.riding.boat_id().is_some() {
         // The trip test ends with the rower's death, so nobody is seated again the next frame
         if let Some(bw) = ctx.actors.boats.as_mut() {
@@ -148,6 +150,17 @@ fn step_playing(ctx: &mut Ctx, downed: bool) {
         ctx.session,
         ctx.audio,
     );
+    crate::bike_play::drive_or_exit_bike(
+        ctx.input,
+        ctx.dt,
+        &actions,
+        ctx.world,
+        ctx.actors,
+        ctx.play,
+        ctx.ui,
+        ctx.session,
+        ctx.audio,
+    );
     let two_handed = ctx
         .actors
         .combat
@@ -166,13 +179,14 @@ fn step_playing(ctx: &mut Ctx, downed: bool) {
     let horse_phase = step_horse(ctx);
 
     let in_car = ctx.actors.riding.car_id().is_some();
+    let in_bike = ctx.actors.riding.bike_id().is_some();
     let in_boat = ctx.actors.riding.boat_id().is_some();
     // R101: riding the train locks walking like a boat does, but shooting stays free.
     let in_train = ctx.actors.riding.train_id().is_some();
     // On the horse or climbing on or off it: no walking, no weapons (R52-07a)
     let horse_busy = crate::horse_ride::is_busy(&ctx.actors.riding, horse_phase);
     let climbing = step_movement(
-        ctx, &actions, downed, in_car, in_boat || in_train, horse_busy, getting_up,
+        ctx, &actions, downed, in_car || in_bike, in_boat || in_train, horse_busy, getting_up,
     );
     step_combat(
         ctx,
@@ -182,6 +196,6 @@ fn step_playing(ctx: &mut Ctx, downed: bool) {
         hit_paused,
         two_handed,
     );
-    step_guard_and_weapons(ctx, downed, in_car, horse_busy, climbing);
+    step_guard_and_weapons(ctx, downed, in_car || in_bike, horse_busy, climbing);
 }
 

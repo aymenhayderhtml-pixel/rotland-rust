@@ -10,6 +10,8 @@ use crate::{menus, play};
 pub struct PlaySide {
     pub play: Option<play::PlayState>,
     pub clock: world::time::Clock,
+    /// V10 W1: the season of the clock's day, its snow cover and its effects.
+    pub seasons: world::seasons::SeasonsState,
     pub clock_frozen: bool,
     pub hour: f32,
     pub elapsed_hours: f32,
@@ -54,6 +56,10 @@ pub struct PlaySide {
     pub mine_shop: crate::mine_shop::MineShopPlay,
     /// Subway stations: dark hint, underground checks (R46a-05).
     pub subway: crate::metro_subway::SubwayState,
+    /// V10-W2: base power (generators, solar, battery, floodlights).
+    pub power: crate::power_play::PowerPlay,
+    /// V10 S4: comfort at camp and the Rested buff.
+    pub comfort: game::comfort::ComfortState,
 }
 
 impl Default for PlaySide {
@@ -61,6 +67,7 @@ impl Default for PlaySide {
         Self {
             play: None,
             clock: world::time::Clock::new(),
+            seasons: world::seasons::SeasonsState::from_cached(),
             clock_frozen: false,
             hour: 12.0,
             elapsed_hours: 0.0,
@@ -89,6 +96,8 @@ impl Default for PlaySide {
             metro_radio: crate::metro_radio::MetroRadioRuntime::default(),
             safe_house: crate::safe_house_play::SafeHousePlay::default(),
             mine_shop: crate::mine_shop::MineShopPlay::default(),
+            power: crate::power_play::PowerPlay::default(),
+            comfort: game::comfort::ComfortState::default(),
         }
     }
 }

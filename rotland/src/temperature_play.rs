@@ -60,6 +60,8 @@ pub struct TemperatureTickInput<'a> {
     /// Player inventory; carried warmth gear grants protection because no separate
     /// equipment slot system exists yet.
     pub inventory: &'a Inventory,
+    /// V10 W1: the season's temperature offset in degrees Celsius (0 = no season).
+    pub season_temp_offset_c: f32,
 }
 
 /// Effects produced by a single [`TemperaturePlay::tick`] call.
@@ -179,11 +181,14 @@ impl TemperaturePlay {
             sun_protection,
         };
 
-        let ambient_c = world::ambient_temperature(
-            input.biome_registry,
-            input.biome_sample,
-            input.hour,
-            input.weather,
+        let ambient_c = world::seasons::temperature_offset(
+            world::ambient_temperature(
+                input.biome_registry,
+                input.biome_sample,
+                input.hour,
+                input.weather,
+            ),
+            input.season_temp_offset_c,
         );
         self.last_ambient_c = ambient_c;
         self.body.update(dt, ambient_c, &sources, &self.data);

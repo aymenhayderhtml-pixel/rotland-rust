@@ -501,6 +501,27 @@ pub struct MegaHerdSaveState { version: u32, herds: Vec<MegaHerdRecord> } // Ser
 pub fn yaw_from_dir(dir: Vec2) -> f32 // Converts a 2D XZ direction into Godot yaw (`forward = (-sin yaw, -cos yaw)`).
 pub fn dir_from_yaw(yaw: f32) -> Vec2 // Converts a Godot yaw into a unit 2D XZ direction `(x, z)`.
 
+game_zombie/src/zombie/acid.rs
+pub struct AcidBlob { from: Vec3, to: Vec3, elapsed: f32, travel_seconds: f32, damage: f32, radius: f32, seconds: f32, player_dps: f32, zombie_dps: f32 } // One acid blob in flight: the two ends, how long it has flown, and what its splash leaves.
+AcidBlob::from_spit(spit: SpecialSpit, from: Vec3) -> Self // A blob launched from `from` (the spitter's mouth) that lands where `spit` aimed.
+AcidBlob::progress(&self) -> f32 // Flight progress in `0..=1`.
+AcidBlob::step(&mut self, dt: f32) -> (Vec3, bool) // Advances the blob by `dt`. Returns its position this frame and whether it landed (last step).
+AcidBlob::splash(&self) -> AcidSplash // The puddle this blob leaves when it lands.
+pub struct AcidSplash { pos: Vec3, radius: f32, seconds: f32, damage: f32, player_dps: f32, zombie_dps: f32 } // Where an acid blob landed and what it does there.
+AcidSplash::hits(&self, point: Vec3) -> bool // True when `point` is inside the splash (flat distance, so height does not matter).
+pub struct AcidPuddle { pos: Vec3, radius: f32, remaining: f32, duration: f32, player_dps: f32, zombie_dps: f32 } // One puddle on the ground, fading as its seconds run out.
+AcidPuddle::alpha(&self) -> f32 // Remaining lifetime fraction in `0.0..=1.0` (for the ground disc's fade).
+AcidPuddle::contains(&self, point: Vec3) -> bool // True when `point` stands in the puddle (flat distance).
+pub struct AcidPuddles { puddles: Vec<AcidPuddle> } // Every live acid puddle: spawned by spitter splashes, ticked once a frame.
+AcidPuddles::new() -> Self
+AcidPuddles::spawn(&mut self, splash: AcidSplash) // Adds a puddle from a landed splash. Bad numbers (not finite, no radius or time) are ignored.
+AcidPuddles::update(&mut self, dt: f32) // Ages every puddle by `dt` and drops the expired ones.
+AcidPuddles::damage_at(&self, pos: Vec3) -> (f32, f32) // `(player_dps, zombie_dps)` at `pos`: the strongest puddle covering it.
+AcidPuddles::active(&self) -> &[AcidPuddle] // The live puddles, for drawing.
+AcidPuddles::len(&self) -> usize
+AcidPuddles::is_empty(&self) -> bool
+AcidPuddles::clear(&mut self)
+
 game_zombie/src/zombie/anim_fade.rs
 pub struct ZombieAnimConfig { fade_default: f32, fade_into_attack: f32, fade_into_hit: f32, fade_into_death: f32, fade_between_locomotion: f32, min_rate: f32, max_rate: f32, blend_max_distance: f32, death_angle_deg: f32, ref_speeds: BTreeMap<String, f32> }
 ZombieAnimConfig::from_json(text: &str) -> Result<Self, serde_json::Error>
@@ -668,16 +689,19 @@ pub fn steer_velocity(current: Vec3, wish: Vec3, accel: f32, brake: f32, max_tur
 pub fn turn_toward(yaw: f32, target: f32, max_turn: f32, dt: f32) -> f32 // Turns `yaw` toward `target` by at most `max_turn * dt` radians (shortest way round).
 
 game_zombie/src/zombie/specials.rs
-pub enum SpecialKind { Brute, Screamer, Crawler, Frozen, Husk, Bloater } // Special zombie archetypes that carry a [`SpecialState`].
+pub enum SpecialKind { Brute, Screamer, Crawler, Frozen, Husk, Bloater, Spitter, Riot } // Special zombie archetypes that carry a [`SpecialState`].
 SpecialKind::from_id(id: &str) -> Option<Self> // Returns the special kind for known special ids; walkers and runners return `None`.
-pub enum SpecialPose { Normal, Windup, Charge, Stunned, Lurk, Lunge, Recover, Scream, Retreat } // Visual pose hint produced by [`SpecialState::tick`] for animation mapping.
+pub enum SpecialPose { Normal, Windup, Charge, Stunned, Lurk, Lunge, Recover, Scream, Retreat, Spit } // Visual pose hint produced by [`SpecialState::tick`] for animation mapping.
 pub struct SpecialHit { amount: f32, knockback: Vec3 } // One-frame melee/impact hit emitted when a brute charge or crawler/husk lunge connects.
 pub struct SpecialCall { target: Vec3, radius: f32, max_zombies: u32 } // One-frame horde call emitted when a screamer finishes its wind-up.
-pub struct SpecialDirective { velocity: Option<Vec3>, face: Option<Vec3>, pose: SpecialPose, damage: Option<SpecialHit>, call: Option<SpecialCall>, stunned: bool, vulnerable: bool } // Per-frame output from [`SpecialState::tick`]. Plain `Copy`, zero allocations.
-pub struct SpecialConfig { vulnerable_multiplier: f32, brute: BruteConfig, screamer: ScreamerConfig, crawler: CrawlerConfig, frozen: FrozenConfig, husk: HuskConfig, bloater: BloaterConfig } // Tuning numbers loaded from `data/special_zombies.json`.
+pub struct SpecialSpit { target: Vec3, damage: f32, travel_seconds: f32, puddle_radius: f32, puddle_seconds: f32, player_dps: f32, zombie_dps: f32 } // One-frame acid spit emitted by a spitter: where the blob flies and what it leaves there.
+pub struct SpecialDirective { velocity: Option<Vec3>, face: Option<Vec3>, pose: SpecialPose, damage: Option<SpecialHit>, call: Option<SpecialCall>, spit: Option<SpecialSpit>, stunned: bool, vulnerable: bool } // Per-frame output from [`SpecialState::tick`]. Plain `Copy`, zero allocations.
+pub struct SpecialConfig { vulnerable_multiplier: f32, brute: BruteConfig, screamer: ScreamerConfig, crawler: CrawlerConfig, frozen: FrozenConfig, husk: HuskConfig, bloater: BloaterConfig, spitter: SpitterConfig, riot: RiotConfig } // Tuning numbers loaded from `data/special_zombies.json`.
 pub struct BruteConfig { charge_min_range: f32, charge_max_range: f32, windup_seconds: f32, charge_seconds: f32, charge_speed: f32, turn_rate_deg: f32, hit_range: f32, hit_damage: f32, knockback_speed: f32, stun_seconds: f32, cooldown_seconds: f32 } // Tuning numbers for the brute charge behaviour.
 pub struct ScreamerConfig { trigger_range: f32, windup_seconds: f32, call_radius: f32, call_max_zombies: u32, call_cooldown_seconds: f32, retreat_seconds: f32, retreat_speed: f32 } // Tuning numbers for the screamer call and retreat behaviour.
 pub struct CrawlerConfig { lurk_range: f32, lunge_trigger_range: f32, lunge_speed: f32, lunge_seconds: f32, hit_range: f32, lunge_damage: f32, lunge_chance: f32, recover_seconds: f32, retry_seconds: f32 } // Tuning numbers for the crawler lurk, lunge and recovery behaviour.
+pub struct SpitterConfig { min_range: f32, spit_range: f32, windup_seconds: f32, recover_seconds: f32, cooldown_seconds: f32, blob_speed: f32, blob_damage: f32, puddle_radius: f32, puddle_seconds: f32, player_dps: f32, zombie_dps: f32, speed_mult: f32, health_mult: f32 } // Tuning numbers for the spitter's ranged acid attack (`data/special_zombies.json` `spitter`).
+pub struct RiotConfig { body_damage_mult: f32, head_damage_mult: f32, torso_top_m: f32, health_mult: f32, speed_mult: f32 } // Tuning numbers for the riot zombie's armoured torso (`data/special_zombies.json` `riot`).
 SpecialConfig::from_json(text: &str) -> Result<Self, serde_json::Error> // Parses `special_zombies.json` text.
 SpecialConfig::from_repo() -> Result<Self, std::io::Error> // Loads `data/special_zombies.json` from the repository root.
 pub struct SpecialState { kind: SpecialKind, phase: Phase, timer: f64, cooldown: f64, dir: Vec3, hit_done: bool, burst_emitted: bool, killed: bool } // Per-zombie special behaviour state, allocated only for [`SpecialKind`] zombies.
@@ -715,7 +739,12 @@ game_zombie/src/zombie/specials_brute.rs
 
 game_zombie/src/zombie/specials_crawler.rs
 
+game_zombie/src/zombie/specials_riot.rs
+pub fn riot_hit_multiplier(cfg: &RiotConfig, headshot: bool, height_above_feet: f32) -> f32 // Damage share of one hit on a riot zombie.
+
 game_zombie/src/zombie/specials_screamer.rs
+
+game_zombie/src/zombie/specials_spitter.rs
 
 game_zombie/src/zombie/stalker.rs
 pub const STALKER_ID: &str // The zombie type id of the night stalker (a name, not a number).

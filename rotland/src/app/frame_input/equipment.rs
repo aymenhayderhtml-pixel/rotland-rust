@@ -86,11 +86,15 @@ fn use_adrenaline(play: &mut PlaySide, actors: &mut ActorsState) {
                 if let Some(c) = actors.combat.as_mut() {
                     c.health.revive(Some(actors.downed.machine.config().revive_health));
                 }
+                let med_xp = play_state.camp.skills.perks().xp_rewards().medical_item;
+                play_state.camp.skills.add_xp("medicine", med_xp);
                 play_state.hotbar.on_inventory_changed(&play_state.inventory);
                 play_state.show_toast("Revived with adrenaline!".into());
             }
         } else if play_state.inventory.remove("adrenaline_shot", 1) {
             play_state.boosts.start_adrenaline(&play_state.boosts_cfg.adrenaline_shot);
+            let med_xp = play_state.camp.skills.perks().xp_rewards().medical_item;
+            play_state.camp.skills.add_xp("medicine", med_xp);
             play_state.hotbar.on_inventory_changed(&play_state.inventory);
             play_state.show_toast("Adrenaline: free sprint!".into());
         }
@@ -125,6 +129,8 @@ fn repair_car_parts(play: &mut PlaySide, actors: &mut ActorsState) {
     {
         let car_id = car.id.clone();
         if cars.repair_with_parts(&car_id, &mut play_state.inventory) {
+            let mech_xp = play_state.camp.skills.perks().xp_rewards().vehicle_repair;
+            play_state.camp.skills.add_xp("mechanics", mech_xp);
             play_state.hotbar.on_inventory_changed(&play_state.inventory);
             play_state.show_toast("Car repaired with parts!".into());
         }

@@ -140,6 +140,56 @@
       "hp": 100.0,
       "cost": { "wood": 3 },
       "blocksZombies": true
+    },
+    "generator_small": {
+      "id": "generator_small",
+      "name": "Generator",
+      "snap": "cell",
+      "footprint": [[0, 0]],
+      "height": 1.1,
+      "hp": 160.0,
+      "cost": { "scrap_metal": 6, "car_parts": 1 },
+      "blocksZombies": true
+    },
+    "solar_panel": {
+      "id": "solar_panel",
+      "name": "Solar Panel",
+      "snap": "cell",
+      "footprint": [[0, 0]],
+      "height": 2.0,
+      "hp": 100.0,
+      "cost": { "scrap_metal": 5, "copper_ore": 2 },
+      "blocksZombies": true
+    },
+    "battery_bank": {
+      "id": "battery_bank",
+      "name": "Battery Bank",
+      "snap": "cell",
+      "footprint": [[0, 0]],
+      "height": 1.0,
+      "hp": 120.0,
+      "cost": { "scrap_metal": 5, "battery": 1 },
+      "blocksZombies": true
+    },
+    "floodlight": {
+      "id": "floodlight",
+      "name": "Floodlight",
+      "snap": "cell",
+      "footprint": [[0, 0]],
+      "height": 4.2,
+      "hp": 80.0,
+      "cost": { "scrap_metal": 4, "battery": 1 },
+      "blocksZombies": false
+    },
+    "power_pole": {
+      "id": "power_pole",
+      "name": "Power Pole",
+      "snap": "cell",
+      "footprint": [[0, 0]],
+      "height": 5.0,
+      "hp": 60.0,
+      "cost": { "wood": 2, "scrap_metal": 1 },
+      "blocksZombies": false
     }
   }
 }

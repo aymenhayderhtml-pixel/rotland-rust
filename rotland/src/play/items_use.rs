@@ -21,6 +21,8 @@ impl PlayState {
                     self.boosts.start_antibiotics(&self.boosts_cfg.antibiotics);
                     let cfg = self.medical_cfg.clone();
                     let cured = self.medical.apply_cure("antibiotics", &cfg);
+                    let med_xp = self.camp.skills.perks().xp_rewards().medical_item;
+                    self.camp.skills.add_xp("medicine", med_xp);
                     self.hotbar.on_inventory_changed(&self.inventory);
                     self.use_cooldown = USE_COOLDOWN;
                     self.show_toast(if cured.treated.is_empty() {
@@ -58,6 +60,35 @@ impl PlayState {
         // Cure-only medical items (splint, tourniquet, charcoal tabs, ...) are handled by the
         // generic consumable path below: apply the item effects, then the cure.
         let def = self.items.get(item_id)?.clone();
+        if let Some(book) = &def.skill_book {
+            if self.use_cooldown <= 0.0 && self.inventory.has(item_id, 1) {
+                let skill_name = self
+                    .camp
+                    .skills
+                    .registry()
+                    .get(&book.skill)
+                    .map_or(book.skill.as_str(), |s| s.name.as_str())
+                    .to_string();
+                match self.camp.skills.apply_skill_book(&book.skill, book.xp_boost) {
+                    Ok(_) => {
+                        self.inventory.remove(item_id, 1);
+                        self.hotbar.on_inventory_changed(&self.inventory);
+                        self.use_cooldown = USE_COOLDOWN;
+                        self.show_toast(format!(
+                            "Read {}: +{:.0}% {} XP boost",
+                            def.name,
+                            book.xp_boost * 100.0,
+                            skill_name
+                        ));
+                    }
+                    Err(msg) => {
+                        self.use_cooldown = USE_COOLDOWN;
+                        self.show_toast(msg);
+                    }
+                }
+            }
+            return None;
+        }
         use game::items::ItemCategory;
         if self.use_cooldown > 0.0 || !matches!(def.category, ItemCategory::Food | ItemCategory::Drink | ItemCategory::Medical) {
             return None;
@@ -76,7 +107,12 @@ impl PlayState {
         } else {
             1.0
         };
-        let health = game::apply_item_effects(&def.effects, &mut self.hunger, &mut self.thirst, food_mult);
+        let raw_health = game::apply_item_effects(&def.effects, &mut self.hunger, &mut self.thirst, food_mult);
+        let health = if def.category == ItemCategory::Medical && raw_health > 0.0 {
+            raw_health * (1.0 + self.camp.skills.get_bonus("healBonus"))
+        } else {
+            raw_health
+        };
         if def.category == ItemCategory::Food {
             let cfg = self.medical_cfg.clone();
             let events = self.medical.on_food(item_id, &cfg);
@@ -90,6 +126,10 @@ impl PlayState {
             self.show_toast(format!("Treated: {}", cured.label()));
         }
         self.inventory.remove(item_id, 1);
+        if def.category == ItemCategory::Medical {
+            let med_xp = self.camp.skills.perks().xp_rewards().medical_item;
+            self.camp.skills.add_xp("medicine", med_xp);
+        }
         self.hotbar.on_inventory_changed(&self.inventory);
         self.use_cooldown = USE_COOLDOWN;
         self.anim_cue = Some(match def.category {

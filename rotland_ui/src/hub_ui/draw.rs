@@ -127,13 +127,21 @@ fn draw_panel(
 /// Header row: tab buttons and the player's cash.
 fn draw_tab_bar(ui: &mut egui::Ui, state: &mut HubUiState, view: &HubView) {
     ui.horizontal(|ui| {
+        let pending_perks = view.skills.map_or(0, |s| s.total_pending_perks());
         for tab in HubTab::ALL {
             let is_active = state.tab == tab;
+            let label = if tab == HubTab::Skills && pending_perks > 0 {
+                format!("{} ({pending_perks})", tab.tab_name())
+            } else {
+                tab.tab_name().to_string()
+            };
             let btn = egui::Button::new(
-                RichText::new(tab.tab_name())
+                RichText::new(label)
                     .size(14.0)
                     .color(if is_active {
                         Color32::from_rgb(143, 194, 74)
+                    } else if tab == HubTab::Skills && pending_perks > 0 {
+                        Color32::from_rgb(255, 214, 92)
                     } else {
                         Color32::from_rgb(180, 185, 190)
                     }),

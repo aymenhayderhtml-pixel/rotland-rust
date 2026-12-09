@@ -1,7 +1,7 @@
 use engine::egui::{self, pos2, Align2, Color32, FontId};
 
 use super::{
-    ammo, boat_motor, boosts, clock, compass, crosshair, damage, death, downed, events, fps, hotbar, key_bar,
+    ammo, boat_motor, boosts, clock, comfort, compass, crosshair, damage, death, downed, events, fps, hotbar, key_bar,
     medical, notification, pickup, region_banner, safe_zone, scope, stealth, text, vehicle, vitals, warmth, HudConfig, HudState, IconCache,
 };
 
@@ -39,8 +39,8 @@ fn draw_top_overlays(painter: &egui::Painter, screen: &egui::Rect, s: &HudState,
         fps::draw_fps(painter, screen, s.fps, scale);
     }
 
-    // 3. Clock "Day N · HH:MM" top right
-    clock::draw_clock(painter, screen, s.hour, s.day, scale);
+    // 3. Clock "Day N · HH:MM · Season" top right
+    clock::draw_clock(painter, screen, s.hour, s.day, s.season.as_deref(), scale);
 
     // 4. Compass strip top centre (with camp indicator, waypoint diamond, and custom pins)
     compass::draw_compass(
@@ -119,6 +119,9 @@ fn draw_vitals_and_bars(
 
     // 8c. Active boosts and night-vision battery (R41-09)
     boosts::draw_boosts(painter, screen, s.boosts.as_ref(), scale, config);
+
+    // 8c2. Comfort at camp and the Rested buff timer (V10 S4)
+    comfort::draw_comfort(painter, screen, s.comfort.as_ref(), scale);
 
     // 8d. Stealth eye with the visibility value and the noise rings (V10 C1)
     stealth::draw_stealth(painter, screen, s.stealth.as_ref(), time, scale);

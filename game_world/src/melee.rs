@@ -12,6 +12,8 @@ use game_player::player::Stamina;
 use game_core::weapons::{WeaponAnim, WeaponDef, WeaponKind};
 use game_zombie::zombie::Noise;
 
+use crate::melee_depth;
+
 /// The swing's sphere starts this high above the feet (C# HitHeight).
 const HIT_HEIGHT: f32 = 1.0;
 /// Where a hit lands on a target, above its feet (C# ChestHeight). Not the zombie senses value.
@@ -84,6 +86,8 @@ pub struct MeleeSwing {
     cooldown_left: f32,
     windup: Option<Windup>,
     noise: Option<Noise>,
+    /// Camera pitch, so a swing aimed down hits legs and one aimed up hits the head.
+    aim_pitch: f32,
 }
 
 impl MeleeSwing {
@@ -99,6 +103,12 @@ impl MeleeSwing {
         } else {
             SwingState::Idle
         }
+    }
+
+    /// Sets the aim pitch (radians, camera pitch) used to pick the hit height on a target.
+    /// Clamped to a sane look range so a wild value cannot aim outside the body.
+    pub fn set_aim_pitch(&mut self, pitch: f32) {
+        self.aim_pitch = if pitch.is_finite() { pitch.clamp(-1.5, 1.5) } else { 0.0 };
     }
 
     /// Starts a swing if no swing is winding up or cooling down, and stamina covers the cost.
@@ -150,7 +160,7 @@ impl MeleeSwing {
         let Some(done) = self.windup.take() else {
             return Vec::new();
         };
-        let hits = resolve(&done.weapon, dir, attacker, targets, physics);
+        let hits = resolve(&done.weapon, dir, attacker, targets, physics, self.aim_pitch);
         // The noise is made even when the swing misses, as in C#, so zombies still hear it.
         self.noise = Some(Noise {
             position: attacker.position,
@@ -195,16 +205,19 @@ pub fn gun_bash(gun: &WeaponDef) -> WeaponDef {
 }
 
 /// The hit check at the impact moment: living targets in range and the arc, not behind a wall,
-/// nearest first, at most `max_targets`.
+/// nearest first, at most `max_targets`. `aim_pitch` tilts the hit point up or down the body, so
+/// looking down lands leg hits (crippling) and looking up lands head crits.
 fn resolve(
     weapon: &WeaponDef,
     dir: Vec3,
     attacker: Attacker,
     targets: &[MeleeTarget],
     physics: &PhysicsWorld,
+    aim_pitch: f32,
 ) -> Vec<MeleeHit> {
     let origin = attacker.position + Vec3::Y * HIT_HEIGHT;
     let cos_half_arc = (weapon.arc_deg * 0.5).to_radians().cos();
+    let depth = melee_depth::config();
 
     let mut found: Vec<(f32, MeleeHit)> = Vec::new();
     for target in targets {
@@ -228,19 +241,28 @@ fn resolve(
             continue;
         }
 
+        // The aim ray from chest height picks a point on the body: pitch 0 keeps the old chest hit,
+        // looking down drops to the legs, looking up rises to the head.
+        let local_y = melee_depth::clamp_body_height(
+            CHEST_HEIGHT + horizontal * aim_pitch.tan(),
+            depth,
+        );
+        let point = Vec3::new(target.position.x, target.position.y + local_y, target.position.z);
+        let zone = melee_depth::zone_for(local_y, depth);
+
         let hit = MeleeHit {
             target: target.id,
             damage: DamageInfo {
-                amount: weapon.damage,
+                amount: weapon.damage * melee_depth::zone_damage_mult(zone, depth),
                 source: Some(attacker.id),
-                hit_point: centre,
+                hit_point: point,
                 direction: dir,
                 damage_type: "melee".to_string(),
-                headshot: false,
-                leg_hit: false,
+                headshot: zone == melee_depth::HitZone::Head,
+                leg_hit: zone == melee_depth::HitZone::Legs,
             },
             knockback: away * weapon.knockback,
-            stagger: weapon.stagger,
+            stagger: weapon.stagger * melee_depth::zone_stagger_mult(zone, depth),
         };
         found.push((horizontal, hit));
     }

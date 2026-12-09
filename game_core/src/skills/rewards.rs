@@ -40,3 +40,28 @@ impl AgilityTracker {
         xp
     }
 }
+
+/// Tracks crouched sneaking distance and awards Stealth XP.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct StealthTracker {
+    pub sneak_metres: f32,
+}
+
+impl StealthTracker {
+    pub fn new() -> Self {
+        Self { sneak_metres: 0.0 }
+    }
+
+    /// Adds horizontal crouched sneaking distance in metres and returns integer Stealth XP earned.
+    pub fn add_sneak_distance(&mut self, horizontal_metres: f32, metres_per_xp: f32) -> u32 {
+        if horizontal_metres <= 0.0 || metres_per_xp <= 0.0 {
+            return 0;
+        }
+        self.sneak_metres += horizontal_metres;
+        let xp = (self.sneak_metres / metres_per_xp).floor() as u32;
+        if xp > 0 {
+            self.sneak_metres -= (xp as f32) * metres_per_xp;
+        }
+        xp
+    }
+}

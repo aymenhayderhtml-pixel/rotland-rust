@@ -27,6 +27,7 @@ pub mod random;
 pub mod rivers;
 pub mod roads;
 pub mod scatter;
+pub mod seasons;
 pub mod settlement;
 pub mod terrain_paint;
 pub mod terrain_shape;

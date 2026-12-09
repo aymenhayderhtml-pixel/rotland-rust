@@ -1,0 +1,45 @@
+{
+  "_why": {
+    "radiusM": "Things within this distance of the player count. V10 S4, Claude default 2026-12-09 (owner may tune).",
+    "maxScore": "The comfort bar goes 0..15. Categories add up to more than 15 on purpose, so a full bar needs most of them.",
+    "restSeconds": "Seconds standing still at a comfortable camp spot before the Rested buff starts.",
+    "restSpeedMps": "Moving faster than this does not count as resting.",
+    "buff": "The Rested buff: minutes it lasts, stamina regen multiplier and skill XP multiplier.",
+    "categories": "Cozy things by model/prop id (a trailing * is a prefix). fireLit counts a lit campfire, indoors counts a roof over the head.",
+    "hud": "HUD layout and colours (read by rotland_ui)."
+  },
+  "radiusM": 10.0,
+  "maxScore": 15,
+  "restSeconds": 20.0,
+  "restSpeedMps": 0.4,
+  "buff": {
+    "minutes": 5.0,
+    "staminaRegenMult": 1.5,
+    "xpMult": 1.25
+  },
+  "categories": [
+    { "id": "fire", "label": "Fire", "points": 4, "maxCount": 1, "fireLit": true },
+    { "id": "shelter", "label": "Shelter", "points": 3, "maxCount": 1, "indoors": true, "propIds": ["evac_tent", "tent*", "build_roof"] },
+    { "id": "bed", "label": "Bed", "points": 3, "maxCount": 1, "propIds": ["build_bed", "kenney_furn_bed*", "bed*"] },
+    { "id": "table", "label": "Table", "points": 2, "maxCount": 1, "propIds": ["build_workbench", "kenney_furn_table*", "kenney_furn_desk"] },
+    { "id": "chair", "label": "Chair", "points": 2, "maxCount": 2, "propIds": ["kenney_furn_chair", "kenney_furn_loungeChair", "kenney_furn_loungeSofa"] },
+    { "id": "rug", "label": "Rug", "points": 1, "maxCount": 1, "propIds": ["kenney_furn_rug*"] },
+    { "id": "light", "label": "Light", "points": 1, "maxCount": 1, "propIds": ["build_light", "kenney_furn_lamp*"] },
+    { "id": "decor", "label": "Decor", "points": 1, "maxCount": 2, "propIds": ["kenney_furn_pottedPlant", "kenney_furn_bookcase*", "decor*"] }
+  ],
+  "hud": {
+    "xPx": 286.0,
+    "bottomPx": 64.0,
+    "pillHeightPx": 20.0,
+    "cornerPx": 4.0,
+    "fontPx": 11.0,
+    "gapPx": 6.0,
+    "comfortWidthPx": 96.0,
+    "buffWidthPx": 96.0,
+    "barHeightPx": 3.0,
+    "barInsetPx": 6.0,
+    "comfortColor": "#ffb45e",
+    "buffColor": "#8fe38f",
+    "background": "#0f1410c8"
+  }
+}

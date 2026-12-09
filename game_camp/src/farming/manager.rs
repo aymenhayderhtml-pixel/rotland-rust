@@ -130,6 +130,12 @@ impl FarmManager {
     /// Brings every bed up to current in-game hour, one whole hour at a time.
     // Godot: FarmManager.cs Sync
     pub fn sync(&mut self, now_hours: f64, growth_bonus: f32) {
+        self.sync_rate(now_hours, growth_bonus, 1.0);
+    }
+
+    /// Like [`Self::sync`], with a season growth multiplier on the hourly rate
+    /// (`0` stops growth, e.g. winter; V10 W1).
+    pub fn sync_rate(&mut self, now_hours: f64, growth_bonus: f32, season_growth: f32) {
         if now_hours < 0.0 {
             return;
         }
@@ -140,7 +146,7 @@ impl FarmManager {
         if now_hours < self.synced_hours + 1.0 {
             return;
         }
-        let rate = 1.0 + (growth_bonus as f64);
+        let rate = (1.0 + (growth_bonus as f64)) * season_growth.max(0.0) as f64;
         while self.synced_hours + 1.0 <= now_hours {
             self.synced_hours += 1.0;
             let current_hour = self.synced_hours;
@@ -155,6 +161,19 @@ impl FarmManager {
         let now = Self::now_hours(clock.day, clock.hour);
         let bonus = skills.map_or(0.0, |s| s.get_bonus("cropGrowth"));
         self.sync(now, bonus);
+    }
+
+    /// Syncs growth using the game clock, farming skills and the season growth multiplier
+    /// (V10 W1: `0` in winter, so crops wait).
+    pub fn sync_clock_season(
+        &mut self,
+        clock: &world::time::Clock,
+        skills: Option<&SkillSystem>,
+        season_growth: f32,
+    ) {
+        let now = Self::now_hours(clock.day, clock.hour);
+        let bonus = skills.map_or(0.0, |s| s.get_bonus("cropGrowth"));
+        self.sync_rate(now, bonus, season_growth);
     }
 
     /// Steps a single hour for all plots directly.

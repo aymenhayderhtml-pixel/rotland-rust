@@ -53,6 +53,8 @@ pub enum HubAction {
     AbandonDistress { id: String },
     /// Something done on the Map tab (set or clear the waypoint).
     Map(crate::map_ui::MapAction),
+    /// Pick one of the two perk choices at a skill milestone tier.
+    PickPerk { skill_id: String, tier: u32, perk_id: String },
     /// Close the hub or open modal screen.
     Close,
 }

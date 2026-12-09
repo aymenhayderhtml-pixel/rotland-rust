@@ -31,6 +31,11 @@ pub(super) fn update_profile_stats(
                 a.event("zombieDeath", Some(actors.player));
             }
         }
+        let stealth_kills = z.take_stealth_kills();
+        if stealth_kills > 0 {
+            let xp = play_state.camp.skills.perks().xp_rewards().stealth_kill * (stealth_kills as f32);
+            play_state.camp.skills.add_xp("stealth", xp);
+        }
     }
 }
 
@@ -117,13 +122,15 @@ pub(super) fn update_skill_overlays(
 }
 
 pub(super) fn update_map_and_farm(play: &mut PlaySide, actors: &mut ActorsState) {
+    // V10 W1: the season speeds up or stops crop growth (winter = 0).
+    let season_growth = play.seasons.crop_growth();
     if let (Some(play_state), Some(z)) = (play.play.as_mut(), actors.zombies.as_mut()) {
         // The map fills in around the player
         play_state.map.reveal(glam::Vec2::new(actors.player.x, actors.player.z));
 
         // Crops grow with the clock; zombies walking over field beds can trample them
         let camp = &mut play_state.camp;
-        camp.farm.sync_clock(&play.clock, Some(&camp.skills));
+        camp.farm.sync_clock_season(&play.clock, Some(&camp.skills), season_growth);
         if camp.farm.has_vulnerable_crops()
             && !camp
                 .farm

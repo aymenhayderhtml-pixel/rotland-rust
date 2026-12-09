@@ -311,7 +311,8 @@ game_core/src/items/def.rs
 pub enum ItemCategory { Food, Drink, Medical, Weapon, Ammo, Material, Tool, Placeable, Fuel, Attachment } // Categories of items in Rotland (matches scripts/Items/ItemRegistry.cs Categories).
 ItemCategory::as_str(&self) -> &'static str
 pub struct ItemEffects { hunger: f32, thirst: f32, health: f32 } // Change to each survival stat when an item is used (port of scripts/Items/ItemEffects.cs).
-pub struct ItemDef { id: String, name: String, short_name: String, category: ItemCategory, weight: f32, max_stack: u32, value: u32, sell_value: Option<u32>, color: String, description: String, effects: ItemEffects, weapon_id: String, ammo_type: String, holdable: bool, heavy: bool } // One item type definition loaded from data/items.json (port of scripts/Items/ItemDef.cs).
+pub struct SkillBookDef { skill: String, xp_boost: f32 } // Skill book boost metadata loaded from `data/items.json` (`skillBook`).
+pub struct ItemDef { id: String, name: String, short_name: String, category: ItemCategory, weight: f32, max_stack: u32, value: u32, sell_value: Option<u32>, color: String, description: String, effects: ItemEffects, weapon_id: String, ammo_type: String, holdable: bool, heavy: bool, skill_book: Option<SkillBookDef> } // One item type definition loaded from data/items.json (port of scripts/Items/ItemDef.cs).
 ItemDef::hotbar_label(&self) -> &str // The label the hotbar shows: short_name when set, otherwise name.
 ItemDef::is_weapon(&self) -> bool
 ItemDef::weapon<'a>(&self, weapons: &'a WeaponRegistry) -> Option<&'a WeaponDef> // Links an item to its weapon definition in WeaponRegistry by weapon_id.
@@ -726,6 +727,21 @@ SkillDef::xp_to_next(&self, level: u32) -> u32 // XP needed to advance from this
 
 game_core/src/skills/mod.rs
 
+game_core/src/skills/perks.rs
+pub struct XpRewardsConfig { medical_item: f32, build_place: f32, build_upgrade: f32, camp_upgrade: f32, metres_per_stealth_xp: f32, stealth_kill: f32, vehicle_repair: f32, camp_job_claim: f32, recruit_hire: f32, max_book_xp_boost: f32 } // Tuning numbers for skill XP sources and book caps loaded from `data/perks.json`.
+pub struct PerkDef { id: String, name: String, description: String, bonuses: HashMap<String, f32> } // One selectable perk at a 5-level skill milestone.
+pub struct PerkTier { level: u32, choices: Vec<PerkDef> } // A binary perk tier for one skill (unlocked at `level`, offering 2 choices).
+pub struct PerkRegistry { tiers: Vec<u32>, skills: HashMap<String, Vec<PerkTier>>, xp_rewards: XpRewardsConfig } // Registry of skill perk tiers and XP reward tuning loaded from `data/perks.json`.
+PerkRegistry::shared() -> Arc<Self> // Process-wide cached `PerkRegistry` loaded from `data/perks.json`.
+PerkRegistry::from_repo() -> Result<Self, String> // Loads `data/perks.json` from the repository root.
+PerkRegistry::load(path: &Path) -> Result<Self, String> // Reads and validates a perks JSON file at `path`.
+PerkRegistry::from_json(text: &str) -> Result<Self, String> // Parses and validates `data/perks.json` text.
+PerkRegistry::tiers(&self) -> &[u32] // Milestone levels defined in `data/perks.json` (e.g. `[5, 10, 15, 20]`).
+PerkRegistry::tiers_for(&self, skill_id: &str) -> &[PerkTier] // All perk tiers for `skill_id`, ordered by level.
+PerkRegistry::tier_for(&self, skill_id: &str, level: u32) -> Option<&PerkTier> // The perk tier at `level` for `skill_id`, if any.
+PerkRegistry::get_perk(&self, skill_id: &str, level: u32, perk_id: &str) -> Option<&PerkDef> // Looks up a perk definition by skill, tier level, and perk id.
+PerkRegistry::xp_rewards(&self) -> &XpRewardsConfig // XP reward tuning loaded from `data/perks.json`.
+
 game_core/src/skills/registry.rs
 pub struct SkillRegistry { defs: HashMap<String, SkillDef>, all: Vec<SkillDef> } // Registry of all skills loaded from data/skills.json (port of scripts/Skills/SkillRegistry.cs).
 SkillRegistry::from_repo() -> Result<Self, Box<dyn std::error::Error>>
@@ -742,20 +758,34 @@ pub fn combat_xp_for_kill(base_xp: f32, is_headshot: bool) -> f32 // Calculates 
 pub struct AgilityTracker { sprint_metres: f32 } // Tracks sprinting distance and awards Agility XP (port of scripts/Skills/XpRewards.cs).
 AgilityTracker::new() -> Self
 AgilityTracker::add_sprint_distance(&mut self, horizontal_metres: f32) -> u32 // Adds horizontal sprinting distance in metres and returns integer Agility XP earned.
+pub struct StealthTracker { sneak_metres: f32 } // Tracks crouched sneaking distance and awards Stealth XP.
+StealthTracker::new() -> Self
+StealthTracker::add_sneak_distance(&mut self, horizontal_metres: f32, metres_per_xp: f32) -> u32 // Adds horizontal crouched sneaking distance in metres and returns integer Stealth XP earned.
 
 game_core/src/skills/system.rs
 pub struct SkillProgress { level: u32, xp: f32 } // Current level and partial XP inside the level for one skill.
-pub struct SkillSystem { registry: Arc<SkillRegistry>, skills: HashMap<String, SkillProgress> } // The player's skill progression and stat bonuses (port of scripts/Skills/SkillSystem.cs).
+pub struct SkillSystem { registry: Arc<SkillRegistry>, perks: Arc<PerkRegistry>, skills: HashMap<String, SkillProgress>, picked_perks: HashMap<String, HashMap<u32, String>>, xp_boosts: HashMap<String, f32>, xp_multiplier: f32 } // The player's skill progression, perks, book XP boosts, and stat bonuses.
 SkillSystem::new(registry: Arc<SkillRegistry>) -> Self // Creates a fresh skill system with all skills at level 1 and 0 XP.
-SkillSystem::from_repo() -> Result<Self, Box<dyn std::error::Error>> // Loads SkillRegistry from repo and initializes all skills.
+SkillSystem::with_perks(registry: Arc<SkillRegistry>, perks: Arc<PerkRegistry>) -> Self // Creates a skill system with an explicit perk registry (useful in unit tests).
+SkillSystem::from_repo() -> Result<Self, Box<dyn std::error::Error>> // Loads SkillRegistry and PerkRegistry from repo and initializes all skills.
 SkillSystem::registry(&self) -> &SkillRegistry
+SkillSystem::perks(&self) -> &PerkRegistry // Perk definitions and XP reward tuning.
+SkillSystem::picked_perk(&self, skill_id: &str, tier_level: u32) -> Option<&str> // Returns the perk id chosen for `(skill_id, tier_level)`, if any.
+SkillSystem::can_pick_perk(&self, skill_id: &str, tier_level: u32, perk_id: &str) -> bool // True if `perk_id` is unlocked, unpicked at `tier_level`, and valid for `skill_id`.
+SkillSystem::pick_perk(&mut self, skill_id: &str, tier_level: u32, perk_id: &str,) -> Result<&PerkDef, String> // Picks `perk_id` at milestone `tier_level` for `skill_id`.
+SkillSystem::pending_perk_count(&self, skill_id: &str) -> usize // Number of unlocked perk tiers for `skill_id` that still need a choice.
+SkillSystem::total_pending_perks(&self) -> usize // Total number of unpicked unlocked perks across all skills.
+SkillSystem::xp_boost(&self, skill_id: &str) -> f32 // Permanent XP multiplier bonus from skill books for `skill_id` (e.g. 0.25 = +25% XP).
+SkillSystem::apply_skill_book(&mut self, skill_id: &str, boost: f32) -> Result<f32, String> // Applies a skill book's permanent XP boost to `skill_id`, up to the configured cap.
+SkillSystem::set_xp_multiplier(&mut self, multiplier: f32) // Temporary XP multiplier applied to every add (the Rested comfort buff). 1.0 turns it off.
+SkillSystem::xp_multiplier(&self) -> f32 // The temporary XP multiplier in force (1.0 when nothing is active).
 SkillSystem::get_level(&self, id: &str) -> u32 // Current level of a skill (starts at 1). Returns 1 if unknown.
 SkillSystem::get_xp(&self, id: &str) -> f32 // XP earned inside the current level. Returns 0.0 if unknown.
 SkillSystem::get_xp_to_next(&self, id: &str) -> u32 // XP still needed to reach the next level. Returns 0 at or above max level.
-SkillSystem::get_bonus(&self, stat: &str) -> f32 // Sum over all skills of (bonus per level) * (level - 1).
-SkillSystem::add_xp(&mut self, id: &str, amount: f32) -> (f32, Vec<u32>) // Adds XP and handles level-ups. Excess XP beyond max level is discarded.
-SkillSystem::to_save(&self) -> serde_json::Value // Saves each skill as `{ "level": int, "xp": float }`.
-SkillSystem::from_save(&mut self, data: &serde_json::Value) // Loads saved skills. Unknown ids are ignored; level and XP are clamped to valid ranges.
+SkillSystem::get_bonus(&self, stat: &str) -> f32 // Sum over all skills of (bonus per level) * (level - 1), plus all chosen perk bonuses.
+SkillSystem::add_xp(&mut self, id: &str, amount: f32) -> (f32, Vec<u32>) // Adds XP (scaled by any active skill-book XP boost) and handles level-ups.
+SkillSystem::to_save(&self) -> serde_json::Value // Saves each skill as `{ "level": int, "xp": float }`, plus optional `_perks` and `_xp_boosts`.
+SkillSystem::from_save(&mut self, data: &serde_json::Value) // Loads saved skills, perks, and book XP boosts. Unknown ids are ignored and values clamped.
 
 game_core/src/springs/config.rs
 pub struct SpringConfigError(pub String) // Error reading `data/springs.json`.

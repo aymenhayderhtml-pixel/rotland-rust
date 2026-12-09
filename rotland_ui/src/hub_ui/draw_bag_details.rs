@@ -207,6 +207,17 @@ fn draw_item_details(
                     .color(Color32::from_rgb(143, 194, 74)),
             );
         }
+        if let Some(book) = &d.skill_book {
+            ui.label(
+                RichText::new(format!(
+                    "XP Boost: +{:.0}% {}",
+                    book.xp_boost * 100.0,
+                    book.skill
+                ))
+                .size(12.0)
+                .color(Color32::from_rgb(120, 215, 160)),
+            );
+        }
     }
 }
 

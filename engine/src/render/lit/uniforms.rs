@@ -25,6 +25,8 @@ pub(super) struct SceneUniforms {
     wind2: [f32; 4],
     /// R76: x = number of small lights in the storage buffer. R88: y = wet-ground darkening.
     lamp_info: [f32; 4],
+    /// V10 W1: x = snow cover 0..1 (whitens up-facing ground and foliage).
+    snow: [f32; 4],
 }
 
 impl LitRenderer {
@@ -64,8 +66,9 @@ impl LitRenderer {
             spots,
             wind: light.wind,
             wind2: light.wind2,
-            // R88: y = wet-ground darkening (see `Lighting::wetness`)
+            // R88: y = wet-ground darkening (see `Lighting::wetness`); V10 W1: snow cover in `snow`
             lamp_info: [lamp_count as f32, light.wetness, 0.0, 0.0],
+            snow: [light.snow.clamp(0.0, 1.0), 0.0, 0.0, 0.0],
         };
         gpu.queue.write_buffer(&self.scene_buf, 0, bytemuck::bytes_of(&scene));
     }
@@ -93,10 +96,12 @@ mod tests {
 
         // R73: the night-vision fields moved to the post pass (two vec4s less).
         // R75: wind (two vec4s) added at the end.
-        assert_eq!(std::mem::size_of::<SceneUniforms>(), 576);
+        // V10 W1: snow (one vec4) added at the end.
+        assert_eq!(std::mem::size_of::<SceneUniforms>(), 592);
         assert_eq!(std::mem::size_of::<SceneUniforms>() % 16, 0);
 
         assert_eq!(std::mem::offset_of!(SceneUniforms, spots), 384);
         assert_eq!(std::mem::offset_of!(SceneUniforms, lamp_info), 560);
+        assert_eq!(std::mem::offset_of!(SceneUniforms, snow), 576);
     }
 }

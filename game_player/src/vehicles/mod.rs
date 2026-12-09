@@ -1,3 +1,5 @@
+mod bike;
+mod bikes;
 mod body;
 mod camera;
 mod car;
@@ -13,6 +15,8 @@ mod save;
 pub mod spawn_rules;
 mod zombie_damage;
 
+pub use bike::*;
+pub use bikes::*;
 pub use body::*;
 pub use camera::*;
 pub use car::*;

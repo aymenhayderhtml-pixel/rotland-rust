@@ -13,6 +13,10 @@ pub(crate) struct ZombieStepOut {
     pub big_knock: Vec3,
     pub chill: f32,
     pub toxic_bursts: Vec<ToxicBurst>,
+    /// V10 Z1: acid splashes that landed this frame, for the puddle view.
+    pub acid_splashes: Vec<game::zombie::AcidSplash>,
+    pub acid_player_dps: f32,
+    pub acid_player_hit: f32,
 }
 
 /// Runs the zombie simulation, processes screams, guard blocks, knockback, and horde/director HUD events.
@@ -92,6 +96,9 @@ pub(crate) fn step_zombies_and_events(
         big_knock,
         chill,
         toxic_bursts: frame.toxic_bursts,
+        acid_splashes: frame.acid_splashes,
+        acid_player_dps: frame.acid_player_dps,
+        acid_player_hit: frame.acid_player_hit,
     }
 }
 
@@ -220,6 +227,8 @@ fn handle_zombie_events(
                         "frozen" => "Frozen",
                         "husk" => "Husk",
                         "bloater" => "Bloater",
+                        "spitter" => "Spitter",
+                        "riot" => "Riot",
                         other => other,
                     };
                     hud.notify(

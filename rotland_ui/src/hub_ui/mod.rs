@@ -17,6 +17,7 @@ mod draw_skills;
 mod draw_trunk;
 pub mod item_text;
 mod screen;
+mod skills_tree;
 mod state;
 mod view;
 

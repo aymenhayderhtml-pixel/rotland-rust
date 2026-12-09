@@ -189,7 +189,7 @@ LitRenderer::draw(&mut self, gpu: &Gpu, target: &FrameTarget, encoder: &mut wgpu
 engine/src/render/lit/record.rs
 
 engine/src/render/lit/types.rs
-pub struct Lighting { sun_toward: Vec3, sun_energy: f32, sun_color: Vec3, sky_top: Vec3, sky_horizon: Vec3, ground_horizon: Vec3, ground_bottom: Vec3, ambient_energy: f32, fog_begin: f32, fog_end: f32, fog_density: f32, fog_color: Vec3, moon_toward: Vec3, moon_energy: f32, moon_color: Vec3, spots: [Option<SpotLight>; 3], sky_strength: f32, wind: [f32; 4], wind2: [f32; 4], wetness: f32, lamps: [Option<SpotLight>; MAX_LAMPS] } // The light and fog of one moment of the day. Colours are sRGB like in the Godot scene files;
+pub struct Lighting { sun_toward: Vec3, sun_energy: f32, sun_color: Vec3, sky_top: Vec3, sky_horizon: Vec3, ground_horizon: Vec3, ground_bottom: Vec3, ambient_energy: f32, fog_begin: f32, fog_end: f32, fog_density: f32, fog_color: Vec3, moon_toward: Vec3, moon_energy: f32, moon_color: Vec3, spots: [Option<SpotLight>; 3], sky_strength: f32, wind: [f32; 4], wind2: [f32; 4], wetness: f32, snow: f32, lamps: [Option<SpotLight>; MAX_LAMPS] } // The light and fog of one moment of the day. Colours are sRGB like in the Godot scene files;
 pub struct SpotLight { position: Vec3, direction: Vec3, range: f32, angle_deg: f32, color: Vec3, energy: f32 } // A cone of light from a point, like Godot's SpotLight3D. Colour is sRGB.
 pub struct SpotLightUniform { pos: [f32; 4], dir: [f32; 4], color: [f32; 4] }
 

@@ -22,6 +22,10 @@ impl Zombies {
             return false;
         };
         let headshot = damage.headshot;
+        let unaware = !matches!(
+            z.brain.state(),
+            game::zombie::ZombieState::Chase | game::zombie::ZombieState::Attack
+        );
         let feet_y = z.position.y;
         if damage.hit_point != Vec3::ZERO
             && (damage.hit_point.y - feet_y) < self.defs.behaviour.leg_hit_height
@@ -30,6 +34,16 @@ impl Zombies {
         }
         if z.special_vulnerable {
             damage.amount *= vulnerable_multiplier;
+        }
+        // V10 Z1: the riot's torso plate takes only a quarter of a body shot; head shots are normal.
+        if z.kind == "riot"
+            && let Some(cfg) = self.special_cfg.as_deref()
+        {
+            damage.amount *= game::zombie::riot_hit_multiplier(
+                &cfg.riot,
+                headshot,
+                damage.hit_point.y - feet_y,
+            );
         }
         let result = z.health.take_damage(damage.clone());
         if let Some(special) = z.special.as_mut() {
@@ -66,6 +80,9 @@ impl Zombies {
             self.influence.on_kill(z.position);
             self.total_kills += 1;
             self.kills.push((z.kind.clone(), headshot));
+            if unaware {
+                self.stealth_kills += 1;
+            }
             self.corpses.record(z.position, self.game_time);
         }
         died_now
@@ -88,10 +105,12 @@ impl Zombies {
 
     /// A hit that is not the player's (camp guards): a kill does not count for the player.
     pub fn hit_unclaimed(&mut self, id: u64, damage: DamageInfo, knockback: Vec3) -> bool {
+        let prev_stealth = self.stealth_kills;
         let killed = self.hit(id, damage, knockback);
         if killed {
             self.total_kills = self.total_kills.saturating_sub(1);
             self.kills.pop();
+            self.stealth_kills = prev_stealth;
         }
         killed
     }
@@ -99,6 +118,11 @@ impl Zombies {
     /// (type, was a headshot) of each zombie the player killed since the last call.
     pub fn take_kills(&mut self) -> Vec<(String, bool)> {
         std::mem::take(&mut self.kills)
+    }
+
+    /// Number of stealth kills (unaware zombies killed by the player) since the last call.
+    pub fn take_stealth_kills(&mut self) -> u32 {
+        std::mem::take(&mut self.stealth_kills)
     }
 
     /// Base Combat XP for killing a zombie of `kind` (`data/zombies.json` `xp`).

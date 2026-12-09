@@ -35,6 +35,8 @@ pub struct Lighting {
     pub wind2: [f32; 4],
     /// R88: how much wet ground darkens (0 dry .. about 0.28 soaked), used by the ground shader.
     pub wetness: f32,
+    /// V10 W1: snow cover 0..1; whitens up-facing ground and foliage (0 keeps every colour).
+    pub snow: f32,
     /// R76: small lights, nearest first. `None` slots are unused. A cone of 180 degrees or more is omni.
     pub lamps: [Option<SpotLight>; MAX_LAMPS],
 }

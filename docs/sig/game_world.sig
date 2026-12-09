@@ -522,6 +522,7 @@ pub mod guns_fire
 pub mod horse_herds
 pub mod horses
 pub mod melee
+pub mod melee_depth
 pub mod melee_guard
 pub mod pens
 pub mod projectiles
@@ -533,14 +534,32 @@ pub struct Attacker { id: u64, position: Vec3, facing: Vec3, eye: Vec3 } // The 
 pub struct MeleeTarget { id: u64, position: Vec3, radius: f32 } // A living thing that can be hit. `position` is its feet.
 pub struct MeleeHit { target: u64, damage: DamageInfo, knockback: Vec3, stagger: f32 } // One target struck by a swing, ready to apply.
 pub enum SwingState { Idle, WindingUp, CoolingDown } // Where a swing is. A swing can be cooling down while it is winding up.
-pub struct MeleeSwing { cooldown_left: f32, windup: Option<Windup>, noise: Option<Noise> } // The state of one melee weapon user. Keep one per player.
+pub struct MeleeSwing { cooldown_left: f32, windup: Option<Windup>, noise: Option<Noise>, aim_pitch: f32 } // The state of one melee weapon user. Keep one per player.
 MeleeSwing::new() -> Self
 MeleeSwing::state(&self) -> SwingState
+MeleeSwing::set_aim_pitch(&mut self, pitch: f32) // Sets the aim pitch (radians, camera pitch) used to pick the hit height on a target.
 MeleeSwing::try_start(&mut self, weapon: &WeaponDef, stamina: &mut Stamina) -> bool // Starts a swing if no swing is winding up or cooling down, and stamina covers the cost.
 MeleeSwing::cancel(&mut self) // Stops a windup in progress, for example when switching weapon. The cooldown keeps running,
 MeleeSwing::update(&mut self, dt: f32, attacker: Attacker, targets: &[MeleeTarget], physics: &PhysicsWorld,) -> Vec<MeleeHit> // Advances the cooldown and the windup. Returns the hits when the windup ends (once per swing).
 MeleeSwing::take_noise(&mut self) -> Option<Noise> // The noise from the last swing that resolved. Returns it once, then None until the next swing.
 pub fn gun_bash(gun: &WeaponDef) -> WeaponDef // The melee version of a gun, used when its magazine and spare ammo are both empty (GunBash.cs).
+
+game_world/src/melee_depth/config.rs
+pub struct ChargeConfig { min_seconds: f32, full_seconds: f32, max_damage_mult: f32, max_stagger_mult: f32, max_knockback_mult: f32, max_stamina_mult: f32, max_windup_mult: f32 } // Charged heavy swing ramp: hold attack past `minSeconds`, full power at `fullSeconds`.
+pub struct MeleeDepthConfig { version: u32, body_height_m: f32, hip_height_m: f32, head_height_m: f32, head_damage_mult: f32, leg_damage_mult: f32, head_stagger_mult: f32, charge: ChargeConfig } // Hit-zone heights and multipliers for melee hits.
+MeleeDepthConfig::from_json(s: &str) -> Result<Self, String> // Parses the configuration from a JSON string.
+MeleeDepthConfig::from_repo() -> Result<Self, String> // Loads `data/melee_depth.json` from the repository root.
+MeleeDepthConfig::shared() -> &'static Self // The shared configuration, loaded once. Falls back to the defaults if the file is missing.
+
+game_world/src/melee_depth/mod.rs
+pub enum HitZone { Head, Torso, Legs } // Where a melee hit landed on a body, by height above the feet.
+pub struct ChargeScale { damage: f32, stagger: f32, knockback: f32, stamina: f32, windup: f32 } // Multipliers for one swing, from how long attack was held. All 1.0 for a normal swing.
+pub fn config() -> &'static MeleeDepthConfig // The shared tuning (`data/melee_depth.json`).
+pub fn zone_for(height_m: f32, cfg: &MeleeDepthConfig) -> HitZone // The zone of a hit `height_m` above the target's feet.
+pub fn zone_damage_mult(zone: HitZone, cfg: &MeleeDepthConfig) -> f32 // Damage multiplier for a zone: head crits, legs do less, torso is normal.
+pub fn zone_stagger_mult(zone: HitZone, cfg: &MeleeDepthConfig) -> f32 // Stagger multiplier for a zone (a head hit rocks a zombie harder).
+pub fn clamp_body_height(height_m: f32, cfg: &MeleeDepthConfig) -> f32 // Clamps an aim point onto a target body: never below the feet, never above the head.
+pub fn charge_scale(held_seconds: f32, cfg: &MeleeDepthConfig) -> ChargeScale // Charge multipliers for an attack held `held_seconds`. Flat 1.0 below `min_seconds`,
 
 game_world/src/melee_guard.rs
 pub struct ShoveConfig { range: f32, arc_deg: f32, max_targets: usize, stamina_cost: f32, push: f32, stagger_seconds: f32, cooldown: f32, clip: String, clip_speed: f32, immune_kinds: Vec<String> } // Tuning parameters for melee shove.

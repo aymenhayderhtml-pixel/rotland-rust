@@ -33,6 +33,12 @@ pub fn update_camp_and_stats(
     progress::update_skill_overlays(actors, play, ui, dt);
     progress::update_map_and_farm(play, actors);
 
+    // V10-W2: base power: fuel, battery, floodlights and the power prompt.
+    crate::power_play::update(dt, play, actors.player);
+
+    // V10 S4: comfort at camp and the Rested buff (stamina regen and skill XP).
+    crate::comfort_play::update(dt, &render.library, world, actors, play);
+
     super::frame_camp_nights::update_camp_nights(dt, world, actors, play, ui, session);
 
     if dt > 0.0 {

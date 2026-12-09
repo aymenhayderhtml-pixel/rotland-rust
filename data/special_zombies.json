@@ -59,5 +59,27 @@
     "speedMult": 0.7,
     "healthMult": 1.4,
     "burstOnFire": true
+  },
+  "spitter": {
+    "minRange": 4.0,
+    "spitRange": 18.0,
+    "windupSeconds": 1.0,
+    "recoverSeconds": 1.2,
+    "cooldownSeconds": 6.0,
+    "blobSpeed": 14.0,
+    "blobDamage": 6.0,
+    "puddleRadius": 2.2,
+    "puddleSeconds": 7.0,
+    "playerDps": 5.0,
+    "zombieDps": 2.0,
+    "speedMult": 0.9,
+    "healthMult": 0.9
+  },
+  "riot": {
+    "bodyDamageMult": 0.25,
+    "headDamageMult": 1.0,
+    "torsoTopM": 1.45,
+    "healthMult": 1.5,
+    "speedMult": 0.8
   }
 }

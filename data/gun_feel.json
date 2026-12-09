@@ -12,6 +12,7 @@
   "weapons": {
     "pistol": { "kickDeg": 2.5 },
     "revolver": { "kickDeg": 5.0 },
+    "flare_gun": { "kickDeg": 2.0, "flashDurationSec": 20.0, "flashLight": 9.0 },
     "rifle": { "kickDeg": 6.0 },
     "hunting_rifle": { "kickDeg": 7.0 },
     "shotgun": { "kickDeg": 8.0 },

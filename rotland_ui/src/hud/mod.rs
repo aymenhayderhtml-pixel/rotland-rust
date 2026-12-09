@@ -17,6 +17,7 @@ pub mod ammo;
 pub mod boat_motor;
 pub mod boosts;
 pub mod clock;
+pub mod comfort;
 pub mod compass;
 pub mod config;
 pub mod crosshair;
@@ -50,6 +51,7 @@ pub mod icons;
 
 pub use boat_motor::{motor_notices, MotorHudInfo, MotorKeyNames, MotorNoticeFlags};
 pub use boosts::BoostsHudInfo;
+pub use comfort::ComfortHudInfo;
 pub use compass::{CampHudInfo, CompassPinHudInfo, WaypointHudInfo};
 pub use config::HudConfig;
 pub use damage::DamageIndicator;

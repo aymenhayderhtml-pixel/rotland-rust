@@ -75,6 +75,8 @@ fn place_and_remove(
             }
             if let Some(ps) = play.play.as_mut() {
                 ps.anim_cue = Some(humanoid::ActionCue::Build);
+                let eng_xp = ps.camp.skills.perks().xp_rewards().build_place;
+                ps.camp.skills.add_xp("engineering", eng_xp);
             }
         }
         if placed
@@ -118,10 +120,14 @@ fn place_and_remove(
         }
     }
     if input.pressed(KeyCode::KeyU) {
-        build_mode::try_upgrade(
+        let upgraded = build_mode::try_upgrade(
             &mut play.build_mode,
             play.play.as_mut().map(|p| &mut p.inventory),
         );
+        if upgraded && let Some(ps) = play.play.as_mut() {
+            let eng_xp = ps.camp.skills.perks().xp_rewards().build_upgrade;
+            ps.camp.skills.add_xp("engineering", eng_xp);
+        }
         if let (Some(toast), Some(play_state)) =
             (play.build_mode.toast.clone(), play.play.as_mut())
         {

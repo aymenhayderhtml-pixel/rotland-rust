@@ -22,14 +22,14 @@ pub use game_zombie::horde_tactics; // new: R83 horde tactics (S15) and pile-up 
 pub use game_zombie::wandering_herds; // new: R80 wandering mega-herds (S4)
 pub use game_zombie::horse_target; // new: R53-06 (shared line)
 pub use game_camp::{
-    bounties, building, camp, camp_guards, camp_nights, camp_upgrades, campfire, crafting, economy, factions, farming,
-    guild, gunsmith, map, rescue, rescue_floor, rescue_place, team_anim,
+    bounties, building, camp, camp_guards, camp_nights, camp_upgrades, campfire, comfort, crafting, economy, factions,
+    farming, guild, gunsmith, map, power, rescue, rescue_floor, rescue_place, team_anim,
 };
 pub use game_player::{
     death_anim, downed, fishing, fp_motion, gun_feel, guns, heavy_carry, hit_feel, hit_react, ladders, medical, melee_combo,
     night_vision, player, riding_weapon, survival, swim_hands, swimming, train, trees, vault, vehicles,
 };
-pub use game_world::{animals, crows, dogs, grenade, guns_fire, horse_herds, horses, melee, melee_guard, pens, projectiles, radio, safe_house};
+pub use game_world::{animals, crows, dogs, grenade, guns_fire, horse_herds, horses, melee, melee_depth, melee_guard, pens, projectiles, radio, safe_house};
 
 pub use game_core::armor::*;
 pub use game_core::springs; // new: R85 springs (S9)
@@ -75,6 +75,7 @@ pub use game_camp::camp::*;
 pub use game_camp::camp_guards::*;
 pub use game_camp::camp_upgrades::*;
 pub use game_camp::campfire::*;
+pub use game_camp::comfort::*;
 pub use game_camp::crafting::*;
 pub use game_camp::economy::*;
 pub use game_camp::factions::*;

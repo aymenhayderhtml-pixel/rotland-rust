@@ -25,6 +25,7 @@ pub(super) fn reset_world(
     actors.combat = None;
     actors.downed.reset();
     play.play = None;
+    play.power = Default::default();
     play.region_banner.reset();
     play.rescue = None;
     super::super::frame_team::reset(play);
@@ -43,6 +44,8 @@ pub(super) fn reset_world(
     actors.horses = None;
     actors.team_models = None;
     actors.cars = None;
+    actors.bikes = None;
+    actors.riding = game::Riding::None;
     actors.car_solids = car_solid::ParkedCarSolids::default();
     actors.zombie_voices = Some(game::ZombieVoices::new(session.seed));
     let hf = game::HitFeelConfig::from_repo().unwrap_or_default();

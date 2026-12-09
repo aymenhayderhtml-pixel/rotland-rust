@@ -64,9 +64,14 @@ pub(super) fn hud_panel(
         return;
     }
     let hour = play.hour;
+    let day = play.clock.day.max(1) as u32;
+    let season = play.seasons.season_name().to_string();
     let Some(mut state) = build_hud_state(ctx, render, world, actors, play, ui, session, hour) else {
         return;
     };
+    // V10 W1: the clock label reads the real day and the season next to it.
+    state.day = day;
+    state.season = Some(season);
     fill_hud_inputs(&mut state, world, actors, play, ui);
     vehicle::fill_hud_vehicle(&mut state, actors, ui);
     draw_hud_and_world(ctx, render, world, actors, play, ui, &mut state, on_main);
@@ -259,6 +264,20 @@ fn fill_hud_inputs(
         .map(|c| hud::ConditionChip::new(c.kind.short(), c.severity, c.kind.color()))
         .collect();
     state.medical = (!chips.is_empty()).then(|| hud::MedicalHudInfo::new(chips));
+
+    // V10 S4: comfort at camp and the Rested buff timer.
+    if let Some(cfg) = crate::comfort_play::config() {
+        let comfort = &play.comfort;
+        if state.in_safe_zone || comfort.score() > 0 || comfort.is_rested() {
+            state.comfort = Some(hud::ComfortHudInfo {
+                score: comfort.score(),
+                max_score: cfg.max_score,
+                rest_fraction: comfort.rest_fraction(cfg),
+                buff_seconds: comfort.buff_seconds(),
+                buff_total_seconds: cfg.buff.minutes * 60.0,
+            });
+        }
+    }
 }
 
 /// True when the play-side guard (play state, player and combat) is not all present.

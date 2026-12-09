@@ -122,6 +122,25 @@ impl WeatherData {
     pub fn kind(&self, kind: WeatherKind) -> &WeatherKindDef {
         &self.kinds[kind.index()]
     }
+
+    /// A copy of these weather rules with each kind's biome weight multiplied (the season hook:
+    /// 0 removes a kind, 2 makes it twice as likely). A biome left with no kind falls back to clear.
+    pub fn with_weight_multipliers(&self, mult: &[f32; WeatherKind::COUNT]) -> WeatherData {
+        let mut scaled = self.clone();
+        for list in &mut scaled.biomes {
+            for entry in list.iter_mut() {
+                entry.weight = (entry.weight * mult[entry.kind.index()]).max(0.0);
+            }
+            list.retain(|entry| entry.weight > 0.0);
+            if list.is_empty() {
+                list.push(WeatherWeight {
+                    kind: WeatherKind::Clear,
+                    weight: 1.0,
+                });
+            }
+        }
+        scaled
+    }
 }
 
 fn parse_biomes(
@@ -242,4 +261,38 @@ fn validate_kind_def(key: &str, def: &WeatherKindDef) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn season_multipliers_scale_and_remove_weather_kinds() {
+        let Ok(data) = WeatherData::load() else {
+            return;
+        };
+        let mut mult = [1.0_f32; WeatherKind::COUNT];
+        mult[WeatherKind::Rain.index()] = 0.0;
+        let scaled = data.with_weight_multipliers(&mult);
+        for biome in BiomeId::ALL {
+            let weights = scaled.biome_weights(biome);
+            assert!(!weights.is_empty());
+            assert!(weights.iter().all(|entry| entry.kind != WeatherKind::Rain));
+        }
+    }
+
+    #[test]
+    fn an_empty_biome_falls_back_to_clear() {
+        let Ok(data) = WeatherData::load() else {
+            return;
+        };
+        let mult = [0.0_f32; WeatherKind::COUNT];
+        let scaled = data.with_weight_multipliers(&mult);
+        for biome in BiomeId::ALL {
+            let weights = scaled.biome_weights(biome);
+            assert_eq!(weights.len(), 1);
+            assert_eq!(weights[0].kind, WeatherKind::Clear);
+        }
+    }
 }

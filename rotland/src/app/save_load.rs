@@ -74,6 +74,11 @@ pub fn save_now(
     if let Some(c) = &actors.cars {
         file.systems.extra.insert(game::CAR_SYSTEM_ID.into(), c.to_save());
     }
+    if let Some(b) = &actors.bikes {
+        file.systems
+            .extra
+            .insert(crate::bike_save::KEY.into(), crate::bike_save::to_extra(b));
+    }
     if let Some(o) = &world.ore {
         file.systems.extra.insert(game::MINE_ORE_SAVE_ID.into(), o.to_save());
     }
@@ -103,6 +108,10 @@ pub fn save_now(
         file.systems.extra.insert("mega_herds".into(), v);
     }
     file.systems.extra.insert(game::MAP_PINS_SAVE_ID.into(), play_state.map_pins.to_save());
+    // V10 W1: the season state (the clock day still decides it each frame)
+    file.systems
+        .extra
+        .insert(world::seasons::SAVE_ID.into(), play.seasons.to_save());
     if let Some(v) = play.metro_radio.to_save() {
         file.systems.extra.insert("metro_radio".into(), v);
     }
@@ -131,6 +140,13 @@ pub fn save_now(
     });
     // Base building saving: placed base parts
     file.systems.base = Some(play.build_mode.to_save());
+    // V10-W2: power fuel and battery
+    file.systems.extra.insert(crate::power_play::POWER_SAVE_ID.into(), play.power.to_save());
+    // V10 S4: comfort and the Rested buff
+    file.systems.extra.insert(
+        crate::comfort_play::COMFORT_SAVE_ID.into(),
+        crate::comfort_play::to_save(&play.comfort),
+    );
     match slots.write(session.active_slot as usize, &file) {
         Ok(()) => {
             log::info!(

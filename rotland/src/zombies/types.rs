@@ -26,6 +26,8 @@ pub struct Look {
     pub clips: Vec<pack::Clip>,
     /// The stalker's glowing eyes on the head bone (R61-11). None for every other look.
     pub eyes: Option<GpuMesh>,
+    /// Body size of this look (the walker rig scaled up or down for a special, V10 Z1).
+    pub scale: f32,
 }
 
 impl Look {
@@ -114,6 +116,14 @@ pub struct ZombieFrame {
     pub screams: Vec<Vec3>,
     /// Toxic cloud bursts triggered this frame (bloater death or fire hit).
     pub toxic_bursts: Vec<ToxicBurst>,
+    /// Acid blobs launched by spitters this frame (V10 Z1).
+    pub acid_blobs: Vec<game::zombie::AcidBlob>,
+    /// Acid splashes that landed this frame, for the puddle view.
+    pub acid_splashes: Vec<game::zombie::AcidSplash>,
+    /// Acid damage per second at the player this frame.
+    pub acid_player_dps: f32,
+    /// One-off acid splash damage on the player this frame.
+    pub acid_player_hit: f32,
     /// Extra body-warmth chill emitted directly by zombie simulation this frame.
     pub chill: f32,
     /// Alert and pacing events emitted this frame.
@@ -133,7 +143,7 @@ pub enum ZombieEvent {
 pub fn is_notable_special_kind(kind: &str) -> bool {
     matches!(
         kind,
-        "brute" | "screamer" | "crawler" | "frozen" | "husk" | "bloater"
+        "brute" | "screamer" | "crawler" | "frozen" | "husk" | "bloater" | "spitter" | "riot"
     )
 }
 
@@ -277,7 +287,7 @@ mod tests {
 
     #[test]
     fn biome_zombies_are_notable_specials() {
-        for kind in ["brute", "screamer", "crawler", "frozen", "husk", "bloater"] {
+        for kind in ["brute", "screamer", "crawler", "frozen", "husk", "bloater", "spitter", "riot"] {
             assert!(is_notable_special_kind(kind), "{kind} should trigger SpecialSeen");
         }
         for kind in ["walker", "runner"] {

@@ -41,6 +41,8 @@ pub struct HudState {
     pub max_stamina: f32,
     pub hour: f32,
     pub day: u32,
+    /// V10 W1: season name shown next to the clock; `None` hides it.
+    pub season: Option<String>,
     pub heading_yaw: f32,
     pub hotbar: Vec<HotbarSlot>,
     pub ammo: Option<(u32, u32)>,
@@ -102,6 +104,8 @@ pub struct HudState {
     pub downed: Option<DownedHudInfo>,
     /// Active medical boosts and night-vision battery (R41-09).
     pub boosts: Option<super::boosts::BoostsHudInfo>,
+    /// V10 S4: comfort at camp and the Rested buff timer; `None` hides it.
+    pub comfort: Option<super::comfort::ComfortHudInfo>,
     /// Active medical conditions (bleeding, fracture, infection, food poisoning).
     pub medical: Option<super::medical::MedicalHudInfo>,
     /// R80: clear HUD warning while a wandering mega-herd is near.
@@ -119,6 +123,7 @@ impl Default for HudState {
             max_stamina: 100.0,
             hour: 12.0,
             day: 1,
+            season: None,
             heading_yaw: 0.0,
             hotbar: Vec::new(),
             ammo: None,
@@ -151,6 +156,7 @@ impl Default for HudState {
             horde_indicators: None,
             downed: None,
             boosts: None,
+            comfort: None,
             medical: None,
             mega_herd_warning: None,
             stealth: None,

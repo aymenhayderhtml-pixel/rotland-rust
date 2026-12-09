@@ -61,6 +61,9 @@ pub(super) fn restore_saved_game(
                 play.hour = play.clock.hour;
             }
             play.clock.day = r.day.max(1);
+            // V10 W1: the saved season (old saves have no key; the clock day decides it anyway)
+            play.seasons
+                .from_save(file.systems.extra.get(world::seasons::SAVE_ID));
             session.play_time = r.play_time;
             if let Some(c) = actors.combat.as_mut() {
                 crate::downed_play::restore_health(c, &mut actors.downed, r.health);
@@ -83,7 +86,21 @@ pub(super) fn restore_saved_game(
         if let (Some(c), Some(v)) = (actors.cars.as_mut(), file.systems.extra.get(game::CAR_SYSTEM_ID)) {
             c.from_save(v);
         }
+        if let (Some(b), Some(v)) = (
+            actors.bikes.as_mut(),
+            file.systems.extra.get(crate::bike_save::KEY),
+        ) {
+            crate::bike_save::restore(b, Some(v));
+        }
         actors.riding = game::Riding::None;
+        // V10-W2: power fuel and battery (the base parts were loaded with the save)
+        if let Some(v) = file.systems.extra.get(crate::power_play::POWER_SAVE_ID) {
+            play.power.restore(v);
+        }
+        // V10 S4: comfort and the Rested buff
+        if let Some(v) = file.systems.extra.get(crate::comfort_play::COMFORT_SAVE_ID) {
+            crate::comfort_play::from_save(&mut play.comfort, v);
+        }
         if let Some(ws) = &file.systems.worldstate {
             world
                 .trees

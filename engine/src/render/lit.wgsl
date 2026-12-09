@@ -27,6 +27,7 @@ struct Scene {
     wind: vec4<f32>,           // R75: x: time (s), y: sway amplitude (m), zw: wind direction (x, z)
     wind2: vec4<f32>,          // R75: x: angular speed (rad/s), y: phase per metre, z: full-bend height (m)
     lamp_info: vec4<f32>,      // R76: x: number of small lights in the `lamps` buffer
+    snow: vec4<f32>,          // V10 W1: x: snow cover 0..1 (whitens up-facing ground and foliage)
 };
 @group(0) @binding(0) var<uniform> scene: Scene;
 // R76: small lights (campfires, street lamps, burning cars), nearest first. Up to 32 (MAX_LAMPS in Rust).
@@ -227,7 +228,11 @@ fn shade_fragment(i: VsOut, n: vec3<f32>) -> vec4<f32> {
     // The moon lights the night without shadows (like Godot's moon light), the spots light the dark (flashlight + car headlights)
     let moon = scene.moon_color.rgb * scene.moon_dir.w * max(dot(n, scene.moon_dir.xyz), 0.0);
     // R88: wet ground is a little darker (flat up-facing surfaces only; the hue stays the same).
-    let albedo = i.albedo * (1.0 - scene.lamp_info.y * smoothstep(0.6, 0.95, n.y));
+    var albedo = i.albedo * (1.0 - scene.lamp_info.y * smoothstep(0.6, 0.95, n.y));
+    // V10 W1: winter snow whitens up-facing ground and foliage. Snow is 0 in the other seasons,
+    // so they keep their colours (the ground stays green).
+    let snow = clamp(scene.snow.x, 0.0, 1.0) * smoothstep(0.35, 0.75, n.y);
+    albedo = mix(albedo, vec3(0.92, 0.94, 0.98), snow);
     // MINE-3B: a baked cave vertex has its mine lamp light in the alpha (decoded: squared), the small lights are skipped
     var lamp_light = vec3(0.0);
     if (i.baked_light.x > 0.5) {

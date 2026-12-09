@@ -208,12 +208,19 @@ fn two_hand_list_weapon_rules_matches_weapons_json() {
             two_handed_ids += 1;
         }
     }
-    assert_eq!(two_handed_ids, 19, "weapons.json should have 19 two-handed weapons");
+    assert_eq!(
+        two_handed_ids, 22,
+        "weapons.json should have 22 two-handed weapons"
+    );
 
     assert!(is_two_handed("spear"));
     assert!(is_two_handed("hammer"));
     assert!(is_two_handed("bow"));
+    assert!(is_two_handed("lever_carbine"));
+    assert!(is_two_handed("bolt_sniper"));
+    assert!(is_two_handed("sawed_off"));
     assert!(!is_two_handed("pistol"));
     assert!(!is_two_handed("knife"));
     assert!(!is_two_handed("revolver"));
+    assert!(!is_two_handed("flare_gun"));
 }

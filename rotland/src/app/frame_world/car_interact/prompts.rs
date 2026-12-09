@@ -28,11 +28,23 @@ pub(super) fn car_and_trunk_prompt(
         npc_none,
         shopkeeper_none,
     );
-    drivable_car_prompt(
+    let (car_prompt, car_dist) = drivable_car_prompt(
         input,
         play_state,
         actors,
         audio,
+        ppos,
+        facing,
+        pressed,
+        npc_none,
+        car_prompt,
+        car_dist,
+    );
+    // V1: a motorbike in reach shows its own prompt when no car does
+    crate::bike_play::bike_prompt(
+        input,
+        play_state,
+        actors,
         ppos,
         facing,
         pressed,
@@ -138,6 +150,8 @@ pub(super) fn drivable_car_prompt(
             play_state.hotbar.on_inventory_changed(&play_state.inventory);
         }
         if input.pressed(KeyCode::KeyT) && can_repair && cars.repair(&id, &mut play_state.inventory) {
+            let mech_xp = play_state.camp.skills.perks().xp_rewards().vehicle_repair;
+            play_state.camp.skills.add_xp("mechanics", mech_xp);
             play_state.show_toast("Repaired 4x4 (+50 HP)".into());
             play_state.hotbar.on_inventory_changed(&play_state.inventory);
         }
@@ -192,6 +206,10 @@ pub(super) fn motor_boat_prompt(
         *car_dist = out.distance.min(*car_dist);
         motor_prompt = out.prompt;
         motor_used_e = out.bag_changed;
+        if out.repaired {
+            let mech_xp = play_state.camp.skills.perks().xp_rewards().vehicle_repair;
+            play_state.camp.skills.add_xp("mechanics", mech_xp);
+        }
         if out.bag_changed {
             play_state.hotbar.on_inventory_changed(&play_state.inventory);
         }

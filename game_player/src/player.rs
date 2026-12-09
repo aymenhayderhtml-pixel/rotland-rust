@@ -33,6 +33,8 @@ pub struct Stamina {
     pub regen_delay: f32,
     pub regen_multiplier: f32,
     pub warmth_regen_multiplier: f32,
+    /// V10 S4: Rested comfort buff multiplier (1.0 when not rested).
+    pub comfort_regen_multiplier: f32,
     pub time_since_use: f32,
     pub sprint_cost_per_sec: f32,
     pub min_to_start_sprint: f32,
@@ -49,6 +51,8 @@ impl Default for Stamina {
             regen_multiplier: 1.0,
             // new: DECISIONS 2026-11-25
             warmth_regen_multiplier: 1.0,
+            // new: DECISIONS 2026-12-09 (V10 S4 Rested buff)
+            comfort_regen_multiplier: 1.0,
             time_since_use: 0.8,
             sprint_cost_per_sec: 15.0,
             min_to_start_sprint: 10.0,
@@ -66,6 +70,7 @@ impl Stamina {
                 + self.regen_per_second
                     * self.regen_multiplier
                     * self.warmth_regen_multiplier
+                    * self.comfort_regen_multiplier
                     * dt)
                 .min(self.max);
         }

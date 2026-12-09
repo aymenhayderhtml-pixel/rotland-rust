@@ -32,10 +32,15 @@ pub(super) fn step_combat(
         || saddle.is_some()
         || horse_phase.is_busy()
         || getting_up;
+    let attack_held = ctx.ui.cursor_captured
+        && ctx.input.mouse_held(winit::event::MouseButton::Left)
+        && !is_grenade
+        && !swing_blocked;
     let swung = step_melee_and_respawn(
         ctx.dt,
         hit_paused,
         ctx.attack && !is_grenade && !swing_blocked,
+        attack_held,
         downed,
         ctx.world,
         ctx.actors,

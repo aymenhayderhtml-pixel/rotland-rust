@@ -462,7 +462,7 @@ pub const STAND_HEIGHT: f32
 pub const CROUCH_HEIGHT: f32
 pub const MAX_STEP_HEIGHT: f32
 pub const DEFAULT_GRAVITY: f32
-pub struct Stamina { current: f32, max: f32, regen_per_second: f32, regen_delay: f32, regen_multiplier: f32, warmth_regen_multiplier: f32, time_since_use: f32, sprint_cost_per_sec: f32, min_to_start_sprint: f32, jump_cost: f32 } // Stamina pool for sprinting and jumping (from Stamina.cs and PlayerStaminaUse.cs).
+pub struct Stamina { current: f32, max: f32, regen_per_second: f32, regen_delay: f32, regen_multiplier: f32, warmth_regen_multiplier: f32, comfort_regen_multiplier: f32, time_since_use: f32, sprint_cost_per_sec: f32, min_to_start_sprint: f32, jump_cost: f32 } // Stamina pool for sprinting and jumping (from Stamina.cs and PlayerStaminaUse.cs).
 Stamina::update(&mut self, dt: f32) // Advances stamina regeneration when outside the regen delay pause.
 Stamina::try_sprint(&mut self, was_sprinting: bool, dt: f32) -> bool // Checks if sprint is allowed and drains sprint stamina for this frame.
 Stamina::try_jump(&mut self) -> bool // Spends jump cost if enough stamina exists.
@@ -474,11 +474,12 @@ Player::horizontal_speed(&self) -> f32 // Horizontal speed in m/s, matching Godo
 Player::update(&mut self, actions: &Actions, camera_yaw: f32, physics: &PhysicsWorld, mover: &CharacterMover, dt: f32,) // Updates kinematic movement, jumping, sprinting, crouching and body rotation.
 
 game_player/src/riding.rs
-pub enum Riding { None, Car, Boat, Horse, Train } // The one answer to what the player rides (a car, a boat or the owner's horse).
+pub enum Riding { None, Car, Boat, Horse, Train, Bike } // The one answer to what the player rides (a car, a motorbike, a boat, the owner's horse or the train).
 Riding::car_id(&self) -> Option<&str> // The car id when the player drives a car.
 Riding::boat_id(&self) -> Option<&str> // The boat id when the player rows a boat.
 Riding::horse_id(&self) -> Option<&str> // The tamed horse's id when the player rides a horse (R52-07a).
 Riding::train_id(&self) -> Option<&str> // The train id when the player rides the passenger train (R101).
+Riding::bike_id(&self) -> Option<&str> // The motorbike id when the player rides a motorbike (V1).
 Riding::is_none(&self) -> bool // True when the player rides nothing.
 
 game_player/src/riding_water.rs
@@ -723,6 +724,72 @@ VaultState::step(&mut self, player: &mut Player, dt: f32) -> bool // Moves the p
 VaultState::cancel(&mut self) // Aborts any active vault immediately.
 
 game_player/src/vault/probes.rs
+
+game_player/src/vehicles/bike.rs
+pub struct PaintJob { id: String, name: String, model: String, bike_modding_level: u32 } // One paint job from `data/motorbike.json` `paintJobs`.
+pub struct BikeModels { wheel_front: String, wheel_rear: String, wreck: String } // The wheel and wreck models of `data/motorbike.json` `models`.
+pub struct BikeSpawn { count: usize, offset: [f32; 2], spacing_m: f32, fuel_fraction: f32, paints: Vec<String> } // Where the starter bikes appear (`data/motorbike.json` `spawn`, V1).
+pub struct BikeMotionData { reverse_speed_kmh: f32, coast_mps2: f32, steer_rate: f32, wheel_radius_m: f32 } // Extra motion numbers (`data/motorbike.json` `motion`, V1).
+pub struct BikeConfig { mass: f32, top_speed_kmh: f32, acceleration_mps2: f32, brake_mps2: f32, lean_max_deg: f32, lean_rate_deg_per_sec: f32, turn_rate_deg_per_sec: f32, wheelie_torque: f32, crash_speed_kmh: f32, health: f32, fuel_litres: f32, fuel_per_km: f32, rider_seat_height: f32, models: BikeModels, paint_jobs: Vec<PaintJob>, spawn: BikeSpawn, motion: BikeMotionData } // Everything in `data/motorbike.json` the game reads.
+BikeConfig::from_json(text: &str) -> Result<Self, String>
+BikeConfig::from_repo() -> Result<Self, String>
+BikeConfig::motion_config(&self) -> BikeMotionConfig // The motion numbers, converted to metres and radians.
+BikeConfig::paint_model(&self, paint: &str) -> &str // The pack model of a paint job id (the default livery when unknown).
+BikeConfig::spawn_paint(&self, i: usize) -> &str // The paint job for bike number `i` of the spawn list.
+pub struct BikeStepEvents { engine_on: bool, out_of_fuel: bool, moved_m: f32, speed_kmh: f32 } // What one bike step produced.
+pub struct BikeDrawState { id: String, model_name: String, world_matrix: Mat4, wheel_front: Mat4, wheel_rear: Mat4, driven: bool, is_wrecked: bool } // The visual draw state of one motorbike for the renderer.
+pub struct Bike { id: String, paint: String, motion: BikeMotion, tank: CarFuel, condition: CarHealth, driven: bool, crashed: bool } // One motorbike in the world.
+Bike::new(id: impl Into<String>, paint: impl Into<String>, cfg: &BikeConfig) -> Self
+Bike::position(&self) -> Vec3
+Bike::yaw(&self) -> f32
+Bike::forward(&self) -> Vec3
+Bike::speed(&self) -> f32
+Bike::speed_kmh(&self) -> f32
+Bike::is_driven(&self) -> bool
+Bike::set_driven(&mut self, driven: bool)
+Bike::step(&mut self, dt: f32, input: Option<&BikeInput>, ground_y: f32, cfg: &BikeConfig,) -> BikeStepEvents // One step: the motion math, then fuel burned in litres per metre.
+Bike::bump(&mut self) // A soft hit: the bike loses most of its speed but stays up.
+Bike::crash(&mut self, cfg: &BikeConfig) -> f32 // A hard hit: damage, the bike stops and the rider is off (V1 crash = fall off).
+Bike::exit_spot(&self, ground: impl Fn(f32, f32) -> f32) -> Vec3 // Where the rider stands after getting off: the left side, on the ground.
+Bike::draw_state(&self, cfg: &BikeConfig) -> BikeDrawState
+Bike::rider_world(&self) -> Mat4 // The rider's world matrix on the bike (root at the footpegs, like the car's seat).
+Bike::to_record(&self) -> serde_json::Value
+Bike::apply_record(&mut self, record: &serde_json::Value)
+
+game_player/src/vehicles/bike/motion.rs
+pub struct BikeInput { throttle: f32, brake: f32, steer: f32 } // One frame of rider input. Same shape as the car's, so the car keys drive the bike too.
+pub struct BikeMotion { position: Vec3, yaw: f32, speed: f32, steer: f32, lean: f32, wheel_spin: f32 } // The moving part of a motorbike: where it is, which way it faces, how fast and how far it leans.
+BikeMotion::forward(&self) -> Vec3 // Flat unit heading on XZ.
+BikeMotion::speed_kmh(&self) -> f32 // How fast it is going, always positive (km/h).
+pub struct BikeMotionConfig { top_speed_mps: f32, reverse_speed_mps: f32, accel_mps2: f32, brake_mps2: f32, coast_mps2: f32, turn_rate_rad: f32, steer_rate: f32, lean_max_rad: f32, lean_rate: f32, lean_speed_ref: f32, wheel_radius: f32, crash_speed_kmh: f32 } // The numbers of `data/motorbike.json` the motion math needs, in metres and radians.
+pub struct BikeMotionStep { moved_m: f32, speed_kmh: f32 } // What one motion step did.
+pub fn step_motion(motion: &mut BikeMotion, input: &BikeInput, cfg: &BikeMotionConfig, ground_y: f32, dt: f32,) -> BikeMotionStep // Advances the bike by `dt` seconds and puts it on the ground at `ground_y`.
+pub fn crash_hard(speed_kmh: f32, cfg: &BikeMotionConfig) -> bool // True when a hit at this speed throws the rider off (`crashSpeedKmh` in `data/motorbike.json`).
+pub fn fall_off_damage(speed_kmh: f32, cfg: &BikeMotionConfig) -> f32 // Damage the rider takes when thrown off at `speed_kmh`: none below the crash speed, then more.
+
+game_player/src/vehicles/bikes.rs
+pub const ENTER_REACH_M: f32 // How far the player can be from a bike and still get on.
+pub struct BikeFrame { ridden_bike_id: Option<String>, speed_kmh: f32 } // What one update produced for the ridden bike (HUD and camera).
+pub struct Bikes { config: BikeConfig, seed: i32, live: HashMap<String, Bike>, ridden_bike_id: Option<String> } // Owns every motorbike.
+Bikes::new(config: BikeConfig) -> Self
+Bikes::from_repo() -> Result<Self, String>
+Bikes::has_bike(&self, id: &str) -> bool
+Bikes::count(&self) -> usize
+Bikes::get(&self, id: &str) -> Option<&Bike>
+Bikes::get_mut(&mut self, id: &str) -> Option<&mut Bike>
+Bikes::live(&self) -> impl Iterator<Item = &Bike>
+Bikes::spawn_bike(&mut self, id: &str, paint: &str, at: Vec3, yaw: f32, fuel: f32, health: f32,) -> &mut Bike // Adds a bike (or replaces the one with this id) and returns it.
+Bikes::nearest_in_reach(&self, player_pos: Vec3, facing: Vec3, reach: f32) -> Option<&Bike> // The nearest bike in reach the player faces, if any.
+Bikes::try_enter(&mut self, player_pos: Vec3, facing: Vec3) -> Option<String> // Gets on the nearest bike in reach. Returns its id.
+Bikes::dismount(&mut self, ground: impl Fn(f32, f32) -> f32) -> Option<(String, Vec3)> // Gets off the ridden bike; returns the id and where the rider stands.
+Bikes::update(&mut self, dt: f32, input: &CarInput, ground: impl Fn(f32, f32) -> f32,) -> BikeFrame // Advances every bike by one frame; only the ridden one takes the input.
+Bikes::crash_ridden(&mut self, ground: impl Fn(f32, f32) -> f32) -> Option<(Vec3, f32)> // Throws the rider off the ridden bike after a hard hit; returns the standing spot and
+Bikes::refuel(&mut self, id: &str, inventory: &mut Inventory) -> bool // Pours a fuel can into the bike.
+Bikes::repair(&mut self, id: &str, inventory: &mut Inventory) -> bool // Repairs a bike with one scrap metal from the bag (+50 HP); revives wrecks.
+Bikes::draw_states(&self) -> Vec<BikeDrawState>
+Bikes::camera_target(&self) -> Option<(Vec3, Quat, f32, u128)> // The ridden bike's camera target: position, rotation, speed (km/h) and physics tag.
+Bikes::to_save(&self) -> serde_json::Value
+Bikes::from_save(&mut self, data: &serde_json::Value)
 
 game_player/src/vehicles/body.rs
 pub const HUB_REST: [Vec3 // Hub rest positions in car local space (FL, FR, RL, RR), matching VEHICLE_CONTRACT.md and CarModel.cs.

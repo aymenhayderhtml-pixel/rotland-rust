@@ -77,9 +77,9 @@ pub fn render_frame(
             camera: &mut render.camera, flashlight_on: render.flashlight_on, car_markers: render.car_markers,
             gun_feel: &render.gun_feel, explosion_view: &render.explosion_view, library: &render.library,
             lamp_count: render.lamp_count, view: render.view, lamp_debug: &mut render.lamp_debug, world_gen: world.world_gen.as_ref(),
-            actors, play_hour: play.hour, play_weather: play.weather.as_ref(), play_sky: play.sky.as_ref(),
+            actors, play_hour: play.hour, season_snow: play.seasons.snow(), play_weather: play.weather.as_ref(), play_sky: play.sky.as_ref(),
             play_metro: play.metro.as_ref(), play_subway: &mut play.subway, play_hint_text: &mut play.hint_text,
-            play_state: play.play.as_ref(), session, mine: &mine_info,
+            play_state: play.play.as_ref(), power_lights: play.power.lights.as_slice(), session, mine: &mine_info,
         },
         &mut items, placed.clone(),
     );
@@ -108,6 +108,11 @@ pub fn render_frame(
     if let Some((car_world, steer, flipped)) = player_pose::driven_car(actors) {
         player_pose::pose_car(
             &mut actors.player_visual, player_pose, car_world, steer, flipped,
+            session.last_dt, &mut render.bones, &mut main, &mut shadow,
+        );
+    } else if let Some((bike_world, steer)) = player_pose::driven_bike(actors) {
+        player_pose::pose_bike(
+            &mut actors.player_visual, player_pose, bike_world, steer,
             session.last_dt, &mut render.bones, &mut main, &mut shadow,
         );
     } else if let Some(seat) = boat_pose::rower_seat(actors, world) {

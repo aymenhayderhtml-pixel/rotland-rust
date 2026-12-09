@@ -1,14 +1,17 @@
 use std::sync::Arc;
 
+use game::items::ItemRegistry;
+use game::loot::LootTableRegistry;
 use game::skills::{
-    combat_xp_for_kill, AgilityTracker, SkillDef, SkillRegistry, SkillSystem,
+    combat_xp_for_kill, AgilityTracker, PerkRegistry, SkillDef, SkillRegistry, SkillSystem,
+    StealthTracker,
 };
 
 #[test]
 fn skills_data_loads_and_matches_registry() {
     let registry = SkillRegistry::from_repo().expect("skills.json loads");
     let all = registry.all();
-    assert_eq!(all.len(), 5);
+    assert_eq!(all.len(), 10);
 
     let mut count = 0;
     for def in all {
@@ -17,7 +20,22 @@ fn skills_data_loads_and_matches_registry() {
         assert_eq!(def.xp_growth, 1.35);
         count += 1;
     }
-    assert_eq!(count, 5);
+    assert_eq!(count, 10);
+
+    for id in [
+        "combat",
+        "hunting",
+        "cooking",
+        "agility",
+        "farming",
+        "medicine",
+        "engineering",
+        "stealth",
+        "mechanics",
+        "leadership",
+    ] {
+        assert!(registry.contains(id), "missing skill '{id}'");
+    }
 
     let combat = registry.get("combat").expect("combat exists");
     assert_eq!(combat.name, "Combat");
@@ -152,4 +170,81 @@ fn skills_save_load_roundtrip() {
     assert_eq!(loaded.get_xp("combat"), 0.0);
     assert_eq!(loaded.get_level("farming"), 1);
     assert_eq!(loaded.get_xp("farming"), 0.0);
+}
+
+#[test]
+fn perks_data_covers_all_ten_skills_every_five_levels() {
+    let skills = SkillRegistry::from_repo().expect("skills.json");
+    let perks = PerkRegistry::from_repo().expect("perks.json");
+    assert_eq!(perks.tiers(), &[5, 10, 15, 20]);
+
+    for def in skills.all() {
+        let tiers = perks.tiers_for(&def.id);
+        assert_eq!(tiers.len(), 4, "skill '{}' should have 4 perk tiers", def.id);
+        for (tier, expected_lvl) in tiers.iter().zip([5u32, 10, 15, 20]) {
+            assert_eq!(tier.level, expected_lvl);
+            assert_eq!(tier.choices.len(), 2);
+        }
+    }
+}
+
+#[test]
+fn perk_picking_requires_level_adds_bonus_and_roundtrips_save() {
+    let mut system = SkillSystem::from_repo().expect("skills + perks");
+    assert!(system.pick_perk("medicine", 5, "medicine_5_surgeon").is_err());
+
+    // Reach level 5 in medicine (100 + 135 + 182 + 246 = 663 XP)
+    system.add_xp("medicine", 700.0);
+    assert!(system.get_level("medicine") >= 5);
+    assert_eq!(system.pending_perk_count("medicine"), 1);
+
+    let base_heal = system.get_bonus("healBonus");
+    assert!(system.can_pick_perk("medicine", 5, "medicine_5_surgeon"));
+    system
+        .pick_perk("medicine", 5, "medicine_5_surgeon")
+        .expect("pick level 5 perk");
+    assert_eq!(system.pending_perk_count("medicine"), 0);
+    assert!(!system.can_pick_perk("medicine", 5, "medicine_5_chemist"));
+    assert!(system.pick_perk("medicine", 5, "medicine_5_chemist").is_err());
+    assert!(system.get_bonus("healBonus") > base_heal + 0.14);
+
+    let saved = system.to_save();
+    let mut loaded = SkillSystem::from_repo().expect("reload");
+    loaded.from_save(&saved);
+    assert_eq!(loaded.picked_perk("medicine", 5), Some("medicine_5_surgeon"));
+    assert!((loaded.get_bonus("healBonus") - system.get_bonus("healBonus")).abs() < 1e-4);
+}
+
+#[test]
+fn skill_books_boost_xp_and_exist_in_loot_tables() {
+    let items = ItemRegistry::from_repo().expect("items.json");
+    let loot = LootTableRegistry::from_repo().expect("loot_tables.json");
+    loot.validate_items(&items).expect("loot table items valid");
+
+    for skill in ["medicine", "engineering", "stealth", "mechanics", "leadership"] {
+        let book_id = format!("book_{skill}");
+        let def = items.get(&book_id).expect("skill book exists in items.json");
+        let book = def.skill_book.as_ref().expect("skillBook metadata");
+        assert_eq!(book.skill, skill);
+        assert!(book.xp_boost > 0.0);
+    }
+
+    let mut system = SkillSystem::from_repo().expect("skills");
+    system.apply_skill_book("mechanics", 0.25).expect("first book");
+    assert!((system.xp_boost("mechanics") - 0.25).abs() < 1e-5);
+    let (granted, _) = system.add_xp("mechanics", 40.0);
+    assert!((granted - 50.0).abs() < 1e-4);
+
+    let saved = system.to_save();
+    let mut loaded = SkillSystem::from_repo().expect("reload");
+    loaded.from_save(&saved);
+    assert!((loaded.xp_boost("mechanics") - 0.25).abs() < 1e-5);
+}
+
+#[test]
+fn stealth_tracker_awards_crouched_sneaking_xp() {
+    let mut tracker = StealthTracker::new();
+    assert_eq!(tracker.add_sneak_distance(10.0, 15.0), 0);
+    assert_eq!(tracker.add_sneak_distance(25.0, 15.0), 2);
+    assert!((tracker.sneak_metres - 5.0).abs() < 1e-4);
 }

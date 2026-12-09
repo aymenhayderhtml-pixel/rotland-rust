@@ -77,3 +77,13 @@ fn test_split_count_clamps() {
     state.clamp_split_count(0);
     assert_eq!(state.split_count(), 1);
 }
+
+#[test]
+fn test_selected_skill_and_stat_labels() {
+    let mut state = HubUiState::new(HubScreen::Tab(HubTab::Skills));
+    assert_eq!(state.selected_skill(), "combat");
+    state.select_skill("medicine");
+    assert_eq!(state.selected_skill(), "medicine");
+    assert_eq!(crate::hub_ui::skills_tree::format_stat_name("healBonus"), "Medical Healing");
+    assert_eq!(crate::hub_ui::skills_tree::format_stat_name("stealthReduce"), "Stealth Cover");
+}

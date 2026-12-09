@@ -25,7 +25,8 @@
   "campDensity": { "radius": 150, "factor": 0.5 },
   "types": {
     "day":   [ { "id": "walker", "weight": 1.0 }, { "id": "runner", "weight": 0.1 } ],
-    "night": [ { "id": "walker", "weight": 0.6 }, { "id": "runner", "weight": 0.4 }, { "id": "stalker", "weight": 0.03 } ]
+    "night": [ { "id": "walker", "weight": 0.6 }, { "id": "runner", "weight": 0.4 }, { "id": "stalker", "weight": 0.03 },
+               { "id": "spitter", "weight": 0.03 }, { "id": "riot", "weight": 0.02 } ]
   },
   "city": {
     "density": 2.0,

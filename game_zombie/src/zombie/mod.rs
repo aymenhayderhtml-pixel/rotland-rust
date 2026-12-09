@@ -1,5 +1,6 @@
 //! Zombie logic, pure (no GPU): data from `data/zombies.json`, state, senses and bite timing.
 
+mod acid;
 pub mod anim_fade;
 pub mod attack;
 pub mod brain;
@@ -19,7 +20,9 @@ pub mod specials;
 pub mod specials_biome;
 mod specials_brute;
 mod specials_crawler;
+mod specials_riot;
 mod specials_screamer;
+mod specials_spitter;
 pub mod stalker;
 pub mod smooth;
 pub mod state;
@@ -36,9 +39,12 @@ pub use grid::SpatialGrid;
 pub use herd::{find_chasing_near, HerdZombie, ZombieHorde};
 pub use senses::{hears, Noise, Senses};
 pub use specials::{
-    BiteEffect, BloaterConfig, FrozenConfig, HuskConfig, SpecialConfig, SpecialDirective,
-    SpecialEvent, SpecialKind, SpecialState, ToxicBurst, ToxicCloud, ToxicClouds,
+    BiteEffect, BloaterConfig, FrozenConfig, HuskConfig, RiotConfig, SpecialConfig,
+    SpecialDirective, SpecialEvent, SpecialKind, SpecialSpit, SpecialState, SpitterConfig,
+    ToxicBurst, ToxicCloud, ToxicClouds,
 };
+pub use acid::{AcidBlob, AcidPuddle, AcidPuddles, AcidSplash};
+pub use specials_riot::riot_hit_multiplier;
 pub use stalker::{is_stalker, may_spawn, stalker_step, StalkerConfig, StalkerStep};
 pub use state::ZombieState;
 pub use steering::ZombieSteering;

@@ -164,6 +164,18 @@ def shells_12g():
             _box((0.125, 0.082, 0.015), (0.0, 0.0, 0.065), "brass")]
 
 
+def flare_shells():
+    # A red flare-shell box with a brass band and two fat shells standing in it
+    bms = [_box((0.10, 0.075, 0.05), (0.0, 0.0, 0.025), "red_paint"),
+           _box((0.104, 0.078, 0.012), (0.0, 0.0, 0.05), "brass")]
+    for x in (-0.024, 0.024):
+        bms.append(common.make_frustum(0.013, 0.013, 0.05, 0.10, segments=8, center=(x, 0.0),
+                                       color="bark_light"))
+        bms.append(common.make_frustum(0.012, 0.008, 0.10, 0.12, segments=8, center=(x, 0.0),
+                                       color="red_paint"))
+    return bms
+
+
 def rifle_rounds():
     # A dark rifle ammo box with a brass strip, so it reads apart from the shells
     return [_box((0.16, 0.10, 0.07), (0.0, 0.0, 0.035), "gun_black"),
@@ -342,6 +354,26 @@ def arrow_broken():
     return front_bms + rear_bms
 
 
+def _book(cover, spine, emblem):
+    """A closed hardcover book: covers, page block, spine band and a small emblem on top."""
+    bms = [
+        _box((0.24, 0.17, 0.028), (0.0, 0.0, 0.014), cover),
+        _box((0.226, 0.156, 0.048), (0.004, 0.0, 0.052), "white"),
+        _box((0.24, 0.17, 0.028), (0.0, 0.0, 0.09), cover),
+        _box((0.045, 0.17, 0.118), (-0.098, 0.0, 0.059), spine),
+        _box((0.07, 0.07, 0.006), (0.03, 0.0, 0.107), emblem),
+    ]
+    for bm in bms:
+        common.transform(bm, rot=(0.12, 0.0, 0.4))
+    return bms
+
+
+def _book_builder(cover, spine, emblem):
+    def build():
+        return _book(cover, spine, emblem)
+    return build
+
+
 BUILDERS = {
     "arrow": arrow,
     "arrow_broken": arrow_broken,
@@ -351,6 +383,7 @@ BUILDERS = {
     "fuel_can": fuel_can,
     "canned_beans": canned_beans,
     "shells_12g": shells_12g,
+    "flare_shells": flare_shells,
     "rifle_rounds": rifle_rounds,
     "ammo_762": ammo_762,
     "apple": apple,
@@ -385,5 +418,15 @@ BUILDERS = {
     "crossbow_bolt": crossbow_bolt,
     "grenade": grenade,
     "saddle": saddle_icon.saddle,
+    "book_medicine": _book_builder("red_paint", "white", "white"),
+    "book_engineering": _book_builder("metal", "rock_dark", "brass"),
+    "book_stealth": _book_builder("gun_black", "rock_dark", "metal"),
+    "book_mechanics": _book_builder("rust", "metal", "chrome"),
+    "book_leadership": _book_builder("brass", "bark_dark", "white"),
+    "book_combat": _book_builder("shirt_red", "gun_black", "brass"),
+    "book_hunting": _book_builder("cloth_olive", "leather", "antler"),
+    "book_cooking": _book_builder("carrot_orange", "wheat_gold", "white"),
+    "book_agility": _book_builder("leaf_mid", "bark_dark", "white"),
+    "book_farming": _book_builder("crop_green", "soil_dark", "wheat_gold"),
     **weapon_attachments.ICON_BUILDERS,
 }

@@ -8,7 +8,7 @@ pub mod stack;
 pub mod start;
 
 pub use data_error::{load_world_generator, DataError};
-pub use def::{ItemCategory, ItemDef, ItemEffects};
+pub use def::{ItemCategory, ItemDef, ItemEffects, SkillBookDef};
 pub use hotbar::{Hotbar, HotbarAction, HOTBAR_SIZE};
 pub use inventory::Inventory;
 pub use registry::{ItemLoadError, ItemRegistry};

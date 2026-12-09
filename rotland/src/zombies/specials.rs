@@ -55,7 +55,8 @@ pub fn step(
         .brute
         .charge_max_range
         .max(cfg.screamer.trigger_range)
-        .max(cfg.crawler.lurk_range);
+        .max(cfg.crawler.lurk_range)
+        .max(cfg.spitter.spit_range);
     z.special_sight_timer -= dt;
     if z.special_sight_timer <= 0.0 {
         z.special_sight_timer = SIGHT_EVERY;
@@ -133,6 +134,12 @@ fn apply(
             max: call.max_zombies as usize,
         });
     }
+    if let Some(spit) = d.spit {
+        frame.acid_blobs.push(game::zombie::AcidBlob::from_spit(
+            spit,
+            position + Vec3::Y * CHEST_HEIGHT,
+        ));
+    }
 }
 
 /// Maps a special pose to the nearest existing clip. `Normal` leaves the choice to the brain.
@@ -143,7 +150,7 @@ fn pose_clip(pose: SpecialPose) -> Option<AnimClip> {
         SpecialPose::Windup | SpecialPose::Lurk => AnimClip::Idle,
         SpecialPose::Charge => AnimClip::Run,
         SpecialPose::Stunned | SpecialPose::Recover => AnimClip::Hit,
-        SpecialPose::Lunge => AnimClip::Attack,
+        SpecialPose::Lunge | SpecialPose::Spit => AnimClip::Attack,
         SpecialPose::Scream => AnimClip::Scream,
         SpecialPose::Retreat => AnimClip::Walk,
     })

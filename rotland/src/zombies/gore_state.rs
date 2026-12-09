@@ -29,6 +29,8 @@ pub struct GoreDraws {
     pub dried: Vec<Mat4>,
     pub stumps: Vec<Mat4>,
     pub loose: Vec<Mat4>,
+    /// V10 Z1: acid puddles left by spitters (flat ground discs).
+    pub acid: Vec<Mat4>,
 }
 
 pub struct GoreState {

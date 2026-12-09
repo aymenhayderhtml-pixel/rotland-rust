@@ -14,7 +14,9 @@
     "frozen": 2.0,
     "husk": 1.0,
     "bloater": 2.0,
-    "stalker": 1.5
+    "stalker": 1.5,
+    "spitter": 1.2,
+    "riot": 4.0
   },
   "defaultDamage": 1.5
 }

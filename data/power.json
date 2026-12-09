@@ -1,0 +1,35 @@
+{
+  "_source": "new: DECISIONS 2026-12-09 (V10-W2 power kit: 12 m wire, generator burns fuel, solar by day, battery buffer)",
+  "wireRangeM": 12.0,
+  "maxFloodlights": 4,
+  "promptRangeM": 6.0,
+  "nightDayFactor": 0.25,
+  "generator": {
+    "output": 120.0,
+    "fuelItem": "fuel_can",
+    "fuelSeconds": 300.0
+  },
+  "solar": {
+    "output": 90.0,
+    "minDayFactor": 0.15
+  },
+  "battery": {
+    "capacity": 18000.0,
+    "chargeRate": 120.0,
+    "dischargeRate": 120.0
+  },
+  "floodlight": {
+    "draw": 60.0,
+    "rangeM": 16.0,
+    "energy": 1.5,
+    "color": [1.0, 0.92, 0.7],
+    "heightM": 4.0
+  },
+  "parts": {
+    "generator_small": "generator",
+    "solar_panel": "solar",
+    "battery_bank": "battery",
+    "power_pole": "pole",
+    "floodlight": "floodlight"
+  }
+}

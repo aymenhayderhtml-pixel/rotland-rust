@@ -42,6 +42,8 @@ pub struct Zombies {
     pub(super) rng: u64,
     /// Types of the zombies the player killed since the last `take_kills`.
     pub(super) kills: Vec<(String, bool)>,
+    /// Count of unaware (non-chasing/non-attacking) zombies killed by the player since last drain.
+    pub(super) stealth_kills: u32,
     pub(super) spatial_grid: SpatialGrid,
     pub(super) nearby_buf: Vec<game::zombie::HerdZombie>,
     pub(super) corpses: ZombieCorpses,
@@ -104,6 +106,33 @@ pub struct Zombies {
     pub blood_events: Vec<(Vec3, bool)>,
     /// R87: wound marks, lost limbs and flying limb pieces (`data/gore.json`).
     pub gore: gore_state::GoreState,
+    /// V10 Z1: acid puddles left by spitters (damage over time on the ground).
+    pub acid: game::zombie::AcidPuddles,
+    /// V10 Z1: acid blobs still flying.
+    pub acid_blobs: Vec<game::zombie::AcidBlob>,
+}
+
+/// Looks made from a walker model with a colour tint and a body scale:
+/// (look name, base model, tint per colour channel, scale). V10 Z1: the spitter and riot reuse the
+/// walker rig instead of needing a new Blender model, and the tint needs no baker run.
+const TINT_LOOKS: &[(&str, &str, [f32; 3], f32)] = &[
+    ("zombie_spitter", "zombie_01", [0.6, 1.0, 0.35], 0.95),
+    ("zombie_riot", "zombie_02", [0.45, 0.5, 0.62], 1.12),
+];
+
+/// A copy of `verts` with each colour channel scaled by `tint` (alpha kept).
+fn tint_vertices(verts: &[pack::PackVertex], tint: [f32; 3]) -> Vec<pack::PackVertex> {
+    verts
+        .iter()
+        .map(|v| {
+            let mut out = *v;
+            for (channel, factor) in tint.iter().enumerate() {
+                let scaled = f32::from(out.color[channel]) * factor.clamp(0.0, 2.0);
+                out.color[channel] = scaled.round().clamp(0.0, 255.0) as u8;
+            }
+            out
+        })
+        .collect()
 }
 
 #[derive(serde::Deserialize)]
@@ -144,19 +173,27 @@ impl Zombies {
             if !look_names.contains(&name) { look_names.push(name); }
         }
         let looks = look_names.iter().filter_map(|name| {
-            let m = pack.find(name)?;
-            let skel = m.skeleton.as_ref()?;
+            // V10 Z1: the new specials reuse a walker model with a colour tint and a body scale.
+            let tint = TINT_LOOKS.iter().find(|(look, _, _, _)| *look == name.as_str());
+            let base = pack.find(tint.map_or(name.as_str(), |t| t.1))?;
+            let skel = base.skeleton.as_ref()?;
             let rig = engine::anim::Rig::new(skel);
             let eyes = (name == stalker_eyes::STALKER_LOOK)
                 .then(|| rig.joint_index("head"))
                 .flatten()
                 .map(|head| stalker_eyes::eye_glow_mesh(device, head as u8));
+            let tinted = tint.map(|t| tint_vertices(&base.vertices, t.2));
+            let mesh = match &tinted {
+                Some(verts) => engine::render::GpuMesh::new_with_lods(device, name, verts),
+                None => engine::render::GpuMesh::new_with_lods(device, name, &base.vertices),
+            };
             Some(Look {
                 name: name.clone(),
-                mesh: engine::render::GpuMesh::new_with_lods(device, name, &m.vertices),
+                mesh,
                 rig,
-                clips: m.clips.clone(),
+                clips: base.clips.clone(),
                 eyes,
+                scale: tint.map_or(1.0, |t| t.3),
             })
         }).collect();
         let herd_rad = defs.behaviour.herd_radius;
@@ -179,6 +216,7 @@ impl Zombies {
             next_id: FIRST_ID,
             rng: 0x9E37_79B9_7F4A_7C15,
             kills: Vec::new(),
+            stealth_kills: 0,
             spatial_grid: SpatialGrid::new(herd_rad, 256),
             nearby_buf: Vec::with_capacity(32),
             corpses: ZombieCorpses::new(),
@@ -212,6 +250,8 @@ impl Zombies {
             hit_flash_duration: load_flash_duration(),
             blood_events: Vec::new(),
             gore: gore_state::GoreState::load(),
+            acid: game::zombie::AcidPuddles::new(),
+            acid_blobs: Vec::new(),
             stalker_cfg: stalker_spawn::load_stalker_cfg(),
             player_facing: glam::Vec3::ZERO,
         }
@@ -254,6 +294,7 @@ impl Zombies {
             next_id: FIRST_ID,
             rng: 0x9E37_79B9_7F4A_7C15,
             kills: Vec::new(),
+            stealth_kills: 0,
             spatial_grid: SpatialGrid::new(herd_rad, 256),
             nearby_buf: Vec::with_capacity(32),
             corpses: ZombieCorpses::new(),
@@ -287,6 +328,8 @@ impl Zombies {
             hit_flash_duration,
             blood_events: Vec::new(),
             gore: gore_state::GoreState::load(),
+            acid: game::zombie::AcidPuddles::new(),
+            acid_blobs: Vec::new(),
             stalker_cfg: None,
             player_facing: glam::Vec3::ZERO,
         }

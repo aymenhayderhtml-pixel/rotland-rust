@@ -122,6 +122,7 @@ pub fn at_hour(hour: f32, spot: Option<SpotLight>) -> Lighting {
         wind: [0.0; 4],
         wind2: [0.0; 4],
         wetness: 0.0,
+        snow: 0.0,
         lamps: [None; engine::render::MAX_LAMPS],
     }
 }

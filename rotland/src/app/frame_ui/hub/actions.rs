@@ -54,6 +54,14 @@ pub(super) fn apply(
             play_state.map_pins.layers.toggle(layer);
         }
         Some(hub_ui::HubAction::Map(map_ui::MapAction::Close)) => close_hub = true,
+        Some(hub_ui::HubAction::PickPerk {
+            skill_id,
+            tier,
+            perk_id,
+        }) => match play_state.camp.skills.pick_perk(&skill_id, tier, &perk_id) {
+            Ok(perk) => state.set_status(format!("Picked perk: {}", perk.name)),
+            Err(e) => state.set_status(e),
+        },
         // R60-08: Radio Distress accept / abandon from the Jobs tab
         Some(hub_ui::HubAction::AcceptDistress { id }) => {
             let status = play_state.camp.accept_distress(&id);

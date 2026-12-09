@@ -27,8 +27,14 @@ pub fn sync(camp: &mut Camp, rescue: Option<&RescueState>, morning: bool, day: i
     let Some(rescue) = rescue else {
         return Vec::new();
     };
-    camp.distress
-        .prune_rescued(&|id| rescue.is_rescued(id))
+    let rescued = camp
+        .distress
+        .prune_rescued(&|id| rescue.is_rescued(id));
+    if !rescued.is_empty() {
+        let lead_xp = camp.skills.perks().xp_rewards().camp_job_claim * (rescued.len() as f32);
+        camp.skills.add_xp("leadership", lead_xp);
+    }
+    rescued
         .into_iter()
         .map(|call| format!("Radio call answered: {}", call.name))
         .collect()

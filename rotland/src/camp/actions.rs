@@ -58,11 +58,15 @@ impl Camp {
                 }
                 Some(match self.bounties.claim(&bounty) {
                 Ok(r) => {
-                    self.wallet.add(r.dollars);
+                    let bonus = (r.dollars as f32 * self.skills.get_bonus("rewardBonus")).round() as i32;
+                    let total_dollars = r.dollars + bonus.max(0);
+                    self.wallet.add(total_dollars);
                     if r.xp > 0 && !r.skill.is_empty() {
                         self.skills.add_xp(&r.skill, r.xp as f32);
                     }
-                    format!("Reward: ${}", r.dollars)
+                    let lead_xp = self.skills.perks().xp_rewards().camp_job_claim;
+                    self.skills.add_xp("leadership", lead_xp);
+                    format!("Reward: ${total_dollars}")
                 }
                 Err(e) => format!("Not done yet: {e:?}"),
                 })
@@ -76,6 +80,8 @@ impl Camp {
                             bag.remove(&mat.item_id, mat.count);
                         }
                         game::camp_upgrades::start(&mut self.upgrades, &self.upgrades_config, line);
+                        let eng_xp = self.skills.perks().xp_rewards().camp_upgrade;
+                        self.skills.add_xp("engineering", eng_xp);
                         Some(format!("Started upgrade: {}", line.as_str()))
                     }
                     Err(e) => Some(format!("Cannot start: {e}")),
@@ -190,10 +196,14 @@ impl Camp {
             }
             G::ClaimTask { task_id } => match self.guild.claim_task(&task_id) {
                 Ok(r) => {
-                    dollars += r.dollars;
+                    let bonus = (r.dollars as f32 * self.skills.get_bonus("rewardBonus")).round() as i32;
+                    let total_dollars = r.dollars + bonus.max(0);
+                    dollars += total_dollars;
                     // V10 N1: a finished guild job raises the guild faction's rep
                     self.factions.on_guild_job(&self.factions_config);
-                    let mut text = format!("Reward: ${} and {} reputation", r.dollars, r.reputation);
+                    let lead_xp = self.skills.perks().xp_rewards().camp_job_claim;
+                    self.skills.add_xp("leadership", lead_xp);
+                    let mut text = format!("Reward: ${total_dollars} and {} reputation", r.reputation);
                     if let Some((id, n)) = r.item {
                         let got = n - bag.add(&id, n);
                         text.push_str(&format!(", {got} {}", label(items, &id)));
@@ -205,7 +215,11 @@ impl Camp {
             // The frame hands items in (it owns the guild hooks and the hotbar); this is only a fallback line.
             G::HandIn { .. } => "Stand at the guild to hand in items".into(),
             G::HireRecruit { recruit_id } => match self.guild.hire_recruit(&recruit_id, &mut dollars) {
-                Ok(()) => "Recruit hired".into(),
+                Ok(()) => {
+                    let lead_xp = self.skills.perks().xp_rewards().recruit_hire;
+                    self.skills.add_xp("leadership", lead_xp);
+                    "Recruit hired".into()
+                }
                 Err(e) => e,
             },
             G::DismissRecruit { recruit_id } => match self.guild.dismiss_recruit(&recruit_id) {

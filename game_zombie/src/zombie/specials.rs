@@ -1,4 +1,5 @@
-//! Pure state machines for special zombie behaviours (brute, screamer, crawler, frozen, husk, bloater).
+//! Pure state machines for special zombie behaviours (brute, screamer, crawler, frozen, husk,
+//! bloater, spitter, riot).
 
 use glam::Vec3;
 use serde::Deserialize;
@@ -22,6 +23,8 @@ pub enum SpecialKind {
     Frozen,
     Husk,
     Bloater,
+    Spitter,
+    Riot,
 }
 
 impl SpecialKind {
@@ -34,6 +37,8 @@ impl SpecialKind {
             "frozen" => Some(Self::Frozen),
             "husk" => Some(Self::Husk),
             "bloater" => Some(Self::Bloater),
+            "spitter" => Some(Self::Spitter),
+            "riot" => Some(Self::Riot),
             _ => None,
         }
     }
@@ -52,6 +57,7 @@ pub enum SpecialPose {
     Recover,
     Scream,
     Retreat,
+    Spit,
 }
 
 /// One-frame melee/impact hit emitted when a brute charge or crawler/husk lunge connects.
@@ -70,6 +76,20 @@ pub struct SpecialCall {
     pub max_zombies: u32,
 }
 
+/// One-frame acid spit emitted by a spitter: where the blob flies and what it leaves there.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SpecialSpit {
+    pub target: Vec3,
+    /// Direct hit damage when the blob lands on a target.
+    pub damage: f32,
+    /// Flight time in seconds (`distance / blobSpeed`).
+    pub travel_seconds: f32,
+    pub puddle_radius: f32,
+    pub puddle_seconds: f32,
+    pub player_dps: f32,
+    pub zombie_dps: f32,
+}
+
 /// Per-frame output from [`SpecialState::tick`]. Plain `Copy`, zero allocations.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct SpecialDirective {
@@ -82,6 +102,8 @@ pub struct SpecialDirective {
     pub damage: Option<SpecialHit>,
     /// Set only on the single tick a screamer call is emitted.
     pub call: Option<SpecialCall>,
+    /// Set only on the single tick a spitter launches its acid blob.
+    pub spit: Option<SpecialSpit>,
     pub stunned: bool,
     /// True while open to extra damage (stunned brute or recovering crawler/husk).
     pub vulnerable: bool,
@@ -98,6 +120,8 @@ pub struct SpecialConfig {
     pub frozen: FrozenConfig,
     pub husk: HuskConfig,
     pub bloater: BloaterConfig,
+    pub spitter: SpitterConfig,
+    pub riot: RiotConfig,
 }
 
 /// Tuning numbers for the brute charge behaviour.
@@ -145,6 +169,43 @@ pub struct CrawlerConfig {
     pub retry_seconds: f32,
 }
 
+/// Tuning numbers for the spitter's ranged acid attack (`data/special_zombies.json` `spitter`).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SpitterConfig {
+    /// It does not spit closer than this (it bites instead).
+    pub min_range: f32,
+    /// Furthest it can spit (m).
+    pub spit_range: f32,
+    pub windup_seconds: f32,
+    pub recover_seconds: f32,
+    pub cooldown_seconds: f32,
+    /// Speed of the acid blob (m/s); the flight time is the distance over it.
+    pub blob_speed: f32,
+    /// Direct hit damage of the blob.
+    pub blob_damage: f32,
+    pub puddle_radius: f32,
+    pub puddle_seconds: f32,
+    pub player_dps: f32,
+    pub zombie_dps: f32,
+    pub speed_mult: f32,
+    pub health_mult: f32,
+}
+
+/// Tuning numbers for the riot zombie's armoured torso (`data/special_zombies.json` `riot`).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RiotConfig {
+    /// Damage share of a shot that hits the armoured torso (0.25 = 25%).
+    pub body_damage_mult: f32,
+    /// Damage share of a head shot (1.0 = normal).
+    pub head_damage_mult: f32,
+    /// Height (m, above the feet) of the top of the armour: above it a hit is a head/neck hit.
+    pub torso_top_m: f32,
+    pub health_mult: f32,
+    pub speed_mult: f32,
+}
+
 impl SpecialConfig {
     /// Parses `special_zombies.json` text.
     pub fn from_json(text: &str) -> Result<Self, serde_json::Error> {
@@ -170,6 +231,8 @@ pub(super) enum Phase {
     ScreamerRetreat,
     CrawlerLunge,
     CrawlerRecover,
+    SpitterWindup,
+    SpitterRecover,
 }
 
 /// Per-zombie special behaviour state, allocated only for [`SpecialKind`] zombies.
@@ -273,7 +336,11 @@ impl SpecialState {
             SpecialKind::Screamer => self.tick_screamer(&cfg.screamer, ctx),
             SpecialKind::Crawler => self.tick_crawler(&cfg.crawler, ctx, roll),
             SpecialKind::Husk => self.tick_husk(&cfg.husk, ctx, roll),
-            SpecialKind::Frozen | SpecialKind::Bloater => SpecialDirective::default(),
+            SpecialKind::Spitter => self.tick_spitter(&cfg.spitter, ctx),
+            // The riot's armour is passive: it is applied when a hit lands (riot_hit_multiplier).
+            SpecialKind::Frozen | SpecialKind::Bloater | SpecialKind::Riot => {
+                SpecialDirective::default()
+            }
         }
     }
 }

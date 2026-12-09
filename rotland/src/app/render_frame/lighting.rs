@@ -37,12 +37,16 @@ pub(super) struct LightingCtx<'items, 'a> {
     pub world_gen: Option<&'a Arc<WorldGenerator>>,
     pub actors: &'a ActorsState,
     pub play_hour: f32,
+    /// V10 W1: snow cover 0..1 from the season (0 keeps every colour).
+    pub season_snow: f32,
     pub play_weather: Option<&'a WeatherPlay>,
     pub play_sky: Option<&'a SkyPlay>,
     pub play_metro: Option<&'items MetroPlay>,
     pub play_subway: &'a mut SubwayState,
     pub play_hint_text: &'a mut Option<String>,
     pub play_state: Option<&'a PlayState>,
+    /// V10-W2: powered floodlights for this frame (already capped by the data).
+    pub power_lights: &'a [SpotLight],
     pub session: &'a SessionState,
     /// The mine's frame answer (inside mode dims the sky, adds mine lamps, drops the skyline).
     pub mine: &'a MineFrameInfo,
@@ -107,6 +111,9 @@ pub(super) fn build_lighting<'items, 'placed>(
     {
         crate::light_underground::underground_lighting(&mut lighting, dark);
     }
+    // V10 W1: winter snow whitens up-facing ground and foliage in the lit shader; none underground.
+    let underground = ctx.mine.inside || ctx.play_subway.underground;
+    lighting.snow = if underground { 0.0 } else { ctx.season_snow.clamp(0.0, 1.0) };
     if let Some(metro) = ctx.play_metro.filter(|_| !ctx.mine.inside) {
         let fog_scale = crate::metro_play::skyline_fog_scale(metro.haze.skyline_fog_end, lighting.fog_end);
         items.extend(metro.skyline.draw_items(fog_scale));
@@ -156,6 +163,12 @@ pub(super) fn build_lighting<'items, 'placed>(
     let lamp_src: &[SpotLight] = if ctx.mine.inside { &ctx.mine.lamps } else { &small.lights };
     for (dst, src) in lighting.lamps.iter_mut().zip(lamp_src.iter()) {
         *dst = Some(*src);
+    }
+    // V10-W2: powered floodlights take the next free lamp slots (at most 4, from data/power.json).
+    for src in ctx.power_lights {
+        if let Some(slot) = lighting.lamps.iter_mut().find(|s| s.is_none()) {
+            *slot = Some(*src);
+        }
     }
     *ctx.lamp_debug = small.lights.iter().map(|l| (l.position, l.range)).collect();
     (lighting, small)

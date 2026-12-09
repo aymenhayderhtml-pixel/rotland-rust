@@ -271,6 +271,20 @@ pub(super) fn step_locomotion(
                 ps.camp.skills.add_xp("agility", xp as f32);
             }
         }
+        if !dead
+            && !downed
+            && p.crouching
+            && !p.is_sprinting
+            && actors.riding.is_none()
+            && let Some(ps) = play.play.as_mut()
+        {
+            let dist = (p.position.x - prev_pos.x).hypot(p.position.z - prev_pos.z);
+            let per_xp = ps.camp.skills.perks().xp_rewards().metres_per_stealth_xp;
+            let xp = ps.stealth_tracker.add_sneak_distance(dist, per_xp);
+            if xp > 0 {
+                ps.camp.skills.add_xp("stealth", xp as f32);
+            }
+        }
     }
     if let Some(cue) = play.play.as_mut().and_then(|ps| ps.anim_cue.take())
         && !downed
@@ -323,6 +337,15 @@ pub(super) fn update_camera_and_aim(
         render.camera.look_at(out.target);
         render.camera.fov_y_deg = out.fov_y_deg;
     }
+    // Motorbike: the same chase camera as the car (V1)
+    if let Some((bike_pos, bike_rot, bike_speed, bike_tag)) = crate::bike_play::camera_target(actors) {
+        let out = actors
+            .car_camera
+            .step_drive(dt, bike_pos, bike_rot, bike_speed, bike_tag, &world.physics);
+        render.camera.position = out.eye;
+        render.camera.look_at(out.target);
+        render.camera.fov_y_deg = out.fov_y_deg;
+    }
     // Rowing: a lower chase camera behind the boat (R49-06b)
     let lake = world.world_gen.as_ref().and_then(|g| g.lake());
     if let Some((eye, target)) =
@@ -347,7 +370,7 @@ pub(super) fn update_camera_and_aim(
         render.camera.look_at(target);
     }
     // The player's field of view (Settings) applies on foot; the car camera owns its own FOV
-    let driving = actors.riding.car_id().is_some();
+    let driving = actors.riding.car_id().is_some() || actors.riding.bike_id().is_some();
     if let Some(m) = &ui.menus
         && !driving
     {

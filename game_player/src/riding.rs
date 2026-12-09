@@ -1,4 +1,4 @@
-/// The one answer to what the player rides (a car, a boat or the owner's horse).
+/// The one answer to what the player rides (a car, a motorbike, a boat, the owner's horse or the train).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum Riding {
     #[default]
@@ -8,6 +8,8 @@ pub enum Riding {
     Horse(String),
     /// R101: riding the passenger train (the id is the one train, "main").
     Train(String),
+    /// V1: riding a motorbike (the id is the bike's).
+    Bike(String),
 }
 
 impl Riding {
@@ -39,6 +41,14 @@ impl Riding {
     pub fn train_id(&self) -> Option<&str> {
         match self {
             Riding::Train(id) => Some(id.as_str()),
+            _ => None,
+        }
+    }
+
+    /// The motorbike id when the player rides a motorbike (V1).
+    pub fn bike_id(&self) -> Option<&str> {
+        match self {
+            Riding::Bike(id) => Some(id.as_str()),
             _ => None,
         }
     }

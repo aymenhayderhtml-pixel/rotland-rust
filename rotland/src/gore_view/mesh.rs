@@ -7,6 +7,7 @@ pub const FRESH_COLOR: [u8; 4] = [92, 8, 8, 255]; // new: DECISIONS 2026-12-06 (
 pub const DRIED_COLOR: [u8; 4] = [26, 18, 16, 255]; // new: DECISIONS 2026-12-06 (R87 dried wound, near black)
 pub const STUMP_COLOR: [u8; 4] = [40, 10, 10, 255]; // new: DECISIONS 2026-12-06 (R87 stump cap, dark)
 pub const PIECE_COLOR: [u8; 4] = [70, 46, 42, 255]; // new: DECISIONS 2026-12-06 (R87 limb piece, dark sleeve)
+pub const ACID_COLOR: [u8; 4] = [96, 190, 70, 255]; // new: DECISIONS 2026-12-09 (V10 Z1 acid puddle, sickly green)
 const DISC_SIDES: usize = 8; // new: DECISIONS 2026-12-06 (R87 wound disc, 8 sides)
 
 fn vertex(p: [f32; 3], normal: [f32; 3], color: [u8; 4]) -> PackVertex {

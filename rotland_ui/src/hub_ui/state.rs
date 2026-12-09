@@ -39,6 +39,8 @@ pub struct HubUiState {
     pub map_ui: crate::map_ui::MapUiState,
     /// The sub-tab of the Jobs tab (Quick, Field, Radio). R60-11: kept here so `--job-tab` can set it.
     pub job_tab: crate::camp_ui::JobTab,
+    /// Currently selected skill id on the Skills tree screen.
+    pub selected_skill: String,
 }
 
 impl Default for HubUiState {
@@ -64,6 +66,7 @@ impl HubUiState {
             pending_level_ups: Vec::new(),
             map_ui: crate::map_ui::MapUiState::new(),
             job_tab: crate::camp_ui::JobTab::default(),
+            selected_skill: "combat".to_string(),
         }
     }
 
@@ -204,6 +207,16 @@ impl HubUiState {
 
     pub fn clear_status(&mut self) {
         self.status.clear();
+    }
+
+    // --- Selected skill on Skills screen ---
+
+    pub fn selected_skill(&self) -> &str {
+        &self.selected_skill
+    }
+
+    pub fn select_skill(&mut self, skill_id: impl Into<String>) {
+        self.selected_skill = skill_id.into();
     }
 
     // --- Overlays: Level Up Banner and XP Toasts ---

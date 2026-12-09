@@ -13,6 +13,19 @@
   "fuelLitres": 12,
   "fuelPerKm": 0.045,
   "riderSeatHeight": 0.96,
+  "spawn": {
+    "count": 3,
+    "offset": [6.0, -14.0],
+    "spacingM": 2.4,
+    "fuelFraction": 0.6,
+    "paints": ["black_gold", "rust_camo", "hazard"]
+  },
+  "motion": {
+    "reverseSpeedKmh": 9,
+    "coastMps2": 3.0,
+    "steerRate": 4.0,
+    "wheelRadiusM": 0.33
+  },
   "_notes": {
     "mass": "Lighter than the SUV (1100 kg), so it accelerates and turns faster.",
     "topSpeedKmh": "Fast but not racing-fast; keeps the world streaming comfortable.",
@@ -26,7 +39,9 @@
     "health": "Less than the SUV (300): the bike is fragile but easy to repair.",
     "fuelLitres": "Small tank; the red can on the back is decoration for now.",
     "fuelPerKm": "Slightly thirstier per km than the SUV at speed.",
-    "riderSeatHeight": "Hip height of the seat_rider marker, for placing the rider in R99."
+    "riderSeatHeight": "Hip height of the seat_rider marker, for placing the rider in R99.",
+    "spawn": "Where the starter bikes appear: count, offset from a settlement centre, spacing, fuel and paint jobs.",
+    "motion": "Extra riding numbers: reverse speed, coasting drag, handlebar turn rate and wheel radius."
   },
   "models": {
     "wheelFront": "motorbike_wheel_front",

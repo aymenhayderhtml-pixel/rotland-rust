@@ -7,6 +7,10 @@
   "weapons": {
     "pistol": { "wearPerShot": 0.0025 },
     "revolver": { "wearPerShot": 0.0022 },
+    "sawed_off": { "wearPerShot": 0.0035 },
+    "lever_carbine": { "wearPerShot": 0.0022 },
+    "bolt_sniper": { "wearPerShot": 0.0028 },
+    "flare_gun": { "wearPerShot": 0.004 },
     "shotgun": { "wearPerShot": 0.0033 },
     "rifle": { "wearPerShot": 0.0028 },
     "hunting_rifle": { "wearPerShot": 0.0028 },

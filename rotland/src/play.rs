@@ -80,6 +80,8 @@ pub struct PlayState {
     pub camp: crate::camp::Camp,
     /// Horizontal sprint distance accumulator for awarding Agility XP.
     pub agility_tracker: game::skills::AgilityTracker,
+    /// Horizontal crouched sneaking distance accumulator for awarding Stealth XP.
+    pub stealth_tracker: game::skills::StealthTracker,
     /// Something was picked up or a crate opened this frame (pickup sound).
     pub picked_up: bool,
     /// Body animation for something the player just did (taken by frame_actors).
@@ -201,6 +203,7 @@ impl PlayState {
             health_full: true,
             camp,
             agility_tracker: game::skills::AgilityTracker::new(),
+            stealth_tracker: game::skills::StealthTracker::new(),
             picked_up: false,
             anim_cue: None,
             map: game::MapState::new(),

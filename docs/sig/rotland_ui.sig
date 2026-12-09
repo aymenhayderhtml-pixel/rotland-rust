@@ -280,7 +280,7 @@ GunsmithLayout::fits_in(&self, screen: Vec2) -> bool // Returns true if the pane
 
 rotland_ui/src/hub_ui/action.rs
 pub enum DogCommand { OpenPack, Feed, ToggleStay, StorePack, TakePack, Close } // Dog-specific commands from the dog menu and dog pack screens.
-pub enum HubAction { MoveSlot, UseItem, EquipItem, DropItem, SplitStack, AssignHotbar, Craft, CancelCraft, TrunkMove, DogCommand, RenameDog, SetDifficulty, AcceptDistress, AbandonDistress, Map, Close } // Action chosen by the player on the hub or modal screens.
+pub enum HubAction { MoveSlot, UseItem, EquipItem, DropItem, SplitStack, AssignHotbar, Craft, CancelCraft, TrunkMove, DogCommand, RenameDog, SetDifficulty, AcceptDistress, AbandonDistress, Map, PickPerk, Close } // Action chosen by the player on the hub or modal screens.
 
 rotland_ui/src/hub_ui/draw.rs
 pub const PANEL_WIDTH: f32
@@ -336,7 +336,7 @@ pub const STAT_VALUE_WIDTH: f32
 pub fn draw_profile(ui: &mut egui::Ui, _state: &mut HubUiState, view: &HubView,) -> Option<HubAction> // Draws the Profile tab: portrait box on the left, lifetime stats and difficulty options on the right.
 
 rotland_ui/src/hub_ui/draw_skills.rs
-pub fn draw_skills(ui: &mut egui::Ui, _state: &mut HubUiState, view: &HubView,) -> Option<HubAction> // Draws the Skills tab: list of skills, levels, progress bars, and XP text.
+pub fn draw_skills(ui: &mut egui::Ui, state: &mut HubUiState, view: &HubView,) -> Option<HubAction> // Draws the Skills tab: skill list, XP bars, book boosts, and perk tree.
 
 rotland_ui/src/hub_ui/draw_trunk.rs
 pub const TRUNK_PANEL_WIDTH: f32
@@ -368,13 +368,17 @@ HubTab::prev(&self) -> Self // Previous tab with wrapping.
 pub enum HubScreen { Tab, Trunk, DogMenu, DogPack, DogNameDialog } // The currently active modal screen managed by the hub UI.
 HubScreen::tab(&self) -> Option<HubTab>
 
+rotland_ui/src/hub_ui/skills_tree.rs
+pub fn draw_skills_tree(ui: &mut egui::Ui, state: &mut HubUiState, view: &HubView,) -> Option<HubAction> // Draws the Skills & Perks screen (skill list, XP bars, book boosts, and binary perk choices).
+pub fn format_stat_name(stat: &str) -> &'static str // Converts a camelCase skill stat id into a readable label.
+
 rotland_ui/src/hub_ui/state.rs
 pub const LEVEL_UP_BANNER_DURATION: f32
 pub const XP_TOAST_LIFETIME: f32
 pub const XP_TOAST_MERGE_WINDOW: f32
 pub struct LevelUpBannerState { text: String, time_left: f32 } // State for the big centered "LEVEL UP" announcement banner on HUD.
 pub struct XpToast { skill_id: String, skill_name: String, amount: f32, age: f32 } // One line in the "+25 Combat XP" stack on the HUD.
-pub struct HubUiState { screen: HubScreen, tab: HubTab, selected_slot: usize, dragged_slot: Option<usize>, split_count: u32, dog_name_input: String, status: String, level_up_banner: Option<LevelUpBannerState>, xp_toasts: Vec<XpToast>, pending_level_ups: Vec<String>, map_ui: crate::map_ui::MapUiState, job_tab: crate::camp_ui::JobTab } // UI state persisting across frames for the hub and modal screens.
+pub struct HubUiState { screen: HubScreen, tab: HubTab, selected_slot: usize, dragged_slot: Option<usize>, split_count: u32, dog_name_input: String, status: String, level_up_banner: Option<LevelUpBannerState>, xp_toasts: Vec<XpToast>, pending_level_ups: Vec<String>, map_ui: crate::map_ui::MapUiState, job_tab: crate::camp_ui::JobTab, selected_skill: String } // UI state persisting across frames for the hub and modal screens.
 HubUiState::new(initial_screen: HubScreen) -> Self // Creates UI state initialized to the given screen.
 HubUiState::screen(&self) -> HubScreen
 HubUiState::set_screen(&mut self, screen: HubScreen)
@@ -400,6 +404,8 @@ HubUiState::set_dog_name_input(&mut self, name: impl Into<String>)
 HubUiState::status(&self) -> &str
 HubUiState::set_status(&mut self, msg: impl Into<String>)
 HubUiState::clear_status(&mut self)
+HubUiState::selected_skill(&self) -> &str
+HubUiState::select_skill(&mut self, skill_id: impl Into<String>)
 HubUiState::trigger_level_up(&mut self, skill_name: &str, level: u32) // Triggers the level up banner for a skill. Replaces any existing banner and restarts timer.
 HubUiState::add_xp_toast(&mut self, skill_id: &str, skill_name: &str, amount: f32) // Adds an XP gain toast. Merges into recent toast for same skill within 1.0s.
 HubUiState::update_overlays(&mut self, dt: f32) // Advances timers for active level up banner and toasts.
@@ -442,7 +448,11 @@ BoostsHudInfo::has_any(&self) -> bool
 pub fn draw_boosts(painter: &egui::Painter, screen: &Rect, boosts: Option<&BoostsHudInfo>, scale: f32, config: &HudConfig,) // Draws active boost timers and night-vision battery bar beside the vitals stack.
 
 rotland_ui/src/hud/clock.rs
-pub fn draw_clock(painter: &egui::Painter, screen: &Rect, hour: f32, day: u32, scale: f32) // Draws the game clock "Day N · HH:MM" in the top-right corner.
+pub fn draw_clock(painter: &egui::Painter, screen: &Rect, hour: f32, day: u32, season: Option<&str>, scale: f32,) // Draws the game clock "Day N · HH:MM · Season" in the top-right corner.
+
+rotland_ui/src/hud/comfort.rs
+pub struct ComfortHudInfo { score: u32, max_score: u32, rest_fraction: f32, buff_seconds: f32, buff_total_seconds: f32 } // Live comfort snapshot passed from gameplay into the HUD.
+pub fn draw_comfort(painter: &egui::Painter, screen: &Rect, info: Option<&ComfortHudInfo>, scale: f32,) // Draws the comfort pill (at camp) and the Rested buff pill.
 
 rotland_ui/src/hud/compass.rs
 pub struct CampHudInfo { angle_deg: f32, distance_metres: f32 } // Information for camp indicator on the compass.
@@ -559,6 +569,7 @@ pub mod ammo
 pub mod boat_motor
 pub mod boosts
 pub mod clock
+pub mod comfort
 pub mod compass
 pub mod config
 pub mod crosshair
@@ -624,7 +635,7 @@ pub fn draw_scope_overlay(painter: &egui::Painter, screen: &Rect) // Draws the r
 rotland_ui/src/hud/state.rs
 pub struct HotbarSlot { label: String, count: u32, selected: bool } // One slot in the player hotbar (1..6).
 pub struct KeyLabels { attack: String, key_help: Option<String> } // Dynamic key binding labels used by the HUD.
-pub struct HudState { health: f32, max_health: f32, stamina: f32, max_stamina: f32, hour: f32, day: u32, heading_yaw: f32, hotbar: Vec<HotbarSlot>, ammo: Option<(u32, u32)>, fps: f32, food: Option<(f32, bool)>, water: Option<(f32, bool)>, warmth: Option<super::warmth::WarmthHudInfo>, message: Option<String>, dead: bool, held: HeldKind, dog: Option<DogHudInfo>, horse_trust: Option<super::horse::HorseTrustHudInfo>, tamed_horse: Option<super::horse::TamedHorseHudInfo>, in_safe_zone: bool, region_banner: Option<super::region_banner::RegionBannerInfo>, camp: Option<CampHudInfo>, waypoint: Option<WaypointHudInfo>, pins: Vec<CompassPinHudInfo>, scoped: bool, key_labels: KeyLabels, hotbar_item_ids: Option<Vec<Option<String>>>, hotbar_conditions: Option<Vec<Option<f32>>>, vehicle: Option<VehicleHudInfo>, motor_boat: Option<super::boat_motor::MotorHudInfo>, damage_indicators: Option<Vec<DamageIndicator>>, pickup_popups: Option<Vec<PickupPopup>>, notifications: Option<Vec<HudNotification>>, vitals_trail: Option<VitalsTrailState>, player_pos: Option<glam::Vec3>, horde_indicators: Option<Vec<HordeIndicator>>, downed: Option<DownedHudInfo>, boosts: Option<super::boosts::BoostsHudInfo>, medical: Option<super::medical::MedicalHudInfo>, mega_herd_warning: Option<String>, stealth: Option<super::stealth::StealthHudInfo> } // The entire HUD state passed in from the game rules each frame.
+pub struct HudState { health: f32, max_health: f32, stamina: f32, max_stamina: f32, hour: f32, day: u32, season: Option<String>, heading_yaw: f32, hotbar: Vec<HotbarSlot>, ammo: Option<(u32, u32)>, fps: f32, food: Option<(f32, bool)>, water: Option<(f32, bool)>, warmth: Option<super::warmth::WarmthHudInfo>, message: Option<String>, dead: bool, held: HeldKind, dog: Option<DogHudInfo>, horse_trust: Option<super::horse::HorseTrustHudInfo>, tamed_horse: Option<super::horse::TamedHorseHudInfo>, in_safe_zone: bool, region_banner: Option<super::region_banner::RegionBannerInfo>, camp: Option<CampHudInfo>, waypoint: Option<WaypointHudInfo>, pins: Vec<CompassPinHudInfo>, scoped: bool, key_labels: KeyLabels, hotbar_item_ids: Option<Vec<Option<String>>>, hotbar_conditions: Option<Vec<Option<f32>>>, vehicle: Option<VehicleHudInfo>, motor_boat: Option<super::boat_motor::MotorHudInfo>, damage_indicators: Option<Vec<DamageIndicator>>, pickup_popups: Option<Vec<PickupPopup>>, notifications: Option<Vec<HudNotification>>, vitals_trail: Option<VitalsTrailState>, player_pos: Option<glam::Vec3>, horde_indicators: Option<Vec<HordeIndicator>>, downed: Option<DownedHudInfo>, boosts: Option<super::boosts::BoostsHudInfo>, comfort: Option<super::comfort::ComfortHudInfo>, medical: Option<super::medical::MedicalHudInfo>, mega_herd_warning: Option<String>, stealth: Option<super::stealth::StealthHudInfo> } // The entire HUD state passed in from the game rules each frame.
 
 rotland_ui/src/hud/stealth.rs
 pub struct StealthHudInfo { visibility: f32, noise_radius_m: f32 } // Live stealth snapshot passed from gameplay into the HUD.

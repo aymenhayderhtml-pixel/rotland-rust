@@ -18,6 +18,8 @@ use crate::view_cull::{
 #[derive(Default)]
 pub struct PropLibrary {
     models: Vec<PropModel>,
+    /// Model id of each entry in `models` (same order), so rules can match props by name.
+    names: Vec<String>,
     index: HashMap<String, Option<usize>>,
     /// Starting flat LOD index for each model in `models`.
     first_slot: Vec<usize>,
@@ -93,6 +95,11 @@ impl OccluderSource for PropLibrary {
 }
 
 impl PropLibrary {
+    /// The model id of a loaded slot (used to match nearby props by name, V10 S4).
+    pub fn model_name(&self, slot: usize) -> Option<&str> {
+        self.names.get(slot).map(String::as_str)
+    }
+
     /// Slots of the loaded models whose name passes `pick` (R76: lamps and wrecks, for a per-frame filter).
     pub fn slots_where(&self, pick: impl Fn(&str) -> bool) -> Vec<usize> {
         self.index.iter().filter_map(|(name, slot)| slot.filter(|_| pick(name))).collect()
@@ -133,6 +140,7 @@ impl PropLibrary {
                 self.lod_map.push((model_idx, lod_idx));
             }
             self.models.push(m);
+            self.names.push(id.to_string());
             model_idx
         });
         if slot.is_none() {

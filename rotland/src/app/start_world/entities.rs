@@ -50,6 +50,13 @@ pub(super) fn spawn_entities(
                 }
                 Err(e) => log::warn!("data/vehicles.json: {e}"),
             }
+            match game::Bikes::from_repo() {
+                Ok(mut b) => {
+                    b.seed = session.seed;
+                    actors.bikes = Some(b);
+                }
+                Err(e) => log::warn!("data/motorbike.json: {e}"),
+            }
             match dog_view::DogView::new(&gpu.device, pack) {
                 Ok(d) => actors.dogs = Some(d),
                 Err(e) => log::warn!("data/dog.json: {e}"),

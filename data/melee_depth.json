@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "bodyHeightM": 1.8,
+  "hipHeightM": 0.7,
+  "headHeightM": 1.5,
+  "headDamageMult": 1.5,
+  "legDamageMult": 0.75,
+  "headStaggerMult": 1.2,
+  "charge": {
+    "minSeconds": 0.35,
+    "fullSeconds": 1.0,
+    "maxDamageMult": 1.8,
+    "maxStaggerMult": 1.8,
+    "maxKnockbackMult": 1.4,
+    "maxStaminaMult": 1.6,
+    "maxWindupMult": 1.15
+  }
+}

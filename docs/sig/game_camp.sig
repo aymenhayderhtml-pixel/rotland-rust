@@ -593,6 +593,41 @@ CampfireVisuals::new(is_lit: bool) -> Self
 CampfireVisuals::set_lit(&mut self, lit: bool)
 CampfireVisuals::update(&mut self, dt: f32) // Advances the flicker timer and calculates current light energy and flame scale.
 
+game_camp/src/comfort/config.rs
+pub struct ComfortCategory { id: String, label: String, points: u32, max_count: u32, prop_ids: Vec<String>, indoors: bool, fire_lit: bool } // One cozy thing category. A nearby model id, a lit fire or being under a roof
+ComfortCategory::matches(&self, model_id: &str) -> bool // True when `model_id` belongs to this category (exact id, or a `prefix*`).
+pub struct ComfortBuff { minutes: f32, stamina_regen_mult: f32, xp_mult: f32 } // What the Rested buff gives.
+pub struct ComfortConfig { radius_m: f32, max_score: u32, rest_seconds: f32, rest_speed_mps: f32, buff: ComfortBuff, categories: Vec<ComfortCategory> } // Everything in `data/comfort.json`.
+ComfortConfig::from_repo() -> Result<Self, String> // Reads `data/comfort.json` from the repository root.
+ComfortConfig::load(path: impl AsRef<Path>) -> Result<Self, String> // Reads a comfort.json file at `path`.
+ComfortConfig::from_json(text: &str) -> Result<Self, String> // Parses comfort.json text and checks it.
+ComfortConfig::validate(&self) -> Result<(), String> // Rejects settings that would make the comfort rules meaningless.
+ComfortConfig::category(&self, id: &str) -> Option<&ComfortCategory> // The category with this id, if the data has it.
+ComfortConfig::matches_any(&self, model_id: &str) -> bool // True when a nearby model id belongs to any category.
+
+game_camp/src/comfort/mod.rs
+
+game_camp/src/comfort/save.rs
+ComfortState::to_save(&self) -> Value // Writes `{ "score": .., "restSeconds": .., "buffSeconds": .. }`.
+ComfortState::from_save(&mut self, value: &Value) // Restores the state. Missing fields stay at 0 and a damaged value resets it.
+
+game_camp/src/comfort/score.rs
+pub struct ComfortInput<'a> { nearby_models: &'a [&'a str], indoors: bool, fire_lit: bool } // What the comfort rule reads this frame.
+pub fn score(input: &ComfortInput<'_>, cfg: &ComfortConfig) -> u32 // Adds up every category's points, counting each category at most `maxCount` times,
+
+game_camp/src/comfort/state.rs
+pub const COMFORT_SAVE_ID: &str // Save id of the comfort state (`systems.extra["comfort"]`).
+pub struct ComfortTick { score: u32, rest_fraction: f32, buff_started: bool, buff_seconds: f32 } // What one comfort tick did, for the HUD and the toast.
+pub struct ComfortState { score: u32, rest_seconds: f32, buff_seconds: f32 } // Comfort score, rest progress and the Rested buff timer. Saved under "comfort".
+ComfortState::score(&self) -> u32 // The last comfort score (0 when the player is not at camp).
+ComfortState::buff_seconds(&self) -> f32 // Seconds of Rested buff left (0 when not rested).
+ComfortState::is_rested(&self) -> bool // True while the Rested buff is active.
+ComfortState::rest_fraction(&self, cfg: &ComfortConfig) -> f32 // How far the rest that starts the buff has come, 0..1.
+ComfortState::tick(&mut self, dt: f32, at_camp: bool, resting: bool, score: u32, cfg: &ComfortConfig,) -> ComfortTick // One frame: score the spot, count rest time, start or run down the buff.
+ComfortState::stamina_regen_mult(&self, cfg: &ComfortConfig) -> f32 // Stamina regen multiplier: the buff value while rested, 1.0 otherwise.
+ComfortState::xp_mult(&self, cfg: &ComfortConfig) -> f32 // Skill XP multiplier: the buff value while rested, 1.0 otherwise.
+ComfortState::scale_xp(&self, amount: f32, cfg: &ComfortConfig) -> f32 // `amount` scaled by the Rested XP multiplier.
+
 game_camp/src/crafting/mod.rs
 
 game_camp/src/crafting/recipe.rs
@@ -950,7 +985,9 @@ FarmManager::new_id(&mut self, prefix: &str) -> String // Generates a fresh uniq
 FarmManager::ensure_camp_plots(&mut self, sites: &[world::SettlementSite]) // Creates the camp's fixed four beds once per camp site.
 FarmManager::now_hours(day: i32, hour: f32) -> f64 // Calculates absolute in-game hours from day and hour (day 1 at 00:00 = 0).
 FarmManager::sync(&mut self, now_hours: f64, growth_bonus: f32) // Brings every bed up to current in-game hour, one whole hour at a time.
+FarmManager::sync_rate(&mut self, now_hours: f64, growth_bonus: f32, season_growth: f32) // Like [`Self::sync`], with a season growth multiplier on the hourly rate
 FarmManager::sync_clock(&mut self, clock: &world::time::Clock, skills: Option<&SkillSystem>) // Syncs growth using the game clock and player's farming skills.
+FarmManager::sync_clock_season(&mut self, clock: &world::time::Clock, skills: Option<&SkillSystem>, season_growth: f32,) // Syncs growth using the game clock, farming skills and the season growth multiplier
 FarmManager::step_hour(&mut self, hour: f64, rate: f64) // Steps a single hour for all plots directly.
 FarmManager::plot_view(&self, plot: &PlotRecord) -> PlotView // Output view of one plot for visual rendering.
 FarmManager::plot_views(&self) -> Vec<PlotView> // Output views of all plots.
@@ -1362,6 +1399,7 @@ pub mod camp_guards
 pub mod camp_nights
 pub mod camp_upgrades
 pub mod campfire
+pub mod comfort
 pub mod crafting
 pub mod distress
 pub mod economy
@@ -1371,6 +1409,7 @@ pub mod guild
 pub mod gunsmith
 pub mod jobs
 pub mod map
+pub mod power
 pub mod rescue
 pub mod rescue_place
 pub mod rescue_floor
@@ -1572,6 +1611,34 @@ pub const HIGHWAY_MAP_COLOR: [u8
 pub const TRAIL_MAP_COLOR: [u8
 pub fn render_chunk_terrain_rgb(generator: &WorldGenerator, chunk: IVec2) -> Vec<[u8 // Renders a 16x16 RGB8 terrain-only image for a 64m chunk (without fog), suitable for caching.
 pub fn render_chunk_tiles(generator: &WorldGenerator, explore: &MapExplore, chunk: IVec2,) -> Vec<u8> // Renders a 16x16 RGBA8 tile image for a 64m chunk.
+
+game_camp/src/power/config.rs
+pub struct GeneratorDef { output: f32, fuel_item: String, fuel_seconds: f32 } // The generator: what it makes while it burns fuel.
+pub struct SolarDef { output: f32, min_day_factor: f32 } // The solar panel: day-only output.
+pub struct BatteryDef { capacity: f32, charge_rate: f32, discharge_rate: f32 } // The battery bank: a buffer between sources and consumers.
+pub struct FloodlightDef { draw: f32, range_m: f32, energy: f32, color: [f32; 3], height_m: f32 } // A consumer: what the floodlight draws and how it looks when lit.
+pub struct PowerConfigData { wire_range_m: f32, max_floodlights: usize, prompt_range_m: f32, night_day_factor: f32, generator: GeneratorDef, solar: SolarDef, battery: BatteryDef, floodlight: FloodlightDef, parts: HashMap<String, String> } // Shape of `data/power.json`: wire range, the source/consumer numbers and the part roles.
+PowerConfigData::from_json(text: &str) -> Result<Self, serde_json::Error> // Parses power.json text. A file with no keys gives the defaults.
+PowerConfigData::from_repo() -> Result<Self, std::io::Error> // Loads the power numbers from `data/power.json` in the repository.
+PowerConfigData::part_kind(&self, part_id: &str) -> Option<PowerKind> // What a build part id does in the grid, or `None` for an ordinary part.
+
+game_camp/src/power/grid.rs
+pub enum PowerKind { Generator, Solar, Battery, Pole, Floodlight } // What one placed power part does.
+PowerKind::from_role(role: &str) -> Option<Self> // Reads a role name from `data/power.json` `parts`.
+PowerKind::is_source(self) -> bool // A part that makes energy (the battery only while charged).
+PowerKind::is_consumer(self) -> bool // A part that spends energy.
+PowerKind::conducts(self) -> bool // Carries power on to other parts: sources and poles do, consumers only take.
+pub struct PowerNode { id: u32, kind: PowerKind, pos: Vec3 } // One placed power part.
+PowerNode::new(id: u32, kind: PowerKind, pos: Vec3) -> Self
+pub struct PowerState { fuel_seconds: HashMap<u32, f32>, battery: f32 } // What the base remembers between frames: fuel left per generator and battery charge.
+pub struct PowerFrame { powered: Vec<u32>, input_w: f32, output_w: f32, battery_flow_w: f32, battery_charge: f32, dry_generators: Vec<u32>, deficit_w: f32 } // One frame's power result (for the HUD and the floodlights).
+pub fn wire_distance(a: Vec3, b: Vec3) -> f32 // Flat (XZ) distance: wire length is measured on the ground.
+pub fn step(nodes: &[PowerNode], state: &mut PowerState, cfg: &PowerConfigData, is_night: bool, day_factor: f32, dt: f32,) -> PowerFrame // The power one frame: which consumers run, what the sources make, what the battery does.
+pub fn lit_floodlights(powered: &[u32], cfg: &PowerConfigData) -> Vec<u32> // The powered floodlights that are drawn, capped by `maxFloodlights` (dynamic light budget).
+
+game_camp/src/power/mod.rs
+pub mod config
+pub mod grid
 
 game_camp/src/rescue.rs
 pub struct RescueConfig { chance_per_poi: f32, max_survivors: usize, min_dist_from_camp: f32, clear_radius: f32, talk_range: f32, min_zombies_near: usize, per_town: [usize; 2], floor_survivors: usize } // Tuning loaded from `data/rescue.json`.

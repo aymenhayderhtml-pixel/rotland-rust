@@ -246,6 +246,10 @@
   "weapons": {
     "pistol": "pistol",
     "revolver": "pistol",
+    "sawed_off": "shotgun",
+    "lever_carbine": "rifle",
+    "bolt_sniper": "rifle",
+    "flare_gun": "pistol",
     "rifle": "rifle",
     "ak47": "rifle",
     "army_rifle": "rifle",
@@ -351,6 +355,27 @@
         0.0,
         0.03,
         -0.39
+      ]
+    },
+    "sawed_off": {
+      "offHandGrip": [
+        0.0,
+        0.02,
+        -0.17
+      ]
+    },
+    "lever_carbine": {
+      "offHandGrip": [
+        0.0,
+        0.015,
+        -0.26
+      ]
+    },
+    "bolt_sniper": {
+      "offHandGrip": [
+        0.0,
+        0.02,
+        -0.45
       ]
     }
   }

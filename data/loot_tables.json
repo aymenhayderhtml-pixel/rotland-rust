@@ -161,6 +161,9 @@
       { "id": "pistol_ammo", "weight": 8, "count": [3, 8] },
       { "id": "revolver", "weight": 2, "count": [1, 1] },
       { "id": "revolver_ammo", "weight": 6, "count": [3, 6] },
+      { "id": "sawed_off", "weight": 1, "count": [1, 1] },
+      { "id": "flare_gun", "weight": 2, "count": [1, 1] },
+      { "id": "flare_shells", "weight": 4, "count": [2, 4] },
       { "id": "flashlight", "weight": 6, "count": [1, 1] },
       { "id": "knife", "weight": 4, "count": [1, 1] },
       { "id": "cheese", "weight": 14, "count": [1, 2] },
@@ -175,7 +178,10 @@
       { "id": "veggie_stew", "weight": 6, "count": [1, 1] },
       { "id": "apple_pie", "weight": 6, "count": [1, 1] },
       { "id": "painkillers", "weight": 8, "count": [1, 1] },
-      { "id": "splint", "weight": 6, "count": [1, 1] }
+      { "id": "splint", "weight": 6, "count": [1, 1] },
+      { "id": "book_cooking", "weight": 3, "count": [1, 1] },
+      { "id": "book_stealth", "weight": 2, "count": [1, 1] },
+      { "id": "book_engineering", "weight": 2, "count": [1, 1] }
     ]
   },
   "gas_station": {
@@ -197,7 +203,8 @@
       { "id": "crowbar", "weight": 3, "count": [1, 1] },
       { "id": "smg", "weight": 2, "count": [1, 1] },
       { "id": "ak47", "weight": 1, "count": [1, 1] },
-      { "id": "ammo_762", "weight": 4, "count": [3, 8] }
+      { "id": "ammo_762", "weight": 4, "count": [3, 8] },
+      { "id": "book_mechanics", "weight": 3, "count": [1, 1] }
     ]
   },
   "cabin": {
@@ -211,6 +218,8 @@
       { "id": "rifle_rounds", "weight": 14, "count": [3, 8] },
       { "id": "rifle", "weight": 1, "count": [1, 1] },
       { "id": "hunting_rifle", "weight": 1, "count": [1, 1] },
+      { "id": "lever_carbine", "weight": 2, "count": [1, 1] },
+      { "id": "bolt_sniper", "weight": 1, "count": [1, 1] },
       { "id": "crossbow", "weight": 1, "count": [1, 1] },
       { "id": "crossbow_bolt", "weight": 4, "count": [3, 8] },
       { "id": "pistol_ammo", "weight": 10, "count": [4, 10] },
@@ -228,7 +237,9 @@
       { "id": "smoked_fish", "weight": 10, "count": [1, 2] },
       { "id": "hardtack", "weight": 8, "count": [1, 2] },
       { "id": "mushroom_soup", "weight": 6, "count": [1, 1] },
-      { "id": "pemmican", "weight": 6, "count": [1, 1] }
+      { "id": "pemmican", "weight": 6, "count": [1, 1] },
+      { "id": "book_hunting", "weight": 3, "count": [1, 1] },
+      { "id": "book_stealth", "weight": 2, "count": [1, 1] }
     ]
   },
   "barn": {
@@ -248,7 +259,8 @@
       { "id": "rifle_rounds", "weight": 6, "count": [3, 8] },
       { "id": "shotgun", "weight": 2, "count": [1, 1] },
       { "id": "crossbow", "weight": 1, "count": [1, 1] },
-      { "id": "crossbow_bolt", "weight": 4, "count": [3, 8] }
+      { "id": "crossbow_bolt", "weight": 4, "count": [3, 8] },
+      { "id": "book_farming", "weight": 3, "count": [1, 1] }
     ]
   },
   "apartment": {
@@ -269,7 +281,9 @@
       { "id": "knife", "weight": 6, "count": [1, 1] },
       { "id": "bat", "weight": 4, "count": [1, 1] },
       { "id": "flashlight", "weight": 8, "count": [1, 1] },
-      { "id": "pistol", "weight": 2, "count": [1, 1] }
+      { "id": "pistol", "weight": 2, "count": [1, 1] },
+      { "id": "book_agility", "weight": 3, "count": [1, 1] },
+      { "id": "book_stealth", "weight": 2, "count": [1, 1] }
     ]
   },
   "shop": {
@@ -309,7 +323,9 @@
       { "id": "cloth", "weight": 16, "count": [1, 2] },
       { "id": "scrap_metal", "weight": 14, "count": [1, 2] },
       { "id": "bandage", "weight": 10, "count": [1, 2] },
-      { "id": "knife", "weight": 6, "count": [1, 1] }
+      { "id": "knife", "weight": 6, "count": [1, 1] },
+      { "id": "book_leadership", "weight": 4, "count": [1, 1] },
+      { "id": "book_engineering", "weight": 3, "count": [1, 1] }
     ]
   },
   "pharmacy": {
@@ -329,7 +345,8 @@
       { "id": "suture_kit", "weight": 8, "count": [1, 1] },
       { "id": "adrenaline", "weight": 8, "count": [1, 1] },
       { "id": "herbal_tea", "weight": 12, "count": [1, 1] },
-      { "id": "flashlight", "weight": 6, "count": [1, 1] }
+      { "id": "flashlight", "weight": 6, "count": [1, 1] },
+      { "id": "book_medicine", "weight": 4, "count": [1, 1] }
     ]
   },
   "warehouse": {
@@ -352,7 +369,9 @@
       { "id": "pistol_ammo", "weight": 10, "count": [4, 10] },
       { "id": "shells_12g", "weight": 8, "count": [2, 6] },
       { "id": "water_bottle", "weight": 12, "count": [1, 2] },
-      { "id": "canned_beans", "weight": 10, "count": [1, 2] }
+      { "id": "canned_beans", "weight": 10, "count": [1, 2] },
+      { "id": "book_engineering", "weight": 3, "count": [1, 1] },
+      { "id": "book_mechanics", "weight": 3, "count": [1, 1] }
     ]
   },
   "ruin": {
@@ -386,6 +405,11 @@
       { "id": "ammo_762", "weight": 16, "count": [5, 15] },
       { "id": "pistol", "weight": 12, "count": [1, 1] },
       { "id": "revolver", "weight": 6, "count": [1, 1] },
+      { "id": "sawed_off", "weight": 5, "count": [1, 1] },
+      { "id": "lever_carbine", "weight": 3, "count": [1, 1] },
+      { "id": "bolt_sniper", "weight": 2, "count": [1, 1] },
+      { "id": "flare_gun", "weight": 4, "count": [1, 1] },
+      { "id": "flare_shells", "weight": 10, "count": [2, 6] },
       { "id": "grenade", "weight": 3, "count": [1, 2] },
       { "id": "shotgun", "weight": 8, "count": [1, 1] },
       { "id": "smg", "weight": 7, "count": [1, 1] },
@@ -394,7 +418,9 @@
       { "id": "knife", "weight": 8, "count": [1, 1] },
       { "id": "flashlight", "weight": 12, "count": [1, 1] },
       { "id": "bandage", "weight": 14, "count": [1, 2] },
-      { "id": "medkit", "weight": 8, "count": [1, 1] }
+      { "id": "medkit", "weight": 8, "count": [1, 1] },
+      { "id": "book_combat", "weight": 4, "count": [1, 1] },
+      { "id": "book_leadership", "weight": 2, "count": [1, 1] }
     ]
   },
   "hospital": {
@@ -415,7 +441,8 @@
       { "id": "tourniquet", "weight": 20, "count": [1, 2] },
       { "id": "suture_kit", "weight": 16, "count": [1, 1] },
       { "id": "charcoal_tabs", "weight": 14, "count": [1, 2] },
-      { "id": "adrenaline", "weight": 10, "count": [1, 1] }
+      { "id": "adrenaline", "weight": 10, "count": [1, 1] },
+      { "id": "book_medicine", "weight": 5, "count": [1, 1] }
     ]
   },
   "town_home": {
@@ -438,7 +465,9 @@
       { "id": "cheese", "weight": 10, "count": [1, 1] },
       { "id": "berry_jam", "weight": 8, "count": [1, 1] },
       { "id": "trail_mix", "weight": 8, "count": [1, 2] },
-      { "id": "painkillers", "weight": 8, "count": [1, 1] }
+      { "id": "painkillers", "weight": 8, "count": [1, 1] },
+      { "id": "book_cooking", "weight": 2, "count": [1, 1] },
+      { "id": "book_farming", "weight": 2, "count": [1, 1] }
     ]
   },
   "town_store": {
@@ -693,7 +722,8 @@
       { "id": "car_parts", "weight": 22, "count": [1, 2] },
       { "id": "fuel_can", "weight": 18, "count": [1, 1] },
       { "id": "scrap_metal", "weight": 32, "count": [1, 3] },
-      { "id": "cloth", "weight": 28, "count": [1, 3] }
+      { "id": "cloth", "weight": 28, "count": [1, 3] },
+      { "id": "book_mechanics", "weight": 4, "count": [1, 1] }
     ]
   },
   "metro_tower_office": {
@@ -709,7 +739,9 @@
       { "id": "cloth", "weight": 12, "count": [1, 2] },
       { "id": "scrap_metal", "weight": 12, "count": [1, 2] },
       { "id": "pistol", "weight": 3, "count": [1, 1] },
-      { "id": "pistol_ammo", "weight": 7, "count": [4, 10] }
+      { "id": "pistol_ammo", "weight": 7, "count": [4, 10] },
+      { "id": "book_leadership", "weight": 4, "count": [1, 1] },
+      { "id": "book_agility", "weight": 2, "count": [1, 1] }
     ]
   },
   "metro_tower_flat": {
