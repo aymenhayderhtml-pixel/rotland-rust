@@ -5,6 +5,8 @@ mod bake;
 mod config;
 mod dress;
 mod dress_clutter;
+mod dress_detail;
+mod dress_hall;
 #[cfg(test)]
 mod dress_tests;
 mod lamps;

@@ -91,8 +91,11 @@ impl Zombies {
     ) -> Option<(f32, bool)> {
         let z = &mut self.list[i];
         let dist_xz = ctx.player.map(|p| Vec2::new(z.position.x - p.x, z.position.z - p.z).length());
-        let force_step =
-            dead || z.pending_hit.is_some() || z.idle_lock_timer > 0.0 || has_pile_override;
+        let force_step = dead
+            || z.pending_hit.is_some()
+            || z.idle_lock_timer > 0.0
+            || has_pile_override
+            || z.always_step;
         match advance_schedule(
             &mut z.is_far,
             &mut z.far_dt_acc,

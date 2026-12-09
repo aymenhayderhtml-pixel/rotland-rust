@@ -299,3 +299,45 @@ fn new_influence() -> game::influence::InfluenceMaps {
     let cfg = game::influence::InfluenceConfig::load_default().expect("data/influence.json must load");
     game::influence::InfluenceMaps::new(cfg, Vec3::ZERO)
 }
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use engine::anim::Rig;
+
+    /// MINE-8C: a zombie clip that leaves its rig in the rest (bind) pose would draw the zombie as a
+    /// T-pose. This checks every baked zombie look and clip on the CPU (no GPU needed), which is the
+    /// state the mine's normal `spawn_kind` zombies get too.
+    #[test]
+    fn mine_spawn_zombie_looks_pose_off_the_rest_pose() {
+        let path = paths::repo_path("assets/models.pack");
+        if !path.exists() {
+            eprintln!("{} missing: run the baker first", path.display());
+            return;
+        }
+        let pack = pack::ModelPack::load(&path).expect("assets/models.pack must decode");
+        let mut broken = BTreeSet::new();
+        for m in pack.models.iter().filter(|m| m.name.starts_with("zombie")) {
+            let Some(skel) = &m.skeleton else { continue };
+            let rig = Rig::new(skel);
+            if m.clips.is_empty() {
+                broken.insert(format!("{}: no clips", m.name));
+                continue;
+            }
+            for clip in &m.clips {
+                let rest = rig.rest_pose().to_vec();
+                let posed = rig.local_pose(clip, 0.1);
+                let delta: f32 = posed
+                    .iter()
+                    .zip(&rest)
+                    .map(|(p, r)| p.0.distance(r.0) + p.2.distance(r.2) + (1.0 - p.1.dot(r.1).abs()))
+                    .sum();
+                if delta < 1e-4 {
+                    broken.insert(format!("{} / {}", m.name, clip.name));
+                }
+            }
+        }
+        assert!(broken.is_empty(), "zombie clips that give the rest (T) pose: {broken:?}");
+    }
+}

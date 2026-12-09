@@ -34,11 +34,16 @@ impl Floor {
     /// The floor under (x, z): marches down from `start_y` (which must be air) for `depth_m` and
     /// returns the height where air meets rock. None when `start_y` is rock or no floor is found.
     pub fn floor_y(&self, x: f32, z: f32, start_y: f32, depth_m: f32) -> Option<f32> {
+        self.floor_y_step(x, z, start_y, depth_m, 0.1) // new: DECISIONS 2026-12-08 (mine)
+    }
+
+    /// `floor_y` with a chosen march step (the detail pass uses a coarser one: it asks many times).
+    pub fn floor_y_step(&self, x: f32, z: f32, start_y: f32, depth_m: f32, step: f32) -> Option<f32> {
         let at = |y: f32| Vec3::new(x, y, z);
         if self.shape.distance(at(start_y)) >= 0.0 {
             return None;
         }
-        let step = 0.1; // new: DECISIONS 2026-12-08 (mine)
+        let step = step.max(1e-3);
         let end = start_y - depth_m;
         let mut hi = start_y;
         while hi > end {
@@ -59,10 +64,39 @@ impl Floor {
         }
         None
     }
+
+    /// The ceiling over (x, z): marches up from `start_y` (which must be air) for at most
+    /// `height_m` and returns the last air height before rock. None when no ceiling is found.
+    pub fn ceiling_y(&self, x: f32, z: f32, start_y: f32, height_m: f32, step: f32) -> Option<f32> {
+        let at = |y: f32| Vec3::new(x, y, z);
+        if self.shape.distance(at(start_y)) >= 0.0 {
+            return None;
+        }
+        let step = step.max(1e-3);
+        let end = start_y + height_m;
+        let mut y = start_y;
+        while y < end {
+            let next = y + step;
+            if self.shape.distance(at(next)) >= 0.0 {
+                let (mut air, mut rock) = (y, next);
+                for _ in 0..8 { // new: DECISIONS 2026-12-08 (mine)
+                    let mid = 0.5 * (air + rock);
+                    if self.shape.distance(at(mid)) < 0.0 {
+                        air = mid;
+                    } else {
+                        rock = mid;
+                    }
+                }
+                return Some(air);
+            }
+            y = next;
+        }
+        None
+    }
 }
 
 /// Every tunnel centre line in the mine, as horizontal segments (local x, z).
-fn tunnel_segments(cfg: &MineConfig) -> Vec<(Vec2, Vec2)> {
+pub(super) fn tunnel_segments(cfg: &MineConfig) -> Vec<(Vec2, Vec2)> {
     (0..cfg.tunnels.len())
         .map(|t| {
             let (a, b) = tunnel_ends(cfg, t);
@@ -72,7 +106,7 @@ fn tunnel_segments(cfg: &MineConfig) -> Vec<(Vec2, Vec2)> {
 }
 
 /// Distance from a point to a segment (horizontal).
-fn dist_to_segment(p: Vec2, a: Vec2, b: Vec2) -> f32 {
+pub(super) fn dist_to_segment(p: Vec2, a: Vec2, b: Vec2) -> f32 {
     let ab = b - a;
     let t = ((p - a).dot(ab) / ab.length_squared().max(1e-6)).clamp(0.0, 1.0);
     (p - (a + ab * t)).length()
@@ -156,7 +190,7 @@ fn candidates(cfg: &MineConfig, floor: &Floor, ni: usize, rule: &ClutterRule, se
 }
 
 /// Fisher-Yates shuffle with the seeded generator (the same picture every run).
-fn shuffle<T>(items: &mut [T], rng: &mut DotnetRandom) {
+pub(super) fn shuffle<T>(items: &mut [T], rng: &mut DotnetRandom) {
     for i in (1..items.len()).rev() {
         let j = (rng.next_double() * (i + 1) as f64) as usize;
         items.swap(i, j.min(i));
@@ -190,7 +224,7 @@ pub fn ladders(cfg: &MineConfig, floor: &Floor, rng: &mut DotnetRandom, out: &mu
 }
 
 /// Distance from `from` along `u` (horizontal, at the node's height) to the first rock, or None.
-fn first_rock(floor: &Floor, from: Vec3, u: Vec2, reach: f32) -> Option<f32> {
+pub(super) fn first_rock(floor: &Floor, from: Vec3, u: Vec2, reach: f32) -> Option<f32> {
     let mut d = 0.5;
     while d < reach {
         let q = from + Vec3::new(u.x, 0.0, u.y) * d;

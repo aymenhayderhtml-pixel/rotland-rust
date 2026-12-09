@@ -157,6 +157,7 @@ mod tests {
             pending_hit: None,
             is_far: false,
             far_dt_acc: 0.0,
+            always_step: false,
             last_out: None,
             special: None,
             special_vulnerable: false,

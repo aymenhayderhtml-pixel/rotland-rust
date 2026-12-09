@@ -67,6 +67,9 @@ pub struct Zombie {
     pub is_far: bool,
     /// R81: accumulated dt across skipped far ticks, flushed on step or far->near switch.
     pub far_dt_acc: f32,
+    /// MINE-8C: never skip this zombie's step for the far LOD (the mine is enclosed and keeps at
+    /// most `zombies.maxAwake` awake, so the saved work is tiny while the drawn animation matters).
+    pub always_step: bool,
     pub last_out: Option<BrainOutput>,
     /// Special zombie state (None for plain walkers and runners, zero cost).
     pub special: Option<SpecialState>,

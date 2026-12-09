@@ -133,6 +133,10 @@ impl MineZombieRuntime {
             };
             let at = Vec3::new(world_pos.x, floor_y, world_pos.z);
             if let Some(zid) = z.spawn_kind(&self.config.kind, at) {
+                // MINE-8C: never skip a mine zombie's step for the far LOD. The mine is enclosed
+                // (the player only sees a few metres) and at most `zombies.maxAwake` are awake, so
+                // the saved work is tiny while a skipped zombie's drawn animation would freeze.
+                z.set_always_step(zid);
                 self.spawned.insert(p.id.clone(), zid);
                 awake += 1;
             }

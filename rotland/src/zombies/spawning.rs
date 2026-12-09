@@ -219,6 +219,7 @@ impl Zombies {
             pending_hit: None,
             is_far: false,
             far_dt_acc: 0.0,
+            always_step: false,
             last_out: None,
             special,
             special_vulnerable: false,
@@ -236,6 +237,13 @@ impl Zombies {
     /// One zombie of type `kind` (e.g. "walker", "runner") at `at`, for the spawner. Returns its id.
     pub fn spawn_kind(&mut self, kind: &str, at: Vec3) -> Option<u64> {
         self.spawn_kind_look(kind, at, None)
+    }
+
+    /// Keeps `id` out of the far-zombie LOD skip from now on (see `Zombie::always_step`).
+    pub fn set_always_step(&mut self, id: u64) {
+        if let Some(z) = self.list.iter_mut().find(|z| z.id == id) {
+            z.always_step = true;
+        }
     }
 
     /// One zombie of type `kind` at `at` that draws `model` instead of the kind's own looks.

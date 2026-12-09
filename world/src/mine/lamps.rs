@@ -1,6 +1,7 @@
 //! Mine lamps (MINE-3, moved here in MINE-3B): along every tunnel at a fixed spacing, just under the
-//! ceiling, and on a ring around each hall and cavern. Pure placement, in mine-local metres. The
-//! numbers are the `lamps` block of data/mine.json (colour and range are used by the game and the bake).
+//! ceiling, and around each hall and cavern (a ring near the walls plus a row hung under the ceiling
+//! over the main floor, MINE-8B). Pure placement, in mine-local metres. The numbers are the `lamps`
+//! block of data/mine.json (colour and range are used by the game and the bake).
 
 use glam::Vec3;
 use serde::Deserialize;
@@ -15,8 +16,18 @@ use super::layout::tunnel_ends;
 pub struct LampConfig {
     pub spacing_m: f32,
     pub ceiling_m: f32,
+    /// Lamps on the wall ring of each hall and cavern.
     pub per_hall: usize,
+    /// The wall ring sits at this fraction of the hall half-size (horizontal).
     pub hall_frac: f32,
+    /// The wall ring sits at this fraction of the hall half-height.
+    pub hall_ring_up_frac: f32,
+    /// Spacing of the ceiling row over a hall's main floor.
+    pub hall_spacing_m: f32,
+    /// The ceiling row spans this fraction of the hall's long half-axis each way.
+    pub hall_row_frac: f32,
+    /// The ceiling row hangs this far under the ellipsoid ceiling.
+    pub hall_drop_m: f32,
     /// Warm lamp colour, sRGB.
     pub rgb: [f32; 3],
     pub range_m: f32,
@@ -57,23 +68,45 @@ pub fn tunnel_lamps(cfg: &MineConfig, tunnel: usize) -> Vec<Vec3> {
         .collect()
 }
 
-/// Mine-local lamp positions on a ring under each hall and cavern ceiling.
-pub fn hall_lamps(cfg: &MineConfig) -> Vec<Vec3> {
+/// Mine-local lamp positions of one hall or cavern (empty for the other node kinds): a ring near
+/// the walls at mid height, then a row hung under the ceiling along the long axis over the floor.
+pub fn hall_lamps_for(cfg: &MineConfig, node: usize) -> Vec<Vec3> {
     let l = &cfg.lamps;
-    let mut out = Vec::new();
-    for node in &cfg.nodes {
-        if !matches!(node.kind, NodeKind::Hall | NodeKind::Cavern) {
-            continue;
-        }
-        let c = Vec3::from_array(node.pos);
-        let r = Vec3::from_array(node.size);
-        for i in 0..l.per_hall {
-            let angle = TAU * i as f32 / l.per_hall.max(1) as f32;
-            let f = l.hall_frac;
-            out.push(c + Vec3::new(angle.cos() * r.x * f, r.y * f, angle.sin() * r.z * f));
-        }
+    let Some(n) = cfg.nodes.get(node) else { return Vec::new() };
+    if !matches!(n.kind, NodeKind::Hall | NodeKind::Cavern) {
+        return Vec::new();
+    }
+    let c = Vec3::from_array(n.pos);
+    let r = Vec3::from_array(n.size);
+    let mut out = Vec::with_capacity(l.per_hall + 1);
+    for i in 0..l.per_hall {
+        let angle = TAU * i as f32 / l.per_hall.max(1) as f32;
+        out.push(
+            c + Vec3::new(
+                angle.cos() * r.x * l.hall_frac,
+                r.y * l.hall_ring_up_frac,
+                angle.sin() * r.z * l.hall_frac,
+            ),
+        );
+    }
+    let along_x = r.x >= r.z;
+    let half = if along_x { r.x } else { r.z } * l.hall_row_frac;
+    let spacing = l.hall_spacing_m.max(0.1); // new: DECISIONS 2026-12-09 (mine detail) (guard)
+    let count = ((2.0 * half) / spacing).floor() as usize + 1;
+    for k in 0..count {
+        let u = -half + k as f32 * spacing;
+        let rel = if along_x { Vec3::new(u, 0.0, 0.0) } else { Vec3::new(0.0, 0.0, u) };
+        // Follow the ellipsoid ceiling: the horizontal fraction fixes the ceiling height.
+        let h = (rel / r).length();
+        let ceiling = r.y * (1.0 - h * h).max(0.0).sqrt();
+        out.push(c + rel + Vec3::Y * (ceiling - l.hall_drop_m));
     }
     out
+}
+
+/// Mine-local lamp positions on the wall ring and the ceiling row of every hall and cavern.
+pub fn hall_lamps(cfg: &MineConfig) -> Vec<Vec3> {
+    (0..cfg.nodes.len()).flat_map(|i| hall_lamps_for(cfg, i)).collect()
 }
 
 /// Every lamp of the mine in mine-local metres, in a fixed order (tunnels, then halls).
