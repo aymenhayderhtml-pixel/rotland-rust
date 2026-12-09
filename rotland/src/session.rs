@@ -156,6 +156,10 @@ pub fn restore_play(file: &SaveFile, play: &mut PlayState) -> Vec<String> {
     {
         play.boosts = b;
     }
+    // V10 S3: meal buff slots
+    if let Some(v) = file.systems.extra.get(game::nutrition::NUTRITION_SAVE_ID) {
+        play.nutrition.from_save(v);
+    }
     if let Some(v) = file.systems.extra.get("medical")
         && let Ok(m) = serde_json::from_value(v.clone())
     {
@@ -247,6 +251,11 @@ pub fn capture(base: Option<&SaveFile>, s: &Snapshot) -> SaveFile {
     if let Ok(v) = serde_json::to_value(&s.play.boosts) {
         sys.extra.insert("boosts".into(), v);
     }
+    // V10 S3: meal buff slots
+    sys.extra.insert(
+        game::nutrition::NUTRITION_SAVE_ID.into(),
+        s.play.nutrition.to_save(),
+    );
     if let Ok(v) = serde_json::to_value(&s.play.medical) {
         sys.extra.insert("medical".into(), v);
     }

@@ -1,4 +1,5 @@
 pub mod biome;
+pub mod bunker;
 pub mod camp_layout;
 pub mod city;
 pub mod color;
@@ -10,6 +11,7 @@ mod generator_world;
 pub mod ground_detail;
 pub mod ground_paint;
 pub mod horse_spots;
+pub mod hospital;
 pub mod house_interiors;
 pub mod inside_world;
 pub mod lake;

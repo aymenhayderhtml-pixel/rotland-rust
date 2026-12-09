@@ -50,7 +50,7 @@ pub mod warmth;
 pub mod icons;
 
 pub use boat_motor::{motor_notices, MotorHudInfo, MotorKeyNames, MotorNoticeFlags};
-pub use boosts::BoostsHudInfo;
+pub use boosts::{BoostsHudInfo, MealHud, MEAL_PILLS};
 pub use comfort::ComfortHudInfo;
 pub use compass::{CampHudInfo, CompassPinHudInfo, WaypointHudInfo};
 pub use config::HudConfig;

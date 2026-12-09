@@ -1,0 +1,29 @@
+{
+  "numbersNote": "Plague nests in towns and the city (V10 W4 Z3). threatPerDay is added on top of the rise in town_threat.json; threatRelief is taken off when one is destroyed. new: DECISIONS 2026-12-10 (nest numbers)",
+  "perTown": 1,
+  "perCity": 2,
+  "cityRadiusFraction": 0.55,
+  "townMarginM": 45,
+  "minSpacingM": 80,
+  "placeTries": 32,
+  "maxHp": 350,
+  "waveBands": 4,
+  "waveZombies": 3,
+  "waveKinds": ["walker", "runner"],
+  "waveRadiusM": 5,
+  "spawnKind": "walker",
+  "spawnEveryS": 25,
+  "maxSpawned": 2,
+  "activeRangeM": 70,
+  "spawnRadiusM": 12,
+  "threatPerDay": 0.04,
+  "threatRelief": 0.25,
+  "markerSeenM": 60,
+  "bodyRadiusM": 1.6,
+  "bodyHeightM": 2,
+  "model": "plague_nest",
+  "loot": [
+    { "item": "antibiotics", "count": 2 },
+    { "item": "book_medicine", "count": 1 }
+  ]
+}

@@ -12,6 +12,7 @@ pub(super) struct Ctx<'a> {
     pub captured: bool,
     pub right_pressed: bool,
     pub reload_pressed: bool,
+    pub cycle_ammo_pressed: bool,
     pub render: &'a mut RenderState,
     pub world: &'a WorldState,
     pub actors: &'a mut ActorsState,
@@ -63,6 +64,12 @@ pub(super) fn step_bow_or_crossbow(ctx: &mut Ctx) {
     if !weapon.is_bow() {
         return;
     }
+    // V10 C3: the ammo key cycles arrow/bolt variants the bag holds
+    if ctx.cycle_ammo_pressed
+        && let Some(play_state) = ctx.play.play.as_mut()
+    {
+        play_state.cycle_ammo(&weapon);
+    }
     if weapon.id == "crossbow" {
         step_crossbow(ctx, weapon);
     } else {
@@ -82,11 +89,16 @@ fn step_crossbow(ctx: &mut Ctx, weapon: game::WeaponDef) {
     if fire_pressed && broken {
         broken_notice(ctx);
     }
+    let ammo_item = ctx
+        .play
+        .play
+        .as_ref()
+        .map_or_else(|| weapon.ammo_item.clone(), |pl| pl.ammo_item_for(&weapon));
     let spare_bolts = ctx
         .play
         .play
         .as_ref()
-        .map_or(0, |pl| pl.inventory.count(&weapon.ammo_item));
+        .map_or(0, |pl| pl.inventory.count(&ammo_item));
     // data: data/weapons.json crossbow.reloadTime
     let reload_time = if weapon.reload_time > 0.0 {
         weapon.reload_time
@@ -157,7 +169,8 @@ fn crossbow_reload_started(ctx: &mut Ctx, weapon: &game::WeaponDef) {
 
 fn crossbow_reload_finished(ctx: &mut Ctx, weapon: &game::WeaponDef) {
     if let Some(play_state) = ctx.play.play.as_mut() {
-        play_state.inventory.remove(&weapon.ammo_item, 1);
+        let ammo_item = play_state.ammo_item_for(weapon);
+        play_state.inventory.remove(&ammo_item, 1);
         play_state.hotbar.on_inventory_changed(&play_state.inventory);
     }
 }
@@ -167,7 +180,8 @@ fn crossbow_hud(ctx: &mut Ctx, weapon: &game::WeaponDef) {
         return;
     };
     if let Some(play_state) = ctx.play.play.as_mut() {
-        let bolts = play_state.inventory.count(&weapon.ammo_item);
+        let ammo_item = play_state.ammo_item_for(weapon);
+        let bolts = play_state.inventory.count(&ammo_item);
         play_state.last_shot.ammo = (u32::from(c.bow.crossbow_loaded), bolts);
         play_state.gun = Some(weapon.clone());
     }
@@ -212,12 +226,14 @@ fn bow_release(ctx: &mut Ctx, weapon: &game::WeaponDef, draw: f32) {
     let Some(play_state) = ctx.play.play.as_mut() else {
         return;
     };
-    if play_state.inventory.count(&weapon.ammo_item) == 0 {
+    let ammo_item = play_state.ammo_item_for(weapon);
+    if play_state.inventory.count(&ammo_item) == 0 {
         return;
     }
-    play_state.inventory.remove(&weapon.ammo_item, 1);
+    play_state.inventory.remove(&ammo_item, 1);
     play_state.hotbar.on_inventory_changed(&play_state.inventory);
     play_state.apply_equipped_shot_wear(1);
+    let damage_mult = play_state.ammo_def(&ammo_item).map_or(1.0, |a| a.damage_mult);
     let kick_mult = game::kick_mult(
         play_state.equipped_mods(),
         &weapon.id,
@@ -225,7 +241,9 @@ fn bow_release(ctx: &mut Ctx, weapon: &game::WeaponDef, draw: f32) {
     );
     let aim_origin = ctx.render.camera.position;
     let aim_dir = ctx.render.camera.forward();
-    let shot = game::projectiles::bow_shot(draw, aim_origin, aim_dir, weapon);
+    let mut shot_weapon = weapon.clone();
+    shot_weapon.damage *= damage_mult;
+    let shot = game::projectiles::bow_shot(draw, aim_origin, aim_dir, &shot_weapon);
     c.projectiles.spawn(shot);
     ctx.actors.fp_sway.trigger_shot();
     ctx.render.gun_feel.set_kick_mult(kick_mult);
@@ -242,7 +260,8 @@ fn bow_release(ctx: &mut Ctx, weapon: &game::WeaponDef, draw: f32) {
 
 fn bow_hud(ctx: &mut Ctx, weapon: &game::WeaponDef) {
     if let Some(play_state) = ctx.play.play.as_mut() {
-        let arrows = play_state.inventory.count(&weapon.ammo_item);
+        let ammo_item = play_state.ammo_item_for(weapon);
+        let arrows = play_state.inventory.count(&ammo_item);
         play_state.last_shot.ammo = (arrows, u32::MAX);
         play_state.gun = Some(weapon.clone());
     }

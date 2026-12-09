@@ -6,8 +6,10 @@
 use glam::{Mat4, Vec3};
 use serde::Deserialize;
 
+use game_core::items::Inventory;
 use crate::vehicles::fuel::CarFuel;
 use crate::vehicles::health::CarHealth;
+use crate::vehicles::parts::{PartKind, PartRepair, PartStatus};
 
 mod motion;
 
@@ -268,9 +270,14 @@ impl Bike {
             self.motion.speed = 0.0;
             return events;
         }
-        let motion_cfg = cfg.motion_config();
+        let mut motion_cfg = cfg.motion_config();
+        let effects = self.condition.drive_effects();
+        // Worn parts: a weak engine is slower, flat tires steer worse, the tank leaks.
+        motion_cfg.top_speed_mps *= effects.top_speed_mul;
+        motion_cfg.accel_mps2 *= effects.accel_mul;
+        motion_cfg.turn_rate_rad *= effects.grip_mul;
         let controls = input.copied().unwrap_or_default();
-        let engine_on = self.driven && !self.tank.is_empty();
+        let engine_on = self.driven && !self.tank.is_empty() && effects.can_start;
         // No rider or no fuel: no throttle, only the brakes
         let effective = if engine_on {
             controls
@@ -288,8 +295,9 @@ impl Bike {
         events.moved_m = moved.x.hypot(moved.z);
         if engine_on {
             let load = 1.0 + controls.throttle.max(0.0) * 0.5;
-            self.tank
-                .burn(events.moved_m * cfg.fuel_per_km / 1000.0 * load);
+            self.tank.burn(
+                events.moved_m * cfg.fuel_per_km / 1000.0 * load + effects.fuel_leak_lps * dt,
+            );
         }
         events.engine_on = engine_on;
         events.out_of_fuel = self.driven && self.tank.is_empty();
@@ -321,6 +329,16 @@ impl Bike {
         let left = Vec3::new(-self.motion.yaw.cos(), 0.0, self.motion.yaw.sin());
         let spot = self.motion.position + left * 0.9;
         Vec3::new(spot.x, ground(spot.x, spot.z) + 0.05, spot.z)
+    }
+
+    /// One row per part for the inspect panel.
+    pub fn part_statuses(&self) -> Vec<PartStatus> {
+        self.condition.part_statuses()
+    }
+
+    /// Uses a part item from the bag on one part.
+    pub fn use_part_item(&mut self, kind: PartKind, inventory: &mut Inventory) -> Option<PartRepair> {
+        self.condition.use_part_item(kind, inventory)
     }
 
     pub fn draw_state(&self, cfg: &BikeConfig) -> BikeDrawState {
@@ -362,6 +380,7 @@ impl Bike {
             "yaw": self.motion.yaw,
             "fuel": self.tank.litres(),
             "health": self.condition.current(),
+            "parts": self.condition.parts_to_save(),
         })
     }
 
@@ -380,6 +399,9 @@ impl Bike {
         }
         if let Some(paint) = record.get("paint").and_then(|v| v.as_str()) {
             self.paint = paint.to_string();
+        }
+        if let Some(parts) = record.get("parts") {
+            self.condition.parts_from_save(parts);
         }
     }
 }

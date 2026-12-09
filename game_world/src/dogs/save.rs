@@ -3,6 +3,7 @@
 
 use glam::Vec3;
 use game_core::items::InventorySaveData;
+use crate::orders::DogProgress;
 use super::dog::Dog;
 use super::growth::DogGrowth;
 use super::manager::Dogs;
@@ -39,6 +40,7 @@ impl Dogs {
                     "bought_day": dog.bought_day,
                     "growth_start": dog.growth_start,
                     "pack": pack_val,
+                    "training": dog.progress.to_json(),
                 });
                 map.insert("dog".to_string(), dog_obj);
             }
@@ -90,10 +92,14 @@ impl Dogs {
         dog.bought_day = bought_day;
         dog.growth_start = growth_start;
         dog.health.set_current(health);
+        dog.progress = DogProgress::from_json(saved.get("training"));
         if let Some(pack_val) = saved.get("pack")
             && let Ok(pack_save) = serde_json::from_value::<InventorySaveData>(pack_val.clone()) {
                 dog.pack.load_save(&pack_save);
             }
         self.dog = Some(dog);
+        self.dog_order = crate::orders::MemberOrder::new();
+        self.pushed_order = crate::orders::SquadOrder::Follow;
+        self.applied_specialty = crate::orders::DogSpecialty::None;
     }
 }

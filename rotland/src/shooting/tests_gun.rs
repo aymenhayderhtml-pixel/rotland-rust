@@ -205,6 +205,7 @@ fn broken_gun_refuses_to_fire_and_clicks() {
     let mut inventory = Inventory::new();
     inventory.add("pistol_ammo", 12);
     let mut targets = MockWorld { zombies: Vec::new() };
+    let ammo = game::AmmoRegistry::default();
 
     let ev = shooting.update_targets_with_wear(
         0.0,
@@ -217,6 +218,7 @@ fn broken_gun_refuses_to_fire_and_clicks() {
         &physics,
         0.0,
         &wear_cfg,
+        &ammo,
     );
     assert!(ev.broken);
     assert!(ev.empty_click);

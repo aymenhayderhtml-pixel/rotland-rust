@@ -169,10 +169,17 @@ pub struct Prey<'a> {
     pub horses: Option<&'a mut HorseView>,
     /// V10 N2: armed raiders can be shot and struck too.
     pub raiders: Option<&'a mut Raiders>,
+    /// V10 W4 Z3: plague nests can be shot and struck too.
+    pub nests: Option<&'a mut crate::nests::NestPlay>,
 }
 
 impl Prey<'_> {
     fn hit_any(&mut self, id: u64, mut damage: DamageInfo, knockback: Vec3) -> bool {
+        if id >= crate::nests::FIRST_NEST_ID
+            && let Some(nests) = self.nests.as_deref_mut()
+        {
+            return nests.hit(id, damage.amount, self.zombies);
+        }
         if id >= FIRST_RAIDER_ID
             && let Some(raiders) = self.raiders.as_deref_mut()
         {
@@ -205,6 +212,9 @@ impl MeleeWorld for Prey<'_> {
         if let Some(r) = &self.raiders {
             list.extend(r.melee_targets());
         }
+        if let Some(n) = self.nests.as_deref() {
+            list.extend(n.melee_targets());
+        }
         list
     }
 
@@ -228,6 +238,9 @@ impl TargetWorld for Prey<'_> {
         }
         if let Some(r) = &self.raiders {
             list.extend(r.gun_targets());
+        }
+        if let Some(n) = self.nests.as_deref() {
+            list.extend(n.gun_targets());
         }
         list
     }

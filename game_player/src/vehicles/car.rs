@@ -7,6 +7,7 @@ use crate::vehicles::config::VehicleConfigData;
 use crate::vehicles::controls::{CarControls, CarInput};
 use crate::vehicles::fuel::CarFuel;
 use crate::vehicles::health::CarHealth;
+use crate::vehicles::parts::{PartKind, PartRepair, PartStatus};
 use crate::vehicles::zombie_damage::CarDamageBox;
 
 mod step;
@@ -80,13 +81,22 @@ pub struct Car {
     pub engine_rpm: f32,
     noise_timer: f32,
     manual_lights: Option<bool>,
+    /// Stripped for parts: a wreck that gave everything it had (V3).
+    pub salvaged: bool,
+    /// Seconds of a stall left (engine part too weak).
+    stall_left: f32,
+    /// Countdown to the next stall roll.
+    stall_timer: f32,
+    /// Cheap roll state for the stall chance (not saved).
+    stall_roll: u32,
 }
 
 impl Car {
     pub fn new(id: impl Into<String>, colour: impl Into<String>, cfg: &VehicleConfigData) -> Self {
         let trunk = Inventory::with_capacity(cfg.trunk_slots, cfg.trunk_max_weight);
         let id = id.into();
-        let body = CarBody { self_tag: car_tag(&id), ..CarBody::new(Vec3::ZERO, Quat::IDENTITY) };
+        let tag = car_tag(&id);
+        let body = CarBody { self_tag: tag, ..CarBody::new(Vec3::ZERO, Quat::IDENTITY) };
         Self {
             id,
             colour: colour.into(),
@@ -109,6 +119,10 @@ impl Car {
             engine_rpm: 0.0,
             noise_timer: 0.0,
             manual_lights: None,
+            salvaged: false,
+            stall_left: 0.0,
+            stall_timer: 0.0,
+            stall_roll: tag as u32,
         }
     }
 
@@ -130,7 +144,10 @@ impl Car {
     }
 
     pub fn is_engine_on(&self) -> bool {
-        self.driven && !self.tank.is_empty() && !self.condition.is_wrecked()
+        self.driven
+            && !self.tank.is_empty()
+            && !self.condition.is_wrecked()
+            && self.condition.can_start()
     }
 
     pub fn speed_kmh(&self) -> f32 {
@@ -163,6 +180,26 @@ impl Car {
         Vec3::new(-2.05, 0.00, -0.30)
     }
 
+    /// True when this car is a wreck that has not been stripped for parts (V3).
+    pub fn can_salvage(&self) -> bool {
+        self.condition.is_wrecked() && !self.salvaged
+    }
+
+    /// Marks a wreck as stripped so it gives no more parts.
+    pub fn mark_salvaged(&mut self) {
+        self.salvaged = true;
+    }
+
+    /// One row per part for the hood inspect panel.
+    pub fn part_statuses(&self) -> Vec<PartStatus> {
+        self.condition.part_statuses()
+    }
+
+    /// Uses a part item from the bag on one part.
+    pub fn use_part_item(&mut self, kind: PartKind, inventory: &mut Inventory) -> Option<PartRepair> {
+        self.condition.use_part_item(kind, inventory)
+    }
+
     /// Advance car logic and physics for one step.
     pub fn step(
         &mut self,
@@ -175,13 +212,25 @@ impl Car {
         let mut events = CarStepEvents::default();
 
         self.apply_controls(input, cfg, &mut events);
+        self.apply_part_stall(dt);
 
+        let effects = self.condition.drive_effects();
         let engine_on = self.is_engine_on();
         if engine_on {
-            self.burn_fuel(dt, cfg);
+            self.burn_fuel(dt, cfg, effects.fuel_leak_lps);
         }
 
-        self.body.update(dt, &self.controls, engine_on, cfg, physics);
+        if effects.is_impaired() {
+            // Worn parts scale the drive: a weak engine is slower, flat tires grip less.
+            let mut worn = cfg.clone();
+            worn.top_speed_kmh *= effects.top_speed_mul;
+            worn.engine_force *= effects.accel_mul;
+            worn.reverse_force *= effects.accel_mul;
+            worn.grip_mu *= effects.grip_mul;
+            self.body.update(dt, &self.controls, engine_on, &worn, physics);
+        } else {
+            self.body.update(dt, &self.controls, engine_on, cfg, physics);
+        }
 
         self.apply_crash(cfg, &mut events);
 
@@ -205,12 +254,36 @@ impl Car {
         events
     }
 
-    fn burn_fuel(&mut self, dt: f32, cfg: &VehicleConfigData) {
+    fn burn_fuel(&mut self, dt: f32, cfg: &VehicleConfigData, leak_lps: f32) {
         let metres = self.forward_speed().abs() * dt;
         let load = self.controls.throttle.abs();
         let per_metre = cfg.litres_per_metre_cruise
             + (cfg.litres_per_metre_full_throttle - cfg.litres_per_metre_cruise) * load;
-        self.tank.burn(metres * per_metre);
+        self.tank.burn(metres * per_metre + leak_lps.max(0.0) * dt);
+    }
+
+    /// A weak engine cuts the throttle now and then (V3).
+    fn apply_part_stall(&mut self, dt: f32) {
+        if self.stall_left > 0.0 {
+            self.stall_left = (self.stall_left - dt).max(0.0);
+            self.controls.throttle = 0.0;
+            return;
+        }
+        let chance = self.condition.drive_effects().stall_chance_per_sec;
+        if chance <= 0.0 || !self.driven {
+            self.stall_timer = 0.0;
+            return;
+        }
+        self.stall_timer -= dt;
+        if self.stall_timer <= 0.0 {
+            self.stall_timer = 1.0;
+            self.stall_roll = self.stall_roll.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let roll = (self.stall_roll >> 8) as f32 / 16_777_216.0;
+            if roll < chance {
+                self.stall_left = 1.0;
+                self.controls.throttle = 0.0;
+            }
+        }
     }
 
     pub fn to_record(&self) -> serde_json::Value {
@@ -230,6 +303,8 @@ impl Car {
             "fuel": self.tank.litres(),
             "health": self.condition.current(),
             "trunk": trunk_save,
+            "parts": self.condition.parts_to_save(),
+            "salvaged": self.salvaged,
         })
     }
 
@@ -259,6 +334,10 @@ impl Car {
         {
             self.trunk.load_save(&save_data);
         }
+        if let Some(parts) = record.get("parts") {
+            self.condition.parts_from_save(parts);
+        }
+        self.salvaged = record.get("salvaged").and_then(|v| v.as_bool()).unwrap_or(false);
     }
 
     pub fn draw_state(&self) -> CarDrawState {

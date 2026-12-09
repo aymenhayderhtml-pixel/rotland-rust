@@ -3,6 +3,7 @@
 
 use engine::Input;
 use glam::Vec3;
+use winit::keyboard::KeyCode;
 
 use super::super::state::{ActorsState, PlaySide, SessionState, UiState, WorldState};
 
@@ -12,6 +13,8 @@ pub(super) struct Focus {
     pub ppos: Vec3,
     pub facing: Vec3,
     pub pressed: bool,
+    /// Shift is held (the safehouse takes a board off with Shift+E).
+    pub shift: bool,
     pub interact_range: f32,
     pub npc: Option<(String, String, String)>,
     pub shopkeeper: Option<(String, Vec3, f32)>,
@@ -47,6 +50,14 @@ pub(super) fn read_focus(
                 }
             }
         }
+        // V10 W4A: the hospital's own loot containers (drawn by the hospital props).
+        if let Some(hospital) = world.hospital.as_ref() {
+            world.near_crates_scratch.extend(hospital.crates_near(p.position, 25.0));
+        }
+        // V10 W4B: the bunker's own loot containers (armory, storage, pharmacy, vault).
+        if let Some(bunker) = world.bunker.as_ref() {
+            world.near_crates_scratch.extend(bunker.near_crates(p.position, 5.0));
+        }
         world
             .near_crates_scratch
             .retain(|s| play.metro_radio.can_open_crate(&s.crate_id));
@@ -77,6 +88,7 @@ pub(super) fn read_focus(
         focus.shopkeeper = shopkeeper;
         focus.interact_range = interact_range;
         focus.pressed = pressed;
+        focus.shift = input.held(KeyCode::ShiftLeft) || input.held(KeyCode::ShiftRight);
     }
     focus
 }

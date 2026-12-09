@@ -9,6 +9,8 @@ pub struct ShootInput {
     pub fire_held: bool,
     pub reload_pressed: bool,
     pub aiming: bool,
+    /// Which of the weapon's ammo types is loaded (an index into `WeaponDef::ammo_types`).
+    pub ammo_index: u8,
 }
 
 /// Events and outcome produced by one shooting update frame.

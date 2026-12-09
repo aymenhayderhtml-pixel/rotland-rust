@@ -1,7 +1,7 @@
 //! Per-frame shooting logic: cooldowns, reload, ammo use, jams, spread and hit resolution.
 
 use game::guns::Gun;
-use game::guns_fire::{fire_rays, resolve_hits, shot_noise};
+use game::guns_fire::{fire_rays, resolve_hits_ammo, shot_noise};
 use game::items::Inventory;
 use game::WeaponDef;
 use glam::Vec3;
@@ -16,6 +16,23 @@ use super::Shooting;
 pub(super) fn reload_settle(magazine: u32, taken: u32, bag: u32) -> (u32, u32) {
     let to_take = taken.min(bag);
     (magazine - (taken - to_take), to_take)
+}
+
+/// The ammo item a weapon loads now: the chosen type at `index`, or the next one the bag still
+/// holds. A weapon with no `ammoTypes` keeps its single `ammoItem`.
+fn ammo_item_for(weapon: &WeaponDef, index: u8, inventory: &Inventory) -> String {
+    if weapon.ammo_types.is_empty() {
+        return weapon.ammo_item.clone();
+    }
+    let n = weapon.ammo_types.len();
+    let start = index as usize % n;
+    for step in 0..n {
+        let item = &weapon.ammo_types[(start + step) % n];
+        if inventory.count(item) > 0 {
+            return item.clone();
+        }
+    }
+    weapon.ammo_types[start].clone()
 }
 
 impl Shooting {
@@ -33,6 +50,7 @@ impl Shooting {
         targets: &mut T,
         physics: &PhysicsWorld,
     ) -> ShootEvents {
+        let ammo = game::AmmoRegistry::from_repo().unwrap_or_default();
         self.update_targets_with_wear(
             dt,
             input,
@@ -44,6 +62,7 @@ impl Shooting {
             physics,
             1.0,
             &game::WearConfig::default(),
+            &ammo,
         )
     }
 
@@ -61,9 +80,12 @@ impl Shooting {
         physics: &PhysicsWorld,
         condition: f32,
         wear_cfg: &game::WearConfig,
+        ammo: &game::AmmoRegistry,
     ) -> ShootEvents {
+        let ammo_item = ammo_item_for(weapon, input.ammo_index, inventory);
+        let ammo_def = ammo.get(&ammo_item).cloned();
         if weapon.is_bow() {
-            let spare_in_bag = inventory.count(&weapon.ammo_item);
+            let spare_in_bag = inventory.count(&ammo_item);
             return ShootEvents {
                 ammo: (spare_in_bag, u32::MAX),
                 ..Default::default()
@@ -102,10 +124,10 @@ impl Shooting {
         if let Some(done) = gun.update(dt)
             && done.rounds_taken > 0
         {
-            let available = inventory.count(&weapon.ammo_item);
+            let available = inventory.count(&ammo_item);
             let (keep, to_take) = reload_settle(gun.rounds(), done.rounds_taken, available);
             if to_take > 0 {
-                inventory.remove(&weapon.ammo_item, to_take);
+                inventory.remove(&ammo_item, to_take);
             }
             // The gun already counted every round: give back the ones the bag no longer held (R57-08)
             if keep != gun.rounds() {
@@ -114,7 +136,7 @@ impl Shooting {
         }
 
         let mut events = ShootEvents::default();
-        let spare_in_bag = inventory.count(&weapon.ammo_item);
+        let spare_in_bag = inventory.count(&ammo_item);
 
         // 1. Manual reload requested
         if input.reload_pressed && gun.start_reload(weapon, spare_in_bag) {
@@ -155,6 +177,12 @@ impl Shooting {
                 let sm = game::spread_mult(condition, wear_cfg);
                 shot_weapon.spread_hip_deg *= sm;
                 shot_weapon.spread_aim_deg *= sm;
+                // V10 C3: the loaded ammo changes damage, pellet count and range
+                if let Some(a) = ammo_def.as_ref() {
+                    shot_weapon.damage = a.damage(shot_weapon.damage);
+                    shot_weapon.pellets = a.pellets_or(shot_weapon.pellets);
+                    shot_weapon.range = a.range(shot_weapon.range);
+                }
 
                 events.shots_fired += 1;
                 events.fired_weapon = Some(shot_weapon.id.clone());
@@ -162,7 +190,7 @@ impl Shooting {
 
                 let rays = fire_rays(&shot_weapon, eye, aim_dir, input.aiming, &mut self.rng);
                 let target_list = targets.gun_targets();
-                let hits = resolve_hits(&rays, &shot_weapon, &target_list, physics, shot_weapon.range);
+                let hits = resolve_hits_ammo(&rays, &shot_weapon, &target_list, physics, shot_weapon.range, ammo_def.as_ref());
 
                 for hit in hits {
                     if hit.target.is_none() {
@@ -182,7 +210,7 @@ impl Shooting {
             }
         }
 
-        let final_spare = inventory.count(&weapon.ammo_item);
+        let final_spare = inventory.count(&ammo_item);
         events.ammo = (gun.rounds(), final_spare);
 
         events

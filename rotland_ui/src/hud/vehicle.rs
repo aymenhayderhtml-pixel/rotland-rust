@@ -13,6 +13,8 @@ use helpers::{
     draw_alert_strip, draw_card_frame, draw_fuel_and_hull, draw_gear_badge, draw_rpm_bar,
     draw_speed_readout, draw_status_pills,
 };
+mod parts_panel;
+pub use parts_panel::{PartRow, PartsPanelInfo, draw_parts_panel, part_colour};
 
 /// Live driving state for the dashboard.
 #[derive(Debug, Clone, PartialEq)]

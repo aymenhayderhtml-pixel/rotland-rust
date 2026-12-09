@@ -55,10 +55,12 @@ pub fn update(
         return;
     };
     let at = player.position;
+    // V10 W4 B4: a claimed safehouse counts like a settlement for comfort.
     let at_camp = world_gen
         .settlements()
         .iter()
-        .any(|s| s.contains(at, 0.0, world_gen.config()));
+        .any(|s| s.contains(at, 0.0, world_gen.config()))
+        || play_state.claims.inside_any(at);
     let indoors = world_gen.indoors(at.x, at.z);
     let fire_lit = play_state
         .camp
@@ -98,7 +100,8 @@ pub fn update(
     }
 
     let stamina_mult = play.comfort.stamina_regen_mult(cfg);
-    let xp_mult = play.comfort.xp_mult(cfg);
+    // V10 S3: a meal's XP buff stacks with the Rested bonus.
+    let xp_mult = play.comfort.xp_mult(cfg) * play_state.nutrition.xp_multiplier();
     play_state.camp.skills.set_xp_multiplier(xp_mult);
     if let Some(p) = actors.player_ctrl.as_mut() {
         p.stamina.comfort_regen_multiplier = stamina_mult;

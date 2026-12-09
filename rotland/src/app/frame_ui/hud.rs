@@ -75,6 +75,10 @@ pub(super) fn hud_panel(
     fill_hud_inputs(&mut state, world, actors, play, ui);
     vehicle::fill_hud_vehicle(&mut state, actors, ui);
     draw_hud_and_world(ctx, render, world, actors, play, ui, &mut state, on_main);
+    // V10 N4: the radial order wheel while the key is held.
+    if play.companion_orders.wheel.is_open() {
+        rotland_ui::orders_ui::draw_order_wheel(ctx, play.companion_orders.wheel.hovered_slot());
+    }
     draw_train(ctx, world, actors);
 }
 
@@ -233,8 +237,29 @@ fn fill_hud_inputs(
             )
         })
         .collect();
+    // V10 N4: a Tracker dog marks nearby zombies on the compass.
+    if let Some(dog) = actors
+        .dogs
+        .as_ref()
+        .and_then(|d| d.sim.dog())
+        .filter(|d| !d.is_dead())
+        && let Some(radius) = dog.specialty().tracker_radius_m(crate::companion_orders::config())
+    {
+        for (_, zpos) in game::orders::tracker_marks(at, &actors.zombie_status_scratch, radius, 5) {
+            let dist = glam::Vec2::new(zpos.x - at.x, zpos.z - at.z).length();
+            state.pins.push(hud::CompassPinHudInfo::new(
+                game::hud_math::relative_angle_deg(at.x, at.z, zpos.x, zpos.z, p.yaw),
+                dist,
+                [214, 64, 64],
+                "Zombie".to_string(),
+            ));
+        }
+    }
     if let Some(d) = actors.dogs.as_ref().and_then(|d| d.sim.dog()).filter(|d| !d.is_dead()) {
-        state.dog = Some(hud::DogHudInfo::new(d.name().to_string(), d.health().current(), d.health().max()));
+        state.dog = Some(
+            hud::DogHudInfo::new(d.name().to_string(), d.health().current(), d.health().max())
+                .with_training(d.level(), d.specialty().label()),
+        );
     }
     // Wild horse trust bar and the tamed horse strip (R51-06b)
     if let Some(h) = actors.horses.as_ref() {
@@ -250,11 +275,17 @@ fn fill_hud_inputs(
         });
     }
     let max_charge = play_state.boosts_cfg.night_vision.max_charge.max(1.0);
+    // V10 S3: the active meal buff pills, oldest first.
+    let mut meals: [Option<hud::MealHud>; hud::MEAL_PILLS] = [None; hud::MEAL_PILLS];
+    for (slot, meal) in meals.iter_mut().zip(play_state.nutrition.meals()) {
+        *slot = Some(hud::MealHud { buff: meal.buff, seconds: meal.seconds_left });
+    }
     state.boosts = Some(hud::BoostsHudInfo {
         heal_seconds: play_state.boosts.heal_seconds_remaining(),
         adrenaline_seconds: play_state.boosts.free_sprint_seconds_remaining(),
         nvg_on: play_state.night_vision.on,
         nvg_charge_frac: (play_state.night_vision.charge / max_charge).clamp(0.0, 1.0),
+        meals,
     });
     // V10 S1: active medical conditions as small chips above the health bar.
     let chips: Vec<hud::ConditionChip> = play_state

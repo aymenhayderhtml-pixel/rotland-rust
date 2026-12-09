@@ -88,6 +88,17 @@ pub fn save_now(
             mz.to_save(),
         );
     }
+    // V10 W4B: the bunker zombie dead/respawn map
+    if let Some(bz) = &world.bunker_zombies {
+        file.systems.extra.insert(
+            crate::bunker::zombies::BUNKER_ZOMBIES_SAVE_ID.into(),
+            bz.to_save(),
+        );
+    }
+    // V10 W4 Z3: plague nests (HP, destroyed and seen by nest id)
+    file.systems
+        .extra
+        .insert(game::nests::NESTS_SAVE_ID.into(), play.nests.to_save());
     if let Some(h) = &actors.horses {
         file.systems.extra.insert(crate::horse_save::KEY.into(), crate::horse_save::to_extra(&h.sim));
     }
@@ -151,6 +162,8 @@ pub fn save_now(
         crate::comfort_play::COMFORT_SAVE_ID.into(),
         crate::comfort_play::to_save(&play.comfort),
     );
+    // V10 W4 B4: claimed safehouses and their boards
+    play_state.claims.save_into(&mut file.systems.extra);
     // V10 S2: worn clothing and its wetness
     file.systems
         .extra

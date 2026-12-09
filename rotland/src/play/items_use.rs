@@ -102,6 +102,8 @@ impl PlayState {
         if self.inventory.count(item_id) == 0 {
             return None;
         }
+        // V10 S3: freshness of the worst stack (it is the one eaten first).
+        let freshness = game::nutrition::worst_freshness(&self.inventory, item_id).unwrap_or(1.0);
         let food_mult = if def.category == ItemCategory::Food {
             1.0 + self.camp.skills.get_bonus("foodValue")
         } else {
@@ -114,10 +116,22 @@ impl PlayState {
             raw_health
         };
         if def.category == ItemCategory::Food {
-            let cfg = self.medical_cfg.clone();
+            let mut cfg = self.medical_cfg.clone();
+            if freshness <= 0.0 {
+                // V10 S3: a spoiled stack rolls the S1 food poisoning chance.
+                cfg.food_poisoning.spoiled_items.push(item_id.to_string());
+                self.show_toast("That food is spoiled".into());
+            }
             let events = self.medical.on_food(item_id, &cfg);
             for event in events {
                 self.show_toast(event.message());
+            }
+            // A meal fills one of the 3 buff slots (a 4th replaces the oldest).
+            let minutes = self.nutrition_cfg.meal(item_id).map_or(0.0, |m| m.minutes);
+            if freshness > 0.0
+                && let Some(buff) = self.nutrition.eat(item_id, &self.nutrition_cfg)
+            {
+                self.show_toast(format!("Meal: {} for {minutes:.0} min", buff.label()));
             }
         }
         let cfg = self.medical_cfg.clone();
@@ -125,7 +139,7 @@ impl PlayState {
         if !cured.is_empty() {
             self.show_toast(format!("Treated: {}", cured.label()));
         }
-        self.inventory.remove(item_id, 1);
+        let _ = game::nutrition::take_one(&mut self.inventory, item_id);
         if def.category == ItemCategory::Medical {
             let med_xp = self.camp.skills.perks().xp_rewards().medical_item;
             self.camp.skills.add_xp("medicine", med_xp);
@@ -163,6 +177,8 @@ impl PlayState {
                     (Some(HandChange::ToggleNightVision), None)
                 } else if id == "campfire_kit" {
                     (Some(HandChange::PlaceCampfire), None)
+                } else if id == "claim_flag" {
+                    (Some(HandChange::PlaceClaimFlag), None)
                 } else if self.clothing_cfg.is_clothing(&id) {
                     // V10 S2: clothing goes onto its layer (the old layer back into the bag)
                     match self

@@ -34,6 +34,8 @@ impl Dogs {
             self.dead_count += 1;
             toasts.push(format!("{dog_name} died. It is gone for good."));
         }
+        // V10 N4: a specialty unlocked this frame changes bite reach, cooldown or pack size.
+        self.apply_specialty();
 
         // Clean up body after bodySeconds
         if let Some(dog) = &self.dog
@@ -65,6 +67,7 @@ impl Dogs {
         let was_alive = !dog.is_dead();
         // R59-05: a Kennel dog walks to the kennel point instead of the camp
         let walk_to = if dog.mode() == DogMode::Kennel { self.kennel_centre } else { ctx.camp_position };
+        let bites_before = dog.bite_count();
         dog.tick(
             dt,
             ctx.player_position,
@@ -79,6 +82,13 @@ impl Dogs {
             sounds,
             ctx.nav,
         );
+        // V10 N4: bites train the dog; level 5 unlocks its specialty.
+        let new_bites = dog.bite_count().saturating_sub(bites_before) as u32;
+        if new_bites > 0 {
+            let xp = new_bites * self.orders_cfg.dog_xp_per_bite;
+            let seed = dog.id();
+            dog.progress_mut().add_xp(xp, seed, &self.orders_cfg);
+        }
         if was_alive && dog.is_dead() {
             Some(dog.name.clone())
         } else {

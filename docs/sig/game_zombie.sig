@@ -265,6 +265,7 @@ pub mod horse_target
 pub mod horde
 pub mod metro_spawn
 pub mod mine_spawn
+pub mod nests
 pub mod poi_zombies
 pub mod spawner
 pub mod spawner_config
@@ -298,6 +299,37 @@ pub struct MineZombieConfig { min_from_entrance_m: f32, spacing_m: f32, max_awak
 MineZombieConfig::load() -> Result<Self, String> // Reads the `zombies` block from `data/mine.json`.
 pub struct MineSpawnPoint { id: String, part: usize, level: u32, local: Vec3 } // One selected mine zombie spawn point, in mine-local metres (the mouth is the origin).
 pub fn mine_spawn_points(cfg: &MineConfig, outside_parts: &[String], seed: i32, z: &MineZombieConfig,) -> Vec<MineSpawnPoint> // Selects the deterministic spawn points for a mine.
+
+game_zombie/src/nests/config.rs
+pub struct NestLootEntry { item: String, count: u32 } // One loot drop of a destroyed nest (`loot` in data/nests.json).
+pub struct NestConfigData { per_town: u32, per_city: u32, city_radius_fraction: f32, town_margin_m: f32, min_spacing_m: f32, place_tries: u32, max_hp: f32, wave_bands: u32, wave_zombies: u32, wave_kinds: Vec<String>, wave_radius_m: f32, spawn_kind: String, spawn_every_s: f32, max_spawned: u32, active_range_m: f32, spawn_radius_m: f32, threat_per_day: f64, threat_relief: f64, marker_seen_m: f32, body_radius_m: f32, body_height_m: f32, model: String, loot: Vec<NestLootEntry> } // Every nest number and list (data/nests.json).
+NestConfigData::from_repo() -> Result<Self, String> // Reads data/nests.json from the repo.
+NestConfigData::from_json(text: &str) -> Result<Self, String> // Parses and checks the nest numbers.
+NestConfigData::validate(&self) -> Result<(), String> // Checks the numbers are usable (a bad file turns nests off instead of panicking).
+NestConfigData::wave_kind(&self, n: u32) -> &str // Zombie kind for the `n`-th zombie of a defense wave (kinds cycle, empty uses spawnKind).
+
+game_zombie/src/nests/mod.rs
+
+game_zombie/src/nests/place.rs
+pub struct NestAnchor { id: String, center: Vec2, radius: f32 } // A place nests may be put in: an outer town or the city square.
+pub struct NestSpot { id: String, town: String, position: Vec2 } // One nest placed in the world (XZ metres).
+pub fn place_nests(seed: i32, towns: &[NestAnchor], city: Option<&NestAnchor>, cfg: &NestConfigData,) -> Vec<NestSpot> // Places `perTown` nests in every town and `perCity` in the city, deterministic from the seed.
+
+game_zombie/src/nests/state.rs
+pub const NESTS_SAVE_ID: &str // Save key in `systems.extra` for the nest HP/dead/seen map.
+pub struct Nest { id: String, town: String, position: Vec2, max_hp: f32, hp: f32, destroyed: bool, seen: bool, bands_passed: u32, loot: Vec<(String, u32)>, rewarded: bool } // One nest in the world.
+pub struct NestHit { wave: u32, destroyed: bool } // What one hit did to a nest.
+pub struct NestReward { id: String, town: String, position: Vec2, loot: Vec<(String, u32)> } // The reward of a destroyed nest, for the game to hand out once.
+pub struct Nests { list: Vec<Nest>, last_pressure_day: Option<u32> } // Every nest and the last day the town pressure was added.
+pub fn wave_offsets(count: u32, radius: f32) -> Vec<Vec2> // Even ring offsets for one defense wave (XZ around the nest).
+Nests::new(spots: &[NestSpot], cfg: &NestConfigData) -> Self // Fresh nests at the placed spots.
+Nests::alive(&self) -> usize // Nests still standing.
+Nests::hit(&mut self, index: usize, amount: f32, cfg: &NestConfigData) -> Option<NestHit> // One hit on nest `index`. None when the index is wrong, the nest is dead or the damage is bad.
+Nests::daily_pressure(&mut self, day: u32, cfg: &NestConfigData) -> Vec<(String, f64)> // Threat added for each alive nest, once per day (empty on the same day again).
+Nests::mark_seen(&mut self, player: Vec2, cfg: &NestConfigData) -> Vec<(String, Vec2)> // Marks every nest within `markerSeenM` of the player as seen. Returns the newly seen ones.
+Nests::take_rewards(&mut self) -> Vec<NestReward> // Rewards of destroyed nests not handed out yet (each once).
+Nests::to_save(&self) -> serde_json::Value // The save value stored under [`NESTS_SAVE_ID`].
+Nests::load_save(&mut self, value: &serde_json::Value, cfg: &NestConfigData) // Restores HP, dead and seen by nest id. Unknown ids and bad entries are skipped.
 
 game_zombie/src/poi_zombies/manager.rs
 pub const DEFAULT_APPROACH_DISTANCE: f32 // Default approach distance in metres if config is unavailable (matches data/poi.json).

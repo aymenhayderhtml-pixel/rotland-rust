@@ -16,6 +16,7 @@ use super::food::DogFood;
 use super::growth::DogGrowth;
 use super::mode::DogMode;
 use super::stray::Stray;
+use crate::orders::{DogSpecialty, MemberOrder, OrdersConfig, SquadOrder};
 
 /// The Dogs manager: owns the one live pet dog, tracks strays and dead count.
 // Godot: DogManager.cs
@@ -35,6 +36,13 @@ pub struct Dogs {
     /// R59-10: the mode the dog had when the pen wiring sent it to the kennel (runtime only, not saved).
     /// None when the pen did not send it. The attack end puts it back.
     pub pen_return: Option<DogMode>,
+    /// V10 N4: order-wheel numbers and the dog's current order.
+    pub(super) orders_cfg: OrdersConfig,
+    pub(super) dog_order: MemberOrder,
+    /// The order last pushed into the dog (so plain Follow leaves G/K alone).
+    pub(super) pushed_order: SquadOrder,
+    /// The specialty whose bonuses are already on the dog.
+    pub(super) applied_specialty: DogSpecialty,
 }
 
 impl Dogs {
@@ -51,6 +59,10 @@ impl Dogs {
             mover: CharacterMover::new(0.3, 0.8),
             kennel_centre: None,
             pen_return: None,
+            orders_cfg: OrdersConfig::default(),
+            dog_order: MemberOrder::new(),
+            pushed_order: SquadOrder::Follow,
+            applied_specialty: DogSpecialty::None,
         }
     }
 
@@ -61,7 +73,9 @@ impl Dogs {
 
     pub fn from_repo() -> Result<Self, String> {
         let config = DogConfigData::from_repo()?;
-        Ok(Self::new(config))
+        let mut dogs = Self::new(config);
+        dogs.orders_cfg = OrdersConfig::from_repo().unwrap_or_default();
+        Ok(dogs)
     }
 
     pub fn has_dog(&self) -> bool {
@@ -117,6 +131,127 @@ impl Dogs {
     pub fn set_mode(&mut self, mode: DogMode) {
         if let Some(dog) = self.dog.as_mut() {
             dog.set_mode(mode);
+        }
+    }
+
+    /// V10 N4: the numbers of the order wheel and dog training.
+    pub fn orders_config(&self) -> &OrdersConfig {
+        &self.orders_cfg
+    }
+
+    /// V10 N4: what the dog was last ordered to do.
+    pub fn dog_order(&self) -> SquadOrder {
+        self.dog_order.order()
+    }
+
+    /// V10 N4: the zombie id the dog's order points at (Attack my target).
+    pub fn dog_order_target_id(&self) -> Option<u64> {
+        self.dog_order.target_id()
+    }
+
+    /// V10 N4: gives the dog an order picked on the wheel.
+    pub fn set_dog_order(
+        &mut self,
+        order: SquadOrder,
+        player: Vec3,
+        forward: Vec3,
+        target: Option<(u64, Vec3)>,
+        loot: Option<Vec3>,
+    ) {
+        let member = self.dog.as_ref().map_or(player, |d| d.position());
+        self.dog_order.apply(order, member, player, forward, target, loot, &self.orders_cfg);
+        // An explicit pick always takes effect, even Follow over the G key's Stay.
+        self.push_dog_order(true);
+    }
+
+    /// V10 N4: per-frame order upkeep (a moving target, timers, walking back).
+    pub fn tick_dog_order(
+        &mut self,
+        dt: f32,
+        player: Vec3,
+        target: Option<(u64, Vec3)>,
+    ) {
+        let member = self.dog.as_ref().map_or(player, |d| d.position());
+        self.dog_order.step(dt, member, player, target, &self.orders_cfg);
+        self.push_dog_order(false);
+    }
+
+    /// Copies the current order onto the dog. Plain Follow is pushed only once (unless
+    /// `force`), so the player's own G / K keys keep working afterwards.
+    fn push_dog_order(&mut self, force: bool) {
+        let order = self.dog_order.order();
+        if !force && order == SquadOrder::Follow && self.pushed_order == SquadOrder::Follow {
+            return;
+        }
+        let anchor = self.dog_order.anchor();
+        let focus = self.dog_order.target_id();
+        let Some(dog) = self.dog.as_mut() else { return };
+        if dog.is_dead() {
+            return;
+        }
+        // A night attack sends the dog to its kennel: leave that wiring alone until it ends.
+        if dog.mode() == DogMode::Kennel {
+            return;
+        }
+        self.pushed_order = order;
+        match order {
+            SquadOrder::Follow | SquadOrder::Retreat => {
+                dog.set_mode(DogMode::Follow);
+                dog.set_order_goal(None);
+            }
+            SquadOrder::HoldPosition => {
+                dog.set_mode(DogMode::Stay);
+                dog.set_order_goal(None);
+            }
+            SquadOrder::AttackTarget => {
+                dog.set_mode(DogMode::Follow);
+                dog.set_order_goal(None);
+            }
+            SquadOrder::LootNearby => {
+                dog.set_mode(DogMode::Follow);
+                dog.set_order_goal(anchor);
+            }
+            SquadOrder::ScoutAhead => {
+                dog.set_mode(DogMode::Follow);
+                let arrived = anchor.is_some_and(|a| {
+                    let flat = Vec3::new(dog.position().x - a.x, 0.0, dog.position().z - a.z);
+                    flat.length() <= 2.0 // new: DECISIONS 2026-12-10 (close enough to the scout point)
+                });
+                if arrived {
+                    // Waits at the scout point until the order timer ends.
+                    dog.set_mode(DogMode::Stay);
+                    dog.set_order_goal(None);
+                } else {
+                    dog.set_order_goal(anchor);
+                }
+            }
+        }
+        let focus = if order == SquadOrder::AttackTarget {
+            focus
+        } else {
+            None
+        };
+        dog.combat.set_focus_target(focus);
+    }
+
+    /// V10 N4: puts the unlocked specialty's bonuses on the dog (once per specialty).
+    pub fn apply_specialty(&mut self) {
+        let cfg = &self.orders_cfg;
+        let Some(dog) = self.dog.as_mut() else { return };
+        let specialty = dog.specialty();
+        if specialty == self.applied_specialty {
+            return;
+        }
+        self.applied_specialty = specialty;
+        dog.combat.set_specialty_bonuses(
+            specialty.guard_bite_range_bonus_m(cfg),
+            specialty.guard_bite_cooldown_factor(cfg),
+        );
+        dog.combat.set_pins_runners(specialty == DogSpecialty::Guard);
+        let bonus = specialty.pack_weight_bonus(cfg);
+        if bonus > 0.0 {
+            let max = dog.pack().max_weight();
+            dog.pack_mut().set_max_weight(max + bonus);
         }
     }
 
@@ -220,6 +355,9 @@ impl Dogs {
         dog.health.set_current(health);
         dog.place_at(at);
         self.dog = Some(dog);
+        self.dog_order = MemberOrder::new();
+        self.pushed_order = SquadOrder::Follow;
+        self.applied_specialty = DogSpecialty::None;
         id
     }
 

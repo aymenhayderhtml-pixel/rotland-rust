@@ -1,13 +1,30 @@
-/// The car's hit points (port of scripts/Vehicles/CarHealth.cs).
+//! The car's (and bike's) hit points and its five wear parts (V3).
+//!
+//! Overall health still decides when a vehicle is a wreck; the parts add the finer damage:
+//! a low engine, a dead battery, flat tires, a leaking tank and a bent chassis.
+
+use game_core::items::Inventory;
+use serde_json::Value;
+
+use crate::vehicles::parts::{
+    DriveEffects, PartKind, PartRepair, PartStatus, VehicleParts, drive_effects,
+};
+
+/// The car's hit points (port of scripts/Vehicles/CarHealth.cs), plus its wear parts.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CarHealth {
     pub(crate) max: f32,
     pub(crate) current: f32,
+    parts: VehicleParts,
 }
 
 impl CarHealth {
     pub fn new(max: f32) -> Self {
-        Self { max, current: max }
+        Self {
+            max,
+            current: max,
+            parts: VehicleParts::new(),
+        }
     }
 
     pub fn max(&self) -> f32 {
@@ -33,6 +50,10 @@ impl CarHealth {
     pub fn damage(&mut self, amount: f32) {
         if amount > 0.0 {
             self.current = (self.current - amount).max(0.0);
+            // The same hit also wears the parts (chassis plus one other).
+            if self.max > 0.0 {
+                self.parts.damage_spread(amount / self.max);
+            }
         }
     }
 
@@ -46,6 +67,49 @@ impl CarHealth {
         }
         let before = self.current;
         self.current = (self.current + amount).min(self.max);
-        self.current - before
+        let restored = self.current - before;
+        if self.max > 0.0 {
+            self.parts.repair_worst(restored / self.max);
+        }
+        restored
+    }
+
+    /// The five wear parts (engine, battery, tires, fuel tank, chassis).
+    pub fn parts(&self) -> &VehicleParts {
+        &self.parts
+    }
+
+    /// What the part health does to driving.
+    pub fn drive_effects(&self) -> DriveEffects {
+        drive_effects(&self.parts)
+    }
+
+    /// False when the battery is dead: the engine will not start.
+    pub fn can_start(&self) -> bool {
+        self.drive_effects().can_start
+    }
+
+    /// One row per part for the inspect panel.
+    pub fn part_statuses(&self) -> Vec<PartStatus> {
+        self.parts.statuses()
+    }
+
+    /// Uses a part item from the bag on one part.
+    pub fn use_part_item(
+        &mut self,
+        kind: PartKind,
+        inventory: &mut Inventory,
+    ) -> Option<PartRepair> {
+        self.parts.use_item(kind, inventory)
+    }
+
+    /// The parts as a save value (stored with the vehicle).
+    pub fn parts_to_save(&self) -> Value {
+        self.parts.to_save()
+    }
+
+    /// Restores parts from a save value; old saves without parts stay like new.
+    pub fn parts_from_save(&mut self, value: &Value) {
+        self.parts.from_save(value);
     }
 }

@@ -96,4 +96,13 @@ impl TownThreat {
         }
         ThreatEvent::CaravanArrived { town: town.to_string(), units }
     }
+
+    /// Adds threat (negative takes it away), never below 0. V10 W4 Z3: plague nests push it up
+    /// every day and destroying one calms the town down. An overrun town does not change.
+    pub fn add_threat(&mut self, delta: f64) {
+        if self.overrun || !delta.is_finite() {
+            return;
+        }
+        self.level = (self.level + delta).max(0.0);
+    }
 }

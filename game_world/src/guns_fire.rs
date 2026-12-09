@@ -5,6 +5,7 @@ use glam::Vec3;
 use physics::PhysicsWorld;
 
 use game_core::damage::DamageInfo;
+use game_core::weapons::ammo::AmmoDef;
 use game_core::weapons::WeaponDef;
 use game_zombie::zombie::Noise;
 
@@ -132,8 +133,21 @@ pub fn resolve_hits(
     physics: &PhysicsWorld,
     max_range: f32,
 ) -> Vec<GunHit> {
+    resolve_hits_ammo(rays, def, targets, physics, max_range, None)
+}
+
+/// Like [`resolve_hits`], but with an ammo variant: its damage scale and tag are applied to every
+/// hit (hollow point, armor piercing, slug, fire arrow).
+pub fn resolve_hits_ammo(
+    rays: &[Ray],
+    def: &WeaponDef,
+    targets: &[GunTarget],
+    physics: &PhysicsWorld,
+    max_range: f32,
+    ammo: Option<&AmmoDef>,
+) -> Vec<GunHit> {
     rays.iter()
-        .filter_map(|ray| resolve_one(ray, def, targets, physics, max_range))
+        .filter_map(|ray| resolve_one(ray, def, targets, physics, max_range, ammo))
         .collect()
 }
 
@@ -143,6 +157,7 @@ fn resolve_one(
     targets: &[GunTarget],
     physics: &PhysicsWorld,
     max_range: f32,
+    ammo: Option<&AmmoDef>,
 ) -> Option<GunHit> {
     let dir = ray.dir.normalize_or_zero();
     if dir == Vec3::ZERO {
@@ -166,11 +181,15 @@ fn resolve_one(
         // A wall at the same distance counts as the wall, so a target behind it never takes a hit.
         (Some((distance, id, head)), wall) if wall.is_none_or(|w| distance < w.distance) => {
             let point = ray.origin + dir * distance;
-            let amount = if head {
+            let base = if head {
                 def.damage * def.headshot_multiplier
             } else {
                 def.damage
             };
+            let amount = ammo.map_or(base, |a| a.damage(base));
+            // R87: a shotgun pellet is tagged "shotgun" (strong hit for limb loss).
+            let base_tag = if def.pellets > 1 { "shotgun" } else { "bullet" };
+            let damage_type = ammo.map_or_else(|| base_tag.to_string(), |a| a.damage_tag(base_tag));
             Some(GunHit {
                 target: Some(id),
                 point,
@@ -180,8 +199,7 @@ fn resolve_one(
                     source: None,
                     hit_point: point,
                     direction: dir,
-                    // R87: a shotgun pellet is tagged "shotgun" (strong hit for limb loss).
-                    damage_type: if def.pellets > 1 { "shotgun" } else { "bullet" }.to_string(),
+                    damage_type,
                     headshot: head,
                     leg_hit: false,
                 }),

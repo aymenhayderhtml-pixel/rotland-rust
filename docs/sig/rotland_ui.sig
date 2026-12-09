@@ -452,7 +452,9 @@ pub fn motor_notices(info: &MotorHudInfo, flags: &mut MotorNoticeFlags, keys: &M
 pub fn draw_motor_hud(painter: &egui::Painter, screen: &Rect, time: f64, info: &MotorHudInfo, scale: f32,) // Draws the motor boat readout at the bottom-right, where the car dashboard sits.
 
 rotland_ui/src/hud/boosts.rs
-pub struct BoostsHudInfo { heal_seconds: f32, adrenaline_seconds: f32, nvg_on: bool, nvg_charge_frac: f32 } // Live boosts & night-vision snapshot passed from gameplay into the HUD.
+pub const MEAL_PILLS: usize // How many meal buff pills the HUD row can show (the default slot count in data/nutrition.json).
+pub struct MealHud { buff: MealBuff, seconds: f32 } // One meal buff pill (V10 S3).
+pub struct BoostsHudInfo { heal_seconds: f32, adrenaline_seconds: f32, nvg_on: bool, nvg_charge_frac: f32, meals: [Option<MealHud>; MEAL_PILLS] } // Live boosts, night-vision battery and meal buffs snapshot passed from gameplay into the HUD.
 BoostsHudInfo::has_any(&self) -> bool
 pub fn draw_boosts(painter: &egui::Painter, screen: &Rect, boosts: Option<&BoostsHudInfo>, scale: f32, config: &HudConfig,) // Draws active boost timers and night-vision battery bar beside the vitals stack.
 
@@ -666,9 +668,16 @@ pub fn draw_vehicle_hud(painter: &egui::Painter, screen: &Rect, time: f64, info:
 
 rotland_ui/src/hud/vehicle/helpers.rs
 
+rotland_ui/src/hud/vehicle/parts_panel.rs
+pub struct PartRow { name: String, fraction: f32, state: String, item: String, patch_item: Option<String>, can_replace: bool } // One part row on the inspect panel.
+pub struct PartsPanelInfo { title: String, rows: Vec<PartRow>, selected: usize, footer: String } // Everything the hood inspect panel draws.
+pub fn part_colour(fraction: f32) -> Color32 // Bar colour: red when broken, orange when low, green when fine.
+pub fn draw_parts_panel(painter: &egui::Painter, screen: &Rect, info: &PartsPanelInfo, scale: f32) // Draws the centred inspect panel.
+
 rotland_ui/src/hud/vitals.rs
-pub struct DogHudInfo { name: String, health: f32, max_health: f32 } // Live information for pet dog HUD strip.
+pub struct DogHudInfo { name: String, health: f32, max_health: f32, level: u32, specialty: &'static str } // Live information for pet dog HUD strip.
 DogHudInfo::new(name: String, health: f32, max_health: f32) -> Self
+DogHudInfo::with_training(mut self, level: u32, specialty: &'static str) -> Self // V10 N4: adds the dog's level and specialty to the strip.
 pub struct VitalsTrailState { health_trail: f32, stamina_trail: f32, food_trail: f32, water_trail: f32, initialized: bool } // Persistent state for smooth "recent damage" trails on vital bars.
 VitalsTrailState::new() -> Self
 VitalsTrailState::update(&mut self, health: f32, stamina: f32, food_frac: Option<f32>, water_frac: Option<f32>, dt: f32, config: &HudBarsConfig,) // Updates vital bar trails toward current values using delta time.
@@ -716,6 +725,7 @@ pub mod keys_ui
 pub mod map_ui
 pub mod menus
 pub mod metro_ui
+pub mod orders_ui
 pub mod settings
 pub mod shop_ui
 
@@ -947,6 +957,13 @@ rotland_ui/src/metro_ui/outline.rs
 pub fn site_corners(site: &MetroSite) -> [Vec2 // The four world-space corners of the city square.
 pub fn discovered(site: &MetroSite, explore: &game::MapExplore) -> bool // True once any sample point over the square is revealed on the explore map.
 pub fn streets_on_map<'a>(layout: &'a MetroLayout, explore: &game::MapExplore,) -> Vec<&'a MetroStreet> // The streets whose midpoint cell is revealed (so only explored streets are drawn).
+
+rotland_ui/src/orders_ui.rs
+pub const WHEEL_RADIUS: f32 // Radius of the label ring.
+pub const WHEEL_INNER_RADIUS: f32 // Radius of the empty middle.
+pub const WHEEL_PAD: f32 // Extra space drawn around the ring for the background.
+pub fn slot_center(center: Pos2, radius: f32, slot: usize, slots: usize) -> Pos2 // Centre of a slot on the ring: slot 0 at the top, clockwise.
+pub fn draw_order_wheel(ctx: &egui::Context, hovered: Option<usize>) // Draws the wheel in the middle of the screen with the hovered slot lit.
 
 rotland_ui/src/post_look.rs
 pub struct Exposure { filmic: f32, aces: f32, agx: f32 } // Exposure per curve (each curve is set so 0.18 grey lands near the same brightness).

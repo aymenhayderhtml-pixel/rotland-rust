@@ -1,0 +1,21 @@
+{
+  "_why": {
+    "slotCount": "How many meal buffs can be active at once. A 4th meal replaces the oldest.",
+    "meals": "Item id -> buff. buff: maxHp, staminaRegen, warmth, carry or xp. amount: a fraction for maxHp/staminaRegen/warmth/xp (0.15 = +15%), kg for carry. minutes: how long the slot lasts.",
+    "spoilDays": "In data/items.json, not here: game days until a food stack spoils. Missing = never spoils (canned, salted, smoked, jarred)."
+  },
+  "slotCount": 3,
+  "meals": {
+    "cooked_meat":    { "buff": "maxHp",        "amount": 0.15, "minutes": 10 },
+    "fish_cooked":    { "buff": "staminaRegen", "amount": 0.25, "minutes": 10 },
+    "baked_potato":   { "buff": "carry",        "amount": 5.0,  "minutes": 12 },
+    "vegetable_stew": { "buff": "warmth",       "amount": 0.15, "minutes": 12 },
+    "veggie_stew":    { "buff": "warmth",       "amount": 0.12, "minutes": 12 },
+    "mushroom_soup":  { "buff": "maxHp",        "amount": 0.10, "minutes": 8 },
+    "bone_broth":     { "buff": "staminaRegen", "amount": 0.20, "minutes": 8 },
+    "fish_pie":       { "buff": "xp",           "amount": 0.25, "minutes": 10 },
+    "apple_pie":      { "buff": "xp",           "amount": 0.20, "minutes": 10 },
+    "berry_jam":      { "buff": "carry",        "amount": 4.0,  "minutes": 10 },
+    "herbal_tea":     { "buff": "warmth",       "amount": 0.10, "minutes": 6 }
+  }
+}

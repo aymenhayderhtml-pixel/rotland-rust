@@ -50,6 +50,9 @@ fn load_tier_zombie_mults() -> Vec<f32> {
 pub struct PlayState {
     pub items: Arc<ItemRegistry>,
     pub weapons: WeaponRegistry,
+    /// Ammo variants (V10 C3) from data/ammo_types.json and the chosen type per weapon id.
+    pub ammo: game::AmmoRegistry,
+    pub ammo_choice: std::collections::HashMap<String, usize>,
     pub wear_config: game::WearConfig,
     pub attachments: game::AttachmentRegistry,
     pub inventory: Inventory,
@@ -113,9 +116,14 @@ pub struct PlayState {
     /// Medical conditions (bleeding, fracture, infection, food poisoning) and their tuning.
     pub medical_cfg: game::MedicalConfig,
     pub medical: game::MedicalState,
+    /// V10 S3: the 3 meal buff slots and which food gives which buff from data/nutrition.json.
+    pub nutrition_cfg: game::nutrition::NutritionConfig,
+    pub nutrition: game::nutrition::NutritionState,
     /// V10 S2: the worn clothing (7 layers, wetness) and its numbers from data/clothing.json.
     pub clothing_cfg: game::clothing::ClothingConfig,
     pub clothing: game::clothing::ClothingState,
+    /// V10 W4 B4: claimed safehouses (claim flags, boards) from data/claims.json.
+    pub claims: crate::claims::ClaimsPlay,
     pub night_vision: game::NightVision,
     pub metro_herds: crate::play_metro::MetroHerdRuntime,
     pub mega_herds: crate::mega_herd_play::MegaHerdRuntime,
@@ -134,6 +142,8 @@ pub enum HandChange {
     Health(f32),
     /// The campfire kit was used: place a fire in front (needs the ground, so main.rs does it).
     PlaceCampfire,
+    /// The claim flag was used: claim the building the player stands in (or release it).
+    PlaceClaimFlag,
     /// A holdable tool (such as the fishing rod) was taken out; the value is its model id.
     Tool(String),
     ToggleNightVision,
@@ -161,6 +171,10 @@ impl PlayState {
     pub fn new(seed: u64) -> Result<Self, String> {
         let items = ItemRegistry::from_repo().map_err(|e| format!("data/items.json: {e:?}"))?;
         let weapons = WeaponRegistry::load(&paths::repo_path("data/weapons.json")).map_err(|e| format!("data/weapons.json: {e:?}"))?;
+        let ammo = game::AmmoRegistry::from_repo().unwrap_or_else(|e| {
+            log::warn!("data/ammo_types.json: {e}; no ammo variants");
+            game::AmmoRegistry::default()
+        });
         let wear_config = game::WearConfig::from_repo().map_err(|e| format!("data/weapon_wear.json: {e}"))?;
         let attachments = game::AttachmentRegistry::from_repo().map_err(|e| format!("data/attachments.json: {e}"))?;
         let config = SpawnConfig::load_default().map_err(|e| format!("data/spawning.json: {e}"))?;
@@ -174,6 +188,11 @@ impl PlayState {
         let items = Arc::new(items);
         let camp = crate::camp::Camp::new(seed as i32, items.clone())?;
         inventory.set_registry(items.clone());
+        // V10 W4 B4: a new game starts with its claim flag(s)
+        let claims = crate::claims::ClaimsPlay::load();
+        if let Some(cfg) = claims.cfg.as_ref() {
+            inventory.add("claim_flag", cfg.starter_flags);
+        }
         let director_cfg = DirectorConfig::load_default()
             .unwrap_or_else(|e| {
                 log::warn!("data/director.json: {e}; using default");
@@ -184,6 +203,8 @@ impl PlayState {
         Ok(Self {
             items,
             weapons,
+            ammo,
+            ammo_choice: std::collections::HashMap::new(),
             wear_config,
             attachments,
             inventory,
@@ -230,11 +251,17 @@ impl PlayState {
             boosts: game::Boosts::new(),
             medical_cfg: game::MedicalConfig::from_repo().unwrap_or_default(),
             medical: game::MedicalState::new(seed),
+            nutrition_cfg: game::nutrition::NutritionConfig::from_repo().unwrap_or_else(|e| {
+                log::warn!("data/nutrition.json: {e}; meal buffs off");
+                game::nutrition::NutritionConfig::default()
+            }),
+            nutrition: game::nutrition::NutritionState::new(),
             clothing_cfg: game::clothing::ClothingConfig::from_repo().unwrap_or_else(|e| {
                 log::warn!("data/clothing.json: {e}; clothing uses defaults");
                 game::clothing::ClothingConfig::default()
             }),
             clothing: game::clothing::ClothingState::new(),
+            claims,
             night_vision: game::NightVision::new(),
             metro_herds: crate::play_metro::MetroHerdRuntime::default(),
             mega_herds: crate::mega_herd_play::MegaHerdRuntime::default(),

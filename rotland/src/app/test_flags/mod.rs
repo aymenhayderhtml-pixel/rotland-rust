@@ -30,6 +30,8 @@ mod graphics;
 mod hit_feel;
 #[cfg(test)]
 mod hit_feel_tests;
+mod hospital;
+mod bunker;
 mod horse;
 mod horse_picture_cam;
 mod job_flags;
@@ -156,6 +158,10 @@ pub struct TestFlags {
     pub metro: Option<String>,
     /// `--mine=entrance|hall`: stand at the mine entrance or on the hall floor (MINE-2B).
     pub mine: Option<String>,
+    /// `--hospital[=inside|entrance]`: stand inside St. Jude Hospital or in front of it (V10 W4A).
+    pub hospital: Option<String>,
+    /// `--bunker[=inside|hatch]`: stand inside the Sector 4 Bunker or at its hatch (V10 W4B).
+    pub bunker: Option<String>,
     /// `--mine-shop[=stand|open]`: stand at the mine shop stall or open its UI (MINE-6).
     pub mine_shop: Option<MineShopFlag>,
     /// `--boat=<spot>`: teleport to a lake picture spot (`BOAT_FLAG_NAMES`, R49-01, R50-04).
@@ -279,6 +285,14 @@ impl TestFlags {
             fixed_dt: args.value("--fixed-dt").is_some(),
             weather,
             mine: args.value("--mine").map(|v| v.trim().to_ascii_lowercase()),
+            hospital: args
+                .value("--hospital")
+                .map(|v| v.trim().to_ascii_lowercase())
+                .or_else(|| args.flag("--hospital").then(|| "inside".to_string())),
+            bunker: args
+                .value("--bunker")
+                .map(|v| v.trim().to_ascii_lowercase())
+                .or_else(|| args.flag("--bunker").then(|| "inside".to_string())),
             mine_shop: MineShopFlag::from_args(args),
             ..Self::default()
         };

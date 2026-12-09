@@ -12,6 +12,7 @@ pub mod horses;
 pub mod melee;
 pub mod melee_depth;
 pub mod melee_guard;
+pub mod orders;
 pub mod pens;
 pub mod projectiles;
 pub mod raiders;

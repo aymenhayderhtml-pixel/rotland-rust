@@ -100,6 +100,7 @@ impl WorldGenerator {
             has_outer: false,
             metro: None,
             mine: None,
+            bunker: None,
             cabin_pads_off: false,
             poi_pad: crate::poi_pad::PoiPadConfig::from_repo().expect("failed to load data/poi_pad.json"),
             cabin_cache: std::sync::Mutex::new(std::collections::HashMap::new()),

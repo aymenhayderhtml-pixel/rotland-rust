@@ -32,6 +32,70 @@
       "_insideSdfM": "a point is inside the mine when its carved distance is below this",
       "actorKeepM": 3.0,
       "_actorKeepM": "inside mode, actors outside the interior are still drawn this close to the camera"
+    },
+    {
+      "id": "hospital",
+      "layout": "hospital",
+      "_layout": "St. Jude Hospital's own layout generator (world::hospital)",
+      "portal": [0.0, 0.0, 0.0],
+      "_portal": "the hospital's street door in its own metres (matches data/hospital.json portal); the world position is the site origin plus this",
+      "outsideParts": ["entrance", "shell"],
+      "_outsideParts": "the entrance room and the exterior shell are seen from outside; past the inner door the game is in inside mode",
+      "lamps": {
+        "rgb": [1.0, 0.95, 0.85],
+        "rangeM": 10.0,
+        "energy": 0.7,
+        "angleDeg": 160.0,
+        "dynamic": 6,
+        "_dynamic": "inside mode: moving things get this many nearest hospital lamps"
+      },
+      "draw": {
+        "rangeM": 120.0,
+        "uploadsPerFrame": 4,
+        "visibleHops": 2,
+        "_visibleHops": "inside mode draws the rooms this many graph steps from the camera's room"
+      },
+      "solid": {
+        "rangeM": 80.0,
+        "offExtraM": 20.0,
+        "_offExtraM": "a block's collider is removed only when the player is rangeM + this far"
+      },
+      "insideSdfM": 0.5,
+      "_insideSdfM": "kept for the generic inside data shape; the hospital classifies by room boxes",
+      "actorKeepM": 4.0,
+      "_actorKeepM": "inside mode, actors outside the interior are still drawn this close to the camera"
+    },
+    {
+      "id": "bunker",
+      "layout": "bunker",
+      "_layout": "the bunker's own box layout (world::bunker)",
+      "portal": [0.0, 0.0, 0.0],
+      "_portal": "the hatch floor is the bunker's [0,0,0], so the world position is the hatch site origin",
+      "outsideParts": ["hatch"],
+      "_outsideParts": "the hatch is the surface entry; past it the game is in inside mode",
+      "lamps": {
+        "rgb": [0.78, 0.86, 1.0],
+        "rangeM": 10.0,
+        "energy": 0.9,
+        "angleDeg": 160.0,
+        "dynamic": 6,
+        "_dynamic": "inside mode: moving things get this many nearest bunker lamps (cold white)"
+      },
+      "draw": {
+        "rangeM": 120.0,
+        "uploadsPerFrame": 8,
+        "visibleHops": 3,
+        "_visibleHops": "inside mode draws the blocks of parts this many graph steps from the camera's part"
+      },
+      "solid": {
+        "rangeM": 80.0,
+        "offExtraM": 20.0,
+        "_offExtraM": "a block's collider is removed only when the player is rangeM + this far"
+      },
+      "insideSdfM": 0.5,
+      "_insideSdfM": "a point is inside the bunker when its distance to the nearest space is below this",
+      "actorKeepM": 3.0,
+      "_actorKeepM": "inside mode, actors outside the interior are still drawn this close to the camera"
     }
   ]
 }

@@ -80,6 +80,8 @@ pub struct WorldGenerator {
     pub(crate) cabin_pads_off: bool,
     /// MINE-2A: the mineral mine's site (None when the world has no outer world or no mine data).
     pub(crate) mine: Option<crate::mine::MinePlacement>,
+    /// V10 W4B: the Sector 4 Bunker's hatch site (None when the world has no bunker data).
+    pub(crate) bunker: Option<crate::bunker::BunkerPlacement>,
     /// R54-02: cabins placed in each chunk, filled on first use (pure, so safe to reuse).
     pub(crate) cabin_cache: Mutex<HashMap<IVec2, Arc<Vec<PoiInstance>>>>,
 }

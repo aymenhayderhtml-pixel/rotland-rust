@@ -1,0 +1,16 @@
+{
+  "wheelHoldSeconds": 0.25,
+  "attackRangeM": 30,
+  "lootRadiusM": 15,
+  "retreatDistanceM": 4,
+  "scoutAheadM": 25,
+  "scoutSeconds": 30,
+  "lootSeconds": 20,
+  "dogSpecialtyLevel": 5,
+  "dogXpPerBite": 2,
+  "dogXpPerLevel": 8,
+  "dogTrackerRadiusM": 40,
+  "dogGuardRangeBonusM": 0.6,
+  "dogGuardCooldownFactor": 0.6,
+  "dogPackWeightBonus": 6
+}

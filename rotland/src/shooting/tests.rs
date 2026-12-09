@@ -34,6 +34,7 @@ fn shot_at_zombie_in_front_hits_and_lowers_health() {
         fire_held: false,
         reload_pressed: false,
         aiming: true,
+        ammo_index: 0,
     };
 
     let ev = shooting.update_targets(

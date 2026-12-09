@@ -30,9 +30,13 @@ pub struct KeyMap {
     pub movement: game::InputBindings,
     pub interact: KeyCode,
     pub reload: KeyCode,
+    /// X: cycle ammo type when the weapon has more than one.
+    pub cycle_ammo: KeyCode,
     /// G: stay / follow. Works with or without Shift.
     pub dog_stay: KeyCode,
     pub dog_home: (KeyCode, bool),
+    /// V10 N4: hold to open the order wheel (Z).
+    pub order_wheel: KeyCode,
     pub inventory: KeyCode,
     pub skills: KeyCode,
     pub bounties: KeyCode,
@@ -48,8 +52,10 @@ impl KeyMap {
             movement: game::InputBindings::from_keybindings(kb),
             interact: k("interact", KeyCode::KeyE),
             reload: k("reload", KeyCode::KeyR),
+            cycle_ammo: k("cycle_ammo", KeyCode::KeyX),
             dog_stay: kb.keycode_of("dog_stay").unwrap_or(KeyCode::KeyG),
             dog_home: kb.key_of("dog_home").unwrap_or((KeyCode::KeyK, false)),
+            order_wheel: k("order_wheel", KeyCode::KeyZ),
             inventory: k("inventory", KeyCode::Tab),
             skills: k("toggle_skills", KeyCode::KeyL),
             bounties: k("toggle_bounties", KeyCode::KeyJ),

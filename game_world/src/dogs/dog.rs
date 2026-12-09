@@ -6,6 +6,7 @@ use glam::Vec3;
 use game_core::health::Health;
 use game_core::items::{Inventory, ItemStack};
 use game_core::nav::NavPathFollower;
+use crate::orders::{DogProgress, DogSpecialty};
 use super::combat::DogCombat;
 use super::config::DogConfigData;
 use super::food::DogFood;
@@ -42,6 +43,10 @@ pub struct Dog {
     pub(super) combat: DogCombat,
     pub(super) steering: DogSteering,
     pub(super) nav_path: NavPathFollower,
+    /// V10 N4: where an order sends the dog (Scout ahead, Loot nearby). None for normal modes.
+    pub(super) order_goal: Option<Vec3>,
+    /// V10 N4: training (XP, level, specialty).
+    pub(super) progress: DogProgress,
 }
 
 impl Dog {
@@ -70,6 +75,8 @@ impl Dog {
             combat: DogCombat::new(),
             steering: DogSteering::new(id),
             nav_path: NavPathFollower::default(),
+            order_goal: None,
+            progress: DogProgress::new(),
         }
     }
 
@@ -93,6 +100,33 @@ impl Dog {
         if !self.is_dead() {
             self.mode = mode;
         }
+    }
+
+    /// V10 N4: where an order sends the dog, or None for its normal mode.
+    pub fn order_goal(&self) -> Option<Vec3> {
+        self.order_goal
+    }
+
+    pub fn set_order_goal(&mut self, goal: Option<Vec3>) {
+        self.order_goal = goal;
+    }
+
+    /// V10 N4: training level (1 at the start).
+    pub fn level(&self) -> u32 {
+        self.progress.level()
+    }
+
+    /// V10 N4: the specialty gained at level 5, or None.
+    pub fn specialty(&self) -> DogSpecialty {
+        self.progress.specialty()
+    }
+
+    pub fn progress(&self) -> &DogProgress {
+        &self.progress
+    }
+
+    pub fn progress_mut(&mut self) -> &mut DogProgress {
+        &mut self.progress
     }
 
     pub fn health(&self) -> &Health {

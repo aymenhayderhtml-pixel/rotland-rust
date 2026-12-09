@@ -3,9 +3,13 @@ use std::path::Path;
 
 use serde::Deserialize;
 
+pub mod ammo;
 pub mod attachments;
 pub mod wear;
 
+pub use ammo::{
+    AmmoDef, AmmoEffect, AmmoLoadError, AmmoRegistry, armor_mult_for_tag,
+};
 pub use attachments::{
     AttachEffects, AttachSlot, AttachmentDef, AttachmentLoadError, AttachmentRegistry,
     can_fit, effective_stats, kick_mult,
@@ -92,6 +96,9 @@ pub struct WeaponDef {
     pub magazine_size: u32,
     /// Item id of the ammo this gun uses, e.g. "pistol_ammo".
     pub ammo_item: String,
+    /// Ammo variants this weapon can load, in cycle order (data/ammo_types.json ids). Empty keeps
+    /// only `ammo_item`.
+    pub ammo_types: Vec<String>,
     pub reload_time: f32,
     /// Half-angle of the random cone when hip firing, in degrees.
     pub spread_hip_deg: f32,
@@ -166,6 +173,7 @@ impl Default for WeaponDef {
             fire_interval: 0.0,
             magazine_size: 0,
             ammo_item: String::new(),
+            ammo_types: Vec::new(),
             reload_time: 0.0,
             spread_hip_deg: 0.0,
             spread_aim_deg: 0.0,

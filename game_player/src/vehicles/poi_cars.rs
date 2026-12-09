@@ -5,6 +5,9 @@ use std::f32::consts::FRAC_PI_2;
 
 use glam::{Vec2, Vec3};
 
+use game_core::items::Inventory;
+
+use crate::vehicles::parts::{SalvagePlan, VehiclePartsConfig, salvage_plan as plan_salvage};
 use crate::vehicles::spawn_rules;
 
 /// Extra room kept around a parked car when checking its spot (metres).
@@ -173,5 +176,67 @@ impl super::manager::Cars {
         let at = drop_position(spot, ground_y);
         self.spawn_car(&id, &colour, at, parked_car_yaw(poi_yaw), fuel, health);
         true
+    }
+
+    /// True when this car is a wreck that has not been stripped for parts yet (V3).
+    pub fn can_salvage(&self, car_id: &str) -> bool {
+        self.get(car_id).is_some_and(|car| car.can_salvage())
+    }
+
+    /// The parts and time a salvage of `car_id` would give, or `None` when it cannot be salvaged.
+    pub fn salvage_plan(&self, car_id: &str, mechanics_level: u32) -> Option<SalvagePlan> {
+        if !self.can_salvage(car_id) {
+            return None;
+        }
+        Some(plan_salvage(self.seed, car_id, mechanics_level, VehiclePartsConfig::shared()))
+    }
+
+    /// Strips a wreck after the hold finished: the parts go into `inventory` and the wreck
+    /// is marked stripped. Returns what was given, or `None` when the bag has no room.
+    pub fn salvage_wreck(
+        &mut self,
+        car_id: &str,
+        inventory: &mut Inventory,
+        mechanics_level: u32,
+    ) -> Option<SalvagePlan> {
+        let plan = self.salvage_plan(car_id, mechanics_level)?;
+        if !plan.items.iter().all(|drop| inventory.can_add(&drop.item, drop.count)) {
+            return None;
+        }
+        for drop in &plan.items {
+            inventory.add(&drop.item, drop.count);
+        }
+        self.get_mut(car_id)?.mark_salvaged();
+        Some(plan)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::vehicles::Cars;
+
+    #[test]
+    fn a_wreck_gives_parts_once() {
+        let mut cars = Cars::from_repo().expect("data/vehicles.json must load");
+        cars.spawn_car("wreck_test", "red", Vec3::ZERO, 0.0, 0.0, 0.0);
+        assert!(cars.can_salvage("wreck_test"));
+
+        let plan = cars.salvage_plan("wreck_test", 0).expect("a wreck has a plan");
+        assert_eq!(plan, cars.salvage_plan("wreck_test", 0).expect("the plan is stable"));
+
+        let mut bag = Inventory::new();
+        let given = cars.salvage_wreck("wreck_test", &mut bag, 0).expect("salvaged");
+        assert_eq!(given, plan);
+        assert!(!cars.can_salvage("wreck_test"), "a stripped wreck gives no more");
+        assert!(cars.salvage_wreck("wreck_test", &mut bag, 0).is_none());
+    }
+
+    #[test]
+    fn a_drivable_car_cannot_be_salvaged() {
+        let mut cars = Cars::from_repo().expect("data/vehicles.json must load");
+        cars.spawn_car("ok_car", "blue", Vec3::ZERO, 0.0, 20.0, 300.0);
+        assert!(!cars.can_salvage("ok_car"));
+        assert!(cars.salvage_plan("ok_car", 0).is_none());
     }
 }

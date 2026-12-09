@@ -68,6 +68,7 @@ pub(super) fn step_guard_and_weapons(
     let captured = ctx.ui.cursor_captured && !ctx.ui.screen_open();
     let right_pressed = captured && ctx.input.mouse_pressed(MouseButton::Right);
     let reload_pressed = !in_car && captured && ctx.input.pressed(ctx.ui.keys.reload);
+    let cycle_ammo_pressed = !in_car && captured && ctx.input.pressed(ctx.ui.keys.cycle_ammo);
     step_guard(
         ctx.input,
         ctx.dt,
@@ -89,6 +90,7 @@ pub(super) fn step_guard_and_weapons(
         captured,
         right_pressed,
         reload_pressed,
+        cycle_ammo_pressed,
         ctx.render,
         ctx.world,
         ctx.actors,

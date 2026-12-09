@@ -66,6 +66,7 @@ mod fishing_catch_tests;
 mod fishing_world_tests;
 mod fishing_data_tests;
 mod flowfield_tests;
+mod nests_tests;
 mod fp_motion;
 mod guild_task_hook_tests;
 mod guild_task_data_tests;

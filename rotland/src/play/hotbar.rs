@@ -29,6 +29,7 @@ impl PlayState {
             // Godot's ItemUse: using the flashlight item switches it on and off
             HotbarAction::UseItem { item_id } if item_id == "flashlight" => Some(HandChange::ToggleFlashlight),
             HotbarAction::UseItem { item_id } if item_id == "campfire_kit" => Some(HandChange::PlaceCampfire),
+            HotbarAction::UseItem { item_id } if item_id == "claim_flag" => Some(HandChange::PlaceClaimFlag),
             HotbarAction::UseItem { item_id } => self.use_item(&item_id),
             _ => None,
         }

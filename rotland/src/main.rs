@@ -43,6 +43,7 @@ mod combat_bash;
 mod combat_damage;
 mod companion_model;
 mod companion_view;
+mod companion_orders;
 mod crates;
 mod dev_panel;
 mod dog_view;
@@ -54,6 +55,7 @@ mod horse_ride;
 mod horse_save;
 mod horse_tame_play;
 mod horse_view;
+mod hospital;
 mod downed_play;
 mod explosion_view;
 mod fishing_view;
@@ -70,8 +72,10 @@ mod heavy_carry_play;
 mod heavy_carry_play_tests;
 mod metro_subway;
 mod inside_world;
+mod bunker;
 mod mine;
 mod mine_shop;
+mod nests;
 #[cfg(test)]
 mod metro_subway_tests;
 #[cfg(test)]
@@ -95,6 +99,7 @@ mod metro_play;
 mod metro_radio;
 mod metro_render;
 mod comfort_play;
+mod claims; // new: V10 W4 B4 claim flags and safehouses
 mod journal_play; // new: V10 P6 the auto journal
 mod play;
 mod play_metro;

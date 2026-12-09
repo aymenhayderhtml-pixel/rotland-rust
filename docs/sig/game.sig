@@ -50,7 +50,7 @@ pub fn describe_godot_code(code: u32) -> String // Text representation for a God
 game/src/keybinds/mod.rs
 pub struct KeyBindings { current: HashMap<String, u32> } // Key rebinding system.
 KeyBindings::new() -> Self // Creates a new `KeyBindings` instance populated with all defaults.
-KeyBindings::is_bindable(action: &str) -> bool // Returns true if `action` is one of the 31 bindable gameplay actions.
+KeyBindings::is_bindable(action: &str) -> bool // Returns true when `action` is one of the bindable gameplay actions.
 KeyBindings::label_of(action: &str) -> &'static str // User-friendly display label for an action (e.g. "Interact / use").
 KeyBindings::default_of(action: &str) -> u32 // Default Godot integer key code for an action (0 if unknown).
 KeyBindings::code_of(&self, action: &str) -> u32 // Active Godot key code for an action (falls back to default if not present).

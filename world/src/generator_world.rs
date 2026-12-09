@@ -12,6 +12,7 @@ pub(crate) use road_field::RoadHeightField;
 use glam::Vec2;
 
 use crate::biome::BiomeId;
+use crate::bunker::{BunkerConfig, BunkerPlacement, SiteInputs as BunkerSiteInputs};
 use crate::generator::WorldGenerator;
 use crate::mine::{find_site, MineConfig, MinePlacement, SiteInputs};
 
@@ -37,6 +38,38 @@ impl WorldGenerator {
             &SiteInputs { natural: &natural, is_mountain: &is_mountain, is_blocked: &is_blocked, centre },
         );
         self.mine = Some(MinePlacement { cfg, site: found.site });
+    }
+
+    /// V10 W4B: places the Sector 4 Bunker's hatch once per world, after the mine (it keeps clear of
+    /// the mine's whole footprint). The site search runs on the terrain without the bunker.
+    pub fn attach_bunker(&mut self) {
+        let cfg = match BunkerConfig::load() {
+            Ok(cfg) => cfg,
+            Err(e) => {
+                eprintln!("warning: {e}; the world has no bunker");
+                return;
+            }
+        };
+        let centre = self.origin + Vec2::from(cfg.site.search_centre);
+        let clear = cfg.site.clear_m;
+        // Keep the hatch clear of the mine's whole footprint (its tunnels span far from the mouth).
+        let mine_area = self.mine.as_ref().map(|m| {
+            let (lo, hi) = m.site.world_xz_bounds(&m.cfg);
+            (lo - Vec2::splat(clear), hi + Vec2::splat(clear))
+        });
+        let found = {
+            let natural = |x: f32, z: f32| self.height_unpadded(x, z);
+            let biome = |x: f32, z: f32| self.biome(x, z);
+            let is_blocked = |x: f32, z: f32| {
+                let p = Vec2::new(x, z);
+                let over_mine = mine_area.is_some_and(|(lo, hi)| p.cmpge(lo).all() && p.cmple(hi).all());
+                self.mine_blocked(x, z, clear) || over_mine
+            };
+            let inputs =
+                BunkerSiteInputs { natural: &natural, biome: &biome, is_blocked: &is_blocked, centre };
+            crate::bunker::find_site(&cfg, self.seed, &inputs)
+        };
+        self.bunker = Some(BunkerPlacement { cfg, site: found.site });
     }
 
     /// True where the mine pad must not go: water, lake shore, river banks, towns, roads, the metro city.

@@ -202,11 +202,13 @@ game_core/src/health.rs
 pub enum IgnoredReason { Dead, Invulnerable } // Why a hit did nothing.
 pub struct DamageResult { dealt: f32, died_now: bool, ignored: Option<IgnoredReason> } // What one `Health::take_damage` call did.
 pub enum HealthEvent { Changed, Damaged, Died } // The Godot signals as data. The caller drains them with `Health::drain_events`, so no callbacks.
-pub struct Health { max: f32, current: f32, invulnerability_time: f32, dead: bool, since_hit: Option<f32>, events: Vec<HealthEvent> } // Hit points for anything that can be damaged (port of scripts/Combat/Health.cs).
+pub struct Health { max: f32, bonus_max: f32, current: f32, invulnerability_time: f32, dead: bool, since_hit: Option<f32>, events: Vec<HealthEvent> } // Hit points for anything that can be damaged (port of scripts/Combat/Health.cs).
 Health::new(max: f32) -> Self // Full health, no invulnerability window.
 Health::set_current(&mut self, value: f32) // Sets health directly (loading a save). 0 or less counts as full health, like a revive.
 Health::with_invulnerability(mut self, seconds: f32) -> Self // Sets the invulnerability window in seconds (0 = off).
 Health::max(&self) -> f32
+Health::base_max(&self) -> f32 // The maximum without temporary buffs (the base value from `Health::new`).
+Health::set_max_multiplier(&mut self, multiplier: f32) // Sets the temporary maximum multiplier from buffs (V10 S3 meals); 1.0 = none.
 Health::current(&self) -> f32
 Health::is_dead(&self) -> bool
 Health::invulnerability_time(&self) -> f32
@@ -312,9 +314,10 @@ pub enum ItemCategory { Food, Drink, Medical, Weapon, Ammo, Material, Tool, Plac
 ItemCategory::as_str(&self) -> &'static str
 pub struct ItemEffects { hunger: f32, thirst: f32, health: f32 } // Change to each survival stat when an item is used (port of scripts/Items/ItemEffects.cs).
 pub struct SkillBookDef { skill: String, xp_boost: f32 } // Skill book boost metadata loaded from `data/items.json` (`skillBook`).
-pub struct ItemDef { id: String, name: String, short_name: String, category: ItemCategory, weight: f32, max_stack: u32, value: u32, sell_value: Option<u32>, color: String, description: String, effects: ItemEffects, weapon_id: String, ammo_type: String, holdable: bool, heavy: bool, skill_book: Option<SkillBookDef> } // One item type definition loaded from data/items.json (port of scripts/Items/ItemDef.cs).
+pub struct ItemDef { id: String, name: String, short_name: String, category: ItemCategory, weight: f32, max_stack: u32, value: u32, sell_value: Option<u32>, color: String, description: String, effects: ItemEffects, weapon_id: String, ammo_type: String, holdable: bool, heavy: bool, skill_book: Option<SkillBookDef>, spoil_days: f32 } // One item type definition loaded from data/items.json (port of scripts/Items/ItemDef.cs).
 ItemDef::hotbar_label(&self) -> &str // The label the hotbar shows: short_name when set, otherwise name.
 ItemDef::is_weapon(&self) -> bool
+ItemDef::is_perishable(&self) -> bool // True when this item spoils over time in the bag (V10 S3: raw meat, fish, fruit...).
 ItemDef::weapon<'a>(&self, weapons: &'a WeaponRegistry) -> Option<&'a WeaponDef> // Links an item to its weapon definition in WeaponRegistry by weapon_id.
 
 game_core/src/items/hotbar.rs
@@ -856,6 +859,27 @@ game_core/src/springs/shove.rs
 pub fn shove_kick(cfg: &SpringConfig, knock: Vec3) -> Vec3 // Speed (m/s) that a hit with `knock` (flat knockback) gives the shove spring.
 pub fn step_shove(s: &mut Spring3, dt: f32, cfg: &SpringConfig) // Steps one shove spring by `dt` and clamps its offset to `hitShoveMaxM`.
 
+game_core/src/weapons/ammo.rs
+pub enum AmmoEffect { Standard, HollowPoint, ArmorPiercing, Slug, Buckshot, Fire } // What one ammo item does to a hit.
+AmmoEffect::tag(&self) -> &'static str // Short tag put on a `DamageInfo` damage type, e.g. `"bullet_ap"`.
+AmmoEffect::from_tag(tag: &str) -> Self // Reads an effect back from a damage type tag (`"shotgun_slug"` -> Slug).
+pub struct AmmoDef { id: String, name: String, effect: AmmoEffect, damage_mult: f32, armored_mult: f32, ignore_armor: bool, pellets: u32, range_mult: f32, burn: bool } // One ammo variant from `data/ammo_types.json`, keyed by the ammo item id.
+AmmoDef::damage(&self, base: f32) -> f32 // Damage of one hit after this ammo.
+AmmoDef::range(&self, base: f32) -> f32 // Range of one shot after this ammo.
+AmmoDef::pellets_or(&self, weapon_pellets: u32) -> u32 // Pellets for one shot: the ammo's own count, or the weapon's when the ammo sets none.
+AmmoDef::armor_multiplier(&self, base_armor: f32) -> f32 // The target's armor multiplier after this ammo. Armor piercing ignores it; hollow point
+AmmoDef::damage_tag(&self, base: &str) -> String // Damage type of one hit, so the live hit code can read the ammo back.
+pub fn armor_mult_for_tag(tag: &str, base_armor: f32) -> f32 // The armor multiplier a hit of this damage tag gets on top of the target's own armor.
+pub struct AmmoRegistry { defs: BTreeMap<String, AmmoDef> } // Every ammo variant from `data/ammo_types.json`, keyed by item id.
+pub enum AmmoLoadError { Io, Parse }
+AmmoRegistry::from_repo() -> Result<Self, AmmoLoadError> // Loads `data/ammo_types.json` from the repository root.
+AmmoRegistry::load(path: &Path) -> Result<Self, AmmoLoadError> // Reads an ammo file at `path`.
+AmmoRegistry::from_json(text: &str) -> Result<Self, serde_json::Error> // Parses ammo JSON text. Each entry's `id` is set from its key.
+AmmoRegistry::get(&self, id: &str) -> Option<&AmmoDef> // The ammo variant with this item id, or None.
+AmmoRegistry::len(&self) -> usize
+AmmoRegistry::is_empty(&self) -> bool
+AmmoRegistry::iter(&self) -> impl Iterator<Item = &AmmoDef> // Every ammo variant, in id order.
+
 game_core/src/weapons/attachments.rs
 pub enum AttachSlot { Optic, Muzzle, Magazine, Grip, Stock } // Mount slot on a weapon. At most one attachment per slot can be active at a time.
 AttachSlot::as_str(&self) -> &'static str // Lowercase slot key used in JSON files (`data/attachments.json`, `data/weapon_mounts.json`).
@@ -878,13 +902,14 @@ pub fn kick_mult(mods: &[String], weapon_id: &str, reg: &AttachmentRegistry) -> 
 pub fn effective_stats(base: &WeaponDef, mods: &[String], reg: &AttachmentRegistry) -> WeaponDef // Computes a weapon's effective stats with `mods` applied.
 
 game_core/src/weapons/mod.rs
+pub mod ammo
 pub mod attachments
 pub mod wear
 pub enum WeaponKind { Melee, Gun, Bow, Throwable } // Melee weapons swing; guns fire; bows shoot arrows; throwables are thrown. Unknown kinds fail the load so a typo in data is caught early.
 pub struct WeaponAnim { attack: Option<String>, impact: f32, aim: Option<String>, fire: Option<String>, reload: Option<String>, bash: Option<String> } // Clip names the player plays with a weapon (the "anim" block of weapons.json).
 pub struct WeaponHold { pos: [f32; 3], rot: [f32; 3] } // Offset of the model from the default grip. Pos in metres, rot in degrees (x, y, z).
 pub struct WeaponScope { fov: f32, sensitivity: f32 } // Zoom while aiming: `fov` in degrees, mouse look scaled by `sensitivity`.
-pub struct WeaponDef { id: String, name: String, kind: WeaponKind, damage: f32, range: f32, arc_deg: f32, windup: f32, cooldown: f32, stamina_cost: f32, knockback: f32, stagger: f32, max_targets: u32, noise_radius: f32, two_handed: bool, headshot_multiplier: f32, fire_interval: f32, magazine_size: u32, ammo_item: String, reload_time: f32, spread_hip_deg: f32, spread_aim_deg: f32, pellets: u32, scope: Option<WeaponScope>, auto: bool, recoil_climb: f32, bash_damage: f32, bash_impact: f32, mag_swap: Option<[f32; 2]>, gravity: f32, draw_time: f32, arrow_speed: f32, projectile_model: String, throwable: bool, throw_speed: f32, throw_damage: f32, pickup_chance: f32, max_flight_seconds: f32, bounce_restitution: f32, fuse: f32, blast_radius: f32, blast_damage: f32, min_edge_frac: f32, anim: WeaponAnim, model: String, hold: WeaponHold, aim_hold: Option<WeaponHold>, fp_hold: Option<WeaponHold>, tags: Vec<String>, color: String, size: [f32; 3] } // Stats for one weapon, one entry of data/weapons.json (port of scripts/Combat/WeaponDef.cs).
+pub struct WeaponDef { id: String, name: String, kind: WeaponKind, damage: f32, range: f32, arc_deg: f32, windup: f32, cooldown: f32, stamina_cost: f32, knockback: f32, stagger: f32, max_targets: u32, noise_radius: f32, two_handed: bool, headshot_multiplier: f32, fire_interval: f32, magazine_size: u32, ammo_item: String, ammo_types: Vec<String>, reload_time: f32, spread_hip_deg: f32, spread_aim_deg: f32, pellets: u32, scope: Option<WeaponScope>, auto: bool, recoil_climb: f32, bash_damage: f32, bash_impact: f32, mag_swap: Option<[f32; 2]>, gravity: f32, draw_time: f32, arrow_speed: f32, projectile_model: String, throwable: bool, throw_speed: f32, throw_damage: f32, pickup_chance: f32, max_flight_seconds: f32, bounce_restitution: f32, fuse: f32, blast_radius: f32, blast_damage: f32, min_edge_frac: f32, anim: WeaponAnim, model: String, hold: WeaponHold, aim_hold: Option<WeaponHold>, fp_hold: Option<WeaponHold>, tags: Vec<String>, color: String, size: [f32; 3] } // Stats for one weapon, one entry of data/weapons.json (port of scripts/Combat/WeaponDef.cs).
 WeaponDef::is_gun(&self) -> bool
 WeaponDef::is_bow(&self) -> bool
 WeaponDef::is_throwable(&self) -> bool

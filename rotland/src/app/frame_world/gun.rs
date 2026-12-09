@@ -53,6 +53,16 @@ pub(super) fn gun_block(
         || horse_phase.is_busy()
         || getting_up
         || saddle.is_some();
+    // V10 C3: X cycles the ammo type when the weapon lists more than one and the bag holds some
+    if !in_car
+        && captured
+        && input.pressed(ui.keys.cycle_ammo)
+        && def.is_some_and(|w| w.is_gun())
+        && let (Some(play_state), Some(weapon)) = (play.play.as_mut(), def)
+    {
+        play_state.cycle_ammo(weapon);
+    }
+    let ammo_index = def.map_or(0, |w| play.play.as_ref().map_or(0, |p| p.ammo_index(w)));
     let shoot = shooting::ShootInput {
         // --autoattack clicks every other frame, so semi-automatic guns see a fresh press each time
         fire_pressed: !blocked
@@ -62,6 +72,7 @@ pub(super) fn gun_block(
         // R reloads on foot, flip recovery in a car
         reload_pressed: !in_car && input.pressed(ui.keys.reload),
         aiming: !blocked && captured && input.mouse_held(MouseButton::Right),
+        ammo_index,
     };
     render.gun_feel.update(dt);
     if let Some(ev) = run_shoot(dt, shoot, play, actors, render, world) {
@@ -102,6 +113,7 @@ fn run_shoot(
             animal_bonus,
             horses: actors.horses.as_mut(),
             raiders: play.raiders.as_mut(),
+            nests: Some(&mut play.nests),
         },
         &world.physics,
     )?;

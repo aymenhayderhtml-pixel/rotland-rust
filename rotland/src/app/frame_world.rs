@@ -24,14 +24,23 @@ pub fn update_needs(
     audio: &mut Option<audio::Audio>,
 ) {
     let _phase = engine::timing::PhaseScope::new("world streaming");
+    // V10 S3: food spoils with game time (60 real seconds = 1 game hour by default).
+    let game_hours = if play.clock_frozen {
+        0.0
+    } else {
+        dt / (60.0 * play.clock.minutes_per_game_hour.max(0.001))
+    };
     if let (Some(play_state), Some(p), Some(c)) = (
         play.play.as_mut(),
         actors.player_ctrl.as_mut(),
         actors.combat.as_mut(),
     ) {
         let dead = c.is_dead() || actors.downed.is_down();
+        // V10 S3: a meal can raise the maximum health for a while.
+        c.health.set_max_multiplier(play_state.nutrition.max_health_multiplier());
         let (damage, heal) = play_state.needs_tick(
             dt,
+            game_hours,
             p.is_sprinting,
             dead,
             (c.health.current(), c.health.max()),

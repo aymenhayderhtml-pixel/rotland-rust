@@ -296,6 +296,56 @@ pub(super) fn step_dogs(
         {
             d.sim.snap_home_ground_y(world.height(pos.x, pos.z));
         }
+        // V10 N4: keep a "Loot nearby" dog pointed at loot and let it pick dropped items up.
+        if d.sim.dog_order() == game::orders::SquadOrder::LootNearby {
+            let loot_radius = d.sim.orders_config().loot_radius_m;
+            let dog_pos = d.sim.dog().map_or(player, |g| g.position());
+            let mut points: Vec<Vec3> = world.near_crates_scratch.iter().map(|c| c.position).collect();
+            if let Some(ps) = play.play.as_ref() {
+                points.extend(ps.world_items.items().iter().map(|i| i.position));
+            }
+            match game::orders::nearest_point(dog_pos, &points, loot_radius) {
+                Some(spot) => {
+                    let reached = d
+                        .sim
+                        .dog()
+                        .and_then(|g| g.order_goal())
+                        .is_none_or(|goal| goal.distance(spot) < 1.5); // new: DECISIONS 2026-12-10 (dog near enough to retarget)
+                    if reached {
+                        d.sim.set_dog_order(
+                            game::orders::SquadOrder::LootNearby,
+                            player,
+                            game::yaw_forward(p.yaw),
+                            None,
+                            Some(spot),
+                        );
+                    }
+                }
+                None => d.sim.set_dog_order(
+                    game::orders::SquadOrder::Follow,
+                    player,
+                    game::yaw_forward(p.yaw),
+                    None,
+                    None,
+                ),
+            }
+            // Dropped items within reach go into the dog's pack.
+            if let Some(ps) = play.play.as_mut()
+                && let Some(dog) = d.sim.dog_mut()
+                && !dog.is_dead()
+                && let Some((idx, item_id, count)) = ps
+                    .world_items
+                    .nearest_within(dog.position(), 2.0) // new: DECISIONS 2026-12-10 (dog pickup reach)
+                    .map(|(i, it)| (i, it.item_id.clone(), it.count))
+            {
+                let left = dog.pack_mut().add_with_registry(&item_id, count, &ps.items);
+                if left == 0 {
+                    ps.world_items.remove(idx);
+                } else if let Some(it) = ps.world_items.get_mut(idx) {
+                    it.count = left;
+                }
+            }
+        }
         for bite in f.bites {
             match wildlife_opt.as_deref_mut() {
                 Some(w) if bite.target_id >= wildlife::FIRST_ANIMAL_ID => {

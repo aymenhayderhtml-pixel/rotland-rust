@@ -13,6 +13,7 @@ mod metro_spawn_tests;
 pub mod mine_spawn;
 #[cfg(test)]
 mod mine_spawn_tests;
+pub mod nests;
 pub mod poi_zombies;
 pub mod spawner;
 pub mod spawner_config;
@@ -36,6 +37,10 @@ pub use flowfield::FlowField;
 pub use horde::*;
 pub use metro_spawn::*;
 pub use mine_spawn::*;
+pub use nests::{
+    place_nests, wave_offsets, Nest, NestAnchor, NestConfigData, NestHit, NestLootEntry, NestReward,
+    NestSpot, Nests, NESTS_SAVE_ID,
+};
 pub use poi_zombies::*;
 pub use spawner::{
     ActiveZombie, CampDensityRule, SpawnConfig, SpawnConfigData, SpawnContext, SpawnOrder,

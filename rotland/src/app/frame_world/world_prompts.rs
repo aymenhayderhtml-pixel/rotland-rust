@@ -30,6 +30,13 @@ pub(super) fn world_block(
     let interact_range = focus.interact_range;
     let npc_none = focus.npc.is_none();
     let mut other_dist = focus.other_dist;
+    // V10 W4 B4: boards at a claim use the breaching numbers (same code as base boarding).
+    let board_rules = play.breach.cfg.as_ref().map_or_else(game::claims::BoardRules::default, |c| game::claims::BoardRules {
+        board_wood: c.board_wood,
+        max_boards: c.max_boards,
+        board_seconds: c.board_seconds,
+    });
+    let mut sleep_hour = None;
     let corpse_prompt = focus.corpse_prompt.take();
     let (free_world, rescue_interact, radio_interact) =
         rescue_radio_ticks(play, actors, world, ui, ppos, free, pressed, dt);
@@ -70,6 +77,39 @@ pub(super) fn world_block(
                 focus.pressed = false;
             }
         }
+        // V10 W4 B4: a claimed safehouse's bed, chest or flag in reach
+        let claim_prompt = if free_world && safe_absent && npc_none && !play_state.has_prompt() {
+            let crate::play::PlayState { claims, inventory, hotbar, .. } = play_state;
+            claims.interact_tick(
+                dt,
+                ppos,
+                focus.pressed && !ui.e_used,
+                focus.shift,
+                board_rules,
+                inventory,
+                hotbar,
+            )
+        } else {
+            None
+        };
+        if let Some(prompt) = claim_prompt {
+            play_state.set_prompt(prompt.text);
+            other_dist = other_dist.min(prompt.distance);
+            if prompt.consumed {
+                ui.e_used = true;
+                focus.pressed = false;
+            }
+            match prompt.effect {
+                Some(crate::claims::ClaimEffect::Slept { hour }) => {
+                    let toast = play_state.claims.config().map(|c| c.prompts.slept.clone());
+                    sleep_hour = Some((hour, toast));
+                }
+                Some(crate::claims::ClaimEffect::OpenStorage) => {
+                    ui.camp_ui = Some(camp_ui::CampUiState::new(camp_ui::CampScreen::Bank));
+                }
+                None => {}
+            }
+        }
         apply_world_prompts(
             play_state,
             audio,
@@ -80,6 +120,19 @@ pub(super) fn world_block(
         );
         focus.other_dist = other_dist;
         focus.rescue_free = rescue_interact.is_none();
+    }
+    // Sleeping moves the clock forward to the morning hour and saves at the end of the frame.
+    if let Some((hour, toast)) = sleep_hour {
+        let now = play.clock.hour;
+        let hours = if now < hour { hour - now } else { 24.0 - now + hour };
+        play.clock.advance_hours(hours);
+        play.hour = play.clock.hour;
+        if let Some(play_state) = play.play.as_mut() {
+            play_state.claims.pending_save = true;
+            if let Some(text) = toast {
+                play_state.show_toast(text);
+            }
+        }
     }
 }
 

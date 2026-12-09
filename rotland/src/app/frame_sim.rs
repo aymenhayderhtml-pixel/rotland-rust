@@ -169,6 +169,11 @@ pub fn update_sim(
         let _phase = engine::timing::PhaseScope::new("pens");
         super::frame_pens::update(dt, world, actors, play);
     }
+    // V10 W4 Z3: plague nests (ambient zombies, daily town threat, map marker, destroyed loot)
+    {
+        let _phase = engine::timing::PhaseScope::new("nests");
+        crate::nests::step(dt, world, actors, play);
+    }
     {
         let _phase = engine::timing::PhaseScope::new("horses");
         super::frame_horses::step_horses(dt, render, play, actors, world);

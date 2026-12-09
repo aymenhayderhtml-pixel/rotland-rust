@@ -2,8 +2,16 @@
 //! `data/inside_worlds.json` lists every interior (the mountain mine is entry #1); `mine.rs`
 //! resolves the mine's entry for this world's placement.
 
+mod bunker;
+mod hospital;
 mod mine;
 
+pub use bunker::{bunker_inside, warn_on_mismatch as warn_bunker_on_mismatch};
+pub use hospital::hospital_inside;
+#[cfg(test)]
+pub use bunker::bunker_entry;
+#[cfg(test)]
+pub use hospital::{hospital_entry, HOSPITAL_INSIDE_ID};
 pub use mine::{mine_entry, mine_inside, warn_on_mismatch};
 
 use glam::Vec3;

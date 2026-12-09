@@ -161,7 +161,24 @@ impl Dog {
     ) -> Vec3 {
         match self.mode {
             DogMode::Follow => {
-                if let Some(p_pos) = player_pos {
+                if let Some(goal) = self.order_goal {
+                    // V10 N4: an order (Scout ahead, Loot nearby) sends the dog to a point first.
+                    let dist = DogMotion::flat(goal - self.position).length();
+                    if dist <= cfg.stop_distance.max(1.0) {
+                        self.order_goal = None;
+                        self.nav_path.reset();
+                        self.motion.idle(dt);
+                        self.speed = 0.0;
+                        Vec3::ZERO
+                    } else {
+                        let speed = if dist > cfg.catch_up_distance {
+                            cfg.run_speed
+                        } else {
+                            cfg.walk_speed
+                        };
+                        self.walk_toward(goal, speed, dt, cfg, mover, physics, nav)
+                    }
+                } else if let Some(p_pos) = player_pos {
                     self.follow_player(p_pos, player_forward, dt, cfg, mover, physics, nav)
                 } else {
                     self.nav_path.reset();

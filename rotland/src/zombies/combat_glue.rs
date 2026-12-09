@@ -36,13 +36,13 @@ impl Zombies {
             damage.amount *= vulnerable_multiplier;
         }
         // V10 Z1: the riot's torso plate takes only a quarter of a body shot; head shots are normal.
+        // V10 C3: armor piercing ignores the plate, hollow point is worse against it.
         if z.kind == "riot"
             && let Some(cfg) = self.special_cfg.as_deref()
         {
-            damage.amount *= game::zombie::riot_hit_multiplier(
-                &cfg.riot,
-                headshot,
-                damage.hit_point.y - feet_y,
+            damage.amount *= game::armor_mult_for_tag(
+                &damage.damage_type,
+                game::zombie::riot_hit_multiplier(&cfg.riot, headshot, damage.hit_point.y - feet_y),
             );
         }
         let result = z.health.take_damage(damage.clone());

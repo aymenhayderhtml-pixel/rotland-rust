@@ -29,6 +29,7 @@ const ACTION_SOURCES: &[(&str, &str)] = &[
 const MODEL_ALLOW_LIST: &[(&str, &str)] = &[
     ("zombie_spitter", "V10 Z1: the walker look tinted at runtime, no baked model needed."),
     ("zombie_riot", "V10 Z1: the walker look tinted at runtime, no baked model needed."),
+    ("plague_nest", "V10 W4 Z3: the nest glb is new, the model pack is rebuilt after the wave."),
 ];
 
 /// Growth stages of a farm crop: each crop's `model` is a prefix (`wheat` -> `wheat_sprout` ...).

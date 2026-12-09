@@ -16,6 +16,10 @@ pub struct DogHudInfo {
     pub name: String,
     pub health: f32,
     pub max_health: f32,
+    /// V10 N4: training level.
+    pub level: u32,
+    /// V10 N4: specialty name ("Tracker", "Guard", "Packhound" or "").
+    pub specialty: &'static str,
 }
 
 impl DogHudInfo {
@@ -24,7 +28,16 @@ impl DogHudInfo {
             name,
             health,
             max_health,
+            level: 1,
+            specialty: "",
         }
+    }
+
+    /// V10 N4: adds the dog's level and specialty to the strip.
+    pub fn with_training(mut self, level: u32, specialty: &'static str) -> Self {
+        self.level = level;
+        self.specialty = specialty;
+        self
     }
 }
 
@@ -246,8 +259,13 @@ pub fn draw_dog_hud(
     let base_y = screen.max.y - 118.0 * scale;
 
     // Dog name and HP text
+    let training = if d.specialty.is_empty() {
+        format!("Lv{}", d.level)
+    } else {
+        format!("Lv{} {}", d.level, d.specialty)
+    };
     let label_text = format!(
-        "{}{}  {:.0}/{:.0} HP",
+        "{}{}  {training}  {:.0}/{:.0} HP",
         if is_low { "! " } else { "" },
         d.name,
         d.health,

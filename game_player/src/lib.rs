@@ -16,6 +16,7 @@ pub mod medical;
 pub mod melee_combo;
 pub mod mining;
 pub mod night_vision;
+pub mod nutrition;
 pub mod player;
 pub mod riding;
 pub mod riding_weapon;

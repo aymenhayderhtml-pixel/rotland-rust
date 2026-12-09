@@ -121,6 +121,14 @@ impl LivingWorld {
         self.index_of(id).map_or(0.0, |i| self.towns[i].threat.level)
     }
 
+    /// Adds (or removes, negative) threat of a town. V10 W4 Z3: plague nests raise it daily and
+    /// destroying one lowers it. Unknown ids and overrun towns do nothing.
+    pub fn change_threat(&mut self, id: &str, delta: f64) {
+        if let Some(i) = self.index_of(id) {
+            self.towns[i].threat.add_threat(delta);
+        }
+    }
+
     /// True when the town has been overrun (false for an unknown id).
     pub fn is_overrun(&self, id: &str) -> bool {
         self.index_of(id).is_some_and(|i| self.towns[i].threat.overrun)

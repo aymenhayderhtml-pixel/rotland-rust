@@ -178,8 +178,13 @@ pub fn check_scripted_timers(
         save_now(session, world, actors, play);
         engine::timing::count_save_written();
     }
-    // A rest at the safe house bed saves the game (R44-05)
-    if std::mem::take(&mut play.safe_house.pending_save) {
+    // A rest at the safe house bed or a claimed safehouse bed saves the game (R44-05, V10 W4 B4)
+    let rested = std::mem::take(&mut play.safe_house.pending_save);
+    let claimed_rest = play
+        .play
+        .as_mut()
+        .is_some_and(|ps| std::mem::take(&mut ps.claims.pending_save));
+    if rested || claimed_rest {
         save_now(session, world, actors, play);
     }
 }

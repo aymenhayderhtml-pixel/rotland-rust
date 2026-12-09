@@ -84,6 +84,12 @@ pub struct WorldState {
     pub ore: Option<game::OreNodes>,
     /// MINE-7: mine zombie runtime (spawned/dead/respawn + save); None until a mine ticks.
     pub mine_zombies: Option<crate::mine::zombies::MineZombieRuntime>,
+    /// V10 W4B: the Sector 4 Bunker inside world of this world; None when the world has none.
+    pub bunker: Option<crate::bunker::BunkerWorld>,
+    /// V10 W4B: bunker zombie runtime (spawned/dead/respawn + save); None until a bunker ticks.
+    pub bunker_zombies: Option<crate::bunker::zombies::BunkerZombieRuntime>,
+    /// V10 W4A: the St. Jude Hospital inside world of this world; None when the world has no town.
+    pub hospital: Option<crate::hospital::HospitalWorld>,
     pub falling: HashMap<String, (glam::IVec2, streaming::TreeSlot)>,
     pub poi_markers: HashMap<String, Vec<Vec3>>,
     pub poi_zombies: Option<game::PoiZombies>,

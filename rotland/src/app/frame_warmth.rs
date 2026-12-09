@@ -62,7 +62,8 @@ pub fn update_weather_and_warmth(dt: f32, play: &mut PlaySide, world: &WorldStat
     };
     pl.clothing
         .step_wetness(&pl.clothing_cfg, dt_game, rain, swimming, near_fire);
-    let clothing_insulation = pl.clothing.warmth_insulation(&pl.clothing_cfg);
+    // V10 S3: a warm meal adds insulation for a while.
+    let clothing_insulation = pl.clothing.warmth_insulation(&pl.clothing_cfg) + pl.nutrition.warmth_bonus();
     let in_camp = generator
         .settlements()
         .iter()

@@ -55,7 +55,7 @@ pub fn draw_details_panel(
             ui, state, s.count, selected, can_use, is_weapon, in_hand, can_split, is_clothing,
         );
 
-        draw_item_details(ui, def, is_weapon, view);
+        draw_item_details(ui, def, s, is_weapon, view);
     } else {
         draw_empty_slot(ui);
     }
@@ -152,6 +152,7 @@ fn draw_action_buttons(
 fn draw_item_details(
     ui: &mut egui::Ui,
     def: Option<&game::ItemDef>,
+    stack: &game::ItemStack,
     is_weapon: bool,
     view: &HubView,
 ) {
@@ -159,6 +160,23 @@ fn draw_item_details(
     ui.add_space(8.0);
     ui.separator();
     ui.add_space(6.0);
+
+    // V10 S3: perishable food shows its freshness (kept on the stack's wear value).
+    if let Some(d) = def
+        && d.is_perishable()
+    {
+        let fresh = stack.condition();
+        let (text, color) = if fresh <= 0.0 {
+            ("Spoiled - eating it can poison you".to_string(), Color32::from_rgb(220, 90, 80))
+        } else {
+            (
+                format!("Freshness: {:.0}%", fresh * 100.0),
+                Color32::from_rgb(190, 190, 140),
+            )
+        };
+        ui.label(RichText::new(text).size(12.0).color(color));
+        ui.add_space(4.0);
+    }
 
     if let Some(d) = def
         && !d.description.is_empty()

@@ -62,6 +62,10 @@ pub struct PlaySide {
     pub power: crate::power_play::PowerPlay,
     /// V10 S4: comfort at camp and the Rested buff.
     pub comfort: game::comfort::ComfortState,
+    /// V10 W4 Z3: plague nests (built from the world seed; saved under "nests").
+    pub nests: crate::nests::NestPlay,
+    /// V10 N4: the order wheel and the per-companion orders.
+    pub companion_orders: crate::companion_orders::CompanionOrders,
 }
 
 impl Default for PlaySide {
@@ -101,6 +105,8 @@ impl Default for PlaySide {
             mine_shop: crate::mine_shop::MineShopPlay::default(),
             power: crate::power_play::PowerPlay::default(),
             comfort: game::comfort::ComfortState::default(),
+            companion_orders: crate::companion_orders::CompanionOrders::new(),
+            nests: crate::nests::NestPlay::default(),
         }
     }
 }

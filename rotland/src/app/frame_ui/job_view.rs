@@ -85,7 +85,18 @@ pub fn job_pins(play: &PlayState, world: &WorldState, player_xz: Vec2) -> (Vec<M
         frame_guild::build_places(world).iter().map(|p| (p.name.to_string(), p.position)).collect()
     };
     let distress_spots: Vec<[f32; 3]> = play.camp.distress.accepted().iter().map(|c| c.position).collect();
-    pins_from_parts(player_xz, &explore_names, &clear_types, &explore_places, &play.map.found, &distress_spots)
+    let (mut pins, notices) =
+        pins_from_parts(player_xz, &explore_names, &clear_types, &explore_places, &play.map.found, &distress_spots);
+    // V10 W4 B4: claimed safehouses show on the map and the minimap (a camp icon).
+    for claim in play.claims.state.list() {
+        pins.push(MapMarker::new(
+            game::MapMarkerKind::Camp,
+            Vec2::new(claim.x, claim.z),
+            "",
+            false,
+        ));
+    }
+    (pins, notices)
 }
 
 /// Pure: the pins and notices from the parts `job_pins` gathers.

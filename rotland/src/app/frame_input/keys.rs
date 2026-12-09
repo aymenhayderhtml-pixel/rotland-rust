@@ -40,6 +40,13 @@ pub fn process_input(
     if dead {
         actions = Actions::default();
     }
+    // V10 N4: hold Z for the companion / dog order wheel (mouse aims, release picks).
+    let blocked = ui.screen_open() || ui.menus.as_ref().is_some_and(|m| m.is_open());
+    crate::companion_orders::on_order_input(input, &keys, dt, blocked || dead, world, actors, play);
+    if play.companion_orders.wheel.is_open() {
+        // While the wheel is open the mouse aims it instead of turning the camera.
+        actions.look_delta = (0.0, 0.0);
+    }
     handle_dog_keys(input, &keys, dev_typing, actors, play, ui);
     super::build::handle_build_mode(input, render, world, actors, play, ui);
     hotbar::finish(
@@ -167,6 +174,12 @@ fn handle_escape_and_menus(
     play: &mut PlaySide,
 ) -> bool {
     let mut build_escaped = false;
+    // A menu opening while the order wheel is held cancels it (no order is picked on release).
+    if play.companion_orders.wheel.is_open()
+        && (ui.screen_open() || ui.menus.as_ref().is_some_and(|m| m.is_open()))
+    {
+        play.companion_orders.wheel.cancel();
+    }
     if input.pressed(KeyCode::Escape) && play.build_mode.active && !ui.screen_open() {
         play.build_mode.set_active(false);
         build_escaped = true;

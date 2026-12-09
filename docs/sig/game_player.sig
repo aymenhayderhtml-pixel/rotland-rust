@@ -384,6 +384,7 @@ pub mod medical
 pub mod melee_combo
 pub mod mining
 pub mod night_vision
+pub mod nutrition
 pub mod player
 pub mod riding
 pub mod riding_weapon
@@ -525,6 +526,45 @@ NightVision::new() -> Self
 NightVision::toggle(&mut self, inventory: &mut Inventory, cfg: &NightVisionConfig) -> bool // Toggles night vision. Turning on requires existing charge or 1 `battery` in `inventory`.
 NightVision::update(&mut self, dt: f32, inventory: &mut Inventory, cfg: &NightVisionConfig) // Drains charge while `on`. At 0 it consumes the next battery or turns off.
 NightVision::strength(&self) -> f32 // Visual strength: `1.0` when on, `0.0` when off.
+
+game_player/src/nutrition/config.rs
+pub enum MealBuff { MaxHp, StaminaRegen, Warmth, Carry, Xp } // One kind of meal buff. The meaning of a meal's `amount` depends on it:
+MealBuff::short(self) -> &'static str // Short label for the HUD pill.
+MealBuff::label(self) -> &'static str // Full name for toasts and tooltips.
+pub struct MealBuffDef { buff: MealBuff, amount: f32, minutes: f32 } // What one food item gives when eaten as a cooked meal.
+pub struct NutritionConfig { slot_count: usize, meals: BTreeMap<String, MealBuffDef> } // `data/nutrition.json`: how many meal slots and which food gives which buff.
+NutritionConfig::from_repo() -> Result<Self, String> // Loads `data/nutrition.json` from the repository root.
+NutritionConfig::load(path: &Path) -> Result<Self, String> // Reads a nutrition JSON file at `path`.
+NutritionConfig::from_json(text: &str) -> Result<Self, String> // Parses `data/nutrition.json` text and checks the numbers.
+NutritionConfig::validate(&self) -> Result<(), String> // Rejects a zero slot count and bad meal numbers.
+NutritionConfig::meal(&self, item_id: &str) -> Option<&MealBuffDef> // The buff one item gives as a meal, if it is one.
+
+game_player/src/nutrition/mod.rs
+
+game_player/src/nutrition/spoil.rs
+pub fn freshness(stack: &ItemStack) -> f32 // 1.0 = fresh, 0.0 = spoiled.
+pub fn after_hours(def: &ItemDef, fresh: f32, hours: f32) -> f32 // Freshness after `hours` more in-game hours in the bag (linear over `spoilDays`).
+pub fn tick_inventory(inv: &mut Inventory, items: &ItemRegistry, hours: f32) // Decays every perishable stack by `hours` of in-game time. Preserved food
+pub fn worst_freshness(inv: &Inventory, item_id: &str) -> Option<f32> // Least fresh stack of an item, or None when the bag has none.
+pub fn take_one(inv: &mut Inventory, item_id: &str) -> Option<f32> // Takes one unit of `item_id` from the least fresh stack (old food is eaten first).
+
+game_player/src/nutrition/state.rs
+pub const NUTRITION_SAVE_ID: &str // Save id of the nutrition state in the save file's extra systems.
+pub struct MealSlot { item_id: String, buff: MealBuff, amount: f32, seconds_left: f32, total_seconds: f32 } // One active meal buff. The oldest slot is the first of `NutritionState::meals`.
+pub struct NutritionState { meals: Vec<MealSlot> } // The active meal buffs, oldest first. A 4th meal drops the oldest.
+NutritionState::new() -> Self
+NutritionState::meals(&self) -> &[MealSlot]
+NutritionState::eat(&mut self, item_id: &str, cfg: &NutritionConfig) -> Option<MealBuff> // Eats one item: if it is a meal, refreshes its slot (or adds one, dropping the oldest
+NutritionState::tick(&mut self, dt: f32) // Counts the buffs down; expired slots are dropped.
+NutritionState::clear(&mut self) // Drops every buff (respawn).
+NutritionState::bonus(&self, buff: MealBuff) -> f32 // Total amount of one buff kind from all active slots.
+NutritionState::max_health_multiplier(&self) -> f32 // Multiplier for the player's maximum health.
+NutritionState::stamina_multiplier(&self) -> f32 // Multiplier for stamina regeneration.
+NutritionState::warmth_bonus(&self) -> f32 // Extra warmth insulation.
+NutritionState::carry_bonus_kg(&self) -> f32 // Extra carry capacity in kg.
+NutritionState::xp_multiplier(&self) -> f32 // Multiplier for skill XP gain.
+NutritionState::to_save(&self) -> serde_json::Value // Save value for the `nutrition` key.
+NutritionState::from_save(&mut self, data: &serde_json::Value) // Restores from a save value; broken data keeps the current state.
 
 game_player/src/player.rs
 pub const WALK_SPEED: f32
@@ -831,6 +871,8 @@ Bike::step(&mut self, dt: f32, input: Option<&BikeInput>, ground_y: f32, cfg: &B
 Bike::bump(&mut self) // A soft hit: the bike loses most of its speed but stays up.
 Bike::crash(&mut self, cfg: &BikeConfig) -> f32 // A hard hit: damage, the bike stops and the rider is off (V1 crash = fall off).
 Bike::exit_spot(&self, ground: impl Fn(f32, f32) -> f32) -> Vec3 // Where the rider stands after getting off: the left side, on the ground.
+Bike::part_statuses(&self) -> Vec<PartStatus> // One row per part for the inspect panel.
+Bike::use_part_item(&mut self, kind: PartKind, inventory: &mut Inventory) -> Option<PartRepair> // Uses a part item from the bag on one part.
 Bike::draw_state(&self, cfg: &BikeConfig) -> BikeDrawState
 Bike::rider_world(&self) -> Mat4 // The rider's world matrix on the bike (root at the footpegs, like the car's seat).
 Bike::to_record(&self) -> serde_json::Value
@@ -918,7 +960,7 @@ pub const VISUAL_WHEEL_RADIUS: f32 // Radius of the wheel `.glb` the renderer dr
 pub const NOISE_INTERVAL: f32
 pub struct CarDrawState { id: String, colour: String, model_name: String, world_matrix: Mat4, wheel_matrices: [Mat4; 4], door_open: f32, trunk_open: f32, lights_on: bool, braking: bool, reversing: bool, engine_on: bool, engine_rpm: f32, health_fraction: f32, is_wrecked: bool } // Visual draw state of a car for the engine renderer.
 pub struct CarStepEvents { noise_made: Option<(Vec3, f32)>, honk: bool, engine_rpm: f32, crash_intensity: f32, flip_recovered: bool } // Events produced by a car step.
-pub struct Car { id: String, colour: String, body: CarBody, tank: CarFuel, condition: CarHealth, trunk: Inventory, controls: CarControls, lights_on: bool, spin: [f32; 4], driven: bool, driver_id: Option<u64>, door_open: f32, door_hold_timer: f32, trunk_open: f32, trunk_target_open: bool, braking: bool, reversing: bool, engine_on: bool, engine_rpm: f32, noise_timer: f32, manual_lights: Option<bool> } // A drivable car entity (port of scripts/Vehicles/Car.cs).
+pub struct Car { id: String, colour: String, body: CarBody, tank: CarFuel, condition: CarHealth, trunk: Inventory, controls: CarControls, lights_on: bool, spin: [f32; 4], driven: bool, driver_id: Option<u64>, door_open: f32, door_hold_timer: f32, trunk_open: f32, trunk_target_open: bool, braking: bool, reversing: bool, engine_on: bool, engine_rpm: f32, noise_timer: f32, manual_lights: Option<bool>, salvaged: bool, stall_left: f32, stall_timer: f32, stall_roll: u32 } // A drivable car entity (port of scripts/Vehicles/Car.cs).
 Car::new(id: impl Into<String>, colour: impl Into<String>, cfg: &VehicleConfigData) -> Self
 Car::is_driven(&self) -> bool
 Car::set_driven(&mut self, driven: bool)
@@ -929,6 +971,10 @@ Car::damage_box(&self, cfg: &VehicleConfigData) -> CarDamageBox
 Car::compression(&self, wheel: usize) -> f32
 Car::is_grounded(&self) -> bool
 Car::exit_left_local(&self) -> Vec3
+Car::can_salvage(&self) -> bool // True when this car is a wreck that has not been stripped for parts (V3).
+Car::mark_salvaged(&mut self) // Marks a wreck as stripped so it gives no more parts.
+Car::part_statuses(&self) -> Vec<PartStatus> // One row per part for the hood inspect panel.
+Car::use_part_item(&mut self, kind: PartKind, inventory: &mut Inventory) -> Option<PartRepair> // Uses a part item from the bag on one part.
 Car::step(&mut self, dt: f32, input: Option<&CarInput>, is_night: bool, cfg: &VehicleConfigData, physics: &PhysicsWorld,) -> CarStepEvents // Advance car logic and physics for one step.
 Car::to_record(&self) -> serde_json::Value
 Car::apply_record(&mut self, record: &serde_json::Value)
@@ -964,7 +1010,7 @@ CarFuel::burn(&mut self, litres: f32)
 CarFuel::set(&mut self, litres: f32)
 
 game_player/src/vehicles/health.rs
-pub struct CarHealth { max: f32, current: f32 } // The car's hit points (port of scripts/Vehicles/CarHealth.cs).
+pub struct CarHealth { max: f32, current: f32, parts: VehicleParts } // The car's hit points (port of scripts/Vehicles/CarHealth.cs), plus its wear parts.
 CarHealth::new(max: f32) -> Self
 CarHealth::max(&self) -> f32
 CarHealth::current(&self) -> f32
@@ -973,6 +1019,13 @@ CarHealth::fraction(&self) -> f32
 CarHealth::damage(&mut self, amount: f32)
 CarHealth::set(&mut self, value: f32)
 CarHealth::repair(&mut self, amount: f32) -> f32
+CarHealth::parts(&self) -> &VehicleParts // The five wear parts (engine, battery, tires, fuel tank, chassis).
+CarHealth::drive_effects(&self) -> DriveEffects // What the part health does to driving.
+CarHealth::can_start(&self) -> bool // False when the battery is dead: the engine will not start.
+CarHealth::part_statuses(&self) -> Vec<PartStatus> // One row per part for the inspect panel.
+CarHealth::use_part_item(&mut self, kind: PartKind, inventory: &mut Inventory,) -> Option<PartRepair> // Uses a part item from the bag on one part.
+CarHealth::parts_to_save(&self) -> Value // The parts as a save value (stored with the vehicle).
+CarHealth::parts_from_save(&mut self, value: &Value) // Restores parts from a save value; old saves without parts stay like new.
 
 game_player/src/vehicles/manager.rs
 pub struct CarFrame { driven_car_id: Option<String>, speed_kmh: f32, engine_rpm: f32, crash: bool, crash_intensity: f32, flip_recovered: bool, horn: bool, noise_events: Vec<(Vec3, f32)> } // Output frame data from Cars::update for driving audio and game events.
@@ -1007,6 +1060,73 @@ game_player/src/vehicles/mod.rs
 pub mod poi_cars
 pub mod spawn_rules
 
+game_player/src/vehicles/parts/config.rs
+pub struct EngineTuning { item: String, patch_item: String, patch_amount: f32, low_at: f32, min_speed_mul: f32, stall_below: f32, stall_chance_per_sec: f32 } // Engine wear: power loss, stalls and the items that fix it.
+pub struct BatteryTuning { item: String, dead_below: f32 } // Battery: a dead one means the engine will not start.
+pub struct TireTuning { item: String, flat_below: f32, min_grip_mul: f32 } // Tires: flat ones lose grip.
+pub struct FuelTankTuning { item: String, leak_below: f32, max_leak_litres_per_sec: f32 } // Fuel tank: a damaged one leaks petrol.
+pub struct ChassisTuning { item: String, min_speed_mul: f32 } // Chassis: a bent one costs top speed.
+pub struct SalvageDropDef { part: String, item: String, chance: f32, min: u32, max: u32 } // One item a wreck can give when salvaged.
+pub struct SalvageTuning { base_seconds: f32, mechanics_speedup_per_level: f32, max_speedup: f32, min_seconds: f32, drops: Vec<SalvageDropDef> } // How long a salvage takes and what a wreck gives.
+pub struct VehiclePartsConfig { engine: EngineTuning, battery: BatteryTuning, tires: TireTuning, fuel_tank: FuelTankTuning, chassis: ChassisTuning, salvage: SalvageTuning, inspect_reach_m: f32 } // Everything in `data/vehicle_parts.json`.
+VehiclePartsConfig::from_json(text: &str) -> Result<Self, String>
+VehiclePartsConfig::load(path: &Path) -> Result<Self, String>
+VehiclePartsConfig::from_repo() -> Result<Self, String>
+VehiclePartsConfig::shared() -> &'static Self // The shared config, read from the repo once (defaults when the file is missing).
+VehiclePartsConfig::item(&self, kind: PartKind) -> &str // The item that fully replaces one part.
+VehiclePartsConfig::patch_item(&self, kind: PartKind) -> Option<&str> // The cheaper patch item of one part, when it has one.
+
+game_player/src/vehicles/parts/effects.rs
+pub struct DriveEffects { top_speed_mul: f32, accel_mul: f32, can_start: bool, grip_mul: f32, fuel_leak_lps: f32, stall_chance_per_sec: f32 } // The driving effects of the current part health.
+DriveEffects::is_impaired(&self) -> bool // True when any part changes the drive (so callers can skip the extra work).
+pub fn drive_effects(parts: &VehicleParts) -> DriveEffects // The effects using the shared config from `data/vehicle_parts.json`.
+pub fn drive_effects_with(parts: &VehicleParts, cfg: &VehiclePartsConfig) -> DriveEffects // The effects using an explicit config (tests, tools).
+
+game_player/src/vehicles/parts/mod.rs
+
+game_player/src/vehicles/parts/salvage.rs
+pub struct SalvagedItem { item: String, count: u32 } // One item a salvage gives.
+pub struct SalvagePlan { seconds: f32, items: Vec<SalvagedItem> } // What stripping one wreck gives and how long it takes.
+pub fn salvage_seconds(cfg: &VehiclePartsConfig, mechanics_level: u32) -> f32 // Seconds to strip a wreck. The Mechanics skill speeds it up, down to a floor.
+pub fn salvage_loot(seed: i32, car_id: &str, cfg: &VehiclePartsConfig) -> Vec<SalvagedItem> // The items a wreck gives: one deterministic roll per drop, so the same wreck always
+pub fn salvage_plan(seed: i32, car_id: &str, mechanics_level: u32, cfg: &VehiclePartsConfig,) -> SalvagePlan // The full salvage plan for one wreck.
+pub enum SalvageTick { Idle, Held, Completed, Cancelled } // What one tick of a held salvage did.
+pub struct SalvageHold { car_id: String, elapsed: f32 } // A held-E salvage timer. The game creates one when the player starts stripping a wreck
+SalvageHold::new(car_id: impl Into<String>) -> Self
+SalvageHold::car_id(&self) -> &str
+SalvageHold::elapsed(&self) -> f32
+SalvageHold::progress(&self, needed: f32) -> f32 // Progress 0..1 for the given needed time.
+SalvageHold::tick(&mut self, dt: f32, held: bool, needed: f32) -> SalvageTick // Advances by `dt` while `held`. Releases reset the timer.
+
+game_player/src/vehicles/parts/state.rs
+pub const PART_COUNT: usize // How many wear parts a vehicle has.
+pub enum PartKind { Engine, Battery, Tires, FuelTank, Chassis } // One wear part of a car or bike.
+PartKind::index(self) -> usize
+PartKind::id(self) -> &'static str // The data and save id, such as `"fuel_tank"`.
+PartKind::name(self) -> &'static str // The short label the inspect panel shows.
+PartKind::from_id(id: &str) -> Option<Self>
+pub struct VehicleParts { health: [f32; PART_COUNT] } // Health of every wear part, as fractions 0..1.
+VehicleParts::new() -> Self // Every part new.
+VehicleParts::from_values(values: [f32 // Parts with explicit health fractions (clamped to 0..1).
+VehicleParts::get(&self, kind: PartKind) -> f32
+VehicleParts::set(&mut self, kind: PartKind, value: f32)
+VehicleParts::all(&self) -> [f32 // Every part's health, in [`PartKind::ALL`] order.
+VehicleParts::average(&self) -> f32
+VehicleParts::is_broken(&self, kind: PartKind) -> bool
+VehicleParts::damage(&mut self, kind: PartKind, amount: f32) // Takes `amount` (a fraction) off one part.
+VehicleParts::damage_spread(&mut self, amount: f32) // Spreads a hit over the chassis and one other part, so all parts wear over time.
+VehicleParts::repair_worst(&mut self, amount: f32) -> f32 // Puts `amount` back into the worst part. Returns how much was restored.
+VehicleParts::worst_kind(&self) -> Option<PartKind> // The part with the least health (ties go to the earlier part).
+VehicleParts::worst(&self) -> f32 // The worst part's health.
+VehicleParts::replace(&mut self, kind: PartKind) -> bool // Puts a part back to new. Returns false when it was already full.
+VehicleParts::use_item(&mut self, kind: PartKind, inventory: &mut Inventory) -> Option<PartRepair> // Uses a part item from the bag on `kind`: the full part item first, then a patch item.
+VehicleParts::to_save(&self) -> Value // The save value: one health number per part id.
+VehicleParts::from_save(&mut self, value: &Value) // Restores from a save value. Missing parts stay as they are (old saves stay full).
+VehicleParts::statuses(&self) -> Vec<PartStatus> // One row per part for the inspect panel.
+pub struct PartStatus { kind: PartKind, name: &'static str, fraction: f32, item: String, patch_item: Option<String>, label: &'static str } // One part row for the inspect panel.
+PartStatus::needs_work(&self) -> bool // True when the part is worn enough to be worth replacing.
+pub struct PartRepair { part: PartKind, item: String, restored: f32 } // What one part item did.
+
 game_player/src/vehicles/poi_cars.rs
 pub const FOOTPRINT_PAD_M: f32 // Extra room kept around a parked car when checking its spot (metres).
 pub const DROP_HEIGHT_M: f32 // Drop height above the ground when a car is placed (metres).
@@ -1022,6 +1142,9 @@ pub fn spot_is_clear(samples: &SpotSamples, max_ground_spread_m: f32) -> bool //
 pub fn first_clear_spot(spots: &[Vec2], max_ground_spread_m: f32, check: impl Fn(Vec2) -> SpotSamples,) -> Option<Vec2> // The first of `spots` (in order: east, west, +z, -z) whose samples are clear.
 pub fn drop_position(spot: Vec2, ground_y: f32) -> Vec3 // Car drop position: spot on the ground plus the drop height.
 super::manager::Cars::ensure_poi_car(&mut self, poi_id: &str, building_id: &str, spot: Vec2, ground_y: f32, poi_yaw: f32, seed: i32,) -> bool // Parks the POI's car at `spot` if the existing spawn roll wants one and none exists yet.
+super::manager::Cars::can_salvage(&self, car_id: &str) -> bool // True when this car is a wreck that has not been stripped for parts yet (V3).
+super::manager::Cars::salvage_plan(&self, car_id: &str, mechanics_level: u32) -> Option<SalvagePlan> // The parts and time a salvage of `car_id` would give, or `None` when it cannot be salvaged.
+super::manager::Cars::salvage_wreck(&mut self, car_id: &str, inventory: &mut Inventory, mechanics_level: u32,) -> Option<SalvagePlan> // Strips a wreck after the hold finished: the parts go into `inventory` and the wreck
 
 game_player/src/vehicles/point.rs
 pub enum CarPointKind { Door, Trunk, Fuel } // What an interaction point on a car does (port of scripts/Vehicles/CarPointKind.cs).

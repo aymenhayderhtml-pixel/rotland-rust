@@ -131,6 +131,10 @@ pub struct ItemDef {
     /// For skill book items: skill id and permanent XP multiplier boost.
     #[serde(default)]
     pub skill_book: Option<SkillBookDef>,
+    /// Game days until a fresh unit spoils in the bag (V10 S3). 0 = never
+    /// (canned, salted, smoked or jarred food has no `spoilDays`).
+    #[serde(default)]
+    pub spoil_days: f32,
 }
 
 impl Default for ItemDef {
@@ -152,6 +156,7 @@ impl Default for ItemDef {
             holdable: false,
             heavy: false,
             skill_book: None,
+            spoil_days: 0.0,
         }
     }
 }
@@ -170,6 +175,11 @@ impl ItemDef {
         self.category == ItemCategory::Weapon
     }
 
+    /// True when this item spoils over time in the bag (V10 S3: raw meat, fish, fruit...).
+    pub fn is_perishable(&self) -> bool {
+        self.spoil_days > 0.0
+    }
+
     /// Links an item to its weapon definition in WeaponRegistry by weapon_id.
     pub fn weapon<'a>(&self, weapons: &'a WeaponRegistry) -> Option<&'a WeaponDef> {
         if self.is_weapon() && !self.weapon_id.is_empty() {
@@ -177,5 +187,23 @@ impl ItemDef {
         } else {
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn spoil_days_parses_and_defaults_to_never() {
+        let meat: ItemDef =
+            serde_json::from_str(r#"{"name":"Raw Meat","category":"food","spoilDays":2.0}"#).unwrap();
+        assert_eq!(meat.spoil_days, 2.0);
+        assert!(meat.is_perishable());
+
+        let canned: ItemDef =
+            serde_json::from_str(r#"{"name":"Canned Beans","category":"food"}"#).unwrap();
+        assert_eq!(canned.spoil_days, 0.0);
+        assert!(!canned.is_perishable());
     }
 }

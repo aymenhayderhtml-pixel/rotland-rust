@@ -30,6 +30,13 @@ pub struct DogCombat {
     pub(super) bite_count: usize,
     /// Set each frame by the wiring while the dog stands in its kennel: zombies cannot bite it.
     pub(super) in_kennel: bool,
+    /// V10 N4: the zombie the player pointed at (Attack my target), preferred over the nearest.
+    pub(super) focus_target: Option<u64>,
+    /// V10 N4: Guard specialty bonuses.
+    pub(super) range_bonus: f32,
+    pub(super) cooldown_factor: f32,
+    /// V10 N4: Guard pins its bite target (small knockback).
+    pub(super) pins_runners: bool,
 }
 
 impl Default for DogCombat {
@@ -51,11 +58,49 @@ impl DogCombat {
             bark_count: 0,
             bite_count: 0,
             in_kennel: false,
+            focus_target: None,
+            range_bonus: 0.0,
+            cooldown_factor: 1.0,
+            pins_runners: false,
         }
     }
 
     pub fn set_in_kennel(&mut self, in_kennel: bool) {
         self.in_kennel = in_kennel;
+    }
+
+    /// V10 N4: a target the dog should prefer (Attack my target); None clears it.
+    pub fn set_focus_target(&mut self, target: Option<u64>) {
+        self.focus_target = target;
+    }
+
+    pub fn focus_target(&self) -> Option<u64> {
+        self.focus_target
+    }
+
+    /// V10 N4: Guard specialty bonuses (extra reach and a bite cooldown multiplier).
+    pub fn set_specialty_bonuses(&mut self, range_bonus: f32, cooldown_factor: f32) {
+        self.range_bonus = range_bonus.max(0.0);
+        self.cooldown_factor = if cooldown_factor.is_finite() && cooldown_factor > 0.0 {
+            cooldown_factor
+        } else {
+            1.0
+        };
+    }
+
+    /// V10 N4: Guard keeps its bite target in place (small knockback) instead of shoving it away.
+    pub fn set_pins_runners(&mut self, pins: bool) {
+        self.pins_runners = pins;
+    }
+
+    /// Bite reach with the specialty bonus.
+    fn reach(&self, cfg: &DogConfigData) -> f32 {
+        cfg.bite_range + self.range_bonus
+    }
+
+    /// Bite cooldown with the specialty factor.
+    fn bite_wait(&self, cfg: &DogConfigData) -> f32 {
+        (cfg.bite_cooldown * self.cooldown_factor).max(0.0)
     }
 
     pub fn in_kennel(&self) -> bool {
@@ -92,7 +137,7 @@ impl DogCombat {
             return None;
         };
         let dist = Self::flat(pos - dog_pos).length();
-        self.engaged = dist <= cfg.bite_range;
+        self.engaged = dist <= self.reach(cfg);
         if self.engaged {
             None
         } else {
@@ -166,6 +211,19 @@ impl DogCombat {
             }
         }
 
+        // The player's pointed target wins over the nearest one when it is still close by.
+        if let Some(focus) = self.focus_target
+            && let Some(&(_, f_pos, f_dead)) = zombies.iter().find(|(id, _, _)| *id == focus)
+            && !f_dead
+        {
+            let dist = Self::flat(f_pos - dog_pos).length();
+            if dist <= cfg.attack_range * 2.0 {
+                // new: DECISIONS 2026-12-10 (the focused target may be chased a little past attack range)
+                fight_id = Some(focus);
+                fight_pos = Some(f_pos);
+            }
+        }
+
         // If no zombie fight target, check hostile/valid animals
         if fight_id.is_none() {
             for &(a_id, a_pos, a_dead) in animals {
@@ -190,7 +248,7 @@ impl DogCombat {
         self.target_pos = fight_pos;
         if let Some(fight_pos) = fight_pos {
             let dist = Self::flat(fight_pos - dog_pos).length();
-            self.engaged = dist <= cfg.bite_range;
+            self.engaged = dist <= self.reach(cfg);
         } else {
             self.engaged = false;
         }
@@ -230,7 +288,7 @@ impl DogCombat {
         let Some(t_id) = self.target_id else { return; };
         let Some(t_pos) = self.target_pos else { return; };
 
-        self.bite_cooldown = cfg.bite_cooldown;
+        self.bite_cooldown = self.bite_wait(cfg);
         self.bite_count += 1;
         *one_shot = Some(("bite", 0.6));
         sounds.push(("dog_bite".to_string(), dog_pos));
@@ -252,7 +310,7 @@ impl DogCombat {
         bites.push(DogBite {
             target_id: t_id,
             damage,
-            knockback: dir * 4.0,
+            knockback: dir * if self.pins_runners { 0.5 } else { 4.0 },
         });
     }
 
@@ -271,7 +329,7 @@ impl DogCombat {
                 continue;
             }
             let dist = Self::flat(z_pos - dog_pos).length();
-            if dist <= cfg.bite_range {
+            if dist <= self.reach(cfg) {
                 self.hurt_cooldown = cfg.bite_cooldown;
                 let offset = Self::flat(dog_pos - z_pos);
                 let dir = if offset.length() > 0.001 { offset.normalize() } else { Vec3::Z };

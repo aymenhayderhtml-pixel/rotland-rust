@@ -201,9 +201,13 @@ DogBreeder::interact(&self, dogs: &mut Dogs, wallet: &mut Wallet, spawn_at: Vec3
 
 game_world/src/dogs/combat.rs
 pub struct DogBite { target_id: u64, damage: DamageInfo, knockback: Vec3 } // Represents a bite attack landed by a dog on a target entity.
-pub struct DogCombat { scan_left: f32, bark_cooldown: f32, bite_cooldown: f32, hurt_cooldown: f32, target_id: Option<u64>, target_pos: Option<Vec3>, engaged: bool, bark_count: usize, bite_count: usize, in_kennel: bool } // The dog's combat logic: scans for zombies/animals, barks at close enemies,
+pub struct DogCombat { scan_left: f32, bark_cooldown: f32, bite_cooldown: f32, hurt_cooldown: f32, target_id: Option<u64>, target_pos: Option<Vec3>, engaged: bool, bark_count: usize, bite_count: usize, in_kennel: bool, focus_target: Option<u64>, range_bonus: f32, cooldown_factor: f32, pins_runners: bool } // The dog's combat logic: scans for zombies/animals, barks at close enemies,
 DogCombat::new() -> Self
 DogCombat::set_in_kennel(&mut self, in_kennel: bool)
+DogCombat::set_focus_target(&mut self, target: Option<u64>) // V10 N4: a target the dog should prefer (Attack my target); None clears it.
+DogCombat::focus_target(&self) -> Option<u64>
+DogCombat::set_specialty_bonuses(&mut self, range_bonus: f32, cooldown_factor: f32) // V10 N4: Guard specialty bonuses (extra reach and a bite cooldown multiplier).
+DogCombat::set_pins_runners(&mut self, pins: bool) // V10 N4: Guard keeps its bite target in place (small knockback) instead of shoving it away.
 DogCombat::in_kennel(&self) -> bool
 DogCombat::target_id(&self) -> Option<u64>
 DogCombat::is_engaged(&self) -> bool
@@ -221,13 +225,19 @@ DogConfigData::from_repo() -> Result<Self, String> // Loads DogConfigData from r
 DogConfigData::validate(&self) -> Result<(), String> // Validates configuration values against valid gameplay ranges.
 
 game_world/src/dogs/dog.rs
-pub struct Dog { id: u64, name: String, bought_day: i32, growth_start: f64, mode: DogMode, health: Health, pack: Inventory, position: Vec3, yaw: f32, velocity: Vec3, on_floor: bool, knock: Vec3, model: String, is_friendly: bool, current_clip: String, busy: f32, body_left: f32, since_hurt: f32, speed: f32, motion: DogMotion, combat: DogCombat, steering: DogSteering, nav_path: NavPathFollower } // The pet dog entity. Follows the player, fights zombies, regenerates when not hurt,
+pub struct Dog { id: u64, name: String, bought_day: i32, growth_start: f64, mode: DogMode, health: Health, pack: Inventory, position: Vec3, yaw: f32, velocity: Vec3, on_floor: bool, knock: Vec3, model: String, is_friendly: bool, current_clip: String, busy: f32, body_left: f32, since_hurt: f32, speed: f32, motion: DogMotion, combat: DogCombat, steering: DogSteering, nav_path: NavPathFollower, order_goal: Option<Vec3>, progress: DogProgress } // The pet dog entity. Follows the player, fights zombies, regenerates when not hurt,
 Dog::new(id: u64, name: String, mode: DogMode, pos: Vec3, cfg: &DogConfigData) -> Self
 Dog::id(&self) -> u64
 Dog::name(&self) -> &str
 Dog::set_name(&mut self, name: String)
 Dog::mode(&self) -> DogMode
 Dog::set_mode(&mut self, mode: DogMode)
+Dog::order_goal(&self) -> Option<Vec3> // V10 N4: where an order sends the dog, or None for its normal mode.
+Dog::set_order_goal(&mut self, goal: Option<Vec3>)
+Dog::level(&self) -> u32 // V10 N4: training level (1 at the start).
+Dog::specialty(&self) -> DogSpecialty // V10 N4: the specialty gained at level 5, or None.
+Dog::progress(&self) -> &DogProgress
+Dog::progress_mut(&mut self) -> &mut DogProgress
 Dog::health(&self) -> &Health
 Dog::health_mut(&mut self) -> &mut Health
 Dog::pack(&self) -> &Inventory
@@ -263,7 +273,7 @@ pub struct DogGrowth // How big a dog is. A breeder puppy starts at puppyScale a
 DogGrowth::scale(now_hours: f64, start_hours: f64, cfg: &DogConfigData) -> f32 // Visual scale for a dog that was born (bought) at start_hours, read at now_hours.
 
 game_world/src/dogs/manager.rs
-pub struct Dogs { config: DogConfigData, dog: Option<Dog>, strays: Vec<Stray>, tamed: HashSet<String>, dead_count: i32, next_id: u64, stray_timer: f32, spawner_enabled: bool, mover: CharacterMover, kennel_centre: Option<Vec3>, pen_return: Option<DogMode> } // The Dogs manager: owns the one live pet dog, tracks strays and dead count.
+pub struct Dogs { config: DogConfigData, dog: Option<Dog>, strays: Vec<Stray>, tamed: HashSet<String>, dead_count: i32, next_id: u64, stray_timer: f32, spawner_enabled: bool, mover: CharacterMover, kennel_centre: Option<Vec3>, pen_return: Option<DogMode>, orders_cfg: OrdersConfig, dog_order: MemberOrder, pushed_order: SquadOrder, applied_specialty: DogSpecialty } // The Dogs manager: owns the one live pet dog, tracks strays and dead count.
 Dogs::new(config: DogConfigData) -> Self
 Dogs::set_kennel_centre(&mut self, centre: Option<Vec3>) // R59-05: where a dog in `Kennel` mode walks. Set each frame by the pen wiring.
 Dogs::from_repo() -> Result<Self, String>
@@ -277,6 +287,12 @@ Dogs::toggle_stay(&mut self) // Orders the dog to sit where it is or follow agai
 Dogs::go_home(&mut self) // Orders the dog to walk back to camp (matching Shift+G key).
 Dogs::snap_home_ground_y(&mut self, y: f32) // Keeps a living `Home` dog on terrain height when outside loaded physics chunks.
 Dogs::set_mode(&mut self, mode: DogMode) // Sets order mode on the active pet dog.
+Dogs::orders_config(&self) -> &OrdersConfig // V10 N4: the numbers of the order wheel and dog training.
+Dogs::dog_order(&self) -> SquadOrder // V10 N4: what the dog was last ordered to do.
+Dogs::dog_order_target_id(&self) -> Option<u64> // V10 N4: the zombie id the dog's order points at (Attack my target).
+Dogs::set_dog_order(&mut self, order: SquadOrder, player: Vec3, forward: Vec3, target: Option<(u64, Vec3)>, loot: Option<Vec3>,) // V10 N4: gives the dog an order picked on the wheel.
+Dogs::tick_dog_order(&mut self, dt: f32, player: Vec3, target: Option<(u64, Vec3)>,) // V10 N4: per-frame order upkeep (a moving target, timers, walking back).
+Dogs::apply_specialty(&mut self) // V10 N4: puts the unlocked specialty's bonuses on the dog (once per specialty).
 Dogs::feed(&mut self, dog_id: u64, bag: &mut Inventory) -> Result<String, String> // Feeds the dog from bag: heals feedHeal and removes 1 food item.
 Dogs::set_name(&mut self, name: &str) // Renames the active dog (trimmed, at most max_name_length).
 Dogs::adopt_stray(&mut self, lot_id: &str, bag: &mut Inventory, day: i32) -> Result<u64, String> // Tames a stray dog at lot_id using 1 food item from bag.
@@ -368,6 +384,7 @@ pub struct GunHit { target: Option<u64>, point: Vec3, distance: f32, damage: Opt
 pub fn fire_rays(def: &WeaponDef, origin: Vec3, aim_dir: Vec3, aiming: bool, rng: &mut GunRng,) -> Vec<Ray> // One ray per pellet, each tilted inside the spread cone. Aiming uses the tighter aim spread
 pub fn shot_noise(def: &WeaponDef, player_position: Vec3) -> Noise // The noise a shot makes. It is centred on the player's feet, like the C# (not on the camera).
 pub fn resolve_hits(rays: &[Ray], def: &WeaponDef, targets: &[GunTarget], physics: &PhysicsWorld, max_range: f32,) -> Vec<GunHit> // For each ray, the first thing it touches within `max_range`: a target or the world. Targets
+pub fn resolve_hits_ammo(rays: &[Ray], def: &WeaponDef, targets: &[GunTarget], physics: &PhysicsWorld, max_range: f32, ammo: Option<&AmmoDef>,) -> Vec<GunHit> // Like [`resolve_hits`], but with an ammo variant: its damage scale and tag are applied to every
 
 game_world/src/horse_herds/ai.rs
 pub enum WildHorseState { Calm, Graze, Wander, Rear, Flee, Dead }
@@ -524,6 +541,7 @@ pub mod horses
 pub mod melee
 pub mod melee_depth
 pub mod melee_guard
+pub mod orders
 pub mod pens
 pub mod projectiles
 pub mod raiders
@@ -575,6 +593,68 @@ GuardState::update(&mut self, dt: f32, input: GuardInput, stamina: &mut Stamina,
 GuardState::is_blocking(&self) -> bool // True while the player is actively holding a block.
 GuardState::filter_bite(&mut self, damage: f32, player_pos: Vec3, player_yaw: f32, attacker: Option<Vec3>, stamina: &mut Stamina, cfg: &GuardConfig,) -> (f32, bool) // Filters one zombie bite on the player. Returns `(damage_to_take, blocked)`.
 pub fn shove_targets(position: Vec3, facing: Vec3, targets: &[MeleeTarget], cfg: &GuardConfig, out: &mut Vec<(u64, Vec3)>,) // Targets a shove reaches, nearest first, at most `max_targets`: pushes `(id, push_velocity)`
+
+game_world/src/orders/config.rs
+pub struct OrdersConfig { wheel_hold_seconds: f32, attack_range_m: f32, loot_radius_m: f32, retreat_distance_m: f32, scout_ahead_m: f32, scout_seconds: f32, loot_seconds: f32, dog_specialty_level: u32, dog_xp_per_bite: u32, dog_xp_per_level: u32, dog_tracker_radius_m: f32, dog_guard_range_bonus_m: f32, dog_guard_cooldown_factor: f32, dog_pack_weight_bonus: f32 } // One order-wheel and dog-training setup from `data/orders.json`.
+OrdersConfig::from_repo() -> Result<Self, String> // Loads `data/orders.json` from the repository path.
+OrdersConfig::from_path(path: &Path) -> Result<Self, String> // Loads `OrdersConfig` from a JSON file at `path`.
+OrdersConfig::from_json(json: &str) -> Result<Self, String> // Parses `OrdersConfig` from a JSON string and checks the numbers.
+OrdersConfig::validate(&self) -> Result<(), String> // Checks that every number is in a playable range.
+
+game_world/src/orders/mod.rs
+pub mod config
+pub mod specialty
+pub mod state
+
+game_world/src/orders/specialty.rs
+pub enum DogSpecialty { None, Tracker, Guard, Packhound } // What a trained dog is especially good at.
+DogSpecialty::label(self) -> &'static str
+DogSpecialty::from_str_loose(s: &str) -> Self
+DogSpecialty::at_level(level: u32, seed: u64, cfg: &OrdersConfig) -> Self // The specialty a dog gets at `level`: none below `dogSpecialtyLevel`, else one of the
+DogSpecialty::tracker_radius_m(self, cfg: &OrdersConfig) -> Option<f32> // Tracker: radius of the zombie marks on the compass, or None for other specialties.
+DogSpecialty::guard_bite_range_bonus_m(self, cfg: &OrdersConfig) -> f32 // Guard: extra bite reach in metres.
+DogSpecialty::guard_bite_cooldown_factor(self, cfg: &OrdersConfig) -> f32 // Guard: bite cooldown multiplier (below 1 bites faster).
+DogSpecialty::pack_weight_bonus(self, cfg: &OrdersConfig) -> f32 // Packhound: extra pack weight in kg.
+pub struct DogProgress { xp: u32, level: u32, specialty: DogSpecialty } // A dog's training: XP, level and specialty. Saved with the dog.
+DogProgress::new() -> Self
+DogProgress::xp(&self) -> u32
+DogProgress::level(&self) -> u32
+DogProgress::specialty(&self) -> DogSpecialty
+DogProgress::add_xp(&mut self, amount: u32, seed: u64, cfg: &OrdersConfig) -> Option<DogSpecialty> // Adds XP. Returns the new specialty when this unlocks one.
+DogProgress::set_specialty(&mut self, specialty: DogSpecialty) // Sets the specialty directly (a future choice menu or a save).
+DogProgress::xp_to_next(&self, cfg: &OrdersConfig) -> u32 // XP still needed for the next level.
+DogProgress::to_json(&self) -> serde_json::Value // Save shape: `{"xp", "level", "specialty"}`.
+DogProgress::from_json(value: Option<&serde_json::Value>) -> Self // Reads the save shape, tolerating missing or old fields.
+pub fn tracker_marks(player: Vec3, zombies: &[(u64, Vec3, bool)], radius: f32, max: usize,) -> Vec<(u64, Vec3)> // Live zombies within `radius` of the player, nearest first, at most `max` marks.
+
+game_world/src/orders/state.rs
+pub enum SquadOrder { Follow, HoldPosition, AttackTarget, LootNearby, Retreat, ScoutAhead } // One choice on the order wheel, in wheel order (slot 0 is the top).
+SquadOrder::slot(self) -> usize
+SquadOrder::from_slot(slot: usize) -> Option<Self>
+SquadOrder::label(self) -> &'static str // Text on the wheel and in the HUD message.
+pub const AIM_DEADZONE: f32 // Smallest aim length (in mouse pixels) that selects a slot.
+pub const AIM_MAX: f32 // Aim is clamped to this length so the angle stays stable.
+pub fn slot_for_aim(aim: Vec2, slots: usize) -> Option<usize> // Which wheel slot an aim vector points at. Screen coordinates: +x right, +y down.
+pub struct OrderWheel { open: bool, held: f32, aim: Vec2, hovered: Option<usize> } // Hold-to-open order wheel. The key opens it after `wheelHoldSeconds`; the mouse (or the
+OrderWheel::new() -> Self
+OrderWheel::is_open(&self) -> bool
+OrderWheel::hovered_slot(&self) -> Option<usize>
+OrderWheel::hovered_order(&self) -> Option<SquadOrder>
+OrderWheel::aim(&self) -> Vec2
+OrderWheel::set_hover(&mut self, slot: Option<usize>) // Chooses a slot directly (number keys 1..6). Ignored while the wheel is closed, and an
+OrderWheel::update(&mut self, held: bool, mouse_delta: (f32, f32), dt: f32, cfg: &OrdersConfig,) -> Option<SquadOrder> // One frame of the wheel. `held` is the key, `mouse_delta` the mouse motion of this frame.
+OrderWheel::cancel(&mut self) // Closes the wheel without picking anything (menu opened, player died...).
+pub struct MemberOrder { order: SquadOrder, anchor: Option<Vec3>, target_id: Option<u64>, timer: f32 } // The order of one follower and where it is walking for it.
+MemberOrder::new() -> Self
+MemberOrder::order(&self) -> SquadOrder
+MemberOrder::anchor(&self) -> Option<Vec3>
+MemberOrder::target_id(&self) -> Option<u64>
+MemberOrder::timer(&self) -> f32
+MemberOrder::is_active(&self) -> bool // True when the order is more than plain following.
+MemberOrder::apply(&mut self, order: SquadOrder, member: Vec3, player: Vec3, forward: Vec3, target: Option<(u64, Vec3)>, loot: Option<Vec3>, cfg: &OrdersConfig,) // Gives a new order. The anchor is where the follower should walk for it.
+MemberOrder::step(&mut self, dt: f32, member: Vec3, player: Vec3, target: Option<(u64, Vec3)>, cfg: &OrdersConfig,) -> Option<SquadOrder> // One frame of the order. Keeps the anchor on a moving target and ends timed orders.
+pub fn nearest_point(from: Vec3, points: &[Vec3], radius: f32) -> Option<Vec3> // The nearest of `points` within `radius` of `from` (flat distance).
+pub fn pick_attack_target(player: Vec3, forward: Vec3, zombies: &[(u64, Vec3, bool)], range_m: f32,) -> Option<(u64, Vec3)> // The live zombie in front of the player that fits `range_m` best (closest, most centered).
 
 game_world/src/pens/heal.rs
 pub fn pen_heal(hp: f32, max: f32, per_second: f32, dt: f32) -> f32 // Adds `per_second * dt` health, capped at `max`. A dead animal (hp <= 0) stays dead.

@@ -93,6 +93,7 @@ impl WorldGenerator {
                 generator.attach_metro(metro_cfg, look, &roads_data);
             }
             generator.attach_mine();
+            generator.attach_bunker();
         }
         Ok(generator)
     }

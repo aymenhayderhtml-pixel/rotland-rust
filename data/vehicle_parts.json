@@ -1,0 +1,44 @@
+{
+  "engine": {
+    "item": "car_parts",
+    "patchItem": "spark_plug",
+    "patchAmount": 0.35,
+    "lowAt": 0.35,
+    "minSpeedMul": 0.45,
+    "stallBelow": 0.15,
+    "stallChancePerSec": 0.35
+  },
+  "battery": {
+    "item": "car_battery",
+    "deadBelow": 0.05
+  },
+  "tires": {
+    "item": "tire",
+    "flatBelow": 0.15,
+    "minGripMul": 0.55
+  },
+  "fuelTank": {
+    "item": "fuel_tank_part",
+    "leakBelow": 0.5,
+    "maxLeakLitresPerSec": 0.02
+  },
+  "chassis": {
+    "item": "scrap_metal",
+    "minSpeedMul": 0.6
+  },
+  "salvage": {
+    "baseSeconds": 6.0,
+    "mechanicsSpeedupPerLevel": 0.04,
+    "maxSpeedup": 0.6,
+    "minSeconds": 1.5,
+    "drops": [
+      { "part": "engine", "item": "car_parts", "chance": 0.45, "min": 1, "max": 1 },
+      { "part": "engine", "item": "spark_plug", "chance": 0.35, "min": 1, "max": 1 },
+      { "part": "battery", "item": "car_battery", "chance": 0.35, "min": 1, "max": 1 },
+      { "part": "tires", "item": "tire", "chance": 0.55, "min": 1, "max": 2 },
+      { "part": "fuel_tank", "item": "fuel_tank_part", "chance": 0.30, "min": 1, "max": 1 },
+      { "part": "chassis", "item": "scrap_metal", "chance": 0.90, "min": 1, "max": 3 }
+    ]
+  },
+  "inspectReachM": 3.5
+}

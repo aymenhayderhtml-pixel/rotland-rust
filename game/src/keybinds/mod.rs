@@ -38,7 +38,7 @@ impl KeyBindings {
         Self::default()
     }
 
-    /// Returns true if `action` is one of the 31 bindable gameplay actions.
+    /// Returns true when `action` is one of the bindable gameplay actions.
     // Godot: KeyBindings.cs IsBindable
     pub fn is_bindable(action: &str) -> bool {
         find_action(action).is_some()

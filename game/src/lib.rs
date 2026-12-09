@@ -22,14 +22,14 @@ pub use game_zombie::horde_tactics; // new: R83 horde tactics (S15) and pile-up 
 pub use game_zombie::wandering_herds; // new: R80 wandering mega-herds (S4)
 pub use game_zombie::horse_target; // new: R53-06 (shared line)
 pub use game_camp::{
-    blood_moon, bounties, building, camp, camp_guards, camp_nights, camp_upgrades, campfire, comfort, crafting, economy, factions,
+    blood_moon, bounties, building, camp, camp_guards, camp_nights, camp_upgrades, campfire, claims, comfort, crafting, economy, factions,
     farming, guild, gunsmith, map, power, rescue, rescue_floor, rescue_place, team_anim, workstations,
 };
 pub use game_player::{
     clothing, death_anim, downed, fishing, fp_motion, gun_feel, guns, heavy_carry, hit_feel, hit_react, ladders, medical, melee_combo,
-    night_vision, player, riding_weapon, survival, swim_hands, swimming, train, trees, vault, vehicles,
+    night_vision, nutrition, player, riding_weapon, survival, swim_hands, swimming, train, trees, vault, vehicles,
 };
-pub use game_world::{animals, crows, dogs, grenade, guns_fire, horse_herds, horses, melee, melee_depth, melee_guard, pens, projectiles, radio, raiders, safe_house};
+pub use game_world::{animals, crows, dogs, grenade, guns_fire, horse_herds, horses, melee, melee_depth, melee_guard, orders, pens, projectiles, radio, raiders, safe_house};
 
 pub use game_core::armor::*;
 pub use game_core::springs; // new: R85 springs (S9)
@@ -53,6 +53,7 @@ pub use game_core::weapons::{
     jam_chance, jam_roll, kick_mult, melee_damage_mult, repair_with_parts, spread_mult,
     AttachEffects, AttachSlot, AttachmentDef,
     AttachmentLoadError, AttachmentRegistry, WeaponAnim, WeaponDef, WeaponHold, WeaponKind,
+    AmmoDef, AmmoEffect, AmmoLoadError, AmmoRegistry, armor_mult_for_tag,
     WeaponLoadError, WeaponRegistry, WeaponScope, WeaponWearEntry, WearConfig, WearLoadError,
 };
 
@@ -61,6 +62,7 @@ pub use game_zombie::flowfield::FlowField;
 pub use game_zombie::horde::*;
 pub use game_zombie::metro_spawn::*;
 pub use game_zombie::mine_spawn::*; // new: MINE-7 mine zombie spawn points
+pub use game_zombie::nests; // new: V10 W4 Z3 plague nests
 pub use game_zombie::poi_zombies::*;
 pub use game_zombie::spawner::{
     ActiveZombie, CampDensityRule, SpawnConfig, SpawnConfigData, SpawnContext, SpawnOrder,

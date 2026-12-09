@@ -644,6 +644,49 @@ CampfireVisuals::new(is_lit: bool) -> Self
 CampfireVisuals::set_lit(&mut self, lit: bool)
 CampfireVisuals::update(&mut self, dt: f32) // Advances the flicker timer and calculates current light energy and flame scale.
 
+game_camp/src/claims/config.rs
+pub struct ClaimPrompts { not_indoors: String, zombies_near: String, full: String, already: String, claimed: String, released: String, sleep: String, storage: String, board: String, need_wood: String, boarding: String, boarded: String, unboard_hint: String, unboarded: String, slept: String, off: String } // Prompt and toast texts of the claim system (`prompts` in data/claims.json).
+pub struct ClaimsConfig { max_claims: usize, claim_radius_m: f32, inside_radius_m: f32, interact_range_m: f32, chest_offset_m: f32, bed_offset_m: f32, sleep_hour: f32, starter_flags: u32, prompts: ClaimPrompts } // Everything in `data/claims.json`.
+ClaimsConfig::from_repo() -> Result<Self, String> // Reads `data/claims.json` from the repository root.
+ClaimsConfig::load(path: impl AsRef<Path>) -> Result<Self, String> // Reads a claims.json file at `path`.
+ClaimsConfig::from_json(text: &str) -> Result<Self, String> // Parses claims.json text and checks it.
+ClaimsConfig::validate(&self) -> Result<(), String> // Rejects settings that would make the claim rules meaningless.
+
+game_camp/src/claims/mod.rs
+
+game_camp/src/claims/rules.rs
+pub struct BoardRules { board_wood: u32, max_boards: u32, board_seconds: f32 } // Board numbers for a claim, taken from `data/breaching.json` so
+pub enum ClaimBlock { NotIndoors, ZombiesNear, Full, AlreadyClaimed } // Why a claim attempt did not happen.
+pub fn zombies_within(positions: impl IntoIterator<Item = Vec3>, at: Vec3, radius: f32) -> usize // How many of `positions` are within `radius` of `at`.
+pub fn claim_check(claims: &Claims, at: Vec3, indoors: bool, zombies_near: usize, cfg: &ClaimsConfig,) -> Result<(), ClaimBlock> // Checks a claim attempt: indoors, no zombie within the radius, room for one more,
+
+game_camp/src/claims/save.rs
+Claims::to_save(&self) -> Value // Writes the claim list as JSON (`{ "nextId": .., "claims": [..] }`).
+Claims::from_save(&mut self, value: &Value, max_claims: usize) // Restores the claim list, dropping broken entries and keeping at most `max_claims`.
+
+game_camp/src/claims/state.rs
+pub const CLAIMS_SAVE_ID: &str // Save id of the claim list (`systems.extra["claims"]`).
+pub const SAVE_MAX_CLAIMS: usize // Most claims a damaged save may keep (the shipped max is 3), so a broken file stays small.
+pub struct Claim { id: u32, x: f32, y: f32, z: f32, boards: u32 } // One claimed building (a safehouse).
+Claim::new(id: u32, at: Vec3) -> Self // A fresh claim at `at`.
+Claim::position(&self) -> Vec3 // Where the claim flag stands.
+Claim::distance(&self, at: Vec3) -> f32 // Ground distance from `at` to the claim flag.
+pub struct Claims { next_id: u32, claims: Vec<Claim> } // The saved safehouse claims.
+Claims::new() -> Self // An empty claim list.
+Claims::list(&self) -> &[Claim]
+Claims::len(&self) -> usize
+Claims::is_empty(&self) -> bool
+Claims::is_full(&self, max: usize) -> bool // True when no more claims fit.
+Claims::nearest(&self, at: Vec3, max_dist: f32) -> Option<&Claim> // The claim flag nearest `at`, within `max_dist`.
+Claims::at(&self, at: Vec3, radius: f32) -> Option<&Claim> // The claim whose flag is within `radius` of `at`.
+Claims::inside_any(&self, at: Vec3, radius: f32) -> bool // True when `at` lies inside any claim (the comfort and safehouse checks).
+Claims::get(&self, id: u32) -> Option<&Claim>
+Claims::get_mut(&mut self, id: u32) -> Option<&mut Claim>
+Claims::add(&mut self, at: Vec3, max: usize) -> Option<u32> // Adds a claim at `at` if there is room. Returns its id.
+Claims::remove(&mut self, id: u32) -> bool // Removes the claim with `id`. True when one was removed.
+Claims::add_board(&mut self, id: u32, max: u32) -> bool // Adds one board to a claim (capped at `max`). True when it was added.
+Claims::remove_board(&mut self, id: u32) -> bool // Takes one board off a claim. True when one was taken.
+
 game_camp/src/comfort/config.rs
 pub struct ComfortCategory { id: String, label: String, points: u32, max_count: u32, prop_ids: Vec<String>, indoors: bool, fire_lit: bool } // One cozy thing category. A nearby model id, a lit fire or being under a roof
 ComfortCategory::matches(&self, model_id: &str) -> bool // True when `model_id` belongs to this category (exact id, or a `prefix*`).
@@ -823,6 +866,7 @@ pub struct LivingWorld { towns: Vec<LivingTownState>, trips: Vec<CaravanTrip>, l
 LivingWorld::new(cfg: &LivingConfig, threat: &ThreatConfig) -> Self // A fresh world: every town at its initial food and the starting threat, no trips.
 LivingWorld::food(&self, id: &str) -> u32 // Food in a town (0 for an unknown id).
 LivingWorld::threat_level(&self, id: &str) -> f64 // Threat level of a town (0 for an unknown id).
+LivingWorld::change_threat(&mut self, id: &str, delta: f64) // Adds (or removes, negative) threat of a town. V10 W4 Z3: plague nests raise it daily and
 LivingWorld::is_overrun(&self, id: &str) -> bool // True when the town has been overrun (false for an unknown id).
 LivingWorld::trips(&self) -> &[CaravanTrip] // Caravans on the road.
 LivingWorld::change_food(&mut self, id: &str, delta: i64) // Adds food to a town (negative to take food away), never below 0. Used by the day sim.
@@ -900,6 +944,7 @@ pub enum ThreatEvent { CaravanArrived, TownFell } // Something that happened to 
 TownThreat::start(cfg: &ThreatConfig) -> Self // A new town at the starting threat.
 TownThreat::rise_one_day(&mut self, town: &str, cfg: &ThreatConfig) -> Option<ThreatEvent> // One day of growth. Overrun towns do not grow. Returns TownFell on the day the town falls.
 TownThreat::caravan_arrives(&mut self, town: &str, units: u32, cfg: &ThreatConfig) -> ThreatEvent // A caravan of `units` food reached the town: its threat drops by the relief, never below 0.
+TownThreat::add_threat(&mut self, delta: f64) // Adds threat (negative takes it away), never below 0. V10 W4 Z3: plague nests push it up
 
 game_camp/src/economy/trader.rs
 pub const TRADER_SAVE_ID: &str
@@ -1451,6 +1496,7 @@ pub mod camp_guards
 pub mod camp_nights
 pub mod camp_upgrades
 pub mod campfire
+pub mod claims
 pub mod comfort
 pub mod crafting
 pub mod distress

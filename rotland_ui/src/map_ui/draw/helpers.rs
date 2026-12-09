@@ -249,9 +249,14 @@ pub(super) fn paint_markers(
         }
     }
 
-    // R60-10: job pins go over the normal markers
+    // R60-10: job pins go over the normal markers (claim pins draw as camp icons)
     for marker in view.job_pins {
-        draw_job_icon(painter, to_screen_pos(marker.position));
+        let at = to_screen_pos(marker.position);
+        if marker.kind == game::MapMarkerKind::Camp {
+            draw_camp_icon(painter, at);
+        } else {
+            draw_job_icon(painter, at);
+        }
     }
 }
 

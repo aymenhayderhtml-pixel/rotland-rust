@@ -1,0 +1,39 @@
+{
+  "_why": {
+    "maxClaims": "Three safehouses at most (V10 W4 B4).",
+    "claimRadiusM": "A claim needs the building cleared: no zombie within this distance.",
+    "insideRadiusM": "How near the claim flag counts as inside the safehouse (comfort, release, map).",
+    "interactRangeM": "Reach of the bed, chest and flag prompts.",
+    "chestOffsetM": "The chest prop stands this far right (+X) of the flag.",
+    "bedOffsetM": "The bed spot lies this far left (-X) of the flag.",
+    "sleepHour": "Sleeping jumps the clock to this hour and saves.",
+    "starterFlags": "Claim Flags a new game starts with (the flag is kept, not used up).",
+    "prompts": "Text shown in the HUD prompt and the toasts."
+  },
+  "maxClaims": 3,
+  "claimRadiusM": 25.0,
+  "insideRadiusM": 12.0,
+  "interactRangeM": 3.0,
+  "chestOffsetM": 1.4,
+  "bedOffsetM": 1.4,
+  "sleepHour": 7.0,
+  "starterFlags": 1,
+  "prompts": {
+    "notIndoors": "Stand inside a building to claim it",
+    "zombiesNear": "Clear the zombies first ({count} within {radius} m)",
+    "full": "You already have {max} claims",
+    "already": "This building is already claimed",
+    "claimed": "Safehouse claimed ({count}/{max})",
+    "released": "Safehouse released",
+    "sleep": "[E] Sleep and save",
+    "storage": "[E] Open safehouse storage",
+    "board": "[E] Board up ({boards}/{max}, {cost} wood)",
+    "needWood": "Need {cost} wood to board up (you have {wood})",
+    "boarding": "Boarding up... {percent}%",
+    "boarded": "Boarded up ({boards}/{max})",
+    "unboardHint": "[Shift+E] Take a board off ({boards}/{max})",
+    "unboarded": "Took a board off",
+    "slept": "Slept in the safehouse. Saved.",
+    "off": "Claims off: data/claims.json did not load"
+  }
+}

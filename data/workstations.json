@@ -189,6 +189,54 @@
           "outputs": [{"id": "shells_12g", "count": 3}],
           "seconds": 14,
           "xp": {"skill": "crafting", "amount": 4}
+        },
+        {
+          "id": "load_pistol_hp",
+          "name": "Hollow Point 9mm",
+          "inputs": [{"id": "brass_casing", "count": 2}, {"id": "gunpowder", "count": 1}, {"id": "scrap_metal", "count": 1}],
+          "outputs": [{"id": "pistol_hp", "count": 5}],
+          "seconds": 14,
+          "xp": {"skill": "crafting", "amount": 3}
+        },
+        {
+          "id": "load_pistol_ap",
+          "name": "Armor Piercing 9mm",
+          "inputs": [{"id": "brass_casing", "count": 2}, {"id": "gunpowder", "count": 1}, {"id": "iron_ingot", "count": 1}],
+          "outputs": [{"id": "pistol_ap", "count": 5}],
+          "seconds": 16,
+          "xp": {"skill": "crafting", "amount": 3}
+        },
+        {
+          "id": "load_rifle_hp",
+          "name": "Hollow Point Rounds",
+          "inputs": [{"id": "brass_casing", "count": 2}, {"id": "gunpowder", "count": 2}, {"id": "scrap_metal", "count": 1}],
+          "outputs": [{"id": "rifle_hp", "count": 5}],
+          "seconds": 16,
+          "xp": {"skill": "crafting", "amount": 4}
+        },
+        {
+          "id": "load_rifle_ap",
+          "name": "Armor Piercing Rounds",
+          "inputs": [{"id": "brass_casing", "count": 2}, {"id": "gunpowder", "count": 2}, {"id": "iron_ingot", "count": 1}],
+          "outputs": [{"id": "rifle_ap", "count": 5}],
+          "seconds": 18,
+          "xp": {"skill": "crafting", "amount": 4}
+        },
+        {
+          "id": "load_slug",
+          "name": "12 Gauge Slug",
+          "inputs": [{"id": "brass_casing", "count": 1}, {"id": "gunpowder", "count": 3}, {"id": "scrap_metal", "count": 2}],
+          "outputs": [{"id": "shells_slug", "count": 2}],
+          "seconds": 16,
+          "xp": {"skill": "crafting", "amount": 4}
+        },
+        {
+          "id": "fletch_fire_arrow",
+          "name": "Fire Arrow",
+          "inputs": [{"id": "arrow", "count": 2}, {"id": "cloth", "count": 1}, {"id": "gunpowder", "count": 1}],
+          "outputs": [{"id": "arrow_fire", "count": 2}],
+          "seconds": 12,
+          "xp": {"skill": "crafting", "amount": 3}
         }
       ]
     },

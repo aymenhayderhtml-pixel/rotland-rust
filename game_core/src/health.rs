@@ -30,6 +30,8 @@ pub enum HealthEvent {
 #[derive(Clone, Debug)]
 pub struct Health {
     max: f32,
+    /// Extra maximum from temporary buffs (V10 S3 meals); `max()` includes it.
+    bonus_max: f32,
     current: f32,
     /// Seconds after a hit during which further hits are ignored. 0 turns this off.
     invulnerability_time: f32,
@@ -45,6 +47,7 @@ impl Health {
     pub fn new(max: f32) -> Self {
         Self {
             max,
+            bonus_max: 0.0,
             current: max,
             invulnerability_time: 0.0,
             dead: false,
@@ -56,7 +59,7 @@ impl Health {
     /// Sets health directly (loading a save). 0 or less counts as full health, like a revive.
     pub fn set_current(&mut self, value: f32) {
         self.dead = false;
-        self.current = if value <= 0.0 { self.max } else { value.min(self.max) };
+        self.current = if value <= 0.0 { self.max() } else { value.min(self.max()) };
     }
 
     /// Sets the invulnerability window in seconds (0 = off).
@@ -66,7 +69,24 @@ impl Health {
     }
 
     pub fn max(&self) -> f32 {
+        self.max + self.bonus_max
+    }
+
+    /// The maximum without temporary buffs (the base value from `Health::new`).
+    pub fn base_max(&self) -> f32 {
         self.max
+    }
+
+    /// Sets the temporary maximum multiplier from buffs (V10 S3 meals); 1.0 = none.
+    /// Lowering it clamps the current health down to the new maximum.
+    pub fn set_max_multiplier(&mut self, multiplier: f32) {
+        let mult = if multiplier.is_finite() { multiplier.max(0.0) } else { 1.0 };
+        self.bonus_max = self.max * (mult - 1.0).max(0.0);
+        let cap = self.max();
+        if self.current > cap {
+            self.current = cap;
+            self.push_changed();
+        }
     }
 
     pub fn current(&self) -> f32 {
@@ -118,7 +138,7 @@ impl Health {
         if self.dead {
             return;
         }
-        self.current = (self.current + amount.max(0.0)).min(self.max);
+        self.current = (self.current + amount.max(0.0)).min(self.max());
         self.push_changed();
     }
 
@@ -140,7 +160,7 @@ impl Health {
     pub fn revive(&mut self, amount: Option<f32>) {
         self.dead = false;
         self.since_hit = None;
-        self.current = amount.unwrap_or(self.max).max(0.0).min(self.max);
+        self.current = amount.unwrap_or(self.max()).max(0.0).min(self.max());
         self.push_changed();
     }
 
@@ -167,7 +187,7 @@ impl Health {
     }
 
     fn push_changed(&mut self) {
-        self.events.push(HealthEvent::Changed { current: self.current, max: self.max });
+        self.events.push(HealthEvent::Changed { current: self.current, max: self.max() });
     }
 
     fn die(&mut self) {
@@ -178,4 +198,23 @@ impl Health {
 
 fn ignored(reason: IgnoredReason) -> DamageResult {
     DamageResult { dealt: 0.0, died_now: false, ignored: Some(reason) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn max_multiplier_raises_the_cap_and_clamps_on_expiry() {
+        let mut h = Health::new(100.0);
+        h.set_max_multiplier(1.2);
+        assert!((h.max() - 120.0).abs() < 1e-4);
+        h.heal(500.0);
+        assert!((h.current() - 120.0).abs() < 1e-4);
+
+        h.set_max_multiplier(1.0);
+        assert!((h.max() - 100.0).abs() < 1e-4);
+        assert!((h.current() - 100.0).abs() < 1e-4);
+        assert_eq!(h.base_max(), 100.0);
+    }
 }

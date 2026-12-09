@@ -46,6 +46,61 @@ BiomeRegistry::load_from_file(path: impl AsRef<Path>) -> Result<Self, String> //
 BiomeRegistry::from_json(json: &str) -> Result<Self, String> // Parses and validates biome definitions from a JSON string, ensuring every biome exists.
 BiomeRegistry::get(&self, id: BiomeId) -> &BiomeDef // Returns the biome definition for `id`. Never panics because `from_json` guarantees all keys.
 
+world/src/bunker/config.rs
+pub struct BunkerConfig { door_width_m: f32, door_height_m: f32, stair_rise_m: f32, colors: BunkerColors, spaces: Vec<SpaceDef>, links: Vec<LinkDef>, lamps: Vec<LampDef>, props: Vec<PropDef>, loot: Vec<LootDef>, zombies: ZombiesDef, site: SiteConfig } // The whole bunker: wall sizes, rooms, links, lamps, props, loot, zombies and where it stands.
+pub struct SpaceDef { id: String, kind: SpaceKind, min: [f32; 3], max: [f32; 3], open_sides: Vec<String> } // One box of the bunker: its id, kind and corners (bunker-local metres).
+SpaceDef::min_vec(&self) -> Vec3
+SpaceDef::max_vec(&self) -> Vec3
+pub struct LinkDef { from: String, to: String } // Two spaces joined by a doorway.
+pub struct LampDef { space: String, at: [f32; 3], flicker: bool } // One lamp: in which space, where (bunker-local) and whether it flickers.
+pub struct PropDef { model: String, space: String, at: [f32; 3], yaw_deg: f32, solid: bool } // One piece of furniture: model id, space, place (bunker-local), turn and whether it gets a
+pub struct LootDef { space: String, at: [f32; 3], table: String, model: Option<String>, count: u32 } // One loot container: space, place, loot table, drawn model and how many rolls it holds.
+pub struct ZombiesDef { max_awake: u32, respawn_days: u32, default_kind: String, points: Vec<ZombiePointDef> } // Zombies inside the bunker: awake cap, respawn and the fixed spawn points.
+pub struct ZombiePointDef { id: String, space: String, at: [f32; 3], kind: Option<String> } // One spawn point: stable id, space, place and an optional kind override.
+pub struct SiteConfig { search_centre: [f32; 2], search_radius_m: f32, step_m: f32, biomes: Vec<String>, max_slope_m: f32, pad_half_m: [f32; 2], pad_blend_m: f32, clear_m: f32 } // Where the hatch goes in the world.
+pub struct BunkerColors { room: [u8; 3], corridor: [u8; 3], floor: [u8; 3], ceiling: [u8; 3], stair: [u8; 3], hatch: [u8; 3] } // The bunker's palette (concrete by kind, floors, ceilings, stairs).
+BunkerConfig::from_json(text: &str) -> Result<Self, String> // Parses the config from JSON text and checks every id it names.
+BunkerConfig::load() -> Result<Self, String> // Loads `data/bunker.json` from the repo.
+
+world/src/bunker/layout.rs
+pub enum SpaceKind { Room, Corridor, Stairs, Hatch } // What a space is for (it picks the wall colour and whether stairs are built).
+pub struct Space { id: String, kind: SpaceKind, min: Vec3, max: Vec3 } // One box space of the bunker, in bunker-local metres.
+Space::centre(&self) -> Vec3
+Space::size(&self) -> Vec3
+Space::floor_y(&self) -> f32
+Space::contains(&self, p: Vec3) -> bool // True when the point is inside the box (faces count as inside).
+Space::distance(&self, p: Vec3) -> f32 // Distance from the point to the box (0 inside).
+pub struct Link { a: usize, b: usize } // Two spaces joined by a doorway.
+pub struct BunkerLayout { spaces: Vec<Space>, links: Vec<Link>, adjacent: Vec<Vec<usize>> } // The whole bunker layout: its spaces, its links and the adjacency lists.
+BunkerLayout::new(cfg: &BunkerConfig) -> Self // Builds the layout from the data (the config was validated first).
+BunkerLayout::spaces(&self) -> &[Space]
+BunkerLayout::links(&self) -> &[Link]
+BunkerLayout::neighbours(&self, part: usize) -> &[usize]
+BunkerLayout::space_index(&self, id: &str) -> Option<usize> // The space with this id.
+BunkerLayout::part_at(&self, p: Vec3) -> Option<usize> // The first space holding the point, if any.
+BunkerLayout::distance(&self, p: Vec3) -> f32 // Distance from the point to the nearest space (0 inside one).
+BunkerLayout::hops_from(&self, part: usize) -> Vec<usize> // Graph steps from one space to every space (`usize::MAX` when unreachable).
+BunkerLayout::all_bounds(&self) -> (Vec3, Vec3) // Bounds (min, max) of the whole bunker.
+BunkerLayout::of_kind(&self, kind: SpaceKind) -> Vec<usize> // The spaces of one kind, in data order.
+
+world/src/bunker/mesh.rs
+pub struct BunkerBlockMesh { positions: Vec<Vec3>, indices: Vec<u32>, colors: Vec<[u8; 4]>, bounds: (Vec3, Vec3), parts: Vec<usize> } // One space's mesh: triangles facing the air, vertex colours and the part it belongs to.
+pub fn build_space(cfg: &BunkerConfig, layout: &BunkerLayout, part: usize) -> BunkerBlockMesh // Builds one space's mesh.
+
+world/src/bunker/mod.rs
+
+world/src/bunker/site.rs
+pub struct BunkerSite { origin: Vec3, yaw: f32 } // Placement of the hatch: its world position (y = ground height there) and the yaw.
+BunkerSite::to_world(&self, local: Vec3) -> Vec3 // Bunker-local metres to world. Forward is `(-sin yaw, -cos yaw)` (AGENTS.md rule 5), so
+BunkerSite::to_local(&self, world: Vec3) -> Vec3 // World metres to bunker-local (the inverse of `to_world`).
+BunkerSite::world_xz_bounds(&self, layout: &super::layout::BunkerLayout) -> (Vec2, Vec2) // Axis-aligned world bounds (x, z) of the whole bunker, without margin.
+pub struct BunkerPlacement { cfg: BunkerConfig, site: BunkerSite } // The placed bunker: its layout data and where the hatch stands. Stored once on the world generator.
+BunkerPlacement::flatten(&self, x: f32, z: f32, natural: f32) -> f32 // Ground height around the hatch: flat inside the pad, blended back to `natural` outside it.
+BunkerPlacement::clears_props(&self, x: f32, z: f32) -> bool // True where scattered props (trees, rocks) must not stand: the pad grown a little.
+pub struct SiteInputs<'a> { natural: &'a dyn Fn(f32, f32) -> f32, biome: &'a dyn Fn(f32, f32) -> BiomeId, is_blocked: &'a dyn Fn(f32, f32) -> bool, centre: Vec2 } // Terrain answers the search needs, in world metres.
+pub struct SiteSearch { site: BunkerSite, fallback: bool, score: f32 } // The chosen site. `fallback` is true when no candidate met every rule (the nearest is used).
+pub fn find_site(cfg: &BunkerConfig, seed: i32, inp: &SiteInputs) -> SiteSearch // Finds the hatch. Candidates are grid points in the allowed biomes, nearest first; the flattest
+
 world/src/camp_layout/buildings.rs
 pub fn camp_gunsmith_prop(site: &SettlementSite) -> PropInstance // Returns the camp gunsmith workbench prop inside the settlement (present at all gunsmith tiers, 0..=3).
 pub fn camp_gunsmith_prop_with_config(site: &SettlementSite, cfg: &CampLayoutConfigData,) -> PropInstance // Returns the camp gunsmith workbench prop using a specific layout configuration.
@@ -207,6 +262,7 @@ WorldGenerator::rail(&self) -> &crate::rail::RailLine // R101: the rail loop thr
 WorldGenerator::rivers(&self) -> &RiverNetwork
 WorldGenerator::mine_site(&self) -> Option<&crate::mine::MineSite> // MINE-2A: where the mineral mine stands (None when the world has no mine).
 WorldGenerator::mine_placement(&self) -> Option<&crate::mine::MinePlacement> // MINE-2A: the mine's layout data and site.
+WorldGenerator::bunker_placement(&self) -> Option<&crate::bunker::BunkerPlacement> // V10 W4B: the Sector 4 Bunker's layout data and hatch site.
 WorldGenerator::town_at(&self, x: f32, z: f32) -> Option<&TownSite> // Returns the town whose circular radius contains `(x, z)`, if any.
 WorldGenerator::indoors(&self, x: f32, z: f32) -> bool // True when `(x, z)` lies inside any town building lot or POI building footprint.
 WorldGenerator::biome_sample(&self, x: f32, z: f32) -> BiomeSample // Full biome sample: exact legacy Plains/Forest in the core, sector layout outside.
@@ -216,7 +272,7 @@ WorldGenerator::disable_cabin_pads(&mut self) // Turns the cabin pads off, to co
 world/src/generator/types.rs
 pub struct GroundTriangle { positions: [Vec3; 3], normal: Vec3, color: Color } // A flat-shaded triangle with local vertex positions, surface normal, and RGBA color.
 pub struct ChunkGround { coord: IVec2, heights: Vec<f32>, triangles: Vec<GroundTriangle>, holes: Option<Vec<bool>> } // The 33x33 height samples and flat-shaded triangle list for one 64m chunk.
-pub struct WorldGenerator { seed: i32, config: SettlementConfigData, scatter_config: ScatterConfigData, poi_config: PoiConfigData, biome_registry: BiomeRegistry, layout_data: WorldLayoutData, layout: WorldLayout, origin: Vec2, core_radius_sq: f32, biome: GodotNoise, shape: TerrainShape, paint: TerrainPaint, settlements: Vec<SettlementSite>, city: Option<CityLayout>, city_ground: Option<CityGround>, lake: Option<LakeLayout>, towns: Vec<TownSite>, town_avg_heights: Vec<f32>, roads: RoadNetwork, road_heights: RoadHeightField, rail: RailLine, rail_heights: RailHeightField, rail_data: crate::rail::RailData, rivers: RiverNetwork, crossings: Vec<(Vec2, f32, f32)>, towns_data: crate::towns::TownsData, has_outer: bool, metro: Option<MetroWorld>, poi_pad: PoiPadConfig, cabin_pads_off: bool, mine: Option<crate::mine::MinePlacement>, cabin_cache: Mutex<HashMap<IVec2, Arc<Vec<PoiInstance>>>> } // Makes the terrain from a seed, biome registry, world layout, and settlement config.
+pub struct WorldGenerator { seed: i32, config: SettlementConfigData, scatter_config: ScatterConfigData, poi_config: PoiConfigData, biome_registry: BiomeRegistry, layout_data: WorldLayoutData, layout: WorldLayout, origin: Vec2, core_radius_sq: f32, biome: GodotNoise, shape: TerrainShape, paint: TerrainPaint, settlements: Vec<SettlementSite>, city: Option<CityLayout>, city_ground: Option<CityGround>, lake: Option<LakeLayout>, towns: Vec<TownSite>, town_avg_heights: Vec<f32>, roads: RoadNetwork, road_heights: RoadHeightField, rail: RailLine, rail_heights: RailHeightField, rail_data: crate::rail::RailData, rivers: RiverNetwork, crossings: Vec<(Vec2, f32, f32)>, towns_data: crate::towns::TownsData, has_outer: bool, metro: Option<MetroWorld>, poi_pad: PoiPadConfig, cabin_pads_off: bool, mine: Option<crate::mine::MinePlacement>, bunker: Option<crate::bunker::BunkerPlacement>, cabin_cache: Mutex<HashMap<IVec2, Arc<Vec<PoiInstance>>>> } // Makes the terrain from a seed, biome registry, world layout, and settlement config.
 
 world/src/generator_contents.rs
 
@@ -244,6 +300,7 @@ WorldGenerator::metro_name_at(&self, x: f32, z: f32) -> Option<&str> // Name of 
 
 world/src/generator_world.rs
 WorldGenerator::attach_mine(&mut self) // MINE-2A: places the mineral mine once per world, after towns, roads, rivers, lake and metro.
+WorldGenerator::attach_bunker(&mut self) // V10 W4B: places the Sector 4 Bunker's hatch once per world, after the mine (it keeps clear of
 
 world/src/generator_world/construction.rs
 WorldGenerator::from_data_dir(seed: i32, data_dir: impl AsRef<std::path::Path>) -> Result<Self, String> // The normal way to make a world: reads settlements, scatter, poi, biomes, world_layout,
@@ -292,6 +349,63 @@ pub fn plains_trip_sight_rate(world: &WorldGenerator, trips: usize, trip_len_m: 
 pub fn plains_trip_stats(world: &WorldGenerator, trips: usize, trip_len_m: f32, cfg: &HerdPlaceConfig,) -> TripStats // Deterministic straight-trip sight counts across core plains (`tested`, `hits`, `herds`).
 
 world/src/horse_spots/util.rs
+
+world/src/hospital/config.rs
+pub struct HospitalConfig { id: String, floor_height_m: f32, room_height_m: f32, slab_m: f32, wall_m: f32, door_width_m: f32, door_height_m: f32, portal: [f32; 3], spot_room: String, spot_facing: [f32; 2], entrance: String, rooms: Vec<RoomDef>, doors: Vec<DoorDef>, stairs: Vec<StairDef>, colors: ColorsDef, lamps: LampDef, mesh: MeshDef, prop_place: PropPlaceDef, dress: Vec<RoomDress>, containers: Vec<ContainerRule>, zombies: ZombieDef, site: SiteDef } // The whole hospital: room boxes, doors, stairs, colours, lamps, dressing and spawns.
+pub struct RoomDef { id: String, floor: i32, rect: [f32; 4], kind: String } // One room: a box on one floor, `rect` = [minX, minZ, maxX, maxZ] in metres.
+pub struct DoorDef { a: String, b: String, offset_m: f32 } // A door between two rooms. `offset_m` shifts it from the middle of the shared wall.
+pub struct StairDef { lower: String, upper: String } // A staircase joining a lower room and the room directly above it.
+pub struct ColorsDef { wall: [u8; 3], floor: [u8; 3], ceiling: [u8; 3], stair: [u8; 3], shell: [u8; 3] } // Room colours, 0..=255 sRGB.
+pub struct LampDef { spacing_m: f32, ceiling_m: f32, flicker_share: f32, flicker_speed: f32 } // Lamp placement and look.
+pub struct MeshDef { join_m: f32, gap_m: f32, stair_width_m: [f32; 2], shell_grow_m: f32 } // Wall and stair building tolerances (the `mesh` block).
+pub struct PropPlaceDef { jitter_m: f32, min_inset_m: f32, container_inset_m: f32, container_jitter_m: f32, spawn_side_m: f32, edge_margin_m: f32 } // Where furniture, containers and spawns sit in a room (the `propPlace` block).
+pub struct RoomDress { kind: String, props: Vec<PropRule> } // Furniture of one room kind.
+pub struct PropRule { model: String, count: usize, inset_m: f32 } // `count` pieces of `model`, kept `inset_m` from the walls.
+pub struct ContainerRule { kind: String, model: String, count: usize, table: String } // `count` loot containers of `model` in rooms of `kind`, rolling `table`.
+pub struct ZombieDef { kind: String, max_awake: u32, respawn_days: u32, spacing_m: f32, inset_m: f32, per_kind: std::collections::BTreeMap<String, u32> } // Zombies inside the hospital.
+pub struct SiteDef { town_clearance_m: f32, town_setback_m: f32 } // Where the hospital stands near a town.
+HospitalConfig::from_json(text: &str) -> Result<Self, String> // Parses the config from JSON text and checks the room graph.
+HospitalConfig::load() -> Result<Self, String> // Loads `data/hospital.json` from the repo.
+HospitalConfig::room(&self, id: &str) -> Option<&RoomDef> // The room with this id.
+
+world/src/hospital/layout.rs
+pub fn room_floor(cfg: &HospitalConfig, room: &RoomDef) -> f32 // Hospital-local metres to a room's floor height.
+pub fn room_bounds(cfg: &HospitalConfig, part: usize) -> (Vec3, Vec3) // The box (min, max) of one room, floor to ceiling.
+pub fn part_count(cfg: &HospitalConfig) -> usize // Number of graph parts (the rooms plus the exterior shell).
+pub fn shell_part(cfg: &HospitalConfig) -> usize // The exterior shell is its own part after the rooms: drawn from outside only, and no door or
+pub fn part_at(cfg: &HospitalConfig, local: Vec3) -> Option<usize> // The room whose box holds the hospital-local point, in data order. The vertical span is one
+pub fn part_index(cfg: &HospitalConfig, name: &str) -> Option<usize> // The room with this id (or "shell").
+pub fn part_name(cfg: &HospitalConfig, part: usize) -> String // The name of a part.
+pub fn neighbours(cfg: &HospitalConfig, part: usize) -> Vec<usize> // Parts joined to this room: its doors and stairs.
+pub fn reachable_from(cfg: &HospitalConfig, start: &str) -> Vec<bool> // Per part: can it be reached from `start` by doors and stairs?
+pub fn hops_from(cfg: &HospitalConfig, start: usize) -> Vec<usize> // Graph steps from `start` to every part (`usize::MAX` when unreachable).
+pub fn are_joined(cfg: &HospitalConfig, a: usize, b: usize) -> bool // True when a door joins the two rooms (on any floor).
+pub struct HospitalLayout<'a> { cfg: &'a HospitalConfig } // The room graph through the generic inside-world interface.
+HospitalLayout<'a>::new(cfg: &'a HospitalConfig) -> Self
+
+world/src/hospital/mesh.rs
+pub struct HospitalBlockMesh { positions: Vec<Vec3>, indices: Vec<u32>, colors: Vec<[f32; 3]>, bounds: (Vec3, Vec3), parts: Vec<usize> } // One mesh block: indexed triangles, one colour per vertex, a box and the parts it touches.
+pub fn build_blocks(cfg: &HospitalConfig) -> Vec<HospitalBlockMesh> // Builds one block per room (in data order) plus the exterior shell block last.
+
+world/src/hospital/mod.rs
+
+world/src/hospital/props.rs
+pub struct HospitalProp { model: String, part: usize, local: Vec3, yaw: f32 } // One drawn piece of furniture: its model, the room it stands in, where it stands and its yaw.
+pub struct ContainerPlace { model: String, table: String, part: usize, local: Vec3, yaw: f32 } // One searchable container: the model drawn, the loot table, the room and where it stands.
+pub struct SpawnPoint { id: String, part: usize, local: Vec3 } // One zombie spawn point in hospital-local metres.
+pub fn yaw_facing(dx: f32, dz: f32) -> f32 // The yaw that faces (dx, dz): forward = (-sin yaw, -cos yaw), so facing +X is yaw -PI/2.
+pub fn dress(cfg: &HospitalConfig, seed: i32) -> Vec<HospitalProp> // The furniture of every room, from the dress rules.
+pub fn containers(cfg: &HospitalConfig, seed: i32) -> Vec<ContainerPlace> // The loot containers of every room, from the container rules.
+pub fn spawn_points(cfg: &HospitalConfig, seed: i32) -> Vec<SpawnPoint> // Zombie spawn points: `perKind` points of every room kind, spread along the room.
+pub fn local_lamps(cfg: &HospitalConfig) -> Vec<Vec3> // Lamp positions in hospital-local metres: one row per room along its long axis, under the ceiling.
+
+world/src/hospital/site.rs
+pub struct HospitalSite { origin: Vec3, yaw: f32, biome: BiomeId } // Placement of the hospital: the street door's world position and the yaw.
+HospitalSite::to_world(&self, local: Vec3) -> Vec3 // Hospital-local metres to world (forward is `(-sin yaw, -cos yaw)`, AGENTS.md rule 5).
+HospitalSite::to_local(&self, world: Vec3) -> Vec3 // World metres to hospital-local (the inverse of `to_world`).
+HospitalSite::world_xz_bounds(&self, cfg: &HospitalConfig) -> (Vec2, Vec2) // Axis-aligned world bounds (x, z) of the hospital's rooms.
+pub fn footprint(cfg: &HospitalConfig) -> (Vec2, Vec2) // The hospital footprint in local x/z: (min, max).
+pub fn place_near_town(towns: &[TownSite], seed: i32, cfg: &HospitalConfig, height: &dyn Fn(f32, f32) -> f32,) -> Option<HospitalSite> // Places the hospital outside one town. The town is picked from the seed; the building stands
 
 world/src/house_interiors.rs
 pub struct HouseInteriorsConfig { buildings: BTreeMap<String, HouseInteriorDef> } // Root config of `data/house_interiors.json`.
@@ -453,6 +567,7 @@ pub fn nearest_within(points: &[Vec3], from: Vec3, max: usize, radius: f32) -> V
 
 world/src/lib.rs
 pub mod biome
+pub mod bunker
 pub mod camp_layout
 pub mod city
 pub mod color
@@ -461,6 +576,7 @@ pub mod generator
 pub mod ground_detail
 pub mod ground_paint
 pub mod horse_spots
+pub mod hospital
 pub mod house_interiors
 pub mod inside_world
 pub mod lake

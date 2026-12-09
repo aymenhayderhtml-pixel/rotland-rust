@@ -46,6 +46,7 @@ pub(in crate::app) fn step_melee_and_respawn(
             animal_bonus,
             horses: actors.horses.as_mut(),
             raiders: play.raiders.as_mut(),
+            nests: Some(&mut play.nests),
         };
         let melee_mult = play.play.as_ref().map_or(1.0, |pl| {
             game::melee_damage_mult(pl.equipped_condition(), &pl.wear_config)

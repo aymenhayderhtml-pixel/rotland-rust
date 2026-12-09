@@ -33,6 +33,11 @@ pub(super) fn step_poi_voices_guards(
     // MINE-7: mine zombies wake/despawn with inside mode, via the normal zombie system.
     crate::mine::zombies::step(z, world, render, play, actors.player);
 
+    // V10 W4B: bunker zombies wake/despawn with inside mode, the same way.
+    crate::bunker::zombies::step(z, world, play, actors.player);
+    // V10 W4A: the hospital's zombies use the same wake/despawn rule.
+    crate::hospital::zombies::step(z, world, play, actors.player);
+
     step_zombie_voices(
         dt,
         z,

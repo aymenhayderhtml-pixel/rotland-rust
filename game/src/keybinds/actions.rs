@@ -1,4 +1,4 @@
-//! List of all 31 bindable actions and their Godot defaults.
+//! List of all bindable actions and their Godot defaults.
 //! Port of `scripts/Core/KeyBindings.cs` (KeyBindings.All).
 
 use winit::keyboard::KeyCode;
@@ -272,6 +272,15 @@ pub const KEYBINDS_ALL_ACTIONS: &[BindableAction] = &[
         // new: DECISIONS 2026-11-21
         default_code: 66,
         default_key: KeyCode::KeyB,
+        default_shift: false,
+    },
+    BindableAction {
+        action: "order_wheel",
+        label: "Order wheel (hold)",
+        section: "Actions",
+        // new: DECISIONS 2026-12-10 (Z is free; hold it to order companions and the dog)
+        default_code: 90,
+        default_key: KeyCode::KeyZ,
         default_shift: false,
     },
     BindableAction {

@@ -74,6 +74,11 @@ pub(super) fn restore_saved_game(
         if let (Some(o), Some(v)) = (world.ore.as_mut(), file.systems.extra.get(game::MINE_ORE_SAVE_ID)) {
             o.from_save(v);
         }
+        // V10 W4 Z3: plague nests (built from the world seed first, then the saved HP/destroyed/seen)
+        play.nests.ensure_built(world_gen);
+        if let Some(v) = file.systems.extra.get(game::nests::NESTS_SAVE_ID) {
+            play.nests.load_from_save(v);
+        }
         // MINE-7: mine zombie dead/respawn map (old saves have no key; runtime builds fresh).
         if let Some(v) = file.systems.extra.get(crate::mine::zombies::MINE_ZOMBIES_SAVE_ID) {
             if world.mine_zombies.is_none() {
@@ -81,6 +86,15 @@ pub(super) fn restore_saved_game(
             }
             if let Some(mz) = world.mine_zombies.as_mut() {
                 mz.load_save(v);
+            }
+        }
+        // V10 W4B: bunker zombie dead/respawn map (old saves have no key; runtime builds fresh).
+        if let Some(v) = file.systems.extra.get(crate::bunker::zombies::BUNKER_ZOMBIES_SAVE_ID) {
+            if world.bunker_zombies.is_none() {
+                world.bunker_zombies = crate::bunker::zombies::build(world_gen);
+            }
+            if let Some(bz) = world.bunker_zombies.as_mut() {
+                bz.load_save(v);
             }
         }
         if let (Some(c), Some(v)) = (actors.cars.as_mut(), file.systems.extra.get(game::CAR_SYSTEM_ID)) {
@@ -113,6 +127,10 @@ pub(super) fn restore_saved_game(
             d.sim.from_save(v);
         }
         if let Some(play_state) = play.play.as_mut() {
+            // V10 W4 B4: claimed safehouses and their boards (old saves have no key: none)
+            play_state
+                .claims
+                .restore(file.systems.extra.get(crate::claims::CLAIMS_SAVE_ID));
             if let Some(v) = file.systems.extra.get("street_herds") {
                 play_state.metro_herds.restore_save(v);
             }
@@ -136,6 +154,12 @@ pub(super) fn restore_saved_game(
             let warnings = crate::session::restore_play(file, play_state);
             for w in warnings {
                 play_state.show_toast(w);
+            }
+            // V10 W4 B4: a save made before claim flags existed gets one, so safehouses work there too
+            let starter_flags = play_state.claims.config().map_or(0, |c| c.starter_flags);
+            if starter_flags > 0 && play_state.inventory.count("claim_flag") == 0 {
+                play_state.inventory.add("claim_flag", starter_flags);
+                play_state.hotbar.on_inventory_changed(&play_state.inventory);
             }
             // Loaded magazine rounds for every gun (R56-05); old saves have none and stay full
             if let Some(w) = file.systems.weapons.as_ref() {

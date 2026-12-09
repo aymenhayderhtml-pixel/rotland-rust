@@ -1,0 +1,19 @@
+{
+  "pistol_ammo":  { "name": "9mm FMJ", "effect": "standard" },
+  "pistol_hp":    { "name": "9mm Hollow Point", "effect": "hollow_point", "damageMult": 1.25, "armoredMult": 0.5 },
+  "pistol_ap":    { "name": "9mm Armor Piercing", "effect": "armor_piercing", "damageMult": 0.9, "ignoreArmor": true },
+
+  "revolver_ammo": { "name": ".357 Magnum", "effect": "standard" },
+
+  "rifle_rounds": { "name": "Rifle FMJ", "effect": "standard" },
+  "rifle_hp":     { "name": "Rifle Hollow Point", "effect": "hollow_point", "damageMult": 1.25, "armoredMult": 0.5 },
+  "rifle_ap":     { "name": "Rifle Armor Piercing", "effect": "armor_piercing", "damageMult": 0.9, "ignoreArmor": true },
+
+  "shells_12g":   { "name": "12g Buckshot", "effect": "buckshot" },
+  "shells_slug":  { "name": "12g Slug", "effect": "slug", "damageMult": 6.0, "pellets": 1, "rangeMult": 3.0 },
+
+  "arrow":        { "name": "Arrow", "effect": "standard" },
+  "arrow_fire":   { "name": "Fire Arrow", "effect": "fire", "damageMult": 1.4, "burn": true },
+
+  "crossbow_bolt": { "name": "Crossbow Bolt", "effect": "standard" }
+}
