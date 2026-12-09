@@ -82,6 +82,8 @@ pub struct WorldState {
     pub trees: game::TreeFelling,
     /// MINE-5: the ore rocks of the world's mine (None when the world has no mine).
     pub ore: Option<game::OreNodes>,
+    /// MINE-7: mine zombie runtime (spawned/dead/respawn + save); None until a mine ticks.
+    pub mine_zombies: Option<crate::mine::zombies::MineZombieRuntime>,
     pub falling: HashMap<String, (glam::IVec2, streaming::TreeSlot)>,
     pub poi_markers: HashMap<String, Vec<Vec3>>,
     pub poi_zombies: Option<game::PoiZombies>,

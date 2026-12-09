@@ -71,6 +71,15 @@ pub(super) fn restore_saved_game(
         if let (Some(o), Some(v)) = (world.ore.as_mut(), file.systems.extra.get(game::MINE_ORE_SAVE_ID)) {
             o.from_save(v);
         }
+        // MINE-7: mine zombie dead/respawn map (old saves have no key; runtime builds fresh).
+        if let Some(v) = file.systems.extra.get(crate::mine::zombies::MINE_ZOMBIES_SAVE_ID) {
+            if world.mine_zombies.is_none() {
+                world.mine_zombies = crate::mine::zombies::build(world_gen);
+            }
+            if let Some(mz) = world.mine_zombies.as_mut() {
+                mz.load_save(v);
+            }
+        }
         if let (Some(c), Some(v)) = (actors.cars.as_mut(), file.systems.extra.get(game::CAR_SYSTEM_ID)) {
             c.from_save(v);
         }

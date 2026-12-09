@@ -15,6 +15,7 @@ mod spot;
 #[cfg(test)]
 mod tests;
 mod visible;
+pub mod zombies; // MINE-7: mine zombie runtime (spawn/despawn, respawn, mine_zombies save)
 
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::Arc;
@@ -23,7 +24,7 @@ use engine::render::{GpuMesh, SpotLight};
 use glam::{Vec2, Vec3};
 use physics::{ColliderHandle, PhysicsWorld};
 use serde::Deserialize;
-use world::mine::{CarvedShape, MineConfig, MineSite};
+use world::mine::{hops_from, CarvedShape, MineConfig, MineSite};
 use world::WorldGenerator;
 
 pub use inside::{MineFrameInfo, MineStats};
@@ -163,6 +164,19 @@ impl MineWorld {
     /// Where a spot stands in the world (None when the mine's data has no such node).
     pub fn spot_pose(&self, spot: MineSpot) -> Option<SpotPose> {
         spot::pose(spot, &self.cfg, &self.game, &self.site)
+    }
+
+    /// Mine-local to world metres (MINE-7 mine zombie placement on the cave floor).
+    pub fn local_to_world(&self, local: Vec3) -> Vec3 {
+        self.site.to_world(local)
+    }
+
+    /// Mine zombie activation: whether `at` (the player) is in inside mode and the graph hops from
+    /// their part to every part (`usize::MAX` for unreachable). MINE-7.
+    pub fn zombie_graph(&self, at: Vec3) -> (bool, Vec<usize>) {
+        let view = self.view_state(at);
+        let hops = view.part.map(|p| hops_from(&self.cfg, p)).unwrap_or_default();
+        (view.inside, hops)
     }
 
     /// Takes in what the build thread has finished. Once per frame, before drawing.
