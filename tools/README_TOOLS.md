@@ -8,6 +8,11 @@ folder `/home/aymen/Documents/rotland-rust/target` and `/tmp/rotland-heavy.lock`
 Scripts and shell tools:
 
 - `tools/gate.sh` — the one build and check command workers run (see below).
+- `tools/sigmap.sh` — writes `docs/sig/<crate>.sig`, a compact map of every crate (one line per public fn/type/const, first doc line kept) plus `docs/sig/INDEX.md`; read a `.sig` before opening `.rs` files. Pure text parsing, about 1 s for the whole workspace.
+- `tools/wave_status.sh <wave file> [--build]` — per `### JOB` in a wave file: notes filled yes/no and the changed/untracked files that belong to it (job ID in the path or path named in its notes), then the git status count; `--build` also runs `cargo check --all-targets` under the shared lock and says if it compiled.
+- `tools/ai_errors.py` — reads cargo `--message-format=json` lines (or runs a command after `--`) and prints at most 5 short error lines (`file:line:col [CODE] message | source`), warnings only when there are no errors; `tools/gate.sh` uses it for clippy output. Clean run: `OK: 0 errors`.
+- `tools/lead_packet.sh [wave file]` — one compact (< 120 lines) review packet after a wave: diff stat, files per crate, sigmap + `docs/sig` diff, risky added lines, `data/*.json` parse, last gate report; plus two cheat detectors: TEST-TAMPER (removed lines in tests or with `#[test]`/`assert`) and SCOPE (changed files not in any job's `Files:` line). No cargo build.
+- `tools/shrink_shot.py in.png out.png [maxw]` or `--sheet a.png b.png ... -o sheet.png` — shrinks screenshots to max width 960 (Pillow) or packs up to 6 into one grid picture; PNG/JPEG follows the output name.
 - `tools/gate_checks.py` — the scope, number-source and unused-code checks that `gate.sh` runs.
 - `python3 -I tools/gen_codemap.py` — writes `docs/CODEMAP.md` from the crates and `tools/codemap/header.md`; `--check` says if the map is stale (exit 0 either way); `--selftest` runs its checks.
 - `tools/pic_sheet.py OUT.jpg <pics or folders> [--cols N --width W]` — packs many screenshots into one small sheet (look at one image instead of many).
@@ -16,6 +21,7 @@ Scripts and shell tools:
 - `tools/seed_target.sh` — run in a new worktree: fills its own target/ with main's built third-party crates as hard links (seconds, no extra disk). The gate runs it automatically.
 - `tools/owner_fps.sh` — the owner's end-of-round FPS check (close everything, run it): 3 city runs, average, logged in `docs/OWNER_FPS.md`.
 - `tools/gate.sh --quick` — fast check while fixing (clippy + the task's `Test:` tests), ends `QUICK: PASS`; the final run must be the full gate.
+- `tools/gate.sh --wave` — wave fixer run: like `--quick`, but the scope check is skipped (many helpers share the checkout) and with no test filter it runs the whole suite instead of skipping tests; ends `WAVE: PASS`. Still run the full gate once before committing.
 - `tools/build_speed.sh` — times a small change's incremental build, tests and clippy.
 - `tools/perf_scenes.sh` — speed benchmark on scene files (R71): runs `data/scenes/<name>.json` at 1080p for `--seconds` (default 30), prints a table; `--json <file>` also writes avg FPS, p99 ms, draw calls and pass/fail (floor in `data/scene_bench.json`). Sets: `--set stress` (the 4 stress scenes), `--set metro --seconds 20 --bin target/play/rotland` still works (used by `owner_fps.sh`).
 - Colour look (R74): `data/post_look.json` picks the tone curve (`curve`: `agx`, `aces`, `filmic`), exposures, glow (`glow`) and the edge filter (`fxaa`). Glow is off on the Low preset (`data/graphics_presets.json`); smooth edges is a Video setting. Data changes apply on the next start (the post shader itself is still reloaded by F6). Look sheets: `python3 -I tools/pic_sheet.py OUT.jpg <pictures>`; curves are compared by editing `curve` and rendering the scene again.
@@ -129,6 +135,7 @@ The remaining `.py` files in these folders are helpers that the scripts above im
 tools/gate.sh                                  # full check + whole test suite
 tools/gate.sh --task tasks/R<N>-01-....md       # also check scope / numbers / unused
 tools/gate.sh --test minimap                   # only tests whose name matches
+tools/gate.sh --task tasks/V10-W1.md --wave     # wave fixer: skip scope, run all tests if no Test: filter
 
 
 ```
@@ -140,6 +147,13 @@ public code). It stops at the first failing step and the last line is exactly
 else from a `Test:` line in the task file, else the whole suite. With `--task`
 it also rewrites the `## Gate report` section at the end of that task file —
 never edit it by hand.
+
+`--wave` (the wave fixer) sets the same fast mode as `--quick` but skips only
+the scope check (it runs `gate_checks.py` without `--task`, so the number-source
+and unused-code checks still run): in a shared checkout other helpers' files
+always look out of scope. With no `--test`/`Test:` filter it runs the whole test
+suite (the simplest robust choice; per-crate test runs are not allowed in this
+repo). It ends `WAVE: PASS`; run the plain full gate once before committing.
 
 ## `tools/gate_checks.py` — the three checks on their own
 
@@ -157,6 +171,29 @@ Needs a source tag on the same line (or the line above) for each new number in
 * `// data: <file>.json <key>` — the key is really in `data/<file>.json`.
 * `// new: DECISIONS <date>` — `docs/DECISIONS.md` has a row with that date.
 * `// moved: <path>` — the number was moved from that file and exists in `<base>:<path>`.
+
+## Short output helpers (`ai_errors`, `lead_packet`, `shrink_shot`)
+
+```bash
+tools/cargo.sh check --message-format=json 2>&1 | python3 -I tools/ai_errors.py
+python3 -I tools/ai_errors.py -- cargo check --message-format=json   # runs it for you
+tools/lead_packet.sh tasks/V10-W1.md       # packet + TEST-TAMPER + SCOPE
+python3 -I tools/shrink_shot.py shot.png small.png        # max width 960
+python3 -I tools/shrink_shot.py shot.png small.png 640    # own max width
+python3 -I tools/shrink_shot.py --sheet a.png b.png c.png -o sheet.png
+```
+
+- `ai_errors.py` keeps only real JSON diagnostics: max 5 lines, max 3 errors per
+  file (cascades are dropped), duplicates removed; warnings show only when there
+  are no errors. Add `--` to run a command instead of reading stdin.
+- `lead_packet.sh` prints the diff stat tail, changed files per crate,
+  `tools/sigmap.sh` + the `docs/sig` diff, added lines with
+  `unwrap(`/`expect(`/`panic!`/`todo!`/`unsafe` (max 20), a parse check of every
+  `data/*.json`, and the last lines of the newest `## Gate report`. With a wave
+  file, SCOPE lists changed/untracked files that match no job's `Files:` line
+  (`**`, `*`, `<id>` and `{a,b}` work; `docs/sig/` is ignored).
+- `shrink_shot.py` downscales with Pillow (never upscales): `.png` stays PNG,
+  `.jpg`/`.jpeg` becomes JPEG. The sheet is a simple grid.
 
 ## Animation screenshot flags (used with `--shot=<png>`)
 

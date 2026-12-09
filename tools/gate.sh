@@ -4,15 +4,18 @@
 # Heavy work runs under flock. Each checkout builds into its OWN target/; a new worktree's target/
 # is seeded with main's third-party crates as hard links (tools/seed_target.sh), so nothing is wiped.
 #
-# usage: tools/gate.sh [--task tasks/X.md] [--base main] [--test <filter>] [--quick]
+# usage: tools/gate.sh [--task tasks/X.md] [--base main] [--test <filter>] [--quick|--wave]
 #   --quick  while fixing: clippy + only the task's tests (the `Test:` line or --test); no full suite.
 #            The FINAL run before committing must be without --quick.
+#   --wave   wave fixer run: like --quick, but the scope check is skipped (many helpers share the
+#            checkout) and with no test filter the whole suite runs instead of being skipped.
 set -euo pipefail
 
 TASK=""
 BASE="main"
 FILTER=""
 QUICK=0
+WAVE=0
 ORIG_ARGS=("$@")
 
 while [ $# -gt 0 ]; do
@@ -21,8 +24,9 @@ while [ $# -gt 0 ]; do
     --base)   BASE="${2:-}"; shift 2 ;;
     --test)   FILTER="${2:-}"; shift 2 ;;
     --quick)  QUICK=1; shift ;;
+    --wave)   QUICK=1; WAVE=1; shift ;;
     -h|--help)
-      echo "usage: tools/gate.sh [--task tasks/X.md] [--base main] [--test <filter>] [--quick]"
+      echo "usage: tools/gate.sh [--task tasks/X.md] [--base main] [--test <filter>] [--quick|--wave]"
       exit 0 ;;
     *) echo "gate: unknown argument: $1" >&2; exit 2 ;;
   esac
@@ -88,24 +92,23 @@ CHECKS_ST=SKIP
 TESTS=0
 
 # ---------------------------------------------------------------- clippy
-if tools/cargo.sh clippy --all-targets --message-format=short -- -D warnings \
-     >"$LOGDIR/clippy.log" 2>&1; then
+if tools/cargo.sh clippy --all-targets --message-format=json -- -D warnings \
+     >"$LOGDIR/clippy.json" 2>"$LOGDIR/clippy.err"; then
   CLIPPY_ST=PASS
   echo "clippy: PASS"
 else
   CLIPPY_ST=FAIL
-  N="$(grep -cE '^[^ ]+:[0-9]+:[0-9]+: (error|warning)' "$LOGDIR/clippy.log" || true)"
-  echo "clippy: FAIL ($N error/warning lines)"
-  if [ "$N" -gt 0 ]; then
-    grep -E '^[^ ]+:[0-9]+:[0-9]+: (error|warning)' "$LOGDIR/clippy.log" | head -12 || true
-  else
-    head -8 "$LOGDIR/clippy.log" || true
+  SHORT="$(python3 -I tools/ai_errors.py <"$LOGDIR/clippy.json" || true)"
+  echo "clippy: FAIL"
+  printf '%s\n' "$SHORT"
+  if [ "$SHORT" = "OK: 0 errors" ]; then
+    head -8 "$LOGDIR/clippy.err" || true
   fi
   FAILED=clippy
 fi
 
 # ---------------------------------------------------------------- tests
-if [ "$CLIPPY_ST" = PASS ] && [ "$QUICK" = 1 ] && [ -z "$FILTER" ]; then
+if [ "$CLIPPY_ST" = PASS ] && [ "$QUICK" = 1 ] && [ "$WAVE" = 0 ] && [ -z "$FILTER" ]; then
   echo "test: SKIP (--quick without a Test: line or --test filter)"
 elif [ "$CLIPPY_ST" = PASS ]; then
   if [ -n "$FILTER" ]; then
@@ -127,10 +130,20 @@ elif [ "$CLIPPY_ST" = PASS ]; then
   else
     TEST_ST=FAIL
     if [ "$NOMATCH" = 0 ]; then
-      grep -E '^test .+ \.\.\. FAILED$' "$LOGDIR/test.log" \
-        | sed -E 's/^test (.+) \.\.\. FAILED$/\1/' | head -8 | sed 's/^/fail: /' || true
-      if grep -q '^---- ' "$LOGDIR/test.log"; then
-        awk '/^---- .* stdout ----/{f=1} f{c++; if(c<=10) print; else exit}' "$LOGDIR/test.log"
+      if grep -qE '^test .+ \.\.\. FAILED$|^---- .* stdout ----' "$LOGDIR/test.log"; then
+        {
+          grep -E '^test .+ \.\.\. FAILED$' "$LOGDIR/test.log" \
+            | sed -E 's/^test (.+) \.\.\. FAILED$/fail: \1/'
+          awk '
+            /^---- .* stdout ----$/ {
+              name = $0; sub(/^---- /, "", name); sub(/ stdout ----$/, "", name)
+              print "panic: " name; n = 0; inblock = 1; next
+            }
+            /^---- / { inblock = 0 }
+            inblock && /^[[:space:]]*$/ { inblock = 0 }
+            inblock && n < 3 { print "  " $0; n++ }
+          ' "$LOGDIR/test.log"
+        } | head -40 || true
       else
         head -8 "$LOGDIR/test.log" || true
       fi
@@ -141,7 +154,10 @@ fi
 
 # ---------------------------------------------------------------- checks
 if [ "$TEST_ST" = PASS ]; then
-  if [ -n "$TASK" ]; then
+  if [ "$WAVE" = 1 ]; then
+    echo "checks: scope skipped (--wave), number sources and unused code still checked"
+  fi
+  if [ -n "$TASK" ] && [ "$WAVE" = 0 ]; then
     python3 -I tools/gate_checks.py --base "$BASE" --task "$TASK" >"$LOGDIR/checks.log" 2>&1 \
       && CHECKS_ST=PASS || CHECKS_ST=FAIL
   else
@@ -164,7 +180,11 @@ CHANGES="$(
   } | sort -u
 )"
 
-if [ -z "$FAILED" ] && [ "$QUICK" = 1 ]; then
+if [ -z "$FAILED" ] && [ "$WAVE" = 1 ]; then
+  FINAL="WAVE: PASS (scope skipped; run the full gate without --wave before committing)"
+  GATE_ST=PASS
+  RC=0
+elif [ -z "$FAILED" ] && [ "$QUICK" = 1 ]; then
   FINAL="QUICK: PASS (now run the full gate without --quick before committing)"
   GATE_ST=PASS
   RC=0
