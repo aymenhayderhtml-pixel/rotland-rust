@@ -1,3 +1,4 @@
+use game::carts::Carts;
 use game::storage::StorageTarget;
 use game::{Cars, Inventory};
 use glam::Vec2;
@@ -21,6 +22,8 @@ pub struct StorageFacts {
     pub horse_stopped: bool,
     pub riding: bool,
     pub car_gone: bool,
+    /// V10 W5 V4: the cart is gone (never spawned or removed).
+    pub cart_gone: bool,
 }
 
 impl Default for StorageFacts {
@@ -31,6 +34,7 @@ impl Default for StorageFacts {
             horse_stopped: false,
             riding: false,
             car_gone: false,
+            cart_gone: false,
         }
     }
 }
@@ -43,6 +47,7 @@ pub fn should_close(target: &StorageTarget, facts: StorageFacts) -> bool {
         StorageTarget::Car(_) => facts.car_gone || far,
         StorageTarget::Horse => !facts.horse_saddled || !facts.horse_stopped || far,
         StorageTarget::Boat(_) => far || facts.riding,
+        StorageTarget::Cart(_) => facts.cart_gone || far || facts.riding,
     }
 }
 
@@ -54,6 +59,7 @@ pub fn close_facts(
     cars: Option<&Cars>,
     horse: Option<&HorseSim>,
     boats: Option<&BoatWorld>,
+    carts: Option<&Carts>,
 ) -> StorageFacts {
     let mut facts = StorageFacts {
         riding,
@@ -81,6 +87,10 @@ pub fn close_facts(
             let boat = boats.and_then(|bw| bw.motor_boat());
             facts.player_dist_m = boat.map_or(f32::INFINITY, |b| b.pos.distance(Vec2::new(player.x, player.z)));
         }
+        StorageTarget::Cart(id) => match carts.and_then(|c| c.get(id)) {
+            Some(cart) => facts.player_dist_m = cart.pos.distance(Vec2::new(player.x, player.z)),
+            None => facts.cart_gone = true,
+        },
     }
     facts
 }
@@ -91,6 +101,7 @@ pub fn open_prompt(target: &StorageTarget) -> &'static str {
         StorageTarget::Car(_) => trunk_play::OPEN_TRUNK_PROMPT,
         StorageTarget::Horse => "[E] Open saddlebags",
         StorageTarget::Boat(_) => "[E] Open boat hold",
+        StorageTarget::Cart(_) => "[E] Open cart",
     }
 }
 
@@ -100,11 +111,13 @@ pub fn store_mut<'a>(
     cars: Option<&'a mut Cars>,
     horse: Option<&'a mut HorseSim>,
     boats: Option<&'a mut BoatWorld>,
+    carts: Option<&'a mut Carts>,
 ) -> Option<&'a mut Inventory> {
     match target {
         StorageTarget::Car(id) => cars?.get_mut(id).map(|c| &mut c.trunk),
         StorageTarget::Horse => horse.map(|h| &mut h.bags),
         StorageTarget::Boat(_) => boats.map(|b| &mut b.hold),
+        StorageTarget::Cart(id) => carts?.get_mut(id).map(|c| &mut c.inventory),
     }
 }
 
@@ -114,11 +127,13 @@ pub fn store_ref<'a>(
     cars: Option<&'a Cars>,
     horse: Option<&'a HorseSim>,
     boats: Option<&'a BoatWorld>,
+    carts: Option<&'a Carts>,
 ) -> Option<&'a Inventory> {
     match target {
         StorageTarget::Car(id) => cars?.get(id).map(|c| &c.trunk),
         StorageTarget::Horse => horse.map(|h| &h.bags),
         StorageTarget::Boat(_) => boats.map(|b| &b.hold),
+        StorageTarget::Cart(id) => carts?.get(id).map(|c| &c.inventory),
     }
 }
 

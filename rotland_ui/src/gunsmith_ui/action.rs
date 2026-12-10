@@ -1,6 +1,6 @@
 //! Actions and attachment slot kinds for the Gunsmith UI.
 
-/// The five attachment slots supported by the gunsmith upgrade screen.
+/// The attachment slots supported by the gunsmith upgrade screen.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum GunsmithSlot {
     #[default]
@@ -9,15 +9,18 @@ pub enum GunsmithSlot {
     Magazine,
     Grip,
     Stock,
+    /// Melee-only slot (nail wrap, serrated edge, grip tape).
+    MeleeMod,
 }
 
 impl GunsmithSlot {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Optic,
         Self::Muzzle,
         Self::Magazine,
         Self::Grip,
         Self::Stock,
+        Self::MeleeMod,
     ];
 
     pub fn label(self) -> &'static str {
@@ -27,6 +30,7 @@ impl GunsmithSlot {
             Self::Magazine => "Magazine",
             Self::Grip => "Grip",
             Self::Stock => "Stock",
+            Self::MeleeMod => "Melee",
         }
     }
 
@@ -37,6 +41,7 @@ impl GunsmithSlot {
             Self::Magazine => "magazine",
             Self::Grip => "grip",
             Self::Stock => "stock",
+            Self::MeleeMod => "melee_mod",
         }
     }
 }

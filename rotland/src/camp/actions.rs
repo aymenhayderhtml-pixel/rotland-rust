@@ -100,6 +100,8 @@ impl Camp {
             }
             CampAction::DoctorHeal => None,
             CampAction::MechanicRepair => None,
+            // V10 B6: job assignment is handled by the frame (it owns the camp director).
+            CampAction::AssignCampJob { .. } => None,
             CampAction::Close => None,
             CampAction::AcceptDistress { id } => Some(self.accept_distress(&id)),
             CampAction::AbandonDistress { id } => Some(self.abandon_distress(&id)),

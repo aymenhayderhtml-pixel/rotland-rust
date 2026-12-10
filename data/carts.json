@@ -1,0 +1,20 @@
+{
+  "numbersNote": "Carts (V10 W5 V4): the hand cart trails the player and slows the walk; the car trailer trails a car's rear hitch. Both have a big storage for ore, wood and stone. new: DECISIONS 2026-12-10 (cart numbers)",
+  "handPullDistanceM": 1.6,
+  "handMaxSpeedMps": 8.0,
+  "handWalkMul": 0.65,
+  "handYawLerp": 8.0,
+  "handSlots": 36,
+  "handMaxWeight": 350.0,
+  "trailerHitchGapM": 2.5,
+  "trailerMaxSpeedMps": 30.0,
+  "trailerYawLerp": 5.0,
+  "trailerSlots": 48,
+  "trailerMaxWeight": 900.0,
+  "interactRangeM": 3.0,
+  "hitchRangeM": 3.5,
+  "handModel": "hand_cart",
+  "trailerModel": "car_trailer",
+  "handId": "hand_cart",
+  "trailerId": "car_trailer"
+}

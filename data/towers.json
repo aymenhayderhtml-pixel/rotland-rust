@@ -1,0 +1,18 @@
+{
+  "numbersNote": "Radio towers on hills (V10 W5 W7). searchRadiusM is measured from the world origin; a grid point scores its height minus the average height hillProbeM around it. revealRadiusM is the map fog shown around a climbed tower. new: DECISIONS 2026-12-10 (tower numbers)",
+  "count": 10,
+  "searchRadiusM": 1400,
+  "searchStepM": 90,
+  "hillProbeM": 30,
+  "minSpacingM": 350,
+  "revealRadiusM": 500,
+  "climbSeconds": 3,
+  "interactRangeM": 5,
+  "topHeightM": 24.5,
+  "platformHalfM": 1.6,
+  "legHalfM": 2.2,
+  "legHeightM": 4,
+  "model": "radio_tower",
+  "markerLabel": "Radio Tower",
+  "markerColor": "yellow"
+}

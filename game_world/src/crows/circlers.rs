@@ -28,13 +28,26 @@ pub struct Circlers {
 impl Circlers {
     /// Spawns `cfg.circlers` circling crows above `city_center`.
     pub fn new(city_center: Vec3, seed: u64, cfg: &CrowsConfig) -> Self {
+        Self::over(city_center, seed, cfg.circlers, cfg.circle_radius, cfg.circle_height, cfg)
+    }
+
+    /// Spawns `count` circling crows in a custom radius/height band over `center`
+    /// (animal corpses use a low, tight ring).
+    pub fn over(
+        center: Vec3,
+        seed: u64,
+        count: usize,
+        radius: [f32; 2],
+        height: [f32; 2],
+        cfg: &CrowsConfig,
+    ) -> Self {
         let mut rng = AnimalRng::new(seed);
-        let mut items = Vec::with_capacity(cfg.circlers);
-        let r_lo = cfg.circle_radius[0].min(cfg.circle_radius[1]);
-        let r_hi = cfg.circle_radius[0].max(cfg.circle_radius[1]);
-        let h_lo = cfg.circle_height[0].min(cfg.circle_height[1]);
-        let h_hi = cfg.circle_height[0].max(cfg.circle_height[1]);
-        for _ in 0..cfg.circlers {
+        let mut items = Vec::with_capacity(count);
+        let r_lo = radius[0].min(radius[1]);
+        let r_hi = radius[0].max(radius[1]);
+        let h_lo = height[0].min(height[1]);
+        let h_hi = height[0].max(height[1]);
+        for _ in 0..count {
             let radius = rng.gen_range_f32(r_lo, r_hi).max(1.0);
             let height = rng.gen_range_f32(h_lo, h_hi);
             let angle = rng.gen_range_f32(0.0, TAU);
@@ -50,7 +63,7 @@ impl Circlers {
                 wing_time: phase,
             });
         }
-        Self { center: city_center, items }
+        Self { center, items }
     }
 
     /// Advances all circling crows by `dt` seconds.

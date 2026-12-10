@@ -194,6 +194,12 @@ fn sample_view() -> GunsmithView {
                     fitted_mod: None,
                     options: vec![],
                 },
+                GunsmithSlotState {
+                    slot: GunsmithSlot::MeleeMod,
+                    supported: false,
+                    fitted_mod: None,
+                    options: vec![],
+                },
             ],
         }],
     }

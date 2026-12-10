@@ -1,6 +1,9 @@
 rotland_ui/src/camp_ui/action.rs
-pub enum CampAction { Buy, Sell, Deposit, DepositDollars, Withdraw, WithdrawDollars, Craft, CancelCraft, Accept, TurnIn, Abandon, AcceptDistress, AbandonDistress, StartUpgrade, CancelUpgrade, DoctorHeal, MechanicRepair, Close, Guild } // Action chosen by the player on a camp screen.
+pub enum CampAction { Buy, Sell, Deposit, DepositDollars, Withdraw, WithdrawDollars, Craft, CancelCraft, Accept, TurnIn, Abandon, AcceptDistress, AbandonDistress, StartUpgrade, CancelUpgrade, DoctorHeal, MechanicRepair, AssignCampJob, Close, Guild } // Action chosen by the player on a camp screen.
 pub enum GuildCampAction { AcceptTask, AbandonTask, ClaimTask, HandIn, HireRecruit, DismissRecruit, SetRecruitOrder, BuyItem } // Guild action variants triggered by interactions on the Guild camp board screen.
+
+rotland_ui/src/camp_ui/camp_jobs_panel.rs
+pub fn draw_camp_jobs(ui: &mut egui::Ui, _state: &mut CampUiState, view: &CampView,) -> Option<CampAction> // Draws the worker list: one row per camp member with a button per job.
 
 rotland_ui/src/camp_ui/draw.rs
 pub mod guild
@@ -75,7 +78,7 @@ pub mod jobs
 pub mod upgrades
 
 rotland_ui/src/camp_ui/screen.rs
-pub enum CampScreen { Shop, Bank, Crafting, Bounties, Upgrades, Guild } // The active camp screen: Shop (trader), Bank, Crafting, Bounties, Upgrades (camp board), or Guild.
+pub enum CampScreen { Shop, Bank, Crafting, Bounties, Upgrades, Workers, Guild } // The active camp screen: Shop (trader), Bank, Crafting, Bounties, Upgrades (camp board), or Guild.
 CampScreen::title(&self) -> &'static str // Human-readable title for the screen header.
 CampScreen::tab_name(&self) -> &'static str // Tab name for tab switching buttons.
 CampScreen::as_str(&self) -> &'static str
@@ -171,7 +174,10 @@ UpgradeLineView::is_max_level(&self) -> bool
 pub struct UpgradeInProgressView { line: UpgradeLine, target_level: u8, target_name: String, hours_left: f32, total_hours: f32 } // Read-only snapshot for a camp upgrade currently under construction.
 pub struct CampUpgradesView { lines: [UpgradeLineView; 5], in_progress: Option<UpgradeInProgressView>, wall_hp: f32, wall_hp_max: f32, player_cash: i32, refund_ratio: f32, has_doctor: bool, has_mechanic: bool, trader_slots: u32, trader_restock_mult: f32, doctor_heal_cash: i32, mechanic_repair_cash: i32, mechanic_repair_amount: f32 } // Plain snapshot filled by the caller for `CampScreen::Upgrades` (Camp Board).
 CampUpgradesView::line(&self, line: UpgradeLine) -> Option<&UpgradeLineView>
-pub struct CampView<'a> { wallet: Option<&'a Wallet>, inventory: Option<&'a Inventory>, bank: Option<&'a Bank>, trader_stock: Option<&'a TraderStock>, crafting: Option<&'a CraftingSystem>, recipe_registry: Option<&'a RecipeRegistry>, bounty_manager: Option<&'a BountyManager>, item_registry: Option<&'a ItemRegistry>, economy_config: Option<&'a EconomyConfigData>, upgrades: Option<CampUpgradesView>, recipe_tier: u8, near_lit_campfire: bool, player_pos: Vec3, is_dead: bool, guild: Option<&'a GuildManager>, trader_visible: usize, distress: DistressTabInfo } // Read-only snapshot of game state provided to the camp screens for rendering.
+pub struct CampJobWorker { id: String, name: String, role: String, job: Option<String> } // One camp member row in the Workers panel (V10 B6).
+pub struct CampJobChoice { id: String, name: String, desc: String, workers: u32, max: u32 } // One assignable job row in the Workers panel.
+pub struct CampJobsView { workers: Vec<CampJobWorker>, jobs: Vec<CampJobChoice>, furnace_ore: u32, ingots: u32, farm_bonus: f32, repair_total: f32, guard_hours: u32 } // The camp workers snapshot for the Workers tab (V10 B6).
+pub struct CampView<'a> { wallet: Option<&'a Wallet>, inventory: Option<&'a Inventory>, bank: Option<&'a Bank>, trader_stock: Option<&'a TraderStock>, crafting: Option<&'a CraftingSystem>, recipe_registry: Option<&'a RecipeRegistry>, bounty_manager: Option<&'a BountyManager>, item_registry: Option<&'a ItemRegistry>, economy_config: Option<&'a EconomyConfigData>, upgrades: Option<CampUpgradesView>, recipe_tier: u8, near_lit_campfire: bool, player_pos: Vec3, is_dead: bool, guild: Option<&'a GuildManager>, trader_visible: usize, distress: DistressTabInfo, camp_jobs: Option<CampJobsView> } // Read-only snapshot of game state provided to the camp screens for rendering.
 CampView<'a>::new() -> Self
 CampView<'a>::guild(&self) -> Option<&'a GuildManager>
 CampView<'a>::player_dollars(&self) -> i32
@@ -203,7 +209,7 @@ pub fn cached() -> &'static GraphicsPresetsData // The presets read once per run
 pub fn preset_values(p: Preset, cfg: &GraphicsPresetsData) -> GraphicsPreset // The values of one preset.
 
 rotland_ui/src/gunsmith_ui/action.rs
-pub enum GunsmithSlot { Optic, Muzzle, Magazine, Grip, Stock } // The five attachment slots supported by the gunsmith upgrade screen.
+pub enum GunsmithSlot { Optic, Muzzle, Magazine, Grip, Stock, MeleeMod } // The attachment slots supported by the gunsmith upgrade screen.
 GunsmithSlot::label(self) -> &'static str
 GunsmithSlot::as_str(self) -> &'static str
 pub enum GunsmithAction { Buy, Sell, Repair, RepairAll, FitMod, RemoveMod, Close } // Action emitted by the gunsmith screen; caller applies it to game state.
@@ -242,8 +248,8 @@ pub struct GunsmithRepairItem { slot: usize, item_id: String, name: String, cond
 pub struct GunsmithWeaponStats { damage: f32, spread_deg: f32, kick: f32, mag_size: u32, noise_radius: f32, zoom_x: f32 } // Numeric stats used for before/after comparison bars on the Upgrade tab.
 pub struct GunsmithFittedMod { id: String, name: String, summary: String } // A currently fitted attachment on a weapon slot.
 pub struct GunsmithModOption { id: String, name: String, slot: GunsmithSlot, price_scrap: u32, owned_in_bag: bool, locked_reason: Option<String>, after_stats: GunsmithWeaponStats, summary: String } // An attachment option that can be fitted into a weapon slot.
-pub struct GunsmithSlotState { slot: GunsmithSlot, supported: bool, fitted_mod: Option<GunsmithFittedMod>, options: Vec<GunsmithModOption> } // State of one of the 5 attachment slots on a weapon.
-pub struct GunsmithUpgradeWeapon { slot: usize, item_id: String, name: String, condition: f32, color_hex: String, base_stats: GunsmithWeaponStats, slots: [GunsmithSlotState; 5] } // One upgradable weapon in the player's bag.
+pub struct GunsmithSlotState { slot: GunsmithSlot, supported: bool, fitted_mod: Option<GunsmithFittedMod>, options: Vec<GunsmithModOption> } // State of one attachment slot on a weapon.
+pub struct GunsmithUpgradeWeapon { slot: usize, item_id: String, name: String, condition: f32, color_hex: String, base_stats: GunsmithWeaponStats, slots: [GunsmithSlotState; 6] } // One upgradable weapon in the player's bag.
 pub fn draw(ctx: &egui::Context, state: &mut GunsmithUiState, view: &GunsmithView, icons: Option<&mut IconCache>,) -> Option<GunsmithAction> // Draws the Gunsmith screen centered over a dimmed backdrop.
 
 rotland_ui/src/gunsmith_ui/screen.rs

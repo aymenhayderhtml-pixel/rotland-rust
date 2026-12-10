@@ -881,9 +881,9 @@ AmmoRegistry::is_empty(&self) -> bool
 AmmoRegistry::iter(&self) -> impl Iterator<Item = &AmmoDef> // Every ammo variant, in id order.
 
 game_core/src/weapons/attachments.rs
-pub enum AttachSlot { Optic, Muzzle, Magazine, Grip, Stock } // Mount slot on a weapon. At most one attachment per slot can be active at a time.
+pub enum AttachSlot { Optic, Muzzle, Magazine, Grip, Stock, MeleeMod } // Mount slot on a weapon. At most one attachment per slot can be active at a time.
 AttachSlot::as_str(&self) -> &'static str // Lowercase slot key used in JSON files (`data/attachments.json`, `data/weapon_mounts.json`).
-pub struct AttachEffects { spread_mult: f32, kick_mult: f32, noise_mult: f32, mag_bonus: f32, reload_mult: f32, scope_fov: Option<f32> } // Stat modifiers applied by one attachment.
+pub struct AttachEffects { spread_mult: f32, kick_mult: f32, noise_mult: f32, mag_bonus: f32, reload_mult: f32, scope_fov: Option<f32>, hip_spread_mult: f32, melee_damage: f32, bleed_chance: f32, swing_speed: f32, weapon_light: bool } // Stat modifiers applied by one attachment.
 pub struct AttachmentDef { id: String, name: String, slot: AttachSlot, fits: Vec<String>, model: String, price_scrap: u32, effects: AttachEffects } // One weapon attachment loaded from `data/attachments.json`.
 AttachmentDef::fits_weapon(&self, weapon_id: &str) -> bool // Returns true if this attachment can be mounted on `weapon_id`.
 pub enum AttachmentLoadError { Io, Parse, Validation }
@@ -899,6 +899,10 @@ AttachmentRegistry::iter(&self) -> impl Iterator<Item = &AttachmentDef> // Every
 AttachmentRegistry::for_weapon<'a>(&'a self, weapon_id: &'a str) -> impl Iterator<Item = &'a AttachmentDef> // Every attachment that fits on `weapon_id`, in id order.
 pub fn can_fit(attachment_id: &str, weapon_id: &str, reg: &AttachmentRegistry) -> bool // Returns true if `attachment_id` exists in `reg` and fits `weapon_id`.
 pub fn kick_mult(mods: &[String], weapon_id: &str, reg: &AttachmentRegistry) -> f32 // Combined recoil/kick multiplier for `mods` fitted to `weapon_id`.
+pub fn melee_damage_bonus(mods: &[String], weapon_id: &str, reg: &AttachmentRegistry) -> f32 // Sum of flat melee damage bonuses from fitted `mods` (bayonet, serrated edge).
+pub fn bleed_chance(mods: &[String], weapon_id: &str, reg: &AttachmentRegistry) -> f32 // Total bleed chance (0..1) from fitted `mods` (nail wrap).
+pub fn swing_speed_mult(mods: &[String], weapon_id: &str, reg: &AttachmentRegistry) -> f32 // Swing speed multiplier from fitted `mods` (grip tape); 1.0 when none fit.
+pub fn has_weapon_light(mods: &[String], weapon_id: &str, reg: &AttachmentRegistry) -> bool // True when a fitted mod turns on the under-barrel weapon light.
 pub fn effective_stats(base: &WeaponDef, mods: &[String], reg: &AttachmentRegistry) -> WeaponDef // Computes a weapon's effective stats with `mods` applied.
 
 game_core/src/weapons/mod.rs

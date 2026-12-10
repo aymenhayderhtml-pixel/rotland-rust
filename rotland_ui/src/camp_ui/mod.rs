@@ -5,6 +5,7 @@
 //! Follows Godot layouts, colors, and styles from scripts/UI/ (Camp Board uses menus::theme).
 
 mod action;
+mod camp_jobs_panel;
 mod draw;
 mod draw_bank;
 mod draw_bounties;
@@ -26,6 +27,6 @@ pub use jobs::{DistressRow, DistressTabInfo, JobTab};
 pub use screen::CampScreen;
 pub use state::CampUiState;
 pub use view::{
-    CampUpgradesView, CampView, NextUpgradeView, UpgradeCostItem, UpgradeInProgressView,
-    UpgradeLineView,
+    CampJobChoice, CampJobWorker, CampJobsView, CampUpgradesView, CampView, NextUpgradeView,
+    UpgradeCostItem, UpgradeInProgressView, UpgradeLineView,
 };

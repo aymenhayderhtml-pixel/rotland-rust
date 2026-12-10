@@ -91,5 +91,65 @@
     "effects": {
       "reloadMult": 0.75
     }
+  },
+  "bayonet": {
+    "name": "Bayonet",
+    "slot": "muzzle",
+    "fits": ["rifle", "army_rifle"],
+    "model": "res://assets/models/attachments/bayonet.glb",
+    "priceScrap": 30,
+    "effects": {
+      "meleeDamage": 35.0
+    }
+  },
+  "weapon_light": {
+    "name": "Weapon Light",
+    "slot": "grip",
+    "fits": ["pistol", "smg", "ak47", "rifle", "army_rifle", "shotgun"],
+    "model": "res://assets/models/attachments/weapon_light.glb",
+    "priceScrap": 28,
+    "effects": {
+      "weaponLight": true
+    }
+  },
+  "laser": {
+    "name": "Laser Sight",
+    "slot": "grip",
+    "fits": ["pistol", "revolver", "smg", "ak47", "rifle", "army_rifle"],
+    "model": "res://assets/models/attachments/laser.glb",
+    "priceScrap": 32,
+    "effects": {
+      "hipSpreadMult": 0.6
+    }
+  },
+  "nail_wrap": {
+    "name": "Nail Wrap",
+    "slot": "melee_mod",
+    "fits": ["bat", "machete", "knife", "axe", "crowbar", "katana", "dagger", "pipe", "combat_knife", "spear", "fire_axe"],
+    "model": "res://assets/models/attachments/nail_wrap.glb",
+    "priceScrap": 15,
+    "effects": {
+      "bleedChance": 0.3
+    }
+  },
+  "serrated_edge": {
+    "name": "Serrated Edge",
+    "slot": "melee_mod",
+    "fits": ["bat", "machete", "knife", "axe", "crowbar", "katana", "dagger", "pipe", "combat_knife", "spear", "fire_axe"],
+    "model": "res://assets/models/attachments/serrated_edge.glb",
+    "priceScrap": 22,
+    "effects": {
+      "meleeDamage": 8.0
+    }
+  },
+  "grip_tape": {
+    "name": "Grip Tape",
+    "slot": "melee_mod",
+    "fits": ["bat", "machete", "knife", "axe", "crowbar", "katana", "dagger", "pipe", "combat_knife", "spear", "fire_axe"],
+    "model": "res://assets/models/attachments/grip_tape.glb",
+    "priceScrap": 12,
+    "effects": {
+      "swingSpeed": 1.2
+    }
   }
 }

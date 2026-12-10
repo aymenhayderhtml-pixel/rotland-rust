@@ -35,6 +35,8 @@ pub(super) fn step_poi_voices_guards(
 
     // V10 W4B: bunker zombies wake/despawn with inside mode, the same way.
     crate::bunker::zombies::step(z, world, play, actors.player);
+    // V10 W5 W4C: sewer zombies use the same wake/despawn rule.
+    crate::sewers::zombies::step(z, world, play, actors.player);
     // V10 W4A: the hospital's zombies use the same wake/despawn rule.
     crate::hospital::zombies::step(z, world, play, actors.player);
 
@@ -320,12 +322,26 @@ pub(super) fn step_guild_and_metro(
         .next();
     // R93: live zombies scare crows too
     let live_zombies: Vec<Vec3> = zombie_status.iter().filter(|z| !z.2).map(|z| z.1).collect();
+    // V10 W5 Z5: crows circle the corpses of dead animals
+    let corpse_spots: Vec<Vec3> = actors
+        .wildlife
+        .as_ref()
+        .map(|w| {
+            w.sim
+                .list
+                .iter()
+                .filter(|a| a.is_dead() && !a.retired)
+                .map(|a| a.position)
+                .collect()
+        })
+        .unwrap_or_default();
     render.metro_life.update(
         dt,
         actors.player,
         player_running,
         gunshot_at,
         &live_zombies,
+        &corpse_spots,
         world.streamer.as_ref(),
         world.world_gen.as_deref(),
     );

@@ -5,6 +5,7 @@ use engine::egui::{
 };
 
 use super::action::CampAction;
+use super::camp_jobs_panel::draw_camp_jobs;
 use super::draw_bank::draw_bank;
 use super::jobs::draw_jobs;
 use super::draw_crafting::draw_crafting;
@@ -155,6 +156,7 @@ fn draw_header(
             CampScreen::Crafting,
             CampScreen::Bounties,
             CampScreen::Upgrades,
+            CampScreen::Workers,
             CampScreen::Guild,
         ];
         for tab in tabs {
@@ -197,6 +199,7 @@ fn draw_body(
         CampScreen::Bank => draw_bank(ui, state, view),
         CampScreen::Crafting => draw_crafting(ui, state, view),
         CampScreen::Bounties => draw_jobs(ui, state, view),
+        CampScreen::Workers => draw_camp_jobs(ui, state, view),
         CampScreen::Upgrades => None,
         CampScreen::Guild => draw_guild(ui, state, view),
     }

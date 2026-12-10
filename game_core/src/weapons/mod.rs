@@ -12,7 +12,8 @@ pub use ammo::{
 };
 pub use attachments::{
     AttachEffects, AttachSlot, AttachmentDef, AttachmentLoadError, AttachmentRegistry,
-    can_fit, effective_stats, kick_mult,
+    bleed_chance, can_fit, effective_stats, has_weapon_light, kick_mult, melee_damage_bonus,
+    swing_speed_mult,
 };
 pub use wear::{
     GUN_PARTS_REPAIR_AMOUNT, apply_hit_wear, apply_shot_wear, is_broken, jam_chance, jam_roll,

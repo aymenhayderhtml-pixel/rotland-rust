@@ -225,6 +225,11 @@ impl Combat {
         ev
     }
 
+    /// Sets the melee bleed chance (0..1) from the equipped weapon's mods (nail wrap).
+    pub fn set_bleed_chance(&mut self, chance: f32) {
+        self.swing.set_bleed_chance(chance);
+    }
+
     /// Cancels any active melee swing, combo, bow draw, or gun bash.
     pub(crate) fn cancel_actions(&mut self) {
         self.swing.cancel();

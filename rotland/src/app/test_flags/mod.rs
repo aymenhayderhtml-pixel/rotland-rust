@@ -32,6 +32,7 @@ mod hit_feel;
 mod hit_feel_tests;
 mod hospital;
 mod bunker;
+mod sewers;
 mod horse;
 mod horse_picture_cam;
 mod job_flags;
@@ -162,6 +163,8 @@ pub struct TestFlags {
     pub hospital: Option<String>,
     /// `--bunker[=inside|hatch]`: stand inside the Sector 4 Bunker or at its hatch (V10 W4B).
     pub bunker: Option<String>,
+    /// `--sewers[=inside|junction|pump|manhole]`: stand inside the New Halden Sewers or at its manhole (V10 W5 W4C).
+    pub sewers: Option<String>,
     /// `--mine-shop[=stand|open]`: stand at the mine shop stall or open its UI (MINE-6).
     pub mine_shop: Option<MineShopFlag>,
     /// `--boat=<spot>`: teleport to a lake picture spot (`BOAT_FLAG_NAMES`, R49-01, R50-04).
@@ -293,6 +296,10 @@ impl TestFlags {
                 .value("--bunker")
                 .map(|v| v.trim().to_ascii_lowercase())
                 .or_else(|| args.flag("--bunker").then(|| "inside".to_string())),
+            sewers: args
+                .value("--sewers")
+                .map(|v| v.trim().to_ascii_lowercase())
+                .or_else(|| args.flag("--sewers").then(|| "inside".to_string())),
             mine_shop: MineShopFlag::from_args(args),
             ..Self::default()
         };

@@ -31,6 +31,7 @@ pub mod roads;
 pub mod scatter;
 pub mod seasons;
 pub mod settlement;
+pub mod sewers;
 pub mod terrain_paint;
 pub mod terrain_shape;
 pub mod time;

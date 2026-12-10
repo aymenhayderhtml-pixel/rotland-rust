@@ -120,6 +120,49 @@ pub fn dock_spots(lake: &LakeLayout, cfg: &BoatConfig) -> Vec<Boat> // One boat 
 game_player/src/boats/weapon_rule.rs
 pub fn weapon_allowed_in_boat(two_handed: bool) -> bool // True when the weapon may be used while rowing. Only the `twoHanded` flag decides.
 
+game_player/src/carts/config.rs
+pub struct CartConfig { hand_pull_distance_m: f32, hand_max_speed_mps: f32, hand_walk_mul: f32, hand_yaw_lerp: f32, hand_slots: usize, hand_max_weight: f32, trailer_hitch_gap_m: f32, trailer_max_speed_mps: f32, trailer_yaw_lerp: f32, trailer_slots: usize, trailer_max_weight: f32, interact_range_m: f32, hitch_range_m: f32, hand_model: String, trailer_model: String, hand_id: String, trailer_id: String } // Everything from `data/carts.json`: how the hand cart and the car trailer follow,
+CartConfig::from_repo() -> Result<Self, String> // Loads `data/carts.json` from the repository root.
+CartConfig::load(path: &Path) -> Result<Self, String> // Reads a carts JSON file at `path`.
+CartConfig::from_json(raw: &str) -> Result<Self, String> // Parses cart configuration from JSON text.
+
+game_player/src/carts/follow.rs
+pub struct FollowPose { pos: Vec2, yaw: f32 } // Where a cart is and which way it faces after one frame.
+pub fn yaw_forward(yaw: f32) -> Vec2 // Forward direction of a yaw on the ground plane (AGENTS rule 5: `(-sin, -cos)`).
+pub fn yaw_of(dir: Vec2) -> f32 // The yaw that faces `dir` (the inverse of [`yaw_forward`]).
+pub fn wrap_pi(a: f32) -> f32 // Wraps an angle into `(-PI, PI]`, so a turn takes the short way around.
+pub fn lerp_angle(from: f32, to: f32, rate: f32, dt: f32) -> f32 // Eases `from` toward `to` along the shortest arc, `rate` per second.
+pub fn pull_pose(prev: Vec2, prev_yaw: f32, player: Vec2, player_yaw: f32, cfg: &CartConfig, dt: f32,) -> FollowPose // One frame of the hand cart: it trails `handPullDistanceM` behind the player and turns toward
+pub fn hitch_pose(prev: Vec2, prev_yaw: f32, car_rear: Vec2, car_yaw: f32, cfg: &CartConfig, dt: f32,) -> FollowPose // One frame of the trailer: it sits `trailerHitchGapM` behind the car's rear point and its yaw
+
+game_player/src/carts/mod.rs
+
+game_player/src/carts/save.rs
+pub const CARTS_SAVE_ID: &str // The key in `systems.extra`.
+pub fn to_save(carts: &Carts) -> Value // The save value for both carts (`{"carts": [...]}`).
+pub fn apply_save(carts: &mut Carts, value: &Value) // Reads a saved value back into the spawned carts, by id. Missing fields keep the spawn value,
+
+game_player/src/carts/state.rs
+pub enum CartKind { Hand, Trailer } // What kind of cart this is.
+CartKind::save_name(self) -> &'static str // The short name used in save records.
+pub struct Cart { id: String, kind: CartKind, pos: Vec2, y: f32, yaw: f32, inventory: Inventory, grabbed: bool, hitched_car: Option<String> } // One cart in the world: where it is, how it faces, what it carries and what pulls it.
+Cart::new(id: impl Into<String>, kind: CartKind, cfg: &CartConfig, pos: Vec2, y: f32, yaw: f32,) -> Self // A cart with an empty storage of its kind's size.
+Cart::with_inventory(id: impl Into<String>, kind: CartKind, inventory: Inventory, pos: Vec2, y: f32, yaw: f32,) -> Self // A cart around a storage that is already filled (save loading and tests).
+Cart::model<'a>(&self, cfg: &'a CartConfig) -> &'a str // The pack model name this cart draws.
+Cart::storage_title(&self) -> &'static str // The heading the owner sees in the storage screen.
+pub struct Carts { carts: Vec<Cart> } // The cart collection: exactly one hand cart and one trailer in a normal world.
+Carts::spawn(cfg: &CartConfig, at: Vec2, ground_y: f32) -> Self // Spawns the one hand cart and the one trailer beside `at`.
+Carts::all(&self) -> &[Cart]
+Carts::all_mut(&mut self) -> &mut [Cart]
+Carts::get(&self, id: &str) -> Option<&Cart>
+Carts::get_mut(&mut self, id: &str) -> Option<&mut Cart>
+Carts::hand(&self) -> Option<&Cart>
+Carts::hand_mut(&mut self) -> Option<&mut Cart>
+Carts::trailer(&self) -> Option<&Cart>
+Carts::trailer_mut(&mut self) -> Option<&mut Cart>
+Carts::nearest(&self, p: Vec2, range: f32) -> Option<&Cart> // The nearest cart to `p` inside `range` (flat distance).
+Carts::hand_grabbed(&self) -> bool // True when a hand cart is being pulled (walk slowdown and no sprint).
+
 game_player/src/clothing/armor.rs
 ClothingState::bite_armor(&self, cfg: &ClothingConfig) -> f32 // Summed bite armor, capped (0..1).
 ClothingState::slash_armor(&self, cfg: &ClothingConfig) -> f32 // Summed slash armor, capped (0..1).
@@ -323,6 +366,35 @@ pub struct HitInput { time: f64, player_pos: Vec3, player_yaw: f32, attacker: Op
 pub struct HitReactState { last_flinch_time: Option<f64> } // Tracks the last flinch timestamp to throttle overlapping normal hits.
 HitReactState::on_hit(&mut self, input: &HitInput, cfg: &HitReactConfig) -> Option<HitReaction> // Returns the clip to play for this hit, or `None` when inside `min_gap_seconds`
 
+game_player/src/hygiene/config.rs
+pub struct HygieneConfig { dirty_water_sick_chance: f32, water_filter_item: String, gas_mask_item: String, mask_filter_item: String, filter_drain_per_sec: f32, badlands_damage_per_sec: f32, mask_protection: f32 } // Everything from `data/hygiene.json`: dirty water, the gas mask and its filter.
+HygieneConfig::from_repo() -> Result<Self, String> // Loads `data/hygiene.json` from the repository root.
+HygieneConfig::load(path: &Path) -> Result<Self, String> // Reads a hygiene JSON file at `path`.
+HygieneConfig::from_json(raw: &str) -> Result<Self, String> // Parses hygiene configuration from JSON text.
+
+game_player/src/hygiene/mod.rs
+
+game_player/src/hygiene/state.rs
+pub const HYGIENE_SAVE_ID: &str // Save id of the hygiene state in the save file's extra systems.
+pub struct HygieneTick { toxic_damage: f32, filter_left: f32 } // One frame of hygiene upkeep.
+pub struct HygieneState { mask_worn: bool, filter: f32, toxic_rate: f32 } // The worn mask and the filter left in it (save key `hygiene`).
+HygieneState::new() -> Self // Mask off and a fresh filter.
+HygieneState::mask_worn(&self) -> bool
+HygieneState::filter_frac(&self) -> f32 // Filter life left (0..1).
+HygieneState::mask_works(&self) -> bool // True when the mask is on and still has filter left.
+HygieneState::toxic_rate(&self) -> f32 // Toxic damage per second of the last tick (HUD).
+HygieneState::toggle_mask(&mut self) -> bool // Puts the mask on or takes it off; returns true when it is now worn.
+HygieneState::refill_filter(&mut self) -> bool // Fills the filter from a fresh one; false when it is already full.
+HygieneState::tick(&mut self, dt: f32, in_badlands: bool, cfg: &HygieneConfig) -> HygieneTick // Drains the filter while the mask is worn and works out the badlands toxic damage.
+HygieneState::to_save(&self) -> serde_json::Value // Save value for the `hygiene` key.
+HygieneState::from_save(&mut self, data: &serde_json::Value) // Restores from a save value; broken data keeps the current state.
+
+game_player/src/hygiene/water.rs
+pub const DIRTY_WATER_ITEM: &str // Item id of the dirty water from rivers and lakes.
+pub const BOILED_WATER_ITEM: &str // Item id of clean water after boiling or filtering.
+pub enum DrinkOutcome { NotWater, Boil, Filtered, Risky } // What drinking a water item does.
+pub fn drink_outcome(item_id: &str, near_fire: bool, has_filter: bool) -> DrinkOutcome // Decides what happens when `item_id` is drunk: dirty water is clean near a fire or with a
+
 game_player/src/ladders/builder.rs
 pub fn ladders_from_markers(markers: &[Marker], model_matrix: Mat4) -> Vec<LadderRail> // Pairs each `ladder_bottom*` marker with the `ladder_top*` marker sharing the same suffix.
 
@@ -374,9 +446,11 @@ pub mod gun_feel
 pub mod gun_spring
 pub mod guns
 pub mod heavy_carry
+pub mod hygiene
 pub mod hit_feel
 pub mod hit_react
 pub mod boats
+pub mod carts
 pub mod clothing
 pub mod ladders
 pub mod mantle
@@ -630,7 +704,7 @@ pub fn daylight(hour: f32, underground: bool) -> f32 // 0 at night, 1 in full da
 pub fn visibility(cfg: &StealthConfig, input: &VisibilityInput) -> f32 // The notice-range multiplier for this frame, clamped to `min_visibility..=1`.
 
 game_player/src/storage.rs
-pub enum StorageTarget { Car, Horse, Boat } // The storage a hub trunk screen is showing.
+pub enum StorageTarget { Car, Horse, Boat, Cart } // The storage a hub trunk screen is showing.
 StorageTarget::key(&self) -> String // The text key for this target (see the module docs).
 StorageTarget::from_key(key: &str) -> Option<StorageTarget> // Reads a key back into a target. Empty text and `"boat:"` (no boat id) give `None`.
 StorageTarget::title(&self) -> &'static str // The heading the owner sees on the screen.
@@ -958,11 +1032,15 @@ game_player/src/vehicles/camera/view.rs
 game_player/src/vehicles/car.rs
 pub const VISUAL_WHEEL_RADIUS: f32 // Radius of the wheel `.glb` the renderer draws (the 4x4's chunky off-road tyre).
 pub const NOISE_INTERVAL: f32
+pub const REAR_HITCH_M: f32 // Distance from the car centre to the rear hitch point where a trailer hooks on.
 pub struct CarDrawState { id: String, colour: String, model_name: String, world_matrix: Mat4, wheel_matrices: [Mat4; 4], door_open: f32, trunk_open: f32, lights_on: bool, braking: bool, reversing: bool, engine_on: bool, engine_rpm: f32, health_fraction: f32, is_wrecked: bool } // Visual draw state of a car for the engine renderer.
 pub struct CarStepEvents { noise_made: Option<(Vec3, f32)>, honk: bool, engine_rpm: f32, crash_intensity: f32, flip_recovered: bool } // Events produced by a car step.
 pub struct Car { id: String, colour: String, body: CarBody, tank: CarFuel, condition: CarHealth, trunk: Inventory, controls: CarControls, lights_on: bool, spin: [f32; 4], driven: bool, driver_id: Option<u64>, door_open: f32, door_hold_timer: f32, trunk_open: f32, trunk_target_open: bool, braking: bool, reversing: bool, engine_on: bool, engine_rpm: f32, noise_timer: f32, manual_lights: Option<bool>, salvaged: bool, stall_left: f32, stall_timer: f32, stall_roll: u32 } // A drivable car entity (port of scripts/Vehicles/Car.cs).
 Car::new(id: impl Into<String>, colour: impl Into<String>, cfg: &VehicleConfigData) -> Self
 Car::is_driven(&self) -> bool
+Car::flat_forward(&self) -> Vec3 // The car's forward direction flattened onto the ground plane.
+Car::flat_yaw(&self) -> f32 // The car's heading on the ground plane (the player's yaw convention: forward is `(-sin, -cos)`).
+Car::rear_hitch(&self) -> Vec3 // The rear hitch point a car trailer couples to.
 Car::set_driven(&mut self, driven: bool)
 Car::is_engine_on(&self) -> bool
 Car::speed_kmh(&self) -> f32

@@ -163,6 +163,15 @@ pub(super) fn step_water(
             }
             _ => 0.0,
         };
+        // V10 W5 W4C: the sewers' water channel slows the player (the side walkways stay dry).
+        if let Some(sewers) = world.sewers.as_ref() {
+            if let Some(mul) = sewers.water_speed_at(p.position) {
+                p.speed_multiplier *= mul;
+            }
+            if let Some(depth) = sewers.water_depth_at(p.position) {
+                p.water_depth = p.water_depth.max(depth);
+            }
+        }
         // Hands are stowed by frame_water (update_water_play) from this flag
         play.water.in_deep = water_res.disarm_weapons;
 

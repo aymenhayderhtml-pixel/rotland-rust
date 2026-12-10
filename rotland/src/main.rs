@@ -28,6 +28,7 @@ mod bench;
 mod blood_marks;
 mod bubbles;
 mod camp;
+mod camp_jobs_play;
 mod camp_npcs;
 mod campfire_mesh;
 mod bike_play;
@@ -73,9 +74,13 @@ mod heavy_carry_play_tests;
 mod metro_subway;
 mod inside_world;
 mod bunker;
+mod sewers;
 mod mine;
 mod mine_shop;
 mod nests;
+mod towers;
+mod traps;
+mod carts;
 #[cfg(test)]
 mod metro_subway_tests;
 #[cfg(test)]

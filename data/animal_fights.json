@@ -1,0 +1,16 @@
+{
+  "checkInterval": 0.5,
+  "nearPlayerRadius": 60,
+  "zombieAttackRange": 1.8,
+  "zombieDamage": 6,
+  "zombieKnockback": 1.5,
+  "maxZombieHitsPerAnimal": 2,
+  "fleeRadius": 14,
+  "predators": {
+    "wolf": { "range": 2.0, "damage": 10, "knockback": 2 },
+    "bear": { "range": 2.6, "damage": 28, "knockback": 3 },
+    "cougar": { "range": 1.8, "damage": 12, "knockback": 2 },
+    "dog": { "range": 1.8, "damage": 8, "knockback": 1.5 }
+  },
+  "prey": ["deer", "rabbit", "fox", "moose", "boar"]
+}

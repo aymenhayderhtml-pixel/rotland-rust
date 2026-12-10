@@ -49,7 +49,14 @@
     "scope_2x":      { "price": 25 },
     "suppressor":    { "price": 35 },
     "drum_mag":      { "price": 55 },
-    "scope_4x":      { "price": 50 }
+    "scope_4x":      { "price": 50 },
+
+    "bayonet":       { "price": 30 },
+    "weapon_light":  { "price": 28 },
+    "laser":         { "price": 32 },
+    "nail_wrap":     { "price": 15 },
+    "serrated_edge": { "price": 22 },
+    "grip_tape":     { "price": 12 }
   },
   "campStock": [
     { "id": "pistol",        "qty": 1, "tier": 0 },
@@ -61,6 +68,8 @@
     { "id": "shells_12g",    "qty": 4, "tier": 1 },
     { "id": "red_dot",       "qty": 1, "tier": 1 },
     { "id": "foregrip",      "qty": 1, "tier": 1 },
+    { "id": "nail_wrap",     "qty": 1, "tier": 1 },
+    { "id": "grip_tape",     "qty": 1, "tier": 1 },
 
     { "id": "smg",           "qty": 1, "tier": 2 },
     { "id": "crossbow",      "qty": 1, "tier": 2 },
@@ -69,12 +78,16 @@
     { "id": "rifle_rounds",  "qty": 4, "tier": 2 },
     { "id": "scope_2x",      "qty": 1, "tier": 2 },
     { "id": "stock_pad",     "qty": 1, "tier": 2 },
+    { "id": "bayonet",       "qty": 1, "tier": 2 },
+    { "id": "weapon_light",  "qty": 1, "tier": 2 },
 
     { "id": "ak47",          "qty": 1, "tier": 3 },
     { "id": "ammo_762",      "qty": 3, "tier": 3 },
     { "id": "grenade",       "qty": 3, "tier": 3 },
     { "id": "ext_mag",       "qty": 1, "tier": 3 },
-    { "id": "suppressor",    "qty": 1, "tier": 3 }
+    { "id": "suppressor",    "qty": 1, "tier": 3 },
+    { "id": "laser",         "qty": 1, "tier": 3 },
+    { "id": "serrated_edge", "qty": 1, "tier": 3 }
   ],
   "towns": {
     "dusthollow": {

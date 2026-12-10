@@ -105,7 +105,7 @@ pub struct GunsmithModOption {
     pub summary: String,
 }
 
-/// State of one of the 5 attachment slots on a weapon.
+/// State of one attachment slot on a weapon.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GunsmithSlotState {
     pub slot: GunsmithSlot,
@@ -123,7 +123,7 @@ pub struct GunsmithUpgradeWeapon {
     pub condition: f32,
     pub color_hex: String,
     pub base_stats: GunsmithWeaponStats,
-    pub slots: [GunsmithSlotState; 5],
+    pub slots: [GunsmithSlotState; 6],
 }
 
 /// Draws the Gunsmith screen centered over a dimmed backdrop.

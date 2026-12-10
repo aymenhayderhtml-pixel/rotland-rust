@@ -19,6 +19,8 @@ pub(super) fn start_streaming(
     render.mine = crate::mine::MineWorld::start(&world_gen, session.test_flags.fixed_dt);
     // V10 W4B: the Sector 4 Bunker (its hatch is placed with the world).
     world.bunker = crate::bunker::BunkerWorld::start(&world_gen);
+    // V10 W5 W4C: the New Halden Sewers (its manhole is placed on a city street).
+    world.sewers = crate::sewers::SewersWorld::start(&world_gen);
     world.hospital = crate::hospital::HospitalWorld::start(&world_gen, world_gen.seed());
     streamer.felled = world
         .trees

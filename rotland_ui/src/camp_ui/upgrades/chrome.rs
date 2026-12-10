@@ -25,6 +25,7 @@ pub fn draw_header(
         CampScreen::Crafting,
         CampScreen::Bounties,
         CampScreen::Upgrades,
+        CampScreen::Workers,
     ];
     let tab_w = (TAB_WIDTH * scale).min((width * 0.46) / (tabs.len() as f32));
 

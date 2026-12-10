@@ -65,10 +65,19 @@ fn place_and_remove(
     ui: &mut UiState,
 ) {
     if ui.cursor_captured && input.mouse_pressed(MouseButton::Left) {
-        let placed = build_mode::try_place(
-            &mut play.build_mode,
-            play.play.as_mut().map(|p| &mut p.inventory),
-        );
+        // V10 W5 B3: trap parts are placed by the trap runtime, base parts by the build mode.
+        let placed = if crate::traps::is_trap_part(play.build_mode.selected_part()) {
+            crate::traps::try_place(
+                &mut play.build_mode,
+                &mut play.traps,
+                play.play.as_mut().map(|p| &mut p.inventory),
+            )
+        } else {
+            build_mode::try_place(
+                &mut play.build_mode,
+                play.play.as_mut().map(|p| &mut p.inventory),
+            )
+        };
         if placed {
             if let Some(z) = actors.zombies.as_mut() {
                 z.forget_flow();
@@ -89,10 +98,18 @@ fn place_and_remove(
         }
     }
     if ui.cursor_captured && input.mouse_pressed(MouseButton::Right) {
-        let removed = build_mode::try_remove(
-            &mut play.build_mode,
-            play.play.as_mut().map(|p| &mut p.inventory),
-        );
+        let removed = if crate::traps::is_trap_part(play.build_mode.selected_part()) {
+            crate::traps::try_remove(
+                &mut play.build_mode,
+                &mut play.traps,
+                play.play.as_mut().map(|p| &mut p.inventory),
+            )
+        } else {
+            build_mode::try_remove(
+                &mut play.build_mode,
+                play.play.as_mut().map(|p| &mut p.inventory),
+            )
+        };
         if removed {
             if let Some(z) = actors.zombies.as_mut() {
                 z.forget_flow();

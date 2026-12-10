@@ -150,6 +150,45 @@ impl CampUpgradesView {
     }
 }
 
+/// One camp member row in the Workers panel (V10 B6).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CampJobWorker {
+    /// Resident id (the panel action names the worker with it).
+    pub id: String,
+    /// Display name ("Villager 1").
+    pub name: String,
+    pub role: String,
+    /// Assigned job id, or `None` for no job.
+    pub job: Option<String>,
+}
+
+/// One assignable job row in the Workers panel.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CampJobChoice {
+    pub id: String,
+    pub name: String,
+    pub desc: String,
+    pub workers: u32,
+    pub max: u32,
+}
+
+/// The camp workers snapshot for the Workers tab (V10 B6).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CampJobsView {
+    pub workers: Vec<CampJobWorker>,
+    pub jobs: Vec<CampJobChoice>,
+    /// Ore waiting at the furnace.
+    pub furnace_ore: u32,
+    /// Ingots the smelters have made.
+    pub ingots: u32,
+    /// Farm yield the farmers have raised.
+    pub farm_bonus: f32,
+    /// Wall HP the repairers have healed.
+    pub repair_total: f32,
+    /// Hours the guards have worked.
+    pub guard_hours: u32,
+}
+
 /// Read-only snapshot of game state provided to the camp screens for rendering.
 pub struct CampView<'a> {
     pub wallet: Option<&'a Wallet>,
@@ -172,6 +211,8 @@ pub struct CampView<'a> {
     pub trader_visible: usize,
     /// Radio Distress tab snapshot for the Job Board.
     pub distress: DistressTabInfo,
+    /// Camp members and their jobs for the Workers tab (V10 B6).
+    pub camp_jobs: Option<CampJobsView>,
 }
 
 impl<'a> Default for CampView<'a> {
@@ -194,6 +235,7 @@ impl<'a> Default for CampView<'a> {
             guild: None,
             trader_visible: 0,
             distress: DistressTabInfo::default(),
+            camp_jobs: None,
         }
     }
 }

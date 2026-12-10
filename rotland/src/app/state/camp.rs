@@ -64,6 +64,10 @@ pub struct PlaySide {
     pub comfort: game::comfort::ComfortState,
     /// V10 W4 Z3: plague nests (built from the world seed; saved under "nests").
     pub nests: crate::nests::NestPlay,
+    /// V10 W5 W7: radio towers on hills (built from the world seed; saved under "towers").
+    pub towers: crate::towers::TowerPlay,
+    /// V10 W5 B3: placed traps (saved under "traps").
+    pub traps: crate::traps::TrapPlay,
     /// V10 N4: the order wheel and the per-companion orders.
     pub companion_orders: crate::companion_orders::CompanionOrders,
 }
@@ -107,6 +111,8 @@ impl Default for PlaySide {
             comfort: game::comfort::ComfortState::default(),
             companion_orders: crate::companion_orders::CompanionOrders::new(),
             nests: crate::nests::NestPlay::default(),
+            towers: crate::towers::TowerPlay::default(),
+            traps: crate::traps::TrapPlay::default(),
         }
     }
 }

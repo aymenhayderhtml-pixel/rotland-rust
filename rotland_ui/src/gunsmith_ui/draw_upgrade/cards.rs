@@ -84,14 +84,15 @@ pub(super) fn draw_slots_panel(
     (action, preview_stats)
 }
 
-/// The five attachment slot buttons along the top.
+/// The attachment slot buttons along the top.
 fn draw_slot_buttons(
     ui: &mut egui::Ui,
     state: &mut GunsmithUiState,
     weapon: &GunsmithUpgradeWeapon,
     layout: &GunsmithLayout,
 ) {
-    let slot_btn_w = ((layout.upgrade_right_width - 32.0) / 5.0).max(60.0);
+    let slot_btn_w =
+        ((layout.upgrade_right_width - 32.0) / GunsmithSlot::ALL.len() as f32).max(60.0);
 
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 6.0;

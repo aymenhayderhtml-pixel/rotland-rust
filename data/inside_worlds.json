@@ -96,6 +96,38 @@
       "_insideSdfM": "a point is inside the bunker when its distance to the nearest space is below this",
       "actorKeepM": 3.0,
       "_actorKeepM": "inside mode, actors outside the interior are still drawn this close to the camera"
+    },
+    {
+      "id": "sewers",
+      "layout": "sewers",
+      "_layout": "the sewers' own box layout (world::sewers)",
+      "portal": [0.0, 0.0, 0.0],
+      "_portal": "the manhole floor is the sewers' [0,0,0], so the world position is the manhole site origin",
+      "outsideParts": ["manhole"],
+      "_outsideParts": "the manhole is the street entry; past it the game is in inside mode",
+      "lamps": {
+        "rgb": [1.0, 0.82, 0.45],
+        "rangeM": 8.0,
+        "energy": 0.6,
+        "angleDeg": 150.0,
+        "dynamic": 6,
+        "_dynamic": "inside mode: moving things get this many nearest sewer lamps (dim yellow)"
+      },
+      "draw": {
+        "rangeM": 100.0,
+        "uploadsPerFrame": 6,
+        "visibleHops": 2,
+        "_visibleHops": "inside mode draws the blocks of parts this many graph steps from the camera's part"
+      },
+      "solid": {
+        "rangeM": 60.0,
+        "offExtraM": 20.0,
+        "_offExtraM": "a block's collider is removed only when the player is rangeM + this far"
+      },
+      "insideSdfM": 0.5,
+      "_insideSdfM": "a point is inside the sewers when its distance to the nearest space is below this",
+      "actorKeepM": 3.0,
+      "_actorKeepM": "inside mode, actors outside the interior are still drawn this close to the camera"
     }
   ]
 }

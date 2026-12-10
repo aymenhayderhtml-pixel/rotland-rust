@@ -263,6 +263,7 @@ WorldGenerator::rivers(&self) -> &RiverNetwork
 WorldGenerator::mine_site(&self) -> Option<&crate::mine::MineSite> // MINE-2A: where the mineral mine stands (None when the world has no mine).
 WorldGenerator::mine_placement(&self) -> Option<&crate::mine::MinePlacement> // MINE-2A: the mine's layout data and site.
 WorldGenerator::bunker_placement(&self) -> Option<&crate::bunker::BunkerPlacement> // V10 W4B: the Sector 4 Bunker's layout data and hatch site.
+WorldGenerator::sewer_placement(&self) -> Option<&crate::sewers::SewerPlacement> // V10 W5 W4C: the New Halden Sewers' layout data and manhole site.
 WorldGenerator::town_at(&self, x: f32, z: f32) -> Option<&TownSite> // Returns the town whose circular radius contains `(x, z)`, if any.
 WorldGenerator::indoors(&self, x: f32, z: f32) -> bool // True when `(x, z)` lies inside any town building lot or POI building footprint.
 WorldGenerator::biome_sample(&self, x: f32, z: f32) -> BiomeSample // Full biome sample: exact legacy Plains/Forest in the core, sector layout outside.
@@ -272,7 +273,7 @@ WorldGenerator::disable_cabin_pads(&mut self) // Turns the cabin pads off, to co
 world/src/generator/types.rs
 pub struct GroundTriangle { positions: [Vec3; 3], normal: Vec3, color: Color } // A flat-shaded triangle with local vertex positions, surface normal, and RGBA color.
 pub struct ChunkGround { coord: IVec2, heights: Vec<f32>, triangles: Vec<GroundTriangle>, holes: Option<Vec<bool>> } // The 33x33 height samples and flat-shaded triangle list for one 64m chunk.
-pub struct WorldGenerator { seed: i32, config: SettlementConfigData, scatter_config: ScatterConfigData, poi_config: PoiConfigData, biome_registry: BiomeRegistry, layout_data: WorldLayoutData, layout: WorldLayout, origin: Vec2, core_radius_sq: f32, biome: GodotNoise, shape: TerrainShape, paint: TerrainPaint, settlements: Vec<SettlementSite>, city: Option<CityLayout>, city_ground: Option<CityGround>, lake: Option<LakeLayout>, towns: Vec<TownSite>, town_avg_heights: Vec<f32>, roads: RoadNetwork, road_heights: RoadHeightField, rail: RailLine, rail_heights: RailHeightField, rail_data: crate::rail::RailData, rivers: RiverNetwork, crossings: Vec<(Vec2, f32, f32)>, towns_data: crate::towns::TownsData, has_outer: bool, metro: Option<MetroWorld>, poi_pad: PoiPadConfig, cabin_pads_off: bool, mine: Option<crate::mine::MinePlacement>, bunker: Option<crate::bunker::BunkerPlacement>, cabin_cache: Mutex<HashMap<IVec2, Arc<Vec<PoiInstance>>>> } // Makes the terrain from a seed, biome registry, world layout, and settlement config.
+pub struct WorldGenerator { seed: i32, config: SettlementConfigData, scatter_config: ScatterConfigData, poi_config: PoiConfigData, biome_registry: BiomeRegistry, layout_data: WorldLayoutData, layout: WorldLayout, origin: Vec2, core_radius_sq: f32, biome: GodotNoise, shape: TerrainShape, paint: TerrainPaint, settlements: Vec<SettlementSite>, city: Option<CityLayout>, city_ground: Option<CityGround>, lake: Option<LakeLayout>, towns: Vec<TownSite>, town_avg_heights: Vec<f32>, roads: RoadNetwork, road_heights: RoadHeightField, rail: RailLine, rail_heights: RailHeightField, rail_data: crate::rail::RailData, rivers: RiverNetwork, crossings: Vec<(Vec2, f32, f32)>, towns_data: crate::towns::TownsData, has_outer: bool, metro: Option<MetroWorld>, poi_pad: PoiPadConfig, cabin_pads_off: bool, mine: Option<crate::mine::MinePlacement>, bunker: Option<crate::bunker::BunkerPlacement>, sewers: Option<crate::sewers::SewerPlacement>, cabin_cache: Mutex<HashMap<IVec2, Arc<Vec<PoiInstance>>>> } // Makes the terrain from a seed, biome registry, world layout, and settlement config.
 
 world/src/generator_contents.rs
 
@@ -301,6 +302,7 @@ WorldGenerator::metro_name_at(&self, x: f32, z: f32) -> Option<&str> // Name of 
 world/src/generator_world.rs
 WorldGenerator::attach_mine(&mut self) // MINE-2A: places the mineral mine once per world, after towns, roads, rivers, lake and metro.
 WorldGenerator::attach_bunker(&mut self) // V10 W4B: places the Sector 4 Bunker's hatch once per world, after the mine (it keeps clear of
+WorldGenerator::attach_sewers(&mut self) // V10 W5 W4C: places the New Halden Sewers' manhole on the city street nearest the city
 
 world/src/generator_world/construction.rs
 WorldGenerator::from_data_dir(seed: i32, data_dir: impl AsRef<std::path::Path>) -> Result<Self, String> // The normal way to make a world: reads settlements, scatter, poi, biomes, world_layout,
@@ -596,6 +598,7 @@ pub mod roads
 pub mod scatter
 pub mod seasons
 pub mod settlement
+pub mod sewers
 pub mod terrain_paint
 pub mod terrain_shape
 pub mod time
@@ -1553,6 +1556,61 @@ SettlementGround::remove_crates(sites: &[SettlementSite], crates: Vec<crate::loo
 SettlementGround::remove_pois(sites: &[SettlementSite], pois: Vec<crate::poi::PoiInstance>, poi_cfg: &crate::poi::PoiConfigData, clear_radius: f32,) -> Vec<crate::poi::PoiInstance>
 pub struct SettlementPlacer // Finds the settlement site from the seed.
 SettlementPlacer::find(generator: &WorldGenerator, cfg: &SettlementConfigData) -> SettlementSite
+
+world/src/sewers/config.rs
+pub struct SewersConfig { door_width_m: f32, door_height_m: f32, stair_rise_m: f32, water_level_m: f32, water_speed_multiplier: f32, walkway_above_water_m: f32, walkway_width_m: f32, pipe_radius_m: f32, colors: SewerColors, spaces: Vec<SpaceDef>, links: Vec<LinkDef>, lamps: Vec<LampDef>, props: Vec<PropDef>, loot: Vec<LootDef>, zombies: ZombiesDef, site: SiteConfig } // The whole sewers: wall sizes, water, spaces, links, lamps, props, loot, zombies and where the
+pub struct SpaceDef { id: String, kind: SpaceKind, min: [f32; 3], max: [f32; 3], open_sides: Vec<String>, water: bool } // One box of the sewers: its id, kind, corners (sewers-local metres) and whether it holds the
+SpaceDef::min_vec(&self) -> Vec3
+SpaceDef::max_vec(&self) -> Vec3
+pub struct LinkDef { from: String, to: String } // Two spaces joined by a doorway.
+pub struct LampDef { space: String, at: [f32; 3], flicker: bool } // One lamp: in which space, where (sewers-local) and whether it flickers.
+pub struct PropDef { model: String, space: String, at: [f32; 3], yaw_deg: f32, solid: bool } // One piece of furniture: model id, space, place, turn and whether it gets a simple box collider
+pub struct LootDef { space: String, at: [f32; 3], table: String, model: Option<String>, count: u32 } // One loot container: space, place, loot table, drawn model and how many rolls it holds.
+pub struct ZombiesDef { max_awake: u32, respawn_days: u32, default_kind: String, points: Vec<ZombiePointDef> } // Zombies inside the sewers: awake cap, respawn and the fixed spawn points.
+pub struct ZombiePointDef { id: String, space: String, at: [f32; 3], kind: Option<String> } // One spawn point: stable id, space, place, optional kind override.
+pub struct SiteConfig { city_max_dist_m: f32, pad_half_m: [f32; 2] } // Where the manhole stands in New Halden.
+pub struct SewerColors { tunnel: [u8; 3], junction: [u8; 3], pump: [u8; 3], ladder: [u8; 3], manhole: [u8; 3], floor: [u8; 3], ceiling: [u8; 3], water: [u8; 3], walkway: [u8; 3], pipe: [u8; 3] } // The sewers' palette (brick by kind, floors, ceilings, water, walkways, pipes).
+SewersConfig::from_json(text: &str) -> Result<Self, String> // Parses the config from JSON text and checks every id it names.
+SewersConfig::load() -> Result<Self, String> // Loads `data/sewers.json` from the repo.
+
+world/src/sewers/layout.rs
+pub enum SpaceKind { Tunnel, Junction, Pump, Ladder, Manhole } // What a space is for (it picks the brick colour and what the mesh adds).
+pub struct Space { id: String, kind: SpaceKind, min: Vec3, max: Vec3, water: bool } // One box space of the sewers, in sewers-local metres.
+Space::centre(&self) -> Vec3
+Space::size(&self) -> Vec3
+Space::floor_y(&self) -> f32
+Space::long_axis(&self) -> usize // The long horizontal axis: 0 = x, 1 = z (the water channel and pipes run along it).
+Space::contains(&self, p: Vec3) -> bool // True when the point is inside the box (faces count as inside).
+Space::distance(&self, p: Vec3) -> f32 // Distance from the point to the box (0 inside).
+pub struct Link { a: usize, b: usize } // Two spaces joined by a doorway.
+pub struct SewerLayout { spaces: Vec<Space>, links: Vec<Link>, adjacent: Vec<Vec<usize>>, water_level: f32 } // The whole sewers layout: its spaces, its links and the adjacency lists.
+SewerLayout::new(cfg: &SewersConfig) -> Self // Builds the layout from the data (the config was validated first).
+SewerLayout::spaces(&self) -> &[Space]
+SewerLayout::links(&self) -> &[Link]
+SewerLayout::neighbours(&self, part: usize) -> &[usize]
+SewerLayout::space_index(&self, id: &str) -> Option<usize> // The space with this id.
+SewerLayout::part_at(&self, p: Vec3) -> Option<usize> // The first space holding the point, if any.
+SewerLayout::distance(&self, p: Vec3) -> f32 // Distance from the point to the nearest space (0 inside one).
+SewerLayout::water_level(&self) -> f32 // The water surface height.
+SewerLayout::water_at(&self, p: Vec3) -> Option<f32> // How deep the point is in the water channel (None when it is dry: on a walkway, in a junction
+SewerLayout::water_spaces(&self) -> Vec<usize> // The spaces holding the water channel, in data order.
+SewerLayout::hops_from(&self, part: usize) -> Vec<usize> // Graph steps from one space to every space (`usize::MAX` when unreachable).
+SewerLayout::all_bounds(&self) -> (Vec3, Vec3) // Bounds (min, max) of the whole sewers.
+SewerLayout::of_kind(&self, kind: SpaceKind) -> Vec<usize> // The spaces of one kind, in data order.
+
+world/src/sewers/mesh.rs
+pub struct SewerBlockMesh { positions: Vec<Vec3>, indices: Vec<u32>, colors: Vec<[u8; 4]>, bounds: (Vec3, Vec3), parts: Vec<usize>, collider_tris: Vec<[u32; 3]> } // One space's mesh: triangles facing the air, vertex colours, the part it belongs to and the
+pub fn build_space(cfg: &SewersConfig, layout: &SewerLayout, part: usize) -> SewerBlockMesh // Builds one space's mesh.
+
+world/src/sewers/mod.rs
+
+world/src/sewers/site.rs
+pub struct SewerSite { origin: Vec3, yaw: f32 } // Placement of the manhole: its world position (y = street height there) and the yaw.
+SewerSite::to_world(&self, local: Vec3) -> Vec3 // Sewers-local metres to world. Forward is `(-sin yaw, -cos yaw)` (AGENTS.md rule 5), so
+SewerSite::to_local(&self, world: Vec3) -> Vec3 // World metres to sewers-local (the inverse of `to_world`).
+pub struct SewerPlacement { cfg: SewersConfig, site: SewerSite } // The placed sewers: its layout data and where the manhole stands. Stored once on the world
+pub fn yaw_facing_xz(dx: f32, dz: f32) -> f32 // The yaw that faces (dx, dz) in Rotland's convention: forward = (-sin yaw, -cos yaw).
+pub fn place_in_city(cfg: &SewersConfig, city: &CityLayout, ground: impl Fn(f32, f32) -> f32,) -> Option<SewerSite> // Places the manhole on the street segment nearest the city centre.
 
 world/src/terrain_paint.rs
 pub struct TerrainPaint { paint: GroundPaint, hue: GodotNoise, patch_broad: GodotNoise, patch_fine: GodotNoise } // Paints chunk triangles for both the exact core world and outer biomes.

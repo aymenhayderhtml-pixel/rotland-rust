@@ -72,6 +72,27 @@ impl WorldGenerator {
         self.bunker = Some(BunkerPlacement { cfg, site: found.site });
     }
 
+    /// V10 W5 W4C: places the New Halden Sewers' manhole on the city street nearest the city
+    /// centre. The sewers live under the city, so a world without a city has none.
+    pub fn attach_sewers(&mut self) {
+        let cfg = match crate::sewers::SewersConfig::load() {
+            Ok(cfg) => cfg,
+            Err(e) => {
+                eprintln!("warning: {e}; the world has no sewers");
+                return;
+            }
+        };
+        let Some(city) = self.city.as_ref() else {
+            return;
+        };
+        let ground = |x: f32, z: f32| self.height(x, z);
+        let Some(site) = crate::sewers::place_in_city(&cfg, city, ground) else {
+            eprintln!("warning: no New Halden street for the sewers manhole");
+            return;
+        };
+        self.sewers = Some(crate::sewers::SewerPlacement { cfg, site });
+    }
+
     /// True where the mine pad must not go: water, lake shore, river banks, towns, roads, the metro city.
     fn mine_blocked(&self, x: f32, z: f32, clear_m: f32) -> bool {
         let p = Vec2::new(x, z);

@@ -1,0 +1,9 @@
+{
+  "dirtyWaterSickChance": 0.45,
+  "waterFilterItem": "water_filter",
+  "gasMaskItem": "gas_mask",
+  "maskFilterItem": "mask_filter",
+  "filterDrainPerSec": 0.0015,
+  "badlandsDamagePerSec": 0.8,
+  "maskProtection": 1.0
+}

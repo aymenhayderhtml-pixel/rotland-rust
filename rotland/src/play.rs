@@ -122,6 +122,9 @@ pub struct PlayState {
     /// V10 S2: the worn clothing (7 layers, wetness) and its numbers from data/clothing.json.
     pub clothing_cfg: game::clothing::ClothingConfig,
     pub clothing: game::clothing::ClothingState,
+    /// V10 W5 S6: dirty water, the gas mask and its filter from data/hygiene.json.
+    pub hygiene_cfg: game::hygiene::HygieneConfig,
+    pub hygiene: game::hygiene::HygieneState,
     /// V10 W4 B4: claimed safehouses (claim flags, boards) from data/claims.json.
     pub claims: crate::claims::ClaimsPlay,
     pub night_vision: game::NightVision,
@@ -261,6 +264,11 @@ impl PlayState {
                 game::clothing::ClothingConfig::default()
             }),
             clothing: game::clothing::ClothingState::new(),
+            hygiene_cfg: game::hygiene::HygieneConfig::from_repo().unwrap_or_else(|e| {
+                log::warn!("data/hygiene.json: {e}; hygiene uses defaults");
+                game::hygiene::HygieneConfig::default()
+            }),
+            hygiene: game::hygiene::HygieneState::new(),
             claims,
             night_vision: game::NightVision::new(),
             metro_herds: crate::play_metro::MetroHerdRuntime::default(),

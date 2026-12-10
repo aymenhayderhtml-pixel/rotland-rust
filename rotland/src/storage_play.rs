@@ -50,6 +50,7 @@ mod tests {
         assert_eq!(open_prompt(&StorageTarget::Car("car_1".into())), "[E] Open trunk");
         assert_eq!(open_prompt(&StorageTarget::Horse), "[E] Open saddlebags");
         assert_eq!(open_prompt(&StorageTarget::Boat("motor".into())), "[E] Open boat hold");
+        assert_eq!(open_prompt(&StorageTarget::Cart("hand_cart".into())), "[E] Open cart");
     }
 
     #[test]
@@ -93,13 +94,13 @@ mod tests {
         let mut sim = horse_sim();
         sim.care.saddled = true;
         sim.tamed = Some(near_horse(0.0, 2.0));
-        let facts = close_facts(&StorageTarget::Horse, Vec3::ZERO, false, None, Some(&sim), None);
+        let facts = close_facts(&StorageTarget::Horse, Vec3::ZERO, false, None, Some(&sim), None, None);
         assert!(facts.horse_saddled && facts.horse_stopped);
         assert!((facts.player_dist_m - 2.0).abs() < 1e-4);
         sim.tamed = Some(near_horse(5.0, 2.0));
-        let fast = close_facts(&StorageTarget::Horse, Vec3::ZERO, false, None, Some(&sim), None);
+        let fast = close_facts(&StorageTarget::Horse, Vec3::ZERO, false, None, Some(&sim), None, None);
         assert!(!fast.horse_stopped);
-        let none = close_facts(&StorageTarget::Horse, Vec3::ZERO, false, None, None, None);
+        let none = close_facts(&StorageTarget::Horse, Vec3::ZERO, false, None, None, None, None);
         assert!(!none.horse_saddled && none.player_dist_m.is_infinite());
     }
 
@@ -123,18 +124,18 @@ mod tests {
         assert_eq!(bag.add_with_registry("bandage", 3, &items), 0);
         let put = crate::hub_ui::HubAction::TrunkMove { from_trunk: false, slot: 0, count: 2 };
         {
-            let store = store_mut(&StorageTarget::Horse, None, Some(&mut sim), None).expect("horse bags");
+            let store = store_mut(&StorageTarget::Horse, None, Some(&mut sim), None, None).expect("horse bags");
             assert!(trunk_play::apply_storage_action(&put, store, &mut bag, &items).is_some());
         }
         assert_eq!(sim.bags.count("bandage"), 2);
         assert_eq!(bag.count("bandage"), 1);
         let take = crate::hub_ui::HubAction::TrunkMove { from_trunk: true, slot: 0, count: 0 };
         {
-            let store = store_mut(&StorageTarget::Horse, None, Some(&mut sim), None).expect("horse bags");
+            let store = store_mut(&StorageTarget::Horse, None, Some(&mut sim), None, None).expect("horse bags");
             trunk_play::apply_storage_action(&take, store, &mut bag, &items);
         }
         assert_eq!(bag.count("bandage"), 3);
-        assert!(store_mut(&StorageTarget::Boat("motor".into()), None, None, None).is_none());
+        assert!(store_mut(&StorageTarget::Boat("motor".into()), None, None, None, None).is_none());
     }
 
     #[test]
@@ -143,6 +144,7 @@ mod tests {
         assert_eq!(list_label(Some(&StorageTarget::Car("car_1".into()))), "In the trunk");
         assert_eq!(list_label(Some(&StorageTarget::Horse)), "In the saddlebags");
         assert_eq!(list_label(Some(&StorageTarget::Boat("motor".into()))), "In the boat hold");
+        assert_eq!(list_label(Some(&StorageTarget::Cart("hand_cart".into()))), "In the cart");
     }
 
     #[test]
@@ -174,7 +176,7 @@ mod tests {
     fn storage_wiring_car_path_unchanged() {
         assert_eq!(StorageTarget::from_key("car_1"), Some(StorageTarget::Car("car_1".into())));
         assert_eq!(open_prompt(&StorageTarget::Car("car_1".into())), trunk_play::OPEN_TRUNK_PROMPT);
-        assert!(store_ref(&StorageTarget::Car("car_1".into()), None, None, None).is_none());
+        assert!(store_ref(&StorageTarget::Car("car_1".into()), None, None, None, None).is_none());
         let mut open = None;
         let mut hub = None;
         open_screen("horse".to_string(), &mut open, &mut hub);

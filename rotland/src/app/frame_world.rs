@@ -137,6 +137,10 @@ pub fn update_world_interactions(
         horse_interact::horse_block(input, dt, play, actors, ui, &mut focus);
         // Dirty water is last of all: E fills only when no other prompt took the press (R57-08)
         world_prompts::fill_water_block(dt, world, actors, play, ui, &mut focus);
+        // V10 W5 V4: carts (grab/let go, hitch/unhitch, hold E for storage)
+        crate::carts::interact(input, dt, actors, play, ui);
+        // V10 W5 W7: hold E at a radio tower to climb it (or down from the top)
+        crate::towers::climb_block(input, dt, play, actors, ui);
     }
 
     // Zombies chase the living player; while dead they lose the target

@@ -101,6 +101,7 @@ impl WorldGenerator {
             metro: None,
             mine: None,
             bunker: None,
+            sewers: None,
             cabin_pads_off: false,
             poi_pad: crate::poi_pad::PoiPadConfig::from_repo().expect("failed to load data/poi_pad.json"),
             cabin_cache: std::sync::Mutex::new(std::collections::HashMap::new()),

@@ -129,6 +129,13 @@ pub(super) fn step_wildlife(
             in_no_spawn_zone: Some(&no_spawn),
         };
         let af = w.update(dt, &ctx, physics);
+        // V10 W5 Z5: predators fight zombies (the zombie side comes back here) and prey flees
+        for hit in w.fights.update(dt, player, &mut w.sim, zombie_status) {
+            let mut damage = game::DamageInfo::new(hit.damage);
+            damage.hit_point = hit.hit_point;
+            damage.damage_type = "animal".into();
+            z.hit(hit.zombie_id, damage, hit.knockback);
+        }
         for hit in af.attacks {
             if hit.is_player {
                 if alive {

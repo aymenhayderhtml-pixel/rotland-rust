@@ -9,6 +9,7 @@ use engine::anim::Rig;
 use engine::render::{GpuMesh, SkinInstance, SkinnedBatch};
 use game::guns_fire::GunTarget;
 use game::melee::MeleeTarget;
+use game::animal_fights::AnimalFights;
 use game::{AnimalFrame, AnimalHunting, AnimalUpdateContext, Animals, DamageInfo, Inventory, SkillSystem};
 use glam::{Mat4, Vec3};
 use physics::PhysicsWorld;
@@ -30,6 +31,8 @@ struct Look {
 
 pub struct Wildlife {
     pub sim: Animals,
+    /// V10 W5 Z5: the predator/zombie fight pass that runs beside the animals.
+    pub fights: AnimalFights,
     looks: Vec<Look>,
     look_index: HashMap<String, usize>,
     /// The corpse being butchered, if any.
@@ -56,7 +59,7 @@ impl Wildlife {
             look_index.insert(name.clone(), looks.len());
             looks.push(Look { mesh: GpuMesh::new_with_lods(device, &name, &m.vertices), rig: Rig::new(skel), clips: m.clips.clone() });
         }
-        Ok(Self { sim, looks, look_index, butchering: None })
+        Ok(Self { sim, fights: AnimalFights::from_repo()?, looks, look_index, butchering: None })
     }
 
     pub fn update(&mut self, dt: f32, ctx: &AnimalUpdateContext, physics: &PhysicsWorld) -> AnimalFrame {

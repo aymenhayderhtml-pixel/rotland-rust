@@ -41,6 +41,8 @@ pub enum CampAction {
     DoctorHeal,
     /// Repair car to full for cash via the unlocked camp mechanic.
     MechanicRepair,
+    /// Give a camp member a job (or `None` to clear it) on the Workers tab (V10 B6).
+    AssignCampJob { worker: String, job: Option<String> },
     /// Close the camp screen.
     Close,
     /// A button on the Guild tab.

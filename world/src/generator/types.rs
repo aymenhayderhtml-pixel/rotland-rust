@@ -82,6 +82,8 @@ pub struct WorldGenerator {
     pub(crate) mine: Option<crate::mine::MinePlacement>,
     /// V10 W4B: the Sector 4 Bunker's hatch site (None when the world has no bunker data).
     pub(crate) bunker: Option<crate::bunker::BunkerPlacement>,
+    /// V10 W5 W4C: the New Halden Sewers' manhole site (None when the world has no city).
+    pub(crate) sewers: Option<crate::sewers::SewerPlacement>,
     /// R54-02: cabins placed in each chunk, filled on first use (pure, so safe to reuse).
     pub(crate) cabin_cache: Mutex<HashMap<IVec2, Arc<Vec<PoiInstance>>>>,
 }

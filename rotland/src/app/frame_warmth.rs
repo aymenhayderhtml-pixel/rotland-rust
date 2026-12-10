@@ -62,6 +62,16 @@ pub fn update_weather_and_warmth(dt: f32, play: &mut PlaySide, world: &WorldStat
     };
     pl.clothing
         .step_wetness(&pl.clothing_cfg, dt_game, rain, swimming, near_fire);
+    // V10 W5 S6: the mask filter drains while worn, and the badlands air hurts without a working mask.
+    let hygiene = pl
+        .hygiene
+        .tick(dt_game, sample.primary == world::BiomeId::Badlands, &pl.hygiene_cfg);
+    if hygiene.toxic_damage > 0.0
+        && let Some(c) = actors.combat.as_mut()
+    {
+        let now = actors.downed.last_play_time();
+        c.take_damage_with_downed(&[hygiene.toxic_damage], &mut actors.downed.machine, now, false);
+    }
     // V10 S3: a warm meal adds insulation for a while.
     let clothing_insulation = pl.clothing.warmth_insulation(&pl.clothing_cfg) + pl.nutrition.warmth_bonus();
     let in_camp = generator

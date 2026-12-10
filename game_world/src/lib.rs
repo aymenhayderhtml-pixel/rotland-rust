@@ -2,6 +2,7 @@
 //!
 //! World entities and combat simulations: animals, dogs, guns firing, melee, melee guard, and projectiles.
 
+pub mod animal_fights;
 pub mod animals;
 pub mod crows;
 pub mod dogs;

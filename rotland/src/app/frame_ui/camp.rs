@@ -29,6 +29,7 @@ pub(super) fn camp_screens(
     let dead = actors.combat.as_ref().is_some_and(|c| c.is_dead());
     // Live board: deliver progress follows the bag
     play_state.camp.bounties.sync_bag_progress(&|id| play_state.inventory.count(id));
+    let camp_jobs = crate::camp_jobs_play::view(actors);
     let action = {
         let view = camp_ui::CampView {
             wallet: Some(&play_state.camp.wallet),
@@ -52,6 +53,7 @@ pub(super) fn camp_screens(
                 &play_state.camp.distress,
                 play_state.camp.distress_config.max_accepted,
             ),
+            camp_jobs,
         };
         match ui.camp_ui.as_mut() {
             Some(state) => camp_ui::draw(ctx, state.screen(), state, &view),
@@ -64,6 +66,13 @@ pub(super) fn camp_screens(
         Some(camp_ui::CampAction::MechanicRepair) => mechanic_repair(play, actors, ui),
         Some(camp_ui::CampAction::Guild(camp_ui::GuildCampAction::HandIn { task_id })) => {
             guild_hand_in(world, actors, play, ui, task_id);
+        }
+        Some(camp_ui::CampAction::AssignCampJob { worker, job }) => {
+            if let Some(line) = crate::camp_jobs_play::apply(&worker, job.as_deref(), actors)
+                && let Some(state) = ui.camp_ui.as_mut()
+            {
+                state.set_status(line);
+            }
         }
         Some(a) => apply_camp_action(a, play, ui, dead, roof_shop),
         None => {}

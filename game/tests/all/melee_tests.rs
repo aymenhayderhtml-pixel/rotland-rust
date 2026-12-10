@@ -274,3 +274,27 @@ fn gun_bash_takes_its_numbers_from_the_gun() {
     assert_eq!(hits.len(), 1);
     assert_eq!(hits[0].damage.amount, gun.bash_damage);
 }
+
+#[test]
+fn nail_wrap_bleed_proc_adds_half_the_hit_again() {
+    let world = flat_world();
+    let w = weapon(BAT);
+    let targets = [target_at(7, 1.2, 0.0)];
+
+    // A guaranteed proc: the hit is half again as strong, still tagged "melee".
+    let mut swing = MeleeSwing::new();
+    swing.set_bleed_chance(1.0);
+    let mut stamina = Stamina::default();
+    assert!(swing.try_start(&w, &mut stamina));
+    let hits = swing.update(w.windup + 0.01, attacker(), &targets, &world);
+    assert_eq!(hits.len(), 1);
+    assert!((hits[0].damage.amount - w.damage * 1.5).abs() < 1e-5);
+    assert_eq!(hits[0].damage.damage_type, "melee");
+
+    // No mod: the plain hit.
+    let mut plain = MeleeSwing::new();
+    let mut stamina = Stamina::default();
+    assert!(plain.try_start(&w, &mut stamina));
+    let hits = plain.update(w.windup + 0.01, attacker(), &targets, &world);
+    assert_eq!(hits[0].damage.amount, w.damage);
+}

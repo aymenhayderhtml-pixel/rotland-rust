@@ -12,9 +12,9 @@ fn load_weapons() -> WeaponRegistry {
 }
 
 #[test]
-fn attachment_registry_loads_all_nine_and_matches_items_and_weapons() {
+fn attachment_registry_loads_all_and_matches_items_and_weapons() {
     let reg = AttachmentRegistry::from_repo().expect("data/attachments.json loads");
-    assert_eq!(reg.len(), 9);
+    assert_eq!(reg.len(), 15);
     assert!(!reg.is_empty());
 
     let expected_ids = [
@@ -27,6 +27,12 @@ fn attachment_registry_loads_all_nine_and_matches_items_and_weapons() {
         "foregrip",
         "stock_pad",
         "bolt_quiver",
+        "bayonet",
+        "weapon_light",
+        "laser",
+        "nail_wrap",
+        "serrated_edge",
+        "grip_tape",
     ];
     let weapons = load_weapons();
     let items = ItemRegistry::from_repo().expect("data/items.json loads");
@@ -51,12 +57,20 @@ fn attachment_registry_loads_all_nine_and_matches_items_and_weapons() {
         assert_eq!(item.max_stack, 1);
     }
 
-    assert_eq!(reg.iter().count(), 9);
-    assert!(reg.for_weapon("ak47").count() >= 5);
+    assert_eq!(reg.iter().count(), 15);
+    assert!(reg.for_weapon("ak47").count() >= 7);
     assert_eq!(
         AttachSlot::ALL.map(|s| s.as_str()),
-        ["optic", "muzzle", "magazine", "grip", "stock"]
+        ["optic", "muzzle", "magazine", "grip", "stock", "melee_mod"]
     );
+
+    // The melee slot is melee-only: melee weapons take it, guns do not.
+    assert!(can_fit("nail_wrap", "bat", &reg));
+    assert!(!can_fit("nail_wrap", "rifle", &reg));
+    // The bayonet fits the two rifles that take it.
+    assert!(can_fit("bayonet", "rifle", &reg));
+    assert!(can_fit("bayonet", "army_rifle", &reg));
+    assert!(!can_fit("bayonet", "pistol", &reg));
 }
 
 #[test]
@@ -204,4 +218,9 @@ fn ignores_wrong_weapon_unknown_ids_and_duplicate_slots() {
     assert_eq!(def_fx.mag_bonus, 0.0);
     assert_eq!(def_fx.reload_mult, 1.0);
     assert_eq!(def_fx.scope_fov, None);
+    assert_eq!(def_fx.hip_spread_mult, 1.0);
+    assert_eq!(def_fx.melee_damage, 0.0);
+    assert_eq!(def_fx.bleed_chance, 0.0);
+    assert_eq!(def_fx.swing_speed, 1.0);
+    assert!(!def_fx.weapon_light);
 }

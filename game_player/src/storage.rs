@@ -2,7 +2,7 @@
 //! or a boat hold. The key is a short text so it can sit in the app's open-state field.
 //!
 //! Keys: a car is its bare car id (no prefix, so the car code keeps working),
-//! the horse is `"horse"`, a boat is `"boat:<id>"`.
+//! the horse is `"horse"`, a boat is `"boat:<id>"`, a cart is `"cart:<id>"`.
 
 /// The storage a hub trunk screen is showing.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -13,10 +13,13 @@ pub enum StorageTarget {
     Horse,
     /// A motor boat's hold, by boat id.
     Boat(String),
+    /// A hand cart or car trailer, by cart id.
+    Cart(String),
 }
 
 const HORSE_KEY: &str = "horse";
 const BOAT_PREFIX: &str = "boat:";
+const CART_PREFIX: &str = "cart:";
 
 impl StorageTarget {
     /// The text key for this target (see the module docs).
@@ -25,6 +28,7 @@ impl StorageTarget {
             StorageTarget::Car(id) => id.clone(),
             StorageTarget::Horse => HORSE_KEY.to_string(),
             StorageTarget::Boat(id) => format!("{BOAT_PREFIX}{id}"),
+            StorageTarget::Cart(id) => format!("{CART_PREFIX}{id}"),
         }
     }
 
@@ -43,6 +47,13 @@ impl StorageTarget {
                 Some(StorageTarget::Boat(id.to_string()))
             };
         }
+        if let Some(id) = key.strip_prefix(CART_PREFIX) {
+            return if id.is_empty() {
+                None
+            } else {
+                Some(StorageTarget::Cart(id.to_string()))
+            };
+        }
         Some(StorageTarget::Car(key.to_string()))
     }
 
@@ -52,6 +63,7 @@ impl StorageTarget {
             StorageTarget::Car(_) => "Car trunk",
             StorageTarget::Horse => "Saddlebags",
             StorageTarget::Boat(_) => "Boat hold",
+            StorageTarget::Cart(_) => "Cart storage",
         }
     }
 }

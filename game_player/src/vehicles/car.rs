@@ -15,6 +15,9 @@ mod step;
 /// Radius of the wheel `.glb` the renderer draws (the 4x4's chunky off-road tyre).
 pub const VISUAL_WHEEL_RADIUS: f32 = 0.34;
 pub const NOISE_INTERVAL: f32 = 0.5;
+/// Distance from the car centre to the rear hitch point where a trailer hooks on.
+// new: DECISIONS 2026-12-10 (rear wheels sit at z 1.26, the bumper about 0.94 m behind them)
+pub const REAR_HITCH_M: f32 = 2.2;
 
 /// Visual draw state of a car for the engine renderer.
 #[derive(Clone, Debug, PartialEq)]
@@ -128,6 +131,23 @@ impl Car {
 
     pub fn is_driven(&self) -> bool {
         self.driven
+    }
+
+    /// The car's forward direction flattened onto the ground plane.
+    pub fn flat_forward(&self) -> Vec3 {
+        let fwd = self.body.rotation * -Vec3::Z;
+        Vec3::new(fwd.x, 0.0, fwd.z).normalize_or_zero()
+    }
+
+    /// The car's heading on the ground plane (the player's yaw convention: forward is `(-sin, -cos)`).
+    pub fn flat_yaw(&self) -> f32 {
+        let f = self.flat_forward();
+        (-f.x).atan2(-f.z)
+    }
+
+    /// The rear hitch point a car trailer couples to.
+    pub fn rear_hitch(&self) -> Vec3 {
+        self.body.position - self.flat_forward() * REAR_HITCH_M
     }
 
     pub fn set_driven(&mut self, driven: bool) {

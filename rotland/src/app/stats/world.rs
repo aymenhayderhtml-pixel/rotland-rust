@@ -28,6 +28,12 @@ pub fn world_extra_stats(
     s.insert("bunkerBlocksDrawn".into(), bunker.blocks.into());
     s.insert("bunkerTriangles".into(), bunker.triangles.into());
     s.insert("bunkerPart".into(), bunker.part.into());
+    // V10 W5 W4C inside mode: the sewers' view this frame (inside, blocks drawn, triangles, part name)
+    let sewers = world.sewers.as_ref().map(|s| s.frame()).cloned().unwrap_or_default();
+    s.insert("sewersInside".into(), sewers.inside.into());
+    s.insert("sewersBlocksDrawn".into(), sewers.blocks.into());
+    s.insert("sewersTriangles".into(), sewers.triangles.into());
+    s.insert("sewersPart".into(), sewers.part.into());
     s.insert("subwayStation".into(), play.subway.station_id.clone().into());
     s.insert("subwayTunnel".into(), play.subway.tunnel_id.clone().into()); // R46b
     s.insert("safeHouseClaimed".into(), play.safe_house.state.claimed.into());

@@ -21,6 +21,7 @@ pub(super) fn close_storage_screen(actors: &mut ActorsState, ui: &mut UiState) {
                     actors.cars.as_ref(),
                     actors.horses.as_ref().map(|h| &h.sim),
                     actors.boats.as_ref(),
+                    actors.carts.as_ref().map(|c| c.carts()),
                 );
                 storage_play::should_close(&target, facts)
             }

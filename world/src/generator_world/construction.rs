@@ -94,6 +94,7 @@ impl WorldGenerator {
             }
             generator.attach_mine();
             generator.attach_bunker();
+            generator.attach_sewers();
         }
         Ok(generator)
     }

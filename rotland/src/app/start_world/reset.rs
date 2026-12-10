@@ -21,11 +21,18 @@ pub(super) fn reset_world(
     render.wet.clear(); // R88: a new world starts dry
     world.physics = physics::PhysicsWorld::default();
     world.streamer = None;
+    // V10 W5 W4C: the sewer runtime and its zombie dead map belong to the old world.
+    world.sewers = None;
+    world.sewers_zombies = None;
     actors.zombies = None;
     actors.combat = None;
     actors.downed.reset();
     play.play = None;
     play.power = Default::default();
+    // V10 W5 W7: the radio towers are rebuilt for the new world (their colliders went with the physics world)
+    play.towers = Default::default();
+    // V10 W5 B3: placed traps belong to the old world
+    play.traps = Default::default();
     play.region_banner.reset();
     play.rescue = None;
     super::super::frame_team::reset(play);
@@ -46,6 +53,7 @@ pub(super) fn reset_world(
     actors.raider_models = None;
     play.raiders = None;
     actors.cars = None;
+    actors.carts = None;
     actors.bikes = None;
     actors.riding = game::Riding::None;
     actors.car_solids = car_solid::ParkedCarSolids::default();

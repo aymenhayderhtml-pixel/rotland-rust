@@ -112,6 +112,8 @@ pub struct ActorsState {
     pub riding: game::Riding,
     /// The rowing boats on the lake (R49-06a). None when the world has no lake.
     pub boats: Option<crate::boat_world::BoatWorld>,
+    /// V10 W5 V4: the hand cart and the car trailer (saved under "carts").
+    pub carts: Option<crate::carts::CartPlay>,
     /// R101: the passenger train running the outer rail loop.
     pub train: Option<crate::train_play::TrainWorld>,
     pub car_input: game::CarInput,

@@ -1,0 +1,16 @@
+{
+  "_source": "new: DECISIONS 2026-12-10 (V10 B6 camp jobs: workers walk to a spot and their work pays out once per game hour)",
+  "smeltOrePerHour": 2,
+  "orePerIngot": 3,
+  "farmYieldPerHour": 0.5,
+  "repairHpPerHour": 15.0,
+  "haulOrePerHour": 4,
+  "guardDefensePerHour": 1.0,
+  "jobs": {
+    "guard":  { "name": "Guard",  "desc": "Stands at the gate post and watches the wall.", "spot": [0.0, -13.0],  "maxWorkers": 2 },
+    "farm":   { "name": "Farm",   "desc": "Works the camp farm plots for more yield.",    "spot": [-11.5, 6.0], "maxWorkers": 2 },
+    "smelt":  { "name": "Smelt",  "desc": "Turns furnace ore into ingots.",               "spot": [12.0, 1.5],  "maxWorkers": 1 },
+    "repair": { "name": "Repair", "desc": "Heals the camp walls a bit each hour.",        "spot": [-14.0, 0.0], "maxWorkers": 2 },
+    "haul":   { "name": "Haul",   "desc": "Carries ore from the bank to the furnace.",    "spot": [8.0, 0.0],   "maxWorkers": 2 }
+  }
+}

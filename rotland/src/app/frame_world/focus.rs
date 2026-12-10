@@ -58,6 +58,10 @@ pub(super) fn read_focus(
         if let Some(bunker) = world.bunker.as_ref() {
             world.near_crates_scratch.extend(bunker.near_crates(p.position, 5.0));
         }
+        // V10 W5 W4C: the sewers' own loot containers (junctions, pump room, deep tunnel).
+        if let Some(sewers) = world.sewers.as_ref() {
+            world.near_crates_scratch.extend(sewers.near_crates(p.position, 5.0));
+        }
         world
             .near_crates_scratch
             .retain(|s| play.metro_radio.can_open_crate(&s.crate_id));

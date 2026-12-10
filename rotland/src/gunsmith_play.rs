@@ -53,6 +53,7 @@ fn slot_to_ui(slot: AttachSlot) -> GunsmithSlot {
         AttachSlot::Magazine => GunsmithSlot::Magazine,
         AttachSlot::Grip => GunsmithSlot::Grip,
         AttachSlot::Stock => GunsmithSlot::Stock,
+        AttachSlot::MeleeMod => GunsmithSlot::MeleeMod,
     }
 }
 
@@ -99,6 +100,24 @@ fn format_mod_summary(att: &AttachmentDef) -> String {
     }
     if (fx.reload_mult - 1.0).abs() > 1e-3 {
         push(format_args!("Reload x{:.2}", fx.reload_mult));
+    }
+    if (fx.hip_spread_mult - 1.0).abs() > 1e-3 {
+        push(format_args!("Hip spread x{:.2}", fx.hip_spread_mult));
+    }
+    if fx.melee_damage > 0.0 {
+        push(format_args!("+{} melee dmg", fx.melee_damage.round() as i32));
+    }
+    if fx.bleed_chance > 0.0 {
+        push(format_args!("{}% bleed", (fx.bleed_chance * 100.0).round() as i32));
+    }
+    if (fx.swing_speed - 1.0).abs() > 1e-3 {
+        push(format_args!("Swing x{:.2}", fx.swing_speed));
+    }
+    if fx.weapon_light {
+        if !out.is_empty() {
+            out.push_str(" · ");
+        }
+        out.push_str("Weapon light");
     }
     out
 }
@@ -148,7 +167,7 @@ fn build_upgrade_slots(
     base_weapon: &WeaponDef,
     mods: &[String],
     play: &PlayState,
-) -> [GunsmithSlotState; 5] {
+) -> [GunsmithSlotState; 6] {
     let cfg = &play.camp.gunsmith_config;
     let stock = &play.camp.gunsmith;
     let atts = &play.attachments;

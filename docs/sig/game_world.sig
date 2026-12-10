@@ -1,3 +1,25 @@
+game_world/src/animal_fights/apply.rs
+AnimalFights::update(&mut self, dt: f32, player: Vec3, animals: &mut Animals, zombies: &[(u64, Vec3, bool)],) -> Vec<AnimalFightHit> // One frame: plans a fight tick (every `checkInterval`) and applies the animal side
+
+game_world/src/animal_fights/config.rs
+pub struct PredatorData { range: f32, damage: f32, knockback: f32 } // One predator species: how far it bites a zombie and how hard.
+pub struct AnimalFightsConfig { check_interval: f32, near_player_radius: f32, zombie_attack_range: f32, zombie_damage: f32, zombie_knockback: f32, max_zombie_hits_per_animal: usize, flee_radius: f32, predators: HashMap<String, PredatorData>, prey: Vec<String> } // Root data shape of `data/animal_fights.json`.
+AnimalFightsConfig::from_json(text: &str) -> Result<Self, String>
+AnimalFightsConfig::from_file(path: &Path) -> Result<Self, String>
+AnimalFightsConfig::from_repo() -> Result<Self, String>
+AnimalFightsConfig::validate(&self) -> Result<(), String>
+
+game_world/src/animal_fights/fight.rs
+pub struct AnimalRow<'a> { id: u64, species: &'a str, position: Vec3, dead: bool } // One animal as the fight planner sees it.
+pub struct AnimalFightHit { animal_id: u64, zombie_id: u64, damage: f32, knockback: Vec3, hit_point: Vec3, by_predator: bool } // One hit planned by the fight pass.
+pub struct AnimalFightFrame { hits: Vec<AnimalFightHit>, flee: Vec<(u64, Vec3)> } // What the fight pass decided this tick.
+pub struct AnimalFights { config: AnimalFightsConfig, timer: f32 } // Runs the animal/zombie pair checks at most every `checkInterval` seconds.
+AnimalFights::new(config: AnimalFightsConfig) -> Self
+AnimalFights::from_repo() -> Result<Self, String>
+AnimalFights::config(&self) -> &AnimalFightsConfig
+
+game_world/src/animal_fights/mod.rs
+
 game_world/src/animals/ai.rs
 pub struct AnimalAIOutput { wanted_target: Option<(Vec3, f32)>, wanted_yaw: Option<f32>, locomotion: &'static str, one_shot: Option<(&'static str, f32)>, attack_strike: bool, herd_alarm: Option<Vec3>, sound_id: Option<String> } // Output decisions from one think tick.
 pub struct AnimalAI { state: AnimalState, home: Vec3, body_left: f32, combat: Option<AnimalCombat>, threat: Vec3, wander: Vec3, has_wander: bool, hit_charge: bool, timer: f32, graze: f32, sense_timer: f32, zigzag_timer: f32, zigzag_side: f32, rng: AnimalRng }
@@ -167,6 +189,7 @@ pub fn flee_from_zombies(ai: &mut AnimalAI, pos: Vec3, sp: &AnimalSpeciesData, b
 game_world/src/crows/circlers.rs
 pub struct Circlers { center: Vec3, items: Vec<Circler> } // High-altitude crows circling slowly over the city.
 Circlers::new(city_center: Vec3, seed: u64, cfg: &CrowsConfig) -> Self // Spawns `cfg.circlers` circling crows above `city_center`.
+Circlers::over(center: Vec3, seed: u64, count: usize, radius: [f32 // Spawns `count` circling crows in a custom radius/height band over `center`
 Circlers::update(&mut self, dt: f32) // Advances all circling crows by `dt` seconds.
 Circlers::instances<'a>(&'a self, cfg: &'a CrowsConfig) -> impl Iterator<Item = CrowPose> + 'a // Iterates over the poses of all circling crows.
 
@@ -531,6 +554,7 @@ pub fn try_feed(state: &mut WildTameState, dist: f32, bag: &mut Inventory, cfg: 
 pub fn tame_tick(state: &mut WildTameState, horse_pos: Vec3, player_pos: Vec3, crouching: bool, sprinting: bool, speed: f32, noises: &[(Vec3, f32)], dt: f32, cfg: &HorseConfig,) -> TameOutcome // Advances one simulation step of wild-horse taming: timers, scares, calm approach trust, and completion.
 
 game_world/src/lib.rs
+pub mod animal_fights
 pub mod animals
 pub mod crows
 pub mod dogs
@@ -553,10 +577,11 @@ pub struct Attacker { id: u64, position: Vec3, facing: Vec3, eye: Vec3 } // The 
 pub struct MeleeTarget { id: u64, position: Vec3, radius: f32 } // A living thing that can be hit. `position` is its feet.
 pub struct MeleeHit { target: u64, damage: DamageInfo, knockback: Vec3, stagger: f32 } // One target struck by a swing, ready to apply.
 pub enum SwingState { Idle, WindingUp, CoolingDown } // Where a swing is. A swing can be cooling down while it is winding up.
-pub struct MeleeSwing { cooldown_left: f32, windup: Option<Windup>, noise: Option<Noise>, aim_pitch: f32 } // The state of one melee weapon user. Keep one per player.
+pub struct MeleeSwing { cooldown_left: f32, windup: Option<Windup>, noise: Option<Noise>, aim_pitch: f32, bleed_chance: f32, swings: u32 } // The state of one melee weapon user. Keep one per player.
 MeleeSwing::new() -> Self
 MeleeSwing::state(&self) -> SwingState
 MeleeSwing::set_aim_pitch(&mut self, pitch: f32) // Sets the aim pitch (radians, camera pitch) used to pick the hit height on a target.
+MeleeSwing::set_bleed_chance(&mut self, chance: f32) // Sets the chance (0..1) that a melee hit procs a bleeding wound (nail wrap).
 MeleeSwing::try_start(&mut self, weapon: &WeaponDef, stamina: &mut Stamina) -> bool // Starts a swing if no swing is winding up or cooling down, and stamina covers the cost.
 MeleeSwing::cancel(&mut self) // Stops a windup in progress, for example when switching weapon. The cooldown keeps running,
 MeleeSwing::update(&mut self, dt: f32, attacker: Attacker, targets: &[MeleeTarget], physics: &PhysicsWorld,) -> Vec<MeleeHit> // Advances the cooldown and the windup. Returns the hits when the windup ends (once per swing).

@@ -288,12 +288,27 @@ fn fill_hud_inputs(
         meals,
     });
     // V10 S1: active medical conditions as small chips above the health bar.
-    let chips: Vec<hud::ConditionChip> = play_state
+    let mut chips: Vec<hud::ConditionChip> = play_state
         .medical
         .active(&play_state.medical_cfg)
         .into_iter()
         .map(|c| hud::ConditionChip::new(c.kind.short(), c.severity, c.kind.color()))
         .collect();
+    // V10 W5 S6: the gas mask filter left, or the badlands toxic air warning.
+    if play_state.hygiene.mask_worn() {
+        let frac = play_state.hygiene.filter_frac();
+        chips.push(hud::ConditionChip::new(
+            if frac > 0.0 {
+                format!("MASK {:.0}%", frac * 100.0)
+            } else {
+                "MASK EMPTY".to_string()
+            },
+            frac,
+            if frac > 0.2 { [150, 190, 120] } else { [210, 150, 60] },
+        ));
+    } else if play_state.hygiene.toxic_rate() > 0.0 {
+        chips.push(hud::ConditionChip::new("TOXIC", 0.6, [200, 90, 200]));
+    }
     state.medical = (!chips.is_empty()).then(|| hud::MedicalHudInfo::new(chips));
 
     // V10 S4: comfort at camp and the Rested buff timer.

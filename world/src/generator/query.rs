@@ -54,6 +54,8 @@ impl WorldGenerator {
     pub fn mine_placement(&self) -> Option<&crate::mine::MinePlacement> { self.mine.as_ref() }
     /// V10 W4B: the Sector 4 Bunker's layout data and hatch site.
     pub fn bunker_placement(&self) -> Option<&crate::bunker::BunkerPlacement> { self.bunker.as_ref() }
+    /// V10 W5 W4C: the New Halden Sewers' layout data and manhole site.
+    pub fn sewer_placement(&self) -> Option<&crate::sewers::SewerPlacement> { self.sewers.as_ref() }
 
     /// Returns the town whose circular radius contains `(x, z)`, if any.
     pub fn town_at(&self, x: f32, z: f32) -> Option<&TownSite> {

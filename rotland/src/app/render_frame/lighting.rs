@@ -26,6 +26,8 @@ use rotland_ui::graphics_presets::ViewDistance;
 pub(super) struct LightingCtx<'items, 'a> {
     pub camera: &'a mut Camera,
     pub flashlight_on: bool,
+    /// Right mouse held: aiming, so a fitted under-barrel weapon light shines.
+    pub aiming: bool,
     pub car_markers: CarMarkers,
     pub gun_feel: &'a GunFeelView,
     pub explosion_view: &'a ExplosionView,
@@ -74,6 +76,21 @@ pub(super) fn build_lighting<'items, 'placed>(
     wl.base_fog_begin = ctx.view.fog_begin;
     wl.base_fog_end = ctx.view.fog_end;
     let mut lighting = light::at_hour_weather(ctx.play_hour, spot, wl);
+    // C5: a fitted under-barrel weapon light adds a narrow cone while aiming.
+    if let Some(ps) = ctx.play_state
+        && let Some(gun) = ps.gun.as_ref()
+        && let Some(weapon_spot) = crate::attachment_view::weapon_light(
+            &gun.id,
+            ps.equipped_mods(),
+            &ps.attachments,
+            ctx.aiming,
+            ctx.camera.position,
+            ctx.camera.forward(),
+        )
+        && let Some(slot) = lighting.spots.iter_mut().find(|s| s.is_none())
+    {
+        *slot = Some(weapon_spot);
+    }
     // R75: wind for the sway of grass, bushes and leaves (time, weather wind; data/wind.json).
     let wind_now = ctx.play_weather.map_or([0.0, 0.0], |w| [w.state.wind.x, w.state.wind.y]);
     (lighting.wind, lighting.wind2) = rotland_ui::wind::cached().uniforms(ctx.session.time, wind_now);

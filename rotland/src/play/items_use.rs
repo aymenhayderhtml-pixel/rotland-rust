@@ -8,6 +8,30 @@ use super::{HandChange, USE_COOLDOWN};
 impl PlayState {
     /// Eats, drinks or uses a bandage: one item is used up (Godot ItemUse.TryUse).
     pub(super) fn use_item(&mut self, item_id: &str) -> Option<HandChange> {
+        // V10 W5 S6: the gas mask goes on or off from the bag, and a filter refills it.
+        let mask_item = self.hygiene_cfg.gas_mask_item.clone();
+        let mask_filter_item = self.hygiene_cfg.mask_filter_item.clone();
+        let water_filter_item = self.hygiene_cfg.water_filter_item.clone();
+        if item_id == mask_item {
+            if self.use_cooldown <= 0.0 && self.inventory.has(item_id, 1) {
+                let worn = self.hygiene.toggle_mask();
+                self.use_cooldown = USE_COOLDOWN;
+                self.show_toast(if worn { "Gas mask on".into() } else { "Gas mask off".into() });
+            }
+            return None;
+        }
+        if item_id == mask_filter_item {
+            if self.use_cooldown <= 0.0
+                && self.inventory.has(item_id, 1)
+                && self.hygiene.refill_filter()
+            {
+                self.inventory.remove(item_id, 1);
+                self.hotbar.on_inventory_changed(&self.inventory);
+                self.use_cooldown = USE_COOLDOWN;
+                self.show_toast("Mask filter replaced".into());
+            }
+            return None;
+        }
         match item_id {
             "night_vision" => return Some(HandChange::ToggleNightVision),
             "adrenaline_shot" => return Some(HandChange::UseAdrenaline),
@@ -101,6 +125,40 @@ impl PlayState {
         }
         if self.inventory.count(item_id) == 0 {
             return None;
+        }
+        // V10 W5 S6: river/lake water is dirty: a fire boils it and a water filter cleans it.
+        if item_id == game::hygiene::DIRTY_WATER_ITEM {
+            let near_fire = self.camp.campfires.near_campfire(self.camp.player_at);
+            let has_filter = self.inventory.has(&water_filter_item, 1);
+            let outcome = game::hygiene::drink_outcome(item_id, near_fire, has_filter);
+            let boiled = outcome == game::hygiene::DrinkOutcome::Boil;
+            match outcome {
+                game::hygiene::DrinkOutcome::Boil | game::hygiene::DrinkOutcome::Filtered => {
+                    if self.inventory.remove(item_id, 1) {
+                        let items = std::sync::Arc::clone(&self.items);
+                        self.inventory
+                            .add_with_registry(game::hygiene::BOILED_WATER_ITEM, 1, &items);
+                        self.hotbar.on_inventory_changed(&self.inventory);
+                        self.use_cooldown = USE_COOLDOWN;
+                        self.show_toast(if boiled {
+                            "Boiled the water".into()
+                        } else {
+                            "Filtered the water".into()
+                        });
+                    }
+                    return None;
+                }
+                game::hygiene::DrinkOutcome::Risky => {
+                    let mut cfg = self.medical_cfg.clone();
+                    cfg.food_poisoning.raw_items.push(item_id.to_string());
+                    cfg.food_poisoning.raw_chance = self.hygiene_cfg.dirty_water_sick_chance;
+                    let events = self.medical.on_food(item_id, &cfg);
+                    for event in events {
+                        self.show_toast(event.message());
+                    }
+                }
+                game::hygiene::DrinkOutcome::NotWater => {}
+            }
         }
         // V10 S3: freshness of the worst stack (it is the one eaten first).
         let freshness = game::nutrition::worst_freshness(&self.inventory, item_id).unwrap_or(1.0);

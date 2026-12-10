@@ -292,7 +292,7 @@ CampLifeConfig::load_default() -> Result<CampLifeData, String> // Loads the real
 CampLifeConfig::from_json(json: &str) -> Result<CampLifeData, serde_json::Error>
 
 game_camp/src/camp/director.rs
-pub struct CampLifeDirector { site: SettlementSite, data: CampLifeData, planner: CampPlanner, rng: DotnetRandom, residents: Vec<CampResident>, fixed_npcs: Vec<SettlementNpc>, guards: Vec<SettlementGuard>, chats: Vec<CampChat>, manual_only: bool, day: i32, last_hour: f32 } // Runs the camp's living residents, marker NPCs, and guards (Godot: CampLifeDirector.cs).
+pub struct CampLifeDirector { site: SettlementSite, data: CampLifeData, planner: CampPlanner, rng: DotnetRandom, residents: Vec<CampResident>, fixed_npcs: Vec<SettlementNpc>, guards: Vec<SettlementGuard>, chats: Vec<CampChat>, jobs: CampJobsState, manual_only: bool, day: i32, last_hour: f32 } // Runs the camp's living residents, marker NPCs, and guards (Godot: CampLifeDirector.cs).
 CampLifeDirector::new(site: SettlementSite, data: CampLifeData, cfg: &SettlementConfigData) -> Self
 CampLifeDirector::from_data_dir(site: SettlementSite, data_dir: impl AsRef<Path>) -> Result<Self, String> // Loads configs from data/ directory and creates the director.
 CampLifeDirector::residents(&self) -> &[CampResident]
@@ -428,6 +428,44 @@ GuardTarget::new(id: u64, position: Vec3, alive: bool) -> Self
 pub struct GuardShot { guard_id: String, target_id: u64, from: Vec3, to: Vec3, damage: DamageInfo } // One rifle shot fired by a guard at a target.
 pub struct GuardFrame { shots: Vec<GuardShot>, yaws: Vec<(String, f32)>, sounds: Vec<(String, Vec3)> } // Per-frame output of camp guard simulation.
 pub struct GuardRifle // Guard rifle constants and helpers (port of scripts/Settlement/GuardRifle.cs).
+
+game_camp/src/camp_jobs/config.rs
+pub struct JobDef { name: String, desc: String, spot: [f32; 2], max_workers: usize } // One assignable job in the Workers list.
+JobDef::fallback(kind: JobKind) -> Self // The built-in entry for a job the data file does not name.
+pub struct CampJobsConfigData { smelt_ore_per_hour: u32, ore_per_ingot: u32, farm_yield_per_hour: f32, repair_hp_per_hour: f32, haul_ore_per_hour: u32, guard_defense_per_hour: f32, jobs: BTreeMap<String, JobDef> } // Shape of `data/camp_jobs.json`: the work rates and the five job entries.
+CampJobsConfigData::from_json(text: &str) -> Result<Self, serde_json::Error> // Parses camp_jobs.json text. A file with no keys gives the defaults.
+CampJobsConfigData::from_repo() -> Result<Self, std::io::Error> // Loads and checks `data/camp_jobs.json` from the repository root.
+CampJobsConfigData::load(path: &Path) -> Result<Self, std::io::Error> // Reads and checks a camp_jobs.json at `path`.
+CampJobsConfigData::validate(&self) -> Result<(), String> // Checks the rates are positive and every job exists with a sane spot and cap.
+CampJobsConfigData::job(&self, kind: JobKind) -> JobDef // The job's entry, or a built-in fallback when the file does not name it.
+
+game_camp/src/camp_jobs/job.rs
+pub enum JobKind { Guard, Farm, Smelt, Repair, Haul } // A job a camp member can be given at the camp board (V10 B6).
+JobKind::id(self) -> &'static str // Config id, also used by the panel and (later) saves.
+JobKind::from_id(id: &str) -> Option<Self> // The job for a config id, or `None` for an unknown id.
+JobKind::name(self) -> &'static str // Name shown in the Workers panel.
+JobKind::pose(self) -> &'static str // Animation the worker holds at the job spot (unknown clips fall back to idle).
+JobKind::fallback_spot(self) -> [f32 // Where the worker stands when `data/camp_jobs.json` does not name the job,
+
+game_camp/src/camp_jobs/mod.rs
+
+game_camp/src/camp_jobs/state.rs
+pub struct CampJobEffects { guards: u32, farm_bonus: f32, ore_hauled: u32, ore_smelted: u32, ingots: u32, wall_healed: f32 } // What one game hour of camp work produced.
+pub struct CampJobsState { config: CampJobsConfigData, assignments: Vec<Option<JobKind>>, last_hour: Option<i64>, furnace_ore: u32, smelt_remainder: u32, farm_bonus: f32, repair_total: f32, guard_hours: u32, ingots_total: u32 } // Job assignments of the camp members and the pools their work fills (V10 B6).
+CampJobsState::new(config: CampJobsConfigData) -> Self
+CampJobsState::from_repo() -> Self // Loads `data/camp_jobs.json`, falling back to the built-in numbers when it fails.
+CampJobsState::config(&self) -> &CampJobsConfigData
+CampJobsState::job_def(&self, kind: JobKind) -> JobDef // The job's entry from the data file (or the built-in fallback).
+CampJobsState::worker_count(&self, kind: JobKind) -> u32 // How many camp members do this job.
+CampJobsState::job_of(&self, worker: usize) -> Option<JobKind> // The job of one camp member, by resident index.
+CampJobsState::assign(&mut self, worker: usize, job: Option<JobKind>) -> Result<(), String> // Gives a camp member a job (`None` clears it). Fails when the job is full.
+CampJobsState::spot(&self, kind: JobKind, center: Vec3, yaw: f32) -> Vec3 // Where a worker of this job stands, in world space (camp local rotated by the camp yaw).
+CampJobsState::tick_hour(&mut self, hour_index: i64, storage: &mut Inventory, wall_hp: &mut f32, wall_max: f32,) -> Option<CampJobEffects> // Pays out one game hour of work. Returns `None` when this hour was already paid.
+CampJobsState::farm_bonus(&self) -> f32 // Farm yield the camp farmers have raised so far.
+CampJobsState::repair_total(&self) -> f32 // Wall HP the camp repairers have healed so far.
+CampJobsState::guard_hours(&self) -> u32 // Guard-hours worked so far.
+CampJobsState::ingots_total(&self) -> u32 // Ingots the smelters have made so far.
+CampJobsState::furnace_ore(&self) -> u32 // Ore waiting at the furnace.
 
 game_camp/src/camp_nights/config.rs
 pub struct CampNightsTestMode { attack_delay_sec: f32, spawn_dist_m: f32, wall_damage_mult: f32, probe_wall_damage_mult: f32 } // Fast-forward timing and damage multipliers used during `--camp-night=` test runs.
@@ -1493,6 +1531,7 @@ pub mod bounties
 pub mod building
 pub mod camp
 pub mod camp_guards
+pub mod camp_jobs
 pub mod camp_nights
 pub mod camp_upgrades
 pub mod campfire
@@ -1512,6 +1551,8 @@ pub mod rescue
 pub mod rescue_place
 pub mod rescue_floor
 pub mod team_anim
+pub mod towers
+pub mod traps
 pub mod workstations
 
 game_camp/src/map/buildings.rs
@@ -1797,6 +1838,59 @@ pub struct NpcAnimPlan<'a> { weapon: Option<&'a str>, aiming: bool, gun_fired: b
 pub fn plan_npc_anim<'a>(cfg: &'a TeamAnimConfig, input: &NpcAnimInput<'a>, track: &mut NpcAnimTrack,) -> NpcAnimPlan<'a> // Maps an NPC's gameplay state to `HumanoidAnimator` parameters and one-shot triggers.
 
 game_camp/src/team_anim/companion.rs
+
+game_camp/src/towers/config.rs
+pub struct TowerConfigData { count: u32, search_radius_m: f32, search_step_m: f32, hill_probe_m: f32, min_spacing_m: f32, reveal_radius_m: f32, climb_seconds: f32, interact_range_m: f32, top_height_m: f32, platform_half_m: f32, leg_half_m: f32, leg_height_m: f32, model: String, marker_label: String, marker_color: String } // Every radio tower number and name (data/towers.json).
+TowerConfigData::from_repo() -> Result<Self, String> // Reads data/towers.json from the repo.
+TowerConfigData::from_json(text: &str) -> Result<Self, String> // Parses and checks the tower numbers.
+TowerConfigData::validate(&self) -> Result<(), String> // Checks the numbers are usable (a bad file turns towers off instead of panicking).
+
+game_camp/src/towers/mod.rs
+
+game_camp/src/towers/place.rs
+pub struct TowerSpot { id: String, position: Vec2 } // One radio tower placed in the world (XZ metres).
+pub fn place_towers(seed: i32, cfg: &TowerConfigData, height: impl Fn(f32, f32) -> f32, blocked: impl Fn(Vec2) -> bool,) -> Vec<TowerSpot> // Places `count` towers on the highest hills within `searchRadiusM` of the origin, deterministic
+
+game_camp/src/towers/state.rs
+pub const TOWERS_SAVE_ID: &str // Save key in `systems.extra` for the climbed towers.
+pub struct Tower { id: String, position: Vec2, climbed: bool } // One radio tower in the world.
+pub struct Towers { list: Vec<Tower>, pending: Vec<usize> } // Every radio tower plus the climbs not yet shown on the map this frame.
+Towers::new(spots: &[TowerSpot]) -> Self // Fresh towers at the placed spots.
+Towers::climb(&mut self, index: usize) -> bool // Climbs tower `index`. False when the index is wrong or it was already climbed.
+Towers::is_climbed(&self, index: usize) -> bool // True when tower `index` was climbed.
+Towers::climbed_count(&self) -> usize // How many towers were climbed.
+Towers::take_pending(&mut self) -> Vec<Vec2> // Positions of the towers climbed since the last call (the map reveals them once).
+Towers::to_save(&self) -> serde_json::Value // The save value stored under [`TOWERS_SAVE_ID`].
+Towers::load_save(&mut self, value: &serde_json::Value) // Restores the climbed flags by tower id. Unknown ids and bad entries are skipped.
+pub fn reveal_tower_fog(map: &mut MapExplore, centre: Vec2, radius: f32) -> usize // Reveals the map fog around a climbed tower. Returns how many cells were new.
+
+game_camp/src/traps/config.rs
+pub struct TrapConfigData { active_range_m: f32, check_every_s: f32, remove_range_m: f32, interact_range_m: f32, kinds: HashMap<String, TrapKindDef> } // Every trap number and name (data/traps.json).
+pub struct TrapKindDef { name: String, part: String, item: String, model: String, damage: f32, slow_seconds: f32, radius_m: f32, uses: u32, cooldown_s: f32, light_radius_m: f32, light_seconds: f32, noise_radius_m: f32, range_m: f32, ammo_item: String, max_ammo: u32, ammo_per_shot: u32, power_per_shot: f32 } // One trap kind: what it costs, hits and how long it lasts.
+TrapConfigData::from_repo() -> Result<Self, String> // Reads data/traps.json from the repo.
+TrapConfigData::from_json(text: &str) -> Result<Self, String> // Parses and checks the trap numbers.
+TrapConfigData::validate(&self) -> Result<(), String> // Checks the numbers are usable (a bad file turns traps off instead of panicking).
+TrapConfigData::kind_for_part(&self, part: &str) -> Option<(&str, &TrapKindDef)> // The kind placed by a build part id.
+TrapConfigData::kind_for_item(&self, item: &str) -> Option<(&str, &TrapKindDef)> // The kind of an item id.
+
+game_camp/src/traps/mod.rs
+
+game_camp/src/traps/state.rs
+pub const TRAPS_SAVE_ID: &str // Save key in `systems.extra` for the placed traps.
+pub struct Trap { id: u64, kind: String, position: Vec3, yaw: f32, uses_left: u32, ammo: u32, cooldown: f32, burning_s: f32 } // One trap placed in the world.
+pub struct Traps { list: Vec<Trap>, next_id: u64 } // Every placed trap, with ids that stay unique across saves.
+Traps::place(&mut self, kind: &str, cfg: &TrapConfigData, position: Vec3, yaw: f32,) -> Option<u64> // Places a trap of `kind` (from the data) at a spot. None when the kind is unknown.
+Traps::remove(&mut self, id: u64) -> Option<Trap> // Drops the trap with this id.
+Traps::remove_nearest(&mut self, at: Vec3, max_dist: f32) -> Option<Trap> // Drops the trap nearest `at` within `max_dist`.
+Traps::is_empty(&self) -> bool // True when no trap is placed.
+Traps::len(&self) -> usize // How many traps are placed.
+Traps::to_save(&self) -> serde_json::Value // The save value stored under [`TRAPS_SAVE_ID`].
+Traps::load_save(&mut self, value: &serde_json::Value) // Restores the placed traps. Bad entries are skipped.
+
+game_camp/src/traps/trigger.rs
+pub struct TrapTarget { id: u64, position: Vec3 } // One zombie (or other thing a trap may hit) near the player.
+pub enum TrapEvent { Hit, Shot, Flare } // What one trap did this tick, for the game to apply to the world.
+Traps::tick(&mut self, cfg: &TrapConfigData, dt: f32, targets: &[TrapTarget], powered: bool,) -> Vec<TrapEvent> // Steps every trap for `dt` seconds against the targets: damage and slow, turret shots,
 
 game_camp/src/workstations/config.rs
 pub struct StationItem { id: String, count: u32 } // One ingredient or result line: an item id and how many (same shape as recipes.json).

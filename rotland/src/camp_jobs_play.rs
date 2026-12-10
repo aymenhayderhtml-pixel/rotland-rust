@@ -1,0 +1,90 @@
+//! V10 B6: camp member jobs - the hourly work payout and the Workers panel wiring.
+
+use game::camp_jobs::JobKind;
+use rotland_ui::camp_ui::{CampJobChoice, CampJobWorker, CampJobsView};
+
+use crate::app::state::{ActorsState, PlaySide};
+
+/// Pays one game hour of camp jobs into the camp bank and the camp walls.
+pub fn update(play: &mut PlaySide, actors: &mut ActorsState) {
+    let hour_index = play.clock.day as i64 * 24 + play.hour.floor() as i64;
+    let Some(npcs) = actors.camp_npcs.as_mut() else {
+        return;
+    };
+    let Some(play_state) = play.play.as_mut() else {
+        return;
+    };
+    let wall_max = play_state.camp.effects().wall_hp_max;
+    let _ = npcs.director.jobs.tick_hour(
+        hour_index,
+        play_state.camp.bank.items_mut(),
+        &mut play_state.camp.upgrades.wall_hp,
+        wall_max,
+    );
+}
+
+/// The Workers panel snapshot from the camp director, or `None` before a camp exists.
+pub fn view(actors: &ActorsState) -> Option<CampJobsView> {
+    let npcs = actors.camp_npcs.as_ref()?;
+    let jobs = &npcs.director.jobs;
+    let workers = npcs
+        .director
+        .residents()
+        .iter()
+        .enumerate()
+        .map(|(index, resident)| CampJobWorker {
+            id: resident.id.clone(),
+            name: format!("{} {}", title_case(&resident.role), index + 1),
+            role: resident.role.clone(),
+            job: jobs.job_of(index).map(|job| job.id().to_string()),
+        })
+        .collect();
+    let choices = JobKind::ALL
+        .into_iter()
+        .map(|kind| {
+            let def = jobs.job_def(kind);
+            CampJobChoice {
+                id: kind.id().to_string(),
+                name: def.name,
+                desc: def.desc,
+                workers: jobs.worker_count(kind),
+                max: def.max_workers as u32,
+            }
+        })
+        .collect();
+    Some(CampJobsView {
+        workers,
+        jobs: choices,
+        furnace_ore: jobs.furnace_ore(),
+        ingots: jobs.ingots_total(),
+        farm_bonus: jobs.farm_bonus(),
+        repair_total: jobs.repair_total(),
+        guard_hours: jobs.guard_hours(),
+    })
+}
+
+/// Gives or clears a camp member's job; returns the line for the panel status bar.
+pub fn apply(worker: &str, job: Option<&str>, actors: &mut ActorsState) -> Option<String> {
+    let npcs = actors.camp_npcs.as_mut()?;
+    let index = npcs.director.residents().iter().position(|r| r.id == worker)?;
+    let kind = match job {
+        Some(id) => Some(JobKind::from_id(id)?),
+        None => None,
+    };
+    Some(match npcs.director.jobs.assign(index, kind) {
+        Ok(()) => match kind {
+            Some(kind) => format!("{worker}: {}", kind.name()),
+            None => format!("{worker}: no job"),
+        },
+        Err(reason) => reason,
+    })
+}
+
+/// "villager" -> "Villager".
+fn title_case(text: &str) -> String {
+    let mut chars = text.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+        None => String::new(),
+    }
+}

@@ -174,9 +174,24 @@ pub fn update_sim(
         let _phase = engine::timing::PhaseScope::new("nests");
         crate::nests::step(dt, world, actors, play);
     }
+    // V10 W5 W7: radio towers (placement, leg colliders, climbed map reveal and marker)
+    {
+        let _phase = engine::timing::PhaseScope::new("towers");
+        crate::towers::step(world, play);
+    }
+    // V10 W5 B3: traps (trigger, wear, flare light, turret shots and reload near the player)
+    {
+        let _phase = engine::timing::PhaseScope::new("traps");
+        crate::traps::step(dt, actors, play);
+    }
     {
         let _phase = engine::timing::PhaseScope::new("horses");
         super::frame_horses::step_horses(dt, render, play, actors, world);
+    }
+    // V10 W5 V4: the pulled hand cart follows the player, a hitched trailer follows its car
+    {
+        let _phase = engine::timing::PhaseScope::new("carts");
+        crate::carts::step(dt, world, actors);
     }
     {
         let _phase = engine::timing::PhaseScope::new("boats");

@@ -37,8 +37,9 @@ pub use loot::*;
 pub use profile_stats::*;
 pub use skills::*;
 pub use weapons::{
-    GUN_PARTS_REPAIR_AMOUNT, apply_hit_wear, apply_shot_wear, can_fit, effective_stats, is_broken,
-    jam_chance, jam_roll, kick_mult, melee_damage_mult, repair_with_parts, spread_mult,
+    GUN_PARTS_REPAIR_AMOUNT, apply_hit_wear, apply_shot_wear, bleed_chance, can_fit, effective_stats,
+    has_weapon_light, is_broken, jam_chance, jam_roll, kick_mult, melee_damage_bonus,
+    melee_damage_mult, repair_with_parts, spread_mult, swing_speed_mult,
     AttachEffects, AttachSlot, AttachmentDef,
     AttachmentLoadError, AttachmentRegistry, WeaponAnim, WeaponDef, WeaponHold, WeaponKind,
     WeaponLoadError, WeaponRegistry, WeaponScope, WeaponWearEntry, WearConfig, WearLoadError,

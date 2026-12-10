@@ -64,6 +64,12 @@ pub fn update_raycast(
     let part = state.selected_part();
     let rot = state.rotation;
 
+    // V10 W5 B3: trap parts get a free ghost; the trap runtime places and removes them.
+    if crate::traps::is_trap_part(part) {
+        crate::traps::update_ghost(state, camera, physics);
+        return;
+    }
+
     let blocked_fn = |_min: Vec2, _max: Vec2| -> bool { false };
 
     let result = BuildPlan::check(

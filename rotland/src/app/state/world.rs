@@ -88,6 +88,10 @@ pub struct WorldState {
     pub bunker: Option<crate::bunker::BunkerWorld>,
     /// V10 W4B: bunker zombie runtime (spawned/dead/respawn + save); None until a bunker ticks.
     pub bunker_zombies: Option<crate::bunker::zombies::BunkerZombieRuntime>,
+    /// V10 W5 W4C: the New Halden Sewers inside world of this world; None when the world has no city.
+    pub sewers: Option<crate::sewers::SewersWorld>,
+    /// V10 W5 W4C: sewer zombie runtime (spawned/dead/respawn + save); None until the sewers tick.
+    pub sewers_zombies: Option<crate::sewers::zombies::SewerZombieRuntime>,
     /// V10 W4A: the St. Jude Hospital inside world of this world; None when the world has no town.
     pub hospital: Option<crate::hospital::HospitalWorld>,
     pub falling: HashMap<String, (glam::IVec2, streaming::TreeSlot)>,

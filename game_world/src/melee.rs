@@ -22,6 +22,8 @@ const CHEST_HEIGHT: f32 = 0.9;
 const WALL_MARGIN: f32 = 0.05;
 /// Below this length a direction is treated as zero (C# uses 0.001).
 const EPS: f32 = 0.001;
+/// Extra damage a bleeding wound deals on the hit that proc'd it, as a fraction of the hit.
+const BLEED_DAMAGE_FRAC: f32 = 0.5; // new: DECISIONS 2026-12-10 (nail wrap proc = half the hit again)
 
 // Gun bash numbers (GunBash.cs). Only the damage, windup and clip come from the gun.
 const BASH_RANGE: f32 = 1.9;
@@ -80,6 +82,31 @@ struct Windup {
     dir: Option<Vec3>,
 }
 
+/// Deterministic bleed roll for one swing: the same target and swing always give the same answer,
+/// so tests are stable and no random generator has to be threaded through the hit check.
+#[derive(Clone, Copy, Debug)]
+struct BleedRoll {
+    chance: f32,
+    swing: u32,
+}
+
+impl BleedRoll {
+    fn procs(&self, target: u64) -> bool {
+        self.chance > 0.0 && unit_hash(target, self.swing) < self.chance
+    }
+}
+
+/// A cheap deterministic number in `0..1` from a target id and a swing counter (splitmix64).
+fn unit_hash(target: u64, swing: u32) -> f32 {
+    let mut x = target ^ (u64::from(swing) << 32) ^ 0x9E37_79B9_7F4A_7C15;
+    x ^= x >> 30;
+    x = x.wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    x ^= x >> 27;
+    x = x.wrapping_mul(0x94D0_49BB_1331_11EB);
+    x ^= x >> 31;
+    (x >> 40) as f32 / (1u64 << 24) as f32
+}
+
 /// The state of one melee weapon user. Keep one per player.
 #[derive(Clone, Debug, Default)]
 pub struct MeleeSwing {
@@ -88,6 +115,10 @@ pub struct MeleeSwing {
     noise: Option<Noise>,
     /// Camera pitch, so a swing aimed down hits legs and one aimed up hits the head.
     aim_pitch: f32,
+    /// Chance (0..1) that a hit procs a bleeding wound, from melee mods (nail wrap).
+    bleed_chance: f32,
+    /// Counts resolved swings so each swing's bleed roll differs.
+    swings: u32,
 }
 
 impl MeleeSwing {
@@ -109,6 +140,11 @@ impl MeleeSwing {
     /// Clamped to a sane look range so a wild value cannot aim outside the body.
     pub fn set_aim_pitch(&mut self, pitch: f32) {
         self.aim_pitch = if pitch.is_finite() { pitch.clamp(-1.5, 1.5) } else { 0.0 };
+    }
+
+    /// Sets the chance (0..1) that a melee hit procs a bleeding wound (nail wrap).
+    pub fn set_bleed_chance(&mut self, chance: f32) {
+        self.bleed_chance = if chance.is_finite() { chance.clamp(0.0, 1.0) } else { 0.0 };
     }
 
     /// Starts a swing if no swing is winding up or cooling down, and stamina covers the cost.
@@ -160,7 +196,9 @@ impl MeleeSwing {
         let Some(done) = self.windup.take() else {
             return Vec::new();
         };
-        let hits = resolve(&done.weapon, dir, attacker, targets, physics, self.aim_pitch);
+        let bleed = BleedRoll { chance: self.bleed_chance, swing: self.swings };
+        self.swings = self.swings.wrapping_add(1);
+        let hits = resolve(&done.weapon, dir, attacker, targets, physics, self.aim_pitch, bleed);
         // The noise is made even when the swing misses, as in C#, so zombies still hear it.
         self.noise = Some(Noise {
             position: attacker.position,
@@ -214,6 +252,7 @@ fn resolve(
     targets: &[MeleeTarget],
     physics: &PhysicsWorld,
     aim_pitch: f32,
+    bleed: BleedRoll,
 ) -> Vec<MeleeHit> {
     let origin = attacker.position + Vec3::Y * HIT_HEIGHT;
     let cos_half_arc = (weapon.arc_deg * 0.5).to_radians().cos();
@@ -250,10 +289,13 @@ fn resolve(
         let point = Vec3::new(target.position.x, target.position.y + local_y, target.position.z);
         let zone = melee_depth::zone_for(local_y, depth);
 
+        // A bleeding proc adds its extra damage to the same hit (there is no wound-over-time
+        // on zombies yet), so the hit is simply stronger and keeps the "melee" damage tag.
+        let bleed_mult = if bleed.procs(target.id) { 1.0 + BLEED_DAMAGE_FRAC } else { 1.0 };
         let hit = MeleeHit {
             target: target.id,
             damage: DamageInfo {
-                amount: weapon.damage * melee_depth::zone_damage_mult(zone, depth),
+                amount: weapon.damage * melee_depth::zone_damage_mult(zone, depth) * bleed_mult,
                 source: Some(attacker.id),
                 hit_point: point,
                 direction: dir,

@@ -1,0 +1,72 @@
+{
+  "_source": "new: DECISIONS 2026-12-10 (V10 W5 B3 placeable traps: trigger radius, damage, slow, wear and turret numbers)",
+  "activeRangeM": 60.0,
+  "checkEveryS": 0.25,
+  "removeRangeM": 2.5,
+  "interactRangeM": 3.0,
+  "kinds": {
+    "spike_strip": {
+      "name": "Spike Strip",
+      "part": "trap_spike_strip",
+      "item": "trap_spike_strip",
+      "model": "trap_spike_strip",
+      "damage": 20.0,
+      "slowSeconds": 0.8,
+      "radiusM": 1.7,
+      "uses": 8,
+      "cooldownS": 0.9
+    },
+    "barbed_wire": {
+      "name": "Barbed Wire",
+      "part": "trap_barbed_wire",
+      "item": "trap_barbed_wire",
+      "model": "trap_barbed_wire",
+      "damage": 4.0,
+      "slowSeconds": 0.7,
+      "radiusM": 1.9,
+      "uses": 14,
+      "cooldownS": 0.6
+    },
+    "blade_trap": {
+      "name": "Blade Trap",
+      "part": "trap_blade",
+      "item": "trap_blade",
+      "model": "trap_blade",
+      "damage": 60.0,
+      "slowSeconds": 0.3,
+      "radiusM": 1.5,
+      "uses": 3,
+      "cooldownS": 1.6
+    },
+    "tripwire_flare": {
+      "name": "Tripwire Flare",
+      "part": "trap_tripwire_flare",
+      "item": "trap_tripwire_flare",
+      "model": "trap_tripwire_flare",
+      "damage": 0.0,
+      "slowSeconds": 0.0,
+      "radiusM": 2.2,
+      "uses": 1,
+      "cooldownS": 0.0,
+      "lightRadiusM": 14.0,
+      "lightSeconds": 20.0,
+      "noiseRadiusM": 25.0
+    },
+    "auto_turret": {
+      "name": "Auto Turret",
+      "part": "trap_auto_turret",
+      "item": "trap_auto_turret",
+      "model": "trap_auto_turret",
+      "damage": 12.0,
+      "slowSeconds": 0.0,
+      "radiusM": 1.0,
+      "uses": 150,
+      "cooldownS": 0.4,
+      "rangeM": 22.0,
+      "ammoItem": "pistol_ammo",
+      "maxAmmo": 60,
+      "ammoPerShot": 1,
+      "powerPerShot": 0.5
+    }
+  }
+}

@@ -56,6 +56,12 @@ pub(in crate::app) fn step_melee_and_respawn(
         // the melee update below clears the list, so keep them and put them back after it (R57-08)
         let waiting = std::mem::take(&mut c.noises);
         c.set_aim_pitch(rig.pitch);
+        // C5: melee mods on the equipped weapon set this frame's bleed chance (nail wrap).
+        let bleed = play.play.as_ref().map_or(0.0, |pl| {
+            c.weapon_id()
+                .map_or(0.0, |id| game::bleed_chance(pl.equipped_mods(), id, &pl.attachments))
+        });
+        c.set_bleed_chance(bleed);
         let can_swing = !downed && !actors.guard.is_blocking();
         let ev = c.update_with_charge(
             dt,

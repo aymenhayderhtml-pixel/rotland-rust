@@ -64,6 +64,30 @@ def dirty_water():
     return _bottle("dirt", "bark_dark")
 
 
+def boiled_water():
+    return _bottle("water_blue", "metal")
+
+
+def water_filter():
+    return [_cyl(0.05, 0.05, 0.0, 0.14, "metal"),
+            _cyl(0.052, 0.052, 0.04, 0.06, "brass"),
+            _cyl(0.052, 0.052, 0.10, 0.12, "brass"),
+            _cyl(0.02, 0.02, 0.14, 0.18, "wood_crate")]
+
+
+def gas_mask():
+    return [_box((0.16, 0.10, 0.12), (0.0, 0.0, 0.08), "gun_black"),
+            _box((0.045, 0.01, 0.035), (-0.04, -0.055, 0.11), "glass_dark"),
+            _box((0.045, 0.01, 0.035), (0.04, -0.055, 0.11), "glass_dark"),
+            _cyl(0.028, 0.032, -0.06, 0.0, "metal")]
+
+
+def mask_filter():
+    return [_cyl(0.04, 0.04, 0.0, 0.09, "brass"),
+            _cyl(0.042, 0.042, 0.0, 0.015, "gun_black"),
+            _cyl(0.042, 0.042, 0.075, 0.09, "gun_black")]
+
+
 def soda():
     return [_cyl(0.035, 0.035, 0.0, 0.12, "soda_purple"),
             _cyl(0.036, 0.036, 0.05, 0.075, "white"),
@@ -435,6 +459,59 @@ def leather():
             _cyl(0.05, 0.05, 0.0, 0.105, "deer_fur", seg=12)]
 
 
+# V10 W5 B3: the placeable traps.
+def trap_spike_strip():
+    bms = [_box((0.34, 0.10, 0.02), (0.0, 0.0, 0.01), "metal"),
+           _box((0.36, 0.03, 0.015), (0.0, 0.05, 0.03), "rust")]
+    for x in (-0.12, -0.04, 0.04, 0.12):
+        for y in (-0.025, 0.025):
+            bms.append(common.make_frustum(0.014, 0.001, 0.02, 0.09, segments=4,
+                                           center=(x, y), color="chrome"))
+    return bms
+
+
+def trap_barbed_wire():
+    bms = [_box((0.02, 0.02, 0.16), (-0.14, 0.0, 0.08), "wood_crate"),
+           _box((0.02, 0.02, 0.16), (0.14, 0.0, 0.08), "wood_crate"),
+           _box((0.30, 0.006, 0.006), (0.0, 0.0, 0.10), "chrome")]
+    for x in (-0.09, -0.03, 0.03, 0.09):
+        bms.append(_box((0.05, 0.006, 0.006), (x, 0.0, 0.10), "chrome", rot=(0.0, 0.8, 0.0)))
+        bms.append(_box((0.006, 0.05, 0.006), (x, 0.0, 0.10), "chrome", rot=(0.0, 0.0, 0.8)))
+    return bms
+
+
+def trap_blade():
+    bms = [_box((0.2, 0.2, 0.03), (0.0, 0.0, 0.015), "rust"),
+           _cyl(0.03, 0.03, 0.03, 0.09, "metal")]
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        x, y = math.cos(a) * 0.06, math.sin(a) * 0.06
+        bms.append(_box((0.14, 0.02, 0.008), (x, y, 0.09), "chrome", rot=(0.0, 0.0, a)))
+    return bms
+
+
+def trap_tripwire_flare():
+    return [_box((0.02, 0.02, 0.14), (-0.13, 0.0, 0.07), "bark_dark"),
+            _box((0.02, 0.02, 0.14), (0.13, 0.0, 0.07), "bark_dark"),
+            _box((0.28, 0.005, 0.005), (0.0, 0.0, 0.08), "chrome"),
+            _cyl(0.022, 0.022, 0.0, 0.09, "red_paint"),
+            _cyl(0.024, 0.024, 0.03, 0.05, "white"),
+            _cyl(0.014, 0.014, 0.09, 0.11, "metal")]
+
+
+def trap_auto_turret():
+    bms = [_box((0.05, 0.05, 0.10), (0.0, 0.0, 0.05), "metal"),
+           _box((0.12, 0.08, 0.07), (0.0, 0.0, 0.13), "gun_black"),
+           _box((0.02, 0.16, 0.02), (0.0, 0.08, 0.14), "gun_black"),
+           _box((0.06, 0.05, 0.05), (0.07, 0.0, 0.11), "rust"),
+           _cyl(0.01, 0.01, 0.13, 0.2, "brass")]
+    for a in (0.4, 2.5, 4.6):
+        bms.append(_box((0.03, 0.03, 0.09),
+                        (math.cos(a) * 0.05, math.sin(a) * 0.05, 0.045), "metal",
+                        rot=(0.3 * math.sin(a), 0.3 * math.cos(a), 0.0)))
+    return bms
+
+
 BUILDERS = {
     "arrow": arrow,
     "arrow_broken": arrow_broken,
@@ -461,6 +538,10 @@ BUILDERS = {
     "cooked_meat": cooked_meat,
     "water_bottle": water_bottle,
     "dirty_water": dirty_water,
+    "boiled_water": boiled_water,
+    "water_filter": water_filter,
+    "gas_mask": gas_mask,
+    "mask_filter": mask_filter,
     "soda": soda,
     "bandage": bandage,
     "medkit": medkit,
@@ -515,5 +596,10 @@ BUILDERS = {
     "book_cooking": _book_builder("carrot_orange", "wheat_gold", "white"),
     "book_agility": _book_builder("leaf_mid", "bark_dark", "white"),
     "book_farming": _book_builder("crop_green", "soil_dark", "wheat_gold"),
+    "trap_spike_strip": trap_spike_strip,
+    "trap_barbed_wire": trap_barbed_wire,
+    "trap_blade": trap_blade,
+    "trap_tripwire_flare": trap_tripwire_flare,
+    "trap_auto_turret": trap_auto_turret,
     **weapon_attachments.ICON_BUILDERS,
 }

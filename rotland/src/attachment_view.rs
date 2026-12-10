@@ -3,10 +3,29 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
-use engine::render::{GpuMesh, SkinInstance, SkinnedBatch};
+use engine::render::{GpuMesh, SkinInstance, SkinnedBatch, SpotLight};
 use game::{AttachSlot, AttachmentRegistry};
 use glam::{Mat4, Vec3};
 use pack::ModelPack;
+
+/// A narrow cone light from a fitted under-barrel weapon light while aiming, or None.
+/// Reuses the flashlight light and tightens it into a weapon-mounted beam.
+pub fn weapon_light(
+    weapon_id: &str,
+    mods: &[String],
+    reg: &AttachmentRegistry,
+    aiming: bool,
+    position: Vec3,
+    direction: Vec3,
+) -> Option<SpotLight> {
+    if !aiming || !game::has_weapon_light(mods, weapon_id, reg) {
+        return None;
+    }
+    let mut spot = crate::light::flashlight(position, direction);
+    spot.range = 18.0;
+    spot.angle_deg = 16.0;
+    Some(spot)
+}
 
 /// Engine-space `[x, y, z]` mount points per weapon id and slot (`data/weapon_mounts.json`).
 #[derive(Clone, Debug, Default)]
@@ -194,5 +213,19 @@ mod tests {
         assert_eq!(resolved.len(), 2);
         assert_eq!(resolved[0].0, "scope_2x");
         assert_eq!(resolved[1].0, "bolt_quiver");
+    }
+
+    #[test]
+    fn weapon_light_only_shines_while_aiming_with_the_mod_fitted() {
+        let reg = AttachmentRegistry::from_json(
+            r#"{ "weapon_light": { "name": "Weapon Light", "slot": "grip", "fits": ["rifle"],
+                 "effects": { "weaponLight": true } } }"#,
+        )
+        .expect("test attachments");
+        let mods = vec!["weapon_light".to_string()];
+
+        assert!(weapon_light("rifle", &mods, &reg, true, Vec3::ZERO, Vec3::NEG_Z).is_some());
+        assert!(weapon_light("rifle", &mods, &reg, false, Vec3::ZERO, Vec3::NEG_Z).is_none());
+        assert!(weapon_light("pistol", &mods, &reg, true, Vec3::ZERO, Vec3::NEG_Z).is_none());
     }
 }

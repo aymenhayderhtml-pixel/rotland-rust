@@ -95,10 +95,29 @@ pub fn save_now(
             bz.to_save(),
         );
     }
+    // V10 W5 W4C: the sewer zombie dead/respawn map
+    if let Some(sz) = &world.sewers_zombies {
+        file.systems.extra.insert(
+            crate::sewers::zombies::SEWERS_ZOMBIES_SAVE_ID.into(),
+            sz.to_save(),
+        );
+    }
     // V10 W4 Z3: plague nests (HP, destroyed and seen by nest id)
     file.systems
         .extra
         .insert(game::nests::NESTS_SAVE_ID.into(), play.nests.to_save());
+    // V10 W5 W7: radio towers (climbed by tower id)
+    file.systems
+        .extra
+        .insert(game::towers::TOWERS_SAVE_ID.into(), play.towers.to_save());
+    // V10 W5 B3: the placed traps (kind, position, wear left and turret ammo)
+    file.systems
+        .extra
+        .insert(game::traps::TRAPS_SAVE_ID.into(), play.traps.to_save());
+    // V10 W5 S6: the gas mask and the filter left in it
+    file.systems
+        .extra
+        .insert(game::hygiene::HYGIENE_SAVE_ID.into(), play_state.hygiene.to_save());
     if let Some(h) = &actors.horses {
         file.systems.extra.insert(crate::horse_save::KEY.into(), crate::horse_save::to_extra(&h.sim));
     }
@@ -106,6 +125,12 @@ pub fn save_now(
         file.systems
             .extra
             .insert(crate::boat_save::KEY.into(), crate::boat_save::to_extra(b));
+    }
+    // V10 W5 V4: the carts (position, yaw, hitch and contents)
+    if let Some(c) = &actors.carts {
+        file.systems
+            .extra
+            .insert(crate::carts::CARTS_SAVE_ID.into(), c.to_save());
     }
     if let Some(t) = &actors.train {
         file.systems

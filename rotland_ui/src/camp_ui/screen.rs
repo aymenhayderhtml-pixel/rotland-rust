@@ -9,6 +9,8 @@ pub enum CampScreen {
     Crafting,
     Bounties,
     Upgrades,
+    /// Camp members' jobs (V10 B6).
+    Workers,
     Guild,
 }
 
@@ -21,6 +23,7 @@ impl CampScreen {
             Self::Crafting => "Crafting",
             Self::Bounties => "Job board",
             Self::Upgrades => "Camp Board",
+            Self::Workers => "Camp Workers",
             Self::Guild => "Guild",
         }
     }
@@ -33,6 +36,7 @@ impl CampScreen {
             Self::Crafting => "Crafting",
             Self::Bounties => "Jobs",
             Self::Upgrades => "Upgrades",
+            Self::Workers => "Workers",
             Self::Guild => "Guild",
         }
     }
@@ -44,6 +48,7 @@ impl CampScreen {
             Self::Crafting => "crafting",
             Self::Bounties => "bounties",
             Self::Upgrades => "upgrades",
+            Self::Workers => "workers",
             Self::Guild => "guild",
         }
     }

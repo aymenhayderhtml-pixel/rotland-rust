@@ -12,7 +12,8 @@ use crate::camp::math::CampMath;
 use crate::camp::npc::SettlementNpc;
 use crate::camp::planner::CampPlanner;
 use crate::camp::resident::{CampResident, ResidentOutput};
-use crate::camp::types::{CampClock, CampEvent, CampJob, CampState};
+use crate::camp::types::{CampClock, CampEvent, CampJob, CampNext, CampState};
+use crate::camp_jobs::CampJobsState;
 
 // godot: Player/PlayerInteractor.cs:16
 const INTERACT_RANGE_M: f32 = 2.5;
@@ -29,6 +30,8 @@ pub struct CampLifeDirector {
     pub fixed_npcs: Vec<SettlementNpc>,
     pub guards: Vec<SettlementGuard>,
     pub chats: Vec<CampChat>,
+    /// V10 B6: jobs the player gave the camp members (Workers tab).
+    pub jobs: CampJobsState,
     pub manual_only: bool,
     pub day: i32,
     last_hour: f32,
@@ -60,6 +63,7 @@ impl CampLifeDirector {
             fixed_npcs,
             guards,
             chats: Vec::new(),
+            jobs: CampJobsState::from_repo(),
             manual_only: false,
             day: 1,
             // godot: Settlement/CampLifeDirector.cs:196
@@ -201,6 +205,45 @@ impl CampLifeDirector {
             if let Some(pos) = self.chats.iter().position(|c| c.id == chat_id) {
                 let chat = self.chats.remove(pos);
                 self.planner.end_chat(&chat, &mut self.residents, &self.data, &mut self.rng);
+            }
+        }
+
+        // V10 B6: workers with a camp job go to their spot and work there.
+        self.sync_jobs(clock.night);
+    }
+
+    /// V10 B6: camp job workers walk to their job spot and hold the work pose.
+    fn sync_jobs(&mut self, night: bool) {
+        if night {
+            return;
+        }
+        for index in 0..self.residents.len() {
+            let Some(job) = self.jobs.job_of(index) else {
+                continue;
+            };
+            // A member with a camp job leaves the old woodcutter/carrier routine.
+            self.residents[index].job = CampJob::None;
+            if self.residents[index].is_greeting() {
+                continue;
+            }
+            let spot = self.jobs.spot(job, self.planner.site_center, self.planner.site_yaw);
+            if self.residents[index].state == CampState::Fire {
+                self.planner.free_seat(index, &mut self.residents);
+            }
+            let resident = &mut self.residents[index];
+            match resident.state {
+                CampState::Work => {
+                    resident.face_world(spot);
+                    resident.animation = job.pose().to_string();
+                }
+                CampState::Idle | CampState::Fire => {
+                    if CampMath::flat(resident.position, spot) <= 1.0 {
+                        resident.stand(CampState::Work, 3.0, Some(job.pose().to_string()), Some(spot));
+                    } else {
+                        resident.walk(spot, CampNext::Work, Some(job.pose().to_string()));
+                    }
+                }
+                _ => {}
             }
         }
     }

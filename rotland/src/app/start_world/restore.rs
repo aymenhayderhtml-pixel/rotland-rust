@@ -32,6 +32,20 @@ pub(super) fn restore_saved_game(
     actors.boats = world_gen
         .lake()
         .map(|lake| crate::boat_world::BoatWorld::new(lake, saved_boats, boat_cfg));
+    // V10 W5 V4: the hand cart and car trailer (position + contents), or spawned beside the player
+    let saved_carts = save_file
+        .as_ref()
+        .and_then(|f| f.systems.extra.get(crate::carts::CARTS_SAVE_ID));
+    let cart_spawn = actors.player;
+    {
+        let cart_ground = |x: f32, z: f32| {
+            world
+                .physics
+                .ground_height(x, z)
+                .unwrap_or_else(|| world.height(x, z))
+        };
+        actors.carts = Some(crate::carts::CartPlay::new(saved_carts, cart_spawn, &cart_ground));
+    }
     // R101: the passenger train on the rail loop (a missing save value starts a fresh train)
     let saved_train = save_file.as_ref().and_then(|f| f.systems.extra.get(crate::train_save::KEY));
     actors.train = Some(crate::train_play::TrainWorld::new(
@@ -79,6 +93,15 @@ pub(super) fn restore_saved_game(
         if let Some(v) = file.systems.extra.get(game::nests::NESTS_SAVE_ID) {
             play.nests.load_from_save(v);
         }
+        // V10 W5 W7: radio towers (built from the world seed first, then the saved climbed flags)
+        play.towers.ensure_built(world_gen);
+        if let Some(v) = file.systems.extra.get(game::towers::TOWERS_SAVE_ID) {
+            play.towers.load_from_save(v);
+        }
+        // V10 W5 B3: placed traps (old saves have no key: none)
+        if let Some(v) = file.systems.extra.get(game::traps::TRAPS_SAVE_ID) {
+            play.traps.load_from_save(v);
+        }
         // MINE-7: mine zombie dead/respawn map (old saves have no key; runtime builds fresh).
         if let Some(v) = file.systems.extra.get(crate::mine::zombies::MINE_ZOMBIES_SAVE_ID) {
             if world.mine_zombies.is_none() {
@@ -95,6 +118,15 @@ pub(super) fn restore_saved_game(
             }
             if let Some(bz) = world.bunker_zombies.as_mut() {
                 bz.load_save(v);
+            }
+        }
+        // V10 W5 W4C: sewer zombie dead/respawn map (old saves have no key; runtime builds fresh).
+        if let Some(v) = file.systems.extra.get(crate::sewers::zombies::SEWERS_ZOMBIES_SAVE_ID) {
+            if world.sewers_zombies.is_none() {
+                world.sewers_zombies = crate::sewers::zombies::build(world_gen);
+            }
+            if let Some(sz) = world.sewers_zombies.as_mut() {
+                sz.load_save(v);
             }
         }
         if let (Some(c), Some(v)) = (actors.cars.as_mut(), file.systems.extra.get(game::CAR_SYSTEM_ID)) {
@@ -150,6 +182,10 @@ pub(super) fn restore_saved_game(
             // V10 S2: worn clothing and wetness (old saves have no key: nothing worn)
             if let Some(v) = file.systems.extra.get(game::clothing::SAVE_ID) {
                 play_state.clothing.from_save(v);
+            }
+            // V10 W5 S6: the gas mask and its filter (old saves have no key: mask off, full filter)
+            if let Some(v) = file.systems.extra.get(game::hygiene::HYGIENE_SAVE_ID) {
+                play_state.hygiene.from_save(v);
             }
             let warnings = crate::session::restore_play(file, play_state);
             for w in warnings {

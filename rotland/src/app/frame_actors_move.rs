@@ -247,6 +247,11 @@ pub(super) fn step_locomotion(
     } else {
         let saved_speed_mul = p.speed_multiplier;
         let saved_sprint_cost = p.stamina.sprint_cost_per_sec;
+        // V10 W5 V4: pulling the hand cart is a slower walk, never a sprint.
+        if let Some(mul) = actors.carts.as_ref().and_then(|c| c.walk_mul()) {
+            p.speed_multiplier *= mul;
+            p.can_sprint = false;
+        }
         if downed {
             p.speed_multiplier *= actors.downed.crawl_speed_mul();
         }
