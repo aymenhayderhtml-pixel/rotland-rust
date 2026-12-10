@@ -156,6 +156,11 @@ pub struct ContainerRule {
     pub table: String,
 }
 
+/// Default for `minStartDistM`: no zombie wakes this close to the start spot.
+fn default_min_start_dist_m() -> f32 {
+    12.0 // data: hospital.json minStartDistM
+}
+
 /// Zombies inside the hospital.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -168,6 +173,9 @@ pub struct ZombieDef {
     pub spacing_m: f32,
     /// Spawn points stay this far from the room walls.
     pub inset_m: f32,
+    /// No spawn point is closer than this (metres, on the ground) to the start spot or the portal.
+    #[serde(default = "default_min_start_dist_m")]
+    pub min_start_dist_m: f32,
     /// Spawn points per room kind.
     pub per_kind: std::collections::BTreeMap<String, u32>,
 }

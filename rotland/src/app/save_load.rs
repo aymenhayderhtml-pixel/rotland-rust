@@ -102,6 +102,12 @@ pub fn save_now(
             sz.to_save(),
         );
     }
+    // V10 PD: hospital zombie dead/respawn map
+    if let Some(h) = &world.hospital {
+        file.systems
+            .extra
+            .insert(crate::hospital::HOSPITAL_SAVE_ID.into(), h.zombies.to_save());
+    }
     // V10 W4 Z3: plague nests (HP, destroyed and seen by nest id)
     file.systems
         .extra
@@ -194,6 +200,10 @@ pub fn save_now(
     );
     // V10 W4 B4: claimed safehouses and their boards
     play_state.claims.save_into(&mut file.systems.extra);
+    // V10 PG: camp member jobs (keyed by resident index)
+    if let Some(v) = crate::camp_jobs_play::to_save(actors) {
+        file.systems.extra.insert(game::camp_jobs::JOBS_SAVE_ID.into(), v);
+    }
     // V10 S2: worn clothing and its wetness
     file.systems
         .extra

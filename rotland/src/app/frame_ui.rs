@@ -167,6 +167,9 @@ pub fn draw_ui(
             }
         }
     }
+    if !on_main {
+        crate::vehicle_bay::input::draw(ctx, ui, actors, play); // V10 P1 PE: vehicle bay screen
+    }
     let Some(m) = ui.menus.as_mut() else { return };
     if let Some(action) = m.ui(ctx, &session.slot_cards) {
         menu_action(action, session, world, actors, play, ui);

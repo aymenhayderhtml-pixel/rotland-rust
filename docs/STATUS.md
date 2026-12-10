@@ -1,6 +1,6 @@
 # STATUS (read this first; keep it under ~80 lines)
 
-Updated: 2026-12-11 by Claude (v10 marathon waves 1-6 done; paused by owner before wave 7, plan in docs/PLAN_V10.md).
+Updated: 2026-12-11 by Claude (v10 marathon waves 1-6 + polish 1 done, plan in docs/PLAN_V10.md).
 
 ## Where we are
 - **v1.1 tagged (New Halden, R38-R47). v1.2 tagged = boats + horse**, R49-R54.

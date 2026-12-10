@@ -31,7 +31,7 @@ fn inputs(play: &PlayState, cfg: &WeightConfig) -> CarryInputs {
         gear_kg: gear_bonus_kg(&play.inventory, &play.clothing, &play.clothing_cfg, cfg),
         quick_slots: gear_quick_slots(&play.inventory, &play.clothing, &play.clothing_cfg, cfg),
         strength_level: play.camp.skills.get_level(&cfg.strength_skill),
-        extra_kg: play.nutrition.carry_bonus_kg(),
+        extra_kg: play.nutrition.carry_bonus_kg() + crate::profession_play::mods(play).carry_bonus_kg(),
     }
 }
 

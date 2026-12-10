@@ -1,6 +1,6 @@
 //! Checks of the hospital's inside-world entry and its game helpers (V10 W4A).
 
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 use world::hospital::{self as world_hospital, HospitalConfig, HospitalSite};
 use world::inside_world::InsideLayout;
 
@@ -77,4 +77,18 @@ fn the_zombie_runtime_has_points() {
     assert!(!rt.points().is_empty());
     let saved = rt.to_save();
     assert!(saved.get("dead").is_some());
+}
+
+#[test]
+fn no_hospital_zombie_point_is_near_the_start_spot() {
+    let c = cfg();
+    let rt = zombies::HospitalZombieRuntime::new(&c, 7);
+    assert!(!rt.points().is_empty(), "the hospital keeps some zombie points");
+    let starts = zombies::hospital_starts(&c);
+    for p in rt.points() {
+        for s in &starts {
+            let d = Vec2::new(p.local.x - s.x, p.local.z - s.y).length();
+            assert!(d >= c.zombies.min_start_dist_m, "{} is {d} m from a start spot", p.id);
+        }
+    }
 }

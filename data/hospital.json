@@ -88,6 +88,7 @@
     "respawnDays": 7,
     "spacingM": 5.0,
     "insetM": 1.5,
+    "minStartDistM": 12.0,
     "perKind": {
       "reception": 1,
       "corridor": 1,

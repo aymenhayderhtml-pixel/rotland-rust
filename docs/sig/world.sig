@@ -55,7 +55,7 @@ pub struct LinkDef { from: String, to: String } // Two spaces joined by a doorwa
 pub struct LampDef { space: String, at: [f32; 3], flicker: bool } // One lamp: in which space, where (bunker-local) and whether it flickers.
 pub struct PropDef { model: String, space: String, at: [f32; 3], yaw_deg: f32, solid: bool } // One piece of furniture: model id, space, place (bunker-local), turn and whether it gets a
 pub struct LootDef { space: String, at: [f32; 3], table: String, model: Option<String>, count: u32 } // One loot container: space, place, loot table, drawn model and how many rolls it holds.
-pub struct ZombiesDef { max_awake: u32, respawn_days: u32, default_kind: String, points: Vec<ZombiePointDef> } // Zombies inside the bunker: awake cap, respawn and the fixed spawn points.
+pub struct ZombiesDef { max_awake: u32, respawn_days: u32, default_kind: String, min_start_dist_m: f32, points: Vec<ZombiePointDef> } // Zombies inside the bunker: awake cap, respawn and the fixed spawn points.
 pub struct ZombiePointDef { id: String, space: String, at: [f32; 3], kind: Option<String> } // One spawn point: stable id, space, place and an optional kind override.
 pub struct SiteConfig { search_centre: [f32; 2], search_radius_m: f32, step_m: f32, biomes: Vec<String>, max_slope_m: f32, pad_half_m: [f32; 2], pad_blend_m: f32, clear_m: f32 } // Where the hatch goes in the world.
 pub struct BunkerColors { room: [u8; 3], corridor: [u8; 3], floor: [u8; 3], ceiling: [u8; 3], stair: [u8; 3], hatch: [u8; 3] } // The bunker's palette (concrete by kind, floors, ceilings, stairs).
@@ -364,7 +364,7 @@ pub struct PropPlaceDef { jitter_m: f32, min_inset_m: f32, container_inset_m: f3
 pub struct RoomDress { kind: String, props: Vec<PropRule> } // Furniture of one room kind.
 pub struct PropRule { model: String, count: usize, inset_m: f32 } // `count` pieces of `model`, kept `inset_m` from the walls.
 pub struct ContainerRule { kind: String, model: String, count: usize, table: String } // `count` loot containers of `model` in rooms of `kind`, rolling `table`.
-pub struct ZombieDef { kind: String, max_awake: u32, respawn_days: u32, spacing_m: f32, inset_m: f32, per_kind: std::collections::BTreeMap<String, u32> } // Zombies inside the hospital.
+pub struct ZombieDef { kind: String, max_awake: u32, respawn_days: u32, spacing_m: f32, inset_m: f32, min_start_dist_m: f32, per_kind: std::collections::BTreeMap<String, u32> } // Zombies inside the hospital.
 pub struct SiteDef { town_clearance_m: f32, town_setback_m: f32 } // Where the hospital stands near a town.
 HospitalConfig::from_json(text: &str) -> Result<Self, String> // Parses the config from JSON text and checks the room graph.
 HospitalConfig::load() -> Result<Self, String> // Loads `data/hospital.json` from the repo.
@@ -1628,7 +1628,7 @@ pub struct LinkDef { from: String, to: String } // Two spaces joined by a doorwa
 pub struct LampDef { space: String, at: [f32; 3], flicker: bool } // One lamp: in which space, where (sewers-local) and whether it flickers.
 pub struct PropDef { model: String, space: String, at: [f32; 3], yaw_deg: f32, solid: bool } // One piece of furniture: model id, space, place, turn and whether it gets a simple box collider
 pub struct LootDef { space: String, at: [f32; 3], table: String, model: Option<String>, count: u32 } // One loot container: space, place, loot table, drawn model and how many rolls it holds.
-pub struct ZombiesDef { max_awake: u32, respawn_days: u32, default_kind: String, points: Vec<ZombiePointDef> } // Zombies inside the sewers: awake cap, respawn and the fixed spawn points.
+pub struct ZombiesDef { max_awake: u32, respawn_days: u32, default_kind: String, min_start_dist_m: f32, points: Vec<ZombiePointDef> } // Zombies inside the sewers: awake cap, respawn and the fixed spawn points.
 pub struct ZombiePointDef { id: String, space: String, at: [f32; 3], kind: Option<String> } // One spawn point: stable id, space, place, optional kind override.
 pub struct SiteConfig { city_max_dist_m: f32, pad_half_m: [f32; 2] } // Where the manhole stands in New Halden.
 pub struct SewerColors { tunnel: [u8; 3], junction: [u8; 3], pump: [u8; 3], ladder: [u8; 3], manhole: [u8; 3], floor: [u8; 3], ceiling: [u8; 3], water: [u8; 3], walkway: [u8; 3], pipe: [u8; 3] } // The sewers' palette (brick by kind, floors, ceilings, water, walkways, pipes).

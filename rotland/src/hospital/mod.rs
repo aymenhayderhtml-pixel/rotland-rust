@@ -15,6 +15,9 @@ pub mod zombies;
 
 use std::sync::Arc;
 
+/// Extra-systems save id for the hospital zombie dead map (V10 PD).
+pub const HOSPITAL_SAVE_ID: &str = "hospital";
+
 use engine::render::{GpuMesh, SpotLight};
 use glam::Vec3;
 use physics::{ColliderHandle, PhysicsWorld};
@@ -121,6 +124,11 @@ impl HospitalWorld {
     }
 
     /// The finished blocks (for tests and checks).
+    /// Restores the zombie dead map saved under `HOSPITAL_SAVE_ID` (PA adds `load_save` to zombies.rs).
+    pub fn load_save(&mut self, value: &serde_json::Value) {
+        self.zombies.load_save(value);
+    }
+
     pub fn blocks(&self) -> &[HospitalBlock] {
         &self.blocks
     }

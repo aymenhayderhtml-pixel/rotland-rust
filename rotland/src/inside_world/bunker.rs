@@ -1,6 +1,6 @@
 //! The Sector 4 Bunker as entry #3 of the inside worlds (V10 W4B).
 
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 use world::bunker::{BunkerConfig, BunkerLayout, BunkerSite};
 use world::inside_world::{resolve_parts, InsideWorldDef, InsideWorldsConfig};
 
@@ -48,5 +48,36 @@ pub fn warn_on_mismatch(def: &InsideWorldDef, game: &crate::bunker::BunkerGame) 
     let bad: Vec<&str> = checks.into_iter().filter_map(|(diff, name)| diff.then_some(name)).collect();
     if !bad.is_empty() {
         log::warn!("inside world '{}' disagrees with data/bunker.json on: {}", def.id, bad.join(", "));
+    }
+}
+
+/// How close on the ground (metres) the player must stand to the hatch for its E prompt (PB).
+pub const ENTRY_RANGE_M: f32 = 2.5;
+/// The E prompt on the surface, in front of the hatch.
+pub const ENTER_PROMPT: &str = "[E] Enter bunker";
+/// The E prompt in the hall, at the entry spot, to go back up.
+pub const LEAVE_PROMPT: &str = "[E] Leave bunker";
+
+/// True when a ground point (x, z) is within `ENTRY_RANGE_M` of an entry spot (x, z).
+pub fn within_entry_range(player_xz: Vec2, spot_xz: Vec2) -> bool {
+    player_xz.distance_squared(spot_xz) <= ENTRY_RANGE_M * ENTRY_RANGE_M
+}
+
+#[cfg(test)]
+mod entry_tests {
+    use super::*;
+
+    #[test]
+    fn entry_range_is_about_two_and_a_half_metres() {
+        let spot = Vec2::new(10.0, -4.0);
+        assert!(within_entry_range(Vec2::new(11.0, -4.0), spot));
+        assert!(within_entry_range(Vec2::new(10.0, -6.4), spot));
+        assert!(!within_entry_range(Vec2::new(10.0, -7.0), spot));
+    }
+
+    #[test]
+    fn prompts_are_the_e_hints() {
+        assert_eq!(ENTER_PROMPT, "[E] Enter bunker");
+        assert_eq!(LEAVE_PROMPT, "[E] Leave bunker");
     }
 }

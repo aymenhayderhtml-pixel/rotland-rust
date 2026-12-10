@@ -124,7 +124,15 @@ pub struct ZombiesDef {
     pub max_awake: u32,
     pub respawn_days: u32,
     pub default_kind: String,
+    /// No spawn point is closer than this (metres, on the ground) to the start spot or the entry.
+    #[serde(default = "default_min_start_dist_m")]
+    pub min_start_dist_m: f32,
     pub points: Vec<ZombiePointDef>,
+}
+
+/// Default for `minStartDistM`: no zombie wakes this close to the start spot.
+fn default_min_start_dist_m() -> f32 {
+    12.0 // data: sewers.json minStartDistM
 }
 
 /// One spawn point: stable id, space, place, optional kind override.

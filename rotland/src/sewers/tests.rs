@@ -73,3 +73,24 @@ fn the_junction_spot_stands_inside_and_the_manhole_spot_outside() {
     ));
     assert!(in_water.is_some(), "the channel holds water");
 }
+
+#[test]
+fn no_zombie_point_is_near_the_start_spots() {
+    let cfg = SewersConfig::load().expect("the world data loads");
+    let game = SewersGame::load().expect("the game block loads");
+    let layout = SewerLayout::new(&cfg);
+    let starts = zombies::start_spots(&layout, &game);
+    assert!(starts.len() >= 2, "the hall and the entry spot");
+    let min = cfg.zombies.min_start_dist_m;
+    let kept: Vec<_> = cfg
+        .zombies
+        .points
+        .iter()
+        .filter(|p| zombies::far_from_starts(Vec3::from_array(p.at), &starts, min))
+        .collect();
+    assert!(!kept.is_empty(), "some zombie points stay");
+    for p in kept {
+        let at = Vec3::from_array(p.at);
+        assert!(zombies::far_from_starts(at, &starts, min), "{} is too close", p.id);
+    }
+}

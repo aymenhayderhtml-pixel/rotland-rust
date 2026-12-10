@@ -259,13 +259,11 @@ pub(super) fn step_locomotion(
             p.stamina.max = game::Stamina::default().max * (1.0 + ps.camp.skills.get_bonus("staminaMax"));
         }
         if let (Some(ps), true) = (play.play.as_ref(), actors.riding.is_none()) {
-            // Heavy salvage (R61-09): walking is slower while carrying a heavy item, on foot only
-            let cfg = crate::heavy_carry_play::load_config();
-            let heavy = crate::heavy_carry_play::heavy_mul_for_player(&ps.inventory, &ps.items, &cfg);
-            p.speed_multiplier = crate::heavy_carry_play::walk_mul_with_heavy(p.speed_multiplier, heavy);
+            // V10 P1 PH: the old heavy-item slow (R61-09) is gone; weight (weight_play) does it.
             p.speed_multiplier *= 1.0 + ps.camp.skills.get_bonus("moveSpeed");
             // A fracture limps until splinted (painkillers hide it for a while).
             p.speed_multiplier *= ps.medical.move_speed_multiplier(&ps.medical_cfg);
+            p.speed_multiplier *= crate::profession_play::mods(ps).move_speed_mul();
         }
         if let Some(ps) = play.play.as_mut() {
             // V10 S5: bag cap, slower walk and no sprint over the carry limit.

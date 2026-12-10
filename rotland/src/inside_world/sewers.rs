@@ -50,3 +50,34 @@ pub fn warn_on_mismatch(def: &InsideWorldDef, game: &crate::sewers::SewersGame) 
         log::warn!("inside world '{}' disagrees with data/sewers.json on: {}", def.id, bad.join(", "));
     }
 }
+
+/// How close on the ground (metres) the player must stand to the manhole for its E prompt (PB).
+pub const ENTRY_RANGE_M: f32 = 2.5;
+/// The E prompt on the street, in front of the manhole.
+pub const ENTER_PROMPT: &str = "[E] Enter sewers";
+/// The E prompt at the junction, at the entry spot, to go back up.
+pub const LEAVE_PROMPT: &str = "[E] Leave sewers";
+
+/// True when a ground point (x, z) is within `ENTRY_RANGE_M` of an entry spot (x, z).
+pub fn within_entry_range(player_xz: glam::Vec2, spot_xz: glam::Vec2) -> bool {
+    player_xz.distance_squared(spot_xz) <= ENTRY_RANGE_M * ENTRY_RANGE_M
+}
+
+#[cfg(test)]
+mod entry_tests {
+    use super::*;
+    use glam::Vec2;
+
+    #[test]
+    fn entry_range_is_about_two_and_a_half_metres() {
+        let spot = Vec2::new(-3.0, 8.0);
+        assert!(within_entry_range(Vec2::new(-3.0, 10.4), spot));
+        assert!(!within_entry_range(Vec2::new(-3.0, 11.0), spot));
+    }
+
+    #[test]
+    fn prompts_are_the_e_hints() {
+        assert_eq!(ENTER_PROMPT, "[E] Enter sewers");
+        assert_eq!(LEAVE_PROMPT, "[E] Leave sewers");
+    }
+}

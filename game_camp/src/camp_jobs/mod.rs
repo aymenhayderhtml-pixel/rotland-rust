@@ -6,6 +6,7 @@
 
 mod config;
 mod job;
+mod save;
 mod state;
 
 #[cfg(test)]
@@ -13,4 +14,5 @@ mod tests;
 
 pub use config::{CampJobsConfigData, JobDef};
 pub use job::JobKind;
+pub use save::{SAVE_ID as JOBS_SAVE_ID, farm_growth_boost};
 pub use state::{CampJobEffects, CampJobsState};

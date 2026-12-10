@@ -21,6 +21,8 @@ pub struct FarmManager {
     pub(crate) camp_checked: bool,
     pub(crate) rng: DotnetRandom,
     pub(crate) on_bed: HashMap<u64, String>,
+    /// Growth multiplier from the camp farm workers (1.0 = none).
+    pub(crate) worker_boost: f32,
 }
 
 impl FarmManager {
@@ -38,6 +40,7 @@ impl FarmManager {
             camp_checked: false,
             rng: DotnetRandom::new(12345),
             on_bed: HashMap::new(),
+            worker_boost: 1.0,
         }
     }
 
@@ -173,7 +176,12 @@ impl FarmManager {
     ) {
         let now = Self::now_hours(clock.day, clock.hour);
         let bonus = skills.map_or(0.0, |s| s.get_bonus("cropGrowth"));
-        self.sync_rate(now, bonus, season_growth);
+        self.sync_rate(now, bonus, season_growth * self.worker_boost);
+    }
+
+    /// Growth multiplier from the camp farm workers (V10 PG); 1.0 = no workers.
+    pub fn set_worker_boost(&mut self, boost: f32) {
+        self.worker_boost = boost.max(0.0);
     }
 
     /// Steps a single hour for all plots directly.

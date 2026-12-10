@@ -512,7 +512,7 @@ pub struct ActorsState { player: Vec3, player_ctrl: Option<Player>, player_visua
 ActorsState::player_pose(&self) -> Option<PlayerPose> // Pose hook exposing player state for visual character models and animations.
 
 rotland/src/app/state/ui.rs
-pub struct UiState { menus: Option<menus::Menus>, camp_ui: Option<camp_ui::CampUiState>, hub: Option<hub_ui::HubUiState>, overlays: Option<hub_ui::HubUiState>, gunsmith: Option<crate::gunsmith_play::GunsmithSession>, mine_shop: Option<rotland_ui::shop_ui::MineShopUiState>, keys: KeyMap, cursor_captured: bool, e_used: bool, right_held: bool, icons: crate::hud::IconCache, minimap: crate::app::minimap::MinimapState, dev_panel: crate::dev_panel::DevPanelState, hud: crate::hud::Hud } // Menus, camp screens, player hub, HUD toasts, and key state.
+pub struct UiState { menus: Option<menus::Menus>, camp_ui: Option<camp_ui::CampUiState>, hub: Option<hub_ui::HubUiState>, overlays: Option<hub_ui::HubUiState>, gunsmith: Option<crate::gunsmith_play::GunsmithSession>, mine_shop: Option<rotland_ui::shop_ui::MineShopUiState>, vehicle_bay: Option<crate::vehicle_bay::play::VehicleBayPlay>, keys: KeyMap, cursor_captured: bool, e_used: bool, right_held: bool, icons: crate::hud::IconCache, minimap: crate::app::minimap::MinimapState, dev_panel: crate::dev_panel::DevPanelState, hud: crate::hud::Hud } // Menus, camp screens, player hub, HUD toasts, and key state.
 UiState::screen_open(&self) -> bool // A camp screen or the hub is open: the mouse is free and the player's hands are busy.
 
 rotland/src/app/state/world.rs
@@ -1152,6 +1152,8 @@ rotland/src/camp_jobs_play.rs
 pub fn update(play: &mut PlaySide, actors: &mut ActorsState) // Pays one game hour of camp jobs into the camp bank and the camp walls.
 pub fn view(actors: &ActorsState) -> Option<CampJobsView> // The Workers panel snapshot from the camp director, or `None` before a camp exists.
 pub fn apply(worker: &str, job: Option<&str>, actors: &mut ActorsState) -> Option<String> // Gives or clears a camp member's job; returns the line for the panel status bar.
+pub fn farm_boost(actors: &ActorsState) -> f32 // Crop growth multiplier from the camp farmers (1.0 with no camp or no farmers).
+pub fn to_save(actors: &ActorsState) -> Option<serde_json::Value> // The camp jobs as a save value, or `None` before a camp exists.
 
 rotland/src/camp_night_view.rs
 pub fn panel_edge(danger: bool) -> Color32 // Returns the panel edge/accent colour (`DANGER` when in danger, else `ACCENT`).
@@ -1238,7 +1240,7 @@ pub fn interact(input: &Input, dt: f32, actors: &mut ActorsState, play: &mut Pla
 rotland/src/carts/mod.rs
 
 rotland/src/carts/play.rs
-pub struct CartPlay { cfg: CartConfig, carts: Carts, hold: HoldKey, hold_id: Option<String> } // The carts in the running game.
+pub struct CartPlay { cfg: CartConfig, carts: Carts, hold: HoldKey, hold_id: Option<String>, solids: CartSolids } // The carts in the running game.
 CartPlay::new(saved: Option<&Value>, spawn: Vec3, ground: &dyn Fn(f32, f32) -> f32) -> Self // Builds the carts: loaded from `data/carts.json`, placed beside `spawn` on a new game, or
 CartPlay::config(&self) -> &CartConfig
 CartPlay::carts(&self) -> &Carts
@@ -1246,12 +1248,17 @@ CartPlay::carts_mut(&mut self) -> &mut Carts
 CartPlay::to_save(&self) -> Value // The save value stored under `carts`.
 CartPlay::walk_mul(&self) -> Option<f32> // The walk speed multiplier while the hand cart is pulled, or `None`.
 CartPlay::follow(&mut self, dt: f32, player: Option<(Vec2, f32)>, cars: Option<&game::Cars>, ground: &dyn Fn(f32, f32) -> f32,) // One frame of following: the grabbed hand cart trails the player, a hitched trailer trails
+CartPlay::sync_solids(&mut self, physics: &mut physics::PhysicsWorld) // Keeps each cart's solid box in the physics world where the cart is.
 CartPlay::placed(&self, device: &wgpu::Device, pack: &pack::ModelPack, library: &mut PropLibrary,) -> Vec<Placed> // The drawn cart models this frame.
 CartPlay::step_hold(&mut self, id: &str, held: bool, dt: f32, seconds: f32) -> HoldEvent // Steps the E hold of the cart in reach (tap = grab/hitch, hold = storage).
 CartPlay::reset_hold(&mut self) // Forgets a half-done E press.
 
+rotland/src/carts/solid.rs
+pub struct CartSolids { hand: Vec<Vec<[f32; 3]>>, trailer: Vec<Vec<[f32; 3]>>, entries: HashMap<String, SolidEntry> } // The static cart colliders in the physics world, by cart id.
+CartSolids::sync(&mut self, physics: &mut PhysicsWorld, carts: &[Cart]) // Adds, moves or removes the cart boxes so they match `carts`.
+
 rotland/src/carts/step.rs
-pub fn step(dt: f32, world: &WorldState, actors: &mut ActorsState) // Steps the cart follow for this frame.
+pub fn step(dt: f32, world: &mut WorldState, actors: &mut ActorsState) // Steps the cart follow for this frame.
 
 rotland/src/character_lod.rs
 pub struct CharacterLodConfig { character_lod1_m: f32, character_lod2_m: f32, shadow_lod: u8, character_shadow_max_m: f32 } // The character settings of `data/mesh_lod.json`.
@@ -2044,10 +2051,12 @@ HospitalWorld::note_frame(&mut self, info: &HospitalFrameInfo, player: Vec3) // 
 
 rotland/src/hospital/mod.rs
 pub mod zombies
+pub const HOSPITAL_SAVE_ID: &str // Extra-systems save id for the hospital zombie dead map (V10 PD).
 pub struct HospitalBlock { bounds: (Vec3, Vec3), parts: Vec<usize>, render: Option<HospitalBlockMesh>, gpu: Option<GpuMesh>, collider_pos: Vec<[f32; 3]>, collider_tris: Vec<[u32; 3]>, handle: Option<ColliderHandle> } // One hospital block: its world box, the parts it touches, the render mesh until uploaded, the GPU
 pub struct HospitalWorld { cfg: HospitalConfig, inside: crate::inside_world::InsideWorld, site: HospitalSite, seed: i32, blocks: Vec<HospitalBlock>, props: props::HospitalProps, lamps: Vec<SpotLight>, dark: Option<Arc<SubwayDarkConfig>>, crates: Vec<LootSpot>, frame: HospitalStats, zombies: zombies::HospitalZombieRuntime } // The hospital of this world: its layout, where it stands, its blocks, props and zombie state.
 HospitalWorld::start(world_gen: &WorldGenerator, seed: i32) -> Option<Self> // Builds this world's hospital. None when data/hospital.json cannot be read or the world has no
-HospitalWorld::blocks(&self) -> &[HospitalBlock] // The finished blocks (for tests and checks).
+HospitalWorld::load_save(&mut self, value: &serde_json::Value) // The finished blocks (for tests and checks).
+HospitalWorld::blocks(&self) -> &[HospitalBlock]
 HospitalWorld::inside(&self) -> &crate::inside_world::InsideWorld // The hospital's inside world (entry #2 of data/inside_worlds.json).
 HospitalWorld::crates(&self) -> &[LootSpot] // The loot containers inside (for the crate interaction).
 HospitalWorld::crates_near(&self, at: Vec3, max_m: f32) -> Vec<LootSpot> // The loot containers within `max_m` of a world point.
@@ -2086,6 +2095,7 @@ HospitalZombieRuntime::new(cfg: &HospitalConfig, seed: i32) -> Self // Builds th
 HospitalZombieRuntime::points(&self) -> &[SpawnPoint] // Spawn points (for tests and checks).
 HospitalZombieRuntime::tick(&mut self, z: &mut Zombies, physics: &PhysicsWorld, site: &HospitalSite, max_hops: usize, inside: bool, hops: &[usize], day: u32, player: Vec3,) // Per-frame update while the hospital exists.
 HospitalZombieRuntime::to_save(&self) -> serde_json::Value // Serializes the dead map as `{ "dead": { "<point id>": <day killed> } }`.
+HospitalZombieRuntime::load_save(&mut self, value: &serde_json::Value) // Restores the dead map from [`Self::to_save`]. Missing or malformed entries are skipped.
 pub fn step(z: &mut Zombies, world: &mut crate::app::state::WorldState, play: &mut crate::app::state::PlaySide, player: Vec3,) // Per-frame hook called from the zombie step: wakes/despawns the hospital's zombies with inside mode.
 
 rotland/src/hot_reload.rs
@@ -2101,6 +2111,13 @@ pub const BUNKER_INSIDE_ID: &str // The bunker's id in data/inside_worlds.json.
 pub fn bunker_entry() -> Result<InsideWorldDef, String> // The bunker's entry in the data list (no placement needed).
 pub fn bunker_inside(cfg: &BunkerConfig, site: BunkerSite) -> Result<InsideWorld, String> // Resolves the bunker's inside world for this world's hatch: the outside parts come from the
 pub fn warn_on_mismatch(def: &InsideWorldDef, game: &crate::bunker::BunkerGame) // Warns when the bunker's inside-world entry and data/bunker.json `game` disagree. The entry is
+pub const ENTRY_RANGE_M: f32 // How close on the ground (metres) the player must stand to the hatch for its E prompt (PB).
+pub const ENTER_PROMPT: &str // The E prompt on the surface, in front of the hatch.
+pub const LEAVE_PROMPT: &str // The E prompt in the hall, at the entry spot, to go back up.
+pub fn within_entry_range(player_xz: Vec2, spot_xz: Vec2) -> bool // True when a ground point (x, z) is within `ENTRY_RANGE_M` of an entry spot (x, z).
+
+rotland/src/inside_world/entry_play.rs
+pub fn entry_block(input: &Input, world: &mut WorldState, actors: &mut ActorsState, ui: &mut UiState) // Steps E at the bunker hatch / sewer manhole. Runs after the other E prompts, so a press that
 
 rotland/src/inside_world/hospital.rs
 pub const HOSPITAL_INSIDE_ID: &str // The hospital's id in data/inside_worlds.json.
@@ -2119,6 +2136,9 @@ pub fn mine_inside(cfg: &MineConfig, site: MineSite, seed: i32) -> Result<Inside
 pub fn warn_on_mismatch(def: &InsideWorldDef, cfg: &MineConfig, game: &crate::mine::MineGame) // Warns when the mine's inside-world entry and data/mine.json disagree. The entry is used for
 
 rotland/src/inside_world/mod.rs
+pub mod bunker
+pub mod entry_play
+pub mod sewers
 pub struct InsideWorld { def: InsideWorldDef, outside: Vec<usize>, portal: Vec3 } // One inside world in the running game: its data entry resolved against a placement.
 InsideWorld::view(&self, layout: &dyn InsideLayout, local: Vec3) -> InsideView // The part the camera is in and whether it is in inside mode (see `classify`).
 
@@ -2127,6 +2147,10 @@ pub const SEWERS_INSIDE_ID: &str // The sewers' id in data/inside_worlds.json.
 pub fn sewers_entry() -> Result<InsideWorldDef, String> // The sewers' entry in the data list (no placement needed).
 pub fn sewers_inside(cfg: &SewersConfig, site: SewerSite) -> Result<InsideWorld, String> // Resolves the sewers' inside world for this world's manhole: the outside parts come from the
 pub fn warn_on_mismatch(def: &InsideWorldDef, game: &crate::sewers::SewersGame) // Warns when the sewers' inside-world entry and data/sewers.json `game` disagree. The entry is
+pub const ENTRY_RANGE_M: f32 // How close on the ground (metres) the player must stand to the manhole for its E prompt (PB).
+pub const ENTER_PROMPT: &str // The E prompt on the street, in front of the manhole.
+pub const LEAVE_PROMPT: &str // The E prompt at the junction, at the entry spot, to go back up.
+pub fn within_entry_range(player_xz: glam::Vec2, spot_xz: glam::Vec2) -> bool // True when a ground point (x, z) is within `ENTRY_RANGE_M` of an entry spot (x, z).
 
 rotland/src/journal_play.rs
 pub fn update(world: &WorldState, actors: &ActorsState, play: &mut PlaySide) // Unlocks the journal entries for what the player has seen or done this frame.
@@ -2492,6 +2516,7 @@ PlayState::set_prompt(&mut self, text: String) // The interaction hint at the bo
 PlayState::gun_reloading(&self) -> bool // True while the gun in hand is reloading.
 PlayState::spawner_hard_cap(&self) -> usize
 PlayState::has_prompt(&self) -> bool
+PlayState::prompt_text(&self) -> &str // The prompt text set so far this frame (empty when none).
 PlayState::brute_at_army_line(&self) -> bool
 PlayState::note_buildings<'a>(&mut self, player: Vec3, chunks: impl Iterator<Item = (&'a [world::PoiInstance], &'a [world::LootSpot])>, config: &world::PoiConfigData,) // A message in the middle of the screen for a few seconds.
 PlayState::drop_on_ground(&mut self, item_id: &str, count: u32, at: Vec3) // Puts items on the ground as a world item (felled wood).
@@ -2583,6 +2608,7 @@ PowerPlay::restore(&mut self, value: &serde_json::Value) // Reads what `to_save`
 pub fn update(dt: f32, play: &mut PlaySide, player: Vec3) // Once a frame: step the grid, refuel generators from the bag, light the floodlights,
 
 rotland/src/profession_play.rs
+pub fn mods(play: &PlayState) -> TraitMods // The picked traits' numbers for this world. Read on demand from the saved setup,
 pub fn apply_new_game(play: &mut PlaySide, session: &mut SessionState) // Applies the setup picked on the new game screen, once, right after the play state exists.
 pub fn apply_loaded_sandbox(play: &mut PlaySide) // Re-applies the sandbox day length after a load. The clock day, season and
 
@@ -3101,15 +3127,25 @@ pub fn trunk_in_front_default(cars: &Cars, player: Vec3, facing: Vec3) -> Option
 pub fn apply_trunk_action(action: &HubAction, car: &mut Car, bag: &mut Inventory, items: &ItemRegistry,) -> Option<String> // Moves items between player bag and car trunk based on the action.
 pub fn apply_storage_action(action: &HubAction, store: &mut Inventory, bag: &mut Inventory, items: &ItemRegistry,) -> Option<String> // Moves items between the player bag and any storage (car trunk, saddlebags, boat hold).
 
+rotland/src/vehicle_bay/input.rs
+pub const KEY: KeyCode // The key that opens the bay.
+pub const PROMPT: &str // The prompt text shown while a parked car is in reach.
+pub fn car_in_reach(actors: &ActorsState, ppos: Vec3) -> Option<String> // The id of the car in reach of the player when on foot (not driving or riding).
+pub fn on_key(input: &Input, dev_typing: bool, actors: &ActorsState, ui: &mut UiState) // Y next to a parked car opens its bay (not while another screen is open or the player types).
+pub fn draw(ctx: &egui::Context, ui: &mut UiState, actors: &mut ActorsState, play: &mut PlaySide) // Draws the open bay, applies the player's pick, and closes it on Esc or the close action.
+
 rotland/src/vehicle_bay/mod.rs
+pub mod input
+pub mod play
+pub mod view
 
 rotland/src/vehicle_bay/play.rs
 pub struct VehicleBayPlay { car_id: String, screen: VehicleBayUiState } // One open vehicle bay screen.
 VehicleBayPlay::new(car_id: impl Into<String>) -> Self
-pub fn apply(play: &mut VehicleBayPlay, car: &mut Car, bag: &mut Inventory, row: usize) -> String // Uses the picked row: fits that armor piece from the bag. Returns the status line.
+pub fn apply(play: &mut VehicleBayPlay, car: &mut Car, bag: &mut Inventory, row: usize) -> String // Uses the picked row. Rows come first for the five wear parts, then the five armor pieces.
 
 rotland/src/vehicle_bay/view.rs
-pub fn build_view(car: &Car, bag: &Inventory, cfg: &VehicleArmorConfig) -> VehicleBayView // The panel: a header with hull and fuel, then one row per armor piece.
+pub fn build_view(car: &Car, bag: &Inventory, cfg: &VehicleArmorConfig) -> VehicleBayView // The panel: a header with hull and fuel, then one row per wear part and one per armor piece.
 
 rotland/src/view_cull/buffer.rs
 pub struct OcclusionBuffer { width: usize, height: usize, depth: Vec<f32>, view_proj: Mat4, near: f32 } // A conservative depth picture of this frame's occluders.

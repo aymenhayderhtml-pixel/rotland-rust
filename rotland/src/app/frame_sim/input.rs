@@ -104,13 +104,19 @@ pub(super) fn step_zombie_core(
     bites.clear();
 
     // V10 C1 + P1: how visible the player is scales every zombie's notice range this frame.
+    // PF: the traits' noise factor (clumsy) scales how well zombies notice the player.
+    let noise_mul = play
+        .play
+        .as_ref()
+        .map_or(1.0, |pl| crate::profession_play::mods(pl).noise_mul());
     let base_vis = crate::stealth_play::sense(
         play.hour,
         render.flashlight_on,
         player_ctrl.as_deref(),
         world.world_gen.as_deref(),
     )
-    .visibility;
+    .visibility
+        * noise_mul;
     let stealth_reduce = play
         .play
         .as_ref()

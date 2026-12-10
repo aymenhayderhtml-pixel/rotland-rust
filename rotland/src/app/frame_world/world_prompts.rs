@@ -1,7 +1,7 @@
 //! World prompts for one frame: rescue and radio interactions, the safe house, the rooftop trader,
 //! beds, crates, farm plots and pickups. Each takes the prompt that is nearest to the player.
 
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 
 use super::super::state::{ActorsState, PlaySide, SessionState, UiState, WorldState};
 use super::super::water_fill;
@@ -76,6 +76,22 @@ pub(super) fn world_block(
                 ui.e_used = true;
                 focus.pressed = false;
             }
+        }
+        // PB: the bunker hatch and the sewer manhole show their E prompt when the player stands by them
+        if free_world && npc_none && !play_state.has_prompt()
+            && let Some(text) = inside_entry_prompt(world, ppos)
+        {
+            play_state.set_prompt(text.to_string());
+        }
+        // V10 P1 PE: a parked car in reach also shows the vehicle bay prompt (key Y)
+        if free_world && npc_none && crate::vehicle_bay::input::car_in_reach(actors, ppos).is_some() {
+            let base = play_state.prompt_text().to_string();
+            let text = if base.is_empty() {
+                crate::vehicle_bay::input::PROMPT.to_string()
+            } else {
+                format!("{base}   {}", crate::vehicle_bay::input::PROMPT)
+            };
+            play_state.set_prompt(text);
         }
         // V10 W4 B4: a claimed safehouse's bed, chest or flag in reach
         let claim_prompt = if free_world && safe_absent && npc_none && !play_state.has_prompt() {
@@ -177,4 +193,35 @@ pub(super) fn fill_water_block(
         play_state.show_toast(text);
         focus.pressed = false;
     }
+}
+
+/// PB: the E prompt for the bunker hatch / hall and the sewer manhole / junction, when the player
+/// stands within range of that entry spot on the ground.
+fn inside_entry_prompt(world: &WorldState, ppos: Vec3) -> Option<&'static str> {
+    use crate::bunker::BunkerSpot;
+    use crate::inside_world::bunker as bunker_entry;
+    use crate::inside_world::sewers as sewers_entry;
+    use crate::sewers::SewerSpot;
+    let here = Vec2::new(ppos.x, ppos.z);
+    if let Some(hall) = world.bunker.as_ref().and_then(|b| b.spot_pose(BunkerSpot::Hall))
+        && bunker_entry::within_entry_range(here, hall.xz)
+    {
+        return Some(bunker_entry::LEAVE_PROMPT);
+    }
+    if let Some(hatch) = world.bunker.as_ref().and_then(|b| b.spot_pose(BunkerSpot::Hatch))
+        && bunker_entry::within_entry_range(here, hatch.xz)
+    {
+        return Some(bunker_entry::ENTER_PROMPT);
+    }
+    if let Some(junction) = world.sewers.as_ref().and_then(|s| s.spot_pose(SewerSpot::Junction))
+        && sewers_entry::within_entry_range(here, junction.xz)
+    {
+        return Some(sewers_entry::LEAVE_PROMPT);
+    }
+    if let Some(manhole) = world.sewers.as_ref().and_then(|s| s.spot_pose(SewerSpot::Manhole))
+        && sewers_entry::within_entry_range(here, manhole.xz)
+    {
+        return Some(sewers_entry::ENTER_PROMPT);
+    }
+    None
 }

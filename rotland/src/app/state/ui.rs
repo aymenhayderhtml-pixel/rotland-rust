@@ -13,6 +13,8 @@ pub struct UiState {
     pub overlays: Option<hub_ui::HubUiState>,
     pub gunsmith: Option<crate::gunsmith_play::GunsmithSession>,
     pub mine_shop: Option<rotland_ui::shop_ui::MineShopUiState>,
+    /// V10 P1 PE: the vehicle bay next to a parked car (key Y).
+    pub vehicle_bay: Option<crate::vehicle_bay::play::VehicleBayPlay>,
     pub keys: KeyMap,
     pub cursor_captured: bool,
     pub e_used: bool,
@@ -35,6 +37,7 @@ impl UiState {
             || self.hub.is_some()
             || self.gunsmith.is_some()
             || self.mine_shop.is_some()
+            || self.vehicle_bay.is_some()
             || self.dev_panel.open
     }
 }

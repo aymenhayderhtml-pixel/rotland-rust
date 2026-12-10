@@ -61,6 +61,7 @@ pub(super) fn step_poi_voices_guards(
         &mut actors.guard_targets_scratch,
         &world.physics,
         audio,
+        game::camp_nights::is_night_hour(play.hour),
     );
 
     let mut zombie_status = std::mem::take(&mut actors.zombie_status_scratch);

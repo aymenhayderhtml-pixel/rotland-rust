@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 use physics::PhysicsWorld;
 use world::sewers::{SewerLayout, SewerSite};
 use world::WorldGenerator;
@@ -162,20 +162,41 @@ impl SewerZombieRuntime {
     }
 }
 
+/// The start spots in sewers-local ground metres (x, z): the hall middle and the entry spot outside.
+pub(crate) fn start_spots(layout: &SewerLayout, game: &crate::sewers::SewersGame) -> Vec<Vec2> {
+    let mut out = vec![Vec2::new(0.0, -game.entrance_spot_m)];
+    if let Some(i) = layout.space_index(&game.hall_space) {
+        let c = layout.spaces()[i].centre();
+        out.push(Vec2::new(c.x, c.z));
+    }
+    out
+}
+
+/// True when `local` is at least `min` metres (ground, x/z) from every start spot.
+pub(crate) fn far_from_starts(local: Vec3, starts: &[Vec2], min: f32) -> bool {
+    starts.iter().all(|s| Vec2::new(local.x - s.x, local.z - s.y).length() >= min)
+}
+
 /// Builds the runtime for a world generator. None when the world has no sewers or its data is bad.
 pub fn build(world_gen: &WorldGenerator) -> Option<SewerZombieRuntime> {
     let placement = world_gen.sewer_placement()?;
     let layout = SewerLayout::new(&placement.cfg);
     let z = &placement.cfg.zombies;
+    let starts = crate::sewers::SewersGame::load().map(|g| start_spots(&layout, &g)).unwrap_or_default();
     let mut points = Vec::new();
     for p in &z.points {
         let Some(part) = layout.space_index(&p.space) else {
             continue;
         };
+        let local = Vec3::from_array(p.at);
+        // data: sewers.json zombies.minStartDistM
+        if !far_from_starts(local, &starts, z.min_start_dist_m) {
+            continue;
+        }
         points.push(SewerSpawnPoint {
             id: p.id.clone(),
             part,
-            local: Vec3::from_array(p.at),
+            local,
             kind: p.kind.clone().unwrap_or_else(|| z.default_kind.clone()),
         });
     }

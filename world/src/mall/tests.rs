@@ -164,3 +164,18 @@ fn the_shell_is_never_reached_from_a_room() {
         "the shell is drawn from outside only"
     );
 }
+
+#[test]
+fn the_atrium_mesh_has_walls_not_just_slabs() {
+    // One box is six quads, each quad two triangles in both windings: 72 indices per box.
+    let c = cfg();
+    let blocks = build_blocks(&c);
+    for (i, blk) in blocks.iter().enumerate() {
+        assert!(!blk.indices.is_empty(), "block {i} has triangles");
+        assert_eq!(blk.indices.len() % 3, 0, "block {i} is whole triangles");
+    }
+    let atrium = part_index(&c, "atrium").expect("the atrium room");
+    let n = blocks[atrium].indices.len();
+    // Floor, ceiling and at least four wall pieces: six boxes.
+    assert!(n >= 72 * 6, "the atrium has walls too, got {n} indices");
+}

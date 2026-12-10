@@ -2,9 +2,26 @@
 //! sandbox options and the saved `profession` choice. The rules live in
 //! `game_player::professions`; this file only wires them into a fresh world.
 
-use game::professions::{ProfessionState, ProfessionsData, Sandbox, TraitsData, start_plan};
+use std::sync::OnceLock;
+
+use game::professions::{
+    ProfessionState, ProfessionsData, Sandbox, TraitMods, TraitsData, start_plan,
+};
 
 use crate::app::state::{PlaySide, SessionState};
+use crate::play::PlayState;
+
+/// `data/traits.json`, read once. A broken file gives no trait effects.
+fn traits() -> &'static TraitsData {
+    static TRAITS: OnceLock<TraitsData> = OnceLock::new();
+    TRAITS.get_or_init(|| TraitsData::from_repo().unwrap_or_default())
+}
+
+/// The picked traits' numbers for this world. Read on demand from the saved setup,
+/// so it is right at world start and after a load alike.
+pub fn mods(play: &PlayState) -> TraitMods {
+    TraitMods::from_setup(play.camp.profession.setup(), traits())
+}
 
 /// Applies the setup picked on the new game screen, once, right after the play state exists.
 pub fn apply_new_game(play: &mut PlaySide, session: &mut SessionState) {
@@ -18,8 +35,7 @@ pub fn apply_new_game(play: &mut PlaySide, session: &mut SessionState) {
             return;
         }
     };
-    let traits = TraitsData::from_repo().unwrap_or_default();
-    let plan = match start_plan(&data, &traits, &setup) {
+    let plan = match start_plan(&data, traits(), &setup) {
         Ok(p) => p,
         Err(e) => {
             log::warn!("new game setup: {e}");
@@ -44,7 +60,8 @@ pub fn apply_new_game(play: &mut PlaySide, session: &mut SessionState) {
     let config = play_state.camp.difficulty_config.clone();
     apply_sandbox_difficulty(&mut play_state.camp.difficulty, &config, &sandbox);
     // The loot multiplier of the sandbox reaches the crate rolls.
-    let loot = play_state.camp.difficulty.loot_amount;
+    let picked = TraitMods::from_setup(Some(&setup), traits());
+    let loot = play_state.camp.difficulty.loot_amount * picked.loot_mul();
     play_state.set_loot_multiplier(loot);
     play_state.camp.profession = ProfessionState::from_setup(setup);
 }
@@ -86,6 +103,10 @@ fn apply_sandbox_difficulty(
 /// Re-applies the sandbox day length after a load. The clock day, season and
 /// difficulty already come from the save itself.
 pub fn apply_loaded_sandbox(play: &mut PlaySide) {
+    if let Some(p) = play.play.as_mut() {
+        let loot = p.camp.difficulty.loot_amount * mods(p).loot_mul();
+        p.set_loot_multiplier(loot);
+    }
     let day_length = play
         .play
         .as_ref()

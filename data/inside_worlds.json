@@ -107,9 +107,9 @@
       "_outsideParts": "the manhole is the street entry; past it the game is in inside mode",
       "lamps": {
         "rgb": [1.0, 0.82, 0.45],
-        "rangeM": 8.0,
-        "energy": 0.6,
-        "angleDeg": 150.0,
+        "rangeM": 12.0,
+        "energy": 1.2,
+        "angleDeg": 160.0,
         "dynamic": 6,
         "_dynamic": "inside mode: moving things get this many nearest sewer lamps (dim yellow)"
       },

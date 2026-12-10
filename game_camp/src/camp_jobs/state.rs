@@ -26,19 +26,19 @@ pub struct CampJobEffects {
 /// Job assignments of the camp members and the pools their work fills (V10 B6).
 #[derive(Clone, Debug)]
 pub struct CampJobsState {
-    config: CampJobsConfigData,
+    pub(super) config: CampJobsConfigData,
     /// Job per resident index; `None` = no job.
-    assignments: Vec<Option<JobKind>>,
+    pub(super) assignments: Vec<Option<JobKind>>,
     /// Last whole game hour that was paid out (day * 24 + hour).
-    last_hour: Option<i64>,
+    pub(super) last_hour: Option<i64>,
     /// Ore the haulers brought to the furnace and the smelters have not used yet.
-    furnace_ore: u32,
+    pub(super) furnace_ore: u32,
     /// Ore carried over until it makes a full ingot.
-    smelt_remainder: u32,
-    farm_bonus: f32,
-    repair_total: f32,
-    guard_hours: u32,
-    ingots_total: u32,
+    pub(super) smelt_remainder: u32,
+    pub(super) farm_bonus: f32,
+    pub(super) repair_total: f32,
+    pub(super) guard_hours: u32,
+    pub(super) ingots_total: u32,
 }
 
 impl CampJobsState {

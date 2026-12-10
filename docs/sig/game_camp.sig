@@ -429,10 +429,13 @@ pub struct GuardShot { guard_id: String, target_id: u64, from: Vec3, to: Vec3, d
 pub struct GuardFrame { shots: Vec<GuardShot>, yaws: Vec<(String, f32)>, sounds: Vec<(String, Vec3)> } // Per-frame output of camp guard simulation.
 pub struct GuardRifle // Guard rifle constants and helpers (port of scripts/Settlement/GuardRifle.cs).
 
+game_camp/src/camp_guards/workers.rs
+pub fn add_worker_posts(posts: &mut Vec<GuardPost>, workers: usize) // Adds one extra guard post per guard worker, standing at the first guard post (the gate).
+
 game_camp/src/camp_jobs/config.rs
 pub struct JobDef { name: String, desc: String, spot: [f32; 2], max_workers: usize } // One assignable job in the Workers list.
 JobDef::fallback(kind: JobKind) -> Self // The built-in entry for a job the data file does not name.
-pub struct CampJobsConfigData { smelt_ore_per_hour: u32, ore_per_ingot: u32, farm_yield_per_hour: f32, repair_hp_per_hour: f32, haul_ore_per_hour: u32, guard_defense_per_hour: f32, jobs: BTreeMap<String, JobDef> } // Shape of `data/camp_jobs.json`: the work rates and the five job entries.
+pub struct CampJobsConfigData { smelt_ore_per_hour: u32, ore_per_ingot: u32, farm_yield_per_hour: f32, repair_hp_per_hour: f32, haul_ore_per_hour: u32, guard_defense_per_hour: f32, farm_growth_per_worker: f32, jobs: BTreeMap<String, JobDef> } // Shape of `data/camp_jobs.json`: the work rates and the five job entries.
 CampJobsConfigData::from_json(text: &str) -> Result<Self, serde_json::Error> // Parses camp_jobs.json text. A file with no keys gives the defaults.
 CampJobsConfigData::from_repo() -> Result<Self, std::io::Error> // Loads and checks `data/camp_jobs.json` from the repository root.
 CampJobsConfigData::load(path: &Path) -> Result<Self, std::io::Error> // Reads and checks a camp_jobs.json at `path`.
@@ -448,6 +451,12 @@ JobKind::pose(self) -> &'static str // Animation the worker holds at the job spo
 JobKind::fallback_spot(self) -> [f32 // Where the worker stands when `data/camp_jobs.json` does not name the job,
 
 game_camp/src/camp_jobs/mod.rs
+
+game_camp/src/camp_jobs/save.rs
+pub const SAVE_ID: &str // Key of the camp jobs in the save file's extra systems.
+pub fn farm_growth_boost(farmers: u32, per_worker: f32) -> f32 // Crop growth bonus from the farmers: 1 + per-worker bonus x farmers (0 farmers = no change).
+CampJobsState::to_save(&self) -> Value // Writes the assignments (job id per resident index, `null` = no job) and the totals.
+CampJobsState::from_save(&mut self, data: &Value) -> Result<(), String> // Reads a save written by `to_save`. Unknown job ids become "no job".
 
 game_camp/src/camp_jobs/state.rs
 pub struct CampJobEffects { guards: u32, farm_bonus: f32, ore_hauled: u32, ore_smelted: u32, ingots: u32, wall_healed: f32 } // What one game hour of camp work produced.
@@ -1109,7 +1118,7 @@ TillError::as_str(&self) -> &'static str
 pub struct PlotView { id: String, position: glam::Vec3, camp: bool, crop_id: Option<String>, stage_index: Option<usize>, stage_model: Option<String>, watered: bool, dead: bool } // Output per plot for rendering: position, crop id, stage index, stage model name, watered, dead.
 
 game_camp/src/farming/manager.rs
-pub struct FarmManager { config: FarmConfigData, plots: Vec<PlotRecord>, charges: u32, synced_hours: f64, next_id: u32, camp_checked: bool, rng: DotnetRandom, on_bed: HashMap<u64, String> } // Owns every bed, the growth clock, charges, and farming rules.
+pub struct FarmManager { config: FarmConfigData, plots: Vec<PlotRecord>, charges: u32, synced_hours: f64, next_id: u32, camp_checked: bool, rng: DotnetRandom, on_bed: HashMap<u64, String>, worker_boost: f32 } // Owns every bed, the growth clock, charges, and farming rules.
 FarmManager::new(config: FarmConfigData) -> Self // Creates a new FarmManager with the given configuration.
 FarmManager::from_repo() -> Result<Self, FarmLoadError> // Loads configuration from data/farming.json in the repo.
 FarmManager::with_seed(config: FarmConfigData, seed: i32) -> Self // Creates a new FarmManager with fixed random seed.
@@ -1128,6 +1137,7 @@ FarmManager::sync(&mut self, now_hours: f64, growth_bonus: f32) // Brings every 
 FarmManager::sync_rate(&mut self, now_hours: f64, growth_bonus: f32, season_growth: f32) // Like [`Self::sync`], with a season growth multiplier on the hourly rate
 FarmManager::sync_clock(&mut self, clock: &world::time::Clock, skills: Option<&SkillSystem>) // Syncs growth using the game clock and player's farming skills.
 FarmManager::sync_clock_season(&mut self, clock: &world::time::Clock, skills: Option<&SkillSystem>, season_growth: f32,) // Syncs growth using the game clock, farming skills and the season growth multiplier
+FarmManager::set_worker_boost(&mut self, boost: f32) // Growth multiplier from the camp farm workers (V10 PG); 1.0 = no workers.
 FarmManager::step_hour(&mut self, hour: f64, rate: f64) // Steps a single hour for all plots directly.
 FarmManager::plot_view(&self, plot: &PlotRecord) -> PlotView // Output view of one plot for visual rendering.
 FarmManager::plot_views(&self) -> Vec<PlotView> // Output views of all plots.

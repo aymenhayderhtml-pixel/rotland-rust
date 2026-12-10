@@ -113,6 +113,7 @@
     "respawnDays": 7,
     "_respawnDays": "a killed spawn point comes back after this many game days; saved under bunker_zombies",
     "defaultKind": "riot",
+    "minStartDistM": 12.0,
     "_defaultKind": "zombie kind from data/zombies.json (a point can override it)",
     "points": [
       { "id": "barracks#0", "space": "barracks", "at": [8, -3, 22], "kind": "riot" },

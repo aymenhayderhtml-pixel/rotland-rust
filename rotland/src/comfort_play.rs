@@ -110,7 +110,8 @@ pub fn update(
 
     let stamina_mult = play.comfort.stamina_regen_mult(cfg);
     // V10 S3: a meal's XP buff stacks with the Rested bonus.
-    let xp_mult = play.comfort.xp_mult(cfg) * play_state.nutrition.xp_multiplier() * night_xp_mult;
+    let xp_mult = play.comfort.xp_mult(cfg) * play_state.nutrition.xp_multiplier() * night_xp_mult
+        * crate::profession_play::mods(play_state).xp_mul();
     play_state.camp.skills.set_xp_multiplier(xp_mult);
     if let Some(p) = actors.player_ctrl.as_mut() {
         p.stamina.comfort_regen_multiplier = stamina_mult;

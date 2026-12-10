@@ -16,6 +16,7 @@ pub(super) fn step_camp_guards(
     guard_targets_scratch: &mut Vec<game::GuardTarget>,
     physics: &physics::PhysicsWorld,
     audio: &mut AudioState,
+    guards_at_night: bool,
 ) {
     if let (Some(g), Some(npcs)) = (camp_guards, camp_npcs) {
         let mut guard_posts = std::mem::take(guard_posts_scratch);
@@ -37,6 +38,11 @@ pub(super) fn step_camp_guards(
             }
         }
         guard_posts.truncate(post_count);
+        // V10 PG: guard workers stand at the gate as extra guards at night
+        if guards_at_night {
+            let workers = npcs.director.jobs.worker_count(game::camp_jobs::JobKind::Guard) as usize;
+            game::add_worker_posts(&mut guard_posts, workers);
+        }
 
         let mut guard_targets = std::mem::take(guard_targets_scratch);
         guard_targets.clear();

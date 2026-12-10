@@ -37,7 +37,9 @@ pub fn update_needs(
     ) {
         let dead = c.is_dead() || actors.downed.is_down();
         // V10 S3: a meal can raise the maximum health for a while.
-        c.health.set_max_multiplier(play_state.nutrition.max_health_multiplier());
+        c.health.set_max_multiplier(
+            play_state.nutrition.max_health_multiplier() * crate::profession_play::mods(play_state).max_health_mul(),
+        );
         let (damage, heal) = play_state.needs_tick(
             dt,
             game_hours,
@@ -141,6 +143,8 @@ pub fn update_world_interactions(
         crate::carts::interact(input, dt, actors, play, ui);
         // V10 W5 W7: hold E at a radio tower to climb it (or down from the top)
         crate::towers::climb_block(input, dt, play, actors, ui);
+        // V10 P1 PB: E at the bunker hatch / sewer manhole goes in, E at the inside spot goes back up
+        crate::inside_world::entry_play::entry_block(input, world, actors, ui);
     }
 
     // Zombies chase the living player; while dead they lose the target

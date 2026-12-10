@@ -6,6 +6,7 @@
 //! save key `profession`.
 
 mod config;
+mod mods;
 mod setup;
 mod state;
 
@@ -13,5 +14,6 @@ mod state;
 mod tests;
 
 pub use config::{KitEntry, ProfessionDef, ProfessionsData, TraitDef, TraitEffects, TraitsData};
+pub use mods::TraitMods;
 pub use setup::{NewGameSetup, Sandbox, StartPlan, start_plan};
 pub use state::{ProfessionState, SAVE_ID};

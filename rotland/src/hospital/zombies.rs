@@ -5,11 +5,28 @@
 
 use std::collections::HashMap;
 
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 use physics::PhysicsWorld;
 use world::hospital::{self as world_hospital, HospitalConfig, HospitalSite, SpawnPoint};
 
 use crate::zombies::Zombies;
+
+/// The start spot (reception middle) and the portal, in hospital-local ground metres (x, z).
+pub(crate) fn hospital_starts(cfg: &HospitalConfig) -> Vec<Vec2> {
+    let mut out = vec![Vec2::new(cfg.portal[0], cfg.portal[2])];
+    if let Some(r) = cfg.room(&cfg.spot_room) {
+        out.push(Vec2::new((r.rect[0] + r.rect[2]) * 0.5, (r.rect[1] + r.rect[3]) * 0.5));
+    }
+    out
+}
+
+/// Drops the spawn points closer than `min` metres (ground, x/z) to any start spot.
+fn keep_clear_of_start(points: Vec<SpawnPoint>, starts: &[Vec2], min: f32) -> Vec<SpawnPoint> {
+    points
+        .into_iter()
+        .filter(|p| starts.iter().all(|s| Vec2::new(p.local.x - s.x, p.local.z - s.y).length() >= min))
+        .collect()
+}
 
 /// The hospital's zombie runtime: spawn points, the live point->zombie map and killed days.
 pub struct HospitalZombieRuntime {
@@ -27,7 +44,11 @@ impl HospitalZombieRuntime {
     /// Builds the runtime from `data/hospital.json`: its spawn points and zombie numbers.
     pub fn new(cfg: &HospitalConfig, seed: i32) -> Self {
         Self {
-            points: world_hospital::spawn_points(cfg, seed),
+            points: keep_clear_of_start(
+                world_hospital::spawn_points(cfg, seed),
+                &hospital_starts(cfg),
+                cfg.zombies.min_start_dist_m, // data: hospital.json zombies.minStartDistM
+            ),
             kind: cfg.zombies.kind.clone(),
             max_awake: cfg.zombies.max_awake,
             respawn_days: cfg.zombies.respawn_days,
@@ -156,6 +177,19 @@ impl HospitalZombieRuntime {
             map.insert(id.clone(), serde_json::json!(day));
         }
         serde_json::json!({ "dead": serde_json::Value::Object(map) })
+    }
+
+    /// Restores the dead map from [`Self::to_save`]. Missing or malformed entries are skipped.
+    pub fn load_save(&mut self, value: &serde_json::Value) {
+        self.dead.clear();
+        let Some(map) = value.get("dead").and_then(|d| d.as_object()) else {
+            return;
+        };
+        for (id, day) in map {
+            if let Some(day) = day.as_u64() {
+                self.dead.insert(id.clone(), day as u32);
+            }
+        }
     }
 }
 

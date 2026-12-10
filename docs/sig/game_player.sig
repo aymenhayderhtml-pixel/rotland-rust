@@ -679,7 +679,7 @@ ProfessionsData::from_json(raw: &str) -> Result<Self, String> // Parses professi
 ProfessionsData::validate(&self) -> Result<(), String> // Rejects a file the game could not use (no professions, a bad points rule).
 ProfessionsData::profession(&self, id: &str) -> Option<&ProfessionDef> // Finds a profession by id.
 ProfessionsData::first_profession(&self) -> Option<&ProfessionDef> // The first profession (the screen starts on it).
-pub struct TraitEffects { move_speed_mul: f32, xp_mul: f32, max_health_mul: f32, loot_mul: f32, night_sight: f32, carry_bonus_kg: f32 } // What one trait changes. Multipliers default to 1.0 (no change) and bonuses to 0.
+pub struct TraitEffects { move_speed_mul: f32, xp_mul: f32, max_health_mul: f32, loot_mul: f32, night_sight: f32, carry_bonus_kg: f32, stamina_mul: f32, noise_mul: f32 } // What one trait changes. Multipliers default to 1.0 (no change) and bonuses to 0.
 TraitEffects::combined(list: &[TraitEffects]) -> Self // All the chosen traits together: multipliers multiply, bonuses add.
 pub struct TraitDef { id: String, name: String, desc: String, cost: i32, effects: TraitEffects } // One trait: a good one costs points, a bad one gives points back (negative cost).
 pub struct TraitsData { traits: Vec<TraitDef> } // The whole of `data/traits.json`.
@@ -689,6 +689,18 @@ TraitsData::from_json(raw: &str) -> Result<Self, String> // Parses traits JSON t
 TraitsData::trait_by_id(&self, id: &str) -> Option<&TraitDef> // Finds a trait by id.
 
 game_player/src/professions/mod.rs
+
+game_player/src/professions/mods.rs
+pub struct TraitMods { effects: TraitEffects } // All the picked traits' effects together.
+TraitMods::from_setup(setup: Option<&NewGameSetup>, traits: &TraitsData) -> Self // The mods of a saved setup (no setup means no traits).
+TraitMods::move_speed_mul(&self) -> f32 // Walk and run speed factor.
+TraitMods::xp_mul(&self) -> f32 // Skill XP factor.
+TraitMods::max_health_mul(&self) -> f32 // Maximum health factor.
+TraitMods::loot_mul(&self) -> f32 // Loot found factor.
+TraitMods::stamina_mul(&self) -> f32 // Stamina regen factor.
+TraitMods::noise_mul(&self) -> f32 // Noise factor (how far zombies notice the player).
+TraitMods::night_sight(&self) -> f32 // Extra sight in the dark, 0..1 (adds up).
+TraitMods::carry_bonus_kg(&self) -> f32 // Extra carry weight in kg (adds up).
 
 game_player/src/professions/setup.rs
 pub struct Sandbox { zombie_amount: f32, loot_amount: f32, day_length_min: f32, season: String, difficulty: String } // The sandbox sliders, on top of a difficulty preset.

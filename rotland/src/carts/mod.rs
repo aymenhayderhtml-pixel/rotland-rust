@@ -4,6 +4,7 @@
 
 mod interact;
 mod play;
+mod solid;
 mod step;
 
 pub use interact::interact;

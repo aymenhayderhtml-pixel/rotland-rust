@@ -60,6 +60,8 @@ pub struct CampJobsConfigData {
     pub haul_ore_per_hour: u32,
     /// Defence points a guard adds per game hour.
     pub guard_defense_per_hour: f32,
+    /// Extra crop growth per farmer (0.25 = +25% growth for each farmer).
+    pub farm_growth_per_worker: f32,
     /// The jobs by id ("guard", "farm", "smelt", "repair", "haul").
     pub jobs: BTreeMap<String, JobDef>,
 }
@@ -73,6 +75,7 @@ impl Default for CampJobsConfigData {
             repair_hp_per_hour: 15.0, // data: camp_jobs.json repairHpPerHour
             haul_ore_per_hour: 4,   // data: camp_jobs.json haulOrePerHour
             guard_defense_per_hour: 1.0, // data: camp_jobs.json guardDefensePerHour
+            farm_growth_per_worker: 0.25, // data: camp_jobs.json farmGrowthPerWorker
             jobs: BTreeMap::new(),
         }
     }

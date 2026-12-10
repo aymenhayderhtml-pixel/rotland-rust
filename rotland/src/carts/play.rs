@@ -4,6 +4,7 @@ use game::carts::{CartConfig, Carts, apply_save, hitch_pose, pull_pose, to_save}
 use glam::{Vec2, Vec3};
 use serde_json::Value;
 
+use crate::carts::solid::CartSolids;
 use crate::props::{Placed, PropLibrary};
 use crate::storage_hold::{HoldEvent, HoldKey};
 
@@ -14,6 +15,8 @@ pub struct CartPlay {
     /// Tap or hold E of the cart in reach.
     hold: HoldKey,
     hold_id: Option<String>,
+    /// The static boxes of the carts in the physics world.
+    solids: CartSolids,
 }
 
 impl CartPlay {
@@ -37,6 +40,7 @@ impl CartPlay {
             carts,
             hold: HoldKey::default(),
             hold_id: None,
+            solids: CartSolids::default(),
         }
     }
 
@@ -99,6 +103,11 @@ impl CartPlay {
         for cart in carts.all_mut() {
             cart.y = ground(cart.pos.x, cart.pos.y);
         }
+    }
+
+    /// Keeps each cart's solid box in the physics world where the cart is.
+    pub fn sync_solids(&mut self, physics: &mut physics::PhysicsWorld) {
+        self.solids.sync(physics, self.carts.all());
     }
 
     /// The drawn cart models this frame.

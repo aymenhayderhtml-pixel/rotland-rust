@@ -6,7 +6,7 @@ use glam::Vec2;
 use crate::app::state::{ActorsState, WorldState};
 
 /// Steps the cart follow for this frame.
-pub fn step(dt: f32, world: &WorldState, actors: &mut ActorsState) {
+pub fn step(dt: f32, world: &mut WorldState, actors: &mut ActorsState) {
     let ground = |x: f32, z: f32| {
         world
             .physics
@@ -27,4 +27,5 @@ pub fn step(dt: f32, world: &WorldState, actors: &mut ActorsState) {
         return;
     };
     carts.follow(dt, player, cars, &ground);
+    carts.sync_solids(&mut world.physics);
 }

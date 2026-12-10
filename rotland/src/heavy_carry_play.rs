@@ -2,6 +2,10 @@
 //! The rule lives in `game_player::heavy_carry`; this file loads `data/carry.json` once and
 //! combines the result with the walking multiplier of the frame.
 
+// new: DECISIONS 2026-12-10 (one slow only: the weight system). Kept for its tests; the game
+// no longer calls it from the move frame.
+#![allow(dead_code)]
+
 use std::sync::OnceLock;
 
 use game::heavy_carry::{HeavyCarryConfig, carries_heavy, heavy_speed_mul};

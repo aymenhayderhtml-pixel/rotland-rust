@@ -28,6 +28,11 @@ impl PlayState {
         self.prompt.as_ref().is_some_and(|p| !p.is_empty())
     }
 
+    /// The prompt text set so far this frame (empty when none).
+    pub fn prompt_text(&self) -> &str {
+        self.prompt.as_deref().unwrap_or("")
+    }
+
     pub fn brute_at_army_line(&self) -> bool {
         self.spawner
             .config

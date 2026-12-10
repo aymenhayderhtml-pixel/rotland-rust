@@ -59,3 +59,24 @@ fn the_hatch_spot_stands_outside_and_the_hall_spot_inside() {
     assert_eq!(layout.spaces()[hall].kind, world::bunker::SpaceKind::Corridor);
     assert!(game.entrance_spot_m > 0.0);
 }
+
+#[test]
+fn no_zombie_point_is_near_the_start_spots() {
+    let cfg = BunkerConfig::load().expect("the world data loads");
+    let game = BunkerGame::load().expect("the game block loads");
+    let layout = BunkerLayout::new(&cfg);
+    let starts = zombies::start_spots(&layout, &game);
+    assert!(starts.len() >= 2, "the hall and the entry spot");
+    let min = cfg.zombies.min_start_dist_m;
+    let kept: Vec<_> = cfg
+        .zombies
+        .points
+        .iter()
+        .filter(|p| zombies::far_from_starts(Vec3::from_array(p.at), &starts, min))
+        .collect();
+    assert!(!kept.is_empty(), "some zombie points stay");
+    for p in kept {
+        let at = Vec3::from_array(p.at);
+        assert!(zombies::far_from_starts(at, &starts, min), "{} is too close", p.id);
+    }
+}

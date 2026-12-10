@@ -2,11 +2,12 @@
 //! `data/inside_worlds.json` lists every interior (the mountain mine is entry #1); `mine.rs`
 //! resolves the mine's entry for this world's placement.
 
-mod bunker;
+pub mod bunker;
+pub mod entry_play;
 mod hospital;
 mod mall;
 mod mine;
-mod sewers;
+pub mod sewers;
 
 pub use bunker::{bunker_inside, warn_on_mismatch as warn_bunker_on_mismatch};
 pub use hospital::hospital_inside;

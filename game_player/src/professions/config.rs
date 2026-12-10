@@ -129,6 +129,10 @@ pub struct TraitEffects {
     pub night_sight: f32,
     /// Extra carry weight in kg (adds up).
     pub carry_bonus_kg: f32,
+    /// Stamina regen multiplier (multiplies).
+    pub stamina_mul: f32,
+    /// Noise the player makes, multiplies how far zombies notice (multiplies).
+    pub noise_mul: f32,
 }
 
 impl Default for TraitEffects {
@@ -140,6 +144,8 @@ impl Default for TraitEffects {
             loot_mul: one(),
             night_sight: 0.0,
             carry_bonus_kg: 0.0,
+            stamina_mul: one(),
+            noise_mul: one(),
         }
     }
 }
@@ -153,6 +159,8 @@ impl TraitEffects {
             out.xp_mul *= e.xp_mul;
             out.max_health_mul *= e.max_health_mul;
             out.loot_mul *= e.loot_mul;
+            out.stamina_mul *= e.stamina_mul;
+            out.noise_mul *= e.noise_mul;
             out.night_sight += e.night_sight;
             out.carry_bonus_kg += e.carry_bonus_kg;
         }

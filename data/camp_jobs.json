@@ -6,6 +6,7 @@
   "repairHpPerHour": 15.0,
   "haulOrePerHour": 4,
   "guardDefensePerHour": 1.0,
+  "farmGrowthPerWorker": 0.25,
   "jobs": {
     "guard":  { "name": "Guard",  "desc": "Stands at the gate post and watches the wall.", "spot": [0.0, -13.0],  "maxWorkers": 2 },
     "farm":   { "name": "Farm",   "desc": "Works the camp farm plots for more yield.",    "spot": [-11.5, 6.0], "maxWorkers": 2 },

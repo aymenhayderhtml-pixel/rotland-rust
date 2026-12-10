@@ -48,6 +48,7 @@ pub fn process_input(
         actions.look_delta = (0.0, 0.0);
     }
     handle_dog_keys(input, &keys, dev_typing, actors, play, ui);
+    crate::vehicle_bay::input::on_key(input, dev_typing, actors, ui); // V10 P1 PE: Y opens the vehicle bay
     super::build::handle_build_mode(input, render, world, actors, play, ui);
     hotbar::finish(
         input, actions, dead, dev_typing, render, world, actors, play, ui, session,

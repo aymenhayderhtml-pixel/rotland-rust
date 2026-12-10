@@ -129,6 +129,10 @@ pub(super) fn restore_saved_game(
                 sz.load_save(v);
             }
         }
+        // V10 PD: hospital zombie dead/respawn map (the hospital is built at stream start).
+        if let (Some(v), Some(h)) = (file.systems.extra.get(crate::hospital::HOSPITAL_SAVE_ID), world.hospital.as_mut()) {
+            h.load_save(v);
+        }
         if let (Some(c), Some(v)) = (actors.cars.as_mut(), file.systems.extra.get(game::CAR_SYSTEM_ID)) {
             c.from_save(v);
         }
@@ -190,6 +194,14 @@ pub(super) fn restore_saved_game(
             // V10 W5 S6: the gas mask and its filter (old saves have no key: mask off, full filter)
             if let Some(v) = file.systems.extra.get(game::hygiene::HYGIENE_SAVE_ID) {
                 play_state.hygiene.from_save(v);
+            }
+            // V10 PG: camp member jobs (an old save has no key: nobody has a job)
+            if let Some(f) = save_file.as_ref()
+                && let Some(v) = f.systems.extra.get(game::camp_jobs::JOBS_SAVE_ID)
+                && let Some(npcs) = actors.camp_npcs.as_mut()
+                && let Err(e) = npcs.director.jobs.from_save(v)
+            {
+                log::warn!("camp jobs not loaded: {e}");
             }
             let warnings = crate::session::restore_play(file, play_state);
             for w in warnings {
