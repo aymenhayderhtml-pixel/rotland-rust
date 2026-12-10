@@ -52,6 +52,12 @@ pub(super) fn base_parts(
         actors
             .grenades
             .fill_render_instances(&gpu.device, pack, &mut render.library, beds);
+        // V10 W6 C4: placed gadgets and throwables in flight are drawn like props.
+        if let Some(play_state) = play.play.as_ref() {
+            play_state
+                .gadgets
+                .fill_render_instances(&gpu.device, pack, &mut render.library, beds);
+        }
         build_mode::render_placed_and_ghost(
             &mut play.build_mode,
             &gpu.device,

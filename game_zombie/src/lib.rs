@@ -11,6 +11,7 @@ pub mod metro_spawn;
 #[cfg(test)]
 mod metro_spawn_tests;
 pub mod mine_spawn;
+pub mod night_chase;
 #[cfg(test)]
 mod mine_spawn_tests;
 pub mod nests;

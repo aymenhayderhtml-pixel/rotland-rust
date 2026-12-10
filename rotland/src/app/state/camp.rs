@@ -62,6 +62,8 @@ pub struct PlaySide {
     pub power: crate::power_play::PowerPlay,
     /// V10 S4: comfort at camp and the Rested buff.
     pub comfort: game::comfort::ComfortState,
+    /// V10 W6 Z6: the night chase heat and level (resets at dawn).
+    pub night_chase: crate::night_chase_play::NightChasePlay,
     /// V10 W4 Z3: plague nests (built from the world seed; saved under "nests").
     pub nests: crate::nests::NestPlay,
     /// V10 W5 W7: radio towers on hills (built from the world seed; saved under "towers").
@@ -109,6 +111,7 @@ impl Default for PlaySide {
             mine_shop: crate::mine_shop::MineShopPlay::default(),
             power: crate::power_play::PowerPlay::default(),
             comfort: game::comfort::ComfortState::default(),
+            night_chase: crate::night_chase_play::NightChasePlay::default(),
             companion_orders: crate::companion_orders::CompanionOrders::new(),
             nests: crate::nests::NestPlay::default(),
             towers: crate::towers::TowerPlay::default(),
@@ -130,6 +133,8 @@ pub struct SessionState {
     pub active_slot: u8,
     pub loaded_save: Option<save::SaveFile>,
     pub pending_world: Option<(i32, Option<save::SaveFile>)>,
+    /// The profession/traits/sandbox choice from the new game screen, taken when the world starts.
+    pub new_game_setup: Option<game::professions::NewGameSetup>,
     pub play_time: f64,
     pub quit: bool,
     pub time: f32,
@@ -179,6 +184,7 @@ impl Default for SessionState {
             active_slot: 1,
             loaded_save: None,
             pending_world: None,
+            new_game_setup: None,
             play_time: 0.0,
             quit: false,
             time: 0.0,

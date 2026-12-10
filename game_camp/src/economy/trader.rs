@@ -30,6 +30,15 @@ pub struct TraderStock {
     /// True when the trader's faction refuses to trade (rep too low). Set by the camp, not saved.
     #[serde(skip, default)]
     faction_refuses: bool,
+    /// V10 W6 W5 world event: global price multiplier (trader boom). Set by the game, not saved.
+    #[serde(skip, default = "default_restock_mult")]
+    event_price_mult: f32,
+    /// V10 W6 W5 world event: fuel price multiplier (fuel drought). Set by the game, not saved.
+    #[serde(skip, default = "default_restock_mult")]
+    event_fuel_price_mult: f32,
+    /// V10 W6 W5 world event: restock multiplier (trader boom stock). Set by the game, not saved.
+    #[serde(skip, default = "default_restock_mult")]
+    event_restock_mult: f32,
 }
 
 fn default_restock_mult() -> f32 {
@@ -40,6 +49,11 @@ fn default_restock_mult() -> f32 {
 /// A restock quantity: the base count times the multiplier, rounded, never below 0.
 fn restocked_qty(base: u32, mult: f32) -> u32 {
     (base as f32 * mult).round().max(0.0) as u32
+}
+
+/// A multiplier from outside (a world event): 1.0 when it is not a sane positive number.
+fn sane_mult(mult: f32) -> f32 {
+    if mult.is_finite() && mult > 0.0 { mult } else { 1.0 }
 }
 
 impl TraderStock {
@@ -76,6 +90,9 @@ impl TraderStock {
             closed: false,
             faction_price_mult: 1.0,
             faction_refuses: false,
+            event_price_mult: 1.0,
+            event_fuel_price_mult: 1.0,
+            event_restock_mult: 1.0,
         }
     }
 
@@ -103,6 +120,23 @@ impl TraderStock {
     /// The faction's price multiplier on this trader (1.0 when neutral).
     pub fn faction_price_mult(&self) -> f32 {
         self.faction_price_mult
+    }
+
+    /// V10 W6 W5: sets the world-event price multipliers (global trader prices and fuel prices).
+    /// Non-finite or negative values count as 1.0 (no change).
+    pub fn set_event_pricing(&mut self, price_mult: f32, fuel_price_mult: f32) {
+        self.event_price_mult = sane_mult(price_mult);
+        self.event_fuel_price_mult = sane_mult(fuel_price_mult);
+    }
+
+    /// V10 W6 W5: sets the world-event restock multiplier (trader boom gives more stock).
+    pub fn set_event_restock_mult(&mut self, mult: f32) {
+        self.event_restock_mult = sane_mult(mult);
+    }
+
+    /// V10 W6 W5: the event price multiplier used now (1.0 when no event runs).
+    pub fn event_price_mult(&self) -> f32 {
+        self.event_price_mult
     }
 
     /// True when the trader's faction refuses to trade with the player (rep at or below the floor).
@@ -134,9 +168,14 @@ impl TraderStock {
     }
 
     /// Price multiplier for one item from its shelf (1.0 for unknown items), times the
-    /// faction standing multiplier (V10 N1).
+    /// faction standing multiplier (V10 N1), times the world-event multipliers (V10 W6 W5).
+    /// Fuel (item ids starting with "fuel") also takes the fuel-drought multiplier.
     pub fn price_multiplier_for(&self, id: &str) -> f32 {
-        price_multiplier(self.qty(id), self.base_qty(id), &self.supply) * self.faction_price_mult
+        let fuel = if id.starts_with("fuel") { self.event_fuel_price_mult } else { 1.0 };
+        price_multiplier(self.qty(id), self.base_qty(id), &self.supply)
+            * self.faction_price_mult
+            * self.event_price_mult
+            * fuel
     }
 
     /// Puts `units` sold by the player back on the shelf, up to the cap.
@@ -200,7 +239,7 @@ impl TraderStock {
     /// // Godot: TraderStock.cs FillAll
     pub fn fill_all(&mut self) {
         for entry in &self.base_stock {
-            let qty = restocked_qty(entry.qty, self.restock_mult);
+            let qty = restocked_qty(entry.qty, self.restock_mult * self.event_restock_mult);
             if let Some(slot) = self.qty.get_mut(&entry.id) {
                 *slot = qty;
             } else {

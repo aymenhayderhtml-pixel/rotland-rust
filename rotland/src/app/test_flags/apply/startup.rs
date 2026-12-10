@@ -41,6 +41,9 @@ fn apply_travel_flags(
     if let Some(key) = session.test_flags.hospital.as_deref() {
         super::super::hospital::apply_hospital_tp(gpu, render, world, actors, session, key);
     }
+    if let Some(key) = session.test_flags.mall.as_deref() {
+        super::super::mall::apply_mall_tp(gpu, render, world, actors, session, key);
+    }
     if let Some(key) = session.test_flags.bunker.as_deref() {
         crate::app::test_flags::bunker::apply_bunker_tp(gpu, render, world, actors, session, key);
     }

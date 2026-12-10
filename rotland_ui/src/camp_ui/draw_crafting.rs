@@ -1,6 +1,7 @@
 //! egui 0.37 rendering for the Crafting panel.
 
 use engine::egui::{self, vec2, Color32, CornerRadius, Frame, Margin, ProgressBar, RichText, ScrollArea, Stroke};
+use game::furniture::{nearby_chests, total_count, ChestSupply, FurnitureConfig};
 use game::{CAMPFIRE_STATION, HAND_STATION};
 
 use crate::hub_ui::item_text::craft_blocker_reason;
@@ -50,17 +51,31 @@ fn draw_recipe_list(ui: &mut egui::Ui, view: &CampView, action: &mut Option<Camp
         .max_height(360.0)
         .show(ui, |ui| {
             if let (Some(registry), Some(inv)) = (view.recipe_registry, view.inventory) {
+                let chests = near_chests(view);
                 for recipe in registry.all() {
                     if recipe_tier(recipe) > view.recipe_tier {
                         continue;
                     }
-                    draw_recipe_card(ui, recipe, inv, registry, view, action);
+                    draw_recipe_card(ui, recipe, inv, registry, view, &chests, action);
                     ui.add_space(4.0);
                 }
             } else {
                 ui.label("Crafting recipes unavailable.");
             }
         });
+}
+
+/// The chests in reach of the bench: the camp bank, whose slots storage furniture grows.
+fn near_chests<'a>(view: &CampView<'a>) -> Vec<ChestSupply<'a>> {
+    let supplies = view
+        .bank
+        .into_iter()
+        .map(|b| ChestSupply { at: glam::Vec3::ZERO, items: b.items() });
+    nearby_chests(
+        view.player_pos,
+        FurnitureConfig::shared().nearby_chest_range_m,
+        supplies,
+    )
 }
 
 /// One recipe card: header, ingredient status, output and Craft button.
@@ -70,17 +85,18 @@ fn draw_recipe_card(
     inv: &game::Inventory,
     registry: &game::RecipeRegistry,
     view: &CampView,
+    chests: &[ChestSupply<'_>],
     action: &mut Option<CampAction>,
 ) {
     let station_ready = recipe.station == HAND_STATION || view.near_lit_campfire;
     let can_craft = view.crafting.is_some_and(|c| {
-        c.can_craft(
+        c.can_craft_with(
             &recipe.id,
             &recipe.station,
-            inv,
             view.near_lit_campfire,
             view.is_dead,
             registry,
+            |id, count| total_count(id, Some(inv), chests) >= count,
         )
     });
 
@@ -113,7 +129,7 @@ fn draw_recipe_card(
 
                 ui.separator();
 
-                draw_recipe_inputs(ui, recipe, inv, view);
+                draw_recipe_inputs(ui, recipe, inv, view, chests);
 
                 ui.label(RichText::new("->").size(14.0).color(Color32::GRAY));
 
@@ -166,10 +182,16 @@ fn draw_recipe_header(
     }
 }
 
-/// Ingredient icons and have/need counts.
-fn draw_recipe_inputs(ui: &mut egui::Ui, recipe: &game::RecipeDef, inv: &game::Inventory, view: &CampView) {
+/// Ingredient icons and have/need counts (bag plus the chests in reach).
+fn draw_recipe_inputs(
+    ui: &mut egui::Ui,
+    recipe: &game::RecipeDef,
+    inv: &game::Inventory,
+    view: &CampView,
+    chests: &[ChestSupply<'_>],
+) {
     for input in &recipe.inputs {
-        let have = inv.count(&input.id);
+        let have = total_count(&input.id, Some(inv), chests);
         let is_short = have < input.count;
         let def = view.item_def(&input.id);
         let item_name = def.map(|d| d.name.as_str()).unwrap_or(&input.id);

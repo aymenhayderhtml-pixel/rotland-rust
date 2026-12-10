@@ -32,6 +32,11 @@ impl PlayState {
             }
             return None;
         }
+        // V10 W6 C4: gadgets (throwables, bear trap, C4, detonator) run their own flow.
+        if let Some(msg) = self.gadgets.begin_use(item_id, &mut self.inventory) {
+            self.show_toast(msg);
+            return None;
+        }
         match item_id {
             "night_vision" => return Some(HandChange::ToggleNightVision),
             "adrenaline_shot" => return Some(HandChange::UseAdrenaline),

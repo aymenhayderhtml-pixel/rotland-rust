@@ -112,6 +112,22 @@ pub(super) fn step_guard_and_weapons(
         ctx.audio,
     );
     ctx.actors.grenades = grenades;
+    // V10 W6 C4: gadgets use the same frame data as grenades (aim, throw, effects).
+    if let Some(pl) = ctx.play.play.as_mut() {
+        let mut gadgets = std::mem::take(&mut pl.gadgets);
+        gadgets.update(
+            ctx.input,
+            ctx.dt,
+            ctx.render,
+            ctx.world,
+            ctx.actors,
+            ctx.play,
+            ctx.audio,
+        );
+        if let Some(pl) = ctx.play.play.as_mut() {
+            pl.gadgets = gadgets;
+        }
+    }
     update_camera_and_aim(
         ctx.input,
         ctx.dt,

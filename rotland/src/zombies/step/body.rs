@@ -135,6 +135,7 @@ impl Zombies {
         z.brain.set_hunt_goal(self.influence.hunt_goal(z.position));
         z.brain.set_far_kinematic(is_far);
         z.brain.set_player_visibility(self.player_visibility);
+        z.brain.set_night_chase(self.night_speed_mult, self.night_hearing_mult);
         if !is_far {
             self.spatial_grid.query_nearby(z.position, &mut acc.nearby_buf);
         } else {

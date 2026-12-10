@@ -57,10 +57,12 @@ mod horse_save;
 mod horse_tame_play;
 mod horse_view;
 mod hospital;
+mod mall;
 mod downed_play;
 mod explosion_view;
 mod fishing_view;
 mod fp_weapon;
+mod gadgets;
 mod grenade_play;
 mod ground_detail;
 mod gun_feel_view;
@@ -69,6 +71,7 @@ mod light;
 mod lamp_view;
 mod light_underground;
 mod heavy_carry_play;
+mod profession_play; // new: V10 P2 profession, traits and sandbox
 #[cfg(test)]
 mod heavy_carry_play_tests;
 mod metro_subway;
@@ -78,6 +81,7 @@ mod sewers;
 mod mine;
 mod mine_shop;
 mod nests;
+mod night_chase_play;
 mod towers;
 mod traps;
 mod carts;
@@ -104,6 +108,7 @@ mod metro_play;
 mod metro_radio;
 mod metro_render;
 mod comfort_play;
+mod vehicle_bay; // new: V10 W6 V2 vehicle bay (fit car armor)
 mod claims; // new: V10 W4 B4 claim flags and safehouses
 mod journal_play; // new: V10 P6 the auto journal
 mod play;
@@ -125,6 +130,7 @@ mod rooftop_npcs;
 mod safe_house_play;
 mod safe_house_travel;
 mod mega_herd_play;
+mod world_events;
 mod stadium_horde_play;
 mod river_view;
 mod session;
@@ -136,6 +142,7 @@ mod swim_view;
 mod temperature_play;
 mod toxic_cloud_view;
 mod weather_play;
+mod weight_play;
 mod shooting;
 mod sky_play;
 mod streaming;

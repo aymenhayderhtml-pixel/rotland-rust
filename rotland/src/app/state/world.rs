@@ -94,6 +94,8 @@ pub struct WorldState {
     pub sewers_zombies: Option<crate::sewers::zombies::SewerZombieRuntime>,
     /// V10 W4A: the St. Jude Hospital inside world of this world; None when the world has no town.
     pub hospital: Option<crate::hospital::HospitalWorld>,
+    /// V10 W6 W4D: the Ruined Mall inside world of this world; None when the world has no city or town.
+    pub mall: Option<crate::mall::MallWorld>,
     pub falling: HashMap<String, (glam::IVec2, streaming::TreeSlot)>,
     pub poi_markers: HashMap<String, Vec<Vec3>>,
     pub poi_zombies: Option<game::PoiZombies>,

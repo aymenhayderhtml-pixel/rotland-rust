@@ -64,6 +64,8 @@ pub struct Senses {
     /// V10 C1: how visible the player is (0..1), scaling the notice range.
     stealth_mult: f32,
     hearing_mult: f32,
+    /// V10 W6 Z6: night chase hearing scale (1.0 by day).
+    night_hearing_mult: f32,
     /// Counts down to the next sight check.
     timer: f32,
     can_see: bool,
@@ -81,6 +83,7 @@ impl Senses {
             sight_mult: 1.0,
             stealth_mult: 1.0,
             hearing_mult: 1.0,
+            night_hearing_mult: 1.0,
             timer: 0.0,
             can_see: false,
             last_seen: Vec3::ZERO,
@@ -112,10 +115,23 @@ impl Senses {
         self.stealth_mult = visibility.clamp(0.0, 1.0);
     }
 
+    /// V10 W6 Z6: the night chase hearing scale (1.0 = off).
+    pub fn set_night_hearing(&mut self, mult: f32) {
+        self.night_hearing_mult = if mult.is_finite() {
+            mult.clamp(0.0, 4.0)
+        } else {
+            1.0
+        };
+    }
+
     /// True when this zombie hears `noise`, factoring in both its base `hearing_multiplier`
     /// and the current environment `hearing_mult` (`1.0 - noise_mask`).
     pub fn hears(&self, feet: Vec3, noise: &Noise, hearing_multiplier: f32) -> bool {
-        hears(feet, noise, hearing_multiplier * self.hearing_mult)
+        hears(
+            feet,
+            noise,
+            hearing_multiplier * self.hearing_mult * self.night_hearing_mult,
+        )
     }
 
     /// The zombie has lost sight for longer than `lose_target_time`. It then walks to `last_seen`
@@ -135,6 +151,7 @@ impl Senses {
         self.sight_mult = 1.0;
         self.stealth_mult = 1.0;
         self.hearing_mult = 1.0;
+        self.night_hearing_mult = 1.0;
         self.timer = 0.0;
         self.can_see = false;
         self.last_seen = Vec3::ZERO;
@@ -232,6 +249,7 @@ mod tests {
             sight_mult: 1.0,
             stealth_mult: 1.0,
             hearing_mult: 1.0,
+            night_hearing_mult: 1.0,
             timer: 0.0,
             can_see: false,
             last_seen: Vec3::ZERO,

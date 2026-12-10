@@ -16,6 +16,7 @@
 pub mod ammo;
 pub mod boat_motor;
 pub mod boosts;
+pub mod chase_meter;
 pub mod clock;
 pub mod comfort;
 pub mod compass;
@@ -45,12 +46,15 @@ pub mod train;
 pub mod vehicle;
 pub mod vitals;
 pub mod warmth;
+pub mod weight;
+pub mod world_event;
 
 #[path = "../icons.rs"]
 pub mod icons;
 
 pub use boat_motor::{motor_notices, MotorHudInfo, MotorKeyNames, MotorNoticeFlags};
 pub use boosts::{BoostsHudInfo, MealHud, MEAL_PILLS};
+pub use chase_meter::ChaseMeterInfo;
 pub use comfort::ComfortHudInfo;
 pub use compass::{CampHudInfo, CompassPinHudInfo, WaypointHudInfo};
 pub use config::HudConfig;
@@ -71,3 +75,4 @@ pub use state::{HotbarSlot, HudState, KeyLabels};
 pub use vehicle::VehicleHudInfo;
 pub use vitals::{DogHudInfo, VitalsTrailState};
 pub use warmth::{WarmthHudInfo, WarmthHudState};
+pub use weight::WeightHudInfo;

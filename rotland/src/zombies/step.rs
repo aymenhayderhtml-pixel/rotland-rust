@@ -11,6 +11,7 @@ use super::Zombies;
 
 mod body;
 mod frame;
+mod night_chase_glue;
 
 impl Zombies {
     /// Runs every brain and body for one frame using stored safe zone / unreachable settings.

@@ -584,6 +584,7 @@ pub mod inside_world
 pub mod lake
 pub mod lamps
 pub mod loot
+pub mod mall
 pub mod math
 pub mod metro
 pub mod mine
@@ -612,6 +613,67 @@ LootSpot::with_tier(crate_id: impl Into<String>, position: Vec3, yaw: f32, biome
 pub struct LootPlacer // Picks loot crate spots for one chunk from seed and rules in scatter.json.
 LootPlacer::place(generator: &WorldGenerator, scatter_config: &ScatterConfigData, poi_config: &PoiConfigData, coord: IVec2, props: &[PropInstance], pois: &[PoiInstance],) -> Vec<LootSpot>
 WorldGenerator::loot_spot_is_dry(&self, p: Vec2) -> bool // R50-11: a random crate may stand here only on dry land (not in lake or river water).
+
+world/src/mall/config.rs
+pub struct MallConfig { id: String, floor_height_m: f32, room_height_m: f32, slab_m: f32, wall_m: f32, door_width_m: f32, door_height_m: f32, portal: [f32; 3], spot_room: String, spot_facing: [f32; 2], entrance: String, rooms: Vec<RoomDef>, doors: Vec<DoorDef>, escalators: Vec<StairDef>, skylight: SkylightDef, colors: ColorsDef, lamps: LampDef, mesh: MeshDef, prop_place: PropPlaceDef, dress: Vec<RoomDress>, containers: Vec<ContainerRule>, zombies: ZombieDef, site: SiteDef } // The whole mall: room boxes, doors, escalators, colours, lamps, dressing and spawns.
+pub struct RoomDef { id: String, floor: i32, rect: [f32; 4], kind: String } // One room: a box on one floor, `rect` = [minX, minZ, maxX, maxZ] in metres.
+pub struct DoorDef { a: String, b: String, offset_m: f32 } // A door between two rooms. `offset_m` shifts it from the middle of the shared wall.
+pub struct StairDef { lower: String, upper: String } // An escalator joining a lower room and the room directly above it.
+pub struct SkylightDef { room: String, hole: f32 } // The broken skylight of the atrium: the ceiling slab is left out in the middle.
+pub struct ColorsDef { wall: [u8; 3], floor: [u8; 3], ceiling: [u8; 3], stair: [u8; 3], shell: [u8; 3] } // Room colours, 0..=255 sRGB.
+pub struct LampDef { spacing_m: f32, ceiling_m: f32, flicker_share: f32, flicker_speed: f32 } // Lamp placement and look.
+pub struct MeshDef { join_m: f32, gap_m: f32, stair_width_m: [f32; 2], shell_grow_m: f32 } // Wall and escalator building tolerances (the `mesh` block).
+pub struct PropPlaceDef { jitter_m: f32, min_inset_m: f32, container_inset_m: f32, container_jitter_m: f32, spawn_side_m: f32, edge_margin_m: f32 } // Where furniture, containers and spawns sit in a room (the `propPlace` block).
+pub struct RoomDress { kind: String, props: Vec<PropRule> } // Furniture of one room kind.
+pub struct PropRule { model: String, count: usize, inset_m: f32 } // `count` pieces of `model`, kept `inset_m` from the walls.
+pub struct ContainerRule { kind: String, model: String, count: usize, table: String } // `count` loot containers of `model` in rooms of `kind`, rolling `table`.
+pub struct ZombieDef { kind: String, max_awake: u32, respawn_days: u32, spacing_m: f32, inset_m: f32, start_clear_m: f32, per_kind: std::collections::BTreeMap<String, u32> } // Zombies inside the mall.
+pub struct SiteDef { town_clearance_m: f32, town_setback_m: f32, city_max_dist_m: f32 } // Where the mall stands (in the city, or near a town when the world has no city).
+MallConfig::from_json(text: &str) -> Result<Self, String> // Parses the config from JSON text and checks the room graph.
+MallConfig::load() -> Result<Self, String> // Loads `data/mall.json` from the repo.
+MallConfig::room(&self, id: &str) -> Option<&RoomDef> // The room with this id.
+
+world/src/mall/layout.rs
+pub fn room_floor(cfg: &MallConfig, room: &RoomDef) -> f32 // Mall-local metres to a room's floor height.
+pub fn room_bounds(cfg: &MallConfig, part: usize) -> (Vec3, Vec3) // The box (min, max) of one room, floor to ceiling.
+pub fn part_count(cfg: &MallConfig) -> usize // Number of graph parts (the rooms plus the exterior shell).
+pub fn shell_part(cfg: &MallConfig) -> usize // The exterior shell is its own part after the rooms: drawn from outside only, and no door or
+pub fn part_at(cfg: &MallConfig, local: Vec3) -> Option<usize> // The room whose box holds the mall-local point, in data order. The vertical span is one whole
+pub fn part_index(cfg: &MallConfig, name: &str) -> Option<usize> // The room with this id (or "shell").
+pub fn part_name(cfg: &MallConfig, part: usize) -> String // The name of a part.
+pub fn neighbours(cfg: &MallConfig, part: usize) -> Vec<usize> // Parts joined to this room: its doors and escalators.
+pub fn reachable_from(cfg: &MallConfig, start: &str) -> Vec<bool> // Per part: can it be reached from `start` by doors and escalators?
+pub fn hops_from(cfg: &MallConfig, start: usize) -> Vec<usize> // Graph steps from `start` to every part (`usize::MAX` when unreachable).
+pub fn are_joined(cfg: &MallConfig, a: usize, b: usize) -> bool // True when a door or escalator joins the two rooms.
+pub fn shop_units(cfg: &MallConfig) -> Vec<usize> // The shop units (rooms that are not the entrance, the atrium, an escalator or rubble).
+pub struct MallLayout<'a> { cfg: &'a MallConfig } // The room graph through the generic inside-world interface.
+MallLayout<'a>::new(cfg: &'a MallConfig) -> Self
+
+world/src/mall/mesh.rs
+pub struct MallBlockMesh { positions: Vec<Vec3>, indices: Vec<u32>, colors: Vec<[f32; 3]>, bounds: (Vec3, Vec3), parts: Vec<usize> } // One mesh block: indexed triangles, one colour per vertex, a box and the parts it touches.
+pub fn build_blocks(cfg: &MallConfig) -> Vec<MallBlockMesh> // Builds one block per room (in data order) plus the exterior shell block last.
+
+world/src/mall/mod.rs
+
+world/src/mall/props.rs
+pub struct MallProp { model: String, part: usize, local: Vec3, yaw: f32 } // One drawn piece of furniture: its model, the room it stands in, where it stands and its yaw.
+pub struct ContainerPlace { model: String, table: String, part: usize, local: Vec3, yaw: f32 } // One searchable container: the model drawn, the loot table, the room and where it stands.
+pub struct SpawnPoint { id: String, part: usize, local: Vec3 } // One zombie spawn point in mall-local metres.
+pub fn yaw_facing(dx: f32, dz: f32) -> f32 // The yaw that faces (dx, dz): forward = (-sin yaw, -cos yaw), so facing +X is yaw -PI/2.
+pub fn dress(cfg: &MallConfig, seed: i32) -> Vec<MallProp> // The furniture of every room, from the dress rules.
+pub fn containers(cfg: &MallConfig, seed: i32) -> Vec<ContainerPlace> // The loot containers of every room, from the container rules.
+pub fn start_point(cfg: &MallConfig) -> Vec3 // The player start spot in mall-local metres (the middle of `spotRoom`, on its floor).
+pub fn spawn_points(cfg: &MallConfig, seed: i32) -> Vec<SpawnPoint> // Zombie spawn points: `perKind` points of every room kind, spread along the room. No point is in
+pub fn local_lamps(cfg: &MallConfig) -> Vec<Vec3> // Lamp positions in mall-local metres: one row per room along its long axis, under the ceiling.
+
+world/src/mall/site.rs
+pub struct MallSite { origin: Vec3, yaw: f32, biome: BiomeId } // Placement of the mall: the street door's world position and the yaw.
+MallSite::to_world(&self, local: Vec3) -> Vec3 // Mall-local metres to world (forward is `(-sin yaw, -cos yaw)`, AGENTS.md rule 5).
+MallSite::to_local(&self, world: Vec3) -> Vec3 // World metres to mall-local (the inverse of `to_world`).
+MallSite::world_xz_bounds(&self, cfg: &MallConfig) -> (Vec2, Vec2) // Axis-aligned world bounds (x, z) of the mall's rooms.
+pub fn footprint(cfg: &MallConfig) -> (Vec2, Vec2) // The mall footprint in local x/z: (min, max).
+pub fn place_near_town(towns: &[TownSite], seed: i32, cfg: &MallConfig, height: &dyn Fn(f32, f32) -> f32,) -> Option<MallSite> // Places the mall outside one town. The town is picked from the seed; the building stands
+pub fn place_in_city(cfg: &MallConfig, city: &CityLayout, biome: BiomeId, ground: impl Fn(f32, f32) -> f32,) -> Option<MallSite> // Places the mall on the street segment nearest the city centre.
 
 world/src/math.rs
 pub fn lerp(from: f32, to: f32, weight: f32) -> f32 // Linear interpolation between `from` and `to` by `weight`.

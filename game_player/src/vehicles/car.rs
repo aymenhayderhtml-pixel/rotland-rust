@@ -2,6 +2,7 @@ use glam::{Mat4, Quat, Vec3};
 use physics::PhysicsWorld;
 
 use game_core::items::Inventory;
+use crate::vehicles::armor::{ArmorEffects, ArmorKind, VehicleArmor, VehicleArmorConfig};
 use crate::vehicles::body::{CarBody, HUB_REST};
 use crate::vehicles::config::VehicleConfigData;
 use crate::vehicles::controls::{CarControls, CarInput};
@@ -38,6 +39,8 @@ pub struct CarDrawState {
     pub engine_rpm: f32,
     pub health_fraction: f32,
     pub is_wrecked: bool,
+    /// Fitted armor models with where they sit in the world (V2).
+    pub armor_parts: Vec<(String, Mat4)>,
 }
 
 /// Events produced by a car step.
@@ -92,6 +95,16 @@ pub struct Car {
     stall_timer: f32,
     /// Cheap roll state for the stall chance (not saved).
     stall_roll: u32,
+    /// Bolt-on armor fitted at the vehicle bay (V10 W6 V2).
+    pub armor: VehicleArmor,
+    /// Hull HP before armor plates, from `data/vehicles.json`.
+    base_health: f32,
+    /// Fuel tank before the extra tank armor, from `data/vehicles.json`.
+    base_tank_litres: f32,
+    /// Trunk slots before the roof rack armor, from `data/vehicles.json`.
+    base_trunk_slots: usize,
+    /// Trunk carry weight before the roof rack armor, from `data/vehicles.json`.
+    base_trunk_weight: f32,
 }
 
 impl Car {
@@ -126,6 +139,11 @@ impl Car {
             stall_left: 0.0,
             stall_timer: 0.0,
             stall_roll: tag as u32,
+            armor: VehicleArmor::new(),
+            base_health: cfg.health,
+            base_tank_litres: cfg.tank_litres,
+            base_trunk_slots: cfg.trunk_slots,
+            base_trunk_weight: cfg.trunk_max_weight,
         }
     }
 
@@ -220,6 +238,39 @@ impl Car {
         self.condition.use_part_item(kind, inventory)
     }
 
+    /// The armor's combined effects (ram, grabs, storage, fuel, hull, speed).
+    pub fn armor_effects(&self) -> ArmorEffects {
+        self.armor.effects()
+    }
+
+    /// Fits one armor piece from the bag at the vehicle bay. Returns true when it was fitted.
+    pub fn fit_armor(&mut self, kind: ArmorKind, inventory: &mut Inventory) -> bool {
+        if !self
+            .armor
+            .fit_item(kind, inventory, VehicleArmorConfig::shared())
+        {
+            return false;
+        }
+        self.sync_armor();
+        true
+    }
+
+    /// Applies the armor's hull, fuel and trunk numbers. Idempotent, so it is safe on every load.
+    fn sync_armor(&mut self) {
+        let fx = self.armor.effects();
+        self.condition.set_max(fx.max_hp(self.base_health));
+        self.tank.set_capacity(fx.fuel_capacity(self.base_tank_litres));
+        let want_slots = self.base_trunk_slots + fx.trunk_slots;
+        let have_slots = self.trunk.slot_count();
+        if want_slots > have_slots {
+            self.trunk.grow_slots(want_slots - have_slots);
+        } else if want_slots < have_slots {
+            self.trunk.shrink_empty_slots(have_slots - want_slots);
+        }
+        self.trunk
+            .set_max_weight(self.base_trunk_weight + fx.trunk_weight_kg);
+    }
+
     /// Advance car logic and physics for one step.
     pub fn step(
         &mut self,
@@ -235,19 +286,20 @@ impl Car {
         self.apply_part_stall(dt);
 
         let effects = self.condition.drive_effects();
+        let armor = self.armor.effects();
         let engine_on = self.is_engine_on();
         if engine_on {
             self.burn_fuel(dt, cfg, effects.fuel_leak_lps);
         }
 
-        if effects.is_impaired() {
-            // Worn parts scale the drive: a weak engine is slower, flat tires grip less.
-            let mut worn = cfg.clone();
-            worn.top_speed_kmh *= effects.top_speed_mul;
-            worn.engine_force *= effects.accel_mul;
-            worn.reverse_force *= effects.accel_mul;
-            worn.grip_mu *= effects.grip_mul;
-            self.body.update(dt, &self.controls, engine_on, &worn, physics);
+        if effects.is_impaired() || armor.top_speed_mul < 0.999 || armor.accel_mul < 0.999 {
+            // Worn parts and heavy armor scale the drive: a weak engine is slower, flats grip less.
+            let mut tuned = cfg.clone();
+            tuned.top_speed_kmh *= effects.top_speed_mul * armor.top_speed_mul;
+            tuned.engine_force *= effects.accel_mul * armor.accel_mul;
+            tuned.reverse_force *= effects.accel_mul * armor.accel_mul;
+            tuned.grip_mu *= effects.grip_mul;
+            self.body.update(dt, &self.controls, engine_on, &tuned, physics);
         } else {
             self.body.update(dt, &self.controls, engine_on, cfg, physics);
         }
@@ -325,6 +377,7 @@ impl Car {
             "trunk": trunk_save,
             "parts": self.condition.parts_to_save(),
             "salvaged": self.salvaged,
+            "armor": self.armor.to_save(),
         })
     }
 
@@ -342,6 +395,12 @@ impl Car {
         self.body.rotation = Quat::from_xyzw(qx, qy, qz, qw).normalize();
         self.body.linear_velocity = Vec3::ZERO;
         self.body.angular_velocity = Vec3::ZERO;
+
+        // Armor first: it changes the hull, tank and trunk sizes the saved values load into.
+        if let Some(armor) = record.get("armor") {
+            self.armor.from_save(armor);
+        }
+        self.sync_armor();
 
         if let Some(fuel) = record.get("fuel").and_then(|v| v.as_f64()) {
             self.tank.set(fuel as f32);
@@ -388,6 +447,18 @@ impl Car {
             wheel_matrices[i] = world_matrix * (local_trans * local_rot);
         }
 
+        // Fitted armor pieces ride on the car body (V2).
+        let armor_cfg = VehicleArmorConfig::shared();
+        let armor_parts: Vec<(String, Mat4)> = self
+            .armor
+            .fitted()
+            .map(|kind| {
+                let up = armor_cfg.upgrade(kind);
+                let offset = Vec3::new(up.offset[0], up.offset[1], up.offset[2]);
+                (up.model, world_matrix * Mat4::from_translation(offset))
+            })
+            .collect();
+
         CarDrawState {
             id: self.id.clone(),
             colour: self.colour.clone(),
@@ -403,6 +474,7 @@ impl Car {
             engine_rpm: self.engine_rpm,
             health_fraction: self.condition.fraction(),
             is_wrecked: self.condition.is_wrecked(),
+            armor_parts,
         }
     }
 }

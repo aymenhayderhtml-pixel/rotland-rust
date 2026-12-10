@@ -4,6 +4,7 @@ use physics::PhysicsWorld;
 
 use game_core::damage::DamageInfo;
 use game_core::items::Inventory;
+use crate::vehicles::armor::ArmorKind;
 use crate::vehicles::car::{Car, CarDrawState};
 use crate::vehicles::config::VehicleConfigData;
 use crate::vehicles::controls::CarInput;
@@ -250,11 +251,18 @@ impl Cars {
                 targets,
             );
             if !hits.is_empty() {
-                car.condition.damage(self.config.run_over_car_damage * hits.len() as f32);
+                // Armor makes rams hit harder and the car take less (V2).
+                let armor = car.armor_effects();
+                let count = hits.len() as f32;
+                car.condition
+                    .damage(self.config.run_over_car_damage * count * armor.ram_car_damage_mul);
                 // Plowing through zombies drags the hull a little
-                let slow = (1.0 - 0.035 * hits.len() as f32).max(0.75);
+                let slow = (1.0 - 0.035 * count).max(0.75);
                 car.body.linear_velocity *= slow;
-                all_hits.extend(hits);
+                all_hits.extend(hits.into_iter().map(|(id, mut info, kb)| {
+                    info.amount *= armor.ram_damage_mul;
+                    (id, info, kb)
+                }));
             }
         }
         all_hits
@@ -294,9 +302,20 @@ impl Cars {
         }
     }
 
-    /// Returns damage bounding boxes for all live cars.
-    pub fn damage_boxes(&self) -> Vec<CarDamageBox> {
+    /// Fits one bolt-on armor piece on a car from the bag (V2). Returns true when fitted.
+    pub fn fit_armor(
+        &mut self,
+        car_id: &str,
+        kind: ArmorKind,
+        inventory: &mut Inventory,
+    ) -> bool {
         self.live
+            .get_mut(car_id)
+            .is_some_and(|car| car.fit_armor(kind, inventory))
+    }
+
+    /// Returns damage bounding boxes for all live cars.
+    pub fn damage_boxes(&self) -> Vec<CarDamageBox> {        self.live
             .values()
             .map(|car| car.damage_box(&self.config))
             .collect()
@@ -315,7 +334,9 @@ impl Cars {
         );
         for (id, damage) in &damages {
             if *damage > 0.0 && let Some(car) = self.live.get_mut(id) {
-                car.condition.damage(*damage);
+                // Window cages block most of what zombies can grab (V2).
+                let grab_mul = car.armor_effects().zombie_grab_mul;
+                car.condition.damage(*damage * grab_mul);
             }
         }
         damages

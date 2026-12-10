@@ -95,6 +95,8 @@ impl ZombieBrain {
             motion,
             far_kinematic: false,
             ignores_safe_zone: false,
+            base_wander_speed: numbers.wander_speed,
+            base_chase_speed: numbers.chase_speed,
         };
         brain.enter_idle();
         brain

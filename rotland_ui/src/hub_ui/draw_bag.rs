@@ -36,12 +36,14 @@ pub fn draw_bag(
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if let Some(inv) = view.inventory {
-                let total = inv.total_weight();
-                let max = inv.max_weight();
+                let (total, max) = match view.carry {
+                    Some(carry) => (carry.total_kg, carry.limit_kg),
+                    None => (inv.total_weight(), inv.max_weight()),
+                };
                 let is_over = total > max * OVERWEIGHT_RATIO;
                 let color = if is_over { OVERWEIGHT_COLOR } else { NORMAL_WEIGHT_COLOR };
                 ui.label(
-                    RichText::new(format!("{total:.1} / {max:.1} kg"))
+                    RichText::new(crate::hud::weight::weight_text(total, max))
                         .size(15.0)
                         .strong()
                         .color(color),
@@ -149,9 +151,40 @@ fn draw_slot_grid(
                     ui.end_row();
                 }
             }
+            // V10 S5: quick pouch slots from the worn rig (extra hotbar-like slots in the bag).
+            let quick = view.carry.map_or(0, |carry| carry.quick_slots);
+            for pouch in 0..quick {
+                let (rect, _response) = ui.allocate_exact_size(
+                    vec2(SLOT_SIZE, SLOT_SIZE),
+                    Sense::hover(),
+                );
+                draw_pouch_slot(ui.painter(), rect, pouch + 1);
+                if (slot_count + pouch) % GRID_COLUMNS == GRID_COLUMNS - 1 {
+                    ui.end_row();
+                }
+            }
         });
 
     action
+}
+
+/// An empty quick pouch slot of the rig, marked "P1".."P4".
+fn draw_pouch_slot(painter: &egui::Painter, rect: Rect, number: usize) {
+    let color = Color32::from_rgb(180, 150, 90); // new: DECISIONS 2026-12-10 (pouch tint; lead default)
+    painter.rect(
+        rect,
+        CornerRadius::same(4),
+        Color32::from_rgba_unmultiplied(26, 26, 26, 220),
+        Stroke::new(1.0, color),
+        engine::egui::StrokeKind::Inside,
+    );
+    painter.text(
+        rect.center(),
+        Align2::CENTER_CENTER,
+        format!("P{number}"),
+        FontId::proportional(10.0),
+        color,
+    );
 }
 
 /// Paints the slot background and its selection / equipped / hotbar border.

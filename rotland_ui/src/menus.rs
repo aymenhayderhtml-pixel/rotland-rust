@@ -6,6 +6,7 @@ use engine::egui;
 use crate::settings::Settings;
 
 pub mod menus_draw;
+pub mod new_game;
 pub mod theme;
 #[cfg(test)]
 mod menus_tests;
@@ -53,6 +54,8 @@ pub enum SlotMode {
 pub enum Screen {
     Main,
     SlotPicker { mode: SlotMode },
+    /// The new game setup screen (profession, traits, sandbox) for a slot.
+    NewGameSetup { slot: u8 },
     Settings { from: Box<Screen> },
     Paused,
     None,
@@ -61,7 +64,10 @@ pub enum Screen {
 /// Actions chosen by the player in the menus.
 #[derive(Debug, Clone, PartialEq)]
 pub enum MenuAction {
-    NewGame { slot: u8 },
+    NewGame {
+        slot: u8,
+        setup: game::professions::NewGameSetup,
+    },
     Continue { slot: u8 },
     DeleteSlot { slot: u8 },
     Resume,
@@ -79,6 +85,8 @@ pub struct Menus {
     /// The key for every action (Settings > Controls), built from `settings.key_bindings`.
     pub keys: game::KeyBindings,
     pub keys_ui: crate::keys_ui::KeysUiState,
+    /// The new game setup screen (profession, traits, sandbox).
+    pub new_game: new_game::NewGameSetupState,
     /// A key that went down this frame, for rebinding.
     pub pressed_key: Option<winit::keyboard::KeyCode>,
 }
@@ -99,6 +107,7 @@ impl Menus {
             pending_delete: None,
             save_path: default_save_path(),
             keys_ui: Default::default(),
+            new_game: Default::default(),
             pressed_key: None,
         }
     }
@@ -112,6 +121,7 @@ impl Menus {
             pending_delete: None,
             save_path: default_save_path(),
             keys_ui: Default::default(),
+            new_game: Default::default(),
             pressed_key: None,
         }
     }
@@ -165,6 +175,9 @@ impl Menus {
                 self.screen = prev;
             }
             Screen::SlotPicker { .. } => {
+                self.screen = Screen::Main;
+            }
+            Screen::NewGameSetup { .. } => {
                 self.screen = Screen::Main;
             }
             Screen::Main => {}

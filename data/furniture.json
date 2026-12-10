@@ -1,0 +1,263 @@
+{
+  "_why": {
+    "nearbyChestRangeM": "A bench may use materials from storage within this many metres (the camp bank is the chest).",
+    "comfortRadiusM": "Furniture within this distance of the player adds to the camp comfort score.",
+    "maxComfort": "Most comfort points furniture may add (the comfort bar itself caps at comfort.json maxScore).",
+    "pieces": "Every placeable furniture piece: name, category, size, health, build cost, zombie blocking, comfort points and storage slots (extra slots it adds to the camp bank)."
+  },
+  "nearbyChestRangeM": 40.0,
+  "comfortRadiusM": 10.0,
+  "maxComfort": 6,
+  "pieces": {
+    "furn_bed": {
+      "name": "Bed",
+      "category": "sleep",
+      "height": 0.75,
+      "hp": 80.0,
+      "cost": { "wood": 6, "cloth": 3 },
+      "blocksZombies": false,
+      "comfort": 3,
+      "storageSlots": 0
+    },
+    "furn_bunk": {
+      "name": "Bunk Bed",
+      "category": "sleep",
+      "height": 1.75,
+      "hp": 90.0,
+      "cost": { "wood": 8, "cloth": 4, "scrap_metal": 2 },
+      "blocksZombies": true,
+      "comfort": 3,
+      "storageSlots": 0
+    },
+    "furn_table": {
+      "name": "Table",
+      "category": "table",
+      "height": 0.8,
+      "hp": 60.0,
+      "cost": { "wood": 5 },
+      "blocksZombies": true,
+      "comfort": 2,
+      "storageSlots": 0
+    },
+    "furn_chair": {
+      "name": "Chair",
+      "category": "seat",
+      "height": 0.95,
+      "hp": 40.0,
+      "cost": { "wood": 2, "cloth": 1 },
+      "blocksZombies": false,
+      "comfort": 1,
+      "storageSlots": 0
+    },
+    "furn_sofa": {
+      "name": "Sofa",
+      "category": "seat",
+      "height": 0.9,
+      "hp": 60.0,
+      "cost": { "wood": 4, "cloth": 4 },
+      "blocksZombies": true,
+      "comfort": 2,
+      "storageSlots": 0
+    },
+    "furn_shelves": {
+      "name": "Shelves",
+      "category": "storage",
+      "height": 1.9,
+      "hp": 70.0,
+      "cost": { "wood": 6, "scrap_metal": 2 },
+      "blocksZombies": true,
+      "comfort": 1,
+      "storageSlots": 12
+    },
+    "furn_wardrobe": {
+      "name": "Wardrobe",
+      "category": "storage",
+      "height": 2.1,
+      "hp": 90.0,
+      "cost": { "wood": 10, "scrap_metal": 2 },
+      "blocksZombies": true,
+      "comfort": 0,
+      "storageSlots": 16
+    },
+    "furn_rug": {
+      "name": "Rug",
+      "category": "decor",
+      "height": 0.03,
+      "hp": 20.0,
+      "cost": { "cloth": 3 },
+      "blocksZombies": false,
+      "comfort": 1,
+      "storageSlots": 0
+    },
+    "furn_lamp": {
+      "name": "Floor Lamp",
+      "category": "light",
+      "height": 1.6,
+      "hp": 30.0,
+      "cost": { "scrap_metal": 2, "glass": 1 },
+      "blocksZombies": false,
+      "comfort": 1,
+      "storageSlots": 0
+    },
+    "furn_stove": {
+      "name": "Stove",
+      "category": "utility",
+      "height": 1.0,
+      "hp": 120.0,
+      "cost": { "scrap_metal": 6, "wood": 2 },
+      "blocksZombies": true,
+      "comfort": 1,
+      "storageSlots": 0
+    },
+    "furn_sink": {
+      "name": "Sink",
+      "category": "utility",
+      "height": 1.0,
+      "hp": 80.0,
+      "cost": { "scrap_metal": 4, "wood": 2 },
+      "blocksZombies": true,
+      "comfort": 0,
+      "storageSlots": 0
+    },
+    "furn_desk": {
+      "name": "Desk",
+      "category": "table",
+      "height": 0.8,
+      "hp": 60.0,
+      "cost": { "wood": 6 },
+      "blocksZombies": true,
+      "comfort": 1,
+      "storageSlots": 0
+    },
+    "furn_bookcase": {
+      "name": "Bookcase",
+      "category": "decor",
+      "height": 1.9,
+      "hp": 60.0,
+      "cost": { "wood": 8 },
+      "blocksZombies": true,
+      "comfort": 1,
+      "storageSlots": 0
+    },
+    "furn_crates": {
+      "name": "Crates",
+      "category": "decor",
+      "height": 1.0,
+      "hp": 50.0,
+      "cost": { "wood": 4 },
+      "blocksZombies": true,
+      "comfort": 0,
+      "storageSlots": 0
+    },
+    "furn_barrels": {
+      "name": "Barrels",
+      "category": "decor",
+      "height": 1.1,
+      "hp": 50.0,
+      "cost": { "wood": 5, "scrap_metal": 1 },
+      "blocksZombies": true,
+      "comfort": 0,
+      "storageSlots": 0
+    },
+    "furn_workbench_deco": {
+      "name": "Workbench Deco",
+      "category": "utility",
+      "height": 1.0,
+      "hp": 90.0,
+      "cost": { "wood": 5, "scrap_metal": 2 },
+      "blocksZombies": true,
+      "comfort": 0,
+      "storageSlots": 0
+    },
+    "furn_curtain": {
+      "name": "Curtain",
+      "category": "decor",
+      "height": 2.2,
+      "hp": 20.0,
+      "cost": { "cloth": 4 },
+      "blocksZombies": false,
+      "comfort": 1,
+      "storageSlots": 0
+    },
+    "furn_mirror": {
+      "name": "Mirror",
+      "category": "decor",
+      "height": 1.8,
+      "hp": 30.0,
+      "cost": { "glass": 2, "wood": 2 },
+      "blocksZombies": false,
+      "comfort": 0,
+      "storageSlots": 0
+    },
+    "furn_plant_pot": {
+      "name": "Plant Pot",
+      "category": "decor",
+      "height": 0.8,
+      "hp": 20.0,
+      "cost": { "wood": 1, "cloth": 1 },
+      "blocksZombies": false,
+      "comfort": 1,
+      "storageSlots": 0
+    },
+    "furn_couch": {
+      "name": "Couch",
+      "category": "seat",
+      "height": 0.9,
+      "hp": 60.0,
+      "cost": { "wood": 4, "cloth": 5 },
+      "blocksZombies": true,
+      "comfort": 2,
+      "storageSlots": 0
+    },
+    "furn_armchair": {
+      "name": "Armchair",
+      "category": "seat",
+      "height": 1.0,
+      "hp": 50.0,
+      "cost": { "wood": 3, "cloth": 3 },
+      "blocksZombies": true,
+      "comfort": 2,
+      "storageSlots": 0
+    },
+    "furn_nightstand": {
+      "name": "Nightstand",
+      "category": "decor",
+      "height": 0.6,
+      "hp": 40.0,
+      "cost": { "wood": 3 },
+      "blocksZombies": true,
+      "comfort": 1,
+      "storageSlots": 0
+    },
+    "furn_filing_cabinet": {
+      "name": "Filing Cabinet",
+      "category": "storage",
+      "height": 1.3,
+      "hp": 60.0,
+      "cost": { "scrap_metal": 4 },
+      "blocksZombies": true,
+      "comfort": 0,
+      "storageSlots": 8
+    },
+    "furn_locker": {
+      "name": "Locker",
+      "category": "storage",
+      "height": 1.9,
+      "hp": 80.0,
+      "cost": { "scrap_metal": 5 },
+      "blocksZombies": true,
+      "comfort": 0,
+      "storageSlots": 14
+    },
+    "furn_bench": {
+      "name": "Bench",
+      "category": "seat",
+      "height": 0.5,
+      "hp": 40.0,
+      "cost": { "wood": 4 },
+      "blocksZombies": true,
+      "comfort": 1,
+      "storageSlots": 0
+    }
+  }
+}

@@ -59,6 +59,7 @@ pub(super) fn build_view(data: ViewData<'_>) -> hub_ui::HubView<'_> {
         distance_metres: play_state.stats.distance_metres(),
         is_dead: dead,
         near_lit_campfire: play_state.camp.campfires.near_campfire(actors.player),
+        player_pos: actors.player,
         dog,
         map: Some(map),
         health: actors
@@ -91,6 +92,8 @@ pub(super) fn build_view(data: ViewData<'_>) -> hub_ui::HubView<'_> {
         // V10 S2: the worn clothing strip on the Bag tab
         clothing: Some(&play_state.clothing),
         clothing_cfg: Some(&play_state.clothing_cfg),
+        // V10 S5: the bag header weight and the rig's quick pouch slots
+        carry: Some(crate::weight_play::carry_view(play_state)),
         // V10 P6: the Journal tab
         journal: Some(&play_state.journal),
         ..Default::default()

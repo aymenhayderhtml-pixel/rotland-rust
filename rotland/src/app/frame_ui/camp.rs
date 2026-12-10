@@ -23,9 +23,16 @@ pub(super) fn camp_screens(
     if on_main {
         return;
     }
+    // V10 W6 B7: placed storage furniture adds slots to the camp bank (the camp chest).
+    let furniture_slots = game::furniture::FurnitureConfig::shared()
+        .bank_slots(play.build_mode.base.parts.iter().map(|p| p.part.as_str()));
     let Some(play_state) = play.play.as_mut() else {
         return;
     };
+    play_state
+        .camp
+        .bank
+        .set_slot_count(play_state.camp.economy.bank_slots + furniture_slots);
     let dead = actors.combat.as_ref().is_some_and(|c| c.is_dead());
     // Live board: deliver progress follows the bag
     play_state.camp.bounties.sync_bag_progress(&|id| play_state.inventory.count(id));

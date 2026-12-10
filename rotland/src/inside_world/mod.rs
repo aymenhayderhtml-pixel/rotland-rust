@@ -4,16 +4,20 @@
 
 mod bunker;
 mod hospital;
+mod mall;
 mod mine;
 mod sewers;
 
 pub use bunker::{bunker_inside, warn_on_mismatch as warn_bunker_on_mismatch};
 pub use hospital::hospital_inside;
+pub use mall::mall_inside;
 pub use sewers::{sewers_inside, warn_on_mismatch as warn_sewers_on_mismatch};
 #[cfg(test)]
 pub use bunker::bunker_entry;
 #[cfg(test)]
 pub use hospital::{hospital_entry, HOSPITAL_INSIDE_ID};
+#[cfg(test)]
+pub use mall::{mall_entry, MALL_INSIDE_ID};
 #[cfg(test)]
 pub use sewers::sewers_entry;
 pub use mine::{mine_entry, mine_inside, warn_on_mismatch};

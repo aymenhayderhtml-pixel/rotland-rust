@@ -170,7 +170,7 @@ ClothingState::wound_chance_mul(&self, cfg: &ClothingConfig) -> f32 // Multiplie
 
 game_player/src/clothing/config.rs
 pub struct ClothingWetnessConfig { rain_soak_per_sec: f32, swim_soak_per_sec: f32, dry_per_sec: f32, dry_near_fire_per_sec: f32, wet_warmth_loss: f32, inner_layer_soak_mul: f32 } // How wet clothing gets and how fast it dries.
-pub struct ClothingItemDef { slot: ClothingSlot, warmth: f32, waterproof: f32, bite_armor: f32, slash_armor: f32 } // One wearable item's clothing numbers.
+pub struct ClothingItemDef { slot: ClothingSlot, warmth: f32, waterproof: f32, bite_armor: f32, slash_armor: f32, carry_kg: f32, quick_slots: usize } // One wearable item's clothing numbers.
 pub struct ClothingConfig { max_warmth: f32, max_bite_armor: f32, max_slash_armor: f32, min_wound_chance_mul: f32, wetness: ClothingWetnessConfig, items: BTreeMap<String, ClothingItemDef> } // Everything from `data/clothing.json`.
 ClothingConfig::from_repo() -> Result<Self, String> // Loads `data/clothing.json` from the repository root.
 ClothingConfig::load(path: &Path) -> Result<Self, String> // Reads a clothing JSON file at `path`.
@@ -460,6 +460,7 @@ pub mod mining
 pub mod night_vision
 pub mod nutrition
 pub mod player
+pub mod professions
 pub mod riding
 pub mod riding_weapon
 pub mod riding_water
@@ -472,6 +473,7 @@ pub mod trees
 pub mod train
 pub mod vault
 pub mod vehicles
+pub mod weight
 
 game_player/src/mantle/config.rs
 pub struct MantleConfig { version: u32, probe_distance: f32, min_ledge_height: f32, max_ledge_height: f32, face_ray_height: f32, top_ray_margin: f32, clearance_above: f32, stand_depth: f32, top_tolerance: f32, landing_forward: f32, top_lift: f32, min_forward_input: f32, pull_up_seconds: f32, speed_after: f32, mantle_xp: f32, slide: SlideConfig } // Tuning parameters for mantling onto high ledges.
@@ -666,6 +668,52 @@ Player::new(position: Vec3) -> Self // Spawns a player at the given world positi
 Player::apply_water_movement(&mut self, res: &crate::swimming::WaterMovementResult) // Applies water movement effects (speed multiplier, jump/sprint restrictions, floating, stamina drain).
 Player::horizontal_speed(&self) -> f32 // Horizontal speed in m/s, matching Godot's PlayerController.HorizontalSpeed.
 Player::update(&mut self, actions: &Actions, camera_yaw: f32, physics: &PhysicsWorld, mover: &CharacterMover, dt: f32,) // Updates kinematic movement, jumping, sprinting, crouching and body rotation.
+
+game_player/src/professions/config.rs
+pub struct KitEntry { id: String, count: u32 } // One item in a profession's starting kit.
+pub struct ProfessionDef { id: String, name: String, blurb: String, skill_xp: BTreeMap<String, f32>, kit: Vec<KitEntry>, dollars: i32 } // One profession: its name, starting kit, starting cash and skill boost (XP).
+pub struct ProfessionsData { starting_points: i32, max_traits: usize, professions: Vec<ProfessionDef> } // The whole of `data/professions.json`.
+ProfessionsData::from_repo() -> Result<Self, String> // Loads `data/professions.json` from the repository.
+ProfessionsData::load(path: impl AsRef<Path>) -> Result<Self, String> // Reads a professions JSON file at `path`.
+ProfessionsData::from_json(raw: &str) -> Result<Self, String> // Parses professions JSON text.
+ProfessionsData::validate(&self) -> Result<(), String> // Rejects a file the game could not use (no professions, a bad points rule).
+ProfessionsData::profession(&self, id: &str) -> Option<&ProfessionDef> // Finds a profession by id.
+ProfessionsData::first_profession(&self) -> Option<&ProfessionDef> // The first profession (the screen starts on it).
+pub struct TraitEffects { move_speed_mul: f32, xp_mul: f32, max_health_mul: f32, loot_mul: f32, night_sight: f32, carry_bonus_kg: f32 } // What one trait changes. Multipliers default to 1.0 (no change) and bonuses to 0.
+TraitEffects::combined(list: &[TraitEffects]) -> Self // All the chosen traits together: multipliers multiply, bonuses add.
+pub struct TraitDef { id: String, name: String, desc: String, cost: i32, effects: TraitEffects } // One trait: a good one costs points, a bad one gives points back (negative cost).
+pub struct TraitsData { traits: Vec<TraitDef> } // The whole of `data/traits.json`.
+TraitsData::from_repo() -> Result<Self, String> // Loads `data/traits.json` from the repository.
+TraitsData::load(path: impl AsRef<Path>) -> Result<Self, String> // Reads a traits JSON file at `path`.
+TraitsData::from_json(raw: &str) -> Result<Self, String> // Parses traits JSON text.
+TraitsData::trait_by_id(&self, id: &str) -> Option<&TraitDef> // Finds a trait by id.
+
+game_player/src/professions/mod.rs
+
+game_player/src/professions/setup.rs
+pub struct Sandbox { zombie_amount: f32, loot_amount: f32, day_length_min: f32, season: String, difficulty: String } // The sandbox sliders, on top of a difficulty preset.
+Sandbox::clamped(&self) -> Self // Clamps every slider to what the game supports.
+pub struct NewGameSetup { profession: String, traits: Vec<String>, sandbox: Sandbox } // The profession, the traits (up to `maxTraits`) and the sandbox options.
+NewGameSetup::fresh(data: &ProfessionsData) -> Self // A fresh setup on the first profession.
+NewGameSetup::has_trait(&self, id: &str) -> bool // True when the trait is picked.
+NewGameSetup::trait_cost(&self, traits: &TraitsData) -> i32 // Points spent by the picked traits (bad traits are negative, so they give points).
+NewGameSetup::points_left(&self, data: &ProfessionsData, traits: &TraitsData) -> i32 // Points still free to spend (may be negative if a bad save was edited).
+NewGameSetup::can_toggle(&self, id: &str, data: &ProfessionsData, traits: &TraitsData) -> bool // True when the player may pick this trait now (or drop it if it is already picked).
+NewGameSetup::toggle_trait(&mut self, id: &str, data: &ProfessionsData, traits: &TraitsData) -> bool // Picks or drops a trait. Returns true when it changed.
+NewGameSetup::validate(&self, data: &ProfessionsData, traits: &TraitsData) -> Result<(), String> // Checks the setup before a world starts.
+NewGameSetup::to_save(&self) -> serde_json::Value // Save value for the `profession` key.
+NewGameSetup::from_save(value: &serde_json::Value) -> Self // Reads a saved setup; broken data gives the default.
+pub struct StartPlan { kit: Vec<(String, u32)>, dollars: i32, skill_xp: Vec<(String, f32)>, effects: TraitEffects } // Everything a new world needs from the setup screen.
+pub fn start_plan(data: &ProfessionsData, traits: &TraitsData, setup: &NewGameSetup,) -> Result<StartPlan, String> // Works out the kit, cash, skill boost and trait effects of a setup.
+
+game_player/src/professions/state.rs
+pub const SAVE_ID: &str // The save key in `systems.extra`.
+pub struct ProfessionState { setup: NewGameSetup } // The profession, traits and sandbox options of this world. Saved so the
+ProfessionState::new() -> Self // An empty choice (old saves and worlds started before the setup screen).
+ProfessionState::from_setup(setup: NewGameSetup) -> Self // The choice made on the new game screen.
+ProfessionState::setup(&self) -> Option<&NewGameSetup> // The saved choice, if there is one.
+ProfessionState::to_save(&self) -> serde_json::Value // Save value for the `profession` key.
+ProfessionState::from_save(&mut self, value: &serde_json::Value) // Reads a saved value; broken data keeps the current choice.
 
 game_player/src/riding.rs
 pub enum Riding { None, Car, Boat, Horse, Train, Bike } // The one answer to what the player rides (a car, a motorbike, a boat, the owner's horse or the train).
@@ -919,6 +967,46 @@ VaultState::cancel(&mut self) // Aborts any active vault immediately.
 
 game_player/src/vault/probes.rs
 
+game_player/src/vehicles/armor/config.rs
+pub struct ArmorUpgradeDef { name: String, item: String, model: String, offset: [f32; 3], ram_damage_mul: f32, ram_car_damage_mul: f32, zombie_grab_mul: f32, trunk_slots: usize, trunk_weight_kg: f32, fuel_litres: f32, max_hp_mul: f32, top_speed_mul: f32, accel_mul: f32, description: String } // One bolt-on upgrade: the item that fits it, where its model sits, and what it changes.
+pub struct VehicleArmorConfig { fit_reach_m: f32, upgrades: BTreeMap<String, ArmorUpgradeDef> } // Everything in `data/vehicle_armor.json`.
+VehicleArmorConfig::from_json(text: &str) -> Result<Self, String>
+VehicleArmorConfig::load(path: &Path) -> Result<Self, String>
+VehicleArmorConfig::from_repo() -> Result<Self, String>
+VehicleArmorConfig::shared() -> &'static Self // The shared config, read from the repo once (defaults when the file is missing).
+VehicleArmorConfig::upgrade(&self, kind: ArmorKind) -> ArmorUpgradeDef // One upgrade's numbers (the code default when the data file misses it).
+VehicleArmorConfig::item(&self, kind: ArmorKind) -> String // The item that fits one upgrade.
+
+game_player/src/vehicles/armor/effects.rs
+pub struct ArmorEffects { ram_damage_mul: f32, ram_car_damage_mul: f32, zombie_grab_mul: f32, trunk_slots: usize, trunk_weight_kg: f32, fuel_litres: f32, max_hp_mul: f32, top_speed_mul: f32, accel_mul: f32 } // The combined effects of every fitted armor piece.
+ArmorEffects::is_armored(&self) -> bool // True when any piece changes a number (a bare car skips the extra work).
+ArmorEffects::max_hp(&self, base: f32) -> f32 // The maximum HP for a base value with this armor.
+ArmorEffects::fuel_capacity(&self, base: f32) -> f32 // The fuel capacity for a base value with this armor.
+pub fn armor_effects(armor: &VehicleArmor) -> ArmorEffects // The effects using the shared config from `data/vehicle_armor.json`.
+pub fn armor_effects_with(armor: &VehicleArmor, cfg: &VehicleArmorConfig) -> ArmorEffects // The effects using an explicit config (tests, tools).
+
+game_player/src/vehicles/armor/mod.rs
+
+game_player/src/vehicles/armor/state.rs
+pub const ARMOR_COUNT: usize // How many bolt-on armor pieces a car can have.
+pub enum ArmorKind { Bullbar, WindowCages, RoofRack, FuelTank, Plates } // One bolt-on car armor piece.
+ArmorKind::index(self) -> usize
+ArmorKind::id(self) -> &'static str // The data and save id, such as `"window_cages"`.
+ArmorKind::name(self) -> &'static str // The short label the vehicle bay shows.
+ArmorKind::from_id(id: &str) -> Option<Self>
+pub struct VehicleArmor { fitted: [bool; ARMOR_COUNT] } // Which armor pieces one car has fitted.
+VehicleArmor::new() -> Self // No armor fitted.
+VehicleArmor::is_fitted(&self, kind: ArmorKind) -> bool
+VehicleArmor::set(&mut self, kind: ArmorKind, on: bool) -> bool // Turns one piece on or off. Returns false when it was already in that state.
+VehicleArmor::fit(&mut self, kind: ArmorKind) -> bool // Fits one piece. Returns false when it was already fitted.
+VehicleArmor::remove(&mut self, kind: ArmorKind) -> bool // Takes one piece off. Returns false when it was not fitted.
+VehicleArmor::fit_item(&mut self, kind: ArmorKind, inventory: &mut Inventory, cfg: &VehicleArmorConfig,) -> bool // Uses the upgrade's item from the bag to fit it. Returns false when already fitted
+VehicleArmor::fitted_count(&self) -> usize
+VehicleArmor::fitted(&self) -> impl Iterator<Item = ArmorKind> + '_ // Every fitted piece, in [`ArmorKind::ALL`] order.
+VehicleArmor::effects(&self) -> ArmorEffects // What the fitted pieces do to the car, using the shared config.
+VehicleArmor::to_save(&self) -> Value // The save value: the ids of the fitted pieces (an old save has no key at all).
+VehicleArmor::from_save(&mut self, value: &Value) // Restores from a save value. An empty or unknown value leaves the car bare.
+
 game_player/src/vehicles/bike.rs
 pub struct PaintJob { id: String, name: String, model: String, bike_modding_level: u32 } // One paint job from `data/motorbike.json` `paintJobs`.
 pub struct BikeModels { wheel_front: String, wheel_rear: String, wreck: String } // The wheel and wreck models of `data/motorbike.json` `models`.
@@ -1033,9 +1121,9 @@ game_player/src/vehicles/car.rs
 pub const VISUAL_WHEEL_RADIUS: f32 // Radius of the wheel `.glb` the renderer draws (the 4x4's chunky off-road tyre).
 pub const NOISE_INTERVAL: f32
 pub const REAR_HITCH_M: f32 // Distance from the car centre to the rear hitch point where a trailer hooks on.
-pub struct CarDrawState { id: String, colour: String, model_name: String, world_matrix: Mat4, wheel_matrices: [Mat4; 4], door_open: f32, trunk_open: f32, lights_on: bool, braking: bool, reversing: bool, engine_on: bool, engine_rpm: f32, health_fraction: f32, is_wrecked: bool } // Visual draw state of a car for the engine renderer.
+pub struct CarDrawState { id: String, colour: String, model_name: String, world_matrix: Mat4, wheel_matrices: [Mat4; 4], door_open: f32, trunk_open: f32, lights_on: bool, braking: bool, reversing: bool, engine_on: bool, engine_rpm: f32, health_fraction: f32, is_wrecked: bool, armor_parts: Vec<(String, Mat4)> } // Visual draw state of a car for the engine renderer.
 pub struct CarStepEvents { noise_made: Option<(Vec3, f32)>, honk: bool, engine_rpm: f32, crash_intensity: f32, flip_recovered: bool } // Events produced by a car step.
-pub struct Car { id: String, colour: String, body: CarBody, tank: CarFuel, condition: CarHealth, trunk: Inventory, controls: CarControls, lights_on: bool, spin: [f32; 4], driven: bool, driver_id: Option<u64>, door_open: f32, door_hold_timer: f32, trunk_open: f32, trunk_target_open: bool, braking: bool, reversing: bool, engine_on: bool, engine_rpm: f32, noise_timer: f32, manual_lights: Option<bool>, salvaged: bool, stall_left: f32, stall_timer: f32, stall_roll: u32 } // A drivable car entity (port of scripts/Vehicles/Car.cs).
+pub struct Car { id: String, colour: String, body: CarBody, tank: CarFuel, condition: CarHealth, trunk: Inventory, controls: CarControls, lights_on: bool, spin: [f32; 4], driven: bool, driver_id: Option<u64>, door_open: f32, door_hold_timer: f32, trunk_open: f32, trunk_target_open: bool, braking: bool, reversing: bool, engine_on: bool, engine_rpm: f32, noise_timer: f32, manual_lights: Option<bool>, salvaged: bool, stall_left: f32, stall_timer: f32, stall_roll: u32, armor: VehicleArmor, base_health: f32, base_tank_litres: f32, base_trunk_slots: usize, base_trunk_weight: f32 } // A drivable car entity (port of scripts/Vehicles/Car.cs).
 Car::new(id: impl Into<String>, colour: impl Into<String>, cfg: &VehicleConfigData) -> Self
 Car::is_driven(&self) -> bool
 Car::flat_forward(&self) -> Vec3 // The car's forward direction flattened onto the ground plane.
@@ -1053,6 +1141,8 @@ Car::can_salvage(&self) -> bool // True when this car is a wreck that has not be
 Car::mark_salvaged(&mut self) // Marks a wreck as stripped so it gives no more parts.
 Car::part_statuses(&self) -> Vec<PartStatus> // One row per part for the hood inspect panel.
 Car::use_part_item(&mut self, kind: PartKind, inventory: &mut Inventory) -> Option<PartRepair> // Uses a part item from the bag on one part.
+Car::armor_effects(&self) -> ArmorEffects // The armor's combined effects (ram, grabs, storage, fuel, hull, speed).
+Car::fit_armor(&mut self, kind: ArmorKind, inventory: &mut Inventory) -> bool // Fits one armor piece from the bag at the vehicle bay. Returns true when it was fitted.
 Car::step(&mut self, dt: f32, input: Option<&CarInput>, is_night: bool, cfg: &VehicleConfigData, physics: &PhysicsWorld,) -> CarStepEvents // Advance car logic and physics for one step.
 Car::to_record(&self) -> serde_json::Value
 Car::apply_record(&mut self, record: &serde_json::Value)
@@ -1080,6 +1170,7 @@ game_player/src/vehicles/fuel.rs
 pub struct CarFuel { capacity: f32, litres: f32 } // The petrol tank: litres in, litres out (port of scripts/Vehicles/CarFuel.cs).
 CarFuel::new(capacity: f32) -> Self
 CarFuel::capacity(&self) -> f32
+CarFuel::set_capacity(&mut self, capacity: f32) // Changes the tank size (extra fuel tank armor); the litres inside are kept, capped.
 CarFuel::litres(&self) -> f32
 CarFuel::is_empty(&self) -> bool
 CarFuel::fraction(&self) -> f32
@@ -1096,6 +1187,7 @@ CarHealth::is_wrecked(&self) -> bool
 CarHealth::fraction(&self) -> f32
 CarHealth::damage(&mut self, amount: f32)
 CarHealth::set(&mut self, value: f32)
+CarHealth::set_max(&mut self, max: f32) // Changes the maximum HP (armor plates) keeping the damage taken the same.
 CarHealth::repair(&mut self, amount: f32) -> f32
 CarHealth::parts(&self) -> &VehicleParts // The five wear parts (engine, battery, tires, fuel tank, chassis).
 CarHealth::drive_effects(&self) -> DriveEffects // What the part health does to driving.
@@ -1127,6 +1219,7 @@ Cars::exit(&mut self, car_id: &str, physics: &PhysicsWorld) -> Vec3 // Exits the
 Cars::run_over(&mut self, targets: &[(u64, Vec3)]) -> Vec<(u64, DamageInfo, Vec3)> // Checks moving cars against targets (zombies/animals) for collisions.
 Cars::repair(&mut self, car_id: &str, inventory: &mut Inventory) -> bool // Repairs a car with one scrap_metal from the bag (+50 HP); revives wrecked cars.
 Cars::repair_with_parts(&mut self, car_id: &str, inventory: &mut Inventory) -> bool // Repairs a car with one `car_parts` from the bag (+150 HP); revives wrecked cars.
+Cars::fit_armor(&mut self, car_id: &str, kind: ArmorKind, inventory: &mut Inventory,) -> bool // Fits one bolt-on armor piece on a car from the bag (V2). Returns true when fitted.
 Cars::damage_boxes(&self) -> Vec<CarDamageBox> // Returns damage bounding boxes for all live cars.
 Cars::apply_zombie_damage(&mut self, zombie_positions: &[Vec3], dt: f32) -> Vec<(String, f32)> // Evaluates damage from attacking/chasing zombies to all live cars.
 Cars::refuel(&mut self, car_id: &str, inventory: &mut Inventory) -> bool // Pours a fuel_can item into the car's tank.
@@ -1272,3 +1365,30 @@ CarDamageBox::new(id: impl Into<String>, position: Vec3, rotation: Quat, half_si
 pub fn is_zombie_in_reach(car_pos: Vec3, car_rot: Quat, half_size: Vec3, reach: f32, zombie_pos: Vec3,) -> bool // Checks if a zombie position is within attack reach of a car.
 pub fn count_zombies_in_reach(car_pos: Vec3, car_rot: Quat, half_size: Vec3, reach: f32, zombies: &[Vec3],) -> usize // Counts how many attacking/chasing zombies are within reach of a car.
 pub fn calculate_zombie_damage(cars: &[CarDamageBox], zombies: &[Vec3], hit_damage: f32, hit_seconds: f32, reach: f32, dt: f32,) -> Vec<(String, f32)> // Pure function calculating zombie damage per car.
+
+game_player/src/weight/carried.rs
+pub fn item_weight(def: &ItemDef, cfg: &WeightConfig) -> f32 // Weight of one unit of an item in kg: its own weight, or the category default
+pub fn carried_weight(inventory: &Inventory, registry: &ItemRegistry, cfg: &WeightConfig) -> f32 // Total weight of the bag in kg. Every unit of a stack counts.
+
+game_player/src/weight/config.rs
+pub struct WeightSteps { slow_at_ratio: f32, slow_speed_mul: f32, crawl_at_ratio: f32, crawl_speed_mul: f32, hard_cap_mul: f32 } // The speed steps taken when the bag is over the carry limit.
+pub struct WeightConfig { base_kg: f32, category_kg: BTreeMap<String, f32>, pack_kg: BTreeMap<String, f32>, pack_quick_slots: BTreeMap<String, usize>, max_quick_slots: usize, strength_skill: String, strength_kg_per_level: f32, steps: WeightSteps } // Everything from `data/weight.json`.
+WeightConfig::from_repo() -> Result<Self, String> // Loads `data/weight.json` from the repository root.
+WeightConfig::load(path: &Path) -> Result<Self, String> // Reads a weight JSON file at `path`.
+WeightConfig::from_json(raw: &str) -> Result<Self, String> // Parses and checks weight configuration from JSON text.
+WeightConfig::category_default(&self, category: &str) -> f32 // The default weight of an item category, or 0 when the category is not listed.
+WeightConfig::validate(&self) -> Result<(), String> // Rejects numbers that would make the carry rule nonsense.
+
+game_player/src/weight/encumbrance.rs
+pub enum CarryLevel { Normal, Heavy, Crawl } // How loaded the player is.
+CarryLevel::index(self) -> u8 // 0 normal, 1 heavy, 2 crawl (for the HUD and saves).
+CarryLevel::is_heavy(self) -> bool // True when the bag is over the carry limit (the HUD weight line shows).
+CarryLevel::label(self) -> &'static str // Short label for the bag and HUD.
+pub struct Encumbrance { level: CarryLevel, speed_mul: f32, can_sprint: bool } // One frame's carry result: the level, the walk multiplier and whether sprint is allowed.
+pub struct CarryInputs { gear_kg: f32, quick_slots: usize, strength_level: u32, extra_kg: f32 } // The plain numbers the carry limit needs, so the rule stays free of game state.
+pub fn carry_limit(inputs: &CarryInputs, cfg: &WeightConfig) -> f32 // The carry limit in kg: base + gear + strength + extra. Never below 1 kg.
+pub fn evaluate(total_kg: f32, limit_kg: f32, cfg: &WeightConfig) -> Encumbrance // Walk speed and sprint from the carried weight against the limit.
+pub fn gear_bonus_kg(inventory: &Inventory, clothing: &ClothingState, clothing_cfg: &ClothingConfig, cfg: &WeightConfig,) -> f32 // Kg added by the worn clothing rigs and the packs carried in the bag.
+pub fn gear_quick_slots(inventory: &Inventory, clothing: &ClothingState, clothing_cfg: &ClothingConfig, cfg: &WeightConfig,) -> usize // Quick pouch slots from the worn clothing rigs and the packs in the bag,
+
+game_player/src/weight/mod.rs

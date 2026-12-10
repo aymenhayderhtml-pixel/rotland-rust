@@ -71,6 +71,8 @@ pub(super) fn spawn_entities(
                 Ok(state) => play.play = Some(state),
                 Err(e) => log::warn!("play systems not loaded: {e}"),
             }
+            // V10 P2: the profession kit, skill boost, traits and sandbox of a new game
+            crate::profession_play::apply_new_game(play, session);
             let equipped_item = play.play.as_ref().and_then(|p| p.hotbar.equipped_item_id());
             let equipped_weapon = play.play.as_ref().and_then(|p| p.equipped_weapon());
             let is_gun = equipped_weapon.as_ref().is_some_and(|d| d.is_gun());

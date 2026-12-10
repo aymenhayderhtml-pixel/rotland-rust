@@ -1,8 +1,8 @@
 use engine::egui::{self, pos2, Align2, Color32, FontId};
 
 use super::{
-    ammo, boat_motor, boosts, clock, comfort, compass, crosshair, damage, death, downed, events, fps, hotbar, key_bar,
-    medical, notification, pickup, region_banner, safe_zone, scope, stealth, text, vehicle, vitals, warmth, HudConfig, HudState, IconCache,
+    ammo, boat_motor, boosts, chase_meter, clock, comfort, compass, crosshair, damage, death, downed, events, fps, hotbar, key_bar,
+    medical, notification, pickup, region_banner, safe_zone, scope, stealth, text, vehicle, vitals, warmth, weight, world_event, HudConfig, HudState, IconCache,
 };
 
 /// Draws the HUD overlay using egui painter with explicit IconCache.
@@ -69,6 +69,7 @@ fn draw_top_overlays(painter: &egui::Painter, screen: &egui::Rect, s: &HudState,
         );
     }
     region_banner::draw_region_banner(painter, screen, s.region_banner.as_ref(), scale);
+    world_event::draw_world_event_banner(painter, screen, s.world_event.as_ref(), scale);
 
     // 6. Crosshair in screen center (hidden when holding melee, scoped, driving, downed, or dead)
     if s.vehicle.is_none()
@@ -126,8 +127,14 @@ fn draw_vitals_and_bars(
     // 8d. Stealth eye with the visibility value and the noise rings (V10 C1)
     stealth::draw_stealth(painter, screen, s.stealth.as_ref(), time, scale);
 
+    // 8d2. Night chase bar with 4 pips (V10 W6 Z6)
+    chase_meter::draw_chase_meter(painter, screen, s.chase_meter.as_ref(), scale);
+
     // 8e. Medical condition chips: bleeding, fracture, infection, food poisoning (V10 S1)
     medical::draw_medical_row(painter, screen, s.medical.as_ref(), scale, config);
+
+    // 8f. Carry weight line while over the limit (V10 S5)
+    weight::draw_weight(painter, screen, s.weight.as_ref(), scale);
 
     // 9. Pet Dog HUD strip above needs
     vitals::draw_dog_hud(painter, screen, time, s.dog.as_ref(), scale);

@@ -1,0 +1,48 @@
+{
+  "night": {
+    "startHour": 20.0,
+    "dawnHour": 6.0,
+    "xpMultiplier": 2.0
+  },
+  "heat": {
+    "max": 100.0,
+    "shotFill": 28.0,
+    "sprintFillPerSecond": 9.0,
+    "seenFillPerSecond": 12.0,
+    "nearRadiusM": 22.0,
+    "seenRadiusM": 30.0,
+    "gunshotMinRadiusM": 25.0,
+    "coolPerSecond": 3.0,
+    "quietCoolPerSecond": 8.0,
+    "indoorCoolPerSecond": 14.0,
+    "levelSteps": [20.0, 45.0, 70.0, 92.0]
+  },
+  "levels": {
+    "speedMultipliers": [1.0, 1.05, 1.1, 1.16, 1.24],
+    "hearingMultipliers": [1.0, 1.1, 1.2, 1.32, 1.45],
+    "callRadiusM": [0.0, 12.0, 20.0, 30.0, 42.0],
+    "callEverySeconds": 5.0,
+    "runnerGroup": [0, 0, 0, 0, 3],
+    "runnerRingMinM": 18.0,
+    "runnerRingMaxM": 30.0
+  },
+  "hud": {
+    "barLeftPx": 24.0,
+    "barBottomPx": 150.0,
+    "barWidthPx": 96.0,
+    "barHeightPx": 8.0,
+    "pipCount": 4,
+    "pipGapPx": 4.0,
+    "backColor": "#1a1a1a",
+    "fillColor": "#ffd23d",
+    "hotColor": "#ff5a4a",
+    "labelGapPx": 6.0,
+    "labelFontPx": 12.0
+  },
+  "_why": {
+    "night.xpMultiplier": "new: DECISIONS 2026-12-10 (owner asked for double XP at night)",
+    "heat": "new: DECISIONS 2026-12-10 (4 gunshots or ~10 s of being seen reach level 4, so a fight ramps up but hiding calms it)",
+    "levels.speedMultipliers": "new: DECISIONS 2026-12-10 (level 4 is +24%, noticeable but still fair)",
+    "levels.runnerGroup": "new: DECISIONS 2026-12-10 (a small group, the runner kind is already the fast one)"
+  }
+}

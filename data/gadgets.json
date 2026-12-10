@@ -1,0 +1,69 @@
+{
+  "_source": "new: DECISIONS 2026-12-10 (V10 W6 C4 gadgets: timers, radii, trap hold, C4 blast)",
+  "activeRangeM": 60.0,
+  "throwSpeed": 14.0,
+  "gravity": 9.8,
+  "bounceRestitution": 0.3,
+  "kinds": {
+    "smoke_grenade": {
+      "name": "Smoke Grenade",
+      "item": "smoke_grenade",
+      "model": "smoke_grenade",
+      "effect": "smoke",
+      "fuseS": 1.6,
+      "durationS": 18.0,
+      "radiusM": 6.0,
+      "pulseEveryS": 0.35
+    },
+    "hand_flare": {
+      "name": "Hand Flare",
+      "item": "hand_flare",
+      "model": "hand_flare",
+      "effect": "flare",
+      "fuseS": 0.8,
+      "durationS": 25.0,
+      "radiusM": 3.0,
+      "pulseEveryS": 1.0,
+      "lightRadiusM": 14.0,
+      "lureRadiusM": 30.0
+    },
+    "noise_decoy": {
+      "name": "Noise Decoy",
+      "item": "noise_decoy",
+      "model": "noise_decoy",
+      "effect": "decoy",
+      "fuseS": 1.0,
+      "durationS": 8.0,
+      "radiusM": 5.0,
+      "pulseEveryS": 1.5,
+      "lureRadiusM": 22.0,
+      "noiseRadiusM": 45.0
+    },
+    "bear_trap": {
+      "name": "Bear Trap",
+      "item": "bear_trap",
+      "model": "bear_trap",
+      "effect": "bear_trap",
+      "radiusM": 1.2,
+      "damage": 45.0,
+      "holdSeconds": 6.0
+    },
+    "c4_charge": {
+      "name": "C4 Charge",
+      "item": "c4_charge",
+      "model": "c4_charge",
+      "effect": "c4",
+      "blastRadiusM": 9.0,
+      "maxDamage": 220.0,
+      "minEdgeFrac": 0.2,
+      "knockback": 10.0,
+      "noiseRadiusM": 100.0
+    },
+    "detonator": {
+      "name": "Detonator",
+      "item": "detonator",
+      "model": "detonator",
+      "effect": "detonator"
+    }
+  }
+}

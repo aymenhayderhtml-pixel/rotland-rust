@@ -78,6 +78,9 @@ pub struct Zombies {
     pub noise_muffle: f32,
     /// V10 C1: how visible the player is (0..1), scaling every zombie's notice range.
     pub player_visibility: f32,
+    /// V10 W6 Z6: night chase speed and hearing multipliers (1.0 by day).
+    pub night_speed_mult: f32,
+    pub night_hearing_mult: f32,
     /// data/special_zombies.json, loaded once; None if it failed (specials then act as plain zombies).
     pub special_cfg: Option<Arc<SpecialConfig>>,
     /// data/zombie_anim.json: crossfade times, speed-matched rates and death angles.
@@ -110,6 +113,8 @@ pub struct Zombies {
     pub acid: game::zombie::AcidPuddles,
     /// V10 Z1: acid blobs still flying.
     pub acid_blobs: Vec<game::zombie::AcidBlob>,
+    /// V10 W6 W5: speed multiplier for newly spawned zombies (a night world event). 1.0 normally.
+    pub event_speed_mult: f32,
 }
 
 /// Looks made from a walker model with a colour tint and a body scale:
@@ -235,6 +240,8 @@ impl Zombies {
             wind_cfg: new_wind_cfg(),
             noise_muffle: 0.0,
             player_visibility: 1.0,
+            night_speed_mult: 1.0,
+            night_hearing_mult: 1.0,
             special_cfg,
             anim_cfg: game::zombie::anim_fade::ZombieAnimConfig::from_repo().unwrap_or_default(),
             far_cfg: game::far_lod::FarZombieConfig::load_default().unwrap_or_default(),
@@ -252,6 +259,7 @@ impl Zombies {
             gore: gore_state::GoreState::load(),
             acid: game::zombie::AcidPuddles::new(),
             acid_blobs: Vec::new(),
+            event_speed_mult: 1.0,
             stalker_cfg: stalker_spawn::load_stalker_cfg(),
             player_facing: glam::Vec3::ZERO,
         }
@@ -313,6 +321,8 @@ impl Zombies {
             wind_cfg: new_wind_cfg(),
             noise_muffle: 0.0,
             player_visibility: 1.0,
+            night_speed_mult: 1.0,
+            night_hearing_mult: 1.0,
             special_cfg: None,
             anim_cfg: game::zombie::anim_fade::ZombieAnimConfig::default(),
             far_cfg: game::far_lod::FarZombieConfig::default(),
@@ -330,6 +340,7 @@ impl Zombies {
             gore: gore_state::GoreState::load(),
             acid: game::zombie::AcidPuddles::new(),
             acid_blobs: Vec::new(),
+            event_speed_mult: 1.0,
             stalker_cfg: None,
             player_facing: glam::Vec3::ZERO,
         }

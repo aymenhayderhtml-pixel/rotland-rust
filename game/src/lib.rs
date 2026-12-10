@@ -12,7 +12,7 @@ pub use game_core::{
     profile_stats, skills, weapons,
 };
 pub use game_zombie::{
-    director, flowfield, horde, metro_spawn, poi_zombies, spawner, spawner_config, stadium_horde, street_herds,
+    director, flowfield, horde, metro_spawn, night_chase, poi_zombies, spawner, spawner_config, stadium_horde, street_herds,
     zombie, zombie_voices,
 };
 pub use game_zombie::chasing; // new: R44 safe house travel check
@@ -24,12 +24,13 @@ pub use game_zombie::horse_target; // new: R53-06 (shared line)
 pub use game_camp::{
     blood_moon, bounties, building, camp, camp_guards, camp_jobs, camp_nights, camp_upgrades, campfire, claims, comfort, crafting, economy, factions,
     farming, guild, gunsmith, map, power, rescue, rescue_floor, rescue_place, team_anim, workstations,
+    world_events,
 };
 pub use game_player::{
     clothing, death_anim, downed, fishing, fp_motion, gun_feel, guns, heavy_carry, hygiene, hit_feel, hit_react, ladders, medical, melee_combo,
-    night_vision, nutrition, player, riding_weapon, survival, swim_hands, swimming, train, trees, vault, vehicles,
+    night_vision, nutrition, player, professions, riding_weapon, survival, swim_hands, swimming, train, trees, vault, vehicles, weight,
 };
-pub use game_world::{animal_fights, animals, crows, dogs, grenade, guns_fire, horse_herds, horses, melee, melee_depth, melee_guard, orders, pens, projectiles, radio, raiders, safe_house};
+pub use game_world::{animal_fights, animals, crows, dogs, gadgets, grenade, guns_fire, horse_herds, horses, melee, melee_depth, melee_guard, orders, pens, projectiles, radio, raiders, safe_house};
 
 pub use game_core::armor::*;
 pub use game_core::springs; // new: R85 springs (S9)
@@ -65,6 +66,7 @@ pub use game_zombie::metro_spawn::*;
 pub use game_zombie::mine_spawn::*; // new: MINE-7 mine zombie spawn points
 pub use game_zombie::nests; // new: V10 W4 Z3 plague nests
 pub use game_camp::towers; // new: V10 W5 W7 radio towers
+pub use game_camp::furniture; // new: V10 W6 B7 furniture pieces
 pub use game_camp::traps; // new: V10 W5 B3 placeable traps
 pub use game_zombie::poi_zombies::*;
 pub use game_zombie::spawner::{

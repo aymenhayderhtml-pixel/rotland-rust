@@ -18,6 +18,9 @@ impl Camp {
             sys.extra.insert("gunsmith_level".into(), serde_json::json!(self.upgrades.gunsmith_level));
         }
         sys.extra.insert("skills".into(), self.skills.to_save());
+        // V10 P2: the profession, traits and sandbox the world started with
+        sys.extra
+            .insert(game::professions::SAVE_ID.into(), self.profession.to_save());
         sys.extra.insert("bounties".into(), self.bounties.to_save());
         sys.extra.insert("distress".into(), self.distress.to_save());
         sys.extra.insert(game::factions::FACTIONS_SAVE_ID.into(), self.factions.to_save());
@@ -76,6 +79,10 @@ impl Camp {
         }
         if let Some(v) = sys.extra.get("skills") {
             self.skills.from_save(v);
+        }
+        // V10 P2: the saved profession choice (old saves have no key)
+        if let Some(v) = sys.extra.get(game::professions::SAVE_ID) {
+            self.profession.from_save(v);
         }
         if let Some(v) = sys.extra.get("bounties")
             && let Err(e) = self.bounties.from_save(v)

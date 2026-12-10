@@ -512,6 +512,84 @@ def trap_auto_turret():
     return bms
 
 
+# V10 W6 C4: the gadgets.
+def smoke_grenade():
+    bms = [_cyl(0.05, 0.05, 0.0, 0.17, "rock_mid", seg=12),
+           _cyl(0.052, 0.052, 0.035, 0.06, "white", seg=12),
+           _cyl(0.052, 0.052, 0.11, 0.135, "wheat_gold", seg=12),
+           _cyl(0.03, 0.03, 0.17, 0.2, "metal"),
+           _box((0.02, 0.11, 0.012), (0.02, -0.04, 0.2), "chrome"),
+           _box((0.03, 0.02, 0.02), (0.02, 0.02, 0.205), "gun_black")]
+    for i in range(8):
+        a = i * math.pi / 4
+        bms.append(_box((0.014, 0.006, 0.006),
+                        (0.065 + 0.016 * math.cos(a), 0.0, 0.21 + 0.016 * math.sin(a)),
+                        "brass", rot=(0.0, a, 0.0)))
+    return bms
+
+
+def hand_flare():
+    return [_cyl(0.026, 0.026, 0.0, 0.26, "shirt_red", seg=12),
+            _cyl(0.027, 0.027, 0.08, 0.15, "white", seg=12),
+            _cyl(0.028, 0.028, 0.26, 0.3, "gun_black", seg=12),
+            _cyl(0.018, 0.018, 0.3, 0.325, "rock_dark", seg=8),
+            _box((0.018, 0.024, 0.02), (0.024, 0.0, 0.285), "chrome")]
+
+
+def noise_decoy():
+    bms = [_box((0.15, 0.1, 0.13), (0.0, 0.0, 0.065), "cloth_olive"),
+           _box((0.1, 0.012, 0.08), (0.0, -0.052, 0.07), "gun_black"),
+           _box((0.09, 0.008, 0.01), (0.0, 0.0, 0.135), "metal"),
+           _box((0.02, 0.015, 0.015), (0.055, -0.02, 0.137), "chrome"),
+           _cyl(0.045, 0.045, 0.0, 0.01, "gun_black", seg=12)]
+    for i in range(3):
+        bms.append(_box((0.08, 0.008, 0.008), (0.0, -0.058, 0.045 + i * 0.02), "metal"))
+    bms.append(_box((0.006, 0.006, 0.15), (-0.065, 0.05, 0.2), "chrome", rot=(0.2, 0.3, 0.0)))
+    bms.append(_cyl(0.012, 0.012, 0.135, 0.15, "red_paint", seg=6))
+    return bms
+
+
+def bear_trap():
+    bms = [_cyl(0.16, 0.16, 0.0, 0.025, "rust", seg=14),
+           _cyl(0.07, 0.07, 0.025, 0.04, "metal", seg=10),
+           _cyl(0.02, 0.02, 0.04, 0.06, "chrome", seg=8)]
+    for s in (-1, 1):
+        bms.append(_box((0.3, 0.03, 0.02), (0.0, 0.0, 0.07), "metal",
+                        rot=(0.0, s * 0.35, 0.0)))
+        for i in range(5):
+            x = -0.12 + i * 0.06
+            bms.append(common.make_frustum(0.008, 0.001, 0.08, 0.12, segments=4,
+                                           center=(x, 0.0), color="chrome"))
+    for s in (-1, 1):
+        bms.append(_cyl(0.025, 0.025, 0.0, 0.05, "gun_black", seg=8))
+    return bms
+
+
+def c4_charge():
+    bms = [_box((0.26, 0.15, 0.09), (0.0, 0.0, 0.045), "cloth_olive"),
+           _box((0.03, 0.16, 0.095), (-0.07, 0.0, 0.045), "gun_black"),
+           _box((0.03, 0.16, 0.095), (0.07, 0.0, 0.045), "gun_black"),
+           _box((0.1, 0.07, 0.03), (0.05, 0.03, 0.105), "rock_dark"),
+           _box((0.065, 0.04, 0.006), (0.05, 0.03, 0.122), "red_paint"),
+           _box((0.02, 0.02, 0.01), (-0.06, -0.04, 0.095), "chrome")]
+    for x in (-0.1, 0.0, 0.1):
+        bms.append(_cyl(0.012, 0.012, 0.0, 0.05, "brass", seg=6))
+        bms.append(_box((0.006, 0.006, 0.08), (x, -0.08, 0.06), "red_paint" if x < 0 else "gun_black",
+                        rot=(0.6, 0.0, 0.0)))
+    return bms
+
+
+def detonator():
+    return [_box((0.12, 0.09, 0.13), (0.0, 0.0, 0.065), "red_paint"),
+            _box((0.1, 0.06, 0.06), (0.0, 0.02, 0.03), "gun_black"),
+            _cyl(0.014, 0.014, 0.13, 0.2, "chrome", seg=8),
+            _cyl(0.045, 0.045, 0.2, 0.225, "metal", seg=10),
+            _cyl(0.05, 0.05, 0.225, 0.238, "rust", seg=10),
+            _cyl(0.018, 0.018, 0.0, 0.02, "brass", seg=8),
+            _box((0.012, 0.02, 0.07), (0.065, -0.02, 0.08), "chrome"),
+            _cyl(0.012, 0.012, 0.0, 0.025, "gun_black", seg=6)]
+
+
 BUILDERS = {
     "arrow": arrow,
     "arrow_broken": arrow_broken,
@@ -601,5 +679,12 @@ BUILDERS = {
     "trap_blade": trap_blade,
     "trap_tripwire_flare": trap_tripwire_flare,
     "trap_auto_turret": trap_auto_turret,
+    # V10 W6 C4 gadgets
+    "smoke_grenade": smoke_grenade,
+    "hand_flare": hand_flare,
+    "noise_decoy": noise_decoy,
+    "bear_trap": bear_trap,
+    "c4_charge": c4_charge,
+    "detonator": detonator,
     **weapon_attachments.ICON_BUILDERS,
 }

@@ -95,16 +95,16 @@ impl CraftingSystem {
     }
 
     /// True when a craft at this station could start now: no craft running, player alive,
-    /// station matches, campfire nearby if needed, and bag contains all inputs.
-    /// // Godot: CraftingSystem.cs CanCraft
-    pub fn can_craft(
+    /// station matches, campfire nearby if needed, and `has` says every input is available.
+    /// `has` lets the caller count the bag plus nearby chests.
+    pub fn can_craft_with(
         &self,
         recipe_id: &str,
         station: &str,
-        inventory: &Inventory,
         near_lit_campfire: bool,
         is_dead: bool,
         registry: &RecipeRegistry,
+        has: impl Fn(&str, u32) -> bool,
     ) -> bool {
         if self.active.is_some() || is_dead {
             return false;
@@ -118,10 +118,29 @@ impl CraftingSystem {
         if station == CAMPFIRE_STATION && !near_lit_campfire {
             return false;
         }
-        recipe
-            .inputs
-            .iter()
-            .all(|input| inventory.has(&input.id, input.count))
+        recipe.inputs.iter().all(|input| has(&input.id, input.count))
+    }
+
+    /// True when a craft at this station could start now: no craft running, player alive,
+    /// station matches, campfire nearby if needed, and bag contains all inputs.
+    /// // Godot: CraftingSystem.cs CanCraft
+    pub fn can_craft(
+        &self,
+        recipe_id: &str,
+        station: &str,
+        inventory: &Inventory,
+        near_lit_campfire: bool,
+        is_dead: bool,
+        registry: &RecipeRegistry,
+    ) -> bool {
+        self.can_craft_with(
+            recipe_id,
+            station,
+            near_lit_campfire,
+            is_dead,
+            registry,
+            |id, count| inventory.has(id, count),
+        )
     }
 
     /// Takes the inputs and starts the craft. Returns false and makes no change if CanCraft fails.

@@ -83,6 +83,7 @@ pub(super) fn step_zombie_core(
     render: &mut RenderState,
     player_unreachable: bool,
     player_in_safe_zone: bool,
+    smoke_sight: f32,
 ) -> (Option<Vec3>, Vec3, Vec<f32>) {
     if let (Some(play_state), Some(w)) = (play.play.as_mut(), world.world_gen.as_ref()) {
         crate::mega_herd_play::step_frame(
@@ -114,7 +115,8 @@ pub(super) fn step_zombie_core(
         .play
         .as_ref()
         .map_or(0.0, |pl| pl.camp.skills.get_bonus("stealthReduce"));
-    z.player_visibility = (base_vis * (1.0 - stealth_reduce).max(0.25)).clamp(0.0, 1.0);
+    z.player_visibility =
+        (base_vis * (1.0 - stealth_reduce).max(0.25) * smoke_sight).clamp(0.0, 1.0);
 
     let z_out: ZombieStepOut = step_zombies_and_events(
         dt,

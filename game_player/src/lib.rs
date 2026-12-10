@@ -20,6 +20,7 @@ pub mod mining;
 pub mod night_vision;
 pub mod nutrition;
 pub mod player;
+pub mod professions;
 pub mod riding;
 pub mod riding_weapon;
 pub mod riding_water;
@@ -32,6 +33,7 @@ pub mod trees;
 pub mod train;
 pub mod vault;
 pub mod vehicles;
+pub mod weight;
 
 pub use death_anim::{DeathAnimConfig, DeathCause, DeathChoice, DeathClipSpec, ZombieDeathClips};
 pub use downed::{BANDAGE_ITEM, Downed, DownedConfig, DownedEvent, DownedPhase, ReviveBy};

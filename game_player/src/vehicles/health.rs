@@ -61,6 +61,23 @@ impl CarHealth {
         self.current = value.clamp(0.0, self.max);
     }
 
+    /// Changes the maximum HP (armor plates) keeping the damage taken the same.
+    /// A wrecked car stays wrecked: fitting armor never revives it.
+    pub fn set_max(&mut self, max: f32) {
+        let max = max.max(1.0);
+        if (max - self.max).abs() < 0.01 {
+            return;
+        }
+        let was_wrecked = self.current <= 0.0;
+        let damage = (self.max - self.current).max(0.0);
+        self.max = max;
+        self.current = if was_wrecked {
+            0.0
+        } else {
+            (max - damage).clamp(0.0, max)
+        };
+    }
+
     pub fn repair(&mut self, amount: f32) -> f32 {
         if amount <= 0.0 {
             return 0.0;

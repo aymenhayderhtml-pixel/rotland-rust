@@ -128,8 +128,12 @@ pub struct PlayState {
     /// V10 W4 B4: claimed safehouses (claim flags, boards) from data/claims.json.
     pub claims: crate::claims::ClaimsPlay,
     pub night_vision: game::NightVision,
+    /// V10 W6 C4: smoke grenades, flares, decoys, bear traps, C4 and the detonator.
+    pub gadgets: crate::gadgets::GadgetsPlay,
     pub metro_herds: crate::play_metro::MetroHerdRuntime,
     pub mega_herds: crate::mega_herd_play::MegaHerdRuntime,
+    /// V10 W6 W5: curveball world events (saved under "world_events").
+    pub world_events: crate::world_events::WorldEventsPlay,
     pub stadium_horde: crate::stadium_horde_play::StadiumHordeRuntime, // R45-05
     pub surgery: crate::play_metro::SurgeryUse,
 }
@@ -164,6 +168,11 @@ impl PlayState {
     /// Mutable access to the player's gun magazines (R56-05).
     pub fn shooting_mut(&mut self) -> &mut Shooting {
         &mut self.shooting
+    }
+
+    /// Sets the loot multiplier of crate rolls (V10 P2 sandbox).
+    pub fn set_loot_multiplier(&mut self, value: f32) {
+        self.loot_multiplier = if value.is_finite() { value.max(0.0) } else { 1.0 };
     }
 
     /// The metro spawn settings (for the stats' `metroDensity`). R45-05.
@@ -271,8 +280,10 @@ impl PlayState {
             hygiene: game::hygiene::HygieneState::new(),
             claims,
             night_vision: game::NightVision::new(),
+            gadgets: crate::gadgets::GadgetsPlay::default(),
             metro_herds: crate::play_metro::MetroHerdRuntime::default(),
             mega_herds: crate::mega_herd_play::MegaHerdRuntime::default(),
+            world_events: crate::world_events::WorldEventsPlay::new(seed as i32),
             stadium_horde: crate::stadium_horde_play::StadiumHordeRuntime::default(), // R45-05
             surgery: crate::play_metro::SurgeryUse::default(),
         })

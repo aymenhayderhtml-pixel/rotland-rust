@@ -43,6 +43,10 @@ pub(super) fn car_parts(
             name_buf.clear();
             let _ = write!(name_buf, "car_tailgate_{}", d.colour);
             push_part(&name_buf, gate, Vec3::new(-0.74, 0.15, 0.0));
+            // Fitted bolt-on armor rides on the body (V10 W6 V2).
+            for (name, matrix) in &d.armor_parts {
+                push_part(name, *matrix, Vec3::ZERO);
+            }
         }
         states
     } else {

@@ -58,8 +58,14 @@ pub fn render_frame(
         .as_ref()
         .map(|s| s.frame_info(render.camera.position, session.time))
         .unwrap_or_default();
+    // V10 W6 W4D: the Ruined Mall inside world (entry #5) uses the same inside-mode consumers.
+    let mall_info = world
+        .mall
+        .as_ref()
+        .map(|m| m.frame_info(render.camera.position, session.time))
+        .unwrap_or_default();
     let inside_info: &crate::mine::MineFrameInfo =
-        if hospital_info.inside { &hospital_info } else if bunker_info.inside { &bunker_info } else if sewer_info.inside { &sewer_info } else { &mine_info };
+        if hospital_info.inside { &hospital_info } else if bunker_info.inside { &bunker_info } else if sewer_info.inside { &sewer_info } else if mall_info.inside { &mall_info } else { &mine_info };
     let inside = inside_info.inside;
     // MINE-4C: the mine furniture is built once from the pack, then drawn like any prop.
     if let (Some(pack), Some(mine)) = (render.pack.as_ref(), render.mine.as_mut()) {
@@ -89,6 +95,14 @@ pub fn render_frame(
         sewers.pump(&gpu.device, &mut world.physics, actors.player);
         sewers.note_frame(&sewer_info, actors.player);
     }
+    // V10 W6 W4D: the mall furniture and its blocks (uploaded and solid near the player).
+    if let (Some(pack), Some(mall)) = (render.pack.as_ref(), world.mall.as_mut()) {
+        mall.ensure_dressed(&gpu.device, pack, &mut render.library);
+    }
+    if let Some(mall) = world.mall.as_mut() {
+        mall.pump(&gpu.device, &mut world.physics, actors.player);
+        mall.note_frame(&mall_info, actors.player);
+    }
     let bunker_props: Vec<crate::props::Placed> = world
         .bunker
         .as_ref()
@@ -109,10 +123,15 @@ pub fn render_frame(
         .as_ref()
         .map(|h| h.visible_props(&hospital_info).copied().collect())
         .unwrap_or_default();
+    let mall_props: Vec<crate::props::Placed> = world
+        .mall
+        .as_ref()
+        .map(|m| m.visible_props(&mall_info).copied().collect())
+        .unwrap_or_default();
     // Inside mode drops every chunk prop, bench and gunsmith prop (take(0) of their lists).
     let props_limit = if inside { 0 } else { usize::MAX };
-    // Inside the hospital, the bunker or the sewers the mine is neither pumped nor drawn this frame.
-    let mine_for_draw = if hospital_info.inside || bunker_info.inside || sewer_info.inside { None } else { render.mine.as_mut() };
+    // Inside the hospital, the bunker, the sewers or the mall the mine is neither pumped nor drawn this frame.
+    let mine_for_draw = if hospital_info.inside || bunker_info.inside || sewer_info.inside || mall_info.inside { None } else { render.mine.as_mut() };
     let mut items = world_props::prepare_items_and_props(
         gpu, streamer,
         world_props::WorldPropsCtx {
@@ -131,6 +150,9 @@ pub fn render_frame(
     }
     if let Some(sewers) = world.sewers.as_ref() {
         items.extend(sewers.draw_items(&sewer_info, actors.player));
+    }
+    if let Some(mall) = world.mall.as_ref() {
+        items.extend(mall.draw_items(&mall_info, actors.player));
     }
     // MINE-5: ore rocks are added after the limit, so inside mode still draws them
     let ore_placed = match (world.ore.as_ref(), render.pack.as_ref()) {
@@ -179,10 +201,15 @@ pub fn render_frame(
     .chain(mine_props.iter())
     .chain(hospital_props.iter())
     .chain(bunker_props.iter())
-    .chain(sewer_props.iter());
+    .chain(sewer_props.iter())
+    .chain(mall_props.iter());
     // V10 W5 B3: flare lights share the lamp budget with the powered floodlights.
     let mut trap_and_power_lights = play.power.lights.clone();
     trap_and_power_lights.extend(play.traps.lights.iter().copied());
+    // V10 W6 C4: burning flares share the same small-light budget.
+    if let Some(p) = play.play.as_ref() {
+        trap_and_power_lights.extend(p.gadgets.lights.iter().copied());
+    }
     let (mut lighting, small) = lighting::build_lighting(
         lighting::LightingCtx {
             camera: &mut render.camera, flashlight_on: render.flashlight_on, aiming: ui.right_held,
@@ -218,7 +245,8 @@ pub fn render_frame(
     .chain(mine_props.iter().map(crate::props::PropGroup::One))
     .chain(hospital_props.iter().map(crate::props::PropGroup::One))
     .chain(bunker_props.iter().map(crate::props::PropGroup::One))
-    .chain(sewer_props.iter().map(crate::props::PropGroup::One));
+    .chain(sewer_props.iter().map(crate::props::PropGroup::One))
+    .chain(mall_props.iter().map(crate::props::PropGroup::One));
     let (mut main, mut shadow) = world_props::build_batches(
         &render.library, groups, &occluders, occlusion_on, &mut render.occlusion, &render.camera,
         target.aspect(), &renderer.shadows, &lighting, render.view.lod_scale,

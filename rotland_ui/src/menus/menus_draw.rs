@@ -38,6 +38,9 @@ pub fn draw(menus: &mut Menus, ctx: &egui::Context, slots: &[SlotSummary; 3]) ->
                     Screen::SlotPicker { .. } | Screen::Settings { .. } => {
                         ui.painter().rect_filled(screen_rect, 0.0, theme::SETTINGS_DIM);
                     }
+                    Screen::NewGameSetup { .. } => {
+                        ui.painter().rect_filled(screen_rect, 0.0, theme::SETTINGS_DIM);
+                    }
                     Screen::None => {}
                 }
                 ui.allocate_rect(screen_rect, Sense::click_and_drag());
@@ -69,6 +72,10 @@ pub fn draw(menus: &mut Menus, ctx: &egui::Context, slots: &[SlotSummary; 3]) ->
             }
             Screen::Settings { .. } => {
                 action = menus_draw_settings::draw_settings(menus, ui, screen_rect.height(), scale);
+            }
+            Screen::NewGameSetup { slot } => {
+                let slot = *slot;
+                action = super::new_game::draw::draw_setup(menus, ui, slot, scale);
             }
             Screen::None => {}
         });

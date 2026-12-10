@@ -24,6 +24,8 @@ pub(super) fn reset_world(
     // V10 W5 W4C: the sewer runtime and its zombie dead map belong to the old world.
     world.sewers = None;
     world.sewers_zombies = None;
+    // V10 W6 W4D: the mall runtime belongs to the old world too.
+    world.mall = None;
     actors.zombies = None;
     actors.combat = None;
     actors.downed.reset();

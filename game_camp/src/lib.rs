@@ -18,6 +18,7 @@ pub mod distress;
 pub mod economy;
 pub mod factions;
 pub mod farming;
+pub mod furniture;
 pub mod guild;
 pub mod gunsmith;
 pub mod jobs;
@@ -30,6 +31,7 @@ pub mod team_anim;
 pub mod towers;
 pub mod traps;
 pub mod workstations;
+pub mod world_events;
 
 pub use bounties::*;
 pub use building::*;
@@ -44,6 +46,7 @@ pub use crafting::*;
 pub use economy::*;
 pub use factions::*;
 pub use farming::*;
+pub use furniture::*;
 pub use guild::*;
 pub use gunsmith::{
     buy_check, fit, fit_at_shop, fit_cost, fit_slot, fit_slot_at_shop, remove_mod, remove_mod_slot,

@@ -169,6 +169,10 @@ pub(super) fn restore_saved_game(
             if let Some(v) = file.systems.extra.get("mega_herds") {
                 play_state.mega_herds.restore_save(v);
             }
+            // V10 W6 W5: curveball world events (old saves have no key: none running)
+            if let Some(v) = file.systems.extra.get(game::world_events::WORLD_EVENTS_SAVE_ID) {
+                play_state.world_events.restore_save(v);
+            }
             if let Some(v) = file.systems.extra.get(game::MAP_PINS_SAVE_ID) {
                 play_state.map_pins.from_save(v);
             }
@@ -213,5 +217,7 @@ pub(super) fn restore_saved_game(
             );
         }
     }
+    // V10 P2: the sandbox day length of this world (the rest of the setup comes from the save)
+    crate::profession_play::apply_loaded_sandbox(play);
     actors.climb = game::LadderClimb::default();
 }

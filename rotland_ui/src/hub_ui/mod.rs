@@ -30,4 +30,4 @@ pub use action::{DogCommand, HubAction};
 pub use draw::{draw, draw_overlays};
 pub use screen::{HubScreen, HubTab};
 pub use state::HubUiState;
-pub use view::{DogView, FactionRepView, HubView};
+pub use view::{CarryView, DogView, FactionRepView, HubView};

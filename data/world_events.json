@@ -1,0 +1,54 @@
+{
+  "_why": "V10 W6 W5 curveball world events: every few game days one random event runs for 1-2 days. Effect fields not set keep the neutral value (multipliers 1.0, no damage).",
+  "everyDaysMin": 3,
+  "everyDaysMax": 5,
+  "durationDaysMin": 1,
+  "durationDaysMax": 2,
+  "firstEventDay": 2,
+  "bannerSeconds": 6.0,
+  "events": [
+    {
+      "id": "acid_rain",
+      "weight": 1.0,
+      "title": "Acid Rain",
+      "hudText": "Acid rain: stay under a roof or hood",
+      "journalText": "Acid rain is falling. The sky burns bare skin, so keep a roof or a hood over your head.",
+      "acidDamagePerSecond": 1.5
+    },
+    {
+      "id": "fuel_drought",
+      "weight": 1.0,
+      "title": "Fuel Drought",
+      "hudText": "Fuel drought: fuel costs x3 and is scarce",
+      "journalText": "A fuel drought is on. Fuel costs three times as much and less of it turns up in crates.",
+      "fuelPriceMult": 3.0,
+      "fuelLootMult": 0.5
+    },
+    {
+      "id": "mega_herd",
+      "weight": 1.0,
+      "title": "Mega Herd",
+      "hudText": "A mega herd is crossing the map",
+      "journalText": "A huge herd of the dead is crossing the map. It is heading your way and it is not alone.",
+      "megaHerdExtra": 40
+    },
+    {
+      "id": "trader_boom",
+      "weight": 1.0,
+      "title": "Trader Boom",
+      "hudText": "Trader boom: prices -30%, more stock",
+      "journalText": "A trader boom: for a day or two the traders sell 30% cheaper and their shelves are fuller.",
+      "traderPriceMult": 0.7,
+      "traderStockMult": 1.5
+    },
+    {
+      "id": "aggressive_nights",
+      "weight": 1.0,
+      "title": "Aggressive Nights",
+      "hudText": "Aggressive nights: faster zombies, more of them",
+      "journalText": "The nights have turned aggressive. After dark the dead are faster and there are more of them.",
+      "zombieSpeedMult": 1.3,
+      "zombieSpawnMult": 1.5
+    }
+  ]
+}

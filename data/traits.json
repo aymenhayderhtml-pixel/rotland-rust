@@ -1,0 +1,18 @@
+{
+  "_why": "V10 P2: good traits cost points, bad traits give points back (negative cost). Multipliers change the matching values at world start.",
+  "traits": [
+    { "id": "strong", "name": "Strong", "desc": "Bigger health pool.", "cost": 2, "effects": { "maxHealthMul": 1.15, "carryBonusKg": 5 } },
+    { "id": "fast_learner", "name": "Fast learner", "desc": "Skills grow 20% faster.", "cost": 2, "effects": { "xpMul": 1.2 } },
+    { "id": "night_owl", "name": "Night owl", "desc": "Sees better in the dark.", "cost": 1, "effects": { "nightSight": 0.3 } },
+    { "id": "lucky", "name": "Lucky", "desc": "Finds 10% more loot.", "cost": 1, "effects": { "lootMul": 1.1 } },
+    { "id": "quick", "name": "Quick", "desc": "Moves 5% faster.", "cost": 1, "effects": { "moveSpeedMul": 1.05 } },
+    { "id": "tough", "name": "Tough", "desc": "Shrugs off the first hits.", "cost": 2, "effects": { "maxHealthMul": 1.1 } },
+    { "id": "weak", "name": "Weak", "desc": "Frail and a little slow.", "cost": -2, "effects": { "moveSpeedMul": 0.92, "maxHealthMul": 0.85 } },
+    { "id": "smoker", "name": "Smoker", "desc": "The cravings cost focus.", "cost": -1, "effects": { "xpMul": 0.95 } },
+    { "id": "clumsy", "name": "Clumsy", "desc": "Catches every corner.", "cost": -1, "effects": { "moveSpeedMul": 0.95 } },
+    { "id": "slow_learner", "name": "Slow learner", "desc": "Skills grow 10% slower.", "cost": -1, "effects": { "xpMul": 0.9 } },
+    { "id": "frail", "name": "Frail", "desc": "Low health, weak back.", "cost": -2, "effects": { "maxHealthMul": 0.85, "carryBonusKg": -3 } },
+    { "id": "bad_eyes", "name": "Bad eyes at night", "desc": "The dark is darker.", "cost": -1, "effects": { "nightSight": -0.2 } },
+    { "id": "unlucky", "name": "Unlucky", "desc": "Finds 10% less loot.", "cost": -1, "effects": { "lootMul": 0.9 } }
+  ]
+}

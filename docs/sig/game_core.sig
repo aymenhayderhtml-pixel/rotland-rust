@@ -354,8 +354,11 @@ Inventory::slots(&self) -> &[Option<ItemStack>]
 Inventory::slots_mut(&mut self) -> &mut [Option<ItemStack>]
 Inventory::slot(&self, index: usize) -> Option<&ItemStack>
 Inventory::slot_count(&self) -> usize
+Inventory::resize_slots(&mut self, slots: usize) -> usize // Grows or shrinks the number of slots (storage upgrades). Shrinking never drops
 Inventory::max_weight(&self) -> f32
 Inventory::set_max_weight(&mut self, max_weight: f32)
+Inventory::grow_slots(&mut self, n: usize) // Adds empty slots at the end (roof rack storage). Existing stacks keep their index.
+Inventory::shrink_empty_slots(&mut self, n: usize) -> usize // Removes up to `n` empty slots from the end. Returns how many went; a slot holding
 Inventory::registry(&self) -> &ItemRegistry
 Inventory::set_registry(&mut self, registry: Arc<ItemRegistry>)
 Inventory::total_weight(&self) -> f32 // Total weight of everything carried, in kg.

@@ -128,6 +128,38 @@
       "_insideSdfM": "a point is inside the sewers when its distance to the nearest space is below this",
       "actorKeepM": 3.0,
       "_actorKeepM": "inside mode, actors outside the interior are still drawn this close to the camera"
+    },
+    {
+      "id": "mall",
+      "layout": "mall",
+      "_layout": "the Ruined Mall's own layout generator (world::mall)",
+      "portal": [0.0, 0.0, 0.0],
+      "_portal": "the mall's street door in its own metres (matches data/mall.json portal); the world position is the site origin plus this",
+      "outsideParts": ["entrance", "shell"],
+      "_outsideParts": "the entrance room and the exterior shell are seen from outside; past the inner door the game is in inside mode",
+      "lamps": {
+        "rgb": [1.0, 0.93, 0.8],
+        "rangeM": 12.0,
+        "energy": 1.15,
+        "angleDeg": 170.0,
+        "dynamic": 10,
+        "_dynamic": "inside mode: moving things get this many nearest mall lamps (bright, the skylight is open)"
+      },
+      "draw": {
+        "rangeM": 140.0,
+        "uploadsPerFrame": 6,
+        "visibleHops": 2,
+        "_visibleHops": "inside mode draws the blocks of parts this many graph steps from the camera's part"
+      },
+      "solid": {
+        "rangeM": 90.0,
+        "offExtraM": 25.0,
+        "_offExtraM": "a block's collider is removed only when the player is rangeM + this far"
+      },
+      "insideSdfM": 0.5,
+      "_insideSdfM": "kept for the generic inside data shape; the mall classifies by room boxes",
+      "actorKeepM": 4.0,
+      "_actorKeepM": "inside mode, actors outside the interior are still drawn this close to the camera"
     }
   ]
 }

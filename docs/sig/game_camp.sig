@@ -800,6 +800,7 @@ CraftingSystem::active_station(&self) -> &str // Station being used for the acti
 CraftingSystem::elapsed(&self) -> f32
 CraftingSystem::progress(&self) -> f32 // Share of the active craft that is done, from 0.0 to 1.0.
 CraftingSystem::is_crafting(&self) -> bool
+CraftingSystem::can_craft_with(&self, recipe_id: &str, station: &str, near_lit_campfire: bool, is_dead: bool, registry: &RecipeRegistry, has: impl Fn(&str, u32) -> bool,) -> bool // True when a craft at this station could start now: no craft running, player alive,
 CraftingSystem::can_craft(&self, recipe_id: &str, station: &str, inventory: &Inventory, near_lit_campfire: bool, is_dead: bool, registry: &RecipeRegistry,) -> bool // True when a craft at this station could start now: no craft running, player alive,
 CraftingSystem::start_craft(&mut self, recipe_id: &str, station: &str, inventory: &mut Inventory, near_lit_campfire: bool, is_dead: bool, registry: &RecipeRegistry,) -> bool // Takes the inputs and starts the craft. Returns false and makes no change if CanCraft fails.
 CraftingSystem::cancel_craft(&mut self, inventory: &mut Inventory, reason: CancelReason,) -> Option<CraftCancelResult> // Stops the active craft and returns its inputs to the inventory.
@@ -850,6 +851,8 @@ Bank::items_mut(&mut self) -> &mut Inventory
 Bank::dollars(&self) -> i32
 Bank::move_to_bank(&mut self, bag: &mut Inventory, bag_slot: usize, count: u32) -> u32 // Moves items from a bag slot into the bank. Count 0 moves the whole stack. Returns how many moved.
 Bank::move_to_bag(&mut self, bag: &mut Inventory, bank_slot: usize, count: u32) -> u32 // Moves items from a bank slot back into the bag. Count 0 moves the whole stack. Returns how many moved.
+Bank::set_slot_count(&mut self, slots: usize) -> usize // Grows or shrinks the vault to `slots` slots (storage furniture adds slots).
+Bank::top_up(&mut self, bag: &mut Inventory, item: &str, count: u32) -> u32 // Moves up to `count` of `item` from the vault into the bag. Returns how many moved.
 Bank::deposit(&mut self, wallet: &mut Wallet, amount: i32) -> i32 // Moves dollars from the wallet into the bank. Returns how much was deposited.
 Bank::withdraw(&mut self, wallet: &mut Wallet, amount: i32) -> i32 // Moves dollars from the bank to the wallet. Returns how much was withdrawn.
 Bank::to_save(&self) -> serde_json::Value // Serializes bank state using Godot save keys ("items" and "dollars").
@@ -986,7 +989,7 @@ TownThreat::add_threat(&mut self, delta: f64) // Adds threat (negative takes it 
 
 game_camp/src/economy/trader.rs
 pub const TRADER_SAVE_ID: &str
-pub struct TraderStock { qty: BTreeMap<String, u32>, order: Vec<String>, last_restock_day: i32, base_stock: Vec<StockEntry>, restock_mult: f32, supply: SupplyDemand, closed: bool, faction_price_mult: f32, faction_refuses: bool } // Per-shop stock tracking quantities and daily morning restock.
+pub struct TraderStock { qty: BTreeMap<String, u32>, order: Vec<String>, last_restock_day: i32, base_stock: Vec<StockEntry>, restock_mult: f32, supply: SupplyDemand, closed: bool, faction_price_mult: f32, faction_refuses: bool, event_price_mult: f32, event_fuel_price_mult: f32, event_restock_mult: f32 } // Per-shop stock tracking quantities and daily morning restock.
 TraderStock::new(config: &EconomyConfigData) -> Self // Initializes trader stock from the given configuration, filling full stock initially.
 TraderStock::from_repo() -> Result<Self, EconomyLoadError> // Loads the economy configuration from the repo and initializes trader stock.
 TraderStock::from_entries(entries: &[StockEntry]) -> Self // Initializes stock from a list of stock entries.
@@ -994,6 +997,9 @@ TraderStock::set_closed(&mut self, closed: bool) // Closes or opens the shop (R9
 TraderStock::is_closed(&self) -> bool // True when the shop is closed (its town was overrun).
 TraderStock::set_faction_standing(&mut self, price_mult: f32, refuses: bool) // Sets the faction standing effects: a price multiplier and whether the faction refuses to trade.
 TraderStock::faction_price_mult(&self) -> f32 // The faction's price multiplier on this trader (1.0 when neutral).
+TraderStock::set_event_pricing(&mut self, price_mult: f32, fuel_price_mult: f32) // V10 W6 W5: sets the world-event price multipliers (global trader prices and fuel prices).
+TraderStock::set_event_restock_mult(&mut self, mult: f32) // V10 W6 W5: sets the world-event restock multiplier (trader boom gives more stock).
+TraderStock::event_price_mult(&self) -> f32 // V10 W6 W5: the event price multiplier used now (1.0 when no event runs).
 TraderStock::faction_refuses(&self) -> bool // True when the trader's faction refuses to trade with the player (rep at or below the floor).
 TraderStock::set_restock_mult(&mut self, mult: f32) // Sets the restock multiplier (the camp's stock tier). Used by the next refill.
 TraderStock::set_supply_demand(&mut self, cfg: &SupplyDemand) // Copies the supply and demand settings (the camp sets them each tick).
@@ -1162,6 +1168,36 @@ FarmManager::has_vulnerable_crops(&self) -> bool // True when any field bed has 
 FarmManager::bed_under(&self, point: Vec3, half: f32) -> Option<&PlotRecord> // The bed whose square (half-size metres each way in XZ) holds this point, or None.
 FarmManager::trample_check<F>(&mut self, walkers: impl IntoIterator<Item = (u64, Vec3)>, mut rng: F,) -> Vec<String> where F: FnMut() -> f64, // Checks moving entities (zombies/animals) over plots. Returns list of trampled plot IDs.
 FarmManager::trample_step(&mut self, walkers: impl IntoIterator<Item = (u64, Vec3)>) -> Vec<String> // Trample check using manager's internal RNG.
+
+game_camp/src/furniture/chests.rs
+pub struct ChestSupply<'a> { at: Vec3, items: &'a Inventory } // One chest: where it stands and what it holds.
+pub fn nearby_chests<'a>(bench: Vec3, range_m: f32, chests: impl IntoIterator<Item = ChestSupply<'a>>,) -> Vec<ChestSupply<'a>> // The chests within `range_m` of the bench, nearest first is not needed: order is kept.
+pub fn total_count(item: &str, bag: Option<&Inventory>, chests: &[ChestSupply<'_>]) -> u32 // How many of `item` the bag and the chests hold together.
+
+game_camp/src/furniture/comfort.rs
+pub fn comfort_at(at: Vec3, radius_m: f32, base: &BaseState, cfg: &FurnitureConfig) -> u32 // Comfort points from furniture within `radius_m` of `at`, capped at `maxComfort`.
+
+game_camp/src/furniture/config.rs
+pub const FURNITURE_PREFIX: &str // Every furniture part id starts with this prefix.
+pub struct FurnitureDef { name: String, category: String, height: f32, hp: f32, cost: BTreeMap<String, u32>, blocks_zombies: bool, comfort: u32, storage_slots: u32 } // One placeable furniture piece.
+pub struct FurnitureConfig { nearby_chest_range_m: f32, comfort_radius_m: f32, max_comfort: u32, pieces: BTreeMap<String, FurnitureDef> } // Everything in `data/furniture.json`.
+FurnitureConfig::shared() -> &'static Self // The process-wide cached config (defaults when the file is broken).
+FurnitureConfig::from_repo() -> Result<Self, String> // Reads `data/furniture.json` from the repository root.
+FurnitureConfig::load(path: impl AsRef<Path>) -> Result<Self, String> // Reads a furniture.json file at `path`.
+FurnitureConfig::from_json(text: &str) -> Result<Self, String> // Parses furniture.json text and checks it.
+FurnitureConfig::validate(&self) -> Result<(), String> // Rejects data that would make furniture do nothing or crash later.
+FurnitureConfig::get(&self, part_id: &str) -> Option<&FurnitureDef> // The piece with this part id, if any.
+FurnitureConfig::pieces(&self) -> impl Iterator<Item = (&str, &FurnitureDef)> // Every piece, in part id order.
+FurnitureConfig::len(&self) -> usize // Number of furniture pieces.
+FurnitureConfig::is_empty(&self) -> bool // True when the data has no pieces.
+FurnitureConfig::is_furniture(&self, part_id: &str) -> bool // True when `part_id` is a furniture piece.
+FurnitureConfig::comfort(&self, part_id: &str) -> u32 // Comfort points of a piece (0 for anything else).
+FurnitureConfig::storage_slots(&self, part_id: &str) -> u32 // Storage slots of a piece (0 for anything else).
+FurnitureConfig::is_storage(&self, part_id: &str) -> bool // True when the piece adds camp bank storage.
+FurnitureConfig::bank_slots<'a>(&self, part_ids: impl IntoIterator<Item = &'a str>) -> usize // Every storage piece's bank slots, for `part_id`s placed anywhere.
+FurnitureConfig::merge_into_build_parts(&self, parts: &mut HashMap<String, BuildPartDef>) // Adds every piece to a build config's part map, so the build mode can place them.
+
+game_camp/src/furniture/mod.rs
 
 game_camp/src/guild/board.rs
 pub enum GuildAcceptError { NotFound, LimitReached } // Error when accepting a task from the board.
@@ -1542,6 +1578,7 @@ pub mod distress
 pub mod economy
 pub mod factions
 pub mod farming
+pub mod furniture
 pub mod guild
 pub mod gunsmith
 pub mod jobs
@@ -1554,6 +1591,7 @@ pub mod team_anim
 pub mod towers
 pub mod traps
 pub mod workstations
+pub mod world_events
 
 game_camp/src/map/buildings.rs
 pub struct PoiSiteInfo { poi_id: String, building_type: String, position: Vec2, crate_ids: Vec<String> } // A POI building lot that can be discovered on the map.
@@ -1955,3 +1993,35 @@ StationQueue::enqueue(&mut self, def: &StationRecipeDef) // Adds a job at the ba
 StationQueue::tick(&mut self, dt: f32) -> Vec<FinishedJob> // Advances the front job by `dt` seconds. Returns every job that finished
 StationQueue::take_ready(&mut self) -> Vec<StationItem> // Takes all finished outputs out of the queue.
 StationQueue::clear(&mut self) // Drops every job and finished output.
+
+game_camp/src/world_events/config.rs
+pub struct EventDef { id: String, weight: f32, title: String, hud_text: String, journal_text: String, acid_damage_per_second: f32, fuel_price_mult: f32, fuel_loot_mult: f32, trader_price_mult: f32, trader_stock_mult: f32, zombie_speed_mult: f32, zombie_spawn_mult: f32, mega_herd_extra: u32 } // One kind of curveball event: its text and what it changes while it runs.
+pub struct WorldEventsConfig { why: Option<String>, every_days_min: i32, every_days_max: i32, duration_days_min: i32, duration_days_max: i32, first_event_day: i32, banner_seconds: f32, events: Vec<EventDef> } // All world-event tuning: the cadence and the event table.
+pub enum WorldEventsLoadError { Io, Parse, Validation }
+WorldEventsConfig::from_repo() -> Result<Self, WorldEventsLoadError> // Reads data/world_events.json from the repo.
+WorldEventsConfig::load(path: &Path) -> Result<Self, WorldEventsLoadError> // Reads a world_events.json file at `path`.
+WorldEventsConfig::from_json(text: &str) -> Result<Self, WorldEventsLoadError> // Parses world_events.json text and checks the numbers.
+WorldEventsConfig::event(&self, id: &str) -> Option<&EventDef> // The event with this id, if the table has it.
+
+game_camp/src/world_events/effects.rs
+pub struct EventEffects { acid_damage_per_second: f32, fuel_price_mult: f32, fuel_loot_mult: f32, trader_price_mult: f32, trader_stock_mult: f32, zombie_speed_mult: f32, zombie_spawn_mult: f32, mega_herd_extra: u32 } // The effect numbers of one running event (neutral when no event runs).
+EventEffects::none() -> Self // Nothing running: every multiplier is 1 and no damage.
+EventEffects::of(def: &EventDef) -> Self // The effects of one event definition.
+EventEffects::night_zombie(&self, night: bool) -> (f32, f32) // Speed and spawn multipliers for zombies, applied only at night.
+
+game_camp/src/world_events/mod.rs
+
+game_camp/src/world_events/state.rs
+pub const WORLD_EVENTS_SAVE_ID: &str // Save key of the world events in `systems.extra`.
+pub struct ActiveEvent { id: String, title: String, hud_text: String, journal_text: String, started_day: i32, ends_day: i32, effects: EventEffects } // One event that is running (or just started).
+pub enum EventChange { Started, Ended } // What one day check changed, for the banner and the message line.
+pub struct WorldEventsState { config: WorldEventsConfig, seed: i32, current: Option<ActiveEvent>, next_day: i32, last_day: i32 } // The curveball calendar: which event runs, when the next one is due, and the last day seen.
+WorldEventsState::new(config: WorldEventsConfig, seed: i32) -> Self // A fresh calendar: no event yet, the first one due on the config's first day.
+WorldEventsState::config(&self) -> &WorldEventsConfig
+WorldEventsState::seed(&self) -> i32
+WorldEventsState::current(&self) -> Option<&ActiveEvent> // The event running now, if any.
+WorldEventsState::effects(&self) -> EventEffects // What the running event changes (neutral when none runs).
+WorldEventsState::roll_index(seed: i32, day: i32, config: &WorldEventsConfig) -> usize // Weighted, deterministic pick for `day`: the same seed and day always give the same event.
+WorldEventsState::tick(&mut self, day: i32) -> Vec<EventChange> // Once per day: ends an event on its last day and starts the next one when it is due.
+WorldEventsState::to_save(&self) -> Value // The state as JSON for `systems.extra["world_events"]`.
+WorldEventsState::from_save(&mut self, value: &Value) -> Result<(), String> // Restores the state. A damaged value clears the running event and returns Err.

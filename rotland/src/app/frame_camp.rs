@@ -29,7 +29,7 @@ pub fn update_camp_and_stats(
 
     hints::update_hints(dt, world, actors, play, menu_open, alive);
     progress::update_profile_stats(world, actors, play, audio, night);
-    progress::update_camp_progress(world, actors, play, ui, session);
+    progress::update_camp_progress(dt, world, actors, play, ui, session);
     progress::update_skill_overlays(actors, play, ui, dt);
     progress::update_map_and_farm(play, actors);
 

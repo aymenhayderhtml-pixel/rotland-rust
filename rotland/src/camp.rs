@@ -37,6 +37,8 @@ pub struct Camp {
     pub bounties: BountyManager,
     pub difficulty_config: DifficultyConfigData,
     pub difficulty: DifficultySettings,
+    /// The profession, traits and sandbox this world started with (V10 P2, save key `profession`).
+    pub profession: game::professions::ProfessionState,
     pub recipes: RecipeRegistry,
     pub crafting: CraftingSystem,
     /// Beds in the camp and the player's fields.
@@ -112,6 +114,7 @@ impl Camp {
             skills: SkillSystem::from_repo().map_err(|e| format!("data/skills.json: {e}"))?,
             bounties: BountyManager::from_repo(seed).map_err(|e| format!("data/bounties.json: {e:?}"))?,
             difficulty: DifficultySettings::default_preset(&difficulty_config),
+            profession: game::professions::ProfessionState::new(),
             recipes: RecipeRegistry::from_repo().map_err(|e| format!("data/recipes.json: {e:?}"))?,
             crafting: CraftingSystem::new(),
             farm: FarmManager::from_repo().map_err(|e| format!("data/farming.json: {e:?}"))?,

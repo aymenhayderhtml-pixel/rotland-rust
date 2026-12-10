@@ -22,6 +22,15 @@ pub fn update_weather_and_warmth(dt: f32, play: &mut PlaySide, world: &WorldStat
     let hour = play.hour;
     if let Some(weather) = play.weather.as_mut() {
         weather.tick(dt_game, player, generator, day_f, hour, season_weather);
+        // V10 W6 W5: while acid rain runs the sky rains.
+        let acid = play
+            .play
+            .as_ref()
+            .is_some_and(|p| p.world_events.effects().acid_damage_per_second > 0.0);
+        if acid {
+            weather.state.kind = world::weather::WeatherKind::Rain;
+            weather.state.intensity = weather.state.intensity.max(0.35);
+        }
     }
     if let Some(sky) = play.sky.as_mut() {
         sky.tick(dt_game, play.weather.as_ref().map(|w| &w.state));
@@ -62,6 +71,19 @@ pub fn update_weather_and_warmth(dt: f32, play: &mut PlaySide, world: &WorldStat
     };
     pl.clothing
         .step_wetness(&pl.clothing_cfg, dt_game, rain, swimming, near_fire);
+    // V10 W6 W5: acid rain burns the player outside without a roof or a hood.
+    let acid = pl.world_events.effects().acid_damage_per_second;
+    let hooded = pl.clothing.worn(game::clothing::ClothingSlot::Head).is_some()
+        || pl.clothing.worn(game::clothing::ClothingSlot::Face).is_some();
+    if acid > 0.0
+        && rain > 0.0
+        && !hooded
+        && !generator.indoors(player.x, player.z)
+        && let Some(c) = actors.combat.as_mut()
+    {
+        let now = actors.downed.last_play_time();
+        c.take_damage_with_downed(&[acid * dt_game], &mut actors.downed.machine, now, false);
+    }
     // V10 W5 S6: the mask filter drains while worn, and the badlands air hurts without a working mask.
     let hygiene = pl
         .hygiene

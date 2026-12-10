@@ -15,6 +15,10 @@ use helpers::{
 };
 mod parts_panel;
 pub use parts_panel::{PartRow, PartsPanelInfo, draw_parts_panel, part_colour};
+mod bay_screen;
+pub use bay_screen::{
+    BayRow, VehicleBayAction, VehicleBayUiState, VehicleBayView, draw_vehicle_bay,
+};
 
 /// Live driving state for the dashboard.
 #[derive(Debug, Clone, PartialEq)]

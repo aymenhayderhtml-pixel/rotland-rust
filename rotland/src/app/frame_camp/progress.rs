@@ -40,6 +40,7 @@ pub(super) fn update_profile_stats(
 }
 
 pub(super) fn update_camp_progress(
+    dt: f32,
     world: &mut WorldState,
     actors: &mut ActorsState,
     play: &mut PlaySide,
@@ -47,6 +48,39 @@ pub(super) fn update_camp_progress(
     session: &SessionState,
 ) {
     if let (Some(play_state), Some(_z)) = (play.play.as_mut(), actors.zombies.as_mut()) {
+        // V10 W6 W5: curveball world events (start/end by day, HUD banner and message line).
+        let changes = play_state.world_events.step(dt, play.clock.day);
+        let player_xz = glam::Vec2::new(actors.player.x, actors.player.z);
+        for change in changes {
+            match change {
+                game::world_events::EventChange::Started(ev) => {
+                    ui.hud.notify(
+                        format!("{}: {}", ev.title, ev.journal_text),
+                        crate::hud::NotificationKind::Warning,
+                    );
+                    if ev.effects.mega_herd_extra > 0 {
+                        crate::world_events::lure_mega_herd(
+                            &mut play_state.mega_herds,
+                            player_xz,
+                            ev.effects.mega_herd_extra,
+                        );
+                    }
+                }
+                game::world_events::EventChange::Ended(title) => {
+                    ui.hud.notify(format!("{title} has passed"), crate::hud::NotificationKind::Info);
+                }
+            }
+        }
+        // V10 W6 W5: the running event's shop effects (trader boom, fuel drought).
+        let event_fx = play_state.world_events.effects();
+        play_state
+            .camp
+            .trader
+            .set_event_pricing(event_fx.trader_price_mult, event_fx.fuel_price_mult);
+        play_state
+            .camp
+            .trader
+            .set_event_restock_mult(event_fx.trader_stock_mult);
         let morning = play_state.camp.tick(play.clock.day, play.hour);
         // V10-W3 B5: workstation runtimes follow the station parts placed in the base
         play_state.camp.workstations.sync_from_base(&play.build_mode.base);

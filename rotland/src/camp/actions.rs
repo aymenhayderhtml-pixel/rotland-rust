@@ -40,6 +40,19 @@ impl Camp {
             CampAction::Craft { recipe } => {
                 let station = self.recipes.get(&recipe).map(|r| r.station.clone()).unwrap_or_default();
                 let near = self.campfires.near_campfire(self.player_at);
+                // V10 W6 B7: a bench may use the camp bank (the chest) within the data range.
+                let inputs = self.recipes.get(&recipe).map(|r| r.inputs.clone()).unwrap_or_default();
+                if !dead && !self.crafting.is_crafting() {
+                    let range = game::furniture::FurnitureConfig::shared().nearby_chest_range_m;
+                    if self.player_at.length() <= range {
+                        for input in &inputs {
+                            let missing = input.count.saturating_sub(bag.count(&input.id));
+                            if missing > 0 {
+                                self.bank.top_up(bag, &input.id, missing);
+                            }
+                        }
+                    }
+                }
                 let ok = self.crafting.start_craft(&recipe, &station, bag, near, dead, &self.recipes);
                 Some(if ok { "Crafting...".into() } else { "Missing materials".into() })
             }

@@ -54,6 +54,17 @@ pub struct FactionRepView {
     pub color: String,
 }
 
+/// Carry numbers for the bag header (V10 S5).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct CarryView {
+    /// Weight in the bag, kg.
+    pub total_kg: f32,
+    /// The carry limit the speed steps use, kg.
+    pub limit_kg: f32,
+    /// Quick pouch slots from the worn rig/pack.
+    pub quick_slots: usize,
+}
+
 /// Read-only snapshot of game state provided to player hub screens for rendering.
 pub struct HubView<'a> {
     pub inventory: Option<&'a Inventory>,
@@ -85,6 +96,8 @@ pub struct HubView<'a> {
     pub list_label: &'a str,
     pub near_lit_campfire: bool,
     pub is_dead: bool,
+    /// Where the player stands (V10 W6 B7: benches count chests by distance).
+    pub player_pos: glam::Vec3,
     pub health: Option<(f32, f32)>,
     /// Weapon currently held in hand or equipped on player.
     pub equipped_weapon: Option<&'a str>,
@@ -99,6 +112,8 @@ pub struct HubView<'a> {
     /// V10 S2: worn clothing (7 layers) and its numbers, for the bag's Wearing strip.
     pub clothing: Option<&'a ClothingState>,
     pub clothing_cfg: Option<&'a ClothingConfig>,
+    /// V10 S5: carry limit and quick pouch slots for the bag header.
+    pub carry: Option<CarryView>,
     /// The player's auto journal (V10 P6).
     pub journal: Option<&'a game::journal::Journal>,
 }
@@ -133,6 +148,7 @@ impl<'a> Default for HubView<'a> {
             list_label: "In the trunk",
             near_lit_campfire: false,
             is_dead: false,
+            player_pos: glam::Vec3::ZERO,
             health: None,
             equipped_weapon: None,
             map: None,
@@ -141,6 +157,7 @@ impl<'a> Default for HubView<'a> {
             factions: Vec::new(),
             clothing: None,
             clothing_cfg: None,
+            carry: None,
             journal: None,
         }
     }

@@ -59,6 +59,12 @@ pub struct ClothingItemDef {
     /// 0..1: slash armor of this layer.
     #[serde(default)]
     pub slash_armor: f32,
+    /// Extra carry capacity this layer gives, kg (V10 S5).
+    #[serde(default)]
+    pub carry_kg: f32,
+    /// Extra quick pouch slots this layer gives (V10 S5), capped by data/weight.json.
+    #[serde(default)]
+    pub quick_slots: usize,
 }
 
 /// Everything from `data/clothing.json`.

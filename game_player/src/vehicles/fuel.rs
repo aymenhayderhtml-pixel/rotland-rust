@@ -17,6 +17,12 @@ impl CarFuel {
         self.capacity
     }
 
+    /// Changes the tank size (extra fuel tank armor); the litres inside are kept, capped.
+    pub fn set_capacity(&mut self, capacity: f32) {
+        self.capacity = capacity.max(0.0);
+        self.litres = self.litres.clamp(0.0, self.capacity);
+    }
+
     pub fn litres(&self) -> f32 {
         self.litres
     }

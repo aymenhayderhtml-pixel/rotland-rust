@@ -62,6 +62,10 @@ pub(super) fn read_focus(
         if let Some(sewers) = world.sewers.as_ref() {
             world.near_crates_scratch.extend(sewers.near_crates(p.position, 5.0));
         }
+        // V10 W6 W4D: the mall's own loot containers (drawn by the mall props).
+        if let Some(mall) = world.mall.as_ref() {
+            world.near_crates_scratch.extend(mall.crates_near(p.position, 25.0));
+        }
         world
             .near_crates_scratch
             .retain(|s| play.metro_radio.can_open_crate(&s.crate_id));

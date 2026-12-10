@@ -39,6 +39,8 @@ pub(super) fn step_poi_voices_guards(
     crate::sewers::zombies::step(z, world, play, actors.player);
     // V10 W4A: the hospital's zombies use the same wake/despawn rule.
     crate::hospital::zombies::step(z, world, play, actors.player);
+    // V10 W6 W4D: the mall's zombies use the same wake/despawn rule.
+    crate::mall::zombies::step(z, world, play, actors.player);
 
     step_zombie_voices(
         dt,

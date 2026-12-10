@@ -115,6 +115,8 @@ fn build_hud_state(
     session: &SessionState,
     hour: f32,
 ) -> Option<hud::HudState> {
+    // V10 W6 Z6: the night chase meter, shown only at night.
+    let chase_meter = crate::night_chase_play::hud_info(&play.night_chase, hour);
     let (play_state, p, c) = match (
         play.play.as_mut(),
         actors.player_ctrl.as_ref(),
@@ -138,6 +140,7 @@ fn build_hud_state(
         c.is_dead(),
     );
     let mut state = state;
+    state.chase_meter = chase_meter;
     if let Some(wg) = world.world_gen.as_ref() {
         play.region_banner.update(
             session.last_dt,
@@ -324,6 +327,9 @@ fn fill_hud_inputs(
             });
         }
     }
+
+    // V10 S5: the carry weight line while the bag is over the limit.
+    state.weight = crate::weight_play::hud_info(play_state);
 }
 
 /// True when the play-side guard (play state, player and combat) is not all present.
@@ -353,6 +359,7 @@ fn draw_hud_and_world(
     };
     ui.hud.populate_state(hud_state);
     hud_state.mega_herd_warning = play_state.mega_herds.hud_banner().map(str::to_string);
+    hud_state.world_event = play_state.world_events.banner();
     hud_state.downed = crate::downed_play::hud_info(&actors.downed, play_state);
     hud_state.warmth = play.temperature.as_ref().map(|t| t.hud_info(t.hud_tier));
     hud::draw_hud(ctx, hud_state, &mut ui.icons);

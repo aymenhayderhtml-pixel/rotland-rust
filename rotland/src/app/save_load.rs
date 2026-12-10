@@ -143,6 +143,11 @@ pub fn save_now(
     if let Some(v) = play_state.mega_herds.to_save() {
         file.systems.extra.insert("mega_herds".into(), v);
     }
+    // V10 W6 W5: curveball world events (the running event and its days)
+    file.systems.extra.insert(
+        game::world_events::WORLD_EVENTS_SAVE_ID.into(),
+        play_state.world_events.to_save(),
+    );
     file.systems.extra.insert(game::MAP_PINS_SAVE_ID.into(), play_state.map_pins.to_save());
     // V10 P6: the journal (only the ids of the entries the player unlocked)
     file.systems
@@ -232,13 +237,15 @@ pub fn menu_action(
             }
             ui.cursor_captured = true;
         }
-        MenuAction::NewGame { slot } => {
+        MenuAction::NewGame { slot, setup } => {
             session.active_slot = slot;
             // A fresh world: the seed comes from the clock, like Godot's new game
             let seed = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(42, |d| d.as_nanos() as i32);
             session.pending_world = Some((seed, None));
+            // V10 P2: the profession, traits and sandbox picked on the setup screen
+            session.new_game_setup = Some(setup);
             play.build_mode.reset();
             super::frame_siege::clear(play);
             close_menus(ui);

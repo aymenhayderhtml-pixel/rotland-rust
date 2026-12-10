@@ -1,0 +1,47 @@
+{
+  "_why": "V10 S5 carry weight. Every item weighs its items.json weight, or its category default here when it has none. The carry limit is baseKg plus worn rig capacity (data/clothing.json carryKg), pack capacity (packKg), strengthKgPerLevel per level of strengthSkill, and a meal buff. Past slowAtRatio of the limit the walk slows and the sprint stops; past crawlAtRatio the player crawls. hardCapMul is the bag's real cap (limit times this), so being over the limit is possible.",
+  "baseKg": 30.0,
+  "categoryKg": {
+    "food": 0.4,
+    "drink": 0.5,
+    "medical": 0.3,
+    "weapon": 3.0,
+    "ammo": 0.02,
+    "material": 0.5,
+    "tool": 1.0,
+    "placeable": 2.0,
+    "fuel": 1.0,
+    "attachment": 0.2,
+    "clothing": 0.5
+  },
+  "packKg": {
+    "backpack_small": 6.0,
+    "backpack_large": 12.0
+  },
+  "packQuickSlots": {
+    "backpack_small": 2,
+    "backpack_large": 4
+  },
+  "maxQuickSlots": 4,
+  "strengthSkill": "agility",
+  "strengthKgPerLevel": 0.5,
+  "steps": {
+    "slowAtRatio": 1.0,
+    "slowSpeedMul": 0.7,
+    "crawlAtRatio": 1.35,
+    "crawlSpeedMul": 0.35,
+    "hardCapMul": 1.6
+  },
+  "hud": {
+    "xPx": 286.0,
+    "bottomPx": 88.0,
+    "widthPx": 150.0,
+    "heightPx": 20.0,
+    "fontPx": 11.0,
+    "cornerPx": 4.0,
+    "iconPx": 4.0,
+    "heavyColor": "#ffb45e",
+    "crawlColor": "#ff5959",
+    "background": "#14100fc8"
+  }
+}

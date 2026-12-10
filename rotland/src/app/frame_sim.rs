@@ -70,6 +70,8 @@ pub fn update_sim(
 
         let player_unreachable = actors.climb.is_active();
         let player_in_safe_zone = input::player_safe_zone(world, actors, play);
+        // V10 W6 C4: smoke hides the player from the zombies while it covers them.
+        let smoke_sight = play.play.as_ref().map_or(1.0, |p| p.gadgets.sight_factor());
 
         if let Some(z) = actors.zombies.as_mut() {
             let (hit_from, big_knock, mut bites) = {
@@ -100,6 +102,7 @@ pub fn update_sim(
                     render,
                     player_unreachable,
                     player_in_safe_zone,
+                    smoke_sight,
                 )
             };
 

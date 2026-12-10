@@ -428,7 +428,8 @@ HubUiState::update_overlays(&mut self, dt: f32) // Advances timers for active le
 rotland_ui/src/hub_ui/view.rs
 pub struct DogView<'a> { name: String, mode: String, hunger: f32, health: f32, max_health: f32, age: u32, has_food_in_bag: bool, pack_inventory: Option<&'a Inventory>, pack_max_weight: f32, pack_slots: usize } // Read-only snapshot of dog state provided to dog screens.
 pub struct FactionRepView { name: String, rep: i32, tier: String, color: String } // One faction's standing shown by the hub reputation panel (V10 N1).
-pub struct HubView<'a> { inventory: Option<&'a Inventory>, hotbar: Option<&'a Hotbar>, item_registry: Option<&'a ItemRegistry>, crafting: Option<&'a CraftingSystem>, recipe_registry: Option<&'a RecipeRegistry>, skills: Option<&'a SkillSystem>, skill_registry: Option<&'a SkillRegistry>, bounty_manager: Option<&'a BountyManager>, wallet: Option<&'a Wallet>, bank: Option<&'a Bank>, difficulty_settings: Option<&'a DifficultySettings>, difficulty_config: Option<&'a DifficultyConfigData>, dog: Option<DogView<'a>>, dogs_lost: Option<u32>, days_survived: i32, play_time_seconds: f64, kills: u32, kills_by_type: Option<&'a HashMap<String, u32>>, headshots: u32, deaths: u32, distance_metres: f32, trunk_inventory: Option<&'a Inventory>, trunk_max_weight: f32, storage_title: &'a str, list_label: &'a str, near_lit_campfire: bool, is_dead: bool, health: Option<(f32, f32)>, equipped_weapon: Option<&'a str>, map: Option<crate::map_ui::MapView<'a>>, distress: DistressTabInfo, guild: Option<&'a GuildManager>, factions: Vec<FactionRepView>, clothing: Option<&'a ClothingState>, clothing_cfg: Option<&'a ClothingConfig>, journal: Option<&'a game::journal::Journal> } // Read-only snapshot of game state provided to player hub screens for rendering.
+pub struct CarryView { total_kg: f32, limit_kg: f32, quick_slots: usize } // Carry numbers for the bag header (V10 S5).
+pub struct HubView<'a> { inventory: Option<&'a Inventory>, hotbar: Option<&'a Hotbar>, item_registry: Option<&'a ItemRegistry>, crafting: Option<&'a CraftingSystem>, recipe_registry: Option<&'a RecipeRegistry>, skills: Option<&'a SkillSystem>, skill_registry: Option<&'a SkillRegistry>, bounty_manager: Option<&'a BountyManager>, wallet: Option<&'a Wallet>, bank: Option<&'a Bank>, difficulty_settings: Option<&'a DifficultySettings>, difficulty_config: Option<&'a DifficultyConfigData>, dog: Option<DogView<'a>>, dogs_lost: Option<u32>, days_survived: i32, play_time_seconds: f64, kills: u32, kills_by_type: Option<&'a HashMap<String, u32>>, headshots: u32, deaths: u32, distance_metres: f32, trunk_inventory: Option<&'a Inventory>, trunk_max_weight: f32, storage_title: &'a str, list_label: &'a str, near_lit_campfire: bool, is_dead: bool, player_pos: glam::Vec3, health: Option<(f32, f32)>, equipped_weapon: Option<&'a str>, map: Option<crate::map_ui::MapView<'a>>, distress: DistressTabInfo, guild: Option<&'a GuildManager>, factions: Vec<FactionRepView>, clothing: Option<&'a ClothingState>, clothing_cfg: Option<&'a ClothingConfig>, carry: Option<CarryView>, journal: Option<&'a game::journal::Journal> } // Read-only snapshot of game state provided to player hub screens for rendering.
 HubView<'a>::new() -> Self
 HubView<'a>::is_in_hand(&self, item_id: &str) -> bool // Returns true if the item is currently held in hand or selected in hotbar.
 HubView<'a>::player_dollars(&self) -> i32
@@ -463,6 +464,11 @@ pub struct MealHud { buff: MealBuff, seconds: f32 } // One meal buff pill (V10 S
 pub struct BoostsHudInfo { heal_seconds: f32, adrenaline_seconds: f32, nvg_on: bool, nvg_charge_frac: f32, meals: [Option<MealHud>; MEAL_PILLS] } // Live boosts, night-vision battery and meal buffs snapshot passed from gameplay into the HUD.
 BoostsHudInfo::has_any(&self) -> bool
 pub fn draw_boosts(painter: &egui::Painter, screen: &Rect, boosts: Option<&BoostsHudInfo>, scale: f32, config: &HudConfig,) // Draws active boost timers and night-vision battery bar beside the vitals stack.
+
+rotland_ui/src/hud/chase_meter.rs
+pub struct ChaseMeterInfo { level: u8, heat_fraction: f32 } // Live chase snapshot passed from gameplay into the HUD.
+ChaseMeterInfo::new(level: u8, heat_fraction: f32) -> Self
+pub fn draw_chase_meter(painter: &egui::Painter, screen: &Rect, info: Option<&ChaseMeterInfo>, scale: f32,) // Draws the chase bar and its pips. `info` is None by day, which hides it.
 
 rotland_ui/src/hud/clock.rs
 pub fn draw_clock(painter: &egui::Painter, screen: &Rect, hour: f32, day: u32, season: Option<&str>, scale: f32,) // Draws the game clock "Day N · HH:MM · Season" in the top-right corner.
@@ -585,6 +591,7 @@ rotland_ui/src/hud/mod.rs
 pub mod ammo
 pub mod boat_motor
 pub mod boosts
+pub mod chase_meter
 pub mod clock
 pub mod comfort
 pub mod compass
@@ -611,6 +618,8 @@ pub mod train
 pub mod vehicle
 pub mod vitals
 pub mod warmth
+pub mod weight
+pub mod world_event
 pub mod icons
 
 rotland_ui/src/hud/notification.rs
@@ -652,7 +661,7 @@ pub fn draw_scope_overlay(painter: &egui::Painter, screen: &Rect) // Draws the r
 rotland_ui/src/hud/state.rs
 pub struct HotbarSlot { label: String, count: u32, selected: bool } // One slot in the player hotbar (1..6).
 pub struct KeyLabels { attack: String, key_help: Option<String> } // Dynamic key binding labels used by the HUD.
-pub struct HudState { health: f32, max_health: f32, stamina: f32, max_stamina: f32, hour: f32, day: u32, season: Option<String>, heading_yaw: f32, hotbar: Vec<HotbarSlot>, ammo: Option<(u32, u32)>, fps: f32, food: Option<(f32, bool)>, water: Option<(f32, bool)>, warmth: Option<super::warmth::WarmthHudInfo>, message: Option<String>, dead: bool, held: HeldKind, dog: Option<DogHudInfo>, horse_trust: Option<super::horse::HorseTrustHudInfo>, tamed_horse: Option<super::horse::TamedHorseHudInfo>, in_safe_zone: bool, region_banner: Option<super::region_banner::RegionBannerInfo>, camp: Option<CampHudInfo>, waypoint: Option<WaypointHudInfo>, pins: Vec<CompassPinHudInfo>, scoped: bool, key_labels: KeyLabels, hotbar_item_ids: Option<Vec<Option<String>>>, hotbar_conditions: Option<Vec<Option<f32>>>, vehicle: Option<VehicleHudInfo>, motor_boat: Option<super::boat_motor::MotorHudInfo>, damage_indicators: Option<Vec<DamageIndicator>>, pickup_popups: Option<Vec<PickupPopup>>, notifications: Option<Vec<HudNotification>>, vitals_trail: Option<VitalsTrailState>, player_pos: Option<glam::Vec3>, horde_indicators: Option<Vec<HordeIndicator>>, downed: Option<DownedHudInfo>, boosts: Option<super::boosts::BoostsHudInfo>, comfort: Option<super::comfort::ComfortHudInfo>, medical: Option<super::medical::MedicalHudInfo>, mega_herd_warning: Option<String>, stealth: Option<super::stealth::StealthHudInfo> } // The entire HUD state passed in from the game rules each frame.
+pub struct HudState { health: f32, max_health: f32, stamina: f32, max_stamina: f32, hour: f32, day: u32, season: Option<String>, heading_yaw: f32, hotbar: Vec<HotbarSlot>, ammo: Option<(u32, u32)>, fps: f32, food: Option<(f32, bool)>, water: Option<(f32, bool)>, warmth: Option<super::warmth::WarmthHudInfo>, message: Option<String>, dead: bool, held: HeldKind, dog: Option<DogHudInfo>, horse_trust: Option<super::horse::HorseTrustHudInfo>, tamed_horse: Option<super::horse::TamedHorseHudInfo>, in_safe_zone: bool, region_banner: Option<super::region_banner::RegionBannerInfo>, camp: Option<CampHudInfo>, waypoint: Option<WaypointHudInfo>, pins: Vec<CompassPinHudInfo>, scoped: bool, key_labels: KeyLabels, hotbar_item_ids: Option<Vec<Option<String>>>, hotbar_conditions: Option<Vec<Option<f32>>>, vehicle: Option<VehicleHudInfo>, motor_boat: Option<super::boat_motor::MotorHudInfo>, damage_indicators: Option<Vec<DamageIndicator>>, pickup_popups: Option<Vec<PickupPopup>>, notifications: Option<Vec<HudNotification>>, vitals_trail: Option<VitalsTrailState>, player_pos: Option<glam::Vec3>, horde_indicators: Option<Vec<HordeIndicator>>, downed: Option<DownedHudInfo>, boosts: Option<super::boosts::BoostsHudInfo>, comfort: Option<super::comfort::ComfortHudInfo>, medical: Option<super::medical::MedicalHudInfo>, mega_herd_warning: Option<String>, world_event: Option<super::world_event::WorldEventBannerInfo>, stealth: Option<super::stealth::StealthHudInfo>, weight: Option<WeightHudInfo>, chase_meter: Option<super::chase_meter::ChaseMeterInfo> } // The entire HUD state passed in from the game rules each frame.
 
 rotland_ui/src/hud/stealth.rs
 pub struct StealthHudInfo { visibility: f32, noise_radius_m: f32 } // Live stealth snapshot passed from gameplay into the HUD.
@@ -671,6 +680,15 @@ rotland_ui/src/hud/vehicle.rs
 pub struct VehicleHudInfo { speed_kmh: f32, forward_speed: f32, rpm: f32, fuel_litres: f32, fuel_fraction: f32, health: f32, max_health: f32, lights_on: bool, handbrake: bool, is_wrecked: bool, is_empty: bool, is_flipped: bool, camera_label: &'static str } // Live driving state for the dashboard.
 pub fn gear_label(info: &VehicleHudInfo) -> &'static str // The gear badge text: R/P/N/1-4.
 pub fn draw_vehicle_hud(painter: &egui::Painter, screen: &Rect, time: f64, info: &VehicleHudInfo, scale: f32,) // Draws the driving dashboard card at the bottom-right, above the key help bar.
+
+rotland_ui/src/hud/vehicle/bay_screen.rs
+pub struct BayRow { id: String, name: String, state: String, fraction: Option<f32>, hint: String, enabled: bool } // One row in the bay: a wear part or an armor piece.
+pub struct VehicleBayView { title: String, hull: String, fuel: String, rows: Vec<BayRow>, footer: String, status: String } // Everything the vehicle bay draws.
+pub enum VehicleBayAction { Use, Close } // What the bay returned this frame.
+pub struct VehicleBayUiState { selected: usize, status: String } // Picked row and the last status line, kept while the bay is open.
+VehicleBayUiState::new() -> Self
+VehicleBayUiState::clamp(&mut self, rows: usize) // Keeps the picked row inside a list that may have shrunk.
+pub fn draw_vehicle_bay(ctx: &egui::Context, state: &mut VehicleBayUiState, view: &VehicleBayView,) -> Option<VehicleBayAction> // Draws the centred vehicle bay. Returns `Some` when the player acts or closes it.
 
 rotland_ui/src/hud/vehicle/helpers.rs
 
@@ -699,6 +717,18 @@ pub struct WarmthHudInfo { value: f32, state: WarmthHudState, biome_tier: u8 } /
 WarmthHudInfo::new(value: f32, state: WarmthHudState, biome_tier: u8) -> Self
 WarmthHudInfo::should_show(&self) -> bool // Shows the warmth bar whenever outside the core lands or not comfortable.
 pub fn draw_warmth_bar(painter: &egui::Painter, screen: &Rect, time: f64, warmth: Option<&WarmthHudInfo>, scale: f32, config: &HudConfig,) // Draws the body warmth bar in the vitals stack (matching Food/Water style).
+
+rotland_ui/src/hud/weight.rs
+pub struct WeightHudInfo { total_kg: f32, limit_kg: f32, level: u8 } // Live carry weight snapshot passed from gameplay into the HUD.
+WeightHudInfo::new(total_kg: f32, limit_kg: f32, level: u8) -> Self
+WeightHudInfo::is_heavy(&self) -> bool // True while over the carry limit (the HUD line shows only then).
+WeightHudInfo::label(&self) -> String // The weight text, e.g. "12.4 / 30 kg".
+pub fn weight_text(total_kg: f32, limit_kg: f32) -> String // "12.4 / 30 kg": one decimal for the total, the limit without a needless ".0".
+pub fn draw_weight(painter: &egui::Painter, screen: &Rect, info: Option<&WeightHudInfo>, scale: f32,) // Draws the weight pill (with a little weight dot) while the player is heavy.
+
+rotland_ui/src/hud/world_event.rs
+pub struct WorldEventBannerInfo { title: String, line: String, alpha: f32 } // Display payload for the world-event banner.
+pub fn draw_world_event_banner(painter: &egui::Painter, screen: &Rect, banner: Option<&WorldEventBannerInfo>, scale: f32,) // Draws the world-event banner when one is active.
 
 rotland_ui/src/icons.rs
 pub struct IconCache { textures: HashMap<String, Option<TextureHandle>> } // Reusable cache for item icon textures in egui.
@@ -811,13 +841,14 @@ pub struct MapView<'a> { player_pos: Option<Vec2>, player_yaw: f32, map_state: &
 
 rotland_ui/src/menus.rs
 pub mod menus_draw
+pub mod new_game
 pub mod theme
 pub enum SlotState { Empty, Damaged, Filled } // State of a save slot file.
 pub struct SlotSummary { state: SlotState, day: i32, play_time_s: f32, difficulty: String, saved_at: String } // Metadata summary of one save slot shown in the SlotPicker cards.
 pub enum SlotMode { Continue, NewGame } // How the slot picker was opened from the main menu.
-pub enum Screen { Main, SlotPicker, Settings, Paused, None } // The currently active menu screen.
+pub enum Screen { Main, SlotPicker, NewGameSetup, Settings, Paused, None } // The currently active menu screen.
 pub enum MenuAction { NewGame, Continue, DeleteSlot, Resume, SaveAndQuitToMenu, Quit, SettingsChanged } // Actions chosen by the player in the menus.
-pub struct Menus { screen: Screen, settings: Settings, pending_delete: Option<u8>, save_path: Option<PathBuf>, keys: game::KeyBindings, keys_ui: crate::keys_ui::KeysUiState, pressed_key: Option<winit::keyboard::KeyCode> } // Menu state machine controlling current screen, settings, and slot selection.
+pub struct Menus { screen: Screen, settings: Settings, pending_delete: Option<u8>, save_path: Option<PathBuf>, keys: game::KeyBindings, keys_ui: crate::keys_ui::KeysUiState, new_game: new_game::NewGameSetupState, pressed_key: Option<winit::keyboard::KeyCode> } // Menu state machine controlling current screen, settings, and slot selection.
 Menus::new(settings: Settings) -> Self // Creates menus starting on the Main menu.
 Menus::in_game(settings: Settings) -> Self // Creates menus for gameplay (starts closed: Screen::None).
 Menus::set_save_path(&mut self, path: PathBuf)
@@ -861,6 +892,20 @@ pub fn draw_slot_picker(menus: &mut Menus, ui: &mut egui::Ui, slots: &[SlotSumma
 pub fn draw_delete_confirm(menus: &mut Menus, ctx: &egui::Context, slot: u8, scale: f32,) -> Option<MenuAction>
 
 rotland_ui/src/menus/menus_draw/menus_draw_slots/card.rs
+
+rotland_ui/src/menus/new_game/draw.rs
+pub fn draw_setup(menus: &mut Menus, ui: &mut egui::Ui, slot: u8, scale: f32,) -> Option<MenuAction> // Draws the setup screen and returns the start action when the player presses Start.
+
+rotland_ui/src/menus/new_game/mod.rs
+pub mod draw
+pub struct NewGameSetupState { slot: u8, setup: NewGameSetup, professions: Option<ProfessionsData>, traits: Option<TraitsData>, difficulty: Option<game::DifficultyConfigData>, error: Option<String> } // State of the setup screen, kept in `Menus` between frames.
+NewGameSetupState::open(&mut self, slot: u8) // Opens the screen for a slot, loading the data and starting on the first profession.
+NewGameSetupState::ensure_data(&mut self) // Loads the data files once (a missing file is shown on the screen, not a crash).
+NewGameSetupState::points_left(&self) -> i32 // Points left for traits (0 until the data is loaded).
+NewGameSetupState::max_traits(&self) -> usize // How many traits may be picked (3 until the data is loaded).
+NewGameSetupState::can_toggle(&self, id: &str) -> bool // True when the trait may be picked or dropped now.
+NewGameSetupState::toggle_trait(&mut self, id: &str) -> bool // Picks or drops a trait.
+NewGameSetupState::can_start(&self) -> bool // True when the setup is complete enough to start a world.
 
 rotland_ui/src/menus/theme.rs
 

@@ -102,7 +102,9 @@ pub fn draw_ui(
     let on_main = ui.menus.as_ref().is_some_and(|m| {
         matches!(
             m.screen(),
-            crate::menus::Screen::Main | crate::menus::Screen::SlotPicker { .. }
+            crate::menus::Screen::Main
+                | crate::menus::Screen::SlotPicker { .. }
+                | crate::menus::Screen::NewGameSetup { .. }
         )
     });
 

@@ -267,6 +267,10 @@ pub(super) fn step_locomotion(
             // A fracture limps until splinted (painkillers hide it for a while).
             p.speed_multiplier *= ps.medical.move_speed_multiplier(&ps.medical_cfg);
         }
+        if let Some(ps) = play.play.as_mut() {
+            // V10 S5: bag cap, slower walk and no sprint over the carry limit.
+            crate::weight_play::apply(p, ps);
+        }
         if play.play.as_ref().is_some_and(|ps| ps.boosts.free_sprint()) {
             p.stamina.sprint_cost_per_sec = 0.0; // new: DECISIONS 2026-11-27
         }

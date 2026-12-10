@@ -22,6 +22,8 @@ pub(super) fn start_streaming(
     // V10 W5 W4C: the New Halden Sewers (its manhole is placed on a city street).
     world.sewers = crate::sewers::SewersWorld::start(&world_gen);
     world.hospital = crate::hospital::HospitalWorld::start(&world_gen, world_gen.seed());
+    // V10 W6 W4D: the Ruined Mall (its street door is placed in the city).
+    world.mall = crate::mall::MallWorld::start(&world_gen, world_gen.seed());
     streamer.felled = world
         .trees
         .fallen

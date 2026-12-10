@@ -45,6 +45,8 @@ pub fn update(
     let Some(cfg) = config() else {
         return;
     };
+    // V10 W6 Z6: XP is doubled at night, on top of the meal and Rested bonuses.
+    let night_xp_mult = crate::night_chase_play::xp_multiplier(play.hour);
     let Some(play_state) = play.play.as_mut() else {
         return;
     };
@@ -87,7 +89,14 @@ pub fn update(
         indoors,
         fire_lit,
     };
-    let points = score(&input, cfg);
+    // V10 W6 B7: placed furniture adds comfort on top of the prop categories.
+    let furniture = game::furniture::comfort_at(
+        at,
+        cfg.radius_m,
+        &play.build_mode.base,
+        game::furniture::FurnitureConfig::shared(),
+    );
+    let points = (score(&input, cfg) + furniture).min(cfg.max_score);
 
     let tick = play
         .comfort
@@ -101,7 +110,7 @@ pub fn update(
 
     let stamina_mult = play.comfort.stamina_regen_mult(cfg);
     // V10 S3: a meal's XP buff stacks with the Rested bonus.
-    let xp_mult = play.comfort.xp_mult(cfg) * play_state.nutrition.xp_multiplier();
+    let xp_mult = play.comfort.xp_mult(cfg) * play_state.nutrition.xp_multiplier() * night_xp_mult;
     play_state.camp.skills.set_xp_multiplier(xp_mult);
     if let Some(p) = actors.player_ctrl.as_mut() {
         p.stamina.comfort_regen_multiplier = stamina_mult;

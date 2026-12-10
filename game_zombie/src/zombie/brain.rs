@@ -101,6 +101,9 @@ pub struct ZombieBrain {
     pub(super) far_kinematic: bool,
     /// R83: true for zombies that climbed over the camp wall so they can chase inside camp.
     pub(super) ignores_safe_zone: bool,
+    /// V10 W6 Z6: the wander and chase speeds before the night chase scale (see `set_night_chase`).
+    pub(super) base_wander_speed: f32,
+    pub(super) base_chase_speed: f32,
 }
 
 impl ZombieBrain {

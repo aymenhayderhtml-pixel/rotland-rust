@@ -132,6 +132,20 @@ pub fn restore_play(file: &SaveFile, play: &mut PlayState) -> Vec<String> {
             .unwrap_or_default(),
     };
     let looted = file.systems.worldstate.as_ref().map(|w| w.looted.clone()).unwrap_or_default();
+    // V10 W6 B7: storage furniture saved with the base adds bank slots, grown before
+    // the bank loads so items kept in those slots are not dropped.
+    let furniture_slots = file
+        .systems
+        .base
+        .as_ref()
+        .map(|b| {
+            game::furniture::FurnitureConfig::shared()
+                .bank_slots(b.parts.iter().map(|p| p.part.as_str()))
+        })
+        .unwrap_or(0);
+    play.camp
+        .bank
+        .set_slot_count(play.camp.economy.bank_slots + furniture_slots);
     let warnings = play.camp.load_from(&file.systems);
     if let Some(st) = &file.systems.stats
         && let Ok(v) = serde_json::to_value(st)

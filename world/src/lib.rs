@@ -17,6 +17,7 @@ pub mod inside_world;
 pub mod lake;
 pub mod lamps;
 pub mod loot;
+pub mod mall;
 pub mod math;
 pub mod metro;
 pub mod mine;

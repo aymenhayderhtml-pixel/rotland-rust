@@ -31,6 +31,7 @@ mod hit_feel;
 #[cfg(test)]
 mod hit_feel_tests;
 mod hospital;
+mod mall;
 mod bunker;
 mod sewers;
 mod horse;
@@ -161,6 +162,8 @@ pub struct TestFlags {
     pub mine: Option<String>,
     /// `--hospital[=inside|entrance]`: stand inside St. Jude Hospital or in front of it (V10 W4A).
     pub hospital: Option<String>,
+    /// `--mall[=inside|entrance]`: stand inside the Ruined Mall or in front of it (V10 W6 W4D).
+    pub mall: Option<String>,
     /// `--bunker[=inside|hatch]`: stand inside the Sector 4 Bunker or at its hatch (V10 W4B).
     pub bunker: Option<String>,
     /// `--sewers[=inside|junction|pump|manhole]`: stand inside the New Halden Sewers or at its manhole (V10 W5 W4C).
@@ -292,6 +295,10 @@ impl TestFlags {
                 .value("--hospital")
                 .map(|v| v.trim().to_ascii_lowercase())
                 .or_else(|| args.flag("--hospital").then(|| "inside".to_string())),
+            mall: args
+                .value("--mall")
+                .map(|v| v.trim().to_ascii_lowercase())
+                .or_else(|| args.flag("--mall").then(|| "inside".to_string())),
             bunker: args
                 .value("--bunker")
                 .map(|v| v.trim().to_ascii_lowercase())

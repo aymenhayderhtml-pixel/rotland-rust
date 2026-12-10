@@ -43,7 +43,28 @@ pub(crate) fn step_zombies_and_events(
 ) -> ZombieStepOut {
     z.camp_center = world_gen.and_then(|g| g.settlements().first().map(|s| s.center));
     z.camp_wall_radius = hud.config.horde_events.camp_wall_radius_m;
-    let heard = take_heard(heard_scratch, combat, scream_noises);
+    let mut heard = take_heard(heard_scratch, combat, scream_noises);
+    // V10 W6 Z6: the night chase (heat from loud acts, faster zombies, calls and runners).
+    let gunshot = combat.is_some_and(|c| {
+        c.noises
+            .iter()
+            .any(|n| n.radius >= crate::night_chase_play::gunshot_radius_m())
+    });
+    let indoors = world_gen.is_some_and(|g| g.indoors(player.x, player.z));
+    let sprinting = player_ctrl.as_deref().is_some_and(|p| p.is_sprinting);
+    let hour = play.hour;
+    if let Some(call) = z.step_night_chase(
+        dt,
+        hour,
+        player,
+        sprinting,
+        indoors,
+        gunshot,
+        physics,
+        &mut play.night_chase,
+    ) {
+        heard.push(call);
+    }
     // Lake water depth for wading. No lake in this world: no water limit (None).
     let lake = world_gen.and_then(|g| g.lake());
     let lake_depth = |p: Vec3| lake.map_or(0.0, |l| l.depth_at(glam::Vec2::new(p.x, p.z)));

@@ -254,7 +254,12 @@ impl Zombies {
     /// police station can put police looks on its normal walker kinds. `None` is exactly
     /// `spawn_kind` (same stats and the same look for the same seed). Returns the new id.
     pub fn spawn_kind_look(&mut self, kind: &str, at: Vec3, model: Option<&str>) -> Option<u64> {
-        let def = self.defs.get(kind).cloned()?;
+        let mut def = self.defs.get(kind).cloned()?;
+        // V10 W6 W5: a night world event makes the newly spawned zombies faster.
+        if (self.event_speed_mult - 1.0).abs() > f32::EPSILON {
+            def.chase_speed = (def.chase_speed * self.event_speed_mult).max(0.0);
+            def.wander_speed = (def.wander_speed * self.event_speed_mult).max(0.0);
+        }
         let id = self.next_id;
         self.spawn(kind, &def, at, model, None);
         Some(id)

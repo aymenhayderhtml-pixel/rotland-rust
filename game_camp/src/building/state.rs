@@ -356,7 +356,11 @@ impl BaseState {
         if part.floor > 0 {
             return self.has_floor_at(part.cell, part.floor);
         }
-        if part.part == "spikes" || part.part == "barricade" {
+        // Furniture sits on the ground or the floor like any placed object (V10 W6 B7).
+        if part.part == "spikes"
+            || part.part == "barricade"
+            || part.part.starts_with(crate::furniture::FURNITURE_PREFIX)
+        {
             return true;
         }
         self.has_floor_at(part.cell, 0)

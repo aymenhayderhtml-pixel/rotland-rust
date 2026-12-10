@@ -52,6 +52,33 @@ impl Bank {
     pub fn move_to_bag(&mut self, bag: &mut Inventory, bank_slot: usize, count: u32) -> u32 {
         transfer_slot(&mut self.items, bag, bank_slot, count)
     }
+    /// Grows or shrinks the vault to `slots` slots (storage furniture adds slots).
+    /// Shrinking never drops items. Returns the resulting slot count.
+    pub fn set_slot_count(&mut self, slots: usize) -> usize {
+        self.items.resize_slots(slots)
+    }
+    /// Moves up to `count` of `item` from the vault into the bag. Returns how many moved.
+    pub fn top_up(&mut self, bag: &mut Inventory, item: &str, count: u32) -> u32 {
+        let mut moved = 0;
+        let mut left = count;
+        while left > 0 {
+            let Some(slot) = self
+                .items
+                .slots()
+                .iter()
+                .position(|s| s.as_ref().is_some_and(|st| st.item_id == item))
+            else {
+                break;
+            };
+            let n = self.move_to_bag(bag, slot, left);
+            if n == 0 {
+                break;
+            }
+            moved += n;
+            left -= n;
+        }
+        moved
+    }
     /// Moves dollars from the wallet into the bank. Returns how much was deposited.
     /// // Godot: Bank.cs Deposit
     pub fn deposit(&mut self, wallet: &mut Wallet, amount: i32) -> i32 {
@@ -127,4 +154,47 @@ fn transfer_slot(src: &mut Inventory, dst: &mut Inventory, slot: usize, count: u
         src.remove_from_slot(slot, moved);
     }
     moved
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bank_slot_count_grows_and_shrinks_but_keeps_items() {
+        use game_core::items::ItemStack;
+
+        let mut bank = Bank::with_slots_and_registry(2, ItemRegistry::shared());
+        assert_eq!(bank.set_slot_count(4), 4);
+        assert_eq!(bank.items().slot_count(), 4);
+        bank.items_mut().slots_mut()[3] = Some(ItemStack::new("wood", 3));
+        // A slot holding items is never cut away.
+        assert_eq!(bank.set_slot_count(1), 4);
+        assert_eq!(bank.items().count("wood"), 3);
+        // Once the slot is empty, the extra slots do shrink.
+        let mut bag = Inventory::with_capacity(4, 100.0);
+        bank.move_to_bag(&mut bag, 3, 0);
+        assert_eq!(bank.set_slot_count(1), 1);
+    }
+
+    #[test]
+    fn bank_top_up_moves_items_into_the_bag() {
+        let mut bank = Bank::with_slots_and_registry(2, ItemRegistry::shared());
+        bank.items_mut().add("wood", 5);
+        let mut bag = Inventory::with_capacity(4, 100.0);
+        assert_eq!(bank.top_up(&mut bag, "wood", 3), 3);
+        assert_eq!(bag.count("wood"), 3);
+        assert_eq!(bank.items().count("wood"), 2);
+        assert_eq!(bank.top_up(&mut bag, "cloth", 3), 0);
+    }
+
+    #[test]
+    fn bank_top_up_stops_when_the_bag_is_full() {
+        let mut bank = Bank::with_slots_and_registry(2, ItemRegistry::shared());
+        bank.items_mut().add("wood", 5);
+        let mut bag = Inventory::with_capacity(1, 100.0);
+        bag.add("cloth", 1);
+        assert_eq!(bank.top_up(&mut bag, "wood", 5), 0);
+        assert_eq!(bank.items().count("wood"), 5);
+    }
 }

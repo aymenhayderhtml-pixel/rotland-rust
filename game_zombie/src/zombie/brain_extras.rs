@@ -54,6 +54,18 @@ impl ZombieBrain {
         self.senses.set_player_visibility(visibility);
     }
 
+    /// V10 W6 Z6: the night chase scales walking speed and hearing (1.0 = off).
+    pub fn set_night_chase(&mut self, speed_mult: f32, hearing_mult: f32) {
+        let speed_mult = if speed_mult.is_finite() {
+            speed_mult.clamp(0.1, 4.0)
+        } else {
+            1.0
+        };
+        self.numbers.wander_speed = self.base_wander_speed * speed_mult;
+        self.numbers.chase_speed = self.base_chase_speed * speed_mult;
+        self.senses.set_night_hearing(hearing_mult);
+    }
+
     /// R83: allows a zombie that climbed over intact camp walls to target the player inside camp.
     pub fn set_ignores_safe_zone(&mut self, on: bool) {
         self.ignores_safe_zone = on;

@@ -33,7 +33,9 @@ impl Default for BuildModeState {
 impl BuildModeState {
     /// Creates a new BuildModeState, loading the default configuration from data/build_parts.json.
     pub fn new() -> Self {
-        let config = BuildConfig::load_default().unwrap_or_default();
+        let mut config = BuildConfig::load_default().unwrap_or_default();
+        // V10 W6 B7: furniture pieces are ordinary build parts, defined in data/furniture.json.
+        game::furniture::FurnitureConfig::shared().merge_into_build_parts(&mut config.parts);
         Self {
             active: false,
             selected_index: 0,

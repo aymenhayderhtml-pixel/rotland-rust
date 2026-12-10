@@ -1,3 +1,4 @@
+mod armor;
 mod bike;
 mod bikes;
 mod body;
@@ -16,6 +17,7 @@ mod save;
 pub mod spawn_rules;
 mod zombie_damage;
 
+pub use armor::*;
 pub use bike::*;
 pub use bikes::*;
 pub use body::*;

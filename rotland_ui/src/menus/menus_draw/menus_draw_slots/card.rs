@@ -3,7 +3,7 @@
 use engine::egui::{self, Align, Color32, Frame, Layout, RichText, Stroke, TextWrapMode, vec2};
 
 use crate::menus::theme::{self, ButtonTone};
-use crate::menus::{MenuAction, Menus, SlotState, SlotSummary};
+use crate::menus::{MenuAction, Menus, Screen, SlotState, SlotSummary};
 
 use super::{card_saved_date, format_play_time};
 
@@ -54,7 +54,7 @@ pub(super) fn draw_slot_card(
                         );
                     }
                     SlotState::Empty => {
-                        draw_empty_card(ui, slot_num, inner_w, btn_h, scale, &mut action);
+                        draw_empty_card(ui, menus, slot_num, inner_w, btn_h, scale);
                     }
                     SlotState::Damaged => {
                         draw_damaged_card(ui, menus, slot_num, inner_w, btn_h, scale);
@@ -156,11 +156,11 @@ fn draw_filled_card(
 
 fn draw_empty_card(
     ui: &mut egui::Ui,
+    menus: &mut Menus,
     slot_num: u8,
     inner_w: f32,
     btn_h: f32,
     scale: f32,
-    action: &mut Option<MenuAction>,
 ) {
     ui.add_space(22.0 * scale);
     ui.add(
@@ -192,7 +192,8 @@ fn draw_empty_card(
     )
     .clicked()
     {
-        *action = Some(MenuAction::NewGame { slot: slot_num });
+        menus.new_game.open(slot_num);
+        menus.screen = Screen::NewGameSetup { slot: slot_num };
     }
 }
 

@@ -40,6 +40,11 @@ impl PlayState {
             self.spawn_test_horde(player, forward, zombies, physics);
         }
 
+        // V10 W6 W5: a night world event makes zombies faster and spawns more of them.
+        let event_fx = self.world_events.effects();
+        let (event_speed, event_spawn) = event_fx.night_zombie(night);
+        zombies.event_speed_mult = event_speed;
+
         let alive_non_herd = waves::active_non_herd(zombies);
         let p = Vec2::new(player.x, player.z);
         let in_city = world_gen.city().is_some_and(|c| c.contains(p));
@@ -64,14 +69,14 @@ impl PlayState {
             settlement_config: Some(world_gen.config()),
             physics,
             ground_check: if in_metro { Some(&metro_ground) } else { None },
-            zombie_amount: 1.0,
+            zombie_amount: self.camp.difficulty.zombie_amount * event_spawn,
             biome_name: Some(world_gen.biome(player.x, player.z).key()),
             tier_mult,
             in_city,
             in_city_core,
             in_town,
-            spawn_rate_multiplier: dir_out.spawn_rate_multiplier,
-            max_active_multiplier: dir_out.max_active_multiplier,
+            spawn_rate_multiplier: dir_out.spawn_rate_multiplier * event_spawn,
+            max_active_multiplier: dir_out.max_active_multiplier * event_spawn,
             special_chance: dir_out.special_chance,
             metro,
         };

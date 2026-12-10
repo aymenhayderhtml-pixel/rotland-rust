@@ -1,7 +1,7 @@
 use super::{
     CampHudInfo, CompassPinHudInfo, DamageIndicator, DogHudInfo, DownedHudInfo, HeldKind,
     HordeIndicator, HudNotification, PickupPopup, VehicleHudInfo, VitalsTrailState,
-    WaypointHudInfo,
+    WaypointHudInfo, WeightHudInfo,
 };
 
 /// One slot in the player hotbar (1..6).
@@ -110,8 +110,14 @@ pub struct HudState {
     pub medical: Option<super::medical::MedicalHudInfo>,
     /// R80: clear HUD warning while a wandering mega-herd is near.
     pub mega_herd_warning: Option<String>,
+    /// V10 W6 W5: the curveball world-event banner when one starts.
+    pub world_event: Option<super::world_event::WorldEventBannerInfo>,
     /// V10 C1: visibility eye and noise rings; `None` hides them.
     pub stealth: Option<super::stealth::StealthHudInfo>,
+    /// V10 S5: carry weight while over the limit; `None` hides it.
+    pub weight: Option<WeightHudInfo>,
+    /// V10 W6 Z6: night chase level and heat bar; `None` by day.
+    pub chase_meter: Option<super::chase_meter::ChaseMeterInfo>,
 }
 
 impl Default for HudState {
@@ -159,7 +165,10 @@ impl Default for HudState {
             comfort: None,
             medical: None,
             mega_herd_warning: None,
+            world_event: None,
             stealth: None,
+            weight: None,
+            chase_meter: None,
         }
     }
 }

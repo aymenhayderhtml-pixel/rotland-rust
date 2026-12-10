@@ -265,6 +265,7 @@ pub mod horse_target
 pub mod horde
 pub mod metro_spawn
 pub mod mine_spawn
+pub mod night_chase
 pub mod nests
 pub mod poi_zombies
 pub mod spawner
@@ -330,6 +331,42 @@ Nests::mark_seen(&mut self, player: Vec2, cfg: &NestConfigData) -> Vec<(String, 
 Nests::take_rewards(&mut self) -> Vec<NestReward> // Rewards of destroyed nests not handed out yet (each once).
 Nests::to_save(&self) -> serde_json::Value // The save value stored under [`NESTS_SAVE_ID`].
 Nests::load_save(&mut self, value: &serde_json::Value, cfg: &NestConfigData) // Restores HP, dead and seen by nest id. Unknown ids and bad entries are skipped.
+
+game_zombie/src/night_chase/chase.rs
+pub struct ChaseInput { dt: f32, hour: f32, gunshot: bool, sprinting: bool, zombies_near: usize, seen: bool, indoors: bool } // What the game knows about this frame.
+pub struct ChaseOutput { is_night: bool, level: u8, heat_fraction: f32, speed_mult: f32, hearing_mult: f32, call_radius_m: f32, call_now: bool, runners: usize, xp_multiplier: f32 } // What the chase does this frame.
+pub struct NightChase { heat: Heat, call_timer: f32, runners_spawned: bool } // The chase state carried across frames. Resets at dawn.
+NightChase::update(&mut self, input: ChaseInput, cfg: &NightChaseConfig) -> ChaseOutput // Advances one frame and reports the level and its effects.
+NightChase::level(&self, cfg: &NightChaseConfig) -> u8 // Current level (0..4).
+NightChase::heat_fraction(&self, cfg: &NightChaseConfig) -> f32 // Current heat as 0..1 of the maximum.
+NightChase::heat(&self) -> f32 // Current heat value.
+NightChase::reset(&mut self) // Back to a fresh night (dawn).
+
+game_zombie/src/night_chase/config.rs
+pub struct NightChaseConfig { night: NightRule, heat: HeatRule, levels: LevelRule } // The whole file: night hours, heat rules and what each level does.
+pub struct NightRule { start_hour: f32, dawn_hour: f32, xp_multiplier: f32 } // When night is, and the XP multiplier it gives.
+pub struct HeatRule { max: f32, shot_fill: f32, sprint_fill_per_second: f32, seen_fill_per_second: f32, near_radius_m: f32, seen_radius_m: f32, gunshot_min_radius_m: f32, cool_per_second: f32, quiet_cool_per_second: f32, indoor_cool_per_second: f32, level_steps: [f32; 4] } // How fast the heat fills from loud acts and how fast it cools again.
+pub struct LevelRule { speed_multipliers: [f32; 5], hearing_multipliers: [f32; 5], call_radius_m: [f32; 5], call_every_seconds: f32, runner_group: [usize; 5], runner_ring_min_m: f32, runner_ring_max_m: f32 } // What each chase level (0..4) does.
+NightChaseConfig::from_json(text: &str) -> Result<Self, String> // Reads the numbers from JSON text and checks them.
+NightChaseConfig::load_default() -> Result<Self, String> // Reads `data/night_chase.json`.
+NightChaseConfig::validate(&self) -> Result<(), String> // Checks the numbers are usable: a sane night window, a meter that can reach every step,
+pub fn is_night(hour: f32, cfg: &NightChaseConfig) -> bool // True when `hour` (0..24) is inside the night window (it wraps past midnight).
+pub fn night_xp_multiplier(hour: f32, cfg: &NightChaseConfig) -> f32 // The XP multiplier at `hour`: the night bonus at night, plain 1 by day.
+
+game_zombie/src/night_chase/heat.rs
+pub struct Heat { value: f32 } // The chase heat meter, from 0 up to the configured maximum.
+Heat::new() -> Self
+Heat::value(&self) -> f32 // The heat right now.
+Heat::add(&mut self, amount: f32, max: f32) // Adds heat, clamped to `max`. Ignores non-finite or non-positive amounts.
+Heat::cool(&mut self, amount: f32) // Takes heat away, never below 0. Ignores non-finite or non-positive amounts.
+Heat::reset(&mut self) // Back to 0 (dawn).
+Heat::level(&self, steps: &[f32 // 0..4: how many level steps the heat has passed.
+Heat::fraction(&self, max: f32) -> f32 // The meter as 0..1 of `max` (for the HUD bar).
+
+game_zombie/src/night_chase/mod.rs
+pub mod chase
+pub mod config
+pub mod heat
 
 game_zombie/src/poi_zombies/manager.rs
 pub const DEFAULT_APPROACH_DISTANCE: f32 // Default approach distance in metres if config is unavailable (matches data/poi.json).
@@ -578,7 +615,7 @@ ZombieAttack::is_active(&self) -> bool // True from `start` until the cooldown a
 ZombieAttack::update(&mut self, dt: f32, distance_to_target: f32) -> Option<AttackHit> // Advance by `dt` seconds. `distance_to_target` is the horizontal distance in metres (height is
 
 game_zombie/src/zombie/brain.rs
-pub struct ZombieBrain { state: ZombieState, numbers: Numbers, home: Vec3, senses: Senses, attack: ZombieAttack, steering: ZombieSteering, rng: Rng, time_in_state: f32, timer: f32, looking_around: bool, goal: Vec3, look_point: Option<Vec3>, walk_velocity: Vec3, stagger_timer: f32, crawler: bool, leg_hits: u32, scream_chance: f32, hideout_override: Option<bool>, bang_on_arrive: bool, herd_timer: f32, horde: Option<Arc<Mutex<ZombieHorde>>>, just_screamed: bool, eat_chance_override: Option<f32>, is_screamer: bool, has_screamed: bool, horde_steer: Option<Vec3>, lure: Option<Vec3>, stalker: Option<StalkerConfig>, player_facing: Vec3, motion: MotionNumbers, hunt_goal: Option<Vec3>, ring_angle: f32, far_kinematic: bool, ignores_safe_zone: bool } // One zombie's brain. Build with `new`, then call `update` once per frame.
+pub struct ZombieBrain { state: ZombieState, numbers: Numbers, home: Vec3, senses: Senses, attack: ZombieAttack, steering: ZombieSteering, rng: Rng, time_in_state: f32, timer: f32, looking_around: bool, goal: Vec3, look_point: Option<Vec3>, walk_velocity: Vec3, stagger_timer: f32, crawler: bool, leg_hits: u32, scream_chance: f32, hideout_override: Option<bool>, bang_on_arrive: bool, herd_timer: f32, horde: Option<Arc<Mutex<ZombieHorde>>>, just_screamed: bool, eat_chance_override: Option<f32>, is_screamer: bool, has_screamed: bool, horde_steer: Option<Vec3>, lure: Option<Vec3>, stalker: Option<StalkerConfig>, player_facing: Vec3, motion: MotionNumbers, hunt_goal: Option<Vec3>, ring_angle: f32, far_kinematic: bool, ignores_safe_zone: bool, base_wander_speed: f32, base_chase_speed: f32 } // One zombie's brain. Build with `new`, then call `update` once per frame.
 
 game_zombie/src/zombie/brain/construct.rs
 ZombieBrain::new(def: &ZombieDef, tuning: &ZombieBehaviourDef, home: Vec3, seed: u64) -> Self
@@ -609,6 +646,7 @@ ZombieBrain::set_horde_steer(&mut self, steer: Option<Vec3>)
 ZombieBrain::set_hunt_goal(&mut self, goal: Option<Vec3>) // R79: the point scent and noise lead this zombie to this frame, or None.
 ZombieBrain::set_far_kinematic(&mut self, far: bool) // R81: switches far kinematic mode (skips feeler raycasts and ORCA while far).
 ZombieBrain::set_player_visibility(&mut self, visibility: f32) // V10 C1: how visible the player is (0..1), scaling this zombie's notice range.
+ZombieBrain::set_night_chase(&mut self, speed_mult: f32, hearing_mult: f32) // V10 W6 Z6: the night chase scales walking speed and hearing (1.0 = off).
 ZombieBrain::set_ignores_safe_zone(&mut self, on: bool) // R83: allows a zombie that climbed over intact camp walls to target the player inside camp.
 ZombieBrain::alert_chase(&mut self, target_pos: Vec3)
 ZombieBrain::set_lure(&mut self, spot: Option<Vec3>) // R53: walk to `spot` instead of the player (None = back to the player). Set by the horse danger pass.
@@ -702,13 +740,14 @@ pub struct Noise { position: Vec3, radius: f32 } // A sound. Zombies within `rad
 pub struct SenseMultipliers { sight_mult: f32, hearing_mult: f32 } // Environment multipliers applied to zombie sight range and hearing radius (e.g. weather).
 SenseMultipliers::from_weather(visibility: f32, noise_mask: f32) -> Self // Builds multipliers from weather `visibility` and `noise_mask` (both `0..1`).
 pub fn hears(feet: Vec3, noise: &Noise, hearing_multiplier: f32) -> bool // True when a zombie with feet at `feet` hears `noise` (3D distance, same as the Godot rule).
-pub struct Senses { sight_range: f32, sight_fov_deg: f32, lose_target_time: f32, sight_mult: f32, stealth_mult: f32, hearing_mult: f32, timer: f32, can_see: bool, last_seen: Vec3, time_since_seen: f32 } // Sight and memory for one zombie. Call `update` every frame.
+pub struct Senses { sight_range: f32, sight_fov_deg: f32, lose_target_time: f32, sight_mult: f32, stealth_mult: f32, hearing_mult: f32, night_hearing_mult: f32, timer: f32, can_see: bool, last_seen: Vec3, time_since_seen: f32 } // Sight and memory for one zombie. Call `update` every frame.
 Senses::new(def: &ZombieDef) -> Self
 Senses::can_see(&self) -> bool
 Senses::last_seen(&self) -> Vec3
 Senses::time_since_seen(&self) -> f32
 Senses::set_multipliers(&mut self, mults: SenseMultipliers) // Sets weather/environment multipliers for sight range and hearing radius.
 Senses::set_player_visibility(&mut self, visibility: f32) // V10 C1: how visible the player is (0..1). The notice range is multiplied by it,
+Senses::set_night_hearing(&mut self, mult: f32) // V10 W6 Z6: the night chase hearing scale (1.0 = off).
 Senses::hears(&self, feet: Vec3, noise: &Noise, hearing_multiplier: f32) -> bool // True when this zombie hears `noise`, factoring in both its base `hearing_multiplier`
 Senses::memory_expired(&self) -> bool // The zombie has lost sight for longer than `lose_target_time`. It then walks to `last_seen`
 Senses::notice_at(&mut self, position: Vec3) // A hit tells the zombie where its attacker is, even when sight fails.

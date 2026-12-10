@@ -19,8 +19,6 @@ impl PlayState {
         let heal = game::WellFedRegen::update(&self.hunger, &self.thirst, health.0, health.1, dead, &self.survival.well_fed, dt);
         game::update_stamina_regen_multiplier(stamina, &self.hunger, &self.thirst, self.survival.stamina.low_needs_regen_multiplier);
         stamina.regen_multiplier *= self.nutrition.stamina_multiplier();
-        self.inventory
-            .set_max_weight(game::DEFAULT_MAX_WEIGHT + self.nutrition.carry_bonus_kg());
         let medical_damage = self.medical_tick(if dead { 0.0 } else { dt });
         (damage + medical_damage, heal)
     }

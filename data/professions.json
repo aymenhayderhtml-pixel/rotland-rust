@@ -1,0 +1,105 @@
+{
+  "_why": "V10 P2: the eight professions of the new game screen. Each starts with a kit, some cash and a skill boost (XP, levels are worked out by the skill system). Points for traits come from startingPoints.",
+  "startingPoints": 2,
+  "maxTraits": 3,
+  "professions": [
+    {
+      "id": "medic",
+      "name": "Medic",
+      "blurb": "Steady hands. More bandages, better healing.",
+      "skillXp": { "medicine": 300 },
+      "kit": [
+        { "id": "bandage", "count": 4 },
+        { "id": "medkit", "count": 1 },
+        { "id": "painkillers", "count": 2 }
+      ],
+      "dollars": 50
+    },
+    {
+      "id": "mechanic",
+      "name": "Mechanic",
+      "blurb": "Good with engines and broken cars.",
+      "skillXp": { "mechanics": 300 },
+      "kit": [
+        { "id": "pipe_wrench", "count": 1 },
+        { "id": "scrap_metal", "count": 8 },
+        { "id": "fuel_can", "count": 1 }
+      ],
+      "dollars": 50
+    },
+    {
+      "id": "hunter",
+      "name": "Hunter",
+      "blurb": "Quiet steps and a steady aim.",
+      "skillXp": { "hunting": 300, "stealth": 100 },
+      "kit": [
+        { "id": "knife", "count": 1 },
+        { "id": "cooked_meat", "count": 2 },
+        { "id": "bandage", "count": 2 }
+      ],
+      "dollars": 25
+    },
+    {
+      "id": "soldier",
+      "name": "Soldier",
+      "blurb": "Trained for the worst of the world.",
+      "skillXp": { "combat": 300 },
+      "kit": [
+        { "id": "shotgun", "count": 1 },
+        { "id": "shells_12g", "count": 12 },
+        { "id": "bandage", "count": 2 }
+      ],
+      "dollars": 25
+    },
+    {
+      "id": "farmer",
+      "name": "Farmer",
+      "blurb": "Patience and a green thumb.",
+      "skillXp": { "farming": 300, "cooking": 100 },
+      "kit": [
+        { "id": "seeds_potato", "count": 4 },
+        { "id": "seeds_carrot", "count": 4 },
+        { "id": "potato", "count": 4 },
+        { "id": "water_bottle", "count": 2 }
+      ],
+      "dollars": 75
+    },
+    {
+      "id": "carpenter",
+      "name": "Carpenter",
+      "blurb": "Builds fast and builds strong.",
+      "skillXp": { "engineering": 300 },
+      "kit": [
+        { "id": "hammer", "count": 1 },
+        { "id": "wood", "count": 20 },
+        { "id": "scrap_metal", "count": 4 }
+      ],
+      "dollars": 50
+    },
+    {
+      "id": "scavenger",
+      "name": "Scavenger",
+      "blurb": "Knows where the good stuff hides.",
+      "skillXp": { "agility": 200, "stealth": 200 },
+      "kit": [
+        { "id": "pistol", "count": 1 },
+        { "id": "pistol_ammo", "count": 24 },
+        { "id": "canned_beans", "count": 2 }
+      ],
+      "dollars": 100
+    },
+    {
+      "id": "cook",
+      "name": "Cook",
+      "blurb": "Turns scraps into a real meal.",
+      "skillXp": { "cooking": 300 },
+      "kit": [
+        { "id": "canned_beans", "count": 3 },
+        { "id": "bread", "count": 2 },
+        { "id": "water_bottle", "count": 3 },
+        { "id": "campfire_kit", "count": 1 }
+      ],
+      "dollars": 50
+    }
+  ]
+}

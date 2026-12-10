@@ -387,6 +387,40 @@ DogUpdateContext<'a>::with_forward(mut self, forward: Vec3) -> Self
 DogUpdateContext<'a>::with_nav(mut self, nav: &'a dyn game_core::nav::NavQuery) -> Self // Attaches a navmesh query interface for wall/door/bridge pathing.
 DogUpdateContext<'a>::with_zombies(mut self, zombies: &'a [(u64, Vec3, bool)]) -> Self
 
+game_world/src/gadgets/config.rs
+pub enum GadgetEffect { Smoke, Flare, Decoy, BearTrap, C4, Detonator } // What a gadget does once it is in the world.
+pub struct GadgetKindDef { name: String, item: String, model: String, effect: GadgetEffect, fuse_s: f32, duration_s: f32, radius_m: f32, pulse_every_s: f32, light_radius_m: f32, lure_radius_m: f32, damage: f32, hold_seconds: f32, blast_radius_m: f32, max_damage: f32, min_edge_frac: f32, knockback: f32, noise_radius_m: f32 } // One gadget kind: its item, model, timers and radii.
+pub struct GadgetsConfigData { active_range_m: f32, throw_speed: f32, gravity: f32, bounce_restitution: f32, kinds: HashMap<String, GadgetKindDef> } // Every gadget number (data/gadgets.json).
+GadgetsConfigData::from_repo() -> Result<Self, String> // Reads data/gadgets.json from the repo.
+GadgetsConfigData::from_json(text: &str) -> Result<Self, String> // Parses and checks the gadget numbers.
+GadgetsConfigData::validate(&self) -> Result<(), String> // Checks the numbers are usable (a bad file turns gadgets off instead of panicking).
+GadgetsConfigData::kind_for_item(&self, item: &str) -> Option<(&str, &GadgetKindDef)> // The kind of an item id.
+
+game_world/src/gadgets/effects.rs
+pub enum GadgetEvent { Smoke, Flare, Lure, DecoyPop, TrapSnap, Explosion, Done } // What one gadget did this tick, for the game to apply to the world.
+pub fn in_radius(at: Vec3, point: Vec3, radius: f32) -> bool // True when `point` is within `radius` of `at`.
+pub fn nearest_target(targets: &[GadgetTarget], at: Vec3, radius: f32) -> Option<GadgetTarget> // The nearest target inside `radius` of `at`.
+pub fn blast_damage(dist: f32, radius: f32, max_damage: f32, min_edge_frac: f32) -> f32 // Linear blast damage: `max_damage` at the centre down to `max_damage * min_edge_frac`
+Gadgets::tick(&mut self, cfg: &GadgetsConfigData, dt: f32, targets: &[GadgetTarget],) -> Vec<GadgetEvent> // Steps every placed gadget for `dt` seconds against the targets.
+Gadgets::detonate_all(&mut self, cfg: &GadgetsConfigData) -> Vec<GadgetEvent> // Blows up every placed C4 charge. Returns the explosions to apply.
+
+game_world/src/gadgets/mod.rs
+
+game_world/src/gadgets/state.rs
+pub const GADGETS_SAVE_ID: &str // Save key for the placed gadgets.
+pub struct GadgetTarget { id: u64, position: Vec3 } // One zombie (or other thing) a gadget may react to.
+pub struct Gadget { id: u64, kind: String, effect: GadgetEffect, position: Vec3, yaw: f32, seconds_left: f32, radius_m: f32, pulse_timer: f32, triggered: bool, held_zombie: Option<u64>, hold_left: f32 } // One gadget that landed and is now doing its job in the world.
+pub struct FlyingGadget { kind: String, grenade: ActiveGrenade } // One throwable in flight: its kind and the grenade physics it reuses.
+pub struct Gadgets { list: Vec<Gadget>, flying: Vec<FlyingGadget>, next_id: u64 } // Every gadget in the world, with ids that stay unique across saves.
+Gadgets::activate(&mut self, kind: &str, def: &GadgetKindDef, position: Vec3, yaw: f32) -> u64 // Puts a landed gadget of `kind` into the world. Returns its id.
+Gadgets::throw(&mut self, kind: &str, grenade: ActiveGrenade) // Throws a gadget: it flies on the grenade arc until its fuse ends.
+Gadgets::step_throws(&mut self, cfg: &GadgetsConfigData, dt: f32, raycast: impl Fn(Vec3, Vec3, f32) -> Option<(Vec3, Vec3)>,) -> Vec<(String, Vec3)> // Steps every gadget in flight and lands the ones whose fuse ended.
+Gadgets::smoke_covers(&self, point: Vec3) -> bool // True when a smoke cloud covers `point` (used to blind the zombies).
+Gadgets::has_c4(&self) -> bool // True when at least one C4 charge lies in the world.
+Gadgets::is_empty(&self) -> bool // True when no gadget is placed or flying.
+Gadgets::to_save(&self) -> serde_json::Value // The save value stored under [`GADGETS_SAVE_ID`].
+Gadgets::load_save(&mut self, value: &serde_json::Value) // Restores the placed gadgets. Bad entries are skipped.
+
 game_world/src/grenade.rs
 pub struct GrenadeConfig { throw_speed: f32, gravity: f32, bounce_restitution: f32, fuse_sec: f32, blast_radius: f32, max_damage: f32, min_edge_frac: f32, knockback: f32, noise_radius: f32 } // Tunable parameters for a thrown grenade.
 pub struct ActiveGrenade { position: Vec3, velocity: Vec3, fuse_remaining: f32, bounced: bool } // Live state of a thrown grenade in flight or resting on the ground.
@@ -558,6 +592,7 @@ pub mod animal_fights
 pub mod animals
 pub mod crows
 pub mod dogs
+pub mod gadgets
 pub mod grenade
 pub mod guns_fire
 pub mod horse_herds

@@ -56,8 +56,48 @@ impl Inventory {
     pub fn slots_mut(&mut self) -> &mut [Option<ItemStack>] { &mut self.slots }
     pub fn slot(&self, index: usize) -> Option<&ItemStack> { self.slots.get(index).and_then(|s| s.as_ref()) }
     pub fn slot_count(&self) -> usize { self.slots.len() }
+    /// Grows or shrinks the number of slots (storage upgrades). Shrinking never drops
+    /// items: it stops above the last used slot. Returns the resulting slot count.
+    pub fn resize_slots(&mut self, slots: usize) -> usize {
+        let want = slots.max(1);
+        if want > self.slots.len() {
+            self.slots.resize(want, None);
+            self.raise_changed();
+        } else if want < self.slots.len() {
+            let last_used = self.slots.iter().rposition(|s| s.is_some()).map_or(0, |i| i + 1);
+            let keep = want.max(last_used);
+            if keep < self.slots.len() {
+                self.slots.truncate(keep);
+                self.raise_changed();
+            }
+        }
+        self.slots.len()
+    }
     pub fn max_weight(&self) -> f32 { self.max_weight }
     pub fn set_max_weight(&mut self, max_weight: f32) { self.max_weight = max_weight; }
+
+    /// Adds empty slots at the end (roof rack storage). Existing stacks keep their index.
+    pub fn grow_slots(&mut self, n: usize) {
+        if n > 0 {
+            self.slots.resize(self.slots.len() + n, None);
+        }
+    }
+
+    /// Removes up to `n` empty slots from the end. Returns how many went; a slot holding
+    /// anything stays, so no item is ever lost.
+    pub fn shrink_empty_slots(&mut self, n: usize) -> usize {
+        let mut removed = 0;
+        for _ in 0..n {
+            match self.slots.last() {
+                Some(None) => {
+                    self.slots.pop();
+                    removed += 1;
+                }
+                _ => break,
+            }
+        }
+        removed
+    }
     pub fn registry(&self) -> &ItemRegistry { &self.registry }
     pub fn set_registry(&mut self, registry: Arc<ItemRegistry>) { self.registry = registry; }
 
