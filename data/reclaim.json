@@ -1,0 +1,10 @@
+{
+  "numbersNote": "Town reclaim (V10 N6): kill killsNeeded zombies while inside an overrun town and clear its plague nests to free it. threatAfter is the threat it is set to. new: DECISIONS 2026-12-11 (reclaim numbers, not from a design doc)",
+  "killsNeeded": 12,
+  "threatAfter": 0.2,
+  "dropEveryDays": 3,
+  "dropLoot": [
+    { "item": "canned_beans", "count": 3 },
+    { "item": "antibiotics", "count": 1 }
+  ]
+}

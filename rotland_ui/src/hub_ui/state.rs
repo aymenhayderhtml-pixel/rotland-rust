@@ -45,6 +45,10 @@ pub struct HubUiState {
     pub journal_category: game::journal::JournalCategory,
     /// The selected entry in the Journal page's unlocked list.
     pub journal_index: usize,
+    /// The bag screen's search box text (V10 P5). Empty shows every item.
+    pub bag_search: String,
+    /// The three bag loadout slots (V10 P5). Saved under the `loadouts` key.
+    pub loadouts: super::bag_tools::BagLoadouts,
 }
 
 impl Default for HubUiState {
@@ -73,6 +77,8 @@ impl HubUiState {
             selected_skill: "combat".to_string(),
             journal_category: game::journal::JournalCategory::Zombies,
             journal_index: 0,
+            bag_search: String::new(),
+            loadouts: Default::default(),
         }
     }
 

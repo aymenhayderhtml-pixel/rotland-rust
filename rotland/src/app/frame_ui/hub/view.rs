@@ -113,6 +113,7 @@ pub(super) fn draw_hub(
     day: i32,
     mine_shop: Option<(glam::Vec2, &str)>,
 ) -> Option<hub_ui::HubAction> {
+    state.loadouts = play_state.loadouts.clone(); // V10 P5: the bag screen shows the saved slots
     let boat_marks = actors.boats.as_ref().map(|b| b.map_marks()).unwrap_or_default();
     let camps: &[glam::Vec2] = {
         if world.camps.is_empty()

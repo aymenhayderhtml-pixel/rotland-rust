@@ -122,6 +122,12 @@ pub fn save_now(
     file.systems
         .extra
         .insert(game::towers::TOWERS_SAVE_ID.into(), play.towers.to_save());
+    // V10 N6: town reclaim (kills, freed towns, drop days)
+    file.systems
+        .extra
+        .insert(game::reclaim::RECLAIM_SAVE_ID.into(), play.reclaim.to_save());
+    // V10 P3: endings reached (victory paths)
+    file.systems.extra.insert(game::endgame::SAVE_ID.into(), play.endgame.save_value());
     // V10 Z7: livestock (penned animals and snares)
     file.systems
         .extra
@@ -144,6 +150,8 @@ pub fn save_now(
             .extra
             .insert(crate::boat_save::KEY.into(), crate::boat_save::to_extra(b));
     }
+    // V6: rafts, skiffs and docks
+    file.systems.extra.insert(crate::rafts::KEY.into(), actors.rafts.to_save());
     // V10 W5 V4: the carts (position, yaw, hitch and contents)
     if let Some(c) = &actors.carts {
         file.systems
@@ -170,7 +178,12 @@ pub fn save_now(
     file.systems.extra.insert(
         game::world_events::WORLD_EVENTS_SAVE_ID.into(),
         play_state.world_events.to_save(),
-    );
+        );
+    // V10 N7: roadside events (distance and which ones fired)
+    file.systems.extra.insert(
+        game::road_events::ROAD_EVENTS_SAVE_ID.into(),
+        play_state.road_events.to_save(),
+        );
     file.systems.extra.insert(game::MAP_PINS_SAVE_ID.into(), play_state.map_pins.to_save());
     // V10 P6: the journal (only the ids of the entries the player unlocked)
     file.systems
@@ -221,6 +234,8 @@ pub fn save_now(
     );
     // V10 W4 B4: claimed safehouses and their boards
     play_state.claims.save_into(&mut file.systems.extra);
+    // V10 W8 S7: fatigue value
+    play_state.fatigue.save_into(&mut file.systems.extra);
     // V10 PG: camp member jobs (keyed by resident index)
     if let Some(v) = crate::camp_jobs_play::to_save(actors) {
         file.systems.extra.insert(game::camp_jobs::JOBS_SAVE_ID.into(), v);
@@ -233,6 +248,8 @@ pub fn save_now(
     file.systems
         .extra
         .insert(game::clothing::SAVE_ID.into(), play_state.clothing.to_save());
+    // V10 P5: bag loadouts
+    file.systems.extra.insert("loadouts".into(), play_state.loadouts.to_save());
     match slots.write(session.active_slot as usize, &file) {
         Ok(()) => {
             log::info!(

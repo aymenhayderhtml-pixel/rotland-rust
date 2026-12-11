@@ -66,6 +66,8 @@ pub struct PlaySide {
     pub night_chase: crate::night_chase_play::NightChasePlay,
     /// V10 W4 Z3: plague nests (built from the world seed; saved under "nests").
     pub nests: crate::nests::NestPlay,
+    /// V10 N6: town reclaim (kills, freed towns, supply drops; saved under "reclaim").
+    pub reclaim: crate::reclaim::ReclaimPlay,
     /// V10 W5 W7: radio towers on hills (built from the world seed; saved under "towers").
     pub towers: crate::towers::TowerPlay,
     /// V10 Z7: penned chickens/goats/rabbits and wire snares (saved under "livestock").
@@ -76,6 +78,9 @@ pub struct PlaySide {
     pub traps: crate::traps::TrapPlay,
     /// V10 N4: the order wheel and the per-companion orders.
     pub companion_orders: crate::companion_orders::CompanionOrders,
+    /// V10 P3: victory paths and legacy boons (saved under "endgame"). The legacy path is set
+    /// when a world starts (`endgame::wire::on_world_start`); the placeholder never touches disk.
+    pub endgame: crate::endgame::EndgameTracker,
 }
 
 impl Default for PlaySide {
@@ -118,10 +123,12 @@ impl Default for PlaySide {
             night_chase: crate::night_chase_play::NightChasePlay::default(),
             companion_orders: crate::companion_orders::CompanionOrders::new(),
             nests: crate::nests::NestPlay::default(),
+            reclaim: crate::reclaim::ReclaimPlay::default(),
             towers: crate::towers::TowerPlay::default(),
             livestock: crate::livestock::LivestockPlay::default(),
             world_aging: crate::world_aging_view::WorldAgingState::new(),
             traps: crate::traps::TrapPlay::default(),
+            endgame: crate::endgame::EndgameTracker::new(std::path::PathBuf::new()),
         }
     }
 }
@@ -155,6 +162,8 @@ pub struct SessionState {
     pub die_at: Option<f32>,
     pub save_at: Option<f32>,
     pub forced_zombies: Option<usize>,
+    /// V10 P7: the 60 s flythrough benchmark run (scene flag `--bench-v10`), None otherwise.
+    pub bench_v10: Option<crate::app::bench_v10_run::V10Run>,
     /// --at=X,Z: start the player there (screenshots, dev).
     pub start_at: Option<(f32, f32)>,
     pub start_yaw: Option<f32>,
@@ -205,6 +214,7 @@ impl Default for SessionState {
             die_at: None,
             save_at: None,
             forced_zombies: None,
+            bench_v10: None,
             start_at: None,
             start_yaw: None,
             give: Vec::new(),

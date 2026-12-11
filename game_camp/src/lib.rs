@@ -16,6 +16,7 @@ pub mod comfort;
 pub mod crafting;
 pub mod distress;
 pub mod economy;
+pub mod endgame; // new: V10 P3 victory paths and legacy boons
 pub mod factions;
 pub mod farming;
 pub mod furniture;
@@ -30,6 +31,7 @@ pub mod rescue;
 pub mod rescue_place;
 pub mod rescue_floor;
 pub mod team_anim;
+pub mod reclaim; // new: V10 N6 town reclaim
 pub mod towers;
 pub mod traps;
 pub mod workstations;

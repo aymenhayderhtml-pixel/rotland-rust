@@ -1,4 +1,5 @@
 pub mod camp_ui;
+pub mod endgame_ui; // new: V10 P3 ending screen
 pub mod color;
 pub mod display;
 pub mod gunsmith_ui;

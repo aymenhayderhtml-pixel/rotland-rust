@@ -917,6 +917,7 @@ LivingWorld::new(cfg: &LivingConfig, threat: &ThreatConfig) -> Self // A fresh w
 LivingWorld::food(&self, id: &str) -> u32 // Food in a town (0 for an unknown id).
 LivingWorld::threat_level(&self, id: &str) -> f64 // Threat level of a town (0 for an unknown id).
 LivingWorld::change_threat(&mut self, id: &str, delta: f64) // Adds (or removes, negative) threat of a town. V10 W4 Z3: plague nests raise it daily and
+LivingWorld::reclaim_town(&mut self, id: &str, level: f64) // Frees an overrun town (V10 N6 reclaim): it is no longer overrun and its threat is `level`.
 LivingWorld::is_overrun(&self, id: &str) -> bool // True when the town has been overrun (false for an unknown id).
 LivingWorld::trips(&self) -> &[CaravanTrip] // Caravans on the road.
 LivingWorld::change_food(&mut self, id: &str, delta: i64) // Adds food to a town (negative to take food away), never below 0. Used by the day sim.
@@ -995,6 +996,7 @@ TownThreat::start(cfg: &ThreatConfig) -> Self // A new town at the starting thre
 TownThreat::rise_one_day(&mut self, town: &str, cfg: &ThreatConfig) -> Option<ThreatEvent> // One day of growth. Overrun towns do not grow. Returns TownFell on the day the town falls.
 TownThreat::caravan_arrives(&mut self, town: &str, units: u32, cfg: &ThreatConfig) -> ThreatEvent // A caravan of `units` food reached the town: its threat drops by the relief, never below 0.
 TownThreat::add_threat(&mut self, delta: f64) // Adds threat (negative takes it away), never below 0. V10 W4 Z3: plague nests push it up
+TownThreat::reclaim(&mut self, level: f64) // Frees an overrun town (V10 N6 reclaim): not overrun any more, threat set to `level`.
 
 game_camp/src/economy/trader.rs
 pub const TRADER_SAVE_ID: &str
@@ -1038,6 +1040,57 @@ Wallet::take_all(&mut self) -> i32 // Empties the wallet completely and returns 
 Wallet::to_save(&self) -> serde_json::Value // Serializes wallet state using Godot save keys.
 Wallet::from_save(&mut self, data: &serde_json::Value) // Restores wallet state from Godot save data.
 Wallet::from_save_value(data: &serde_json::Value) -> Self // Creates a Wallet instance directly from Godot save data.
+
+game_camp/src/endgame/config.rs
+pub enum BoonKind { Item, XpPercent, Dog } // What a boon gives on the next New Game.
+pub struct BoonDef { id: String, label: String, kind: BoonKind } // One small reward unlocked by an ending.
+pub struct EndingDef { id: String, title: String, text: String, boon: BoonDef } // One victory path and the screen it shows.
+pub struct EndgameConfig { rescue_choice: String, rebuild_towns: u32, purge_bosses: u32, endings: Vec<EndingDef> } // Shape of `data/endgame.json`.
+EndgameConfig::from_json(raw: &str) -> Result<Self, String> // Parses and checks the JSON text.
+EndgameConfig::from_repo() -> Result<Self, String> // Reads the repo's `data/endgame.json`.
+EndgameConfig::validate(&self) -> Result<(), String> // Checks ids are unique and the numbers are usable.
+EndgameConfig::ending(&self, id: &str) -> Option<&EndingDef> // The ending with this id.
+
+game_camp/src/endgame/legacy.rs
+pub const LEGACY_FILE: &str // File name of the legacy file inside the save folder.
+pub struct Legacy { unlocked: BTreeSet<String> }
+Legacy::new() -> Self
+Legacy::load(path: &Path) -> Self // Reads the file. A missing or damaged file gives an empty legacy.
+Legacy::save(&self, path: &Path) -> std::io::Result<()> // Writes the file through a temp file so a crash never leaves half a file.
+Legacy::unlock_for_ending(&mut self, cfg: &EndgameConfig, ending_id: &str) -> bool // Unlocks the boon of `ending_id`. Returns true when it was not unlocked before.
+Legacy::offers<'a>(&self, cfg: &'a EndgameConfig) -> Vec<&'a BoonDef> // The unlocked boons to pick from on the New Game screen, in config order.
+
+game_camp/src/endgame/mod.rs
+pub mod config
+pub mod legacy
+pub mod progress
+pub mod screen
+pub mod start_boon
+pub mod state
+
+game_camp/src/endgame/progress.rs
+pub struct EndgameProgress { story_choice: Option<String>, towns_reclaimed: u32, camp_tier: u8, camp_max_tier: u8, nests_destroyed: u32, nests_total: u32, bosses_killed: u32 } // The numbers the endings look at, gathered by the game each frame or day.
+pub fn ending_met(id: &str, cfg: &EndgameConfig, p: &EndgameProgress) -> bool // True when the ending `id` is met. Unknown ids are never met.
+pub fn reached_endings(cfg: &EndgameConfig, p: &EndgameProgress) -> Vec<String> // Ids of every ending met right now, in config order.
+
+game_camp/src/endgame/screen.rs
+pub struct EndgameStats { days: u32, kills: u32, towns: u32 } // Run numbers shown on the ending screen.
+pub struct EndingScreen { title: String, text: String, stats: Vec<String>, button: String } // Everything the ending screen shows.
+pub fn ending_screen(def: &EndingDef, stats: &EndgameStats) -> EndingScreen // Builds the screen for one ending.
+
+game_camp/src/endgame/start_boon.rs
+pub struct StartBoon { items: Vec<(String, u32)>, xp_percent: f32, dog: bool } // The start bonuses of one picked boon.
+pub fn start_boon(def: &BoonDef) -> StartBoon // Turns a picked boon into its start bonuses.
+
+game_camp/src/endgame/state.rs
+pub const SAVE_ID: &str // Save key of the endings in `systems.extra`.
+pub struct EndgameState { reached: BTreeSet<String> }
+EndgameState::new() -> Self
+EndgameState::is_reached(&self, ending_id: &str) -> bool
+EndgameState::reached_list(&self) -> Vec<String> // Sorted ids of the endings reached so far.
+EndgameState::update(&mut self, cfg: &EndgameConfig, progress: &EndgameProgress) -> Vec<String> // Marks every ending met by `progress`. Returns only the ids that are new this time,
+EndgameState::to_save(&self) -> Value
+EndgameState::from_save(&mut self, value: &Value) -> Result<(), String> // Restores the endings. A damaged value resets them to none and returns Err.
 
 game_camp/src/factions/config.rs
 pub struct FactionDef { id: String, name: String, color: String, start_rep: i32 } // One faction in data/factions.json.
@@ -1586,6 +1639,7 @@ pub mod comfort
 pub mod crafting
 pub mod distress
 pub mod economy
+pub mod endgame
 pub mod factions
 pub mod farming
 pub mod furniture
@@ -1600,6 +1654,7 @@ pub mod rescue
 pub mod rescue_place
 pub mod rescue_floor
 pub mod team_anim
+pub mod reclaim
 pub mod towers
 pub mod traps
 pub mod workstations
@@ -1911,6 +1966,28 @@ pub fn lit_floodlights(powered: &[u32], cfg: &PowerConfigData) -> Vec<u32> // Th
 game_camp/src/power/mod.rs
 pub mod config
 pub mod grid
+
+game_camp/src/reclaim/config.rs
+pub struct DropLoot { item: String, count: u32 } // One item line of a supply drop.
+pub struct ReclaimConfig { kills_needed: u32, threat_after: f64, drop_every_days: i32, drop_loot: Vec<DropLoot> } // Reclaim numbers: kills and nests needed, the threat a freed town starts at, and the drops.
+ReclaimConfig::from_repo() -> Result<Self, String> // Reads data/reclaim.json from the repo.
+ReclaimConfig::from_json(text: &str) -> Result<Self, String> // Parses and checks the reclaim numbers.
+ReclaimConfig::validate(&self) -> Result<(), String> // Checks the numbers are in range.
+
+game_camp/src/reclaim/mod.rs
+
+game_camp/src/reclaim/state.rs
+pub const RECLAIM_SAVE_ID: &str // Save key for the reclaim state.
+pub struct TownReclaim { kills: u32, reclaimed: bool, last_drop_day: i32 } // One town's reclaim progress.
+pub struct ReclaimState { towns: BTreeMap<String, TownReclaim> } // Every town's reclaim progress, keyed by living-world town id.
+ReclaimState::kills(&self, town: &str) -> u32 // Zombies counted so far in `town`.
+ReclaimState::is_reclaimed(&self, town: &str) -> bool // True once the town has been freed.
+ReclaimState::add_kills(&mut self, town: &str, count: u32) -> u32 // Adds kills to `town` and returns its new total.
+ReclaimState::ready(&self, town: &str, nests_left: usize, cfg: &ReclaimConfig) -> bool // True when a town that is not yet freed has enough kills and no plague nests left.
+ReclaimState::liberate(&mut self, town: &str, day: i32) -> bool // Frees `town` on `day`. Returns false when it was already freed.
+ReclaimState::due_drops(&mut self, day: i32, cfg: &ReclaimConfig) -> Vec<String> // Freed towns whose supply drop is due on `day`. Each returned town's drop clock restarts.
+ReclaimState::to_save(&self) -> serde_json::Value // The save value stored under `reclaim`.
+ReclaimState::load_save(&mut self, value: &serde_json::Value) // Restores the saved state. A bad value keeps the current state.
 
 game_camp/src/rescue.rs
 pub struct RescueConfig { chance_per_poi: f32, max_survivors: usize, min_dist_from_camp: f32, clear_radius: f32, talk_range: f32, min_zombies_near: usize, per_town: [usize; 2], floor_survivors: usize } // Tuning loaded from `data/rescue.json`.

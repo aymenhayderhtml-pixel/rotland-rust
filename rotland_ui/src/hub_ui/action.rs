@@ -17,6 +17,8 @@ pub enum DogCommand {
     Close,
 }
 
+use super::bag_tools::BagTool;
+
 /// Action chosen by the player on the hub or modal screens.
 /// UI never modifies game state directly; caller matches and applies the action.
 #[derive(Clone, Debug, PartialEq)]
@@ -45,6 +47,8 @@ pub enum HubAction {
     TrunkMove { from_trunk: bool, slot: usize, count: u32 },
     /// Dog interaction command.
     DogCommand(DogCommand),
+    /// Bag toolbar button: sort, quick-stack, save or apply a loadout (V10 P5).
+    BagTool(BagTool),
     /// Rename dog to the given name.
     RenameDog { name: String },
     /// Adjust difficulty setting (zombies multiplier or loot multiplier).

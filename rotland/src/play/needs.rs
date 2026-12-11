@@ -20,6 +20,11 @@ impl PlayState {
         game::update_stamina_regen_multiplier(stamina, &self.hunger, &self.thirst, self.survival.stamina.low_needs_regen_multiplier);
         stamina.regen_multiplier *= self.nutrition.stamina_multiplier();
         stamina.regen_multiplier *= crate::profession_play::mods(self).stamina_mul();
+        // V10 W8 S7: fatigue slows stamina regen; at 100 the player passes out (clock skip in world_prompts)
+        stamina.regen_multiplier *= self.fatigue.regen_multiplier();
+        if !dead && self.fatigue.state.tick(&self.fatigue.cfg, dt, game_hours, sprinting) {
+            self.show_toast("You pass out from exhaustion".into());
+        }
         let medical_damage = self.medical_tick(if dead { 0.0 } else { dt });
         (damage + medical_damage, heal)
     }

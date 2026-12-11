@@ -126,11 +126,15 @@ pub struct PlayState {
     /// V10 S2: the worn clothing (7 layers, wetness) and its numbers from data/clothing.json.
     pub clothing_cfg: game::clothing::ClothingConfig,
     pub clothing: game::clothing::ClothingState,
+    /// V10 P5: three bag loadouts (hotbar + worn), saved under key `loadouts`.
+    pub loadouts: crate::hub_ui::bag_tools::BagLoadouts,
     /// V10 W5 S6: dirty water, the gas mask and its filter from data/hygiene.json.
     pub hygiene_cfg: game::hygiene::HygieneConfig,
     pub hygiene: game::hygiene::HygieneState,
     /// V10 W4 B4: claimed safehouses (claim flags, boards) from data/claims.json.
     pub claims: crate::claims::ClaimsPlay,
+    /// V10 W8 S7: fatigue value and its numbers from data/fatigue.json.
+    pub fatigue: crate::fatigue_play::FatiguePlay,
     pub night_vision: game::NightVision,
     /// V10 W6 C4: smoke grenades, flares, decoys, bear traps, C4 and the detonator.
     pub gadgets: crate::gadgets::GadgetsPlay,
@@ -138,6 +142,8 @@ pub struct PlayState {
     pub mega_herds: crate::mega_herd_play::MegaHerdRuntime,
     /// V10 W6 W5: curveball world events (saved under "world_events").
     pub world_events: crate::world_events::WorldEventsPlay,
+    /// V10 N7: roadside events (saved under "road_events").
+    pub road_events: crate::road_events::play::RoadEventsPlay,
     pub stadium_horde: crate::stadium_horde_play::StadiumHordeRuntime, // R45-05
     pub surgery: crate::play_metro::SurgeryUse,
 }
@@ -284,17 +290,20 @@ impl PlayState {
                 game::clothing::ClothingConfig::default()
             }),
             clothing: game::clothing::ClothingState::new(),
+            loadouts: Default::default(),
             hygiene_cfg: game::hygiene::HygieneConfig::from_repo().unwrap_or_else(|e| {
                 log::warn!("data/hygiene.json: {e}; hygiene uses defaults");
                 game::hygiene::HygieneConfig::default()
             }),
             hygiene: game::hygiene::HygieneState::new(),
             claims,
+            fatigue: crate::fatigue_play::FatiguePlay::load(),
             night_vision: game::NightVision::new(),
             gadgets: crate::gadgets::GadgetsPlay::default(),
             metro_herds: crate::play_metro::MetroHerdRuntime::default(),
             mega_herds: crate::mega_herd_play::MegaHerdRuntime::default(),
             world_events: crate::world_events::WorldEventsPlay::new(seed as i32),
+            road_events: crate::road_events::play::RoadEventsPlay::new(seed as i32),
             stadium_horde: crate::stadium_horde_play::StadiumHordeRuntime::default(), // R45-05
             surgery: crate::play_metro::SurgeryUse::default(),
         })

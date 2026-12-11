@@ -251,6 +251,26 @@ Downed::revive_by(&self) -> ReviveBy // Who is currently reviving the player (`R
 Downed::config(&self) -> &DownedConfig // Active tuning configuration.
 Downed::reset(&mut self) // Resets back to `Up` and clears re-down history (e.g. on respawn at camp).
 
+game_player/src/fatigue/config.rs
+pub struct FatigueConfig { per_game_hour: f32, per_sprint_sec: f32, regen_from: f32, regen_min_mul: f32, screen_edge_from: f32, pass_out_hours: f32, ground_rest_left: f32, wake_message: String } // Tuning for the fatigue bar. Every value comes from the data file.
+FatigueConfig::from_repo() -> Result<Self, String> // Reads `data/fatigue.json`; a missing or broken file gives the defaults.
+
+game_player/src/fatigue/mod.rs
+pub mod config
+pub mod state
+
+game_player/src/fatigue/state.rs
+pub struct FatigueState { value: f32, pass_out_hours: Option<f32> } // Fatigue value and the pending pass-out.
+FatigueState::new() -> Self
+FatigueState::value(&self) -> f32 // Current fatigue 0..=100.
+FatigueState::tick(&mut self, cfg: &FatigueConfig, dt: f32, game_hours: f32, sprinting: bool) -> bool // Adds awake time (game hours) and sprint time (real seconds). Returns true when the
+FatigueState::take_pass_out(&mut self) -> Option<f32> // Takes the game hours lost to a pass-out, if one happened.
+FatigueState::regen_multiplier(&self, cfg: &FatigueConfig) -> f32 // Stamina regen multiplier: 1.0 below `regen_from`, down to `regen_min_mul` at 100.
+FatigueState::edge_strength(&self, cfg: &FatigueConfig) -> f32 // Screen-edge darkening 0..=1: starts at `screen_edge_from`, full at 100.
+FatigueState::rest(&mut self, cfg: &FatigueConfig, in_bed: bool) // Sleep in a bed clears fatigue; on the ground half of it is left after resting.
+FatigueState::to_save(&self) -> serde_json::Value // Save value (`fatigue` key).
+FatigueState::from_save(&mut self, v: Option<&serde_json::Value>) // Restores the value; a missing or broken value starts at 0.
+
 game_player/src/fishing/config.rs
 pub struct FishingConfig { max_water_distance: f32, cast_wait_min: f32, cast_wait_max: f32, bite_duration: f32, sweet_spot_min: f32, sweet_spot_max: f32, result_seconds: f32 } // Configuration data for fishing mechanics.
 FishingConfig::from_repo() -> Result<Self, Box<dyn std::error::Error>>
@@ -400,6 +420,33 @@ pub struct HitInput { time: f64, player_pos: Vec3, player_yaw: f32, attacker: Op
 pub struct HitReactState { last_flinch_time: Option<f64> } // Tracks the last flinch timestamp to throttle overlapping normal hits.
 HitReactState::on_hit(&mut self, input: &HitInput, cfg: &HitReactConfig) -> Option<HitReaction> // Returns the clip to play for this hit, or `None` when inside `min_gap_seconds`
 
+game_player/src/horse_gear/barding.rs
+pub struct BardingConfig { item: String, label: String, damage_taken_mul: f32, craft_cost_items: Vec<String> } // Barding numbers (`data/horse_gear.json` `barding`).
+BardingConfig::from_json(text: &str) -> Result<Self, String> // Parses the `barding` block text (a whole `horse_gear.json` file).
+BardingConfig::from_repo() -> Result<Self, String> // Loads `data/horse_gear.json` via `paths::repo_path`.
+BardingConfig::damage_taken(&self, damage: f32, barded: bool) -> f32 // Damage the horse takes after barding. Unbarded horses take the full hit.
+
+game_player/src/horse_gear/breeds.rs
+pub enum Breed { Draft, Courser, Mustang } // The three breeds. The order of `Breed::ALL` matches `data/horse_gear.json` `order`.
+Breed::key(self) -> &'static str // The key used in `data/horse_gear.json`.
+Breed::for_seed(seed: u64) -> Breed // Picks a breed for a wild horse from its spawn seed (same seed, same breed).
+pub struct BreedStats { label: String, speed_mul: f32, carry_mul: f32, max_health_mul: f32 } // Multipliers for one breed.
+pub struct HorseGearConfig { order: Vec<String>, breeds: BTreeMap<String, BreedStats> } // All horse gear numbers (`data/horse_gear.json`), except the barding and swing blocks
+HorseGearConfig::from_json(text: &str) -> Result<Self, String> // Parses the JSON text of `data/horse_gear.json` and checks that every breed is there.
+HorseGearConfig::from_repo() -> Result<Self, String> // Loads `data/horse_gear.json` via `paths::repo_path`.
+HorseGearConfig::stats(&self, breed: Breed) -> BreedStats // The stats of one breed. Falls back to neutral numbers if a key is missing.
+
+game_player/src/horse_gear/mod.rs
+pub mod barding
+pub mod breeds
+pub mod mounted_swing
+
+game_player/src/horse_gear/mounted_swing.rs
+pub struct MountedSwingConfig { reach_m: f32, damage_mul: f32, cooldown_sec: f32 } // Mounted swing numbers (`data/horse_gear.json` `mountedSwing`).
+MountedSwingConfig::from_json(text: &str) -> Result<Self, String> // Parses the `mountedSwing` block (a whole `horse_gear.json` file).
+MountedSwingConfig::from_repo() -> Result<Self, String> // Loads `data/horse_gear.json` via `paths::repo_path`.
+pub fn mounted_swing_hits(rider_xz: [f32 // True when a target at `target_xz` is inside the swing reach of the rider at `rider_xz`
+
 game_player/src/hygiene/config.rs
 pub struct HygieneConfig { dirty_water_sick_chance: f32, water_filter_item: String, gas_mask_item: String, mask_filter_item: String, filter_drain_per_sec: f32, badlands_damage_per_sec: f32, mask_protection: f32 } // Everything from `data/hygiene.json`: dirty water, the gas mask and its filter.
 HygieneConfig::from_repo() -> Result<Self, String> // Loads `data/hygiene.json` from the repository root.
@@ -475,6 +522,7 @@ game_player/src/lib.rs
 pub mod death_anim
 pub mod downed
 pub mod fishing
+pub mod fatigue
 pub mod fp_motion
 pub mod gun_feel
 pub mod gun_spring
@@ -484,6 +532,7 @@ pub mod hygiene
 pub mod hit_feel
 pub mod hit_react
 pub mod boats
+pub mod rafts
 pub mod carts
 pub mod clothing
 pub mod ladders
@@ -505,6 +554,7 @@ pub mod swim_hands
 pub mod swimming
 pub mod trees
 pub mod handcar
+pub mod horse_gear
 pub mod train
 pub mod vault
 pub mod vehicles
@@ -762,13 +812,53 @@ ProfessionState::setup(&self) -> Option<&NewGameSetup> // The saved choice, if t
 ProfessionState::to_save(&self) -> serde_json::Value // Save value for the `profession` key.
 ProfessionState::from_save(&mut self, value: &serde_json::Value) // Reads a saved value; broken data keeps the current choice.
 
+game_player/src/rafts/config.rs
+pub struct RaftTuning { top_speed_mps: f32, accel_mps2: f32, brake_mps2: f32, reverse_speed_mps: f32, turn_rate_deg_per_sec: f32, hull_half_width_m: f32, hull_half_length_m: f32, hold_slots: usize, hold_max_weight: f32, get_in_range_m: f32, craft_scrap: u32, craft_planks: u32 } // Tuning for one floating vehicle (the cargo raft or the skiff).
+pub struct DockTuning { half_width_m: f32, half_length_m: f32, park_reach_m: f32, craft_planks: u32, craft_scrap: u32 } // Dock size and how close a raft must be to count as parked.
+pub struct RaftsConfig { cargo: RaftTuning, skiff: RaftTuning, dock: DockTuning } // All raft tuning: the cargo raft, the skiff and the dock.
+RaftsConfig::from_json(text: &str) -> Result<Self, String> // Reads the raft tuning from the text of `data/rafts.json`. Unknown keys (like `_why`) are ignored.
+RaftsConfig::from_repo() -> Result<Self, Box<dyn std::error::Error>> // Reads `data/rafts.json` from the repo.
+RaftsConfig::load(path: &Path) -> Result<Self, Box<dyn std::error::Error>>
+
+game_player/src/rafts/dock.rs
+pub struct Dock { id: String, pos: Vec2, yaw: f32 } // One placed dock. `pos` is the centre on XZ; `yaw` turns it the same way as a raft.
+pub fn is_parked(point: Vec2, dock: &Dock, cfg: &DockTuning) -> bool // True when a point is within `park_reach_m` of the dock's deck, measured in the dock's frame.
+
+game_player/src/rafts/hold.rs
+pub fn fits(cfg: &RaftTuning, used_slots: usize, used_weight: f32, add_slots: usize, add_weight: f32) -> bool // True when `add_slots` more stacks weighing `add_weight` more fit in the hold on top of what is
+
+game_player/src/rafts/mod.rs
+pub mod config
+pub mod dock
+pub mod hold
+pub mod motion
+pub mod save
+
+game_player/src/rafts/motion.rs
+pub enum RaftKind { Cargo, Skiff } // Which floating vehicle this is.
+RaftKind::model_stem(self) -> &'static str // The model file name stem (`assets/models/vehicles/<stem>.glb`).
+RaftKind::tuning(self, cfg: &super::config::RaftsConfig) -> &RaftTuning // The tuning block for this kind in `RaftsConfig`.
+pub struct Raft { id: String, kind: RaftKind, pos: Vec2, yaw: f32, speed: f32 } // One raft or skiff. `pos` is on the XZ plane.
+Raft::forward(&self) -> Vec2 // Forward direction on XZ (AGENTS rule 5: forward = (-sin yaw, -cos yaw)).
+pub struct RaftControls { throttle: f32, turn: f32 } // Player input, each -1..1. `throttle` +1 goes forward, -1 reverses. `turn` +1 turns left.
+pub enum RaftStep { Moved, BlockedShore } // What one step did.
+pub fn step(raft: &mut Raft, controls: RaftControls, dt: f32, cfg: &RaftTuning, is_water: &dyn Fn(Vec2) -> bool,) -> RaftStep // Advances the raft by `dt` seconds. A step that would leave the water (`is_water` false) stops the
+
+game_player/src/rafts/save.rs
+pub struct RaftRecord { id: String, kind: String, x: f32, z: f32, yaw: f32 } // One saved raft.
+pub struct DockRecord { id: String, x: f32, z: f32, yaw: f32 } // One saved dock.
+pub struct RaftSave { rafts: Vec<RaftRecord>, docks: Vec<DockRecord> } // The save key is `rafts`. Each part is read on its own, so one bad part keeps the rest.
+pub fn to_value(rafts: &[Raft], docks: &[Dock]) -> Value // Builds the save value for the given rafts and docks.
+pub fn from_value(value: &Value) -> (Vec<Raft>, Vec<Dock>) // Reads the rafts and docks back. A record with an unknown kind or bad numbers is skipped.
+
 game_player/src/riding.rs
-pub enum Riding { None, Car, Boat, Horse, Train, Bike } // The one answer to what the player rides (a car, a motorbike, a boat, the owner's horse or the train).
+pub enum Riding { None, Car, Boat, Horse, Train, Bike, Raft } // The one answer to what the player rides (a car, a motorbike, a boat, the owner's horse or the train).
 Riding::car_id(&self) -> Option<&str> // The car id when the player drives a car.
 Riding::boat_id(&self) -> Option<&str> // The boat id when the player rows a boat.
 Riding::horse_id(&self) -> Option<&str> // The tamed horse's id when the player rides a horse (R52-07a).
 Riding::train_id(&self) -> Option<&str> // The train id when the player rides the passenger train (R101).
 Riding::bike_id(&self) -> Option<&str> // The motorbike id when the player rides a motorbike (V1).
+Riding::raft_id(&self) -> Option<&str> // The raft id when the player rides a raft or skiff (V6).
 Riding::is_none(&self) -> bool // True when the player rides nothing.
 
 game_player/src/riding_water.rs

@@ -50,6 +50,8 @@ pub struct HudState {
     /// Food and water bars: fill 0..1 and whether it is low (the bar pulses red).
     pub food: Option<(f32, bool)>,
     pub water: Option<(f32, bool)>,
+    /// V10 W8 S7: fatigue 0..1 (None hides the bar).
+    pub fatigue: Option<f32>,
     /// Body warmth bar (R32-05); `None` hides it.
     pub warmth: Option<super::warmth::WarmthHudInfo>,
     pub message: Option<String>,
@@ -136,6 +138,7 @@ impl Default for HudState {
             fps: 60.0,
             food: None,
             water: None,
+            fatigue: None,
             warmth: None,
             message: None,
             dead: false,

@@ -359,6 +359,7 @@ pub struct Nests { list: Vec<Nest>, last_pressure_day: Option<u32> } // Every ne
 pub fn wave_offsets(count: u32, radius: f32) -> Vec<Vec2> // Even ring offsets for one defense wave (XZ around the nest).
 Nests::new(spots: &[NestSpot], cfg: &NestConfigData) -> Self // Fresh nests at the placed spots.
 Nests::alive(&self) -> usize // Nests still standing.
+Nests::alive_in_town(&self, town: &str) -> usize // Nests still standing in `town` (V10 N6: a town is freed once none are left).
 Nests::hit(&mut self, index: usize, amount: f32, cfg: &NestConfigData) -> Option<NestHit> // One hit on nest `index`. None when the index is wrong, the nest is dead or the damage is bad.
 Nests::daily_pressure(&mut self, day: u32, cfg: &NestConfigData) -> Vec<(String, f64)> // Threat added for each alive nest, once per day (empty on the same day again).
 Nests::mark_seen(&mut self, player: Vec2, cfg: &NestConfigData) -> Vec<(String, Vec2)> // Marks every nest within `markerSeenM` of the player as seen. Returns the newly seen ones.

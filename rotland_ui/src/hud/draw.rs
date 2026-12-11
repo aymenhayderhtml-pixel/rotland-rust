@@ -2,7 +2,7 @@ use engine::egui::{self, pos2, Align2, Color32, FontId};
 
 use super::{
     ammo, boat_motor, boosts, chase_meter, clock, comfort, compass, crosshair, damage, death, downed, events, fps, hotbar, key_bar,
-    medical, notification, pickup, region_banner, safe_zone, scope, stealth, text, vehicle, vitals, warmth, weight, world_event, HudConfig, HudState, IconCache,
+    fatigue, medical, notification, pickup, region_banner, safe_zone, scope, stealth, text, vehicle, vitals, warmth, weight, world_event, HudConfig, HudState, IconCache,
 };
 
 /// Draws the HUD overlay using egui painter with explicit IconCache.
@@ -114,6 +114,9 @@ fn draw_vitals_and_bars(
         scale,
         config,
     );
+
+    // 8a. Fatigue bar under food and water (V10 W8 S7)
+    fatigue::draw_fatigue_bar(painter, screen, s.fatigue, scale);
 
     // 8b. Body warmth bar (R32-05)
     warmth::draw_warmth_bar(painter, screen, time, s.warmth.as_ref(), scale, config);

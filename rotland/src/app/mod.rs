@@ -11,6 +11,7 @@ pub(crate) mod minimap_noise;
 
 pub mod anim_shot;
 pub mod bench;
+pub mod bench_v10_run; // V10 P7: 60 s flythrough benchmark glue
 pub mod frame_actors;
 mod frame_boats;
 mod frame_actors_combat;

@@ -46,6 +46,7 @@ pub mod text;
 pub mod train;
 pub mod vehicle;
 pub mod vitals;
+pub mod fatigue; // new: V10 W8 S7 fatigue bar
 pub mod warmth;
 pub mod weight;
 pub mod world_event;

@@ -53,6 +53,11 @@ pub fn draw_bag(
     });
 
     ui.add_space(6.0);
+    // V10 P5: sort / quick-stack / search / loadouts
+    if let Some(act) = super::draw_bag_toolbar::draw_bag_toolbar(ui, state) {
+        action = Some(act);
+    }
+    ui.add_space(4.0);
     ui.separator();
     ui.add_space(6.0);
 
@@ -140,6 +145,11 @@ fn draw_slot_grid(
                 }
                 if let Some(s) = stack {
                     draw_slot_contents(painter, ui.ctx(), rect, s, view, icons);
+                    // V10 P5: dim stacks that do not match the search box
+                    let name = view.item_def(&s.item_id).map_or("", |d| d.name.as_str());
+                    if !super::bag_tools::matches_search(&state.bag_search, name, &s.item_id) {
+                        painter.rect_filled(rect, CornerRadius::same(4), Color32::from_black_alpha(170));
+                    }
                 }
 
                 // Clicks and Drag

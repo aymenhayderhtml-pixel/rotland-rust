@@ -1,0 +1,13 @@
+{
+  "id": "bench_v10_engine",
+  "title": "Benchmark: 60 s flythrough (forest, city, 100-zombie horde, mine)",
+  "place": "forest 0-15 s, city 15-30 s, 100-zombie horde 30-45 s, mine inside 45-60 s",
+  "hour": 12,
+  "seed": 42,
+  "flags": ["--bench-v10"],
+  "size": [1920, 1080],
+  "setup": {
+    "game_mode": "forest",
+    "autowalk": true
+  }
+}

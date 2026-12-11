@@ -105,4 +105,10 @@ impl TownThreat {
         }
         self.level = (self.level + delta).max(0.0);
     }
+
+    /// Frees an overrun town (V10 N6 reclaim): not overrun any more, threat set to `level`.
+    pub fn reclaim(&mut self, level: f64) {
+        self.overrun = false;
+        self.level = if level.is_finite() { level.max(0.0) } else { 0.0 };
+    }
 }

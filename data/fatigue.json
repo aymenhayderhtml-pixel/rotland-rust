@@ -1,0 +1,20 @@
+{
+  "_why": {
+    "perGameHour": "Fatigue gained per awake game hour (100 = passing out).",
+    "perSprintSec": "Extra fatigue per real second of sprinting.",
+    "regenFrom": "Fatigue (0-100) where stamina regen starts to slow.",
+    "regenMinMul": "Stamina regen multiplier at 100 fatigue.",
+    "screenEdgeFrom": "Fatigue where the screen edge starts to darken.",
+    "passOutHours": "Game hours lost when fatigue reaches 100.",
+    "groundRestLeft": "Fraction of fatigue left after sleeping on the ground.",
+    "wakeMessage": "Toast when a night attack wakes you early (not wired yet)."
+  },
+  "perGameHour": 4.0,
+  "perSprintSec": 0.02,
+  "regenFrom": 60.0,
+  "regenMinMul": 0.5,
+  "screenEdgeFrom": 70.0,
+  "passOutHours": 2.0,
+  "groundRestLeft": 0.5,
+  "wakeMessage": "Gunfire at the camp wakes you"
+}

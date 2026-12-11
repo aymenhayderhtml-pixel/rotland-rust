@@ -72,6 +72,9 @@ pub(super) fn apply(
             state.set_status(status);
         }
         Some(hub_ui::HubAction::CancelCraft) => cancel_craft(play_state, state, dead),
+        Some(hub_ui::HubAction::BagTool(hub_ui::bag_tools::BagTool::QuickStack)) => {
+            quick_stack_open(play_state, state, actors)
+        }
         Some(a) => hand = bag_action(a, play_state, state, actors),
         None => {}
     }
@@ -185,6 +188,32 @@ fn cancel_craft(play_state: &mut crate::play::PlayState, state: &mut hub_ui::Hub
     ) {
         state.set_status(s);
     }
+}
+
+/// V10 P5: moves bag stacks that the open trunk, cart or boat hold already holds into it.
+fn quick_stack_open(
+    play_state: &mut crate::play::PlayState,
+    state: &mut hub_ui::HubUiState,
+    actors: &mut ActorsState,
+) {
+    let target = actors.open_trunk.as_deref().and_then(StorageTarget::from_key);
+    let store = target.as_ref().and_then(|t| {
+        storage_play::store_mut(
+            t,
+            actors.cars.as_mut(),
+            actors.horses.as_mut().map(|h| &mut h.sim),
+            actors.boats.as_mut(),
+            actors.carts.as_mut().map(|c| c.carts_mut()),
+        )
+    });
+    let msg = match store {
+        Some(chest) => {
+            let moved = hub_ui::bag_tools::quick_stack(&mut play_state.inventory, chest);
+            format!("Quick-stacked {moved} items")
+        }
+        None => "Open a trunk, cart or boat hold first".into(),
+    };
+    state.set_status(msg);
 }
 
 fn bag_action(

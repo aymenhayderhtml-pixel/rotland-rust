@@ -57,6 +57,10 @@ pub(super) fn car_block(
             &mut car_prompt,
             &mut car_dist,
         );
+        // V6: get on or off a raft or skiff with E (before the boat prompt, which waits for no prompt)
+        if car_prompt.is_none() && npc.is_none() && actors.riding.car_id().is_none() {
+            crate::rafts::ride::raft_enter_prompt(actors, ppos, pressed, &mut car_prompt);
+        }
         let boat_hold_active = boat_enter_prompt(
             input,
             dt,

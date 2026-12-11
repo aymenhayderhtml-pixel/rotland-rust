@@ -129,6 +129,13 @@ impl LivingWorld {
         }
     }
 
+    /// Frees an overrun town (V10 N6 reclaim): it is no longer overrun and its threat is `level`.
+    pub fn reclaim_town(&mut self, id: &str, level: f64) {
+        if let Some(i) = self.index_of(id) {
+            self.towns[i].threat.reclaim(level);
+        }
+    }
+
     /// True when the town has been overrun (false for an unknown id).
     pub fn is_overrun(&self, id: &str) -> bool {
         self.index_of(id).is_some_and(|i| self.towns[i].threat.overrun)

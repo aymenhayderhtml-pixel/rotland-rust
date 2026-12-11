@@ -1,0 +1,25 @@
+{
+  "_why": {
+    "source": "new: DECISIONS 2026-12-11 (V7 horse breeds, barding, mounted swing; made-up numbers to tune later)",
+    "breeds": "Three breeds seen on wild horses. speedMul scales gallop/trot speed, carryMul scales saddlebag weight, maxHealthMul scales horse HP.",
+    "barding": "Horse armor. damageTakenMul multiplies damage the horse takes while barded.",
+    "mountedSwing": "Melee swing from the saddle. reachM is the planar reach from the rider, damageMul scales the weapon damage."
+  },
+  "order": ["draft", "courser", "mustang"],
+  "breeds": {
+    "draft": { "label": "Draft horse", "speedMul": 0.8, "carryMul": 1.5, "maxHealthMul": 1.25 },
+    "courser": { "label": "Courser", "speedMul": 1.2, "carryMul": 0.8, "maxHealthMul": 0.9 },
+    "mustang": { "label": "Mustang", "speedMul": 1.0, "carryMul": 1.0, "maxHealthMul": 1.0 }
+  },
+  "barding": {
+    "item": "horse_barding",
+    "label": "Horse barding",
+    "damageTakenMul": 0.6,
+    "craftCostItems": ["leather", "scrap_metal"]
+  },
+  "mountedSwing": {
+    "reachM": 2.2,
+    "damageMul": 0.8,
+    "cooldownSec": 0.6
+  }
+}

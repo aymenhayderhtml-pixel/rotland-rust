@@ -1,0 +1,26 @@
+{
+  "_why": "V10 P3: three victory paths (Rescue, Rebuild, Purge). Each ending reached shows its screen once and unlocks one small boon for the next New Game. new: DECISIONS 2026-12-11 (endgame numbers)",
+  "rescueChoice": "rescue",
+  "rebuildTowns": 3,
+  "purgeBosses": 4,
+  "endings": [
+    {
+      "id": "rescue",
+      "title": "The Rescue Crew Arrives",
+      "text": "The east road opens and the rescue crew rolls in with engines running. Sector 4 is not saved, but the survivors you carried out of the city are.",
+      "boon": { "id": "boon_kit", "label": "Spare kit: 2 medkits", "kind": "item", "item": "medkit", "count": 2 }
+    },
+    {
+      "id": "rebuild",
+      "title": "The Camp Becomes a Town",
+      "text": "Three towns are back on their feet and the camp is the best built place in the region. Traders now come on their own.",
+      "boon": { "id": "boon_xp", "label": "Hard lessons: +5% XP", "kind": "xp_percent", "percent": 5.0 }
+    },
+    {
+      "id": "purge",
+      "title": "The Nests Are Silent",
+      "text": "Every plague nest is burned out and the four boss zombies are dead. The roads are quiet for the first time in years.",
+      "boon": { "id": "boon_dog", "label": "A loyal dog to start", "kind": "dog" }
+    }
+  ]
+}

@@ -155,10 +155,18 @@ pub(super) fn world_block(
         play.hour = play.clock.hour;
         if let Some(play_state) = play.play.as_mut() {
             play_state.claims.pending_save = true;
+            // V10 W8 S7: a bed clears fatigue
+            play_state.fatigue.state.rest(&play_state.fatigue.cfg, true);
             if let Some(text) = toast {
                 play_state.show_toast(text);
             }
         }
+    }
+    // V10 W8 S7: a pass-out at full fatigue loses 2 game hours
+    let pass_out = play.play.as_mut().and_then(|p| p.fatigue.state.take_pass_out());
+    if let Some(hours) = pass_out {
+        play.clock.advance_hours(hours);
+        play.hour = play.clock.hour;
     }
 }
 

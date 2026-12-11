@@ -43,6 +43,15 @@ rotland/src/app/bench/types.rs
 pub struct BenchStepResult { step: usize, copies: usize, triangles: u64, shadow_triangles: u64, draw_calls: u64, median_frame_ms: f64, p95_frame_ms: f64 }
 pub struct BenchOutput { steps: Vec<BenchStepResult>, triangles_at_60: u64, triangles_at_30: u64, extrapolated: bool }
 
+rotland/src/app/bench_v10_run.rs
+pub const FPS_FLOOR: f64 // The FPS floor the run is judged against (AGENTS.md: 20 FPS average).
+pub struct Travel { metro: Option<&'static str>, mine: Option<&'static str> } // A place switch the render pass applies (it needs the GPU, the update pass does not have it).
+pub struct V10Run { out_dir: PathBuf, t: f32, rec: Recorder, last: Option<Section>, pending: Option<Travel>, done: bool } // State of one bench run, kept on the session.
+V10Run::new(out_dir: PathBuf) -> Self // A new run that writes its stats into `out_dir`.
+pub fn out_dir_from_stats(stats_arg: Option<&str>) -> PathBuf // The folder for the stats: the folder of the engine's `--stats` path, or the current folder.
+pub fn take_travel(session: &mut SessionState) -> Option<Travel> // Takes the place switch waiting for the render pass, if any.
+pub fn step(dt: f32, session: &mut SessionState, actors: &mut ActorsState, world: &WorldState) // Once per frame (update pass): records the frame, starts each section, ends the run at 60 s.
+
 rotland/src/app/bug_snapshot_glue.rs
 pub fn save_dir(session: &SessionState) -> std::path::PathBuf // The save folder the game writes into (the slots' base folder, or the default).
 pub fn step(session: &mut SessionState, input: &Input, play: &PlaySide, actors: &ActorsState) // Runs once per frame: writes a snapshot folder when F10 was pressed or the scene's time has come.
@@ -385,6 +394,7 @@ pub mod free_fly_glue
 pub mod minimap
 pub mod anim_shot
 pub mod bench
+pub mod bench_v10_run
 pub mod frame_actors
 pub mod frame_audio
 pub mod frame_gore
@@ -501,8 +511,8 @@ pub struct R0 { render: RenderState, world: WorldState, actors: ActorsState, pla
 R0::player_pose(&self) -> Option<PlayerPose> // Visual hook exposing player state for character models and animations.
 
 rotland/src/app/state/camp.rs
-pub struct PlaySide { play: Option<play::PlayState>, clock: world::time::Clock, seasons: world::seasons::SeasonsState, clock_frozen: bool, hour: f32, elapsed_hours: f32, skill_seen: HashMap<String, (u32, f32)>, hint_text: Option<String>, voices_played: u32, pois_cleared: u32, hint_ctx: HintContext, hint_inventory_hash: u64, active_hint_id: Option<String>, build_mode: super::super::frame_input::build_mode::BuildModeState, water: super::super::frame_water::WaterPlay, siege: Option<game::building::siege::SiegeSystem>, breach: crate::breach_play::BreachPlay, companions: Option<game::guild::companion::CompanionSquad>, raiders: Option<game::raiders::Raiders>, team: super::super::frame_team::TeamScratch, guild_hooks: Option<game::guild::GuildTaskHooks>, guild_panel: super::super::frame_guild::GuildTaskPanel, rescue: Option<game::rescue::RescueState>, region_banner: crate::region_banner::RegionBannerTracker, weather: Option<crate::weather_play::WeatherPlay>, temperature: Option<crate::temperature_play::TemperaturePlay>, sky: Option<crate::sky_play::SkyPlay>, metro: Option<crate::metro_play::MetroPlay>, metro_radio: crate::metro_radio::MetroRadioRuntime, safe_house: crate::safe_house_play::SafeHousePlay, mine_shop: crate::mine_shop::MineShopPlay, subway: crate::metro_subway::SubwayState, power: crate::power_play::PowerPlay, comfort: game::comfort::ComfortState, night_chase: crate::night_chase_play::NightChasePlay, nests: crate::nests::NestPlay, towers: crate::towers::TowerPlay, livestock: crate::livestock::LivestockPlay, world_aging: crate::world_aging_view::WorldAgingState, traps: crate::traps::TrapPlay, companion_orders: crate::companion_orders::CompanionOrders } // Backpack, hotbar, camp management, game clock, and survival stats.
-pub struct SessionState { snapshot_picture: Option<std::path::PathBuf>, snapshot_after_s: Option<f32>, snapshot_taken: bool, slots: Option<save::Slots>, slot_cards: [menus::SlotSummary; 3], active_slot: u8, loaded_save: Option<save::SaveFile>, pending_world: Option<(i32, Option<save::SaveFile>)>, new_game_setup: Option<game::professions::NewGameSetup>, play_time: f64, quit: bool, time: f32, last_dt: f32, seed: i32, scene: String, walk: bool, walk_time: f32, free_cam: bool, autowalk: bool, autoattack: bool, die_at: Option<f32>, save_at: Option<f32>, forced_zombies: Option<usize>, start_at: Option<(f32, f32)>, start_yaw: Option<f32>, give: Vec<(String, u32)>, near_animals: Vec<String>, test_campfires: usize, test_climb: bool, test_chop: bool, test_first_person: bool, test_poi: bool, test_backpack: Option<crate::backpack_view::BackpackKind>, test_explosion: bool, test_car_yaw: Option<f32>, anim_shot: super::super::anim_shot::AnimShotState, test_flags: super::super::test_flags::TestFlags, bench: Option<super::super::bench::BenchState> } // Save slots, session timers, and command line test flags.
+pub struct PlaySide { play: Option<play::PlayState>, clock: world::time::Clock, seasons: world::seasons::SeasonsState, clock_frozen: bool, hour: f32, elapsed_hours: f32, skill_seen: HashMap<String, (u32, f32)>, hint_text: Option<String>, voices_played: u32, pois_cleared: u32, hint_ctx: HintContext, hint_inventory_hash: u64, active_hint_id: Option<String>, build_mode: super::super::frame_input::build_mode::BuildModeState, water: super::super::frame_water::WaterPlay, siege: Option<game::building::siege::SiegeSystem>, breach: crate::breach_play::BreachPlay, companions: Option<game::guild::companion::CompanionSquad>, raiders: Option<game::raiders::Raiders>, team: super::super::frame_team::TeamScratch, guild_hooks: Option<game::guild::GuildTaskHooks>, guild_panel: super::super::frame_guild::GuildTaskPanel, rescue: Option<game::rescue::RescueState>, region_banner: crate::region_banner::RegionBannerTracker, weather: Option<crate::weather_play::WeatherPlay>, temperature: Option<crate::temperature_play::TemperaturePlay>, sky: Option<crate::sky_play::SkyPlay>, metro: Option<crate::metro_play::MetroPlay>, metro_radio: crate::metro_radio::MetroRadioRuntime, safe_house: crate::safe_house_play::SafeHousePlay, mine_shop: crate::mine_shop::MineShopPlay, subway: crate::metro_subway::SubwayState, power: crate::power_play::PowerPlay, comfort: game::comfort::ComfortState, night_chase: crate::night_chase_play::NightChasePlay, nests: crate::nests::NestPlay, reclaim: crate::reclaim::ReclaimPlay, towers: crate::towers::TowerPlay, livestock: crate::livestock::LivestockPlay, world_aging: crate::world_aging_view::WorldAgingState, traps: crate::traps::TrapPlay, companion_orders: crate::companion_orders::CompanionOrders, endgame: crate::endgame::EndgameTracker } // Backpack, hotbar, camp management, game clock, and survival stats.
+pub struct SessionState { snapshot_picture: Option<std::path::PathBuf>, snapshot_after_s: Option<f32>, snapshot_taken: bool, slots: Option<save::Slots>, slot_cards: [menus::SlotSummary; 3], active_slot: u8, loaded_save: Option<save::SaveFile>, pending_world: Option<(i32, Option<save::SaveFile>)>, new_game_setup: Option<game::professions::NewGameSetup>, play_time: f64, quit: bool, time: f32, last_dt: f32, seed: i32, scene: String, walk: bool, walk_time: f32, free_cam: bool, autowalk: bool, autoattack: bool, die_at: Option<f32>, save_at: Option<f32>, forced_zombies: Option<usize>, bench_v10: Option<crate::app::bench_v10_run::V10Run>, start_at: Option<(f32, f32)>, start_yaw: Option<f32>, give: Vec<(String, u32)>, near_animals: Vec<String>, test_campfires: usize, test_climb: bool, test_chop: bool, test_first_person: bool, test_poi: bool, test_backpack: Option<crate::backpack_view::BackpackKind>, test_explosion: bool, test_car_yaw: Option<f32>, anim_shot: super::super::anim_shot::AnimShotState, test_flags: super::super::test_flags::TestFlags, bench: Option<super::super::bench::BenchState> } // Save slots, session timers, and command line test flags.
 pub struct AudioState { audio: Option<audio::Audio>, step_timer: f32, car_horn_cooldown: f32, trunk_was_open: bool } // Sound and audio effects.
 
 rotland/src/app/state/player.rs
@@ -510,7 +520,7 @@ pub struct PlayerPose { position: Vec3, yaw: f32, horizontal_speed: f32, velocit
 pub struct KeyMap { movement: game::InputBindings, interact: KeyCode, reload: KeyCode, cycle_ammo: KeyCode, dog_stay: KeyCode, dog_home: (KeyCode, bool), order_wheel: KeyCode, inventory: KeyCode, skills: KeyCode, bounties: KeyCode, profile: KeyCode, map: KeyCode, slots: [KeyCode; 6] } // The keys of the rebindable actions this frame (Godot KeyBindings; Settings > Controls).
 KeyMap::from_bindings(kb: &game::KeyBindings) -> Self
 pub fn weapon_model_name(def: &game::WeaponDef) -> Option<String> // The pack model name of a weapon ("res://assets/models/weapons/bat.glb" -> "bat").
-pub struct ActorsState { player: Vec3, player_ctrl: Option<Player>, player_visual: Option<player_visual::PlayerVisual>, backpack_view: Option<crate::backpack_view::BackpackView>, camera_rig: Option<CameraRig>, mover: physics::CharacterMover, combat: Option<combat::Combat>, zombies: Option<zombies::Zombies>, toxic_clouds: game::zombie::ToxicClouds, wildlife: Option<wildlife::Wildlife>, dogs: Option<dog_view::DogView>, horses: Option<crate::horse_view::HorseView>, team_models: Option<crate::companion_model::CompanionModels>, raider_models: Option<crate::raiders::RaiderModels>, cars: Option<game::Cars>, bikes: Option<game::Bikes>, riding: game::Riding, boats: Option<crate::boat_world::BoatWorld>, carts: Option<crate::carts::CartPlay>, train: Option<crate::train_play::TrainWorld>, handcar: Option<crate::handcar::HandcarWorld>, car_input: game::CarInput, car_camera: game::CarCamera, car_solids: car_solid::ParkedCarSolids, fp_sway: fp_weapon::FpSway, fp_motion: game::FpMotion, vault: game::VaultState, mantle: game::MantleState, slide: game::SlideState, hit_react: game::HitReactState, guard: game::GuardState, shield: Option<crate::shields::HeldShield>, shove_scratch: Vec<(u64, Vec3)>, open_trunk: Option<String>, noise_rings: crate::app::minimap_noise::MinimapRings, camp_guards: Option<game::CampGuards>, camp_npcs: Option<camp_npcs::CampNpcs>, rescue_view: Option<crate::rescue_view::RescueView>, gunsmith_world: crate::gunsmith_play::GunsmithWorld, zombie_voices: Option<game::ZombieVoices>, climb: game::LadderClimb, downed: crate::downed_play::DownedPlay, grenades: crate::grenade_play::GrenadePlay, was_dead: bool, bites_scratch: Vec<f32>, zombie_pos_scratch: Vec<(u64, Vec3)>, voice_zombies_scratch: Vec<VoiceZombie>, guard_posts_scratch: Vec<GuardPost>, guard_targets_scratch: Vec<GuardTarget>, zombie_status_scratch: Vec<(u64, Vec3, bool)>, noises_scratch: Vec<(Vec3, f32)>, heard_scratch: Vec<game::zombie::Noise>, scream_noises: Vec<game::zombie::Noise>, animal_status_scratch: Vec<(u64, Vec3, bool)>, car_solids_scratch: Vec<(String, Mat4, bool)>, car_targets_scratch: Vec<(u64, Vec3)>, car_gone_scratch: Vec<glam::IVec2>, hit_pause: game::HitPause, melee_shake: game::MeleeShake, hit_feel_cfg: game::HitFeelConfig } // Player, combat, zombies, wildlife, companion dogs, and vehicles.
+pub struct ActorsState { player: Vec3, player_ctrl: Option<Player>, player_visual: Option<player_visual::PlayerVisual>, backpack_view: Option<crate::backpack_view::BackpackView>, camera_rig: Option<CameraRig>, mover: physics::CharacterMover, combat: Option<combat::Combat>, zombies: Option<zombies::Zombies>, toxic_clouds: game::zombie::ToxicClouds, wildlife: Option<wildlife::Wildlife>, dogs: Option<dog_view::DogView>, horses: Option<crate::horse_view::HorseView>, team_models: Option<crate::companion_model::CompanionModels>, raider_models: Option<crate::raiders::RaiderModels>, cars: Option<game::Cars>, bikes: Option<game::Bikes>, riding: game::Riding, boats: Option<crate::boat_world::BoatWorld>, rafts: crate::rafts::RaftWorld, carts: Option<crate::carts::CartPlay>, train: Option<crate::train_play::TrainWorld>, handcar: Option<crate::handcar::HandcarWorld>, car_input: game::CarInput, car_camera: game::CarCamera, car_solids: car_solid::ParkedCarSolids, fp_sway: fp_weapon::FpSway, fp_motion: game::FpMotion, vault: game::VaultState, mantle: game::MantleState, slide: game::SlideState, hit_react: game::HitReactState, guard: game::GuardState, shield: Option<crate::shields::HeldShield>, shove_scratch: Vec<(u64, Vec3)>, open_trunk: Option<String>, noise_rings: crate::app::minimap_noise::MinimapRings, camp_guards: Option<game::CampGuards>, camp_npcs: Option<camp_npcs::CampNpcs>, rescue_view: Option<crate::rescue_view::RescueView>, gunsmith_world: crate::gunsmith_play::GunsmithWorld, zombie_voices: Option<game::ZombieVoices>, climb: game::LadderClimb, downed: crate::downed_play::DownedPlay, grenades: crate::grenade_play::GrenadePlay, was_dead: bool, bites_scratch: Vec<f32>, zombie_pos_scratch: Vec<(u64, Vec3)>, voice_zombies_scratch: Vec<VoiceZombie>, guard_posts_scratch: Vec<GuardPost>, guard_targets_scratch: Vec<GuardTarget>, zombie_status_scratch: Vec<(u64, Vec3, bool)>, noises_scratch: Vec<(Vec3, f32)>, heard_scratch: Vec<game::zombie::Noise>, scream_noises: Vec<game::zombie::Noise>, animal_status_scratch: Vec<(u64, Vec3, bool)>, car_solids_scratch: Vec<(String, Mat4, bool)>, car_targets_scratch: Vec<(u64, Vec3)>, car_gone_scratch: Vec<glam::IVec2>, hit_pause: game::HitPause, melee_shake: game::MeleeShake, hit_feel_cfg: game::HitFeelConfig } // Player, combat, zombies, wildlife, companion dogs, and vehicles.
 ActorsState::player_pose(&self) -> Option<PlayerPose> // Pose hook exposing player state for visual character models and animations.
 
 rotland/src/app/state/ui.rs
@@ -666,6 +676,7 @@ rotland/src/app/test_flags/metro_tp.rs
 rotland/src/app/test_flags/mine.rs
 
 rotland/src/app/test_flags/mod.rs
+pub fn bench_travel(gpu: &engine::Gpu, render: &mut crate::app::state::RenderState, world: &mut crate::app::state::WorldState, actors: &mut crate::app::state::ActorsState, play: &mut crate::app::state::PlaySide, session: &crate::app::state::SessionState, metro: Option<&str>, mine: Option<&str>,) // V10 P7: the bench flythrough switches place while it runs (New Halden core, then the mine hall).
 pub enum TrainFlag { Station, Ride } // R101 train picture spots.
 pub enum MineShopFlag { Stand, Open } // MINE-6 `--mine-shop[=stand|open]` picture/test flag.
 TrainFlag::parse(raw: &str) -> Option<Self> // Parses `station` or `ride`.
@@ -764,6 +775,22 @@ pub const SIDE_SECONDS: f32
 pub const TURN_SECONDS: f32
 pub const WALK_SPEED: f32
 pub fn yaw_at(t: f32) -> f32 // Camera yaw at time `t` after the walk starts (the player always walks forward).
+
+rotland/src/bench_v10.rs
+pub const SECTION_SECONDS: f32 // Length of each section in seconds.
+pub const STATS_FILE: &str // File name of the stats written by `write_stats`.
+pub enum Section { Forest, City, Horde, Mine }
+pub const SECTIONS: [Section
+Section::key(self) -> &'static str // Key used in the stats file.
+pub fn section_at(t: f32) -> Option<Section> // The section running `t` seconds after the start. `None` before the start and from 60 s on.
+pub struct Recorder { frames: [Vec<f32>; 4] } // Frame times (seconds) of each section, kept until the run ends.
+Recorder::push(&mut self, t: f32, dt: f32) // Adds one frame that started `t` seconds into the run and took `dt` seconds.
+Recorder::report(&self, fps_floor: f64) -> Report // The whole run as a report, judged against the FPS floor (average over all frames).
+pub struct SectionStats { section: String, frames: u64, avg_fps: f64, one_pct_low_fps: f64, frame_ms_avg: f64 } // Stats of one section.
+pub struct Report { sections: Vec<SectionStats>, avg_fps: f64, fps_floor: f64, pass: bool } // The whole run: one entry per section, the overall average and the pass or fail mark.
+pub fn section_stats(section: Section, times: &[f32]) -> SectionStats // Stats of one section from its frame times (seconds). Empty input gives zeros.
+pub fn summary_line(report: &Report) -> String // One line for the console: every section, then the overall average and PASS or FAIL.
+pub fn write_stats(out_dir: &Path, report: &Report) -> Result<PathBuf, String> // Writes `bench_v10.stats.json` into `out_dir` and returns its path.
 
 rotland/src/bike_play.rs
 pub fn spawn_bikes(actors: &mut ActorsState, world_gen: &world::WorldGenerator) // Places the starter bikes near the first settlements (`data/motorbike.json` `spawn`).
@@ -1481,6 +1508,25 @@ pub fn take_drowning(combat: &mut combat::Combat, downed: &mut DownedPlay, drown
 pub fn restore_health(combat: &mut combat::Combat, downed: &mut DownedPlay, saved_health: f32) // Restores saved health: a downed player who quit at 0 HP loads as `Up` with `revive_health` (25).
 pub fn hud_info(downed: &DownedPlay, play: &play::PlayState) -> Option<hud::DownedHudInfo> // Builds the HUD snapshot while the player is downed (`None` while standing or dead).
 
+rotland/src/endgame/mod.rs
+pub mod wire
+pub struct EndgameTracker { cfg: Option<EndgameConfig>, state: EndgameState, legacy: Legacy, legacy_path: PathBuf, queue: VecDeque<EndingScreen>, last_hour: Option<i64> }
+EndgameTracker::new(legacy_path: PathBuf) -> Self // `legacy_path` is the legacy file in the save folder (the caller picks it).
+EndgameTracker::use_save_dir(&mut self, dir: &std::path::Path) // Points the legacy file at the save folder and reads it (called when a world starts).
+EndgameTracker::new_hour(&mut self, hour: i64) -> bool // True once per game hour: the first call with a new hour value returns true.
+EndgameTracker::load(&mut self, value: Option<&Value>) // Restores the endings from the `endgame` save entry (None for old saves).
+EndgameTracker::save_value(&self) -> Value
+EndgameTracker::check(&mut self, progress: &EndgameProgress, stats: &EndgameStats) // Checks the progress. Each new ending queues its screen and unlocks its boon.
+EndgameTracker::current(&self) -> Option<&EndingScreen> // The ending screen to show now, if one is waiting.
+EndgameTracker::dismiss(&mut self) // Closes the shown ending screen ("Keep playing").
+EndgameTracker::boon_offers(&self) -> Vec<BoonDef> // Boons the player can pick on the next New Game.
+
+rotland/src/endgame/wire.rs
+pub fn gather(play: &PlaySide, world: &WorldState) -> (EndgameProgress, EndgameStats) // Gathers the victory numbers now: main quest choice, reclaimed towns, camp tier, nests, bosses,
+pub fn step(play: &mut PlaySide, world: &WorldState) // Once per game hour: gather the numbers and check the endings. Wired in `app/frame_sim.rs`.
+pub fn draw(ctx: &egui::Context, play: &mut PlaySide) // Shows the next ending screen, if one waits. "Keep playing" closes it. Wired in `app/frame_ui/hud.rs`.
+pub fn on_world_start(play: &mut PlaySide, save_dir: &Path, new_game: bool) // Once a world starts: reads the legacy file from the save folder. On a new game, the unlocked
+
 rotland/src/explosion_view.rs
 pub const MAX_ACTIVE: usize // Maximum simultaneous active explosions in the fixed pool. // data: data/effects.json maxActive
 
@@ -1500,6 +1546,14 @@ ExplosionView::camera_shake_offset(&self) -> Vec3 // Current camera position sha
 ExplosionView::flash_light(&self) -> Option<SpotLight> // Brightest active explosion flash light, if any explosion is within its flash window.
 ExplosionView::active_count(&self) -> usize // Number of currently active explosions (at most `MAX_ACTIVE`).
 ExplosionView::draw<'a>(&'a mut self, device: &wgpu::Device, main: &mut Vec<SkinnedBatch<'a>>) // Appends fireball, smoke, and scorch batches to `main` (zero work when idle).
+
+rotland/src/fatigue_play.rs
+pub const FATIGUE_SAVE_ID: &str // Save key of the fatigue value (`systems.extra`).
+pub struct FatiguePlay { cfg: FatigueConfig, state: FatigueState } // Fatigue state kept in the play state.
+FatiguePlay::load() -> Self // Loads `data/fatigue.json`; a broken file logs a warning and uses the defaults.
+FatiguePlay::regen_multiplier(&self) -> f32 // Stamina regen multiplier from the current fatigue.
+FatiguePlay::save_into(&self, extra: &mut std::collections::HashMap<String, serde_json::Value>) // Writes the fatigue value into `systems.extra`.
+FatiguePlay::restore(&mut self, value: Option<&serde_json::Value>) // Restores the value (old saves have no key: starts at 0).
 
 rotland/src/fire_play/mod.rs
 pub struct FirePlay { cfg: Option<FireConfig>, grid: Option<FireGrid> } // The fire of the world. Empty (no fire at all) when `data/fire.json` does not load.
@@ -2545,6 +2599,8 @@ pub const FIRST_NEST_ID: u64 // Nest target ids start here, above the zombies, a
 pub struct NestPlay { nests: Nests, cfg: Option<NestConfigData>, sites: Vec<NestSite>, built: bool, spawn_timer: f32, pending_save: Option<serde_json::Value> } // The nest runtime: the pure nest state plus the world positions and spawn bookkeeping.
 NestPlay::ensure_built(&mut self, world_gen: &WorldGenerator) // Builds the nests from the world seed once. Does nothing after that.
 NestPlay::to_save(&self) -> serde_json::Value // The save value stored under `nests`.
+NestPlay::counts(&self) -> (u32, u32) // Plague nests destroyed so far, and all nests (V10 P3 endings).
+NestPlay::alive_in_town(&self, town: &str) -> usize // Nests still standing in `town` (V10 N6 reclaim).
 NestPlay::load_from_save(&mut self, value: &serde_json::Value) // Restores the saved nest HP/dead/seen map.
 NestPlay::placed(&self, device: &wgpu::Device, pack: &pack::ModelPack, library: &mut PropLibrary,) -> Vec<Placed> // The drawn nests this frame (destroyed ones are gone).
 NestPlay::gun_targets(&self) -> Vec<GunTarget> // Gun targets for every standing nest (body sphere, no headshots).
@@ -2591,7 +2647,7 @@ ParticleFx::on_puff(&mut self, name: &str, origin: Vec3, dir: Vec3) // Plays the
 ParticleFx::tick(&mut self, dt: f32, fires: impl IntoIterator<Item = (Vec3, bool)>) // Advances every particle by `dt` and feeds the campfire emitters. `fires` lists each
 
 rotland/src/play.rs
-pub struct PlayState { items: Arc<ItemRegistry>, weapons: WeaponRegistry, ammo: game::AmmoRegistry, ammo_choice: std::collections::HashMap<String, usize>, wear_config: game::WearConfig, attachments: game::AttachmentRegistry, inventory: Inventory, hotbar: Hotbar, spawner: Spawner, tier_zombie_mults: Vec<f32>, loot_tables: LootTableRegistry, loot_state: LootState, world_items: WorldItems, loot_multiplier: f32, fresh_food_chance: f32, world_seed: i32, shooting: Shooting, gun: Option<WeaponDef>, last_shot: ShootEvents, toast: Option<(String, f32)>, prompt: Option<String>, hunger: game::NeedStat, thirst: game::NeedStat, survival: game::SurvivalData, use_cooldown: f32, hand_warmer_pending: bool, health_full: bool, camp: crate::camp::Camp, agility_tracker: game::skills::AgilityTracker, stealth_tracker: game::skills::StealthTracker, picked_up: bool, anim_cue: Option<humanoid::ActionCue>, map: game::MapState, map_pins: game::MapPinsState, stats: game::ProfileStats, hints: Option<game::HintSystem>, journal: game::journal::Journal, main_quest: crate::main_quest::MainQuest, pending_pickups: Vec<(String, u32)>, director: Director, player_health: f32, last_total_kills: u64, pending_horde_events: Vec<HordeEvent>, horde_test_spawned: bool, armor_cfg: game::ArmorConfig, boosts_cfg: game::BoostsConfig, boosts: game::Boosts, medical_cfg: game::MedicalConfig, medical: game::MedicalState, nutrition_cfg: game::nutrition::NutritionConfig, nutrition: game::nutrition::NutritionState, clothing_cfg: game::clothing::ClothingConfig, clothing: game::clothing::ClothingState, hygiene_cfg: game::hygiene::HygieneConfig, hygiene: game::hygiene::HygieneState, claims: crate::claims::ClaimsPlay, night_vision: game::NightVision, gadgets: crate::gadgets::GadgetsPlay, metro_herds: crate::play_metro::MetroHerdRuntime, mega_herds: crate::mega_herd_play::MegaHerdRuntime, world_events: crate::world_events::WorldEventsPlay, stadium_horde: crate::stadium_horde_play::StadiumHordeRuntime, surgery: crate::play_metro::SurgeryUse }
+pub struct PlayState { items: Arc<ItemRegistry>, weapons: WeaponRegistry, ammo: game::AmmoRegistry, ammo_choice: std::collections::HashMap<String, usize>, wear_config: game::WearConfig, attachments: game::AttachmentRegistry, inventory: Inventory, hotbar: Hotbar, spawner: Spawner, tier_zombie_mults: Vec<f32>, loot_tables: LootTableRegistry, loot_state: LootState, world_items: WorldItems, loot_multiplier: f32, fresh_food_chance: f32, world_seed: i32, shooting: Shooting, gun: Option<WeaponDef>, last_shot: ShootEvents, toast: Option<(String, f32)>, prompt: Option<String>, hunger: game::NeedStat, thirst: game::NeedStat, survival: game::SurvivalData, use_cooldown: f32, hand_warmer_pending: bool, health_full: bool, camp: crate::camp::Camp, agility_tracker: game::skills::AgilityTracker, stealth_tracker: game::skills::StealthTracker, picked_up: bool, anim_cue: Option<humanoid::ActionCue>, map: game::MapState, map_pins: game::MapPinsState, stats: game::ProfileStats, hints: Option<game::HintSystem>, journal: game::journal::Journal, main_quest: crate::main_quest::MainQuest, pending_pickups: Vec<(String, u32)>, director: Director, player_health: f32, last_total_kills: u64, pending_horde_events: Vec<HordeEvent>, horde_test_spawned: bool, armor_cfg: game::ArmorConfig, boosts_cfg: game::BoostsConfig, boosts: game::Boosts, medical_cfg: game::MedicalConfig, medical: game::MedicalState, nutrition_cfg: game::nutrition::NutritionConfig, nutrition: game::nutrition::NutritionState, clothing_cfg: game::clothing::ClothingConfig, clothing: game::clothing::ClothingState, loadouts: crate::hub_ui::bag_tools::BagLoadouts, hygiene_cfg: game::hygiene::HygieneConfig, hygiene: game::hygiene::HygieneState, claims: crate::claims::ClaimsPlay, fatigue: crate::fatigue_play::FatiguePlay, night_vision: game::NightVision, gadgets: crate::gadgets::GadgetsPlay, metro_herds: crate::play_metro::MetroHerdRuntime, mega_herds: crate::mega_herd_play::MegaHerdRuntime, world_events: crate::world_events::WorldEventsPlay, road_events: crate::road_events::play::RoadEventsPlay, stadium_horde: crate::stadium_horde_play::StadiumHordeRuntime, surgery: crate::play_metro::SurgeryUse }
 pub enum HandChange { Weapon, ToggleFlashlight, Health, PlaceCampfire, PlaceClaimFlag, Tool, ToggleNightVision, UseAdrenaline, StartSurgery, RepairCarParts } // What changed in hand this frame.
 PlayState::shooting(&self) -> &Shooting // Read-only access to the player's gun magazines (R56-05).
 PlayState::shooting_mut(&mut self) -> &mut Shooting // Mutable access to the player's gun magazines (R56-05).
@@ -2762,6 +2818,23 @@ PuddleFx::count(&self) -> usize // Puddles drawn right now.
 PuddleFx::update(&mut self, dt: f32, player: Vec3, wetness: f32, seed: i32, generator: &WorldGenerator) // Finds the puddles again when they are due. `seed` is the world seed.
 PuddleFx::batch(&mut self, device: &wgpu::Device) -> Option<engine::render::SkinnedBatch<'_>> // The batch of puddles to draw, or None when there are none.
 
+rotland/src/rafts/mod.rs
+pub mod ride
+pub const KEY: &str // The save key for rafts (systems.extra "rafts").
+pub struct RaftWorld { rafts: Vec<Raft>, docks: Vec<Dock>, cfg: RaftsConfig } // Everything placed in the world for rafts.
+RaftWorld::new(saved: Option<&serde_json::Value>) -> Self // Loads the tuning, then the saved rafts and docks when a save value exists.
+RaftWorld::to_save(&self) -> serde_json::Value // The save value for the `rafts` key.
+RaftWorld::spawn(&mut self, id: &str, kind: RaftKind, pos: Vec2, yaw: f32) // Adds a new raft of this kind at a point on the water.
+RaftWorld::spawn_starters(&mut self, lake: &LakeLayout) // One cargo raft and one skiff on the lake, a little off its centre (new world only).
+RaftWorld::drive(&mut self, id: &str, controls: game_player::rafts::RaftControls, dt: f32, is_water: &dyn Fn(Vec2) -> bool,) -> Option<RaftStep> // Steps the raft with this id. Returns `None` when no raft has that id.
+RaftWorld::parked_ids(&self) -> Vec<String> // Ids of the rafts parked at any dock.
+RaftWorld::pos_of(&self, id: &str) -> Option<Vec2> // The position of the raft with this id.
+
+rotland/src/rafts/ride.rs
+pub fn nearest_in_reach(rafts: &RaftWorld, xz: Vec2) -> Option<String> // The raft closest to the player that is within its get-in range, if any.
+pub fn raft_enter_prompt(actors: &mut ActorsState, ppos: Vec3, pressed: bool, car_prompt: &mut Option<String>) // The E prompt for rafts: get on one in reach, or get off the one ridden. Call only when no other
+pub fn step_raft_rider(actors: &mut ActorsState, lake: Option<&LakeLayout>, move_vec: Vec2, dt: f32) -> bool // Steps the raft the player rides with the move keys and carries the player along.
+
 rotland/src/raiders/mod.rs
 pub fn step_raiders(dt: f32, z: &mut Zombies, player: Vec3, alive: bool, world: &WorldState, raiders: &mut Option<Raiders>, models: Option<&mut RaiderModels>, play_state: Option<&mut PlayState>, hud: &mut Hud, audio: &mut AudioState, bites: &mut Vec<f32>, zombie_status: &[(u64, Vec3, bool)],) // One raider frame: spawn/sync, step, apply shots, then hand out deaths.
 
@@ -2770,6 +2843,22 @@ pub struct RaiderModels { looks: Vec<Look>, look_index: HashMap<&'static str, us
 RaiderModels::new(device: &wgpu::Device, pack: &pack::ModelPack) -> Self // Loads both person models from the pack.
 RaiderModels::advance(&mut self, dt: f32, squad: Option<&Raiders>) // Moves each raider's clip clock on by `dt`, restarting it when the clip changes.
 RaiderModels::pose(&self, squad: Option<&Raiders>, bones: &mut Vec<Mat4>) -> Vec<SkinnedBatch<'_>> // Adds every raider's skin matrices to `bones` and returns one batch per model.
+
+rotland/src/reclaim/mod.rs
+
+rotland/src/reclaim/play.rs
+pub struct TownCircle { id: String, name: String, center: Vec2, radius: f32 } // One town circle in the drawn world. `id` is the living-world town id.
+pub struct ReclaimPlay { state: ReclaimState, cfg: Option<ReclaimConfig>, towns: Vec<TownCircle>, built: bool, pending_kills: u32, marks: HashMap<String, (u64, game::PinColor)> } // The reclaim runtime. Saved under `reclaim` (see `save_load.rs`).
+ReclaimPlay::ensure_built(&mut self, world_gen: &WorldGenerator) // Reads the numbers and the town circles once from the world seed.
+ReclaimPlay::cfg(&self) -> Option<&ReclaimConfig> // The reclaim numbers, once loaded.
+ReclaimPlay::towns_reclaimed(&self) -> u32 // Towns freed so far (V10 P3 endings).
+ReclaimPlay::note_kill(&mut self) // Counts one zombie kill for the next step.
+ReclaimPlay::take_kills(&mut self) -> u32 // Takes the kills counted since the last step.
+ReclaimPlay::to_save(&self) -> serde_json::Value // The save value stored under `reclaim`.
+ReclaimPlay::load_from_save(&mut self, value: &serde_json::Value) // Restores the saved reclaim state.
+
+rotland/src/reclaim/step.rs
+pub fn step(world: &mut WorldState, actors: &ActorsState, play: &mut PlaySide) // Steps the town reclaim. Wired in `app/frame_sim.rs`.
 
 rotland/src/region_banner.rs
 
@@ -2797,6 +2886,18 @@ RescueView::pose(&self, spots: &[RescueSpot], player: Vec3, bones: &mut Vec<Mat4
 rotland/src/river_view.rs
 pub fn set_deterministic(on: bool) // Turns the synchronous build on or off (called once at start, from the test flags).
 pub fn mesh_for_frame(world: &WorldState, player: Vec3, time: f32,) -> Option<RiverMeshFrame> // Returns `(cache_key, aabb, vertices)` for river water near `player`, rebuilding off-thread
+
+rotland/src/road_events/mod.rs
+pub mod play
+
+rotland/src/road_events/play.rs
+pub struct RoadEventsPlay { state: RoadEventsState, last: Option<Vec3> } // Roadside event state plus the last player position (to measure the distance walked).
+RoadEventsPlay::new(seed: i32) -> Self // Loads data/road_events.json and starts a fresh roll for `seed`.
+RoadEventsPlay::spawn_ahead_m(&self) -> f32 // How far ahead along the road drops and zombies appear.
+RoadEventsPlay::step(&mut self, player: Vec3, world: Option<&WorldGenerator>) -> Vec<RoadEventHit> // Once a frame: adds the distance walked when the player is on a road, and returns the
+RoadEventsPlay::to_save(&self) -> serde_json::Value // The save value for `systems.extra["road_events"]`.
+RoadEventsPlay::restore_save(&mut self, value: &serde_json::Value) // Reads a saved value back (old saves keep the fresh roll).
+pub fn apply_hit(hit: &RoadEventHit, player: Vec3, forward: Vec3, spawn_ahead_m: f32, physics: &PhysicsWorld, items: &mut game::WorldItems, zombies: Option<&mut Zombies>,) -> String // Spawns what one hit asks for: loot drops ahead or at the player, or a zombie group ahead.
 
 rotland/src/rooftop_npcs.rs
 pub struct RooftopFigure { id: String, model: String, position: Vec3, yaw: f32, clip: String } // A rooftop camp person drawn as an animated figure (`camp_npcs`), not as a prop.

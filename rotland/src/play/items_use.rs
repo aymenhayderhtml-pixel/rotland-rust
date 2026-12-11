@@ -221,6 +221,8 @@ impl PlayState {
     /// Dropped items land at `feet` and can be picked up again with E.
     pub fn bag_action(&mut self, action: &crate::hub_ui::HubAction, split: u32, feet: Vec3) -> (Option<HandChange>, Option<String>) {
         use crate::hub_ui::HubAction;
+        use crate::hub_ui::bag_tools::{self, BagTool};
+        use game::clothing::ClothingSlot;
         let name = |s: &Self, slot: usize| s.inventory.slot(slot).map(|st| s.items.get(&st.item_id).map_or(st.item_id.clone(), |d| d.name.clone()));
         let out = match action {
             HubAction::MoveSlot { from, to } => {
@@ -279,6 +281,32 @@ impl PlayState {
                     (change, Some(if used { format!("Used {}", label.unwrap_or(id)) } else { "Can't use that now".into() }))
                 }
             }
+            HubAction::BagTool(BagTool::Sort) => {
+                bag_tools::sort_bag(&mut self.inventory);
+                (None, Some("Bag sorted".into()))
+            }
+            HubAction::BagTool(BagTool::SaveLoadout(i)) => {
+                let worn = ClothingSlot::ALL
+                    .iter()
+                    .filter_map(|s| self.clothing.worn(*s).map(|id| (s.id().to_string(), id.to_string())))
+                    .collect();
+                self.loadouts.save(*i, bag_tools::capture(&self.inventory, worn));
+                (None, Some(format!("Saved loadout {}", i + 1)))
+            }
+            HubAction::BagTool(BagTool::ApplyLoadout(i)) => match self.loadouts.get(*i).cloned() {
+                None => (None, Some("That loadout is empty".into())),
+                Some(loadout) => {
+                    let missing = bag_tools::apply_hotbar(&loadout, &mut self.inventory);
+                    let mut worn = 0;
+                    for (j, _) in bag_tools::worn_plan(&loadout, &self.inventory) {
+                        let outcome = self.clothing.equip_from_bag(j, &mut self.inventory, &self.clothing_cfg);
+                        if matches!(outcome, game::clothing::EquipOutcome::Equipped { .. }) {
+                            worn += 1;
+                        }
+                    }
+                    (None, Some(format!("Loadout {} on: {worn} worn, {missing} missing", i + 1)))
+                }
+            },
             HubAction::EquipItem { slot } => {
                 let Some(id) = self.inventory.slot(*slot).map(|s| s.item_id.clone()) else { return (None, None) };
                 if self.hotbar.toggle_equip_item(&id, &self.inventory, &self.items) {

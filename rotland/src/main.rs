@@ -8,6 +8,7 @@ mod shader_check_tests;
 mod r70_checks_tests;
 mod bug_snapshot;
 mod main_quest; // new: V10 N5 the main story
+mod endgame; // new: V10 P3 ending tracker
 mod character_lod;
 mod bullet_holes;
 mod footprints; // new: R88 footprints in snow and mud
@@ -28,6 +29,7 @@ mod attachment_view;
 mod backpack_view;
 mod floodlight_glow;
 mod bench;
+mod bench_v10;
 mod blood_marks;
 mod bubbles;
 mod camp;
@@ -88,6 +90,7 @@ mod mine_shop;
 mod nests;
 mod night_chase_play;
 mod towers;
+mod reclaim; // new: V10 N6 town reclaim
 mod livestock; // V10 Z7
 mod traps;
 mod carts;
@@ -102,6 +105,7 @@ mod boat_river_ride;
 mod boat_river_tests;
 mod boat_lid_pass;
 mod boat_ride;
+mod rafts;
 mod boat_save;
 mod boat_trip;
 mod boat_world;
@@ -116,6 +120,7 @@ mod metro_render;
 mod comfort_play;
 mod vehicle_bay; // new: V10 W6 V2 vehicle bay (fit car armor)
 mod claims; // new: V10 W4 B4 claim flags and safehouses
+mod fatigue_play; // new: V10 W8 S7 fatigue bar
 mod journal_play; // new: V10 P6 the auto journal
 mod play;
 mod play_metro;
@@ -137,6 +142,7 @@ mod safe_house_play;
 mod safe_house_travel;
 mod mega_herd_play;
 mod world_events;
+mod road_events;
 mod stadium_horde_play;
 mod river_view;
 mod session;
@@ -325,6 +331,8 @@ impl Game for R0 {
             &self.session,
             &mut self.audio,
         );
+        // V10 P7: the 60 s flythrough benchmark (scene flag `--bench-v10`)
+        app::bench_v10_run::step(dt, &mut self.session, &mut self.actors, &self.world);
         crate::downed_play::tick(
             dt,
             &mut self.actors,
@@ -335,6 +343,19 @@ impl Game for R0 {
     }
 
     fn render(&mut self, gpu: &Gpu, target: &FrameTarget, encoder: &mut wgpu::CommandEncoder) {
+        // V10 P7: a place switch the bench run asked for (needs the GPU, so it runs here)
+        if let Some(t) = app::bench_v10_run::take_travel(&mut self.session) {
+            app::test_flags::bench_travel(
+                gpu,
+                &mut self.render,
+                &mut self.world,
+                &mut self.actors,
+                &mut self.play,
+                &self.session,
+                t.metro,
+                t.mine,
+            );
+        }
         app::render_frame::render_frame(
             gpu,
             target,

@@ -1,6 +1,7 @@
 pub mod death_anim;
 pub mod downed;
 pub mod fishing;
+pub mod fatigue; // new: V10 W8 S7 fatigue bar
 pub mod fp_motion;
 pub mod gun_feel;
 pub mod gun_spring;
@@ -10,6 +11,7 @@ pub mod hygiene;
 pub mod hit_feel;
 pub mod hit_react;
 pub mod boats;
+pub mod rafts;
 pub mod carts;
 pub mod clothing;
 pub mod ladders;
@@ -31,6 +33,7 @@ pub mod swim_hands;
 pub mod swimming;
 pub mod trees;
 pub mod handcar;
+pub mod horse_gear;
 pub mod train;
 pub mod vault;
 pub mod vehicles;

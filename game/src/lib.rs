@@ -28,10 +28,10 @@ pub use game_camp::{
     world_aging, world_events,
 };
 pub use game_player::{
-    clothing, death_anim, downed, fishing, fp_motion, gun_feel, guns, heavy_carry, hygiene, hit_feel, hit_react, ladders, medical, melee_combo,
+    clothing, death_anim, downed, fatigue, fishing, fp_motion, gun_feel, guns, heavy_carry, hygiene, hit_feel, hit_react, ladders, medical, melee_combo,
     night_vision, nutrition, player, professions, riding_weapon, survival, swim_hands, swimming, handcar, train, trees, vault, vehicles, weight,
 };
-pub use game_world::{animal_fights, animals, crows, dogs, gadgets, grenade, guns_fire, horse_herds, horses, melee, melee_depth, melee_guard, orders, pens, livestock, projectiles, radio, raiders, safe_house};
+pub use game_world::{animal_fights, animals, crows, dogs, gadgets, grenade, guns_fire, horse_herds, horses, melee, melee_depth, melee_guard, orders, pens, livestock, projectiles, radio, raiders, road_events, safe_house};
 
 pub use game_core::armor::*;
 pub use game_core::springs; // new: R85 springs (S9)
@@ -67,8 +67,10 @@ pub use game_zombie::metro_spawn::*;
 pub use game_zombie::mine_spawn::*; // new: MINE-7 mine zombie spawn points
 pub use game_zombie::nests; // new: V10 W4 Z3 plague nests
 pub use game_camp::towers; // new: V10 W5 W7 radio towers
+pub use game_camp::reclaim; // new: V10 N6 town reclaim
 pub use game_camp::furniture; // new: V10 W6 B7 furniture pieces
 pub use game_camp::traps; // new: V10 W5 B3 placeable traps
+pub use game_camp::endgame; // new: V10 P3 victory paths
 pub use game_camp::main_quest; // new: V10 N5 the main story
 pub use game_zombie::poi_zombies::*;
 pub use game_zombie::spawner::{

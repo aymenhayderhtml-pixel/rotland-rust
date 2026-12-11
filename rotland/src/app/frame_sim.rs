@@ -189,6 +189,10 @@ pub fn update_sim(
         let _phase = engine::timing::PhaseScope::new("towers");
         crate::towers::step(world, play);
     }
+    // V10 N6: town reclaim (kills in an overrun town, freeing it, supply drops, map markers)
+    crate::reclaim::step(world, actors, play);
+    // V10 P3: victory paths (checked once per game hour; shows endings)
+    crate::endgame::wire::step(play, world);
     // V10 QA: boss zombies (spawn at their place, health sync, death rewards)
     if let Some(z) = actors.zombies.as_mut() {
         let _phase = engine::timing::PhaseScope::new("bosses");

@@ -72,7 +72,11 @@ pub(super) fn spawn_entities(
                 Err(e) => log::warn!("play systems not loaded: {e}"),
             }
             // V10 P2: the profession kit, skill boost, traits and sandbox of a new game
+            let new_game = session.new_game_setup.is_some();
             crate::profession_play::apply_new_game(play, session);
+            // V10 P3: legacy file in the save folder; unlocked boons on a new game
+            let save_dir = crate::app::bug_snapshot_glue::save_dir(session);
+            crate::endgame::wire::on_world_start(play, &save_dir, new_game);
             let equipped_item = play.play.as_ref().and_then(|p| p.hotbar.equipped_item_id());
             let equipped_weapon = play.play.as_ref().and_then(|p| p.equipped_weapon());
             let is_gun = equipped_weapon.as_ref().is_some_and(|d| d.is_gun());

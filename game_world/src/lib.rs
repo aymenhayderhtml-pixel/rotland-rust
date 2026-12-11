@@ -20,6 +20,7 @@ pub mod pens;
 pub mod projectiles;
 pub mod raiders;
 pub mod radio;
+pub mod road_events;
 pub mod safe_house;
 
 pub use animals::*;

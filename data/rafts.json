@@ -1,0 +1,43 @@
+{
+  "cargo": {
+    "topSpeedMps": 1.2,
+    "accelMps2": 0.4,
+    "brakeMps2": 0.6,
+    "reverseSpeedMps": 0.5,
+    "turnRateDegPerSec": 15.0,
+    "hullHalfWidthM": 1.5,
+    "hullHalfLengthM": 2.2,
+    "holdSlots": 24,
+    "holdMaxWeight": 300.0,
+    "getInRangeM": 2.5,
+    "craftScrap": 12,
+    "craftPlanks": 8
+  },
+  "skiff": {
+    "topSpeedMps": 6.0,
+    "accelMps2": 2.0,
+    "brakeMps2": 2.5,
+    "reverseSpeedMps": 2.0,
+    "turnRateDegPerSec": 55.0,
+    "hullHalfWidthM": 0.7,
+    "hullHalfLengthM": 1.3,
+    "holdSlots": 6,
+    "holdMaxWeight": 40.0,
+    "getInRangeM": 2.5,
+    "craftScrap": 4,
+    "craftPlanks": 2
+  },
+  "dock": {
+    "halfWidthM": 1.0,
+    "halfLengthM": 2.2,
+    "parkReachM": 3.0,
+    "craftPlanks": 6,
+    "craftScrap": 2
+  },
+  "_why": {
+    "cargo": "new: DECISIONS 2026-12-11 (V6: slow and big, owner wanted a barge feel)",
+    "skiff": "new: DECISIONS 2026-12-11 (V6: fast and small, half the boat's hold)",
+    "dock": "new: DECISIONS 2026-12-11 (V6: build piece on a shore, boats park within parkReachM)",
+    "craftScrap": "new: DECISIONS 2026-12-11 (Claude default, cost in scrap and planks)"
+  }
+}

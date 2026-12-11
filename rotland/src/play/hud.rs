@@ -44,6 +44,8 @@ impl PlayState {
             fps,
             food: Some((self.hunger.current() / self.hunger.max().max(1.0), self.hunger.is_low())),
             water: Some((self.thirst.current() / self.thirst.max().max(1.0), self.thirst.is_low())),
+            // V10 W8 S7: fatigue bar (0..1)
+            fatigue: Some(self.fatigue.state.value() / 100.0),
             message: self.toast.as_ref().map(|(t, _)| t.clone()).or_else(|| self.prompt.clone()),
             dead,
             hotbar_item_ids: Some(hotbar_item_ids),

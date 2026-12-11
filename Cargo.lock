@@ -3219,6 +3219,7 @@ dependencies = [
  "engine",
  "env_logger",
  "game",
+ "game_player",
  "glam 0.34.3",
  "humanoid",
  "image",

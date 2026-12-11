@@ -79,6 +79,8 @@ pub(super) fn hud_panel(
     if play.companion_orders.wheel.is_open() {
         rotland_ui::orders_ui::draw_order_wheel(ctx, play.companion_orders.wheel.hovered_slot());
     }
+    // V10 P3: the ending screen (queued by the endgame check)
+    crate::endgame::wire::draw(ctx, play);
     draw_train(ctx, world, actors);
 }
 

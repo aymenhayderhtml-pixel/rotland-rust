@@ -34,6 +34,11 @@ pub(super) fn step_boat_rider(
     getting_up: bool,
     two_handed: bool,
 ) {
+    // V6: a raft or skiff the player rides steers from the move keys and carries the player
+    let raft_lake = ctx.world.world_gen.as_ref().and_then(|g| g.lake());
+    if crate::rafts::ride::step_raft_rider(ctx.actors, raft_lake, actions.move_vec, ctx.dt) {
+        return;
+    }
     let rider_in = crate::boat_ride::RiderInput {
         dt: ctx.dt,
         move_x: actions.move_vec.x,

@@ -101,6 +101,11 @@ impl Nests {
         self.list.iter().filter(|n| !n.destroyed).count()
     }
 
+    /// Nests still standing in `town` (V10 N6: a town is freed once none are left).
+    pub fn alive_in_town(&self, town: &str) -> usize {
+        self.list.iter().filter(|n| !n.destroyed && n.town == town).count()
+    }
+
     /// One hit on nest `index`. None when the index is wrong, the nest is dead or the damage is bad.
     pub fn hit(&mut self, index: usize, amount: f32, cfg: &NestConfigData) -> Option<NestHit> {
         if !amount.is_finite() || amount <= 0.0 {

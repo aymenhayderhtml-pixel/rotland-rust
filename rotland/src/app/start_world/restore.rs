@@ -32,6 +32,14 @@ pub(super) fn restore_saved_game(
     actors.boats = world_gen
         .lake()
         .map(|lake| crate::boat_world::BoatWorld::new(lake, saved_boats, boat_cfg));
+    // V6: rafts and docks (systems.extra "rafts"); an old save or new world gets the starter raft and skiff
+    let saved_rafts = save_file.as_ref().and_then(|f| f.systems.extra.get(crate::rafts::KEY));
+    actors.rafts = crate::rafts::RaftWorld::new(saved_rafts);
+    if saved_rafts.is_none()
+        && let Some(lake) = world_gen.lake()
+    {
+        actors.rafts.spawn_starters(lake);
+    }
     // V10 W5 V4: the hand cart and car trailer (position + contents), or spawned beside the player
     let saved_carts = save_file
         .as_ref()
@@ -100,6 +108,10 @@ pub(super) fn restore_saved_game(
         play.towers.ensure_built(world_gen);
         if let Some(v) = file.systems.extra.get(game::towers::TOWERS_SAVE_ID) {
             play.towers.load_from_save(v);
+        }
+        // V10 N6: town reclaim (old saves have no key: nothing freed)
+        if let Some(v) = file.systems.extra.get(game::reclaim::RECLAIM_SAVE_ID) {
+            play.reclaim.load_from_save(v);
         }
         // V10 Z7: livestock (old saves have no key: empty pen)
         play.livestock.ensure_ready();
@@ -187,6 +199,8 @@ pub(super) fn restore_saved_game(
             play_state
                 .claims
                 .restore(file.systems.extra.get(crate::claims::CLAIMS_SAVE_ID));
+            // V10 W8 S7: fatigue value (old saves: 0)
+            play_state.fatigue.restore(file.systems.extra.get(crate::fatigue_play::FATIGUE_SAVE_ID));
             if let Some(v) = file.systems.extra.get("street_herds") {
                 play_state.metro_herds.restore_save(v);
             }
@@ -196,6 +210,14 @@ pub(super) fn restore_saved_game(
             // V10 W6 W5: curveball world events (old saves have no key: none running)
             if let Some(v) = file.systems.extra.get(game::world_events::WORLD_EVENTS_SAVE_ID) {
                 play_state.world_events.restore_save(v);
+            }
+            // V10 N7: roadside events (old saves keep the fresh roll)
+            if let Some(v) = file.systems.extra.get(game::road_events::ROAD_EVENTS_SAVE_ID) {
+                play_state.road_events.restore_save(v);
+            }
+            // V10 P3: endings reached (old saves: none yet)
+            if let Some(v) = file.systems.extra.get(game::endgame::SAVE_ID) {
+                play.endgame.load(Some(v));
             }
             if let Some(v) = file.systems.extra.get(game::MAP_PINS_SAVE_ID) {
                 play_state.map_pins.from_save(v);
@@ -214,6 +236,10 @@ pub(super) fn restore_saved_game(
             // V10 S2: worn clothing and wetness (old saves have no key: nothing worn)
             if let Some(v) = file.systems.extra.get(game::clothing::SAVE_ID) {
                 play_state.clothing.from_save(v);
+            }
+            // V10 P5: bag loadouts (old saves have no key: empty slots)
+            if let Some(v) = file.systems.extra.get("loadouts") {
+                play_state.loadouts = crate::hub_ui::bag_tools::BagLoadouts::from_save(v);
             }
             // V10 W5 S6: the gas mask and its filter (old saves have no key: mask off, full filter)
             if let Some(v) = file.systems.extra.get(game::hygiene::HYGIENE_SAVE_ID) {

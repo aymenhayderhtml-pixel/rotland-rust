@@ -1,0 +1,525 @@
+{
+  "distancePerRollM": 120.0,
+  "rollChance": 0.35,
+  "spawnAheadM": 30.0,
+  "hudSeconds": 5.0,
+  "events": [
+    {
+      "id": "broken_car",
+      "kind": "drop_ahead",
+      "title": "Broken car",
+      "text": "An old sedan sits in the ditch. The trunk is still shut.",
+      "weight": 1.5,
+      "zombie": "",
+      "count": 0,
+      "drops": [
+        {
+          "item": "canned_beans",
+          "min": 1,
+          "max": 2,
+          "chance": 0.8
+        },
+        {
+          "item": "water_bottle",
+          "min": 1,
+          "max": 1,
+          "chance": 0.5
+        },
+        {
+          "item": "fuel_can",
+          "min": 0,
+          "max": 1,
+          "chance": 0.2
+        }
+      ]
+    },
+    {
+      "id": "survivor_food",
+      "kind": "drop_at_player",
+      "title": "Survivor",
+      "text": "A thin man waves from the road and asks for food. He leaves you a cloth bundle.",
+      "weight": 1.0,
+      "zombie": "",
+      "count": 0,
+      "drops": [
+        {
+          "item": "cloth",
+          "min": 1,
+          "max": 2,
+          "chance": 1.0
+        },
+        {
+          "item": "apple",
+          "min": 1,
+          "max": 1,
+          "chance": 0.5
+        }
+      ]
+    },
+    {
+      "id": "ambush_zombies",
+      "kind": "zombies",
+      "title": "Ambush",
+      "text": "Groans from the trees. A pack is coming up the road.",
+      "weight": 1.2,
+      "zombie": "walker",
+      "count": 8,
+      "drops": []
+    },
+    {
+      "id": "big_pack",
+      "kind": "zombies",
+      "title": "Pack on the road",
+      "text": "A big pack is stumbling toward you from the far end of the road.",
+      "weight": 0.6,
+      "zombie": "walker",
+      "count": 12,
+      "drops": []
+    },
+    {
+      "id": "abandoned_camp",
+      "kind": "drop_ahead",
+      "title": "Abandoned camp",
+      "text": "An empty camp with a note: Gone north. Sorry. The tins are still here.",
+      "weight": 1.0,
+      "zombie": "",
+      "count": 0,
+      "drops": [
+        {
+          "item": "canned_beans",
+          "min": 1,
+          "max": 3,
+          "chance": 0.7
+        },
+        {
+          "item": "bandage",
+          "min": 0,
+          "max": 1,
+          "chance": 0.4
+        },
+        {
+          "item": "flashlight",
+          "min": 0,
+          "max": 1,
+          "chance": 0.2
+        }
+      ]
+    },
+    {
+      "id": "dead_horse",
+      "kind": "drop_ahead",
+      "title": "Dead horse",
+      "text": "A horse lies by the road with its saddlebags still on.",
+      "weight": 1.0,
+      "zombie": "",
+      "count": 0,
+      "drops": [
+        {
+          "item": "cooked_meat",
+          "min": 0,
+          "max": 1,
+          "chance": 0.4
+        },
+        {
+          "item": "leather",
+          "min": 1,
+          "max": 2,
+          "chance": 0.8
+        },
+        {
+          "item": "rifle_rounds",
+          "min": 0,
+          "max": 4,
+          "chance": 0.3
+        }
+      ]
+    },
+    {
+      "id": "roadblock",
+      "kind": "message",
+      "title": "Roadblock",
+      "text": "Cars block both lanes. You have to take the field to get past.",
+      "weight": 1.0,
+      "zombie": "",
+      "count": 0,
+      "drops": []
+    },
+    {
+      "id": "trader_cart",
+      "kind": "drop_ahead",
+      "title": "Trader cart",
+      "text": "A cart with a tarp. Someone left supplies behind in a hurry.",
+      "weight": 0.8,
+      "zombie": "",
+      "count": 0,
+      "drops": [
+        {
+          "item": "water_filter",
+          "min": 0,
+          "max": 1,
+          "chance": 0.3
+        },
+        {
+          "item": "soda",
+          "min": 1,
+          "max": 2,
+          "chance": 0.7
+        },
+        {
+          "item": "pistol_ammo",
+          "min": 2,
+          "max": 6,
+          "chance": 0.5
+        }
+      ]
+    },
+    {
+      "id": "wounded_dog",
+      "kind": "message",
+      "title": "Wounded dog",
+      "text": "A dog limps out of the ditch and sniffs your hand. It stays close for a while.",
+      "weight": 1.0,
+      "zombie": "",
+      "count": 0,
+      "drops": []
+    },
+    {
+      "id": "bridge_out",
+      "kind": "message",
+      "title": "Bridge out",
+      "text": "The road ends at a gap in a bridge. Water runs fast underneath.",
+      "weight": 1.0,
+      "zombie": "",
+      "count": 0,
+      "drops": []
+    },
+    {
+      "id": "police_car",
+      "kind": "drop_ahead",
+      "title": "Police car",
+      "text": "The trunk of a patrol car is open. Spare magazines rattle inside.",
+      "weight": 0.8,
+      "zombie": "",
+      "count": 0,
+      "drops": [
+        {
+          "item": "pistol_ammo",
+          "min": 4,
+          "max": 10,
+          "chance": 0.6
+        },
+        {
+          "item": "bandage",
+          "min": 1,
+          "max": 2,
+          "chance": 0.5
+        },
+        {
+          "item": "medkit",
+          "min": 0,
+          "max": 1,
+          "chance": 0.15
+        }
+      ]
+    },
+    {
+      "id": "mailbox_stash",
+      "kind": "drop_ahead",
+      "title": "Mailbox",
+      "text": "Someone hid a bag in a mailbox at the road edge.",
+      "weight": 1.0,
+      "zombie": "",
+      "count": 0,
+      "drops": [
+        {
+          "item": "cloth",
+          "min": 1,
+          "max": 3,
+          "chance": 0.7
+        },
+        {
+          "item": "scrap_metal",
+          "min": 0,
+          "max": 2,
+          "chance": 0.5
+        }
+      ]
+    },
+    {
+      "id": "hunters_stand",
+      "kind": "drop_ahead",
+      "title": "Hunter's stand",
+      "text": "A hunter's stand on a post. A bow case sits at the bottom.",
+      "weight": 0.7,
+      "zombie": "",
+      "count": 0,
+      "drops": [
+        {
+          "item": "arrow_fire",
+          "min": 2,
+          "max": 6,
+          "chance": 0.6
+        },
+        {
+          "item": "raw_meat",
+          "min": 1,
+          "max": 1,
+          "chance": 0.4
+        },
+        {
+          "item": "antler",
+          "min": 0,
+          "max": 1,
+          "chance": 0.2
+        }
+      ]
+    },
+    {
+      "id": "gas_station",
+      "kind": "drop_ahead",
+      "title": "Gas station",
+      "text": "A pump still smells of fuel. The shop door hangs open.",
+      "weight": 1.0,
+      "zombie": "",
+      "count": 0,
+      "drops": [
+        {
+          "item": "fuel_can",
+          "min": 0,
+          "max": 1,
+          "chance": 0.5
+        },
+        {
+          "item": "soda",
+          "min": 1,
+          "max": 2,
+          "chance": 0.6
+        },
+        {
+          "item": "canned_beans",
+          "min": 0,
+          "max": 2,
+          "chance": 0.5
+        }
+      ]
+    },
+    {
+      "id": "crowd_scouts",
+      "kind": "zombies",
+      "title": "Scouts",
+      "text": "Shapes move in the fields. Zombies are drawn to the noise on the road.",
+      "weight": 0.7,
+      "zombie": "walker",
+      "count": 5,
+      "drops": []
+    },
+    {
+      "id": "lost_child",
+      "kind": "message",
+      "title": "Lost girl",
+      "text": "A little girl stands by the road and says her camp is past the hill. She runs off ahead of you.",
+      "weight": 1.0,
+      "zombie": "",
+      "count": 0,
+      "drops": []
+    },
+    {
+      "id": "farm_truck",
+      "kind": "drop_ahead",
+      "title": "Farm truck",
+      "text": "A truck with the bed half full of feed sacks.",
+      "weight": 0.9,
+      "zombie": "",
+      "count": 0,
+      "drops": [
+        {
+          "item": "wheat",
+          "min": 1,
+          "max": 3,
+          "chance": 0.6
+        },
+        {
+          "item": "seeds_potato",
+          "min": 0,
+          "max": 3,
+          "chance": 0.4
+        },
+        {
+          "item": "water_bottle",
+          "min": 0,
+          "max": 1,
+          "chance": 0.4
+        }
+      ]
+    },
+    {
+      "id": "toolbox",
+      "kind": "drop_ahead",
+      "title": "Toolbox",
+      "text": "A road crew left a toolbox in the grass.",
+      "weight": 0.8,
+      "zombie": "",
+      "count": 0,
+      "drops": [
+        {
+          "item": "scrap_metal",
+          "min": 1,
+          "max": 3,
+          "chance": 0.7
+        },
+        {
+          "item": "wood",
+          "min": 1,
+          "max": 2,
+          "chance": 0.5
+        },
+        {
+          "item": "crowbar",
+          "min": 0,
+          "max": 1,
+          "chance": 0.1
+        }
+      ]
+    },
+    {
+      "id": "sick_man",
+      "kind": "drop_at_player",
+      "title": "Sick man",
+      "text": "A man coughs by the road. He hands you a small bottle before you move on.",
+      "weight": 0.8,
+      "zombie": "",
+      "count": 0,
+      "drops": [
+        {
+          "item": "medkit",
+          "min": 0,
+          "max": 1,
+          "chance": 0.5
+        },
+        {
+          "item": "bandage",
+          "min": 1,
+          "max": 1,
+          "chance": 0.8
+        }
+      ]
+    },
+    {
+      "id": "road_sign",
+      "kind": "message",
+      "title": "Old sign",
+      "text": "A sign reads: Blackwater 12 miles. The paint is faded and someone scratched out the 12.",
+      "weight": 1.0,
+      "zombie": "",
+      "count": 0,
+      "drops": []
+    },
+    {
+      "id": "oil_slick",
+      "kind": "message",
+      "title": "Oil slick",
+      "text": "Oil spilled across the lane. Driving here would be a bad idea.",
+      "weight": 1.0,
+      "zombie": "",
+      "count": 0,
+      "drops": []
+    },
+    {
+      "id": "river_boat",
+      "kind": "drop_ahead",
+      "title": "Stranded boat",
+      "text": "A small boat sits upturned by the road, its cabin sealed.",
+      "weight": 0.6,
+      "zombie": "",
+      "count": 0,
+      "drops": [
+        {
+          "item": "water_filter",
+          "min": 0,
+          "max": 1,
+          "chance": 0.4
+        },
+        {
+          "item": "mask_filter",
+          "min": 0,
+          "max": 1,
+          "chance": 0.3
+        },
+        {
+          "item": "cloth",
+          "min": 1,
+          "max": 2,
+          "chance": 0.6
+        }
+      ]
+    },
+    {
+      "id": "crawler_nest",
+      "kind": "zombies",
+      "title": "Crawlers",
+      "text": "Something drags itself out of a culvert. A few more follow.",
+      "weight": 0.8,
+      "zombie": "walker",
+      "count": 4,
+      "drops": []
+    },
+    {
+      "id": "supply_drop",
+      "kind": "drop_ahead",
+      "title": "Supply drop",
+      "text": "A crate with a parachute hangs from a tree near the road.",
+      "weight": 0.5,
+      "zombie": "",
+      "count": 0,
+      "drops": [
+        {
+          "item": "medkit",
+          "min": 0,
+          "max": 1,
+          "chance": 0.3
+        },
+        {
+          "item": "canned_beans",
+          "min": 2,
+          "max": 4,
+          "chance": 0.8
+        },
+        {
+          "item": "pistol_ammo",
+          "min": 3,
+          "max": 8,
+          "chance": 0.5
+        },
+        {
+          "item": "gunpowder",
+          "min": 0,
+          "max": 2,
+          "chance": 0.3
+        }
+      ]
+    },
+    {
+      "id": "watch_fire",
+      "kind": "drop_at_player",
+      "title": "Watch fire",
+      "text": "Someone has been keeping a fire here. A pack of cooked food is wrapped for you.",
+      "weight": 0.7,
+      "zombie": "",
+      "count": 0,
+      "drops": [
+        {
+          "item": "cooked_meat",
+          "min": 1,
+          "max": 2,
+          "chance": 0.8
+        },
+        {
+          "item": "water_bottle",
+          "min": 1,
+          "max": 1,
+          "chance": 0.6
+        }
+      ]
+    }
+  ]
+}

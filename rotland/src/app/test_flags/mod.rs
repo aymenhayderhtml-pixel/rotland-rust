@@ -80,6 +80,26 @@ pub(crate) use horse::{horse_flag_pose, HorseCam, HorseFlag, HorseGait, HorseWea
 pub(crate) use pen_run::PenRun;
 pub(crate) use squad_flags::PenAnimal;
 use engine::EngineArgs;
+
+/// V10 P7: the bench flythrough switches place while it runs (New Halden core, then the mine hall).
+#[allow(clippy::too_many_arguments)]
+pub fn bench_travel(
+    gpu: &engine::Gpu,
+    render: &mut crate::app::state::RenderState,
+    world: &mut crate::app::state::WorldState,
+    actors: &mut crate::app::state::ActorsState,
+    play: &mut crate::app::state::PlaySide,
+    session: &crate::app::state::SessionState,
+    metro: Option<&str>,
+    mine: Option<&str>,
+) {
+    if let Some(key) = metro {
+        metro_tp::apply_metro_tp(gpu, render, world, actors, play, session, key);
+    }
+    if let Some(key) = mine {
+        mine::apply_mine_tp(gpu, render, world, actors, session, key);
+    }
+}
 use rotland_ui::gunsmith_ui::GunsmithTab;
 use world::weather::WeatherKind;
 use rotland_ui::graphics_presets::Preset;

@@ -606,6 +606,7 @@ pub mod pens
 pub mod projectiles
 pub mod raiders
 pub mod radio
+pub mod road_events
 pub mod safe_house
 
 game_world/src/livestock/animal.rs
@@ -867,6 +868,30 @@ pub struct Raider { id: u64, group: u64, home: Vec3, patrol_point: Vec3, positio
 Raider::new(id: u64, group: u64, at: Vec3, max_health: f32) -> Self // A fresh raider of a group at `at`, at full health.
 Raider::health_fraction(&self) -> f32 // Health as 0.0..=1.0 (0 when max is 0).
 Raider::is_dead(&self) -> bool // True once killed (the body may still be there).
+
+game_world/src/road_events/config.rs
+pub enum RoadEventKind { Message, DropAhead, DropAtPlayer, Zombies } // What a roadside event does once it fires.
+pub struct RoadDrop { item: String, min: u32, max: u32, chance: f32 } // One item an event may drop: a count in `min..=max`, rolled with its own chance.
+pub struct RoadEventDef { id: String, kind: RoadEventKind, title: String, text: String, weight: f32, zombie: String, count: u32, drops: Vec<RoadDrop> } // One roadside event definition.
+pub struct RoadEventsConfig { distance_per_roll_m: f32, roll_chance: f32, spawn_ahead_m: f32, hud_seconds: f32, events: Vec<RoadEventDef> } // Root data shape of `data/road_events.json`.
+RoadEventsConfig::from_json(text: &str) -> Result<Self, String> // Parses and checks JSON text.
+RoadEventsConfig::from_repo() -> Result<Self, String> // Loads `data/road_events.json` from the repository path.
+RoadEventsConfig::validate(&self) -> Result<(), String> // Checks every number and id.
+
+game_world/src/road_events/mod.rs
+pub mod config
+pub mod state
+
+game_world/src/road_events/state.rs
+pub const ROAD_EVENTS_SAVE_ID: &str // The save key for this runtime (`systems.extra`).
+pub struct RoadEventHit { event: RoadEventDef, drops: Vec<(String, u32)> } // One event that fired, with its drops already rolled.
+pub struct RoadEventsState { cfg: RoadEventsConfig, rng: u64, travelled_m: f32, seen: HashSet<String> } // The roadside event state: a tiny seeded RNG, the distance since the last roll and the seen ids.
+RoadEventsState::new(cfg: RoadEventsConfig, seed: u64) -> Self // A fresh state for `seed` (same seed, same events).
+RoadEventsState::config(&self) -> &RoadEventsConfig // The numbers in use.
+RoadEventsState::seen_count(&self) -> usize // Ids of the events that already fired.
+RoadEventsState::add_road_distance(&mut self, metres: f32) -> Vec<RoadEventHit> // Adds `metres` of road travelled and returns the events that fired on the way.
+RoadEventsState::to_save(&self) -> serde_json::Value // The save value: seen ids, distance and the RNG state.
+RoadEventsState::from_save(&mut self, value: &serde_json::Value) -> Result<(), String> // Reads a saved value back. Unknown ids are kept so they stay seen.
 
 game_world/src/safe_house.rs
 pub struct SafeHousePrompts { claim: String, bed: String, chest: String, ladder_up: String, ladder_down: String, travel_to_safe_house: String, travel_to_camp: String, travel_blocked: String, not_claimed: String, claimed_toast: String, rested: String } // Prompt and toast texts for the safe house, from the `prompts` block.

@@ -4,9 +4,11 @@
 //! Follows Godot layouts, colors, and styles from scripts/UI/ and scripts/Dogs/.
 
 mod action;
+pub mod bag_tools;
 mod draw;
 mod draw_bag;
 mod draw_bag_details;
+mod draw_bag_toolbar;
 mod draw_crafting;
 mod draw_bounties;
 mod draw_dog;

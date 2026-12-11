@@ -90,6 +90,17 @@ impl NestPlay {
         self.nests.to_save()
     }
 
+    /// Plague nests destroyed so far, and all nests (V10 P3 endings).
+    pub fn counts(&self) -> (u32, u32) {
+        let total = self.sites.len();
+        (total.saturating_sub(self.nests.alive()) as u32, total as u32)
+    }
+
+    /// Nests still standing in `town` (V10 N6 reclaim).
+    pub fn alive_in_town(&self, town: &str) -> usize {
+        self.nests.alive_in_town(town)
+    }
+
     /// Restores the saved nest HP/dead/seen map.
     pub fn load_from_save(&mut self, value: &serde_json::Value) {
         match &self.cfg {

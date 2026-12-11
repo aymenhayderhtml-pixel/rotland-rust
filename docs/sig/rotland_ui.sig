@@ -196,6 +196,9 @@ pub fn base_fov(settings: &Settings) -> f32 // Returns the player's configured b
 pub fn apply_fov(camera_fov_from_rig: f32, settings: &Settings) -> f32 // Applies the player's FOV setting to the FOV computed by CameraRig.
 pub fn display_request(settings: &Settings) -> DisplayRequest // Builds an engine `DisplayRequest` from game `Settings`.
 
+rotland_ui/src/endgame_ui.rs
+pub fn draw_ending(ctx: &egui::Context, title: &str, text: &str, stats: &[String], button: &str) -> bool // Draws the ending screen. Returns true when the player clicks "Keep playing".
+
 rotland_ui/src/graphics_presets.rs
 pub struct GraphicsPreset { shadows: bool, shadow_distance: f32, load_radius: i32, unload_radius: i32, render_scale: f32, ground_density: f32, glow: bool, lamp_count: usize, fog_begin: f32, fog_end: f32, lod_distance_scale: f32 } // The values one preset turns into, read by the game each frame.
 pub struct ViewDistance { fog_begin: f32, fog_end: f32, lod_scale: f32 } // The view distance values one preset gives the renderer each frame (V22-T3).
@@ -286,7 +289,23 @@ GunsmithLayout::fits_in(&self, screen: Vec2) -> bool // Returns true if the pane
 
 rotland_ui/src/hub_ui/action.rs
 pub enum DogCommand { OpenPack, Feed, ToggleStay, StorePack, TakePack, Close } // Dog-specific commands from the dog menu and dog pack screens.
-pub enum HubAction { MoveSlot, UseItem, EquipItem, UnequipClothing, DropItem, SplitStack, AssignHotbar, Craft, CancelCraft, TrunkMove, DogCommand, RenameDog, SetDifficulty, AcceptDistress, AbandonDistress, Map, PickPerk, Close } // Action chosen by the player on the hub or modal screens.
+pub enum HubAction { MoveSlot, UseItem, EquipItem, UnequipClothing, DropItem, SplitStack, AssignHotbar, Craft, CancelCraft, TrunkMove, DogCommand, BagTool, RenameDog, SetDifficulty, AcceptDistress, AbandonDistress, Map, PickPerk, Close } // Action chosen by the player on the hub or modal screens.
+
+rotland_ui/src/hub_ui/bag_tools.rs
+pub const LOADOUT_SLOTS: usize // How many loadout slots the bag screen shows.
+pub enum BagTool { Sort, QuickStack, SaveLoadout, ApplyLoadout } // A button press on the bag toolbar.
+pub struct Loadout { hotbar: Vec<Option<String>>, worn: Vec<(String, String)> } // One saved loadout: item ids for bag slots 0..HOTBAR_SIZE, and (slot id, item id) worn pairs.
+pub struct BagLoadouts { slots: [Option<Loadout>; LOADOUT_SLOTS] } // The three loadout slots. Save key `loadouts` (see `to_save` / `from_save`).
+BagLoadouts::get(&self, index: usize) -> Option<&Loadout> // The loadout in slot `index`, if one is saved.
+BagLoadouts::save(&mut self, index: usize, loadout: Loadout) // Stores a loadout in slot `index`. Out-of-range indexes are ignored.
+BagLoadouts::to_save(&self) -> serde_json::Value // JSON for the save file. Falls back to null if serializing fails.
+BagLoadouts::from_save(value: &serde_json::Value) -> Self // Reads loadouts back from the save file; anything broken gives empty slots.
+pub fn sort_bag(inv: &mut Inventory) // Sorts the bag by item category, then by display name, then by id. Empty slots go last.
+pub fn quick_stack(bag: &mut Inventory, chest: &mut Inventory) -> u32 // Moves every bag stack whose item is already in `chest` into the chest, as far as it fits.
+pub fn matches_search(query: &str, name: &str, item_id: &str) -> bool // True when the item matches the search text (case ignored, matches name or id).
+pub fn capture(inv: &Inventory, worn: Vec<(String, String)>) -> Loadout // Captures the current hotbar slots (bag slots 0..HOTBAR_SIZE) and the given worn pairs.
+pub fn apply_hotbar(loadout: &Loadout, inv: &mut Inventory) -> usize // Puts the saved hotbar items back into bag slots 0..HOTBAR_SIZE by swapping slots.
+pub fn worn_plan(loadout: &Loadout, inv: &Inventory) -> Vec<(usize, ClothingSlot)> // The worn pairs of a loadout that are in the bag right now, as (bag slot, clothing layer).
 
 rotland_ui/src/hub_ui/draw.rs
 pub const PANEL_WIDTH: f32
@@ -303,6 +322,9 @@ pub fn draw_bag(ui: &mut egui::Ui, state: &mut HubUiState, view: &HubView, icons
 
 rotland_ui/src/hub_ui/draw_bag_details.rs
 pub fn draw_details_panel(ui: &mut egui::Ui, state: &mut HubUiState, view: &HubView, icon_texture: Option<TextureId>,) -> Option<HubAction>
+
+rotland_ui/src/hub_ui/draw_bag_toolbar.rs
+pub fn draw_bag_toolbar(ui: &mut egui::Ui, state: &mut HubUiState) -> Option<HubAction> // Draws the toolbar row. Returns the button the player pressed, if any.
 
 rotland_ui/src/hub_ui/draw_bounties.rs
 pub enum HubJobAction { Accept, Abandon } // The actions a Jobs tab row can offer. Only Radio Distress allows any of them.
@@ -369,6 +391,7 @@ pub fn format_weapon_stats(weapon: &WeaponDef, ammo_name: Option<&str>) -> Vec<S
 pub fn craft_blocker_reason(recipe: &RecipeDef, inventory: Option<&game::Inventory>, near_lit_campfire: bool, is_crafting: bool, is_dead: bool, item_name_fn: impl Fn(&str) -> String,) -> Option<String> // Explains why crafting is blocked, returning a tooltip string for disabled Craft buttons.
 
 rotland_ui/src/hub_ui/mod.rs
+pub mod bag_tools
 pub mod item_text
 
 rotland_ui/src/hub_ui/screen.rs
@@ -390,7 +413,7 @@ pub const XP_TOAST_LIFETIME: f32
 pub const XP_TOAST_MERGE_WINDOW: f32
 pub struct LevelUpBannerState { text: String, time_left: f32 } // State for the big centered "LEVEL UP" announcement banner on HUD.
 pub struct XpToast { skill_id: String, skill_name: String, amount: f32, age: f32 } // One line in the "+25 Combat XP" stack on the HUD.
-pub struct HubUiState { screen: HubScreen, tab: HubTab, selected_slot: usize, dragged_slot: Option<usize>, split_count: u32, dog_name_input: String, status: String, level_up_banner: Option<LevelUpBannerState>, xp_toasts: Vec<XpToast>, pending_level_ups: Vec<String>, map_ui: crate::map_ui::MapUiState, job_tab: crate::camp_ui::JobTab, selected_skill: String, journal_category: game::journal::JournalCategory, journal_index: usize } // UI state persisting across frames for the hub and modal screens.
+pub struct HubUiState { screen: HubScreen, tab: HubTab, selected_slot: usize, dragged_slot: Option<usize>, split_count: u32, dog_name_input: String, status: String, level_up_banner: Option<LevelUpBannerState>, xp_toasts: Vec<XpToast>, pending_level_ups: Vec<String>, map_ui: crate::map_ui::MapUiState, job_tab: crate::camp_ui::JobTab, selected_skill: String, journal_category: game::journal::JournalCategory, journal_index: usize, bag_search: String, loadouts: super::bag_tools::BagLoadouts } // UI state persisting across frames for the hub and modal screens.
 HubUiState::new(initial_screen: HubScreen) -> Self // Creates UI state initialized to the given screen.
 HubUiState::screen(&self) -> HubScreen
 HubUiState::set_screen(&mut self, screen: HubScreen)
@@ -547,6 +570,9 @@ HordeIndicator::is_expired(&self, now: f64) -> bool
 HordeIndicator::alpha(&self, now: f64) -> f32
 pub fn draw_horde_arrows(painter: &egui::Painter, screen: &Rect, indicators: &[HordeIndicator], player_pos: Vec3, camera_yaw: f32, now: f64, scale: f32, config: &HudConfig,) // Draws small screen-edge indicator arrows pointing toward nearby hordes.
 
+rotland_ui/src/hud/fatigue.rs
+pub fn draw_fatigue_bar(painter: &Painter, screen: &Rect, value: Option<f32>, scale: f32) // Draws the fatigue bar; `value` is fatigue 0..=1 (None hides it).
+
 rotland_ui/src/hud/fps.rs
 pub const RESERVED_MINIMAP_SIZE: f32 // Reserved size of future minimap in top-left corner.
 pub fn draw_fps(painter: &egui::Painter, screen: &Rect, fps: f32, scale: f32) // Draws the FPS counter below the reserved minimap region.
@@ -621,6 +647,7 @@ pub mod text
 pub mod train
 pub mod vehicle
 pub mod vitals
+pub mod fatigue
 pub mod warmth
 pub mod weight
 pub mod world_event
@@ -665,7 +692,7 @@ pub fn draw_scope_overlay(painter: &egui::Painter, screen: &Rect) // Draws the r
 rotland_ui/src/hud/state.rs
 pub struct HotbarSlot { label: String, count: u32, selected: bool } // One slot in the player hotbar (1..6).
 pub struct KeyLabels { attack: String, key_help: Option<String> } // Dynamic key binding labels used by the HUD.
-pub struct HudState { health: f32, max_health: f32, stamina: f32, max_stamina: f32, hour: f32, day: u32, season: Option<String>, heading_yaw: f32, hotbar: Vec<HotbarSlot>, ammo: Option<(u32, u32)>, fps: f32, food: Option<(f32, bool)>, water: Option<(f32, bool)>, warmth: Option<super::warmth::WarmthHudInfo>, message: Option<String>, dead: bool, held: HeldKind, dog: Option<DogHudInfo>, horse_trust: Option<super::horse::HorseTrustHudInfo>, tamed_horse: Option<super::horse::TamedHorseHudInfo>, in_safe_zone: bool, region_banner: Option<super::region_banner::RegionBannerInfo>, camp: Option<CampHudInfo>, waypoint: Option<WaypointHudInfo>, pins: Vec<CompassPinHudInfo>, scoped: bool, key_labels: KeyLabels, hotbar_item_ids: Option<Vec<Option<String>>>, hotbar_conditions: Option<Vec<Option<f32>>>, vehicle: Option<VehicleHudInfo>, motor_boat: Option<super::boat_motor::MotorHudInfo>, damage_indicators: Option<Vec<DamageIndicator>>, pickup_popups: Option<Vec<PickupPopup>>, notifications: Option<Vec<HudNotification>>, vitals_trail: Option<VitalsTrailState>, player_pos: Option<glam::Vec3>, horde_indicators: Option<Vec<HordeIndicator>>, downed: Option<DownedHudInfo>, boosts: Option<super::boosts::BoostsHudInfo>, comfort: Option<super::comfort::ComfortHudInfo>, medical: Option<super::medical::MedicalHudInfo>, mega_herd_warning: Option<String>, world_event: Option<super::world_event::WorldEventBannerInfo>, stealth: Option<super::stealth::StealthHudInfo>, weight: Option<WeightHudInfo>, chase_meter: Option<super::chase_meter::ChaseMeterInfo> } // The entire HUD state passed in from the game rules each frame.
+pub struct HudState { health: f32, max_health: f32, stamina: f32, max_stamina: f32, hour: f32, day: u32, season: Option<String>, heading_yaw: f32, hotbar: Vec<HotbarSlot>, ammo: Option<(u32, u32)>, fps: f32, food: Option<(f32, bool)>, water: Option<(f32, bool)>, fatigue: Option<f32>, warmth: Option<super::warmth::WarmthHudInfo>, message: Option<String>, dead: bool, held: HeldKind, dog: Option<DogHudInfo>, horse_trust: Option<super::horse::HorseTrustHudInfo>, tamed_horse: Option<super::horse::TamedHorseHudInfo>, in_safe_zone: bool, region_banner: Option<super::region_banner::RegionBannerInfo>, camp: Option<CampHudInfo>, waypoint: Option<WaypointHudInfo>, pins: Vec<CompassPinHudInfo>, scoped: bool, key_labels: KeyLabels, hotbar_item_ids: Option<Vec<Option<String>>>, hotbar_conditions: Option<Vec<Option<f32>>>, vehicle: Option<VehicleHudInfo>, motor_boat: Option<super::boat_motor::MotorHudInfo>, damage_indicators: Option<Vec<DamageIndicator>>, pickup_popups: Option<Vec<PickupPopup>>, notifications: Option<Vec<HudNotification>>, vitals_trail: Option<VitalsTrailState>, player_pos: Option<glam::Vec3>, horde_indicators: Option<Vec<HordeIndicator>>, downed: Option<DownedHudInfo>, boosts: Option<super::boosts::BoostsHudInfo>, comfort: Option<super::comfort::ComfortHudInfo>, medical: Option<super::medical::MedicalHudInfo>, mega_herd_warning: Option<String>, world_event: Option<super::world_event::WorldEventBannerInfo>, stealth: Option<super::stealth::StealthHudInfo>, weight: Option<WeightHudInfo>, chase_meter: Option<super::chase_meter::ChaseMeterInfo> } // The entire HUD state passed in from the game rules each frame.
 
 rotland_ui/src/hud/stealth.rs
 pub struct StealthHudInfo { visibility: f32, noise_radius_m: f32 } // Live stealth snapshot passed from gameplay into the HUD.
@@ -751,6 +778,7 @@ pub fn draw_keys(ui: &mut egui::Ui, bindings: &mut KeyBindings, state: &mut Keys
 
 rotland_ui/src/lib.rs
 pub mod camp_ui
+pub mod endgame_ui
 pub mod color
 pub mod display
 pub mod gunsmith_ui

@@ -41,6 +41,11 @@ pub(super) fn apply_scene_args(
     session.free_cam = args.flag("--free");
     session.autowalk = crate::scene::active().autowalk;
     session.autoattack = args.flag("--autoattack");
+    // V10 P7: the 60 s flythrough benchmark (scene flag `--bench-v10`)
+    if args.flag("--bench-v10") {
+        let out = crate::app::bench_v10_run::out_dir_from_stats(args.value("--stats"));
+        session.bench_v10 = Some(crate::app::bench_v10_run::V10Run::new(out));
+    }
 }
 
 pub(super) fn apply_session_args(args: &EngineArgs, session: &mut SessionState) {

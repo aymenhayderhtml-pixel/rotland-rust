@@ -26,6 +26,7 @@ pub(super) fn update_profile_stats(
             play_state.stats.record_kill(&kind, headshot);
             let in_city = world.world_gen.as_ref().and_then(|g| g.city()).is_some_and(|c| c.contains(glam::Vec2::new(actors.player.x, actors.player.z)));
             play_state.camp.on_zombie_killed(&kind, night, in_city);
+            play.reclaim.note_kill(); // V10 N6: counts toward freeing an overrun town
             play_state.camp.award_combat_kill_xp(base_xp, headshot);
             if let Some(a) = audio.audio.as_mut() {
                 a.event("zombieDeath", Some(actors.player));
@@ -70,6 +71,25 @@ pub(super) fn update_camp_progress(
                     ui.hud.notify(format!("{title} has passed"), crate::hud::NotificationKind::Info);
                 }
             }
+        }
+        // V10 N7: roadside events (distance on road rolls one event at a time)
+        let road_hits = play_state.road_events.step(actors.player, world.world_gen.as_deref());
+        for hit in &road_hits {
+            let forward = actors
+                .player_ctrl
+                .as_ref()
+                .map_or(glam::Vec3::NEG_Z, |p| glam::Vec3::new(-p.yaw.sin(), 0.0, -p.yaw.cos()));
+            let spawn_ahead = play_state.road_events.spawn_ahead_m();
+            let line = crate::road_events::play::apply_hit(
+                hit,
+                actors.player,
+                forward,
+                spawn_ahead,
+                &world.physics,
+                &mut play_state.world_items,
+                Some(&mut *_z),
+            );
+            ui.hud.notify(line, crate::hud::NotificationKind::Info);
         }
         // V10 W6 W5: the running event's shop effects (trader boom, fuel drought).
         let event_fx = play_state.world_events.effects();
