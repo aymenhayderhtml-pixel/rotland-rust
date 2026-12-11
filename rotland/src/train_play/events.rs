@@ -36,6 +36,11 @@ pub fn apply(
             }
         },
         TrainEvent::Climb { count } => {
+            // QF: an armored car keeps the zombies off the riders.
+            if actors.handcar.as_ref().is_some_and(|h| h.ups.blocks_zombie_boarding()) {
+                toast(play, "The armored car keeps the zombies off.");
+                return;
+            }
             let tp = wgen.rail().point_at(super::seat_track_distance(train));
             let right = Vec2::new(-tp.tangent.y, tp.tangent.x);
             let centre = tp.pos + right * 2.0;

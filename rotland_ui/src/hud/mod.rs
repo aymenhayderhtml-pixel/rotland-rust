@@ -16,6 +16,7 @@
 pub mod ammo;
 pub mod boat_motor;
 pub mod boosts;
+pub mod boss_bar;
 pub mod chase_meter;
 pub mod clock;
 pub mod comfort;

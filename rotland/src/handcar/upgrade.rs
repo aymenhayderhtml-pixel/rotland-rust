@@ -1,6 +1,6 @@
 //! Buying the train car upgrades at a station with U, paid in scrap metal.
-//! The cargo car adds storage slots at once; the armored and turret cars are bought and saved,
-//! their combat effects are not wired yet.
+//! The cargo car adds storage slots at once; the armored car stops zombie boarding and the turret
+//! car shoots (train_play/turret.rs, QF).
 
 use engine::Input;
 use game::items::Inventory;

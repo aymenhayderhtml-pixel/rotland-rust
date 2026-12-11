@@ -105,6 +105,8 @@ pub struct Zombies {
     pub weakest_wall_spot: Option<Vec3>,
     /// Duration in seconds of the white hit-flash on player hits (data/hit_feel.json flashDurationSec).
     pub hit_flash_duration: f32,
+    /// V10 Z4: boss zombie id -> its armor rules (applied to every hit on that zombie).
+    pub boss_armor: std::collections::HashMap<u64, game::bosses::BossArmor>,
     /// Queued `(position, died_now)` blood events recorded when zombies take damage.
     pub blood_events: Vec<(Vec3, bool)>,
     /// R87: wound marks, lost limbs and flying limb pieces (`data/gore.json`).
@@ -255,6 +257,7 @@ impl Zombies {
             pile_spots: Vec::new(),
             weakest_wall_spot: None,
             hit_flash_duration: load_flash_duration(),
+            boss_armor: Default::default(),
             blood_events: Vec::new(),
             gore: gore_state::GoreState::load(),
             acid: game::zombie::AcidPuddles::new(),
@@ -336,6 +339,7 @@ impl Zombies {
             pile_spots: Vec::new(),
             weakest_wall_spot: None,
             hit_flash_duration,
+            boss_armor: Default::default(),
             blood_events: Vec::new(),
             gore: gore_state::GoreState::load(),
             acid: game::zombie::AcidPuddles::new(),

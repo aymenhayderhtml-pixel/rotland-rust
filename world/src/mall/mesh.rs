@@ -70,11 +70,12 @@ fn room_mesh(cfg: &MallConfig, part: usize) -> MallBlockMesh {
     let t = cfg.slab_m;
     let mut b = Builder::new(vec![part]);
     if !is_upper_escalator(cfg, part) {
-        b.bx(
-            Vec3::new(r.rect[0], fy - t, r.rect[1]),
-            Vec3::new(r.rect[2], fy, r.rect[3]),
-            srgb(cfg.colors.floor),
-        );
+        // The balcony room's floor is a ring around the open middle, with a railing on its edge.
+        let hole = if r.id == cfg.balcony.room { cfg.balcony.hole } else { 0.0 };
+        slab_with_hole(r, fy - t, t, hole, srgb(cfg.colors.floor), &mut b);
+        if hole > 0.0 {
+            railing(cfg, r, fy, &mut b);
+        }
     }
     if !is_lower_escalator(cfg, part) {
         ceiling(cfg, part, fy + h, t, &mut b);
@@ -91,12 +92,18 @@ fn room_mesh(cfg: &MallConfig, part: usize) -> MallBlockMesh {
 /// The ceiling slab of a room, or four slabs around a middle hole when it is the skylight room.
 fn ceiling(cfg: &MallConfig, part: usize, y: f32, t: f32, b: &mut Builder) {
     let r = &cfg.rooms[part];
-    let color = srgb(cfg.colors.ceiling);
     let hole = if r.id == cfg.skylight.room {
         cfg.skylight.hole
+    } else if r.id == cfg.balcony.open_room {
+        cfg.balcony.hole
     } else {
         0.0
     };
+    slab_with_hole(r, y, t, hole, srgb(cfg.colors.ceiling), b);
+}
+
+/// A slab over the room with its middle `hole` share left open (0 = a full slab).
+fn slab_with_hole(r: &RoomDef, y: f32, t: f32, hole: f32, color: [f32; 3], b: &mut Builder) {
     if hole <= 0.0 {
         b.bx(
             Vec3::new(r.rect[0], y, r.rect[1]),
@@ -105,31 +112,23 @@ fn ceiling(cfg: &MallConfig, part: usize, y: f32, t: f32, b: &mut Builder) {
         );
         return;
     }
-    let (w, d) = (r.rect[2] - r.rect[0], r.rect[3] - r.rect[1]);
-    let x0 = r.rect[0] + w * (1.0 - hole) * 0.5;
-    let x1 = r.rect[2] - w * (1.0 - hole) * 0.5;
-    let z0 = r.rect[1] + d * (1.0 - hole) * 0.5;
-    let z1 = r.rect[3] - d * (1.0 - hole) * 0.5;
-    b.bx(
-        Vec3::new(r.rect[0], y, r.rect[1]),
-        Vec3::new(x0, y + t, r.rect[3]),
-        color,
-    );
-    b.bx(
-        Vec3::new(x1, y, r.rect[1]),
-        Vec3::new(r.rect[2], y + t, r.rect[3]),
-        color,
-    );
-    b.bx(
-        Vec3::new(x0, y, r.rect[1]),
-        Vec3::new(x1, y + t, z0),
-        color,
-    );
-    b.bx(
-        Vec3::new(x0, y, z1),
-        Vec3::new(x1, y + t, r.rect[3]),
-        color,
-    );
+    let [x0, z0, x1, z1] = r.open_rect(hole);
+    b.bx(Vec3::new(r.rect[0], y, r.rect[1]), Vec3::new(x0, y + t, r.rect[3]), color);
+    b.bx(Vec3::new(x1, y, r.rect[1]), Vec3::new(r.rect[2], y + t, r.rect[3]), color);
+    b.bx(Vec3::new(x0, y, r.rect[1]), Vec3::new(x1, y + t, z0), color);
+    b.bx(Vec3::new(x0, y, z1), Vec3::new(x1, y + t, r.rect[3]), color);
+}
+
+/// Railing along the four edges of the open middle of a balcony floor (floor top at `fy`).
+fn railing(cfg: &MallConfig, r: &RoomDef, fy: f32, b: &mut Builder) {
+    let [x0, z0, x1, z1] = r.open_rect(cfg.balcony.hole);
+    let (rail, th) = (cfg.balcony.rail_m, cfg.balcony.rail_thick_m);
+    let color = srgb(cfg.colors.stair);
+    let top = fy + rail;
+    b.bx(Vec3::new(x0, fy, z0 - th), Vec3::new(x1, top, z0), color);
+    b.bx(Vec3::new(x0, fy, z1), Vec3::new(x1, top, z1 + th), color);
+    b.bx(Vec3::new(x0 - th, fy, z0), Vec3::new(x0, top, z1), color);
+    b.bx(Vec3::new(x1, fy, z0), Vec3::new(x1 + th, top, z1), color);
 }
 
 /// The exterior shell around the whole building: four walls, a floor and a roof, with the street
@@ -237,10 +236,69 @@ fn door_gap(
 ) -> Option<(f32, f32)> {
     let (lo, hi) = edge_overlap(cfg, a, b, edge)?;
     let mid = (lo + hi) * 0.5 + d.offset_m;
-    let half = cfg.door_width_m * 0.5;
+    let half = door_width(cfg, a, b) * 0.5;
     let (g0, g1) = (mid - half, mid + half);
     let (g0, g1) = (g0.max(lo + cfg.mesh.gap_m), g1.min(hi - cfg.mesh.gap_m));
     (g1 - g0 > cfg.mesh.join_m).then_some((g0, g1))
+}
+
+/// The doorway width between two rooms: a shop front has the wide opening.
+fn door_width(cfg: &MallConfig, a: usize, b: usize) -> f32 {
+    let shop = |p: usize| cfg.shop_fronts.contains_key(&cfg.rooms[p].kind);
+    if shop(a) || shop(b) { cfg.shop_door_width_m } else { cfg.door_width_m }
+}
+
+/// A shop front on one edge: the span it covers and its colour.
+type Front = (f32, f32, [f32; 3]);
+
+/// The shop fronts of the other rooms that share this edge.
+fn fronts_on_edge(cfg: &MallConfig, part: usize, edge: Edge) -> Vec<Front> {
+    cfg.rooms
+        .iter()
+        .enumerate()
+        .filter_map(|(o, room)| {
+            if o == part {
+                return None;
+            }
+            let col = *cfg.shop_fronts.get(&room.kind)?;
+            let (lo, hi) = edge_overlap(cfg, part, o, edge)?;
+            Some((lo, hi, srgb(col)))
+        })
+        .collect()
+}
+
+/// The shop front colour at `s`, if a shop front covers it.
+fn front_at(fronts: &[Front], s: f32) -> Option<[f32; 3]> {
+    fronts.iter().find(|f| s >= f.0 && s <= f.1).map(|f| f.2)
+}
+
+/// A solid run of wall from `s0` to `s1`, cut where a shop front starts or ends (the front colour
+/// on the shop part, the wall colour elsewhere).
+#[allow(clippy::too_many_arguments)]
+fn wall_run(
+    cfg: &MallConfig,
+    edge: Edge,
+    fixed: f32,
+    (s0, s1): (f32, f32),
+    fy: f32,
+    h: f32,
+    t: f32,
+    fronts: &[Front],
+    b: &mut Builder,
+) {
+    let wall = srgb(cfg.colors.wall);
+    let mut cuts = vec![s0, s1];
+    for f in fronts {
+        cuts.extend([f.0, f.1].into_iter().filter(|c| *c > s0 && *c < s1));
+    }
+    cuts.sort_by(f32::total_cmp);
+    for w in cuts.windows(2) {
+        if w[1] - w[0] <= cfg.mesh.join_m {
+            continue;
+        }
+        let col = front_at(fronts, (w[0] + w[1]) * 0.5).unwrap_or(wall);
+        wall_piece(edge, fixed, w[0], w[1], fy, h, t, col, b);
+    }
 }
 
 /// Builds one wall of a room: solid where no room covers it, a doorway where one of its doors is.
@@ -291,28 +349,30 @@ fn walls_on_edge(cfg: &MallConfig, part: usize, edge: Edge, b: &mut Builder) {
     holes.extend(gaps.iter().map(|&(a, b)| (a, b, true)));
     holes.sort_by(|a, b| a.0.total_cmp(&b.0));
 
+    let fronts = fronts_on_edge(cfg, part, edge);
     let mut cursor = span0;
     let join = cfg.mesh.join_m;
     for (h0, h1, lintel) in holes {
         if h0 > cursor + join {
-            wall_piece(cfg, edge, fixed, cursor, h0, fy, h, t, b);
+            wall_run(cfg, edge, fixed, (cursor, h0), fy, h, t, &fronts, b);
         }
         if lintel {
             let h0 = h0.max(cursor);
             if h1 - h0 > join {
-                lintel_piece(cfg, edge, fixed, h0, h1, fy, h, t, b);
+                // The sign strip over a shop door takes the shop's colour.
+                let col = front_at(&fronts, (h0 + h1) * 0.5).unwrap_or(srgb(cfg.colors.wall));
+                lintel_piece(cfg, edge, fixed, h0, h1, fy, h, t, col, b);
             }
         }
         cursor = cursor.max(h1);
     }
     if cursor < span1 - join {
-        wall_piece(cfg, edge, fixed, cursor, span1, fy, h, t, b);
+        wall_run(cfg, edge, fixed, (cursor, span1), fy, h, t, &fronts, b);
     }
 }
 
 #[allow(clippy::too_many_arguments)]
 fn wall_piece(
-    cfg: &MallConfig,
     edge: Edge,
     fixed: f32,
     s0: f32,
@@ -320,9 +380,9 @@ fn wall_piece(
     fy: f32,
     h: f32,
     t: f32,
+    color: [f32; 3],
     b: &mut Builder,
 ) {
-    let color = srgb(cfg.colors.wall);
     let (min, max) = wall_box(edge, fixed, s0, s1, fy, fy + h, t);
     b.bx(min, max, color);
 }
@@ -337,9 +397,9 @@ fn lintel_piece(
     fy: f32,
     h: f32,
     t: f32,
+    color: [f32; 3],
     b: &mut Builder,
 ) {
-    let color = srgb(cfg.colors.wall);
     let (min, max) = wall_box(edge, fixed, s0, s1, fy + cfg.door_height_m, fy + h, t);
     b.bx(min, max, color);
 }

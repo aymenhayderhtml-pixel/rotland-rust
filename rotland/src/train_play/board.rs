@@ -52,7 +52,8 @@ pub fn step(
         return;
     }
     hint(xz, play, train, wgen);
-    if !input.pressed(interact) {
+    // QF: on or next to the handcar, E belongs to the handcar, not the train picker.
+    if !input.pressed(interact) || on_handcar(actors, xz, wgen) {
         return;
     }
     let Some((idx, _)) = wgen.rail().station_near(xz, train.cfg.board_radius_m) else {
@@ -147,4 +148,16 @@ pub fn toast(play: &mut PlaySide, text: impl Into<String>) {
     if let Some(state) = play.play.as_mut() {
         state.show_toast(text.into());
     }
+}
+
+/// True when the player rides the handcar or stands within its boarding reach (QF).
+fn on_handcar(actors: &ActorsState, xz: Vec2, wgen: &WorldGenerator) -> bool {
+    let Some(hc) = actors.handcar.as_ref() else {
+        return false;
+    };
+    if hc.state.rider {
+        return true;
+    }
+    let car = wgen.rail().point_at(hc.state.s).pos;
+    xz.distance(car) <= hc.cfg.board_radius_m
 }

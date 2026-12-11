@@ -9,9 +9,15 @@ use super::config::ShieldsConfig;
 /// The shield in the off hand: its item id and its wear state.
 pub type HeldShield = (String, ShieldState);
 
-/// The first shield item id that the bag holds, if any.
-pub fn shield_in_bag(inv: &Inventory, cfg: &ShieldsConfig) -> Option<String> {
-    cfg.shields.keys().find(|id| inv.count(id.as_str()) > 0).cloned()
+/// The first shield item id in the hotbar slots (the first `hotbar_slots` bag slots), if any.
+/// A shield kept deeper in the bag does not raise. // new: DECISIONS 2026-12-11 (QD: hotbar or off-hand slot only)
+pub fn shield_in_bag(inv: &Inventory, cfg: &ShieldsConfig, hotbar_slots: usize) -> Option<String> {
+    inv.slots()
+        .iter()
+        .take(hotbar_slots)
+        .flatten()
+        .find(|s| s.count > 0 && cfg.get(&s.item_id).is_some())
+        .map(|s| s.item_id.clone())
 }
 
 /// Keeps `held` in step with the bag. A new shield starts fresh; no shield clears it.
@@ -32,6 +38,7 @@ pub fn sync_held(held: &mut Option<HeldShield>, bag_id: Option<&str>, cfg: &Shie
 
 /// Runs melee bites through a raised shield. Returns the damage per bite that still gets through.
 /// `forward` is the player's facing and `to_attacker` points from the player to the attacker (xz).
+#[cfg_attr(not(test), allow(dead_code))] // the app uses `block_bites_cost`; tests keep this shape
 pub fn block_bites(
     held: &mut Option<HeldShield>,
     cfg: &ShieldsConfig,
@@ -39,16 +46,33 @@ pub fn block_bites(
     to_attacker: [f32; 2],
     bites: &[f32],
 ) -> Vec<f32> {
+    block_bites_cost(held, cfg, forward, to_attacker, bites).0
+}
+
+/// Same as `block_bites`, and also returns the stamina the blocks cost in total.
+pub fn block_bites_cost(
+    held: &mut Option<HeldShield>,
+    cfg: &ShieldsConfig,
+    forward: [f32; 2],
+    to_attacker: [f32; 2],
+    bites: &[f32],
+) -> (Vec<f32>, f32) {
     let Some((id, st)) = held.as_mut() else {
-        return bites.to_vec();
+        return (bites.to_vec(), 0.0);
     };
     let Some(def) = cfg.get(id.as_str()) else {
-        return bites.to_vec();
+        return (bites.to_vec(), 0.0);
     };
-    bites
+    let mut cost = 0.0;
+    let out = bites
         .iter()
-        .map(|&d| st.resolve_melee(def, forward, to_attacker, d).damage)
-        .collect()
+        .map(|&d| {
+            let r = st.resolve_melee(def, forward, to_attacker, d);
+            cost += r.stamina_cost;
+            r.damage
+        })
+        .collect();
+    (out, cost)
 }
 
 #[cfg(test)]

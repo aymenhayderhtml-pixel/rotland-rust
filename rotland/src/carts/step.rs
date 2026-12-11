@@ -8,9 +8,8 @@ use crate::app::state::{ActorsState, WorldState};
 /// Steps the cart follow for this frame.
 pub fn step(dt: f32, world: &mut WorldState, actors: &mut ActorsState) {
     let ground = |x: f32, z: f32| {
-        world
-            .physics
-            .ground_height(x, z)
+        // The cart boxes are skipped, or the box top would become the ground (V10 QG).
+        super::solid::ground_without_carts(&world.physics, x, z)
             .unwrap_or_else(|| world.height(x, z))
     };
     // While riding a car, boat or horse the hand cart is left where it is.

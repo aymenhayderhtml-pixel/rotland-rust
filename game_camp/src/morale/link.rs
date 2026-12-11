@@ -66,7 +66,8 @@ impl CampLifeDirector {
 
     /// Once per frame: sync members and speeds. At dawn (once per game day) runs the night
     /// report: beds, comfort and the attack flag move morale, and unhappy members may leave.
-    pub fn morale_tick(&mut self, day: i32, hour: f32, beds: u32, comfort: bool) {
+    /// `food_kinds` and `hungry` come from the camp pantry and the player's needs (QF).
+    pub fn morale_tick(&mut self, day: i32, hour: f32, beds: u32, comfort: bool, food_kinds: u32, hungry: bool) {
         if self.morale_cfg.is_none() {
             return;
         }
@@ -74,10 +75,10 @@ impl CampLifeDirector {
         if hour >= DAWN_HOUR && self.morale_day != day {
             self.morale_day = day;
             let report = NightReport {
-                food_kinds: 0,
+                food_kinds,
                 comfort,
                 beds,
-                hungry: false,
+                hungry,
                 raided: self.morale_attacked,
                 won: self.morale_attacked,
                 deaths: 0,

@@ -4,6 +4,7 @@
 mod board;
 mod events;
 mod pose;
+mod turret;
 
 pub use board::TrainPicker;
 
@@ -28,6 +29,8 @@ pub struct TrainWorld {
     pub wreck_s: Option<f32>,
     /// Last station the player was near, so the boarding hint shows once.
     pub near_station: Option<usize>,
+    /// Seconds until the gun turret car may fire again (QF, not saved).
+    pub turret_cool: f32,
 }
 
 impl TrainWorld {
@@ -46,6 +49,7 @@ impl TrainWorld {
             climb_zombies: Vec::new(),
             wreck_s: None,
             near_station: None,
+            turret_cool: 0.0,
         }
     }
 
@@ -79,6 +83,7 @@ pub fn step_frame(
         events::apply(event, world, actors, play, &mut train, &wgen);
     }
     events::check_cleared(input, interact, world, actors, play, &mut train);
+    turret::step(dt, actors, &mut train, &wgen);
     pose::seat(world, actors, &train);
     actors.train = Some(train);
 }

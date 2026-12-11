@@ -123,6 +123,14 @@ pub(super) fn restore_saved_game(
                 mz.load_save(v);
             }
         }
+        // V10 Z4: killed bosses (old saves have no key: none killed).
+        let killed: Vec<String> = file
+            .systems
+            .extra
+            .get(crate::bosses::SAVE_KEY)
+            .and_then(|v| serde_json::from_value(v.clone()).ok())
+            .unwrap_or_default();
+        world.bosses = crate::bosses::build(&killed);
         // V10 W4B: bunker zombie dead/respawn map (old saves have no key; runtime builds fresh).
         if let Some(v) = file.systems.extra.get(crate::bunker::zombies::BUNKER_ZOMBIES_SAVE_ID) {
             if world.bunker_zombies.is_none() {

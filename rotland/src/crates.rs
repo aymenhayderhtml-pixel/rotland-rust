@@ -193,6 +193,7 @@ pub fn interact(
     items: &ItemRegistry,
     loot_multiplier: f32,
     fuel_loot_mult: f32,
+    fresh_food_chance: f32,
 ) -> InteractResult {
     // Copy what is needed out of the target first, so the world item list can be changed below
     enum Picked {
@@ -223,6 +224,11 @@ pub fn interact(
                         .is_some_and(|d| d.category == ItemCategory::Fuel);
                     if fuel {
                         stack.count = ((stack.count as f32) * fuel_loot_mult).floor() as u32;
+                    }
+                    // V10 W7: as the world ages, less fresh food is left in loot
+                    let perishable = items.get(&stack.item_id).is_some_and(|d| d.is_perishable());
+                    if perishable && game::world_aging::pos_hash(spot.position.x, spot.position.z, world_seed as u32, 9) >= fresh_food_chance {
+                        stack.count = 0;
                     }
                     (stack.count > 0).then_some(stack)
                 })
@@ -346,6 +352,7 @@ mod tests {
             42,
             &loot_tables,
             &items,
+            1.0,
             1.0,
             1.0,
         );

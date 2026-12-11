@@ -215,5 +215,15 @@ pub fn local_lamps(cfg: &MallConfig) -> Vec<Vec3> {
             out.push(p);
         }
     }
+    // The light shafts: lamps in the ground atrium under the balcony's open middle.
+    if let Some(open) = cfg.rooms.iter().find(|r| r.id == cfg.balcony.open_room) {
+        let [x0, z0, x1, z1] = open.open_rect(cfg.balcony.hole);
+        let y = room_floor(cfg, open) + cfg.room_height_m - cfg.lamps.ceiling_m;
+        let n = cfg.balcony.shaft_lamps;
+        for i in 0..n {
+            let t = (i as f32 + 0.5) / n as f32;
+            out.push(Vec3::new(x0 + (x1 - x0) * t, y, (z0 + z1) * 0.5));
+        }
+    }
     out
 }

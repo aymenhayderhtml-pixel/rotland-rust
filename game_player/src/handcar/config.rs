@@ -13,6 +13,8 @@ pub struct UpgradeConfig {
     pub cargo_extra_slots: usize,
     pub turret_range_m: f32,
     pub turret_cooldown_s: f32,
+    /// Damage of one turret shot (QF). Data: handcar.json turret_damage.
+    pub turret_damage: f32,
 }
 
 /// Pump speed, stamina, stop and boarding numbers for the handcar.

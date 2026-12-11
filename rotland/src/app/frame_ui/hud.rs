@@ -119,6 +119,8 @@ fn build_hud_state(
 ) -> Option<hud::HudState> {
     // V10 W6 Z6: the night chase meter, shown only at night.
     let chase_meter = crate::night_chase_play::hud_info(&play.night_chase, hour);
+    // V10 C1: armor noise is read before the play state is borrowed mutably below.
+    let armor_noise = play.play.as_ref().map_or(0.0, |pl| game::armor_run_noise(&pl.inventory, &pl.armor_cfg));
     let (play_state, p, c) = match (
         play.play.as_mut(),
         actors.player_ctrl.as_ref(),
@@ -159,6 +161,7 @@ fn build_hud_state(
         render.flashlight_on,
         actors.player_ctrl.as_ref(),
         world.world_gen.as_deref(),
+        armor_noise,
     );
     state.stealth = Some(hud::StealthHudInfo::new(sense.visibility, sense.noise_radius_m));
     let now = ctx.input(|i| i.time);
@@ -426,6 +429,8 @@ fn draw_hud_and_world(
         }
     }
     super::super::minimap::draw_minimap_hud(ctx, world, actors, play_state, ui);
+    // V10 Z4: boss health bar at the top while a boss is near.
+    crate::bosses::draw::draw(ctx, world, actors.zombies.as_ref(), actors.player);
     if let (Some(t), false) = (&play.hint_text, c.is_dead()) {
         hud::hint::draw_hint(ctx, t);
     }

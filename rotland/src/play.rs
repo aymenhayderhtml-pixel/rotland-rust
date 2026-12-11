@@ -63,6 +63,8 @@ pub struct PlayState {
     loot_state: LootState,
     pub world_items: WorldItems,
     loot_multiplier: f32,
+    /// V10 W7: chance that a fresh-food loot stack is still fresh (1.0 on day 1).
+    fresh_food_chance: f32,
     world_seed: i32,
     shooting: Shooting,
     /// The gun in hand, if any (melee weapons go to combat.rs instead).
@@ -177,6 +179,11 @@ impl PlayState {
         self.loot_multiplier = if value.is_finite() { value.max(0.0) } else { 1.0 };
     }
 
+    /// V10 W7: sets the fresh-food chance from the world age (see world_aging_view).
+    pub fn set_fresh_food_chance(&mut self, value: f32) {
+        self.fresh_food_chance = if value.is_finite() { value.clamp(0.0, 1.0) } else { 1.0 };
+    }
+
     /// The metro spawn settings (for the stats' `metroDensity`). R45-05.
     pub fn metro_spawn_cfg(&self) -> Option<&game::MetroSpawnConfig> {
         self.spawner.config.metro.as_ref()
@@ -229,6 +236,7 @@ impl PlayState {
             loot_state: LootState::default(),
             world_items: WorldItems::default(),
             loot_multiplier,
+            fresh_food_chance: 1.0,
             world_seed: seed as i32,
             shooting: Shooting::new(seed ^ 0x5157),
             gun: None,

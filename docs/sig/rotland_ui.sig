@@ -465,6 +465,9 @@ pub struct BoostsHudInfo { heal_seconds: f32, adrenaline_seconds: f32, nvg_on: b
 BoostsHudInfo::has_any(&self) -> bool
 pub fn draw_boosts(painter: &egui::Painter, screen: &Rect, boosts: Option<&BoostsHudInfo>, scale: f32, config: &HudConfig,) // Draws active boost timers and night-vision battery bar beside the vitals stack.
 
+rotland_ui/src/hud/boss_bar.rs
+pub fn draw(ctx: &egui::Context, name: &str, frac: f32) // Draws the boss name with its health bar, centred at the top. `frac` is health from 0 to 1.
+
 rotland_ui/src/hud/chase_meter.rs
 pub struct ChaseMeterInfo { level: u8, heat_fraction: f32 } // Live chase snapshot passed from gameplay into the HUD.
 ChaseMeterInfo::new(level: u8, heat_fraction: f32) -> Self
@@ -591,6 +594,7 @@ rotland_ui/src/hud/mod.rs
 pub mod ammo
 pub mod boat_motor
 pub mod boosts
+pub mod boss_bar
 pub mod chase_meter
 pub mod clock
 pub mod comfort

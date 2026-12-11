@@ -88,6 +88,12 @@ pub fn save_now(
             mz.to_save(),
         );
     }
+    // V10 Z4: killed boss ids
+    if let Some(bs) = &world.bosses {
+        file.systems
+            .extra
+            .insert(crate::bosses::SAVE_KEY.into(), serde_json::json!(bs.killed_list()));
+    }
     // V10 W4B: the bunker zombie dead/respawn map
     if let Some(bz) = &world.bunker_zombies {
         file.systems.extra.insert(

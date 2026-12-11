@@ -1,5 +1,5 @@
 //! The per-frame livestock step (V10 Z7): loads the numbers once, runs the game hours since the
-//! last frame through the snares and the pen, and tells the player about products and catches.
+//! last frame through the snares and the pen, and puts the products in the bag.
 
 use crate::app::state::PlaySide;
 
@@ -17,12 +17,20 @@ pub fn step(play: &mut PlaySide) {
     if products.is_empty() && catches == 0 {
         return;
     }
-    if let Some(play_state) = play.play.as_mut() {
-        for (item, count) in products {
-            play_state.show_toast(format!("Pen made {count} {item}"));
-        }
-        if catches > 0 {
-            play_state.show_toast(format!("Snare caught {catches} rabbit(s)"));
-        }
+    let Some(play_state) = play.play.as_mut() else {
+        return;
+    };
+    for (item, count) in products {
+        // Eggs and milk go in the bag; what does not fit is said out loud, not lost silently.
+        let left = play_state.inventory.add(&item, count);
+        let text = if left == 0 {
+            format!("Pen made {count} {item}")
+        } else {
+            format!("Pen made {count} {item}, bag full ({left} left in the pen)")
+        };
+        play_state.show_toast(text);
+    }
+    if catches > 0 {
+        play_state.show_toast(format!("Snare caught {catches} rabbit(s)"));
     }
 }

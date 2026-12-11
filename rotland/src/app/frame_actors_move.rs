@@ -265,6 +265,8 @@ pub(super) fn step_locomotion(
             p.speed_multiplier *= ps.medical.move_speed_multiplier(&ps.medical_cfg);
             p.speed_multiplier *= crate::profession_play::mods(ps).move_speed_mul();
         }
+        // V10 QD: a raised riot shield slows the walk.
+        p.speed_multiplier *= crate::app::shield_hold::walk_mul(&actors.shield);
         if let Some(ps) = play.play.as_mut() {
             // V10 S5: bag cap, slower walk and no sprint over the carry limit.
             crate::weight_play::apply(p, ps);

@@ -616,8 +616,10 @@ LootPlacer::place(generator: &WorldGenerator, scatter_config: &ScatterConfigData
 WorldGenerator::loot_spot_is_dry(&self, p: Vec2) -> bool // R50-11: a random crate may stand here only on dry land (not in lake or river water).
 
 world/src/mall/config.rs
-pub struct MallConfig { id: String, floor_height_m: f32, room_height_m: f32, slab_m: f32, wall_m: f32, door_width_m: f32, door_height_m: f32, portal: [f32; 3], spot_room: String, spot_facing: [f32; 2], entrance: String, rooms: Vec<RoomDef>, doors: Vec<DoorDef>, escalators: Vec<StairDef>, skylight: SkylightDef, colors: ColorsDef, lamps: LampDef, mesh: MeshDef, prop_place: PropPlaceDef, dress: Vec<RoomDress>, containers: Vec<ContainerRule>, zombies: ZombieDef, site: SiteDef } // The whole mall: room boxes, doors, escalators, colours, lamps, dressing and spawns.
+pub struct MallConfig { id: String, floor_height_m: f32, room_height_m: f32, slab_m: f32, wall_m: f32, door_width_m: f32, door_height_m: f32, portal: [f32; 3], spot_room: String, spot_facing: [f32; 2], entrance: String, rooms: Vec<RoomDef>, doors: Vec<DoorDef>, escalators: Vec<StairDef>, skylight: SkylightDef, balcony: BalconyDef, shop_door_width_m: f32, shop_fronts: HashMap<String, [u8; 3]>, colors: ColorsDef, lamps: LampDef, mesh: MeshDef, prop_place: PropPlaceDef, dress: Vec<RoomDress>, containers: Vec<ContainerRule>, zombies: ZombieDef, site: SiteDef } // The whole mall: room boxes, doors, escalators, colours, lamps, dressing and spawns.
 pub struct RoomDef { id: String, floor: i32, rect: [f32; 4], kind: String } // One room: a box on one floor, `rect` = [minX, minZ, maxX, maxZ] in metres.
+RoomDef::open_rect(&self, hole: f32) -> [f32 // The open middle of this room: `hole` of its width and depth, centred. Returns
+pub struct BalconyDef { room: String, open_room: String, hole: f32, rail_m: f32, rail_thick_m: f32, shaft_lamps: usize } // The balcony ring: the upper atrium floor is open in the middle over the ground atrium.
 pub struct DoorDef { a: String, b: String, offset_m: f32 } // A door between two rooms. `offset_m` shifts it from the middle of the shared wall.
 pub struct StairDef { lower: String, upper: String } // An escalator joining a lower room and the room directly above it.
 pub struct SkylightDef { room: String, hole: f32 } // The broken skylight of the atrium: the ceiling slab is left out in the middle.

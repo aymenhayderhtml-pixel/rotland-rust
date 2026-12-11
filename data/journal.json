@@ -77,6 +77,10 @@
     { "id": "scrap_raiders", "name": "Scrap Raiders", "text": "Bandits of the roads and the scrap piles. They start hostile." }
   ],
   "notes": [
+    {"id": "boss_stadium_brute", "name": "Stadium Brute", "text": "The big one walks the stadium rows alone now. It charges when it sees you. Its plate is thick from the front, so shoot it in the back."},
+    {"id": "boss_mine_crawler_king", "name": "Mine Crawler King", "text": "Something in the mine is bigger than the crawlers. It digs under the floor and comes up behind you. Its back is soft."},
+    {"id": "boss_hospital_matron", "name": "Hospital Matron", "text": "She screams and the dead come running. While she lives, the wounded near her heal."},
+    {"id": "boss_bunker_juggernaut", "name": "Bunker Juggernaut", "text": "A wall in a suit of old riot plate. The front shrugs off bullets. Hit it from behind or with armor piercing."},
     {"id": "mq_hosp_1", "name": "Admission sheet", "text": "Patient 41. Bitten on the forearm at the Sector 4 depot. Brought in by two guards. We were told the wound was clean. It was not."},
     {"id": "mq_hosp_2", "name": "Ward log, night shift", "text": "Three more from the same depot. They wake up cold. The cold ones do not eat, they stand at the doors. Nurse Hale locked the ward."},
     {"id": "mq_hosp_3", "name": "Doctor's last note", "text": "Sector 4 is not a quarantine any more. The generators are for the lab, not for us. If anyone reads this: do not go down to the sewers alone."},

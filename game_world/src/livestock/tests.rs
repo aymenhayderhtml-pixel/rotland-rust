@@ -126,3 +126,42 @@ fn caught_snare_collects_once_and_resets() {
     assert!(s.collect());
     assert_eq!(s, Snare::default());
 }
+
+#[test]
+fn wild_spawns_and_lure_numbers_load() {
+    let wild = cfg().wild;
+    assert!(wild.spawns.iter().all(|s| cfg().species(&s.species).is_some()));
+    assert!(wild.lure_range_m > 0.0);
+}
+
+#[test]
+fn wander_target_stays_in_radius() {
+    let home = glam::Vec2::new(10.0, -4.0);
+    for i in 0..10 {
+        let t = wander_target(home, 6.0, i as f32 / 10.0, 1.0);
+        assert!((t - home).length() <= 6.0 + 1e-4);
+    }
+}
+
+#[test]
+fn step_toward_moves_at_most_speed_and_lands() {
+    let p = step_toward(glam::Vec2::ZERO, glam::Vec2::new(3.0, 0.0), 1.0, 0.5);
+    assert!((p.x - 0.5).abs() < 1e-5);
+    assert_eq!(step_toward(p, glam::Vec2::new(0.6, 0.0), 1.0, 1.0), glam::Vec2::new(0.6, 0.0));
+}
+
+#[test]
+fn hop_height_stays_in_bounds() {
+    for i in 0..60 {
+        let h = hop_height(i as f32 * 0.05, 0.6, 0.12);
+        assert!((0.0..=0.12 + 1e-6).contains(&h));
+    }
+    assert_eq!(hop_height(0.0, 0.0, 0.12), 0.0);
+}
+
+#[test]
+fn lure_range_is_inclusive_and_rejects_nan() {
+    assert!(lure_in_range(4.0, 4.0));
+    assert!(!lure_in_range(4.1, 4.0));
+    assert!(!lure_in_range(f32::NAN, 4.0));
+}

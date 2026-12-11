@@ -33,6 +33,8 @@ pub(super) struct LightingCtx<'items, 'a> {
     pub explosion_view: &'a ExplosionView,
     pub library: &'a PropLibrary,
     pub lamp_count: usize,
+    /// V10 W7: true for a street lamp that died with the world age (see world_aging_view).
+    pub lamp_dead: &'a dyn Fn([f32; 3]) -> bool,
     /// Fog distances from the graphics preset (V22-T3).
     pub view: ViewDistance,
     pub lamp_debug: &'a mut Vec<(Vec3, f32)>,
@@ -181,6 +183,7 @@ pub(super) fn build_lighting<'items, 'placed>(
         ctx.session.time,
         ctx.camera.position,
         ctx.lamp_count,
+        ctx.lamp_dead,
     );
     // Inside the mine the mine lamps replace the small outdoor lights (nearest first).
     let lamp_src: &[SpotLight] = if ctx.mine.inside { &ctx.mine.lamps } else { &small.lights };

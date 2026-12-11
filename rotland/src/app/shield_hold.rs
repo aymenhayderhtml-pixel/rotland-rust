@@ -7,7 +7,7 @@ use glam::Vec3;
 use winit::event::MouseButton;
 
 use super::state::{ActorsState, PlaySide};
-use crate::shields::held::{block_bites as block_bites_held, shield_in_bag, sync_held};
+use crate::shields::held::{block_bites_cost, shield_in_bag, sync_held, HeldShield};
 use crate::shields::config::ShieldsConfig;
 
 fn shields_cfg() -> &'static ShieldsConfig {
@@ -26,7 +26,10 @@ pub(in crate::app) fn step_shield(
     actors: &mut ActorsState,
     play: &PlaySide,
 ) {
-    let bag_id = play.play.as_ref().and_then(|p| shield_in_bag(&p.inventory, shields_cfg()));
+    let bag_id = play
+        .play
+        .as_ref()
+        .and_then(|p| shield_in_bag(&p.inventory, shields_cfg(), p.hotbar.slot_count()));
     let ranged = actors
         .combat
         .as_ref()
@@ -44,5 +47,18 @@ pub(in crate::app) fn block_bites(actors: &mut ActorsState, bites: &[f32], hit_f
     // AGENTS rule 5: forward = (-sin yaw, -cos yaw) on the ground plane.
     let forward = [-p.yaw.sin(), -p.yaw.cos()];
     let to = from - actors.player;
-    block_bites_held(&mut actors.shield, shields_cfg(), forward, [to.x, to.z], bites)
+    let (out, cost) = block_bites_cost(&mut actors.shield, shields_cfg(), forward, [to.x, to.z], bites);
+    // Each blocked hit costs stamina (data/shields.json staminaPerHit).
+    if let Some(p) = actors.player_ctrl.as_mut() {
+        p.stamina.current = (p.stamina.current - cost).max(0.0);
+    }
+    out
+}
+
+/// Walk speed multiplier from a raised riot shield (1.0 when lowered or no shield).
+pub(in crate::app) fn walk_mul(shield: &Option<HeldShield>) -> f32 {
+    let Some((id, st)) = shield.as_ref() else {
+        return 1.0;
+    };
+    shields_cfg().get(id).map_or(1.0, |def| st.walk_multiplier(def))
 }

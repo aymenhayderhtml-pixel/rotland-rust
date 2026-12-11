@@ -8,6 +8,17 @@ use game::carts::{Cart, CartKind};
 use glam::Vec3;
 use physics::{ColliderHandle, PhysicsWorld};
 
+/// Collider tag of every cart box. The cart's own ground ray skips it: otherwise the box top is
+/// the "ground", the cart rises by its box height every frame and flies out of view.
+pub const CART_TAG: u128 = 0x5A6B_C4A7; // new: DECISIONS 2026-12-11 (QG cart tag, any non-zero)
+
+/// The ground under (x, z) with the cart boxes ignored (None = no ground hit).
+pub fn ground_without_carts(physics: &PhysicsWorld, x: f32, z: f32) -> Option<f32> {
+    let origin = Vec3::new(x, 1000.0, z);
+    let hit = physics.raycast_except(origin, Vec3::NEG_Y, 2000.0, CART_TAG)?;
+    Some(hit.point.y)
+}
+
 /// Half-width, half-length and height of the hand cart box (metres).
 // new: DECISIONS 2026-12-10 (cart box sizes, lead default)
 const HAND_HALF: [f32; 3] = [0.45, 0.9, 0.7];
@@ -74,7 +85,7 @@ impl CartSolids {
                 CartKind::Hand => &self.hand,
                 CartKind::Trailer => &self.trailer,
             };
-            let handle = physics.add_static_deferred(shape, pos, yaw, 1.0);
+            let handle = physics.add_static_tagged_deferred(shape, pos, yaw, 1.0, CART_TAG);
             self.entries.insert(cart.id.clone(), SolidEntry { handle, pos, yaw });
             changed = true;
         }

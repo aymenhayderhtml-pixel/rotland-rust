@@ -17,5 +17,20 @@ pub fn update(play: &mut PlaySide, actors: &mut ActorsState) {
     let comfort = play_state.camp.upgrades.walls_level > 0;
     let attacked = play_state.camp.nights.attack_active();
     npcs.director.morale_note_attack(attacked);
-    npcs.director.morale_tick(day, hour, beds, comfort);
+    let food_kinds = food_kinds(play_state);
+    let hungry = play_state.hunger.is_low();
+    npcs.director.morale_tick(day, hour, beds, comfort, food_kinds, hungry);
+}
+
+/// Different food kinds in the camp bank (QF): the food variety the members eat.
+fn food_kinds(play_state: &crate::play::PlayState) -> u32 {
+    let bank = play_state.camp.bank.items();
+    let mut kinds: Vec<&str> = Vec::new();
+    for stack in bank.slots().iter().flatten() {
+        let is_food = bank.registry().get(&stack.item_id).is_some_and(|d| d.category == game::items::ItemCategory::Food);
+        if is_food && !kinds.contains(&stack.item_id.as_str()) {
+            kinds.push(&stack.item_id);
+        }
+    }
+    kinds.len() as u32
 }

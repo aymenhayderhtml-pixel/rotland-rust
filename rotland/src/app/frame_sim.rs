@@ -59,6 +59,9 @@ pub fn update_sim(
     if let (Some(line), Some(state)) = (play.world_aging.tick(play.clock.day), play.play.as_mut()) {
         state.show_toast(line);
     }
+    if let Some(state) = play.play.as_mut() {
+        state.set_fresh_food_chance(play.world_aging.fresh_food(1.0));
+    }
     let _phase = engine::timing::PhaseScope::new("physics");
     {
         let _phase = engine::timing::PhaseScope::new("blood/gore");
@@ -185,6 +188,11 @@ pub fn update_sim(
     {
         let _phase = engine::timing::PhaseScope::new("towers");
         crate::towers::step(world, play);
+    }
+    // V10 QA: boss zombies (spawn at their place, health sync, death rewards)
+    if let Some(z) = actors.zombies.as_mut() {
+        let _phase = engine::timing::PhaseScope::new("bosses");
+        crate::bosses::step::step(z, world, render, play, actors.player);
     }
     // V10 Z7: livestock (pen feed and products, wire snares)
     {

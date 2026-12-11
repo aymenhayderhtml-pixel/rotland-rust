@@ -35,6 +35,15 @@ impl Zombies {
         if z.special_vulnerable {
             damage.amount *= vulnerable_multiplier;
         }
+        // V10 Z4: boss armor. A hit counts as "from behind" when the shot travels the way the
+        // zombie faces (forward = (-sin yaw, 0, -cos yaw)); armor-piercing ammo uses the "ap" tag.
+        if let Some(armor) = self.boss_armor.get(&id) {
+            let forward = Vec3::new(-z.yaw.sin(), 0.0, -z.yaw.cos());
+            let flat = Vec3::new(damage.direction.x, 0.0, damage.direction.z);
+            let from_back = flat.dot(forward) > 0.0;
+            let ap = damage.damage_type == "ap";
+            damage.amount *= game::bosses::hit_multiplier(armor, from_back, ap);
+        }
         // V10 Z1: the riot's torso plate takes only a quarter of a body shot; head shots are normal.
         // V10 C3: armor piercing ignores the plate, hollow point is worse against it.
         if z.kind == "riot"

@@ -215,7 +215,7 @@ pub fn render_frame(
             camera: &mut render.camera, flashlight_on: render.flashlight_on, aiming: ui.right_held,
             car_markers: render.car_markers,
             gun_feel: &render.gun_feel, explosion_view: &render.explosion_view, library: &render.library,
-            lamp_count: render.lamp_count, view: render.view, lamp_debug: &mut render.lamp_debug, world_gen: world.world_gen.as_ref(),
+            lamp_count: render.lamp_count, lamp_dead: &|p| play.world_aging.lamp_dead(p), view: render.view, lamp_debug: &mut render.lamp_debug, world_gen: world.world_gen.as_ref(),
             actors, play_hour: play.hour, season_snow: play.seasons.snow(), play_weather: play.weather.as_ref(), play_sky: play.sky.as_ref(),
             play_metro: play.metro.as_ref(), play_subway: &mut play.subway, play_hint_text: &mut play.hint_text,
             play_state: play.play.as_ref(), power_lights: trap_and_power_lights.as_slice(), session, mine: inside_info,

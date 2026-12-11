@@ -114,6 +114,7 @@ pub(super) fn step_zombie_core(
         render.flashlight_on,
         player_ctrl.as_deref(),
         world.world_gen.as_deref(),
+        play.play.as_ref().map_or(0.0, |pl| game::armor_run_noise(&pl.inventory, &pl.armor_cfg)),
     )
     .visibility
         * noise_mul;

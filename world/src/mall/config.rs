@@ -1,6 +1,8 @@
 //! Serde structs for `data/mall.json` (V10 W6 W4D). Every number of the Ruined Mall lives in that
 //! file; this module only reads it and checks that the room graph names real rooms.
 
+use std::collections::HashMap;
+
 use serde::Deserialize;
 
 /// The whole mall: room boxes, doors, escalators, colours, lamps, dressing and spawns.
@@ -32,6 +34,13 @@ pub struct MallConfig {
     pub escalators: Vec<StairDef>,
     /// The broken skylight over the atrium: its ceiling is cut open in the middle.
     pub skylight: SkylightDef,
+    /// The upper atrium balcony ring with its railing (V10 QG).
+    pub balcony: BalconyDef,
+    /// Shop doorways are this wide (metres) instead of `door_width_m`.
+    pub shop_door_width_m: f32,
+    /// Shop kind -> front colour (wall beside the door and the sign strip above it), 0..=255.
+    #[serde(default)]
+    pub shop_fronts: HashMap<String, [u8; 3]>,
     pub colors: ColorsDef,
     pub lamps: LampDef,
     /// Wall and escalator building tolerances.
@@ -56,6 +65,38 @@ pub struct RoomDef {
     /// Room type: entrance, atrium, clothing, food_court, electronics, sports, pharmacy,
     /// escalator, collapsed.
     pub kind: String,
+}
+
+impl RoomDef {
+    /// The open middle of this room: `hole` of its width and depth, centred. Returns
+    /// [minX, minZ, maxX, maxZ].
+    pub fn open_rect(&self, hole: f32) -> [f32; 4] {
+        let [x0, z0, x1, z1] = self.rect;
+        let (w, d) = (x1 - x0, z1 - z0);
+        [
+            x0 + w * (1.0 - hole) * 0.5,
+            z0 + d * (1.0 - hole) * 0.5,
+            x1 - w * (1.0 - hole) * 0.5,
+            z1 - d * (1.0 - hole) * 0.5,
+        ]
+    }
+}
+
+/// The balcony ring: the upper atrium floor is open in the middle over the ground atrium.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BalconyDef {
+    /// The top-floor atrium with the open middle and the railing.
+    pub room: String,
+    /// The ground atrium under the open middle (its ceiling is open too).
+    pub open_room: String,
+    /// Share of the room's width and depth left open (0..1).
+    pub hole: f32,
+    /// Railing height and thickness, metres.
+    pub rail_m: f32,
+    pub rail_thick_m: f32,
+    /// Lamps hung under the open middle (the light shafts).
+    pub shaft_lamps: usize,
 }
 
 /// A door between two rooms. `offset_m` shifts it from the middle of the shared wall.

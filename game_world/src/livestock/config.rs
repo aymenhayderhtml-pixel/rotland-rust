@@ -37,6 +37,38 @@ pub struct SnareConfig {
     pub max_bush_distance_m: f32,
     /// Species id that a snare catches.
     pub catch_species: String,
+    /// Item the player gets for a caught animal.
+    #[serde(default = "default_catch_item")]
+    pub catch_item: String,
+}
+
+fn default_catch_item() -> String {
+    "raw_meat".to_string()
+}
+
+/// How many wild animals of one species spawn near the farms and forest edges.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WildSpawn {
+    pub species: String,
+    pub count: u32,
+}
+
+/// Wild animal roaming numbers.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WildConfig {
+    pub spawns: Vec<WildSpawn>,
+    /// Wild animals wander within this distance of where they spawned.
+    pub wander_radius_m: f32,
+    /// Walking speed while wandering, metres per second.
+    pub wander_speed_mps: f32,
+    /// Height of one hop, metres.
+    pub hop_height_m: f32,
+    /// Seconds for one hop.
+    pub hop_period_s: f32,
+    /// Food in hand lures a wild animal within this distance.
+    pub lure_range_m: f32,
 }
 
 /// Everything in `data/livestock.json`.
@@ -45,6 +77,19 @@ pub struct SnareConfig {
 pub struct LivestockConfig {
     pub species: Vec<SpeciesSpec>,
     pub snare: SnareConfig,
+    #[serde(default = "default_wild")]
+    pub wild: WildConfig,
+}
+
+fn default_wild() -> WildConfig {
+    WildConfig {
+        spawns: Vec::new(),
+        wander_radius_m: 6.0,
+        wander_speed_mps: 0.8,
+        hop_height_m: 0.12,
+        hop_period_s: 0.6,
+        lure_range_m: 4.0,
+    }
 }
 
 impl LivestockConfig {

@@ -326,7 +326,7 @@ Gun::cancel_reload(&mut self) // Ends a reload early without moving any ammo (us
 Gun::update(&mut self, dt: f32) -> Option<ReloadDone> // Advances the cooldown and any reload by `dt` seconds. Returns the reload when it finishes.
 
 game_player/src/handcar/config.rs
-pub struct UpgradeConfig { armored_cost: u32, turret_cost: u32, cargo_cost: u32, cargo_extra_slots: usize, turret_range_m: f32, turret_cooldown_s: f32 } // Prices and slots of the three train car upgrades.
+pub struct UpgradeConfig { armored_cost: u32, turret_cost: u32, cargo_cost: u32, cargo_extra_slots: usize, turret_range_m: f32, turret_cooldown_s: f32, turret_damage: f32 } // Prices and slots of the three train car upgrades.
 pub struct HandcarConfig { max_speed_mps: f32, pump_gain_mps: f32, pump_stamina_cost: f32, stamina_max: f32, stamina_regen_per_s: f32, tired_gain_mul: f32, coast_decel_mps2: f32, station_stop_seconds: f32, train_gap_m: f32, board_radius_m: f32, upgrades: UpgradeConfig } // Pump speed, stamina, stop and boarding numbers for the handcar.
 HandcarConfig::load() -> Result<Self, String> // Loads `data/handcar.json` from the repo.
 HandcarConfig::load_from_file(path: impl AsRef<Path>) -> Result<Self, String> // Loads from an explicit file.

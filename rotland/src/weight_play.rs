@@ -39,7 +39,9 @@ fn inputs(play: &PlayState, cfg: &WeightConfig) -> CarryInputs {
 pub fn status(play: &PlayState) -> (f32, f32, Encumbrance) {
     let cfg = config();
     let limit = carry_limit(&inputs(play, cfg), cfg);
-    let total = carried_weight(&play.inventory, &play.items, cfg);
+    // V10 QD: worn armor tiers add their extra kg (data/armor.json weight).
+    let total = carried_weight(&play.inventory, &play.items, cfg)
+        + game::armor_weight(&play.inventory, &play.armor_cfg);
     (total, limit, evaluate(total, limit, cfg))
 }
 
@@ -68,7 +70,7 @@ pub fn carry_view(play: &PlayState) -> rotland_ui::hub_ui::CarryView {
     let cfg = config();
     let inputs = inputs(play, cfg);
     let limit = carry_limit(&inputs, cfg);
-    let total = carried_weight(&play.inventory, &play.items, cfg);
+    let total = status(play).0;
     rotland_ui::hub_ui::CarryView {
         total_kg: total,
         limit_kg: limit,

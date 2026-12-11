@@ -40,6 +40,19 @@
   "snare": {
     "catchChancePerHour": 0.06,
     "maxBushDistanceM": 12.0,
-    "catchSpecies": "rabbit"
+    "catchSpecies": "rabbit",
+    "catchItem": "raw_meat"
+  },
+  "wild": {
+    "spawns": [
+      { "species": "chicken", "count": 4 },
+      { "species": "goat", "count": 2 },
+      { "species": "rabbit", "count": 6 }
+    ],
+    "wanderRadiusM": 6.0,
+    "wanderSpeedMps": 0.8,
+    "hopHeightM": 0.12,
+    "hopPeriodS": 0.6,
+    "lureRangeM": 4.0
   }
 }

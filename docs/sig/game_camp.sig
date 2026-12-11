@@ -1851,7 +1851,7 @@ game_camp/src/morale/link.rs
 CampLifeDirector::morale_sync(&mut self) // Adds a roster member for each visible resident who has none yet.
 CampLifeDirector::morale_apply_speed(&mut self) // Sets every resident's job speed from their roster entry (1.0 when not in it).
 CampLifeDirector::morale_note_attack(&mut self, attacked: bool) // Records that a night attack reached camp. Read at the next dawn.
-CampLifeDirector::morale_tick(&mut self, day: i32, hour: f32, beds: u32, comfort: bool) // Once per frame: sync members and speeds. At dawn (once per game day) runs the night
+CampLifeDirector::morale_tick(&mut self, day: i32, hour: f32, beds: u32, comfort: bool, food_kinds: u32, hungry: bool) // Once per frame: sync members and speeds. At dawn (once per game day) runs the night
 CampLifeDirector::morale_from_save(&mut self, value: &serde_json::Value) // Restores the roster from the save value (an old save or damaged data gives an empty roster).
 CampLifeDirector::morale_to_save(&self) -> serde_json::Value // The roster as a save value (`systems.extra["camp_morale"]`).
 CampLifeDirector::morale_line(&self, id: &str) -> Option<String> // One Workers panel line, e.g. "farmer | Brave | morale 60 (ok)".

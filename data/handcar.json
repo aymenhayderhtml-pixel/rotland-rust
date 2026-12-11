@@ -16,6 +16,7 @@
     "cargo_cost": 25,
     "cargo_extra_slots": 6,
     "turret_range_m": 30.0,
-    "turret_cooldown_s": 1.2
+    "turret_cooldown_s": 1.2,
+    "turret_damage": 25.0
   }
 }

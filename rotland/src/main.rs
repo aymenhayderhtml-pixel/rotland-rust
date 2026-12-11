@@ -83,7 +83,6 @@ mod inside_world;
 mod bunker;
 mod sewers;
 mod mine;
-#[allow(dead_code)] // V10 Z4: runtime not wired into the game yet (Z4-WIRE blocked); remove when hooked
 mod bosses; // new: V10 Z4 boss zombies
 mod mine_shop;
 mod nests;

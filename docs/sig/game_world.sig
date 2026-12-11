@@ -619,8 +619,10 @@ PennedAnimal::advance(&mut self, spec: &SpeciesSpec, dt_days: f32, rng: &mut Liv
 
 game_world/src/livestock/config.rs
 pub struct SpeciesSpec { id: String, name: String, feed_items: Vec<String>, feed_days_per_item: f32, max_hp: f32, starve_hp_per_day: f32, product: Option<String>, product_per_day: f32, product_amount: u32, breed_chance_per_day: f32 } // One animal kind kept in a pen (chicken, goat, rabbit).
-pub struct SnareConfig { catch_chance_per_hour: f32, max_bush_distance_m: f32, catch_species: String } // Wire snare numbers.
-pub struct LivestockConfig { species: Vec<SpeciesSpec>, snare: SnareConfig } // Everything in `data/livestock.json`.
+pub struct SnareConfig { catch_chance_per_hour: f32, max_bush_distance_m: f32, catch_species: String, catch_item: String } // Wire snare numbers.
+pub struct WildSpawn { species: String, count: u32 } // How many wild animals of one species spawn near the farms and forest edges.
+pub struct WildConfig { spawns: Vec<WildSpawn>, wander_radius_m: f32, wander_speed_mps: f32, hop_height_m: f32, hop_period_s: f32, lure_range_m: f32 } // Wild animal roaming numbers.
+pub struct LivestockConfig { species: Vec<SpeciesSpec>, snare: SnareConfig, wild: WildConfig } // Everything in `data/livestock.json`.
 LivestockConfig::from_repo() -> Result<Self, String> // Loads `data/livestock.json` from the repository path.
 LivestockConfig::from_path(path: &Path) -> Result<Self, String> // Loads the config from a JSON file at `path`.
 LivestockConfig::from_json(json: &str) -> Result<Self, String> // Parses the config from a JSON string.
@@ -641,6 +643,12 @@ pub struct Snare { set: bool, caught: bool } // One placed snare. `set` means it
 Snare::place(&mut self) -> bool // Sets the snare. Returns false if one is already on the ground.
 Snare::advance(&mut self, cfg: &SnareConfig, hours: f32, rng: &mut LivestockRng) -> bool // Runs `hours` of game time. Returns true on the step that catches an animal.
 Snare::collect(&mut self) -> bool // Takes the animal out of a caught snare. The snare is then gone. Returns true if
+
+game_world/src/livestock/wander.rs
+pub fn wander_target(home: Vec2, radius: f32, roll_angle: f32, roll_dist: f32) -> Vec2 // A wander spot inside a circle of `radius` around `home`. `roll_angle` and `roll_dist` are
+pub fn step_toward(pos: Vec2, target: Vec2, speed: f32, dt: f32) -> Vec2 // Moves `pos` toward `target` by at most `speed * dt`. Lands exactly on the target when close.
+pub fn hop_height(t: f32, period: f32, height: f32) -> f32 // Height above the ground of a hop at time `t` (seconds). Always 0..=`height`.
+pub fn lure_in_range(dist_m: f32, range_m: f32) -> bool // True when food in hand is close enough to lure an animal.
 
 game_world/src/melee.rs
 pub struct Attacker { id: u64, position: Vec3, facing: Vec3, eye: Vec3 } // The one who swings. `facing` gives the swing direction; its height is ignored.

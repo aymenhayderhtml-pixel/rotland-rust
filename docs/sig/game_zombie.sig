@@ -28,6 +28,7 @@ BossState::is_dead(&self) -> bool
 BossState::phase_index(&self) -> usize
 BossState::phase<'a>(&self, def: &'a BossDef) -> &'a BossPhase // The active phase (index is kept inside the list by `apply_hit`).
 BossState::apply_hit(&mut self, def: &BossDef, amount: f32, from_back: bool, ap: bool) -> HitOutcome // Takes one hit. Phases only move forward. A dead boss takes nothing.
+BossState::sync_health(&mut self, def: &BossDef, health: f32) // Mirrors the boss zombie's health (armor is already applied to it by the zombie hit). Moves
 BossState::tick(&mut self, def: &BossDef, dt: f32, target_dist_m: f32) -> Vec<BossAction> // Advances cooldowns and returns the actions this phase allows. `target_dist_m` is the
 
 game_zombie/src/chasing.rs

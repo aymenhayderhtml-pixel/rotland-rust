@@ -45,6 +45,7 @@ pub fn sense(
     flashlight: bool,
     player: Option<&game::Player>,
     world_gen: Option<&WorldGenerator>,
+    armor_noise: f32,
 ) -> StealthSense {
     let (at, crouching, speed) = player.map_or((Vec3::ZERO, false, 0.0), |p| {
         (p.position, p.crouching, p.horizontal_speed())
@@ -57,8 +58,13 @@ pub fn sense(
         flashlight,
     };
     let cfg = config();
+    let mut noise_radius_m = noise_radius(cfg, speed, crouching);
+    // V10 QD: worn metal armor adds to the noise while running (armor.json noise, a share of the sprint radius).
+    if speed >= cfg.sprint_speed_mps && !crouching {
+        noise_radius_m += armor_noise.max(0.0) * cfg.sprint_noise_radius_m;
+    }
     StealthSense {
         visibility: visibility(cfg, &input),
-        noise_radius_m: noise_radius(cfg, speed, crouching),
+        noise_radius_m,
     }
 }

@@ -71,6 +71,7 @@ fn light_for(cfg: &LampsConfig, c: &Candidate, night: f32, time: f32) -> SpotLig
 
 /// Lamps for this frame. `placed` is every placed prop (the models in the frame), so each light
 /// sits on the same spot as its model. Campfires come from the camp. Empty in daylight.
+#[allow(clippy::too_many_arguments)]
 pub fn frame_lights<'a>(
     library: &PropLibrary,
     placed: impl Iterator<Item = &'a Placed>,
@@ -79,6 +80,7 @@ pub fn frame_lights<'a>(
     time: f32,
     camera: Vec3,
     max: usize,
+    lamp_dead: &dyn Fn([f32; 3]) -> bool,
 ) -> SmallLights {
     let Some(cfg) = config() else { return SmallLights::default() };
     let night = lamps::night_strength(world::daynight::day_factor(hour), &cfg.night_fade);
@@ -103,6 +105,10 @@ pub fn frame_lights<'a>(
         }
         if street.contains(&p.model) {
             if lamps::is_broken(base, cfg.street_lamp.broken_share, cfg.broken_salt) {
+                continue;
+            }
+            // V10 W7: a lamp that died with the world age stays dark
+            if lamp_dead(base.to_array()) {
                 continue;
             }
             // The prop's arm points along its facing (the model's -Z turned by its yaw): the head hangs over the street
@@ -142,14 +148,14 @@ mod tests {
     #[test]
     fn daylight_gives_no_small_lights() {
         let lib = PropLibrary::default();
-        let out = frame_lights(&lib, std::iter::empty(), &[], 12.0, 0.0, Vec3::ZERO, 32);
+        let out = frame_lights(&lib, std::iter::empty(), &[], 12.0, 0.0, Vec3::ZERO, 32, &|_: [f32; 3]| false);
         assert!(out.lights.is_empty() && out.burning_cars.is_empty());
     }
 
     #[test]
     fn night_with_zero_count_gives_nothing() {
         let lib = PropLibrary::default();
-        let out = frame_lights(&lib, std::iter::empty(), &[], 23.0, 0.0, Vec3::ZERO, 0);
+        let out = frame_lights(&lib, std::iter::empty(), &[], 23.0, 0.0, Vec3::ZERO, 0, &|_: [f32; 3]| false);
         assert!(out.lights.is_empty());
     }
 

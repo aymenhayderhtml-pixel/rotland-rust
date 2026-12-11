@@ -113,6 +113,19 @@ impl BossState {
         HitOutcome { dealt, killed }
     }
 
+    /// Mirrors the boss zombie's health (armor is already applied to it by the zombie hit). Moves
+    /// the phase forward and marks the boss dead at 0. A dead boss keeps its state.
+    pub fn sync_health(&mut self, def: &BossDef, health: f32) {
+        if self.dead {
+            return;
+        }
+        self.health = health.clamp(0.0, self.max);
+        self.phase = self.phase.max(phase_index_for(def, self.health_frac()));
+        if self.health <= 0.0 {
+            self.dead = true;
+        }
+    }
+
     /// Advances cooldowns and returns the actions this phase allows. `target_dist_m` is the
     /// player's distance from the boss (planar). Only one charge/stomp/burrow starts per tick.
     pub fn tick(&mut self, def: &BossDef, dt: f32, target_dist_m: f32) -> Vec<BossAction> {

@@ -42,7 +42,17 @@ pub(super) fn world_block(
         rescue_radio_ticks(play, actors, world, ui, ppos, free, pressed, dt);
     let (safe_absent, safe_prompt) =
         safe_house_frame(session, play, actors, world, ui, ppos, pressed, free_world, &mut other_dist);
+    // V10 Q-B: livestock (wild animals walk, E snare / pen / lure). Runs before the prompt chain.
+    let livestock_prompt = crate::livestock::world_frame(dt, world, play, ppos, free_world && pressed && !ui.e_used);
+    if livestock_prompt.as_ref().is_some_and(|lp| lp.consumed) {
+        ui.e_used = true;
+        focus.pressed = false;
+    }
     if let Some(play_state) = play.play.as_mut() {
+        if let Some(lp) = livestock_prompt.as_ref() {
+            play_state.set_prompt(lp.text.clone());
+            other_dist = other_dist.min(lp.dist);
+        }
 
         world_props_interact(
             play_state,

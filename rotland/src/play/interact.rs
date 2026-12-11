@@ -30,6 +30,7 @@ impl PlayState {
                 &self.items,
                 self.loot_multiplier,
                 self.world_events.effects().fuel_loot_mult,
+                self.fresh_food_chance,
             );
             let text = match result {
                 InteractResult::OpenedCrate { toast, cash, items, leftovers, .. } => {
