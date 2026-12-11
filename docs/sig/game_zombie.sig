@@ -1,3 +1,35 @@
+game_zombie/src/bosses/config.rs
+pub struct BossArmor { plain_front_mult: f32, back_mult: f32, ap_mult: f32 } // How a boss takes hits. Multipliers apply to the damage of one hit.
+pub struct BossPhase { below_frac: f32, speed_mult: f32, damage_mult: f32, abilities: Vec<String> } // One health phase. The phase is the last one whose `below_frac` is at least the health fraction.
+pub struct BossAbilities { charge_min_m: f32, charge_max_m: f32, charge_speed: f32, charge_damage: f32, charge_cooldown_s: f32, stomp_radius_m: f32, stomp_damage: f32, burrow_seconds: f32, scream_cooldown_s: f32, scream_call_count: u32, scream_radius_m: f32, heal_radius_m: f32, heal_per_s: f32 } // Ability tuning numbers. Every field has a default so each boss only sets what it uses.
+pub struct BossDef { id: String, place: String, name: String, base_kind: String, scale: f32, tint: [f32; 3], max_health: f32, armor: BossArmor, phases: Vec<BossPhase>, ability: BossAbilities, unique_item: String, journal_id: String } // One boss: where it lives, what it looks like, and its phases.
+pub struct BossConfig { bosses: Vec<BossDef> } // The whole of `data/bosses.json`.
+BossConfig::from_json(text: &str) -> Result<Self, Box<dyn Error>> // Parses and validates the JSON text.
+BossConfig::load(path: &Path) -> Result<Self, Box<dyn Error>> // Loads `data/bosses.json` from a file path.
+BossConfig::load_default() -> Result<Self, Box<dyn Error>> // Loads `data/bosses.json` from the repo.
+BossConfig::for_place(&self, place: &str) -> Option<&BossDef> // The boss guarding `place`, if any.
+BossConfig::by_id(&self, id: &str) -> Option<&BossDef> // The boss with this id, if any.
+BossConfig::validate(&self) -> Result<(), String> // Checks ids are unique, health is positive, and phases start at 1.0 and fall in order.
+
+game_zombie/src/bosses/mod.rs
+pub mod config
+pub mod state
+
+game_zombie/src/bosses/state.rs
+pub fn hit_multiplier(armor: &BossArmor, from_back: bool, ap: bool) -> f32 // Hit multiplier for one hit. Armor-piercing rounds use `ap_mult` from any side; otherwise a hit
+pub fn phase_index_for(def: &BossDef, frac: f32) -> usize // The phase index for a health fraction: the last phase whose `below_frac` is at least `frac`.
+pub struct HitOutcome { dealt: f32, killed: bool } // What one hit did to the boss.
+pub enum BossAction { Charge, Stomp, CallZombies, Heal, Burrow } // One thing a boss wants done this tick. The caller applies it to the world.
+pub struct BossState { id: String, health: f32, max: f32, phase: usize, charge_cd: f32, scream_cd: f32, dead: bool } // Live state of one boss.
+BossState::new(def: &BossDef) -> Self // A fresh boss at full health, phase 0, no cooldowns.
+BossState::health(&self) -> f32
+BossState::health_frac(&self) -> f32 // Health as `0..=1`.
+BossState::is_dead(&self) -> bool
+BossState::phase_index(&self) -> usize
+BossState::phase<'a>(&self, def: &'a BossDef) -> &'a BossPhase // The active phase (index is kept inside the list by `apply_hit`).
+BossState::apply_hit(&mut self, def: &BossDef, amount: f32, from_back: bool, ap: bool) -> HitOutcome // Takes one hit. Phases only move forward. A dead boss takes nothing.
+BossState::tick(&mut self, def: &BossDef, dt: f32, target_dist_m: f32) -> Vec<BossAction> // Advances cooldowns and returns the actions this phase allows. `target_dist_m` is the
+
 game_zombie/src/chasing.rs
 pub fn count_chasing_near(zombies: impl IntoIterator<Item = (Vec3, bool)>, pos: Vec3, radius: f32,) -> usize // Counts entries whose flag is true (chasing or attacking) and whose flat (XZ) distance to
 
@@ -274,6 +306,7 @@ pub mod street_herds
 pub mod stadium_horde
 pub mod zombie
 pub mod zombie_voices
+pub mod bosses
 pub mod chasing
 pub mod crowd
 pub mod far_lod

@@ -31,8 +31,12 @@ impl WorldGenerator {
                 .map_err(|e| format!("scatter_clutter.json: {e}"))?;
             scatter.add_forest_clutter(&clutter);
         }
-        let poi = crate::poi::PoiConfig::load_from_file(read("poi.json"))
+        let mut poi = crate::poi::PoiConfig::load_from_file(read("poi.json"))
             .map_err(|e| format!("poi.json: {e}"))?;
+        // V10 D5: landmark POIs join the table (zombies and loot read it); placed in prepare below.
+        let landmarks = crate::poi_v10::LandmarkConfig::load_from_file(read("poi_v10.json"))
+            .map_err(|e| format!("poi_v10.json: {e}"))?;
+        poi.buildings.extend(landmarks.building_defs());
         let biomes_text = std::fs::read_to_string(read("biomes.json"))
             .map_err(|e| format!("biomes.json: {e}"))?;
         let biome_registry = BiomeRegistry::from_json(&biomes_text)
@@ -96,6 +100,7 @@ impl WorldGenerator {
             generator.attach_bunker();
             generator.attach_sewers();
         }
+        crate::poi_v10::prepare(&generator, &landmarks); // V10 D5
         Ok(generator)
     }
 

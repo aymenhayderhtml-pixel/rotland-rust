@@ -47,12 +47,16 @@ fn fnv_mix(hash: &mut u64, bytes: &[u8]) {
     }
 }
 
+const V10_LANDMARK_IDS: [&str; 6] =
+    ["poi_pileup", "poi_sawmill", "poi_dam", "poi_airstrip", "poi_prison", "poi_radio_ridge"];
+
 fn placement_fingerprint() -> (usize, u64) {
     let mut count = 0;
     let mut hash = 0xcbf29ce484222325u64;
     for seed in SEEDS {
         let wgen = world(seed);
-        for poi in all_pois(&wgen) {
+        // V10 D5: the six new landmark POIs are not part of the cabin placement golden
+        for poi in all_pois(&wgen).into_iter().filter(|p| !V10_LANDMARK_IDS.contains(&p.id.as_str())) {
             count += 1;
             fnv_mix(&mut hash, poi.id.as_bytes());
             fnv_mix(&mut hash, poi.building_id.as_bytes());

@@ -325,6 +325,40 @@ Gun::start_reload(&mut self, def: &WeaponDef, ammo_in_bag: u32) -> bool // Start
 Gun::cancel_reload(&mut self) // Ends a reload early without moving any ammo (used when the player switches weapon).
 Gun::update(&mut self, dt: f32) -> Option<ReloadDone> // Advances the cooldown and any reload by `dt` seconds. Returns the reload when it finishes.
 
+game_player/src/handcar/config.rs
+pub struct UpgradeConfig { armored_cost: u32, turret_cost: u32, cargo_cost: u32, cargo_extra_slots: usize, turret_range_m: f32, turret_cooldown_s: f32 } // Prices and slots of the three train car upgrades.
+pub struct HandcarConfig { max_speed_mps: f32, pump_gain_mps: f32, pump_stamina_cost: f32, stamina_max: f32, stamina_regen_per_s: f32, tired_gain_mul: f32, coast_decel_mps2: f32, station_stop_seconds: f32, train_gap_m: f32, board_radius_m: f32, upgrades: UpgradeConfig } // Pump speed, stamina, stop and boarding numbers for the handcar.
+HandcarConfig::load() -> Result<Self, String> // Loads `data/handcar.json` from the repo.
+HandcarConfig::load_from_file(path: impl AsRef<Path>) -> Result<Self, String> // Loads from an explicit file.
+HandcarConfig::from_json(json: &str) -> Result<Self, String> // Parses from JSON text.
+HandcarConfig::embedded() -> Self // The handcar JSON shipped with the game.
+
+game_player/src/handcar/mod.rs
+
+game_player/src/handcar/save.rs
+pub const KEY: &str // The key in `systems.extra`.
+pub fn to_value(state: &HandcarState, ups: &CarUpgrades) -> Value // The saved shape: where the handcar is, its stamina and the bought upgrades. A rider is not saved.
+pub fn from_value(v: Option<&Value>, cfg: &HandcarConfig) -> (HandcarState, CarUpgrades) // Reads the saved handcar and upgrades. A missing or broken value gives a fresh handcar at 0.
+
+game_player/src/handcar/state.rs
+pub enum HandcarEvent { Stopped, Departed, Blocked } // Something the frame wiring must act on.
+pub struct HandcarState { s: f32, speed: f32, dir: f32, stamina: f32, dwell: Option<(usize, f32)>, rider: bool } // The handcar's place and motion along the loop.
+HandcarState::new(s: f32, cfg: &HandcarConfig) -> Self // A parked handcar at distance `s`, with full stamina.
+HandcarState::step(&mut self, dt: f32, presses: u32, dir: f32, line: &RailLine, cfg: &HandcarConfig, train_s: Option<f32>,) -> Vec<HandcarEvent> // One frame. `presses` is how many pump presses happened this frame and `dir` the way
+HandcarState::position(&self, line: &RailLine) -> TrackPoint // The track point under the handcar (yaw flips when it rolls backward).
+HandcarState::board(&mut self, player_xz: Vec2, line: &RailLine, cfg: &HandcarConfig) -> bool // The player gets on when within `board_radius_m` of the handcar. False if already riding.
+HandcarState::dismount(&mut self) // The player gets off.
+
+game_player/src/handcar/upgrades.rs
+pub enum CarUpgrade { Armored, Turret, Cargo } // The three upgrades a train car can get.
+pub struct CarUpgrades { armored: bool, turret: bool, cargo: bool } // Which upgrades the train owns.
+CarUpgrades::owns(&self, up: CarUpgrade) -> bool // True when the upgrade is already bought.
+CarUpgrades::cost(up: CarUpgrade, cfg: &UpgradeConfig) -> u32 // The price of one upgrade.
+CarUpgrades::buy(&mut self, up: CarUpgrade, funds: &mut u32, cfg: &UpgradeConfig) -> bool // Buys `up` from `funds`. False when it is already owned or the funds are short.
+CarUpgrades::blocks_zombie_boarding(&self) -> bool // Zombies cannot board an armored train.
+CarUpgrades::extra_storage_slots(&self, cfg: &UpgradeConfig) -> usize // Extra storage slots from the cargo car.
+pub fn turret_target(zombies: &[Vec2], car: Vec2, cfg: &UpgradeConfig) -> Option<usize> // The nearest zombie inside the turret's range of the car, as an index into `zombies`.
+
 game_player/src/heavy_carry.rs
 pub struct HeavyCarryConfig { speed_mul: f32 } // Walking speed while carrying a heavy item (`data/carry.json`, key `heavySpeedMul`).
 HeavyCarryConfig::from_json(text: &str) -> Result<HeavyCarryConfig, String> // Parses the text of `data/carry.json`. Other keys (such as `_why`) are ignored.
@@ -470,6 +504,7 @@ pub mod survival
 pub mod swim_hands
 pub mod swimming
 pub mod trees
+pub mod handcar
 pub mod train
 pub mod vault
 pub mod vehicles

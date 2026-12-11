@@ -16,6 +16,7 @@ pub use game_zombie::{
     zombie, zombie_voices,
 };
 pub use game_zombie::chasing; // new: R44 safe house travel check
+pub use game_zombie::bosses; // new: V10 Z4 boss zombies
 pub use game_zombie::influence; // new: R79 influence maps (scent, noise, kill zones, camp sectors)
 pub use game_zombie::far_lod; // new: R81 far kinematic zombie LOD
 pub use game_zombie::horde_tactics; // new: R83 horde tactics (S15) and pile-up climbing
@@ -23,14 +24,14 @@ pub use game_zombie::wandering_herds; // new: R80 wandering mega-herds (S4)
 pub use game_zombie::horse_target; // new: R53-06 (shared line)
 pub use game_camp::{
     blood_moon, bounties, building, camp, camp_guards, camp_jobs, camp_nights, camp_upgrades, campfire, claims, comfort, crafting, economy, factions,
-    farming, guild, gunsmith, map, power, rescue, rescue_floor, rescue_place, team_anim, workstations,
-    world_events,
+    farming, guild, gunsmith, map, morale, power, rescue, rescue_floor, rescue_place, team_anim, workstations,
+    world_aging, world_events,
 };
 pub use game_player::{
     clothing, death_anim, downed, fishing, fp_motion, gun_feel, guns, heavy_carry, hygiene, hit_feel, hit_react, ladders, medical, melee_combo,
-    night_vision, nutrition, player, professions, riding_weapon, survival, swim_hands, swimming, train, trees, vault, vehicles, weight,
+    night_vision, nutrition, player, professions, riding_weapon, survival, swim_hands, swimming, handcar, train, trees, vault, vehicles, weight,
 };
-pub use game_world::{animal_fights, animals, crows, dogs, gadgets, grenade, guns_fire, horse_herds, horses, melee, melee_depth, melee_guard, orders, pens, projectiles, radio, raiders, safe_house};
+pub use game_world::{animal_fights, animals, crows, dogs, gadgets, grenade, guns_fire, horse_herds, horses, melee, melee_depth, melee_guard, orders, pens, livestock, projectiles, radio, raiders, safe_house};
 
 pub use game_core::armor::*;
 pub use game_core::springs; // new: R85 springs (S9)
@@ -68,6 +69,7 @@ pub use game_zombie::nests; // new: V10 W4 Z3 plague nests
 pub use game_camp::towers; // new: V10 W5 W7 radio towers
 pub use game_camp::furniture; // new: V10 W6 B7 furniture pieces
 pub use game_camp::traps; // new: V10 W5 B3 placeable traps
+pub use game_camp::main_quest; // new: V10 N5 the main story
 pub use game_zombie::poi_zombies::*;
 pub use game_zombie::spawner::{
     ActiveZombie, CampDensityRule, SpawnConfig, SpawnConfigData, SpawnContext, SpawnOrder,

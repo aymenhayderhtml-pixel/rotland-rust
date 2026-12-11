@@ -116,6 +116,12 @@ pub fn save_now(
     file.systems
         .extra
         .insert(game::towers::TOWERS_SAVE_ID.into(), play.towers.to_save());
+    // V10 Z7: livestock (penned animals and snares)
+    file.systems
+        .extra
+        .insert(crate::livestock::LIVESTOCK_SAVE_ID.into(), play.livestock.to_save());
+    // V10 W6: world aging (highest day seen)
+    file.systems.extra.insert(game::world_aging::SAVE_KEY.into(), play.world_aging.to_save());
     // V10 W5 B3: the placed traps (kind, position, wear left and turret ammo)
     file.systems
         .extra
@@ -143,6 +149,11 @@ pub fn save_now(
             .extra
             .insert(crate::train_save::KEY.into(), crate::train_save::to_extra(t));
     }
+    if let Some(h) = &actors.handcar {
+        file.systems
+            .extra
+            .insert(game::handcar::SAVE_KEY.into(), game::handcar::to_value(&h.state, &h.ups));
+    }
     if let Some(v) = play_state.metro_herds.to_save() {
         file.systems.extra.insert("street_herds".into(), v);
     }
@@ -159,6 +170,10 @@ pub fn save_now(
     file.systems
         .extra
         .insert(game::journal::JOURNAL_SAVE_ID.into(), play_state.journal.to_save());
+    // V10 N5: the main story progress
+    file.systems
+        .extra
+        .insert(game::main_quest::SAVE_ID.into(), play_state.main_quest.state().to_save());
     // V10 W1: the season state (the clock day still decides it each frame)
     file.systems
         .extra
@@ -203,6 +218,10 @@ pub fn save_now(
     // V10 PG: camp member jobs (keyed by resident index)
     if let Some(v) = crate::camp_jobs_play::to_save(actors) {
         file.systems.extra.insert(game::camp_jobs::JOBS_SAVE_ID.into(), v);
+    }
+    // V10 N3: camp morale roster
+    if let Some(npcs) = actors.camp_npcs.as_ref() {
+        file.systems.extra.insert(game::morale::MORALE_SAVE_ID.into(), npcs.director.morale_to_save());
     }
     // V10 S2: worn clothing and its wetness
     file.systems

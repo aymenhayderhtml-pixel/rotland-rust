@@ -592,6 +592,7 @@ pub mod noise
 pub mod poi
 pub mod poi_pad
 pub mod poi_loot
+pub mod poi_v10
 pub mod rail
 pub mod random
 pub mod rivers
@@ -1411,6 +1412,28 @@ pub fn flat_half_extents(def: &PoiBuildingDef, cfg: &PoiPadConfig) -> (f32, f32)
 pub fn pad_reach(def: &PoiBuildingDef, cfg: &PoiPadConfig) -> f32 // How far a point reaches into the pad's influence: flat zone plus blend band.
 pub fn flat_distance(cabin: &PoiInstance, def: &PoiBuildingDef, cfg: &PoiPadConfig, x: f32, z: f32) -> f32 // Distance (metres) from a world point to the cabin's flat zone; 0 inside it.
 pub fn pad_blend(raw: f32, x: f32, z: f32, cabins: &[PoiInstance], def: &PoiBuildingDef, cfg: &PoiPadConfig,) -> f32 // Height at one point after the cabin pads: each cabin pulls the ground to its floor level
+
+world/src/poi_v10/cache.rs
+pub fn store(seed: i32, pois: Vec<PoiInstance>) // Keeps the landmarks of one world seed.
+pub fn chunk_pois(seed: i32, coord: IVec2) -> Vec<PoiInstance> // The landmarks whose spot lies in chunk `coord`. Empty when none were stored for `seed`.
+
+world/src/poi_v10/config.rs
+pub struct LandmarkDef { building: PoiBuildingDef, max_relief_m: f32, max_radius_m: f32, min_town_m: f32, tries: u32 } // One landmark: the same building fields as data/poi.json, plus the placement rules.
+pub struct LandmarkConfig { landmarks: Vec<LandmarkDef> }
+LandmarkConfig::from_json(json: &str) -> Result<Self, serde_json::Error>
+LandmarkConfig::load_from_file(path: impl AsRef<Path>) -> Result<Self, String>
+LandmarkConfig::building_defs(&self) -> Vec<PoiBuildingDef> // Building rules for the shared POI table. Chance 0 and no biome keep the random placer
+
+world/src/poi_v10/mod.rs
+
+world/src/poi_v10/place.rs
+pub fn landmark_seed(world_seed: i32, id: &str) -> i32 // Seed for one landmark: the world seed mixed with the landmark id (FNV-1a).
+pub fn landmark_yaw(seed: i32) -> f32 // A quarter-turn yaw (radians) from the seed.
+pub fn find_spot(seed: i32, def: &LandmarkDef, origin: Vec2, accept: impl Fn(Vec2) -> bool,) -> Option<Vec2> // First spot of `def.tries` seeded draws inside the square of `max_radius_m` around `origin`
+pub fn landmark_pois(world_seed: i32, defs: &[LandmarkDef], accept: impl Fn(&LandmarkDef, Vec2) -> Option<f32>,) -> Vec<PoiInstance> // One POI per landmark that finds a spot. `accept` returns the ground height for an allowed
+
+world/src/poi_v10/prepare.rs
+pub fn prepare(generator: &WorldGenerator, config: &LandmarkConfig) // Call once after the generator is built. Stores this world's landmarks for the chunk placer.
 
 world/src/rail/data.rs
 pub struct StationDef { town: String, name: String } // One station entry: the town it serves and the name shown on the sign.

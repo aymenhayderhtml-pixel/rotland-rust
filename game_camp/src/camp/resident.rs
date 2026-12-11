@@ -49,6 +49,8 @@ pub struct CampResident {
     pub bubble: CampChatBubble,
     pub visible: bool,
     pub nav_path: game_core::nav::NavPathFollower,
+    /// V10 N3: job speed from morale, profession and traits (1.0 = normal).
+    pub work_mult: f32,
 }
 
 impl CampResident {
@@ -92,6 +94,7 @@ impl CampResident {
             bubble: CampChatBubble::new(),
             visible: true,
             nav_path: game_core::nav::NavPathFollower::default(),
+            work_mult: 1.0,
         }
     }
 
@@ -221,7 +224,7 @@ impl CampResident {
                 self.nav_path.reset();
                 self.timer -= dt;
                 if self.state == CampState::Work && self.job == CampJob::Carrier {
-                    self.work_left -= dt;
+                    self.work_left -= dt * self.work_mult;
                 }
                 if self.timer <= 0.0 {
                     CampEvent::TimerDone

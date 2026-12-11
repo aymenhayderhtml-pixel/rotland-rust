@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "shields": {
+    "shield_wood": { "blockArcDeg": 110, "meleeBlock": 0.9, "bulletBlock": 0, "maxHits": 12, "walkMul": 1.0, "staminaPerHit": 8 },
+    "shield_riot": { "blockArcDeg": 130, "meleeBlock": 0.9, "bulletBlock": 0.5, "maxHits": 30, "walkMul": 0.6, "staminaPerHit": 6 }
+  }
+}

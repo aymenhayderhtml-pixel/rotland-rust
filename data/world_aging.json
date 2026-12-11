@@ -1,0 +1,14 @@
+{
+  "first_day": 1,
+  "lamp_dead_per_day": 0.02,
+  "lamp_dead_max_share": 0.6,
+  "loot_fresh_per_day": 0.03,
+  "loot_fresh_floor": 0.25,
+  "vine_per_day": 0.02,
+  "vine_max_share": 0.5,
+  "vine_max_strips": 3,
+  "vine_height_m": 1.6,
+  "vine_width_m": 0.25,
+  "vine_spread_m": 1.0,
+  "seed": 9137
+}

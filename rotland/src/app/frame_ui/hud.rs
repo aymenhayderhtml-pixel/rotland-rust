@@ -84,6 +84,8 @@ pub(super) fn hud_panel(
 
 /// R101: the stop picker, the ride line and a track-block warning.
 fn draw_train(ctx: &egui::Context, world: &WorldState, actors: &ActorsState) {
+    // V5: the handcar speed and upgrade lines
+    crate::handcar::draw_hud(ctx, actors);
     let (Some(train), Some(wgen)) = (actors.train.as_ref(), world.world_gen.as_ref()) else {
         return;
     };
@@ -169,8 +171,14 @@ fn build_hud_state(
         state.water.map(|(w, _)| w),
         dt,
     );
-    for (item_id, count) in play_state.pending_pickups.drain(..) {
+    let picked: Vec<(String, u32)> = std::mem::take(&mut play_state.pending_pickups);
+    for (item_id, count) in picked {
         ui.hud.on_pickup(&item_id, count);
+        // V10 N5: story notes and tapes (other items return no lines)
+        let lines = play_state.main_quest.on_pickup(&item_id, &mut play_state.inventory, &mut play_state.journal);
+        for line in lines {
+            ui.hud.notify(line, hud::NotificationKind::Info);
+        }
     }
     if let Some(overlays) = ui.overlays.as_mut() {
         for notif in overlays.pending_level_ups.drain(..) {

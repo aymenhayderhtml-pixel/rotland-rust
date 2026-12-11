@@ -32,6 +32,11 @@ pub struct CampLifeDirector {
     pub chats: Vec<CampChat>,
     /// V10 B6: jobs the player gave the camp members (Workers tab).
     pub jobs: CampJobsState,
+    /// V10 N3: camp member morale roster (keyed by resident id) and its tuning (None = off).
+    pub morale: crate::morale::CampMorale,
+    pub morale_cfg: Option<crate::morale::MoraleConfig>,
+    pub morale_day: i32,
+    pub morale_attacked: bool,
     pub manual_only: bool,
     pub day: i32,
     last_hour: f32,
@@ -64,6 +69,10 @@ impl CampLifeDirector {
             guards,
             chats: Vec::new(),
             jobs: CampJobsState::from_repo(),
+            morale: crate::morale::CampMorale::default(),
+            morale_cfg: crate::morale::load_morale_config(),
+            morale_day: -1,
+            morale_attacked: false,
             manual_only: false,
             day: 1,
             // godot: Settlement/CampLifeDirector.cs:196

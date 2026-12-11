@@ -1,0 +1,45 @@
+{
+  "species": [
+    {
+      "id": "chicken",
+      "name": "Chicken",
+      "feedItems": ["canned_beans", "apple"],
+      "feedDaysPerItem": 1.0,
+      "maxHp": 20.0,
+      "starveHpPerDay": 8.0,
+      "product": "egg",
+      "productPerDay": 0.8,
+      "productAmount": 1,
+      "breedChancePerDay": 0.05
+    },
+    {
+      "id": "goat",
+      "name": "Goat",
+      "feedItems": ["canned_beans", "apple"],
+      "feedDaysPerItem": 2.0,
+      "maxHp": 60.0,
+      "starveHpPerDay": 5.0,
+      "product": "goat_milk",
+      "productPerDay": 0.5,
+      "productAmount": 1,
+      "breedChancePerDay": 0.02
+    },
+    {
+      "id": "rabbit",
+      "name": "Rabbit",
+      "feedItems": ["apple"],
+      "feedDaysPerItem": 1.0,
+      "maxHp": 8.0,
+      "starveHpPerDay": 6.0,
+      "product": null,
+      "productPerDay": 0.0,
+      "productAmount": 0,
+      "breedChancePerDay": 0.08
+    }
+  ],
+  "snare": {
+    "catchChancePerHour": 0.06,
+    "maxBushDistanceM": 12.0,
+    "catchSpecies": "rabbit"
+  }
+}

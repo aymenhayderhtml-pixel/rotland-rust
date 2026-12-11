@@ -593,6 +593,7 @@ pub mod animals
 pub mod crows
 pub mod dogs
 pub mod gadgets
+pub mod livestock
 pub mod grenade
 pub mod guns_fire
 pub mod horse_herds
@@ -606,6 +607,40 @@ pub mod projectiles
 pub mod raiders
 pub mod radio
 pub mod safe_house
+
+game_world/src/livestock/animal.rs
+pub struct PenOutput { products: u32, newborn: bool } // What one day of pen life made.
+pub struct PennedAnimal { species: String, hp: f32, stock_days: f32, product_progress: f32 }
+PennedAnimal::new(spec: &SpeciesSpec) -> Self // A new animal at full health with no feed.
+PennedAnimal::is_alive(&self) -> bool
+PennedAnimal::is_thin(&self) -> bool
+PennedAnimal::feed(&mut self, spec: &SpeciesSpec, item_id: &str) -> bool // Adds feed from one item. Returns false when the item is not feed for this species
+PennedAnimal::advance(&mut self, spec: &SpeciesSpec, dt_days: f32, rng: &mut LivestockRng) -> PenOutput // Runs `dt_days` of pen life. Fed time makes products and may breed; unfed time costs health.
+
+game_world/src/livestock/config.rs
+pub struct SpeciesSpec { id: String, name: String, feed_items: Vec<String>, feed_days_per_item: f32, max_hp: f32, starve_hp_per_day: f32, product: Option<String>, product_per_day: f32, product_amount: u32, breed_chance_per_day: f32 } // One animal kind kept in a pen (chicken, goat, rabbit).
+pub struct SnareConfig { catch_chance_per_hour: f32, max_bush_distance_m: f32, catch_species: String } // Wire snare numbers.
+pub struct LivestockConfig { species: Vec<SpeciesSpec>, snare: SnareConfig } // Everything in `data/livestock.json`.
+LivestockConfig::from_repo() -> Result<Self, String> // Loads `data/livestock.json` from the repository path.
+LivestockConfig::from_path(path: &Path) -> Result<Self, String> // Loads the config from a JSON file at `path`.
+LivestockConfig::from_json(json: &str) -> Result<Self, String> // Parses the config from a JSON string.
+LivestockConfig::species(&self, id: &str) -> Option<&SpeciesSpec> // Finds one species by id.
+
+game_world/src/livestock/mod.rs
+
+game_world/src/livestock/rng.rs
+pub struct LivestockRng { state: u64 } // Seeded generator. The same seed always gives the same rolls.
+LivestockRng::new(seed: u64) -> Self
+LivestockRng::next_u64(&mut self) -> u64 // Next 64 random bits.
+LivestockRng::next_unit(&mut self) -> f32 // Random number in `[0, 1)`.
+
+game_world/src/livestock/snare.rs
+pub fn catch_chance(cfg: &SnareConfig, hours: f32) -> f32 // Chance that a snare catches something during `hours` of game time.
+pub fn can_place_near_bush(cfg: &SnareConfig, distance_to_bush_m: f32) -> bool // True when a snare may be placed this far from the nearest bush.
+pub struct Snare { set: bool, caught: bool } // One placed snare. `set` means it is on the ground, `caught` means it holds an animal.
+Snare::place(&mut self) -> bool // Sets the snare. Returns false if one is already on the ground.
+Snare::advance(&mut self, cfg: &SnareConfig, hours: f32, rng: &mut LivestockRng) -> bool // Runs `hours` of game time. Returns true on the step that catches an animal.
+Snare::collect(&mut self) -> bool // Takes the animal out of a caught snare. The snare is then gone. Returns true if
 
 game_world/src/melee.rs
 pub struct Attacker { id: u64, position: Vec3, facing: Vec3, eye: Vec3 } // The one who swings. `facing` gives the swing direction; its height is ignored.

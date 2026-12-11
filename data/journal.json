@@ -76,5 +76,20 @@
     { "id": "iron_remnant", "name": "Iron Remnant", "text": "Old army people and gunmakers. They value order and steel." },
     { "id": "scrap_raiders", "name": "Scrap Raiders", "text": "Bandits of the roads and the scrap piles. They start hostile." }
   ],
-  "notes": []
+  "notes": [
+    {"id": "mq_hosp_1", "name": "Admission sheet", "text": "Patient 41. Bitten on the forearm at the Sector 4 depot. Brought in by two guards. We were told the wound was clean. It was not."},
+    {"id": "mq_hosp_2", "name": "Ward log, night shift", "text": "Three more from the same depot. They wake up cold. The cold ones do not eat, they stand at the doors. Nurse Hale locked the ward."},
+    {"id": "mq_hosp_3", "name": "Doctor's last note", "text": "Sector 4 is not a quarantine any more. The generators are for the lab, not for us. If anyone reads this: do not go down to the sewers alone."},
+    {"id": "mq_sew_1", "name": "Lab runoff report", "text": "The lab drain runs straight under Sector 4. The runoff is green and it does not dilute. Samples went north in a sealed case."},
+    {"id": "mq_sew_2", "name": "Crew chalk marks", "text": "Scratched on the wall: a tally of names, then a line through each one. The last name is 'Mara'. The line through it is still wet."},
+    {"id": "mq_sew_3", "name": "Sealed case label", "text": "Deep Hall, gate code on the inside of the lid. Whoever moved this did not want to come back for it. Take the case to the mine."},
+    {"id": "mq_mine_1", "name": "Survey chalk", "text": "The deep hall was sealed on the 3rd. The crew wrote the depth on every pillar. Below the last pillar, the numbers stop and a warning starts."},
+    {"id": "mq_mine_2", "name": "Lab tape: day 9", "text": "Radio tape, hissing. We heard them under the floor. Not walking. Knocking, in rhythm. The camp thinks we are lying about the ore."},
+    {"id": "mq_mine_3", "name": "The sealing order", "text": "Order signed by the district chief: seal the deep hall, keep the lab power on, and say nothing on the air. The signature is shaky. He knew."},
+    {"id": "mq_bunk_1", "name": "Control room log", "text": "Power to the lab: on. Power to the north gate: off. The gate was closed by hand, from the inside, by the night operator."},
+    {"id": "mq_bunk_2", "name": "Operator's pencil note", "text": "I can keep it shut for one more week. After that the herd finds the vents. Tell the camp to head for the mall roof. The radio still reaches there."},
+    {"id": "mq_bunk_3", "name": "Evacuation list", "text": "Forty names. Eleven ticked. The rest have a red line. Mara is ticked, in a different hand."},
+    {"id": "mq_mall_1", "name": "Final broadcast tape", "text": "This is Sector 4 radio. The lab is lost. If you can hear this, the north gate is open for four more nights. Anyone with a working radio, come to the mall roof."},
+    {"id": "mq_mall_2", "name": "Rescue call tape", "text": "A child's voice, then static. Then the same three words, over and over: 'We are here.' Someone is still alive out there and waiting for an answer."}
+  ]
 }

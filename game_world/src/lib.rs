@@ -7,6 +7,7 @@ pub mod animals;
 pub mod crows;
 pub mod dogs;
 pub mod gadgets;
+pub mod livestock;
 pub mod grenade;
 pub mod guns_fire;
 pub mod horse_herds;

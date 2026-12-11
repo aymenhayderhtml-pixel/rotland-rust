@@ -176,6 +176,8 @@ fn step_playing(ctx: &mut Ctx, downed: bool) {
         ctx.actors,
         ctx.play,
     );
+    // V5: the rail handcar (runs after the train so the train's distance is current)
+    crate::handcar::step_frame(ctx.dt, ctx.input, ctx.ui.keys.interact, ctx.world, ctx.actors, ctx.play);
     let horse_phase = step_horse(ctx);
 
     let in_car = ctx.actors.riding.car_id().is_some();

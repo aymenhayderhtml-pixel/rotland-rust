@@ -14,6 +14,7 @@ pub mod bench;
 pub mod frame_actors;
 mod frame_boats;
 mod frame_actors_combat;
+mod shield_hold;
 mod frame_actors_move;
 mod frame_camp_guards;
 mod frame_camp_nights;

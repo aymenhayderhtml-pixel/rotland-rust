@@ -26,6 +26,7 @@ mod stadium_horde_tests;
 mod metro_spawn_park_tests;
 pub mod zombie;
 pub mod zombie_voices;
+pub mod bosses;
 pub mod chasing;
 pub mod crowd;
 pub mod far_lod;

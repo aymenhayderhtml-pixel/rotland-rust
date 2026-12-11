@@ -53,6 +53,9 @@ pub(super) fn restore_saved_game(
         saved_train,
         session.seed as u64,
     ));
+    // V5: the rail handcar (a missing save value parks it past the first station)
+    let saved_handcar = save_file.as_ref().and_then(|f| f.systems.extra.get(game::handcar::SAVE_KEY));
+    actors.handcar = Some(crate::handcar::HandcarWorld::new(saved_handcar, world_gen.rail()));
     // The river boat (R50-08): its saved place, or moored at the mire_creek stretch (old saves too)
     if let (Some(bw), Some(reach)) = (actors.boats.as_mut(), crate::boat_river::reach_for_world(world_gen)) {
         bw.add_river_boat(reach, world_gen);
@@ -97,6 +100,15 @@ pub(super) fn restore_saved_game(
         play.towers.ensure_built(world_gen);
         if let Some(v) = file.systems.extra.get(game::towers::TOWERS_SAVE_ID) {
             play.towers.load_from_save(v);
+        }
+        // V10 Z7: livestock (old saves have no key: empty pen)
+        play.livestock.ensure_ready();
+        if let Some(v) = file.systems.extra.get(crate::livestock::LIVESTOCK_SAVE_ID) {
+            play.livestock.load_from_save(v);
+        }
+        // V10 W6: world aging (old saves have no key: day 0)
+        if let Some(v) = file.systems.extra.get(game::world_aging::SAVE_KEY) {
+            play.world_aging.load_from_save(v);
         }
         // V10 W5 B3: placed traps (old saves have no key: none)
         if let Some(v) = file.systems.extra.get(game::traps::TRAPS_SAVE_ID) {
@@ -184,6 +196,10 @@ pub(super) fn restore_saved_game(
             if let Some(v) = file.systems.extra.get(game::journal::JOURNAL_SAVE_ID) {
                 play_state.journal.from_save(v);
             }
+            // V10 N5: the main story (old saves: nothing read yet)
+            if let Some(v) = file.systems.extra.get(game::main_quest::SAVE_ID) {
+                let _ = play_state.main_quest.state_mut().from_save(v);
+            }
             if let Some(v) = file.systems.extra.get("metro_radio") {
                 play.metro_radio.restore_save(v);
             }
@@ -202,6 +218,13 @@ pub(super) fn restore_saved_game(
                 && let Err(e) = npcs.director.jobs.from_save(v)
             {
                 log::warn!("camp jobs not loaded: {e}");
+            }
+            // V10 N3: camp morale roster (an old save has no key: members are added on the next frame)
+            if let Some(f) = save_file.as_ref()
+                && let Some(v) = f.systems.extra.get(game::morale::MORALE_SAVE_ID)
+                && let Some(npcs) = actors.camp_npcs.as_mut()
+            {
+                npcs.director.morale_from_save(v);
             }
             let warnings = crate::session::restore_play(file, play_state);
             for w in warnings {

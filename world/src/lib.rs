@@ -25,6 +25,7 @@ pub mod noise;
 pub mod poi;
 pub mod poi_pad;
 pub mod poi_loot;
+pub mod poi_v10; // V10 D5 landmark POIs
 pub mod rail;
 pub mod random;
 pub mod rivers;

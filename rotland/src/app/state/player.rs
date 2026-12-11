@@ -116,6 +116,8 @@ pub struct ActorsState {
     pub carts: Option<crate::carts::CartPlay>,
     /// R101: the passenger train running the outer rail loop.
     pub train: Option<crate::train_play::TrainWorld>,
+    /// V5: the rail handcar on the train loop (saved under "handcar").
+    pub handcar: Option<crate::handcar::HandcarWorld>,
     pub car_input: game::CarInput,
     pub car_camera: game::CarCamera,
     pub car_solids: car_solid::ParkedCarSolids,
@@ -126,6 +128,8 @@ pub struct ActorsState {
     pub slide: game::SlideState,
     pub hit_react: game::HitReactState,
     pub guard: game::GuardState,
+    /// V10 C7-WIRE: the shield in the off hand (item id + wear), None when no shield is held.
+    pub shield: Option<crate::shields::HeldShield>,
     pub shove_scratch: Vec<(u64, Vec3)>,
     pub open_trunk: Option<String>,
     /// Mini-map noise rings from guns, the car and screams (R61-10).

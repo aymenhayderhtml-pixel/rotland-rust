@@ -11,6 +11,12 @@ use crate::items::Inventory;
 pub struct ArmorItemDef {
     pub slot: String,
     pub reduce: f32,
+    /// Extra carried weight in kg (V10 C7 tiers). Missing = 0.
+    #[serde(default)]
+    pub weight: f32,
+    /// Noise added while running, 0 = silent. Missing = 0.
+    #[serde(default)]
+    pub noise: f32,
 }
 
 /// Armor configuration loaded from `data/armor.json`.
@@ -50,24 +56,44 @@ impl ArmorConfig {
     }
 }
 
-/// Sums the best `reduce` per armor slot carried in `inventory`, capped at `cfg.max_reduce`.
-pub fn armor_reduction(inventory: &Inventory, cfg: &ArmorConfig) -> f32 {
-    let mut best_by_slot: BTreeMap<&str, f32> = BTreeMap::new();
+/// The best carried item per armor slot (highest `reduce`), in slot-name order.
+fn best_per_slot<'a>(inventory: &Inventory, cfg: &'a ArmorConfig) -> BTreeMap<&'a str, &'a ArmorItemDef> {
+    let mut best: BTreeMap<&str, &ArmorItemDef> = BTreeMap::new();
     for stack in inventory.slots().iter().flatten() {
         if stack.count == 0 {
             continue;
         }
         if let Some(def) = cfg.items.get(&stack.item_id) {
-            let reduce = def.reduce.max(0.0);
-            let entry = best_by_slot.entry(def.slot.as_str()).or_insert(0.0);
-            if reduce > *entry {
-                *entry = reduce;
+            let keep = match best.get(def.slot.as_str()) {
+                Some(cur) => def.reduce.max(0.0) > cur.reduce.max(0.0),
+                None => true,
+            };
+            if keep {
+                best.insert(def.slot.as_str(), def);
             }
         }
     }
-    let total: f32 = best_by_slot.values().sum();
+    best
+}
+
+/// Sums the best `reduce` per armor slot carried in `inventory`, capped at `cfg.max_reduce`.
+pub fn armor_reduction(inventory: &Inventory, cfg: &ArmorConfig) -> f32 {
+    let total: f32 = best_per_slot(inventory, cfg)
+        .values()
+        .map(|d| d.reduce.max(0.0))
+        .sum();
     let cap = cfg.max_reduce.clamp(0.0, 1.0);
     total.clamp(0.0, cap)
+}
+
+/// Total weight in kg of the best armor piece per slot carried in `inventory`.
+pub fn armor_weight(inventory: &Inventory, cfg: &ArmorConfig) -> f32 {
+    best_per_slot(inventory, cfg).values().map(|d| d.weight.max(0.0)).sum()
+}
+
+/// Run noise of the worn armor: the sum of the best piece per slot. Heavier metal is louder.
+pub fn armor_run_noise(inventory: &Inventory, cfg: &ArmorConfig) -> f32 {
+    best_per_slot(inventory, cfg).values().map(|d| d.noise.max(0.0)).sum()
 }
 
 /// Applies armor damage reduction to a raw bite damage `d`: `d * (1 - reduction)`.
@@ -85,7 +111,9 @@ mod tests {
                 "maxReduce": 0.5,
                 "items": {
                     "body_armor": { "slot": "body", "reduce": 0.35 },
-                    "army_helmet": { "slot": "head", "reduce": 0.15 }
+                    "army_helmet": { "slot": "head", "reduce": 0.15 },
+                    "gear_scrap_body": { "slot": "body", "reduce": 0.2, "weight": 3.5, "noise": 0.1 },
+                    "gear_padded_body": { "slot": "body", "reduce": 0.08, "weight": 0.8 }
                 }
             }"#,
         )
@@ -107,5 +135,19 @@ mod tests {
         inv.add("army_helmet", 1);
         assert!((armor_reduction(&inv, &cfg) - 0.5).abs() < 1e-6);
         assert!((apply_armor_damage(20.0, 0.5) - 10.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn weight_and_noise_follow_best_piece() {
+        let cfg = sample_cfg();
+        let mut inv = Inventory::new();
+        inv.add("gear_padded_body", 1);
+        assert!((armor_weight(&inv, &cfg) - 0.8).abs() < 1e-6);
+        assert_eq!(armor_run_noise(&inv, &cfg), 0.0);
+
+        inv.add("gear_scrap_body", 1);
+        // Scrap beats padded in the body slot, so its weight and noise count instead.
+        assert!((armor_weight(&inv, &cfg) - 3.5).abs() < 1e-6);
+        assert!((armor_run_noise(&inv, &cfg) - 0.1).abs() < 1e-6);
     }
 }

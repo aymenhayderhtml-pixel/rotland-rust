@@ -22,7 +22,9 @@ pub mod furniture;
 pub mod guild;
 pub mod gunsmith;
 pub mod jobs;
+pub mod main_quest; // new: V10 N5 the main story
 pub mod map;
+pub mod morale;
 pub mod power;
 pub mod rescue;
 pub mod rescue_place;
@@ -31,6 +33,7 @@ pub mod team_anim;
 pub mod towers;
 pub mod traps;
 pub mod workstations;
+pub mod world_aging;
 pub mod world_events;
 
 pub use bounties::*;

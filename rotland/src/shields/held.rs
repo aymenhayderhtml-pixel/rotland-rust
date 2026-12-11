@@ -1,0 +1,95 @@
+//! Shield held in the off hand (V10 C7-WIRE). Which shield the bag holds, and how melee bites hit it.
+//! No engine types except the bag, so the rules stay easy to test.
+
+use game::Inventory;
+
+use super::block::ShieldState;
+use super::config::ShieldsConfig;
+
+/// The shield in the off hand: its item id and its wear state.
+pub type HeldShield = (String, ShieldState);
+
+/// The first shield item id that the bag holds, if any.
+pub fn shield_in_bag(inv: &Inventory, cfg: &ShieldsConfig) -> Option<String> {
+    cfg.shields.keys().find(|id| inv.count(id.as_str()) > 0).cloned()
+}
+
+/// Keeps `held` in step with the bag. A new shield starts fresh; no shield clears it.
+pub fn sync_held(held: &mut Option<HeldShield>, bag_id: Option<&str>, cfg: &ShieldsConfig, raise: bool) {
+    let Some(def) = bag_id.and_then(|id| cfg.get(id).map(|d| (id, d))) else {
+        *held = None;
+        return;
+    };
+    let (id, def) = def;
+    let same = held.as_ref().is_some_and(|(hid, _)| hid == id);
+    if !same {
+        *held = Some((id.to_string(), ShieldState::new(def)));
+    }
+    if let Some((_, st)) = held.as_mut() {
+        st.set_raised(raise);
+    }
+}
+
+/// Runs melee bites through a raised shield. Returns the damage per bite that still gets through.
+/// `forward` is the player's facing and `to_attacker` points from the player to the attacker (xz).
+pub fn block_bites(
+    held: &mut Option<HeldShield>,
+    cfg: &ShieldsConfig,
+    forward: [f32; 2],
+    to_attacker: [f32; 2],
+    bites: &[f32],
+) -> Vec<f32> {
+    let Some((id, st)) = held.as_mut() else {
+        return bites.to_vec();
+    };
+    let Some(def) = cfg.get(id.as_str()) else {
+        return bites.to_vec();
+    };
+    bites
+        .iter()
+        .map(|&d| st.resolve_melee(def, forward, to_attacker, d).damage)
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cfg() -> ShieldsConfig {
+        ShieldsConfig::from_json(
+            r#"{"shields":{"shield_wood":{"blockArcDeg":120.0,"meleeBlock":0.8,"bulletBlock":0.0,
+            "maxHits":2,"walkMul":1.0,"staminaPerHit":5.0}}}"#,
+        )
+        .expect("test shield json")
+    }
+
+    #[test]
+    fn raised_shield_blocks_front_bite_and_breaks() {
+        let cfg = cfg();
+        let mut held = None;
+        sync_held(&mut held, Some("shield_wood"), &cfg, true);
+        let front = block_bites(&mut held, &cfg, [0.0, -1.0], [0.0, -1.0], &[10.0]);
+        assert!((front[0] - 2.0).abs() < 1e-4);
+        let _ = block_bites(&mut held, &cfg, [0.0, -1.0], [0.0, -1.0], &[10.0]);
+        let (_, st) = held.as_ref().expect("held");
+        assert!(st.broken());
+    }
+
+    #[test]
+    fn lowered_or_side_bite_passes_full_damage() {
+        let cfg = cfg();
+        let mut held = None;
+        sync_held(&mut held, Some("shield_wood"), &cfg, false);
+        let out = block_bites(&mut held, &cfg, [0.0, -1.0], [0.0, -1.0], &[10.0]);
+        assert_eq!(out, vec![10.0]);
+    }
+
+    #[test]
+    fn no_shield_clears_held() {
+        let cfg = cfg();
+        let mut held = None;
+        sync_held(&mut held, Some("shield_wood"), &cfg, true);
+        sync_held(&mut held, None, &cfg, true);
+        assert!(held.is_none());
+    }
+}

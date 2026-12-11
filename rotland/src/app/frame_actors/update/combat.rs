@@ -81,6 +81,7 @@ pub(super) fn step_guard_and_weapons(
         ctx.play,
         ctx.session,
     );
+    crate::app::shield_hold::step_shield(ctx.input, captured, ctx.dead, downed, in_car || horse_busy, ctx.actors, ctx.play);
     step_ranged_and_projectiles(
         ctx.input,
         ctx.dt,

@@ -160,6 +160,8 @@ pub struct CampJobWorker {
     pub role: String,
     /// Assigned job id, or `None` for no job.
     pub job: Option<String>,
+    /// V10 N3: profession, traits and morale line (empty when none).
+    pub morale: String,
 }
 
 /// One assignable job row in the Workers panel.

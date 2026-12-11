@@ -2,12 +2,14 @@ game_core/src/actions.rs
 pub struct Actions { move_vec: Vec2, sprint: bool, crouch: bool, jump: bool, toggle_camera: bool, zoom: f32, aim: bool, look_delta: (f32, f32) } // Player input actions for one frame, mapped from raw device input.
 
 game_core/src/armor.rs
-pub struct ArmorItemDef { slot: String, reduce: f32 } // One wearable armor item entry in `data/armor.json`.
+pub struct ArmorItemDef { slot: String, reduce: f32, weight: f32, noise: f32 } // One wearable armor item entry in `data/armor.json`.
 pub struct ArmorConfig { max_reduce: f32, items: BTreeMap<String, ArmorItemDef> } // Armor configuration loaded from `data/armor.json`.
 ArmorConfig::from_repo() -> Result<Self, String> // Loads `data/armor.json` from the repository root.
 ArmorConfig::load(path: &Path) -> Result<Self, String> // Reads an armor JSON file at `path`.
 ArmorConfig::from_json(raw: &str) -> Result<Self, String> // Parses armor configuration from JSON text.
 pub fn armor_reduction(inventory: &Inventory, cfg: &ArmorConfig) -> f32 // Sums the best `reduce` per armor slot carried in `inventory`, capped at `cfg.max_reduce`.
+pub fn armor_weight(inventory: &Inventory, cfg: &ArmorConfig) -> f32 // Total weight in kg of the best armor piece per slot carried in `inventory`.
+pub fn armor_run_noise(inventory: &Inventory, cfg: &ArmorConfig) -> f32 // Run noise of the worn armor: the sum of the best piece per slot. Heavier metal is louder.
 pub fn apply_armor_damage(damage: f32, reduction: f32) -> f32 // Applies armor damage reduction to a raw bite damage `d`: `d * (1 - reduction)`.
 
 game_core/src/damage.rs

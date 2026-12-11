@@ -99,6 +99,8 @@ pub struct PlayState {
     pub hints: Option<game::HintSystem>,
     /// The auto journal (V10 P6): what the player has seen and done, saved under "journal".
     pub journal: game::journal::Journal,
+    /// The main story (V10 N5): note reads, act pins and the ending, saved under "main_quest".
+    pub main_quest: crate::main_quest::MainQuest,
     /// Items collected this frame for HUD pickup popups.
     pub pending_pickups: Vec<(String, u32)>,
     /// AI director pacing pressure and wave hordes.
@@ -252,6 +254,7 @@ impl PlayState {
                 log::warn!("data/journal.json: {e}; the journal starts empty");
                 game::journal::Journal::default()
             }),
+            main_quest: crate::main_quest::MainQuest::load(),
             pending_pickups: Vec::new(),
             director,
             player_health: 1.0,

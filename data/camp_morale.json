@@ -1,0 +1,32 @@
+{
+  "_why": "V10 N3: camp member morale (0-max), traits and profession job/guard multipliers. Gains and losses are points per night. Traits add work/guard multipliers and a nightly morale nudge.",
+  "start": 60,
+  "max": 100,
+  "foodKindsNeeded": 3,
+  "gain": { "foodVariety": 4, "comfort": 3, "bed": 3, "nightWon": 6, "hunger": 0, "death": 0, "raid": 0, "noBed": 0 },
+  "loss": { "foodVariety": 0, "comfort": 0, "bed": 0, "nightWon": 0, "hunger": 6, "death": 8, "raid": 5, "noBed": 4 },
+  "lowBelow": 25,
+  "highAbove": 85,
+  "lowWorkMult": 0.6,
+  "highWorkBonus": 0.1,
+  "leaveBelow": 10,
+  "leaveChance": 0.25,
+  "downedDeathChance": 0.3,
+  "traitsMin": 1,
+  "traitsMax": 2,
+  "professions": {
+    "medic": { "work": 1.0, "guard": 0.9 },
+    "mechanic": { "work": 1.1, "guard": 0.9 },
+    "hunter": { "work": 1.0, "guard": 1.1 },
+    "soldier": { "work": 1.0, "guard": 1.3 },
+    "farmer": { "work": 1.2, "guard": 0.8 }
+  },
+  "traits": [
+    { "id": "brave", "name": "Brave", "workMult": 1.0, "guardMult": 1.25, "moralePerNight": 0, "downedDeathBonus": -0.15 },
+    { "id": "coward", "name": "Coward", "workMult": 1.0, "guardMult": 0.7, "moralePerNight": -1, "downedDeathBonus": 0.1 },
+    { "id": "lazy", "name": "Lazy", "workMult": 0.8, "guardMult": 1.0, "moralePerNight": 0, "downedDeathBonus": 0 },
+    { "id": "hard_worker", "name": "Hard worker", "workMult": 1.2, "guardMult": 1.0, "moralePerNight": -0.5, "downedDeathBonus": 0 },
+    { "id": "cheerful", "name": "Cheerful", "workMult": 1.0, "guardMult": 1.0, "moralePerNight": 1.5, "downedDeathBonus": 0 },
+    { "id": "grumpy", "name": "Grumpy", "workMult": 1.0, "guardMult": 1.0, "moralePerNight": -1.5, "downedDeathBonus": 0 }
+  ]
+}

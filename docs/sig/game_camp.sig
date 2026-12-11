@@ -292,7 +292,7 @@ CampLifeConfig::load_default() -> Result<CampLifeData, String> // Loads the real
 CampLifeConfig::from_json(json: &str) -> Result<CampLifeData, serde_json::Error>
 
 game_camp/src/camp/director.rs
-pub struct CampLifeDirector { site: SettlementSite, data: CampLifeData, planner: CampPlanner, rng: DotnetRandom, residents: Vec<CampResident>, fixed_npcs: Vec<SettlementNpc>, guards: Vec<SettlementGuard>, chats: Vec<CampChat>, jobs: CampJobsState, manual_only: bool, day: i32, last_hour: f32 } // Runs the camp's living residents, marker NPCs, and guards (Godot: CampLifeDirector.cs).
+pub struct CampLifeDirector { site: SettlementSite, data: CampLifeData, planner: CampPlanner, rng: DotnetRandom, residents: Vec<CampResident>, fixed_npcs: Vec<SettlementNpc>, guards: Vec<SettlementGuard>, chats: Vec<CampChat>, jobs: CampJobsState, morale: crate::morale::CampMorale, morale_cfg: Option<crate::morale::MoraleConfig>, morale_day: i32, morale_attacked: bool, manual_only: bool, day: i32, last_hour: f32 } // Runs the camp's living residents, marker NPCs, and guards (Godot: CampLifeDirector.cs).
 CampLifeDirector::new(site: SettlementSite, data: CampLifeData, cfg: &SettlementConfigData) -> Self
 CampLifeDirector::from_data_dir(site: SettlementSite, data_dir: impl AsRef<Path>) -> Result<Self, String> // Loads configs from data/ directory and creates the director.
 CampLifeDirector::residents(&self) -> &[CampResident]
@@ -357,7 +357,7 @@ CampPlanner::free_seat(&mut self, r_idx: usize, residents: &mut [CampResident])
 
 game_camp/src/camp/resident.rs
 pub struct ResidentOutput { id: String, role: String, model_name: String, position: Vec3, yaw: f32, animation: String, chat_line: Option<String>, visible: bool } // Per-frame visual output for drawing a resident via humanoid animator.
-pub struct CampResident { index: usize, id: String, role: String, model_name: String, position: Vec3, yaw: f32, state: CampState, next: CampNext, goal: Vec3, timer: f32, job: CampJob, work_left: f32, carry_spot: usize, seat: Option<usize>, chat_id: Option<usize>, last_greet_day: i32, greets: u32, greet_target: Vec3, greet_left: f32, walk_speed: f32, tempo_scale: f32, animation: String, aim_pose: Option<String>, bubble: CampChatBubble, visible: bool, nav_path: game_core::nav::NavPathFollower } // One camp resident's own state (Godot: CampResident.cs).
+pub struct CampResident { index: usize, id: String, role: String, model_name: String, position: Vec3, yaw: f32, state: CampState, next: CampNext, goal: Vec3, timer: f32, job: CampJob, work_left: f32, carry_spot: usize, seat: Option<usize>, chat_id: Option<usize>, last_greet_day: i32, greets: u32, greet_target: Vec3, greet_left: f32, walk_speed: f32, tempo_scale: f32, animation: String, aim_pose: Option<String>, bubble: CampChatBubble, visible: bool, nav_path: game_core::nav::NavPathFollower, work_mult: f32 } // One camp resident's own state (Godot: CampResident.cs).
 CampResident::new(index: usize, id: impl Into<String>, role: impl Into<String>, model_name: impl Into<String>, position: Vec3, yaw: f32, walk_speed: f32, tempo_scale: f32,) -> Self
 CampResident::can_interact(&self) -> bool
 CampResident::is_greeting(&self) -> bool
@@ -1592,7 +1592,9 @@ pub mod furniture
 pub mod guild
 pub mod gunsmith
 pub mod jobs
+pub mod main_quest
 pub mod map
+pub mod morale
 pub mod power
 pub mod rescue
 pub mod rescue_place
@@ -1601,7 +1603,40 @@ pub mod team_anim
 pub mod towers
 pub mod traps
 pub mod workstations
+pub mod world_aging
 pub mod world_events
+
+game_camp/src/main_quest/config.rs
+pub struct QuestItem { item: String, count: u32 } // One item given out as a reward (an item id from data/items.json).
+pub struct QuestNote { id: String, title: String, text: String, pos: [f32; 3] } // One note or tape. Its `id` is also its item id and its journal id.
+pub struct QuestAct { id: String, title: String, world: String, notes: Vec<QuestNote>, reward: Vec<QuestItem> } // One act of the story, told in one inside world.
+pub struct QuestChoice { id: String, text: String } // One answer on the final radio.
+pub struct QuestEnding { title: String, text: String, choices: Vec<QuestChoice>, reward: Vec<QuestItem> } // The ending after the last act.
+pub struct MainQuestConfig { title: String, acts: Vec<QuestAct>, ending: QuestEnding } // The whole story from data/main_quest.json.
+MainQuestConfig::from_json(raw: &str) -> Result<Self, String> // Parses and checks the JSON text of data/main_quest.json.
+MainQuestConfig::from_repo() -> Result<Self, String> // Reads the repo's data/main_quest.json.
+MainQuestConfig::note(&self, id: &str) -> Option<(&QuestAct, &QuestNote)> // Finds a note by id, with the act it belongs to.
+MainQuestConfig::choice(&self, id: &str) -> Option<&QuestChoice> // Finds an ending choice by id.
+
+game_camp/src/main_quest/mod.rs
+
+game_camp/src/main_quest/save.rs
+pub const SAVE_ID: &str // Save key of the story progress in `systems.extra`.
+MainQuestState::to_save(&self) -> Value // Writes the progress as JSON (read notes, finished acts, the chosen ending).
+MainQuestState::from_save(&mut self, value: &Value) -> Result<(), String> // Restores the progress. A damaged value resets it to nothing read and returns Err.
+
+game_camp/src/main_quest/state.rs
+pub enum QuestEvent { NoteRead, ActDone, Finished } // What happened when the player found a story item.
+pub struct MainQuestState { read: BTreeSet<String>, done_acts: BTreeSet<String>, choice: Option<String> } // The player's progress through the story. Only ids are kept; the text comes from the config.
+MainQuestState::new() -> Self
+MainQuestState::is_read(&self, note_id: &str) -> bool
+MainQuestState::is_act_done(&self, act_id: &str) -> bool
+MainQuestState::current_act<'a>(&self, config: &'a MainQuestConfig) -> Option<&'a super::config::QuestAct> // The first act not yet finished. None once the story is over.
+MainQuestState::pin_world<'a>(&self, config: &'a MainQuestConfig) -> Option<&'a str> // The inside world the map pins: the current act's world.
+MainQuestState::is_finished(&self, config: &MainQuestConfig) -> bool // True when every act is finished.
+MainQuestState::chosen(&self) -> Option<&str> // The choice the player made on the final radio, if any.
+MainQuestState::record_item(&mut self, config: &MainQuestConfig, item_id: &str) -> Vec<QuestEvent> // Records a found story item. Returns the events it caused (none for other items or repeats).
+MainQuestState::choose(&mut self, config: &MainQuestConfig, choice_id: &str) -> Option<String> // Records the final radio choice. Returns the choice's text, or None if the story is not over,
 
 game_camp/src/map/buildings.rs
 pub struct PoiSiteInfo { poi_id: String, building_type: String, position: Vec2, crate_ids: Vec<String> } // A POI building lot that can be discovered on the map.
@@ -1799,6 +1834,55 @@ pub const HIGHWAY_MAP_COLOR: [u8
 pub const TRAIL_MAP_COLOR: [u8
 pub fn render_chunk_terrain_rgb(generator: &WorldGenerator, chunk: IVec2) -> Vec<[u8 // Renders a 16x16 RGB8 terrain-only image for a 64m chunk (without fog), suitable for caching.
 pub fn render_chunk_tiles(generator: &WorldGenerator, explore: &MapExplore, chunk: IVec2,) -> Vec<u8> // Renders a 16x16 RGBA8 tile image for a 64m chunk.
+
+game_camp/src/morale/config.rs
+pub struct MoraleChanges { food_variety: f32, comfort: f32, bed: f32, night_won: f32, hunger: f32, death: f32, raid: f32, no_bed: f32 } // Morale points for each night event. `gain` and `loss` use the same fields;
+pub struct ProfessionMult { work: f32, guard: f32 } // Job and guard multipliers of one profession.
+pub struct TraitDef { id: String, name: String, work_mult: f32, guard_mult: f32, morale_per_night: f32, downed_death_bonus: f32 } // One camp member trait (for example "brave" or "lazy").
+pub struct MoraleConfig { start: f32, max: f32, food_kinds_needed: u32, gain: MoraleChanges, loss: MoraleChanges, low_below: f32, high_above: f32, low_work_mult: f32, high_work_bonus: f32, leave_below: f32, leave_chance: f32, downed_death_chance: f32, traits_min: usize, traits_max: usize, professions: HashMap<String, ProfessionMult>, traits: Vec<TraitDef> } // Shape of `data/camp_morale.json`.
+MoraleConfig::from_repo() -> Result<Self, String> // Reads `data/camp_morale.json` from the repository root.
+MoraleConfig::load(path: impl AsRef<Path>) -> Result<Self, String> // Reads a camp_morale.json file at `path`.
+MoraleConfig::from_json(text: &str) -> Result<Self, String> // Parses camp_morale.json text and checks it.
+MoraleConfig::validate(&self) -> Result<(), String> // Rejects settings that would break the morale rules.
+MoraleConfig::trait_def(&self, id: &str) -> Option<&TraitDef> // The trait with this id, if the data has it.
+MoraleConfig::profession(&self, id: &str) -> ProfessionMult // Multipliers of a profession, or 1.0 for an unknown one.
+
+game_camp/src/morale/link.rs
+CampLifeDirector::morale_sync(&mut self) // Adds a roster member for each visible resident who has none yet.
+CampLifeDirector::morale_apply_speed(&mut self) // Sets every resident's job speed from their roster entry (1.0 when not in it).
+CampLifeDirector::morale_note_attack(&mut self, attacked: bool) // Records that a night attack reached camp. Read at the next dawn.
+CampLifeDirector::morale_tick(&mut self, day: i32, hour: f32, beds: u32, comfort: bool) // Once per frame: sync members and speeds. At dawn (once per game day) runs the night
+CampLifeDirector::morale_from_save(&mut self, value: &serde_json::Value) // Restores the roster from the save value (an old save or damaged data gives an empty roster).
+CampLifeDirector::morale_to_save(&self) -> serde_json::Value // The roster as a save value (`systems.extra["camp_morale"]`).
+CampLifeDirector::morale_line(&self, id: &str) -> Option<String> // One Workers panel line, e.g. "farmer | Brave | morale 60 (ok)".
+pub fn load_morale_config() -> Option<MoraleConfig> // Loads the morale data for a new director. `None` turns morale off (the data file is missing or broken).
+
+game_camp/src/morale/mod.rs
+
+game_camp/src/morale/rules.rs
+pub fn morale_work_factor(morale: f32, cfg: &MoraleConfig) -> f32 // Job speed multiplier from morale: slow when low, a little faster when very high.
+pub fn work_speed(m: &CampMember, cfg: &MoraleConfig) -> f32 // Job speed of a member: profession, traits and morale.
+pub fn guard_skill(m: &CampMember, cfg: &MoraleConfig) -> f32 // Guard skill of a member: profession and traits (morale does not change it).
+pub fn nightly_delta(m: &CampMember, cfg: &MoraleConfig, r: &NightReport) -> f32 // Morale change of one member for one night (before clamping to 0..max).
+pub fn leaves_camp(m: &CampMember, cfg: &MoraleConfig, roll: impl FnOnce() -> f32) -> bool // True when a member under the leave line walks out (`roll` is 0..1).
+pub fn downed_death_chance(m: &CampMember, cfg: &MoraleConfig) -> f32 // Chance (0..1) that a downed, unhelped member dies for good.
+pub fn pick_traits(cfg: &MoraleConfig, mut roll: impl FnMut() -> f32) -> Vec<String> // Picks `traitsMin..=traitsMax` distinct trait ids. `roll` gives numbers in 0..1.
+pub fn member_summary(m: &CampMember, cfg: &MoraleConfig) -> String // One text line for the camp panel: profession, traits and morale.
+
+game_camp/src/morale/save.rs
+CampMorale::to_save(&self) -> Value // Writes `{ "members": [ .. ] }`.
+CampMorale::from_save(&mut self, value: &Value, cfg: &MoraleConfig) // Restores the roster. Morale is clamped, unknown traits are dropped.
+
+game_camp/src/morale/state.rs
+pub const MORALE_SAVE_ID: &str // Save key of the morale roster (`systems.extra["camp_morale"]`).
+pub struct CampMember { id: String, profession: String, traits: Vec<String>, morale: f32, has_bed: bool } // One camp member's morale state.
+pub struct NightReport { food_kinds: u32, comfort: bool, beds: u32, hungry: bool, raided: bool, won: bool, deaths: u32 } // What happened in camp during one night.
+pub struct CampMorale { members: Vec<CampMember> } // The camp roster. Saved under "camp_morale".
+CampMorale::add_member(&mut self, cfg: &MoraleConfig, id: &str, profession: &str, traits: Vec<String>) // Adds a member at the start morale.
+CampMorale::member(&self, id: &str) -> Option<&CampMember> // The member with this id.
+CampMorale::remove(&mut self, id: &str) -> bool // Removes a member from the roster. Returns true if one was removed.
+CampMorale::end_night(&mut self, cfg: &MoraleConfig, report: &NightReport, mut roll: impl FnMut() -> f32,) -> Vec<String> // Applies one night: morale moves, beds are handed out, and unhappy members
+CampMorale::resolve_downed(&mut self, cfg: &MoraleConfig, id: &str, helped: bool, roll: f32) -> bool // A member was downed in a night attack. Unless `helped`, they may die for good.
 
 game_camp/src/power/config.rs
 pub struct GeneratorDef { output: f32, fuel_item: String, fuel_seconds: f32 } // The generator: what it makes while it burns fuel.
@@ -2003,6 +2087,32 @@ StationQueue::enqueue(&mut self, def: &StationRecipeDef) // Adds a job at the ba
 StationQueue::tick(&mut self, dt: f32) -> Vec<FinishedJob> // Advances the front job by `dt` seconds. Returns every job that finished
 StationQueue::take_ready(&mut self) -> Vec<StationItem> // Takes all finished outputs out of the queue.
 StationQueue::clear(&mut self) // Drops every job and finished output.
+
+game_camp/src/world_aging/config.rs
+pub struct WorldAgingConfig { first_day: i32, lamp_dead_per_day: f32, lamp_dead_max_share: f32, loot_fresh_per_day: f32, loot_fresh_floor: f32, vine_per_day: f32, vine_max_share: f32, vine_max_strips: u32, vine_height_m: f32, vine_width_m: f32, vine_spread_m: f32, seed: u32 } // The whole of `data/world_aging.json`. Shares are fractions in `0..=1`.
+WorldAgingConfig::from_json(text: &str) -> Result<Self, String> // Parses the JSON text of `data/world_aging.json`.
+WorldAgingConfig::from_repo() -> Result<Self, String> // Reads `data/world_aging.json` from the repo.
+
+game_camp/src/world_aging/decay.rs
+pub fn days_passed(cfg: &WorldAgingConfig, day: i32) -> f32 // Whole game days past `first_day` (zero on and before the first day).
+pub fn pos_hash(x: f32, z: f32, seed: u32, salt: u32) -> f32 // Seeded hash in `[0, 1)` of a world position (x and z) and a salt.
+pub fn lamp_dead_share(cfg: &WorldAgingConfig, day: i32) -> f32 // Share of street and house lamps that are dead for good on `day`.
+pub fn lamp_is_dead(cfg: &WorldAgingConfig, x: f32, z: f32, day: i32) -> bool // True when the lamp at `(x, z)` is dead on `day`. Once dead it stays dead, because
+pub fn fresh_food_chance(cfg: &WorldAgingConfig, base: f32, day: i32) -> f32 // Fresh-food loot chance on `day`: the base chance, less what the days have taken,
+
+game_camp/src/world_aging/mod.rs
+
+game_camp/src/world_aging/save.rs
+pub const SAVE_KEY: &str // The key this block is saved under.
+pub struct WorldAgingSave { highest_day: i32 } // The highest game day seen, so the world never looks younger after a reload.
+WorldAgingSave::observe(&mut self, day: i32) -> i32 // Records `day` and returns the day the world ages by (never lower than before).
+pub fn journal_line(day: i32) -> String // The journal line that shows the world age.
+
+game_camp/src/world_aging/vines.rs
+pub struct WallSpot { pos: [f32; 3], yaw: f32 } // One wall spot that could carry vines: its base point (y is the ground under it) and yaw.
+pub struct VineStrip { pos: [f32; 3], yaw: f32, height_m: f32, width_m: f32 } // One vine strip to draw: its bottom centre, the wall yaw, and its size.
+pub fn vine_wall_share(cfg: &WorldAgingConfig, day: i32) -> f32 // Share of walls with vines on `day`. Never above `vine_max_share`.
+pub fn vine_strips(cfg: &WorldAgingConfig, day: i32, walls: &[WallSpot]) -> Vec<VineStrip> // Vine strips for the given wall spots on `day`. Each wall that is picked gets
 
 game_camp/src/world_events/config.rs
 pub struct EventDef { id: String, weight: f32, title: String, hud_text: String, journal_text: String, acid_damage_per_second: f32, fuel_price_mult: f32, fuel_loot_mult: f32, trader_price_mult: f32, trader_stock_mult: f32, zombie_speed_mult: f32, zombie_spawn_mult: f32, mega_herd_extra: u32 } // One kind of curveball event: its text and what it changes while it runs.

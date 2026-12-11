@@ -247,6 +247,7 @@ impl PoiPlacer {
                 found.push(poi);
             }
         }
+        found.extend(crate::poi_v10::chunk_pois(generator.seed(), coord)); // V10 D5 landmarks
         found
     }
 

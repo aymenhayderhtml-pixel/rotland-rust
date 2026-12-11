@@ -1,0 +1,21 @@
+{
+  "_why": "V5: the rail handcar that rides the train loop (game_player::handcar) and the train car upgrades bought at stations. Speeds in m/s, stamina in points.",
+  "max_speed_mps": 6.0,
+  "pump_gain_mps": 0.9,
+  "pump_stamina_cost": 6.0,
+  "stamina_max": 100.0,
+  "stamina_regen_per_s": 8.0,
+  "tired_gain_mul": 0.35,
+  "coast_decel_mps2": 0.4,
+  "station_stop_seconds": 6.0,
+  "train_gap_m": 25.0,
+  "board_radius_m": 3.0,
+  "upgrades": {
+    "armored_cost": 40,
+    "turret_cost": 60,
+    "cargo_cost": 25,
+    "cargo_extra_slots": 6,
+    "turret_range_m": 30.0,
+    "turret_cooldown_s": 1.2
+  }
+}

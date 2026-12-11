@@ -1,0 +1,69 @@
+{
+  "_why": "V10 N5: the main story 'What happened at Sector 4', told by notes and radio tapes. Five acts; each act has notes placed in that inside world (pos = metres in the world's own frame, see data/inside_worlds.json). Finding every note of an act finishes it: its reward is given and the next act's place is pinned. Note ids are also item ids (data/items.json) and journal ids (data/journal.json notes). new: DECISIONS 2026-12-10 (main quest)",
+  "title": "What happened at Sector 4",
+  "acts": [
+    {
+      "id": "hospital",
+      "title": "Act 1: St. Jude",
+      "world": "hospital",
+      "notes": [
+        { "id": "mq_hosp_1", "title": "Admission sheet", "text": "Patient 41. Bitten on the forearm at the Sector 4 depot. Brought in by two guards. We were told the wound was clean. It was not.", "pos": [6.0, 0.0, -3.0] },
+        { "id": "mq_hosp_2", "title": "Ward log, night shift", "text": "Three more from the same depot. They wake up cold. The cold ones do not eat, they stand at the doors. Nurse Hale locked the ward.", "pos": [-9.0, 0.0, 4.0] },
+        { "id": "mq_hosp_3", "title": "Doctor's last note", "text": "Sector 4 is not a quarantine any more. The generators are for the lab, not for us. If anyone reads this: do not go down to the sewers alone.", "pos": [2.0, 0.0, 10.0] }
+      ],
+      "reward": [ { "item": "bandage", "count": 3 } ]
+    },
+    {
+      "id": "sewers",
+      "title": "Act 2: The Sewers",
+      "world": "sewers",
+      "notes": [
+        { "id": "mq_sew_1", "title": "Lab runoff report", "text": "The lab drain runs straight under Sector 4. The runoff is green and it does not dilute. Samples went north in a sealed case.", "pos": [-4.0, 0.0, 6.0] },
+        { "id": "mq_sew_2", "title": "Crew chalk marks", "text": "Scratched on the wall: a tally of names, then a line through each one. The last name is 'Mara'. The line through it is still wet.", "pos": [12.0, 0.0, -2.0] },
+        { "id": "mq_sew_3", "title": "Sealed case label", "text": "Deep Hall, gate code on the inside of the lid. Whoever moved this did not want to come back for it. Take the case to the mine.", "pos": [-14.0, 0.0, -8.0] }
+      ],
+      "reward": [ { "item": "dirty_water", "count": 2 } ]
+    },
+    {
+      "id": "mine",
+      "title": "Act 3: The Deep Hall",
+      "world": "mine",
+      "notes": [
+        { "id": "mq_mine_1", "title": "Survey chalk", "text": "The deep hall was sealed on the 3rd. The crew wrote the depth on every pillar. Below the last pillar, the numbers stop and a warning starts.", "pos": [-20.0, 0.0, 15.0] },
+        { "id": "mq_mine_2", "title": "Lab tape: day 9", "text": "Radio tape, hissing. We heard them under the floor. Not walking. Knocking, in rhythm. The camp thinks we are lying about the ore.", "pos": [4.0, 0.0, 28.0] },
+        { "id": "mq_mine_3", "title": "The sealing order", "text": "Order signed by the district chief: seal the deep hall, keep the lab power on, and say nothing on the air. The signature is shaky. He knew.", "pos": [-6.0, 0.0, 34.0] }
+      ],
+      "reward": [ { "item": "medkit", "count": 1 } ]
+    },
+    {
+      "id": "bunker",
+      "title": "Act 4: The Control Room",
+      "world": "bunker",
+      "notes": [
+        { "id": "mq_bunk_1", "title": "Control room log", "text": "Power to the lab: on. Power to the north gate: off. The gate was closed by hand, from the inside, by the night operator.", "pos": [3.0, 0.0, -5.0] },
+        { "id": "mq_bunk_2", "title": "Operator's pencil note", "text": "I can keep it shut for one more week. After that the herd finds the vents. Tell the camp to head for the mall roof. The radio still reaches there.", "pos": [-7.0, 0.0, 2.0] },
+        { "id": "mq_bunk_3", "title": "Evacuation list", "text": "Forty names. Eleven ticked. The rest have a red line. Mara is ticked, in a different hand.", "pos": [5.0, 0.0, 8.0] }
+      ],
+      "reward": [ { "item": "bandage", "count": 4 } ]
+    },
+    {
+      "id": "mall",
+      "title": "Act 5: The Mall Roof",
+      "world": "mall",
+      "notes": [
+        { "id": "mq_mall_1", "title": "Final broadcast tape", "text": "This is Sector 4 radio. The lab is lost. If you can hear this, the north gate is open for four more nights. Anyone with a working radio, come to the mall roof.", "pos": [-3.0, 0.0, 12.0] },
+        { "id": "mq_mall_2", "title": "Rescue call tape", "text": "A child's voice, then static. Then the same three words, over and over: 'We are here.' Someone is still alive out there and waiting for an answer.", "pos": [8.0, 0.0, -6.0] }
+      ],
+      "reward": [ { "item": "bandage", "count": 2 } ]
+    }
+  ],
+  "ending": {
+    "title": "The Last Broadcast",
+    "text": "The mall roof radio crackles. You can call the rescue crew in from the east road, or you can keep the camp hidden and let the north gate hold. Either way, Sector 4 stays lost.",
+    "choices": [
+      { "id": "rescue", "text": "Call the rescue crew in. Open the road and risk the herd." },
+      { "id": "camp", "text": "Keep the camp hidden. Hold the gate and wait out the winter." }
+    ],
+    "reward": [ { "item": "medkit", "count": 2 } ]
+  }
+}

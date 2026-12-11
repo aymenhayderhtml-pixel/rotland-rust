@@ -40,6 +40,7 @@ pub fn view(actors: &ActorsState) -> Option<CampJobsView> {
             name: format!("{} {}", title_case(&resident.role), index + 1),
             role: resident.role.clone(),
             job: jobs.job_of(index).map(|job| job.id().to_string()),
+            morale: npcs.director.morale_line(&resident.id).unwrap_or_default(),
         })
         .collect();
     let choices = JobKind::ALL

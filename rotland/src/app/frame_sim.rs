@@ -55,6 +55,10 @@ pub fn update_sim(
     if session.test_flags.crash_test {
         panic!("--crash-test: forced crash for the R70 checks");
     }
+    // V10 W6: a new game day shows the "World age" line
+    if let (Some(line), Some(state)) = (play.world_aging.tick(play.clock.day), play.play.as_mut()) {
+        state.show_toast(line);
+    }
     let _phase = engine::timing::PhaseScope::new("physics");
     {
         let _phase = engine::timing::PhaseScope::new("blood/gore");
@@ -181,6 +185,11 @@ pub fn update_sim(
     {
         let _phase = engine::timing::PhaseScope::new("towers");
         crate::towers::step(world, play);
+    }
+    // V10 Z7: livestock (pen feed and products, wire snares)
+    {
+        let _phase = engine::timing::PhaseScope::new("livestock");
+        crate::livestock::step(play);
     }
     // V10 W5 B3: traps (trigger, wear, flare light, turret shots and reload near the player)
     {

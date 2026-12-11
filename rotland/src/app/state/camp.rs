@@ -68,6 +68,10 @@ pub struct PlaySide {
     pub nests: crate::nests::NestPlay,
     /// V10 W5 W7: radio towers on hills (built from the world seed; saved under "towers").
     pub towers: crate::towers::TowerPlay,
+    /// V10 Z7: penned chickens/goats/rabbits and wire snares (saved under "livestock").
+    pub livestock: crate::livestock::LivestockPlay,
+    /// V10 W6: world aging (highest day seen; lamp, vine and loot answers).
+    pub world_aging: crate::world_aging_view::WorldAgingState,
     /// V10 W5 B3: placed traps (saved under "traps").
     pub traps: crate::traps::TrapPlay,
     /// V10 N4: the order wheel and the per-companion orders.
@@ -115,6 +119,8 @@ impl Default for PlaySide {
             companion_orders: crate::companion_orders::CompanionOrders::new(),
             nests: crate::nests::NestPlay::default(),
             towers: crate::towers::TowerPlay::default(),
+            livestock: crate::livestock::LivestockPlay::default(),
+            world_aging: crate::world_aging_view::WorldAgingState::new(),
             traps: crate::traps::TrapPlay::default(),
         }
     }

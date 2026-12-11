@@ -257,6 +257,8 @@ pub(super) fn apply_bites(
     hit_from: Option<Vec3>,
     big_knock: Vec3,
 ) {
+    // V10 C7-WIRE: a raised off-hand shield takes part of each melee bite first.
+    let bites = crate::app::shield_hold::block_bites(actors, bites, hit_from);
     crate::app::frame_sim_player::apply_player_bites(
         actors.combat.as_mut(),
         &mut actors.downed,
@@ -264,7 +266,7 @@ pub(super) fn apply_bites(
         actors.player_ctrl.as_ref(),
         &mut actors.hit_react,
         actors.player,
-        bites,
+        &bites,
         hit_from,
         big_knock,
         render,

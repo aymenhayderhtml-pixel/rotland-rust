@@ -7,9 +7,12 @@ mod shader_check_tests;
 #[cfg(test)]
 mod r70_checks_tests;
 mod bug_snapshot;
+mod main_quest; // new: V10 N5 the main story
 mod character_lod;
 mod bullet_holes;
 mod footprints; // new: R88 footprints in snow and mud
+mod shields; // new: V10 C7 held shields (raise, block, break)
+mod world_aging_view; // new: V10 W6 world aging (daily tick, lamps, vines, loot)
 mod fire_play; // new: R89 grass fire
 mod ground_discs; // new: R88 flat discs for puddles and prints
 mod puddles; // new: R88 puddles on wet ground
@@ -29,6 +32,7 @@ mod blood_marks;
 mod bubbles;
 mod camp;
 mod camp_jobs_play;
+mod camp_morale_play; // new: V10 N3 camp morale
 mod camp_npcs;
 mod campfire_mesh;
 mod bike_play;
@@ -79,10 +83,13 @@ mod inside_world;
 mod bunker;
 mod sewers;
 mod mine;
+#[allow(dead_code)] // V10 Z4: runtime not wired into the game yet (Z4-WIRE blocked); remove when hooked
+mod bosses; // new: V10 Z4 boss zombies
 mod mine_shop;
 mod nests;
 mod night_chase_play;
 mod towers;
+mod livestock; // V10 Z7
 mod traps;
 mod carts;
 #[cfg(test)]
@@ -148,6 +155,7 @@ mod sky_play;
 mod streaming;
 mod terrain;
 mod train_play;
+mod handcar;
 mod train_save;
 mod trunk_play;
 #[cfg(test)]

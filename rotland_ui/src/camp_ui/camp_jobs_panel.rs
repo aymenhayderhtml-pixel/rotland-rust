@@ -89,6 +89,13 @@ pub fn draw_camp_jobs(
                 }
             }
         });
+        if !worker.morale.is_empty() {
+            ui.label(
+                RichText::new(worker.morale.as_str())
+                    .size(theme::FONT_HELP)
+                    .color(theme::TEXT_MUTED),
+            );
+        }
         ui.add_space(4.0);
     }
 
