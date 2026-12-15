@@ -107,7 +107,16 @@ fn step_poi_spawns(
         if spawn.poi_id == world::metro::ARMY_LINE_POI_ID {
             woke_army_line = true;
         }
-        if let Some(id) = z.spawn_kind_look(&spawn.kind, spawn.position, spawn.model.as_deref()) {
+        // V3 W7: POI zombies take their territory's Rot variant too.
+        let adapted = crate::rot_adapt_play::spawn_adapted(
+            &mut play.rot_adapt,
+            &play.region_play,
+            z,
+            &spawn.kind,
+            spawn.position,
+            spawn.model.as_deref(),
+        );
+        if let Some(id) = adapted {
             pz.on_zombie_spawned(&spawn.poi_id, id);
         }
     }

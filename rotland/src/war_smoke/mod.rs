@@ -26,6 +26,26 @@ fn tracker() -> &'static Mutex<SmokeTracker> {
     TRACKER.get_or_init(|| Mutex::new(SmokeTracker::default()))
 }
 
+/// Save key for the recent event days (`systems.extra`).
+pub const SAVE_KEY: &str = "war_smoke_event_days";
+
+/// Save value: the latest event day of each territory (`{ "<territory>": day }`).
+pub fn save_value() -> serde_json::Value {
+    let Ok(guard) = tracker().lock() else {
+        return serde_json::json!({});
+    };
+    serde_json::to_value(&guard.event_days).unwrap_or_else(|_| serde_json::json!({}))
+}
+
+/// Restores the event days. An old save has no key: no smoke until new events happen.
+pub fn restore(saved: Option<&serde_json::Value>) {
+    let days: HashMap<String, i32> = saved
+        .and_then(|v| serde_json::from_value(v.clone()).ok())
+        .unwrap_or_default();
+    let Ok(mut guard) = tracker().lock() else { return };
+    guard.event_days = days;
+}
+
 /// Records OwnerChanged, Overrun, and Raided region events from `RegionPlay::advance`.
 pub fn on_event(day: i32, ev: &RegionEvent) {
     let Ok(mut guard) = tracker().lock() else { return };

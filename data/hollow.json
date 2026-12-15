@@ -16,6 +16,7 @@
     "heart": "hollow_heart",
     "growth": ["hollow_growth_a", "hollow_growth_b", "hollow_growth_c"],
     "symbolStone": "hollow_symbol_stone",
+    "door": "hollow_door",
     "labDesk": "hollow_lab_desk"
   }
 }

@@ -196,6 +196,8 @@ pub(crate) fn step_frame(
     world_gen: &WorldGenerator,
     seed: u64,
     hud: &mut Hud,
+    adapt: &mut crate::rot_adapt_play::RotAdaptPlay,
+    region: &crate::region_play::RegionPlay,
 ) {
     let mut noises = Vec::with_capacity(noises_scratch.len() + scream_noises.len());
     noises.extend_from_slice(noises_scratch);
@@ -214,6 +216,8 @@ pub(crate) fn step_frame(
         world_gen,
         seed,
         hud,
+        adapt,
+        region,
     );
 }
 

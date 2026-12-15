@@ -124,6 +124,7 @@ impl Zombies {
     }
 
     /// `count` zombies of type `kind` on a ring `min..max` metres around `center` (like BenchmarkZombies).
+    /// Spawns `count` zombies of `kind` in a ring around `center`. Returns the new ids.
     pub fn spawn_ring(
         &mut self,
         kind: &str,
@@ -132,19 +133,22 @@ impl Zombies {
         min: f32,
         max: f32,
         physics: &PhysicsWorld,
-    ) {
+    ) -> Vec<u64> {
         let Some(def) = self.defs.get(kind).cloned() else {
-            return;
+            return Vec::new();
         };
         // Underground (a subway floor far below the surface above it), keep the centre's own Y
         let underground = center.y < physics.ground_height(center.x, center.z).unwrap_or(center.y) - underground_below_m();
+        let mut ids = Vec::with_capacity(count);
         for i in 0..count {
             let angle = std::f32::consts::TAU * i as f32 / count as f32 + (self.rand() - 0.5) * 0.4;
             let dist = min + (max - min) * self.rand();
             let (x, z) = (center.x + angle.cos() * dist, center.z + angle.sin() * dist);
             let y = spawn_y(physics, x, z, center.y, underground);
+            ids.push(self.next_id);
             self.spawn(kind, &def, Vec3::new(x, y, z), None, None);
         }
+        ids
     }
 
     pub(super) fn spawn(

@@ -33,6 +33,7 @@ pub fn gather(play: &PlaySide, world: &WorldState) -> (EndgameProgress, EndgameS
             .min()
             .unwrap_or(0);
         kills = ps.stats.kills();
+        progress.reached_heart = ps.mystery.state().reached_heart;
     }
     let (destroyed, total) = play.nests.counts();
     progress.nests_destroyed = destroyed;

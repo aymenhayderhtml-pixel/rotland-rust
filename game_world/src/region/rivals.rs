@@ -65,6 +65,9 @@ fn d_truce_cost() -> f32 { 10.0 }
 pub struct RivalsConfig {
     #[serde(default = "d_truce_break_chance")]
     pub truce_break_chance: f32,
+    /// W7-BALANCE: no tribute demands before this day (a quiet start for the home camp).
+    #[serde(default)]
+    pub tribute_from_day: i32,
     #[serde(default)]
     pub factions: BTreeMap<String, RivalFactionDef>,
 }
@@ -100,6 +103,7 @@ fn repo_config() -> &'static RivalsConfig {
     CFG.get_or_init(|| {
         RivalsConfig::from_repo().unwrap_or_else(|_| RivalsConfig {
             truce_break_chance: d_truce_break_chance(),
+            tribute_from_day: 0,
             factions: BTreeMap::new(),
         })
     })
@@ -321,13 +325,13 @@ pub fn step_day_with(
         match rcfg.goal(faction) {
             "raid" => {
                 goal_raid(s, cfg, faction, def, events);
-                maybe_tribute(s, faction, def, events);
+                maybe_tribute(s, faction, def, rcfg.tribute_from_day, events);
             }
             "trade" => {}
             "spread" => goal_spread(s, cfg, faction, def),
             "expand" => {
                 goal_expand(s, cfg, faction, def, events);
-                maybe_tribute(s, faction, def, events);
+                maybe_tribute(s, faction, def, rcfg.tribute_from_day, events);
             }
             _ => {}
         }
@@ -513,9 +517,10 @@ fn maybe_tribute(
     s: &mut RegionState,
     faction: &str,
     def: &RivalFactionDef,
+    from_day: i32,
     events: &mut Vec<RegionEvent>,
 ) {
-    if def.tribute_chance <= 0.0 || def.tribute_food <= 0.0 {
+    if def.tribute_chance <= 0.0 || def.tribute_food <= 0.0 || s.day < from_day {
         return;
     }
     let rel = relation(s, faction);

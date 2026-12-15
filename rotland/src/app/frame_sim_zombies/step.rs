@@ -62,6 +62,8 @@ pub(crate) fn step_zombies_and_events(
         gunshot,
         physics,
         &mut play.night_chase,
+        &mut play.rot_adapt,
+        &play.region_play,
     ) {
         heard.push(call);
     }

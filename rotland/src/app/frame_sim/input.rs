@@ -103,6 +103,8 @@ pub(super) fn step_zombie_core(
             w,
             session.seed as u64,
             &mut ui.hud,
+            &mut play.rot_adapt,
+            &play.region_play,
         );
     }
     let mut bites = std::mem::take(bites_scratch);

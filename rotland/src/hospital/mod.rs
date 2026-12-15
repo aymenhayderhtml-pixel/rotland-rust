@@ -182,11 +182,12 @@ impl HospitalWorld {
         physics: &PhysicsWorld,
         day: u32,
         player: Vec3,
+        play: &mut crate::app::state::PlaySide,
     ) {
         let (inside, hops) = self.zombie_graph(player);
         let hops_max = self.inside.def.draw.visible_hops;
         self.zombies
-            .tick(z, physics, &self.site, hops_max, inside, &hops, day, player);
+            .tick(z, physics, &self.site, hops_max, inside, &hops, day, player, play);
     }
 
     /// The floor under a world point (the first solid surface straight down), or None.

@@ -89,6 +89,11 @@ pub struct RegionConfig {
     /// Upper clamp for a player holding's morale.
     #[serde(default = "d_morale_max")]
     pub morale_max: f32,
+    /// W7-BALANCE: the home camp territory id and the least defence it keeps (walls of the first days).
+    #[serde(default = "d_home_territory")]
+    pub home_territory: String,
+    #[serde(default)]
+    pub home_defence_floor: f32,
     /// v3 W3: squad travel, battle and mission numbers (data/region_squads.json).
     #[serde(default)]
     pub squads: SquadConfig,
@@ -167,6 +172,7 @@ fn d_morale_leader() -> f32 { 1.0 }
 fn d_morale_no_leader() -> f32 { 1.0 }
 fn d_morale_threat() -> f32 { 10.0 }
 fn d_morale_max() -> f32 { 100.0 }
+fn d_home_territory() -> String { "camp".into() }
 
 impl RegionConfig {
     pub fn from_json(text: &str) -> Result<Self, String> {

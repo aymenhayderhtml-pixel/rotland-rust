@@ -17,6 +17,8 @@ pub struct EndgameProgress {
     pub nests_total: u32,
     /// Boss zombies killed.
     pub bosses_killed: u32,
+    /// The player touched the heart under the hills (mystery story).
+    pub reached_heart: bool,
 }
 
 /// True when the ending `id` is met. Unknown ids are never met.
@@ -33,6 +35,7 @@ pub fn ending_met(id: &str, cfg: &EndgameConfig, p: &EndgameProgress) -> bool {
                 && p.nests_destroyed >= p.nests_total
                 && p.bosses_killed >= cfg.purge_bosses
         }
+        "hollow" => p.reached_heart,
         _ => false,
     }
 }

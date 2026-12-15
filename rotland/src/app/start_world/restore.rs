@@ -303,5 +303,10 @@ pub(super) fn restore_saved_game(
         .as_ref()
         .and_then(|f| f.systems.extra.get(game::adapt::ADAPT_SAVE_ID));
     play.rot_adapt.restore(saved_adapt);
+    // V3 W7: recent war events (old saves have no key: no smoke yet)
+    let saved_smoke = save_file
+        .as_ref()
+        .and_then(|f| f.systems.extra.get(crate::war_smoke::SAVE_KEY));
+    crate::war_smoke::restore(saved_smoke);
     actors.climb = game::LadderClimb::default();
 }

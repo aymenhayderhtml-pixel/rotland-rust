@@ -26,6 +26,8 @@ pub(super) fn spawn_route(
     herds: &mut StreetHerds,
     player: Vec3,
     world_time: f64,
+    adapt: &mut crate::rot_adapt_play::RotAdaptPlay,
+    region: &crate::region_play::RegionPlay,
 ) {
     let room = hard_cap.saturating_sub(zombies.alive());
     if room == 0 || positions.is_empty() {
@@ -34,7 +36,8 @@ pub(super) fn spawn_route(
     let take = positions.len().min(room);
     let mut spawned_ids = Vec::with_capacity(take);
     for pos in positions.into_iter().take(take) {
-        if let Some(id) = zombies.spawn_kind("walker", pos) {
+        // V3 W7: street herds take the territory's Rot variant.
+        if let Some(id) = crate::rot_adapt_play::spawn_adapted(adapt, region, zombies, "walker", pos, None) {
             if let Some(z) = zombies.list.iter_mut().find(|z| z.id == id) {
                 z.herd_route = Some(route);
                 z.brain.set_wander_speed(speed);

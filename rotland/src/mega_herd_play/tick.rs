@@ -29,6 +29,8 @@ impl MegaHerdRuntime {
         world_gen: &WorldGenerator,
         seed: u64,
         hud: &mut Hud,
+        adapt: &mut crate::rot_adapt_play::RotAdaptPlay,
+        region: &crate::region_play::RegionPlay,
     ) {
         self.ensure_init(world_gen, seed);
         let Some(mgr) = self.manager.as_mut() else {
@@ -58,7 +60,7 @@ impl MegaHerdRuntime {
         );
 
         despawn_herds(&mut self.route_leaders, zombies, orders.despawn_herds);
-        spawn_herds(&mut self.route_leaders, mgr, zombies, orders.spawns, player);
+        spawn_herds(&mut self.route_leaders, mgr, zombies, orders.spawns, player, adapt, region);
         steer_active_herds(
             &self.route_leaders,
             mgr,
@@ -125,13 +127,17 @@ fn spawn_herds(
     zombies: &mut Zombies,
     spawns: Vec<MegaHerdSpawn>,
     player: Vec3,
+    adapt: &mut crate::rot_adapt_play::RotAdaptPlay,
+    region: &crate::region_play::RegionPlay,
 ) {
     for spawn in spawns {
         let route_id = MEGA_HERD_ROUTE_BASE + spawn.herd_id;
         let requested = spawn.positions.len();
         let mut spawned_ids = Vec::with_capacity(requested);
         for (pos, kind) in spawn.positions.into_iter().zip(spawn.kinds) {
-            if let Some(id) = zombies.spawn_kind(&kind, pos) {
+            // V3 W7: wandering herds take the territory's Rot variant too.
+            let spawned = crate::rot_adapt_play::spawn_adapted(adapt, region, zombies, &kind, pos, None);
+            if let Some(id) = spawned {
                 if let Some(z) = zombies.list.iter_mut().find(|z| z.id == id) {
                     z.herd_route = Some(route_id);
                     z.brain.set_wander_speed(spawn.speed);

@@ -6,6 +6,8 @@ use glam::Vec3;
 use physics::PhysicsWorld;
 
 use crate::night_chase_play::{self, NightChasePlay};
+use crate::region_play::RegionPlay;
+use crate::rot_adapt_play::RotAdaptPlay;
 use crate::zombies::Zombies;
 
 impl Zombies {
@@ -21,6 +23,8 @@ impl Zombies {
         gunshot: bool,
         physics: &PhysicsWorld,
         chase: &mut NightChasePlay,
+        adapt: &mut RotAdaptPlay,
+        region: &RegionPlay,
     ) -> Option<game::zombie::Noise> {
         let cfg = night_chase_play::config();
         let near_sq = cfg.heat.near_radius_m * cfg.heat.near_radius_m;
@@ -57,7 +61,7 @@ impl Zombies {
         self.night_speed_mult = out.speed_mult;
         self.night_hearing_mult = out.hearing_mult;
         if out.runners > 0 {
-            self.spawn_ring(
+            let ids = self.spawn_ring(
                 "runner",
                 player,
                 out.runners,
@@ -65,6 +69,14 @@ impl Zombies {
                 cfg.levels.runner_ring_max_m,
                 physics,
             );
+            // Same variant pick and bookkeeping as `rot_adapt_play::spawn_adapted`, after the spawn.
+            for id in ids {
+                let variant = adapt.spawn_variant(region, player, self.adapt_roll());
+                if variant != game::adapt::Variant::Normal {
+                    adapt.note_spawn(id, variant);
+                    self.adapt.insert(id, adapt.traits(variant));
+                }
+            }
         }
         if out.call_now && out.call_radius_m > 0.0 {
             Some(game::zombie::Noise {

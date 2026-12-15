@@ -100,7 +100,10 @@ pub fn tick_day(s: &mut RegionState, cfg: &RegionConfig) -> Vec<RegionEvent> {
             t.population = 0;
             t.defence = 0.0;
         } else {
-            let target = pop * cfg.defence_per_pop * def_mult;
+            let mut target = pop * cfg.defence_per_pop * def_mult;
+            if t.id == cfg.home_territory {
+                target = target.max(cfg.home_defence_floor);
+            }
             let d = t.defence + (target - t.defence) * cfg.defence_growth;
             t.defence = nonneg(d);
         }

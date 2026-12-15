@@ -21,6 +21,12 @@
       "title": "The Nests Are Silent",
       "text": "Every plague nest is burned out and the four boss zombies are dead. The roads are quiet for the first time in years.",
       "boon": { "id": "boon_dog", "label": "A loyal dog to start", "kind": "dog" }
+    },
+    {
+      "id": "hollow",
+      "title": "The Quiet Below",
+      "text": "You came back up. The dead did not follow. Some nights you can still hear it breathing under the hills.",
+      "boon": { "id": "boon_hollow", "label": "Something under the hills: +3% XP", "kind": "xp_percent", "percent": 3.0 }
     }
   ]
 }

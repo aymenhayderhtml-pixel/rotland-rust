@@ -11,12 +11,14 @@ use crate::region_play::RegionPlay;
 
 mod kill;
 mod look;
+mod spawn;
 
 #[cfg(test)]
 mod tests;
 
 pub use kill::kill_method;
 pub use look::variant_look;
+pub use spawn::spawn_adapted;
 
 /// Share of a territory's spawns a variant needs before the player is told once.
 // new: DECISIONS 2026-12-15 (W4 task: toast when a variant first passes ~25% weight)

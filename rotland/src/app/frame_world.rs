@@ -168,6 +168,8 @@ pub fn update_world_interactions(
             &world.physics,
             w,
             session.seed as u64,
+            &mut play.rot_adapt,
+            &play.region_play,
         );
         play_state.stadium_horde.tick(
             play.hour,

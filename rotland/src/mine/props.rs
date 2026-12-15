@@ -57,7 +57,7 @@ impl MineProps {
         let mut list = dress(cfg, seed);
         let hollow = HollowConfig::from_repo()
             .ok()
-            .and_then(|h| crate::hollow::place::layout(cfg, &h.models).map(|l| (l, h.models.symbol_stone)));
+            .and_then(|h| crate::hollow::place::layout(cfg, &h.models).map(|l| (l, h.models.door().to_string())));
         let door_local = hollow.as_ref().map(|(l, _)| l.door);
         if let Some((layout, _)) = &hollow {
             list.extend(layout.props.iter().cloned());

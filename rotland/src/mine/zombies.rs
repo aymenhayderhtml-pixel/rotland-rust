@@ -51,7 +51,7 @@ impl MineZombieRuntime {
         }
         self.clear_respawned(day);
         self.reconcile_deaths(z, day);
-        self.activate(z, physics, mine, &hops, player);
+        self.activate(z, physics, mine, &hops, player, play);
     }
 
     /// Despawns every currently spawned mine zombie (used when the player leaves the mine).
@@ -100,6 +100,7 @@ impl MineZombieRuntime {
         mine: &MineWorld,
         hops: &[usize],
         player: Vec3,
+        play: &mut PlaySide,
     ) {
         let max_hops = mine.inside().def.draw.visible_hops; // data: inside_worlds.json draw.visibleHops
         let max_awake = self.config.max_awake as usize; // data: mine.json zombies.maxAwake
@@ -132,7 +133,7 @@ impl MineZombieRuntime {
                 continue;
             };
             let at = Vec3::new(world_pos.x, floor_y, world_pos.z);
-            if let Some(zid) = z.spawn_kind(&self.config.kind, at) {
+            if let Some(zid) = crate::rot_adapt_play::spawn_adapted(&mut play.rot_adapt, &play.region_play, z, &self.config.kind, at, None) {
                 // MINE-8C: never skip a mine zombie's step for the far LOD. The mine is enclosed
                 // (the player only sees a few metres) and at most `zombies.maxAwake` are awake, so
                 // the saved work is tiny while a skipped zombie's drawn animation would freeze.

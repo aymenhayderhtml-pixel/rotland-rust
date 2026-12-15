@@ -91,5 +91,7 @@
   "moraleLeader": 1.0,
   "moraleNoLeader": 1.0,
   "moraleThreat": 10.0,
-  "moraleMax": 100.0
+  "moraleMax": 100.0,
+  "homeTerritory": "camp",
+  "homeDefenceFloor": 4.5
 }

@@ -142,6 +142,8 @@ impl MetroHerdRuntime {
         physics: &PhysicsWorld,
         world_gen: &WorldGenerator,
         seed: u64,
+        adapt: &mut crate::rot_adapt_play::RotAdaptPlay,
+        region: &crate::region_play::RegionPlay,
     ) {
         self.ensure_init(world_gen, seed);
         let Some(herds) = self.herds.as_mut() else {
@@ -177,6 +179,8 @@ impl MetroHerdRuntime {
                 herds,
                 player,
                 world_time,
+                adapt,
+                region,
             );
         }
 

@@ -53,6 +53,7 @@ impl MallZombieRuntime {
         hops: &[usize],
         day: u32,
         player: Vec3,
+        play: &mut crate::app::state::PlaySide,
     ) {
         if !inside {
             self.despawn_all(z);
@@ -60,7 +61,7 @@ impl MallZombieRuntime {
         }
         self.clear_respawned(day);
         self.reconcile_deaths(z, day);
-        self.activate(z, physics, site, max_hops, hops, player);
+        self.activate(z, physics, site, max_hops, hops, player, play);
     }
 
     /// Despawns every currently spawned mall zombie (used when the player leaves).
@@ -100,6 +101,7 @@ impl MallZombieRuntime {
     }
 
     /// Wakes the nearest unoccupied, non-dead points within `max_hops`, up to `max_awake`.
+    #[allow(clippy::too_many_arguments)]
     fn activate(
         &mut self,
         z: &mut Zombies,
@@ -108,6 +110,7 @@ impl MallZombieRuntime {
         max_hops: usize,
         hops: &[usize],
         player: Vec3,
+        play: &mut crate::app::state::PlaySide,
     ) {
         let mut candidates: Vec<&SpawnPoint> = self
             .points
@@ -139,7 +142,7 @@ impl MallZombieRuntime {
                 continue;
             };
             let at = Vec3::new(world_pos.x, floor_y, world_pos.z);
-            if let Some(zid) = z.spawn_kind(&self.kind, at) {
+            if let Some(zid) = crate::rot_adapt_play::spawn_adapted(&mut play.rot_adapt, &play.region_play, z, &self.kind, at, None) {
                 z.set_always_step(zid);
                 self.spawned.insert(p.id.clone(), zid);
                 awake += 1;
@@ -170,6 +173,6 @@ pub fn step(
     // Disjoint field borrows: physics is one field of the world, the mall runtime another.
     let physics = &world.physics;
     if let Some(mall) = world.mall.as_mut() {
-        mall.tick_zombies(z, physics, day, player);
+        mall.tick_zombies(z, physics, day, player, play);
     }
 }

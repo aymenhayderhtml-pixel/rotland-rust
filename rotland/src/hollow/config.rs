@@ -30,6 +30,15 @@ pub struct HollowModels {
     pub growth: Vec<String>,
     pub symbol_stone: String,
     pub lab_desk: String,
+    /// The sealed door's model (v3 W7). Falls back to the symbol stone in older data.
+    #[serde(default)]
+    pub door: Option<String>,
+}
+
+impl HollowModels {
+    pub fn door(&self) -> &str {
+        self.door.as_deref().unwrap_or(&self.symbol_stone)
+    }
 }
 
 impl HollowConfig {

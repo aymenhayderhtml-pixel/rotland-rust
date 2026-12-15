@@ -209,6 +209,8 @@ pub fn save_now(
         game::adapt::ADAPT_SAVE_ID.into(),
         play.rot_adapt.save_value(),
     );
+    // V3 W7: recent war events, so the smoke columns survive a reload
+    file.systems.extra.insert(crate::war_smoke::SAVE_KEY.into(), crate::war_smoke::save_value());
     if let Some(v) = play.metro_radio.to_save() {
         file.systems.extra.insert("metro_radio".into(), v);
     }

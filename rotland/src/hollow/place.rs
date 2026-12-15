@@ -59,7 +59,7 @@ pub fn layout(cfg: &MineConfig, models: &HollowModels) -> Option<HollowLayout> {
         part: hall_index,
     };
     let mut props = vec![
-        prop(&models.symbol_stone, door, toward),
+        prop(models.door(), door, toward),
         prop(&models.heart, heart, toward),
         prop(&models.lab_desk, base + at(-toward * 4.0, 0.0), toward),
     ];
@@ -94,7 +94,7 @@ mod tests {
         let cfg = MineConfig::load().expect("data/mine.json");
         let hollow = HollowConfig::from_repo().expect("data/hollow.json");
         let l = layout(&cfg, &hollow.models).expect("layout");
-        assert_eq!(l.props[0].model, hollow.models.symbol_stone);
+        assert_eq!(l.props[0].model, hollow.models.door());
         assert_eq!(l.props[1].model, hollow.models.heart);
         assert_eq!(l.props.len(), 3 + hollow.models.growth.len());
     }

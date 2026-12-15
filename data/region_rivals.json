@@ -1,6 +1,7 @@
 {
   "_why": "V3 W3 rivals: per-faction goal and numbers for raids, trade pacts, expansion, tribute demands and truces. Owner may tune.",
   "truceBreakChance": 0.05,
+  "tributeFromDay": 20,
   "factions": {
     "scrap_raiders": {
       "goal": "raid",

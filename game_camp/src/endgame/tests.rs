@@ -38,6 +38,29 @@ fn purge_needs_all_nests_and_bosses() {
 }
 
 #[test]
+fn hollow_needs_the_heart_and_reports_once() {
+    let c = cfg();
+    let mut state = EndgameState::new();
+    let p = EndgameProgress::default();
+    assert!(!ending_met("hollow", &c, &p));
+    assert!(state.update(&c, &p).is_empty());
+    let p = EndgameProgress { reached_heart: true, ..Default::default() };
+    assert!(ending_met("hollow", &c, &p));
+    assert_eq!(state.update(&c, &p), vec!["hollow".to_string()]);
+    assert!(state.update(&c, &p).is_empty());
+}
+
+#[test]
+fn other_endings_ignore_the_heart() {
+    let c = cfg();
+    let p = EndgameProgress { reached_heart: true, ..Default::default() };
+    assert!(!ending_met("rescue", &c, &p));
+    assert!(!ending_met("rebuild", &c, &p));
+    assert!(!ending_met("purge", &c, &p));
+    assert_eq!(reached_endings(&c, &p), vec!["hollow".to_string()]);
+}
+
+#[test]
 fn update_reports_each_ending_once() {
     let c = cfg();
     let mut state = EndgameState::new();

@@ -58,7 +58,7 @@ impl BunkerZombieRuntime {
         }
         self.clear_respawned(day);
         self.reconcile_deaths(z, day);
-        self.activate(z, physics, bunker, &hops, player);
+        self.activate(z, physics, bunker, &hops, player, play);
     }
 
     /// Despawns every currently spawned bunker zombie (used when the player leaves).
@@ -104,6 +104,7 @@ impl BunkerZombieRuntime {
         bunker: &BunkerWorld,
         hops: &[usize],
         player: Vec3,
+        play: &mut PlaySide,
     ) {
         let max_hops = bunker.inside().def.draw.visible_hops;
         let max_awake = self.max_awake as usize;
@@ -129,7 +130,7 @@ impl BunkerZombieRuntime {
                 continue;
             };
             let at = Vec3::new(world_pos.x, floor_y, world_pos.z);
-            if let Some(zid) = z.spawn_kind(&p.kind, at) {
+            if let Some(zid) = crate::rot_adapt_play::spawn_adapted(&mut play.rot_adapt, &play.region_play, z, &p.kind, at, None) {
                 z.set_always_step(zid);
                 self.spawned.insert(p.id.clone(), zid);
                 awake += 1;

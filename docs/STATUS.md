@@ -17,6 +17,7 @@ Build after a 1-line change: ~2 s (was 4.4 s), test build 28 s (was 56 s): `docs
 Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_camp`, `game_player`, `game_world`; UI moved to `rotland_ui`.
 
 ## Round rows (last 3)
+- 2026-12-15: **v3 Wave 7 polish = v3 plan done**: Hollow ending, passive camp holds ~100 days, all spawners adapt, smoke saved, door + desk models. 4278 tests, 0 clippy. LEFT: owner play-test of all of v3; tag/release v3.0 only after owner OK; speed pass if owner wants (some stress scenes near 20 FPS).
 - 2026-12-15: **v3 Wave 6 mystery**: 24 strange fragments + journal page, The Quiet faction, the Hollow behind a sealed door in the deepest mine cavern (keycard + 8 fragments), heart -> fade + one line + ending check. 4275 tests, 0 clippy. LEFT: not played; heart has no own ending yet; door/desk models rough.
 - 2026-12-15: **v3 Wave 5 see the war**: far marching horde columns, smoke columns over fallen towns, winter blizzards, F7 war log + flame marks, compass markers. 4249 tests, 0 clippy. LEFT: not played; stress FPS noisy and some single runs under 20 (night_camp, metro) on a warm laptop, not clearly from W5: speed pass when owner asks.
 - 2026-12-15: **v3 Wave 4 Rot adapts + Horde Lords**: zombies per area resist how you kill (fire/guns/stealth), tinted variants; named Horde Lords lead big hordes, appear as bosses in their area, killing one scatters the horde; map crowns. 4221 tests, 0 clippy. LEFT: not played; lords use the stadium brute look; hordes/POI zombies never adapt.
@@ -40,7 +41,7 @@ Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_ca
 - 2026-12-06: R93 MERGED (Haiku helper): **furnished houses B + animals**. Log cabin, stilt shack, motel, ranger station furnished (Kenney models, `data/house_interiors.json`). Deer flee from live zombies (20 m), crows startle from zombies (15 m), new wolf packs of 3-4 (`data/animals.json`, `game_world/src/animals/zombie_sense.rs`, `clip_alias.rs`), setup key `wild_spawn`. 3234 tests, 0 clippy warnings, play build OK. Helper FPS avg: wolf_pack 49.5, animals_flee_zombies 53. LEFT: not played; wolves reuse `dog_dark` (no charge/attack clips, mapped to run/idle: a real wolf model is better); crows not in the flee scene; motel/stilt picture framing rough.
 
 ## Next
-0. **v3.0 "The War for the Region"** agreed 2026-12-15: `docs/PLAN_3.0.md` (leader role, world can beat you, story kept mysterious). Start with Wave 0 (v10 cleanup).
+0. **v3.0 "The War for the Region"**: all waves done 2026-12-15 (`docs/PLAN_3.0.md`). Owner play-tests; then tag/release v3.0 on OK.
 1. **v2.2** (`docs/PLAN_2.2.md`): T1-T6 done (best quality at 30 FPS avg). Owner play-tests `target/play/rotland` on High. Left: far stand-ins, slower far zombie animation.
 2. Owner: run `tools/owner_fps.sh` once for v1.2 (graphics High) when convenient.
 

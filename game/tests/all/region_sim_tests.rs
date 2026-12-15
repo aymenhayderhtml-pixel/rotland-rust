@@ -143,3 +143,35 @@ fn three_hundred_sixty_five_ticks_are_fast() {
         "region tick too slow: {avg_ms:.4} ms/tick (limit {limit_ms} ms)"
     );
 }
+
+/// V3 W7-BALANCE: a passive player (no orders at all) should lose the home camp
+/// usually between day 90 and 150, not by day 60.
+#[test]
+fn passive_camp_falls_between_day_90_and_150() {
+    let cfg = config();
+    let mut falls: Vec<u32> = Vec::new();
+    for seed in 1u64..=5 {
+        let mut state = RegionState::new(&cfg, seed);
+        let mut fell: Option<u32> = None;
+        for _ in 0..150 {
+            state.tick_day(&cfg);
+            check_invariants(&state, seed, state.day);
+            let owner = state.get("camp").map(|t| t.owner.clone()).unwrap_or_default();
+            if fell.is_none() && owner != "player" {
+                fell = Some(state.day as u32);
+            }
+        }
+        // Never falling counts as day 151 (later than the window).
+        falls.push(fell.unwrap_or(151));
+    }
+    let mut sorted = falls.clone();
+    sorted.sort_unstable();
+    let median = sorted[2];
+    let never = falls.iter().filter(|&&d| d == 151).count();
+    println!("passive camp fall days (seeds 1..=5): {falls:?}, median {median}");
+    assert!(
+        (90..=150).contains(&median),
+        "passive camp median fall day {median} not in 90..=150 (days {falls:?})"
+    );
+    assert!(never <= 2, "passive camp survived 150 days on {never} seeds: {falls:?}");
+}
