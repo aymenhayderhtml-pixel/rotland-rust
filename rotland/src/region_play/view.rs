@@ -68,7 +68,8 @@ pub(crate) fn order_territory(order: &RegionOrder) -> &str {
         RegionOrder::SetFocus { territory, .. } | RegionOrder::SetLeader { territory, .. } => {
             territory
         }
-        RegionOrder::SendCaravan { from, .. } => from,
+        RegionOrder::SendCaravan { from, .. } | RegionOrder::SendSquad { from, .. } => from,
+        RegionOrder::Diplomacy { faction, .. } => faction,
     }
 }
 

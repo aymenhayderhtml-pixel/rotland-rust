@@ -54,6 +54,14 @@ pub enum RegionEvent {
     Overrun { territory: String },
     HordeMoved { from: String, to: String, size: f32 },
     Rebelled { territory: String },
+    /// v3 W3: a squad came back (or died); outcome is a short word like "won", "lost", "scouted".
+    SquadReturned { to: String, survivors: u32, outcome: String },
+    /// v3 W3: a rival faction raided a player holding.
+    Raided { faction: String, territory: String, food_lost: f32 },
+    /// v3 W3: a rival faction demands food; pay with `RegionOrder::Diplomacy { action: "tribute" }`.
+    TributeDemand { faction: String, food: f32 },
+    /// v3 W3: relation with a faction changed ("war", "neutral", "truce", "trade").
+    RelationChanged { faction: String, relation: String },
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -67,6 +75,15 @@ pub struct RegionState {
     /// Scavenged player supplies gathered from holdings on "scavenge" focus.
     #[serde(default)]
     pub player_supplies: f32,
+    /// v3 W3: squads out on missions (W3-SQUADS owns the `Squad` type in squads.rs).
+    #[serde(default)]
+    pub squads: Vec<super::squads::Squad>,
+    /// v3 W3: player's relation per faction id ("war", "neutral", "truce", "trade"); missing = "neutral".
+    #[serde(default)]
+    pub relations: std::collections::BTreeMap<String, String>,
+    /// v3 W3: open tribute demand per faction id (food asked).
+    #[serde(default)]
+    pub tribute_demands: std::collections::BTreeMap<String, f32>,
 }
 
 impl RegionState {
@@ -88,7 +105,7 @@ impl RegionState {
                 morale: default_morale(),
             })
             .collect();
-        Self { day: 0, territories, rng: seed.max(1), caravans: Vec::new(), player_supplies: 0.0 }
+        Self { day: 0, territories, rng: seed.max(1), ..Default::default() }
     }
 
     /// One strategy turn for every territory.

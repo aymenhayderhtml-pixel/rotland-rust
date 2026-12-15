@@ -12,6 +12,10 @@ pub enum RegionOrder {
     SetLeader { territory: String, survivor: Option<String> },
     /// Move food from one player holding to another (arrives next day).
     SendCaravan { from: String, to: String, food: f32 },
+    /// v3 W3: send `size` people from a player holding on a mission ("attack", "defend", "scout") to `to`.
+    SendSquad { from: String, to: String, size: u32, mission: String },
+    /// v3 W3: diplomacy with a rival faction: "truce", "trade", "tribute" (pay the open demand), "war".
+    Diplomacy { faction: String, action: String },
 }
 
 impl RegionState {
@@ -80,6 +84,9 @@ impl RegionState {
                 self.caravans.push(Caravan { from: from.clone(), to: to.clone(), food: *food });
                 Ok(())
             }
+            // Skeleton by Claude 2026-12-15: W3-SQUADS and W3-RIVALS replace these two arms.
+            RegionOrder::SendSquad { .. } => Err("not ready yet".into()),
+            RegionOrder::Diplomacy { .. } => Err("not ready yet".into()),
         }
     }
 }

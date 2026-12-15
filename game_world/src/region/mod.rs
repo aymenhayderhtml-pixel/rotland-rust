@@ -5,6 +5,7 @@
 pub mod config;
 pub mod orders;
 pub mod rng;
+pub mod squads;
 pub mod state;
 pub mod tick;
 
