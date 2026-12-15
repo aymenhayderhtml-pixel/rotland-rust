@@ -2,6 +2,7 @@
 //!
 //! Zombie AI, hordes, flowfields, spawners, director, POI zombies, and zombie voices.
 
+pub mod adapt;
 pub mod director;
 pub mod flowfield;
 mod flowfield_scan;

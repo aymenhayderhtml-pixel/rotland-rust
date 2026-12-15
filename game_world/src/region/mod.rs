@@ -3,6 +3,7 @@
 //! API skeleton landed by Claude (2026-12-15); W1-LOGIC fills in the rules.
 
 pub mod config;
+pub mod lords;
 pub mod orders;
 pub mod rng;
 pub mod rivals;

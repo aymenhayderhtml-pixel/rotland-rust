@@ -64,6 +64,10 @@ pub enum RegionEvent {
     TributeDemand { faction: String, food: f32 },
     /// v3 W3: relation with a faction changed ("war", "neutral", "truce", "trade").
     RelationChanged { faction: String, relation: String },
+    /// v3 W4: a Horde Lord rose to lead the horde in a territory.
+    LordRose { name: String, territory: String },
+    /// v3 W4: a Horde Lord was killed; its horde broke.
+    LordSlain { name: String, territory: String },
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -95,6 +99,9 @@ pub struct RegionState {
     /// v3 W3: territory -> last day it stays revealed by a scout squad (per territory).
     #[serde(default)]
     pub scouted_until: BTreeMap<String, i32>,
+    /// v3 W4: Horde Lords on the map (W4-LORDS owns the rules in lords.rs).
+    #[serde(default)]
+    pub lords: Vec<super::lords::HordeLord>,
 }
 
 impl RegionState {

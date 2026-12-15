@@ -17,6 +17,7 @@ pub use game_zombie::{
 };
 pub use game_zombie::chasing; // new: R44 safe house travel check
 pub use game_zombie::bosses; // new: V10 Z4 boss zombies
+pub use game_zombie::adapt; // new: v3 W4 the Rot adapts
 pub use game_zombie::influence; // new: R79 influence maps (scent, noise, kill zones, camp sectors)
 pub use game_zombie::far_lod; // new: R81 far kinematic zombie LOD
 pub use game_zombie::horde_tactics; // new: R83 horde tactics (S15) and pile-up climbing
