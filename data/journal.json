@@ -98,5 +98,31 @@
     {"id": "camp_member_downed", "name": "Down in the camp", "text": "One of ours went down in the night attack. The dead do not wait long. Get to them and help them up, or they are gone for good."},
     {"id": "camp_member_died", "name": "Lost a camp member", "text": "Nobody reached them in time. Their name is off the roster now and the rest of the camp works slower for it."},
     {"id": "world_age", "name": "World age", "text": "The camp log keeps the days. Lamps go dark one by one, fresh food turns rare and green vines climb the old house walls the longer the world turns. The day count is on the camp clock."}
+  ],
+  "fragments": [
+    {"id": "mf_01", "name": "Fragment 1", "text": "the water tasted of copper the week before"},
+    {"id": "mf_02", "name": "Fragment 2", "text": "they stopped dreaming first. then the children."},
+    {"id": "mf_03", "name": "Fragment 3", "text": "Do not count the windows. They count back."},
+    {"id": "mf_04", "name": "Fragment 4", "text": "three rings, one open"},
+    {"id": "mf_05", "name": "Fragment 5", "text": "Ruth wrote: it is quiet under the ground. Quieter than the radio."},
+    {"id": "mf_06", "name": "Fragment 6", "text": "the reeds here all lean the same way, toward the hill."},
+    {"id": "mf_07", "name": "Fragment 7", "text": "Nobody has been cold since the first thaw. We checked."},
+    {"id": "mf_08", "name": "Fragment 8", "text": "a circle with a hole in the middle, drawn in something dark"},
+    {"id": "mf_09", "name": "Fragment 9", "text": "Signed for: one heart, sealed. Do not open before the rain."},
+    {"id": "mf_10", "name": "Fragment 10", "text": "a train car, doors open, full of wet paper and no shoes"},
+    {"id": "mf_11", "name": "Fragment 11", "text": "We built the fence to keep them out. They were already inside."},
+    {"id": "mf_12", "name": "Fragment 12", "text": "Gave them the names. They gave us back the rest."},
+    {"id": "mf_13", "name": "Fragment 13", "text": "the cows are standing up. They have stood for days."},
+    {"id": "mf_14", "name": "Fragment 14", "text": "a hand, five fingers, four drawn over"},
+    {"id": "mf_15", "name": "Fragment 15", "text": "The light is red down there. Like the inside of an eyelid."},
+    {"id": "mf_16", "name": "Fragment 16", "text": "a field of pale stalks, all of them facing one hole"},
+    {"id": "mf_17", "name": "Fragment 17", "text": "The escalator still runs. It runs down."},
+    {"id": "mf_18", "name": "Fragment 18", "text": "Chart 14: patient asks for the lights up. Patient asks where the others went."},
+    {"id": "mf_19", "name": "Fragment 19", "text": "the drain hums in two notes. The lower one is closer."},
+    {"id": "mf_20", "name": "Fragment 20", "text": "a tally of marks, forty-one, then scratched out"},
+    {"id": "mf_21", "name": "Fragment 21", "text": "Shift log: we did not dig here. The ground was already soft."},
+    {"id": "mf_22", "name": "Fragment 22", "text": "Whatever answers, do not answer it back."},
+    {"id": "mf_23", "name": "Fragment 23", "text": "a lamp, still warm, burning in an empty alcove"},
+    {"id": "mf_24", "name": "Fragment 24", "text": "an open mouth drawn on a pillar. The teeth are numbered."}
   ]
 }

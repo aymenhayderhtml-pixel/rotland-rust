@@ -103,6 +103,8 @@ pub struct PlayState {
     pub journal: game::journal::Journal,
     /// The main story (V10 N5): note reads, act pins and the ending, saved under "main_quest".
     pub main_quest: crate::main_quest::MainQuest,
+    /// The mystery's fragments (V3 W6): finds, notes and places in the world, saved under "mystery".
+    pub mystery: crate::mystery_play::MysteryPlay,
     /// Items collected this frame for HUD pickup popups.
     pub pending_pickups: Vec<(String, u32)>,
     /// AI director pacing pressure and wave hordes.
@@ -271,6 +273,7 @@ impl PlayState {
                 game::journal::Journal::default()
             }),
             main_quest: crate::main_quest::MainQuest::load(),
+            mystery: crate::mystery_play::MysteryPlay::load(),
             pending_pickups: Vec::new(),
             director,
             player_health: 1.0,

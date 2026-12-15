@@ -8,6 +8,7 @@ mod shader_check_tests;
 mod r70_checks_tests;
 mod bug_snapshot;
 mod main_quest; // new: V10 N5 the main story
+mod mystery_play; // new: V3 W6 the mystery fragments
 mod endgame; // new: V10 P3 ending tracker
 mod character_lod;
 mod bullet_holes;
@@ -85,6 +86,7 @@ mod inside_world;
 mod bunker;
 mod sewers;
 mod mine;
+mod hollow; // new: v3 W6-HOLLOW-LITE the Hollow (deepest mine hall: door + heart)
 mod bosses; // new: V10 Z4 boss zombies
 mod mine_shop;
 mod nests;

@@ -344,4 +344,58 @@ fn data_file_has_goals() {
     assert!(rcfg.faction("iron_remnant").unwrap().attack_chance > 0.0);
     assert!(rcfg.faction("free_traders").unwrap().allows_trade);
     assert!(rcfg.faction("railroad_guild").unwrap().allows_trade);
+    assert_eq!(rcfg.goal("the_quiet"), "spread");
+    assert!(!rcfg.faction("the_quiet").unwrap().allows_trade);
+    assert_eq!(rcfg.faction("the_quiet").unwrap().tribute_chance, 0.0);
+}
+
+#[test]
+fn spread_raises_horde_next_door_and_lowers_threat() {
+    let cfg = test_cfg();
+    let rcfg = RivalsConfig::from_json(
+        r#"{"truceBreakChance":0.0,"factions":{"the_quiet":{"goal":"spread","spreadChance":1.0,"spreadHorde":2.0,"spreadThreatDrop":0.5}}}"#,
+    )
+    .unwrap();
+    let mut s = RegionState::new(&cfg, 3);
+    let weak = s.territories.iter_mut().find(|t| t.id == "weak").unwrap();
+    weak.owner = "the_quiet".into();
+    weak.threat = 1.0;
+    let events = advance(&mut s, &cfg, &rcfg);
+    // Only neighbour of "weak" that is not theirs is "raider".
+    assert!((s.get("raider").unwrap().horde - 2.0).abs() < 1e-4);
+    assert!((s.get("weak").unwrap().threat - 0.5).abs() < 1e-4);
+    assert_eq!(s.get("weak").unwrap().owner, "the_quiet");
+    assert_eq!(relation(&s, "the_quiet"), "neutral");
+    assert!(!events.iter().any(|e| matches!(e, RegionEvent::TributeDemand { .. })));
+}
+
+#[test]
+fn spread_chance_zero_never_adds_horde_but_threat_still_drops() {
+    let cfg = test_cfg();
+    let rcfg = RivalsConfig::from_json(
+        r#"{"truceBreakChance":0.0,"factions":{"the_quiet":{"goal":"spread","spreadChance":0.0,"spreadHorde":5.0,"spreadThreatDrop":0.25}}}"#,
+    )
+    .unwrap();
+    let mut s = RegionState::new(&cfg, 3);
+    let weak = s.territories.iter_mut().find(|t| t.id == "weak").unwrap();
+    weak.owner = "the_quiet".into();
+    weak.threat = 1.0;
+    for _ in 0..20 {
+        advance(&mut s, &cfg, &rcfg);
+    }
+    assert_eq!(s.get("raider").unwrap().horde, 0.0);
+    assert_eq!(s.get("weak").unwrap().threat, 0.0);
+}
+
+#[test]
+fn spread_without_land_does_nothing() {
+    let cfg = test_cfg();
+    let rcfg = RivalsConfig::from_json(
+        r#"{"truceBreakChance":0.0,"factions":{"the_quiet":{"goal":"spread","spreadChance":1.0,"spreadHorde":2.0}}}"#,
+    )
+    .unwrap();
+    let mut s = RegionState::new(&cfg, 3);
+    let events = advance(&mut s, &cfg, &rcfg);
+    assert!(events.is_empty(), "unexpected events: {events:?}");
+    assert!(s.territories.iter().all(|t| t.horde == 0.0));
 }

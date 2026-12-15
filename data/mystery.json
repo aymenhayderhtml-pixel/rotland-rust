@@ -1,0 +1,30 @@
+{
+  "_why": "V3 W6: the mystery of the Rot. 24 fragments; text stays broken and unexplained on purpose. where = territory id (data/region.json) or inside world id; pos = metres from its centre or origin.",
+  "prop_scale": 1.0,
+  "fragments": [
+    { "id": "mf_01", "kind": "note", "text": "the water tasted of copper the week before", "where": "camp", "pos": [14, -9] },
+    { "id": "mf_02", "kind": "note", "text": "they stopped dreaming first. then the children.", "where": "halden", "pos": [22, 6] },
+    { "id": "mf_03", "kind": "note", "text": "Do not count the windows. They count back.", "where": "ashford", "pos": [-40, 35] },
+    { "id": "mf_04", "kind": "symbol", "text": "three rings, one open", "where": "lakeside", "pos": [8, 12] },
+    { "id": "mf_05", "kind": "note", "text": "Ruth wrote: it is quiet under the ground. Quieter than the radio.", "where": "dusthollow", "pos": [-17, 4] },
+    { "id": "mf_06", "kind": "place", "text": "the reeds here all lean the same way, toward the hill.", "where": "blackwater", "pos": [5, -20] },
+    { "id": "mf_07", "kind": "note", "text": "Nobody has been cold since the first thaw. We checked.", "where": "frostmere", "pos": [-9, 11] },
+    { "id": "mf_08", "kind": "symbol", "text": "a circle with a hole in the middle, drawn in something dark", "where": "ridgeback", "pos": [13, -3] },
+    { "id": "mf_09", "kind": "note", "text": "Signed for: one heart, sealed. Do not open before the rain.", "where": "new_halden", "pos": [-6, 18] },
+    { "id": "mf_10", "kind": "place", "text": "a train car, doors open, full of wet paper and no shoes", "where": "rail_depot", "pos": [20, 0] },
+    { "id": "mf_11", "kind": "note", "text": "We built the fence to keep them out. They were already inside.", "where": "scrap_yard", "pos": [-12, -14] },
+    { "id": "mf_12", "kind": "note", "text": "Gave them the names. They gave us back the rest.", "where": "raider_camp", "pos": [7, 15] },
+    { "id": "mf_13", "kind": "place", "text": "the cows are standing up. They have stood for days.", "where": "north_farm", "pos": [-30, -8] },
+    { "id": "mf_14", "kind": "symbol", "text": "a hand, five fingers, four drawn over", "where": "forest", "pos": [11, 16] },
+    { "id": "mf_15", "kind": "note", "text": "The light is red down there. Like the inside of an eyelid.", "where": "far_wilds", "pos": [-25, 22] },
+    { "id": "mf_16", "kind": "place", "text": "a field of pale stalks, all of them facing one hole", "where": "south_farm", "pos": [16, -26] },
+    { "id": "mf_17", "kind": "note", "text": "The escalator still runs. It runs down.", "where": "mall", "pos": [4, 9] },
+    { "id": "mf_18", "kind": "note", "text": "Chart 14: patient asks for the lights up. Patient asks where the others went.", "where": "hospital", "pos": [-3, 5] },
+    { "id": "mf_19", "kind": "place", "text": "the drain hums in two notes. The lower one is closer.", "where": "sewers", "pos": [6, -2] },
+    { "id": "mf_20", "kind": "symbol", "text": "a tally of marks, forty-one, then scratched out", "where": "bunker", "pos": [-4, 7] },
+    { "id": "mf_21", "kind": "note", "text": "Shift log: we did not dig here. The ground was already soft.", "where": "mine", "pos": [10, 3] },
+    { "id": "mf_22", "kind": "note", "text": "Whatever answers, do not answer it back.", "where": "mine", "pos": [-8, 12] },
+    { "id": "mf_23", "kind": "place", "text": "a lamp, still warm, burning in an empty alcove", "where": "mine", "pos": [2, -6] },
+    { "id": "mf_24", "kind": "symbol", "text": "an open mouth drawn on a pillar. The teeth are numbered.", "where": "mine", "pos": [-14, 1] }
+  ]
+}

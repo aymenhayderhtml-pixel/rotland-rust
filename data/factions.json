@@ -14,7 +14,8 @@
     { "id": "railroad_guild", "name": "Railroad Guild", "color": "#d9a441", "startRep": 0 },
     { "id": "free_traders", "name": "Free Traders", "color": "#5aa9d6", "startRep": 0 },
     { "id": "iron_remnant", "name": "Iron Remnant", "color": "#b45a5a", "startRep": 0 },
-    { "id": "scrap_raiders", "name": "Scrap Raiders", "color": "#8a8a6a", "startRep": -20 }
+    { "id": "scrap_raiders", "name": "Scrap Raiders", "color": "#8a8a6a", "startRep": -20 },
+    { "id": "the_quiet", "name": "The Quiet", "color": "#d8d4e6", "startRep": 0 }
   ],
   "traders": {
     "camp_trader": "free_traders",

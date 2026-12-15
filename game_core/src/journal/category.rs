@@ -14,17 +14,20 @@ pub enum JournalCategory {
     Recipes,
     Factions,
     Notes,
+    /// The mystery's found lines (V3 W6), unlocked by reading a fragment.
+    Fragments,
 }
 
 impl JournalCategory {
     /// Every page, in the order the journal screen shows its tabs.
-    pub const ALL: [JournalCategory; 6] = [
+    pub const ALL: [JournalCategory; 7] = [
         JournalCategory::Zombies,
         JournalCategory::Animals,
         JournalCategory::Ores,
         JournalCategory::Recipes,
         JournalCategory::Factions,
         JournalCategory::Notes,
+        JournalCategory::Fragments,
     ];
 
     /// The key of the page in data/journal.json and in the save.
@@ -36,6 +39,7 @@ impl JournalCategory {
             Self::Recipes => "recipes",
             Self::Factions => "factions",
             Self::Notes => "notes",
+            Self::Fragments => "fragments",
         }
     }
 
@@ -48,6 +52,7 @@ impl JournalCategory {
             Self::Recipes => "Recipes",
             Self::Factions => "Factions",
             Self::Notes => "Notes",
+            Self::Fragments => "Fragments",
         }
     }
 

@@ -909,7 +909,7 @@ pub enum RegionOrder { SetFocus, SetLeader, SendCaravan, SendSquad, Diplomacy }
 RegionState::apply_order(&mut self, _cfg: &RegionConfig, order: &RegionOrder) -> Result<(), String> // Applies one order; Err holds a short reason the map screen can show.
 
 game_world/src/region/rivals.rs
-pub struct RivalFactionDef { goal: String, raid_chance: f32, raid_food_frac: f32, trade_food_per_day: f32, attack_chance: f32, attack_per_pop: f32, attack_defence_loss: f32, expand_max_horde: f32, expand_min_pop: u32, tribute_chance: f32, tribute_food: f32, tribute_days: u32, truce_cost_food: f32, allows_trade: bool }
+pub struct RivalFactionDef { goal: String, raid_chance: f32, raid_food_frac: f32, trade_food_per_day: f32, attack_chance: f32, attack_per_pop: f32, attack_defence_loss: f32, expand_max_horde: f32, expand_min_pop: u32, tribute_chance: f32, tribute_food: f32, tribute_days: u32, truce_cost_food: f32, allows_trade: bool, spread_chance: f32, spread_horde: f32, spread_threat_drop: f32 }
 pub struct RivalsConfig { truce_break_chance: f32, factions: BTreeMap<String, RivalFactionDef> }
 RivalsConfig::from_json(text: &str) -> Result<Self, String>
 RivalsConfig::from_repo() -> Result<Self, String>

@@ -1,6 +1,7 @@
 //! The mine's furniture in the game (MINE-4C): the pure dress list of `world::mine` becomes
 //! world-space props (models from the pack, colliders from their models) and their colliders follow
 //! the cave blocks' near/far range rule. Built once, drawn through the normal prop batching path.
+//! V3 W6: the Hollow's door (a solid stone until it is opened) and heart are added here too.
 
 use glam::{Mat4, Vec3};
 use physics::{ColliderHandle, PhysicsWorld};
@@ -9,6 +10,7 @@ use world::mine::{dress, MineConfig, MineProp, MineSite, LADDER};
 use super::solid::{solid_action, SolidAction};
 use super::spot::yaw_facing_xz;
 use super::{MineFrameInfo, MineWorld};
+use crate::hollow::config::HollowConfig;
 use crate::props::{Placed, PropLibrary};
 
 /// One dressed prop in the world: the drawn instance, its layout part, where it stands and turns,
@@ -28,11 +30,17 @@ struct Furniture {
 pub struct MineProps {
     props: Vec<Furniture>,
     ready: bool,
+    /// Index of the Hollow's door in `props` (solid until `door_open`).
+    door: Option<usize>,
+    door_open: bool,
+    /// The Hollow's door and heart in world metres.
+    hollow_at: Option<(Vec3, Vec3)>,
 }
 
 impl MineProps {
-    /// Turns the dress list into world props once: the model of each from the pack, its colliders
-    /// from the pack model (or one box from its bounds for the models listed in `dress.solidBox`).
+    /// Turns the dress list (and the Hollow's props) into world props once: the model of each from
+    /// the pack, its colliders from the pack model (or one box from its bounds for the models listed
+    /// in `dress.solidBox` and for the Hollow's door).
     pub fn build(
         &mut self,
         device: &wgpu::Device,
@@ -46,7 +54,16 @@ impl MineProps {
             return;
         }
         self.ready = true;
-        for prop in dress(cfg, seed) {
+        let mut list = dress(cfg, seed);
+        let hollow = HollowConfig::from_repo()
+            .ok()
+            .and_then(|h| crate::hollow::place::layout(cfg, &h.models).map(|l| (l, h.models.symbol_stone)));
+        let door_local = hollow.as_ref().map(|(l, _)| l.door);
+        if let Some((layout, _)) = &hollow {
+            list.extend(layout.props.iter().cloned());
+            self.hollow_at = Some((site.to_world(layout.door), site.to_world(layout.heart)));
+        }
+        for prop in list {
             let Some(model) = pack.find(&prop.model) else {
                 log::warn!("mine: prop model {} is not in the pack", prop.model);
                 continue;
@@ -67,8 +84,13 @@ impl MineProps {
                 &placed.matrix,
             );
             let mut shapes: Vec<Vec<[f32; 3]>> = model.colliders.iter().map(|c| c.points.clone()).collect();
-            if shapes.is_empty() && cfg.dress.solid_box.iter().any(|m| m == &prop.model) {
+            let is_door = door_local.is_some_and(|door| door == prop.local)
+                && hollow.as_ref().is_some_and(|(_, stone)| stone == &prop.model);
+            if shapes.is_empty() && (is_door || cfg.dress.solid_box.iter().any(|m| m == &prop.model)) {
                 shapes.push(box_points(model.bounds_min, model.bounds_max));
+            }
+            if is_door {
+                self.door = Some(self.props.len());
             }
             self.props.push(Furniture { placed, part: prop.part, at, yaw, bounds, shapes, handle: None });
         }
@@ -76,24 +98,27 @@ impl MineProps {
     }
 
     /// The props drawn this frame: every one inside the mine, outside only those of the parts seen
-    /// from outside (the portal, the supports of the adit...).
+    /// from outside (the portal, the supports of the adit...). An opened Hollow door is not drawn.
     pub fn visible<'a>(&'a self, inside: bool, outside: &'a [usize]) -> impl Iterator<Item = &'a Placed> + 'a {
         self.props
             .iter()
-            .filter(move |f| inside || outside.contains(&f.part))
-            .map(|f| &f.placed)
+            .enumerate()
+            .filter(move |(i, f)| !(self.door_open && self.door == Some(*i)) && (inside || outside.contains(&f.part)))
+            .map(|(_, f)| &f.placed)
     }
 
     /// Adds and removes the colliders around `player` with the cave blocks' near/far rule. Returns
-    /// true when anything changed (the caller refreshes the broad phase once).
+    /// true when anything changed (the caller refreshes the broad phase once). An opened door has none.
     pub fn sync_solid(&mut self, physics: &mut PhysicsWorld, player: Vec3, on_m: f32, off_m: f32) -> bool {
         let mut changed = false;
-        for f in &mut self.props {
+        for (i, f) in self.props.iter_mut().enumerate() {
             if f.shapes.is_empty() {
                 continue;
             }
+            let opened = self.door_open && self.door == Some(i);
             let dist = super::dist_to_box(player, f.bounds);
-            match solid_action(f.handle.is_some(), dist, on_m, off_m) {
+            let action = if opened { SolidAction::Remove } else { solid_action(f.handle.is_some(), dist, on_m, off_m) };
+            match action {
                 SolidAction::Add => {
                     f.handle = Some(physics.add_static_deferred(&f.shapes, f.at, f.yaw, 1.0));
                     changed = true;
@@ -101,8 +126,8 @@ impl MineProps {
                 SolidAction::Remove => {
                     if let Some(handle) = f.handle.take() {
                         physics.remove_deferred(handle);
+                        changed = true;
                     }
-                    changed = true;
                 }
                 SolidAction::Keep => {}
             }
@@ -120,6 +145,16 @@ impl MineWorld {
     /// The furniture drawn this frame (all of it inside the mine, the outside parts outside).
     pub fn visible_props<'a>(&'a self, info: &MineFrameInfo) -> impl Iterator<Item = &'a Placed> + 'a {
         self.props.visible(info.inside, &self.inside().outside)
+    }
+
+    /// V3 W6: the Hollow's door and heart in world metres (None until the mine is built).
+    pub fn hollow_points(&self) -> Option<(Vec3, Vec3)> {
+        self.props.hollow_at
+    }
+
+    /// V3 W6: the Hollow's door is open: its stone is hidden and its collider goes (once).
+    pub fn open_hollow_door(&mut self) {
+        self.props.door_open = true;
     }
 }
 

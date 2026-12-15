@@ -41,6 +41,14 @@ pub struct RivalFactionDef {
     pub truce_cost_food: f32,
     #[serde(default)]
     pub allows_trade: bool,
+    /// Spread goal (v3 W6): chance per day to raise horde in one neighbouring territory.
+    #[serde(default)]
+    pub spread_chance: f32,
+    #[serde(default)]
+    pub spread_horde: f32,
+    /// Spread goal: threat removed from the faction's own territories each day.
+    #[serde(default)]
+    pub spread_threat_drop: f32,
 }
 
 fn d_goal() -> String { "hold".into() }
@@ -81,7 +89,7 @@ impl RivalsConfig {
     /// Goal of a faction; unknown factions or goals fall back to "hold".
     pub fn goal(&self, id: &str) -> &str {
         match self.factions.get(id).map(|f| f.goal.as_str()) {
-            Some(g @ ("raid" | "trade" | "expand" | "hold")) => g,
+            Some(g @ ("raid" | "trade" | "expand" | "hold" | "spread")) => g,
             _ => "hold",
         }
     }
@@ -316,6 +324,7 @@ pub fn step_day_with(
                 maybe_tribute(s, faction, def, events);
             }
             "trade" => {}
+            "spread" => goal_spread(s, cfg, faction, def),
             "expand" => {
                 goal_expand(s, cfg, faction, def, events);
                 maybe_tribute(s, faction, def, events);
@@ -527,4 +536,47 @@ fn maybe_tribute(
     let due = s.day + def.tribute_days.max(1) as i32;
     s.tribute_due.insert(faction.to_string(), due);
     events.push(RegionEvent::TributeDemand { faction: faction.to_string(), food });
+}
+
+/// Spread goal (v3 W6, "the dead grow around them"): the faction's own land lowers its threat,
+/// and one neighbouring territory it does not hold may gain horde. Never trades, never demands tribute.
+fn goal_spread(s: &mut RegionState, cfg: &RegionConfig, faction: &str, def: &RivalFactionDef) {
+    let mine: Vec<String> = cfg
+        .territories
+        .iter()
+        .filter(|d| s.get(&d.id).is_some_and(|t| t.owner == faction))
+        .map(|d| d.id.clone())
+        .collect();
+    let drop = nonneg(def.spread_threat_drop);
+    if drop > 0.0 {
+        for t in s.territories.iter_mut().filter(|t| mine.contains(&t.id)) {
+            t.threat = nonneg(t.threat - drop);
+        }
+    }
+    // Always roll once a day, so the stream of random numbers does not depend on the land held.
+    let roll_hit = next_f32(&mut s.rng) < clamp01(def.spread_chance);
+    let add = nonneg(def.spread_horde);
+    if !roll_hit || add <= 0.0 {
+        return;
+    }
+    // Pick the neighbour with the least horde (config order breaks ties), so the dead spread out.
+    let mut target: Option<(usize, f32, String)> = None;
+    for id in &mine {
+        for nid in neighbours_of(cfg, id) {
+            if mine.contains(&nid) {
+                continue;
+            }
+            let Some(j) = cfg.territories.iter().position(|td| td.id == nid) else { continue };
+            let Some(nt) = s.get(&nid) else { continue };
+            let score = nt.horde;
+            if target.as_ref().is_none_or(|(bj, bs, _)| score < *bs || (score == *bs && j < *bj)) {
+                target = Some((j, score, nid.clone()));
+            }
+        }
+    }
+    if let Some((_, _, nid)) = target
+        && let Some(t) = s.territories.iter_mut().find(|t| t.id == nid)
+    {
+        t.horde += add;
+    }
 }

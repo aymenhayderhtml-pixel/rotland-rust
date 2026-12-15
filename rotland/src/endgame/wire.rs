@@ -53,8 +53,21 @@ pub fn step(play: &mut PlaySide, world: &WorldState) {
     play.endgame.check(&progress, &stats);
 }
 
+/// The Hollow's heart opens the ending choice now (V3 W6): gathers the numbers and checks the endings.
+pub fn open_choice(play: &mut PlaySide, world: &WorldState) {
+    let (progress, stats) = gather(play, world);
+    play.endgame.check(&progress, &stats);
+}
+
 /// Shows the next ending screen, if one waits. "Keep playing" closes it. Wired in `app/frame_ui/hud.rs`.
+/// Also paints the Hollow's white fade over the whole screen (V3 W6).
 pub fn draw(ctx: &egui::Context, play: &mut PlaySide) {
+    let alpha = play.play.as_ref().map_or(0.0, |ps| ps.mystery.hollow_fade());
+    if alpha > 0.0 {
+        let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("hollow_fade"));
+        let fill = egui::Color32::from_white_alpha((alpha * 255.0) as u8);
+        ctx.layer_painter(layer).rect_filled(ctx.content_rect(), 0.0, fill);
+    }
     let Some(screen) = play.endgame.current() else {
         return;
     };

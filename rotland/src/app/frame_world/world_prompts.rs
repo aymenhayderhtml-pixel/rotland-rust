@@ -37,6 +37,8 @@ pub(super) fn world_block(
         board_seconds: c.board_seconds,
     });
     let mut sleep_hour = None;
+    // V3 W6: the Hollow's ending choice opens after its heart fade (run after the prompt chain).
+    let mut hollow_end = false;
     let corpse_prompt = focus.corpse_prompt.take();
     let (free_world, rescue_interact, radio_interact) =
         rescue_radio_ticks(play, actors, world, ui, ppos, free, pressed, dt);
@@ -87,6 +89,42 @@ pub(super) fn world_block(
                 focus.pressed = false;
             }
         }
+        // V3 W6: a mystery note or symbol in reach (E reads it); strange places speak at night.
+        if free_world
+            && safe_absent
+            && npc_none
+            && !play_state.has_prompt()
+            && let Some(id) = crate::mystery_play::near_read_id(play_state, ppos)
+        {
+            play_state.set_prompt("[E] Read".to_string());
+            other_dist = other_dist.min(crate::mystery_play::READ_REACH_M);
+            if focus.pressed && !ui.e_used {
+                ui.e_used = true;
+                focus.pressed = false;
+                crate::mystery_play::read_fragment(play_state, &id);
+            }
+        }
+        if free_world {
+            crate::mystery_play::place_frame(play_state, ppos, game::camp_nights::is_night_hour(play.hour));
+        }
+        // V3 W6: E at the Hollow's sealed door or heart (the mine's deepest hall).
+        let hollow_active = free_world && safe_absent && npc_none && !play_state.has_prompt();
+        let e_press = hollow_active && focus.pressed && !ui.e_used;
+        let crate::play::PlayState { mystery, inventory, .. } = play_state;
+        let has_keycard = mystery.keycard_item().is_some_and(|id| inventory.has(id, 1));
+        let frame = mystery.hollow_frame(ppos, has_keycard, hollow_active, e_press, dt);
+        if let Some((text, dist)) = frame.prompt {
+            play_state.set_prompt(text);
+            other_dist = other_dist.min(dist);
+        }
+        if frame.used_e {
+            ui.e_used = true;
+            focus.pressed = false;
+        }
+        if let Some(line) = frame.toast {
+            play_state.show_toast(line);
+        }
+        hollow_end |= frame.open_ending;
         // PB: the bunker hatch and the sewer manhole show their E prompt when the player stands by them
         if free_world && npc_none && !play_state.has_prompt()
             && let Some(text) = inside_entry_prompt(world, ppos)
@@ -224,6 +262,9 @@ pub(super) fn world_block(
     if let Some(hours) = pass_out {
         play.clock.advance_hours(hours);
         play.hour = play.clock.hour;
+    }
+    if hollow_end {
+        crate::endgame::wire::open_choice(play, world);
     }
 }
 

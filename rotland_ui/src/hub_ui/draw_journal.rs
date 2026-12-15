@@ -24,8 +24,15 @@ pub fn draw_journal(ui: &mut egui::Ui, state: &mut HubUiState, view: &HubView) {
     ui.separator();
     ui.add_space(8.0);
 
-    let entries = journal.entries(state.journal_category());
-    if entries.is_empty() {
+    let category = state.journal_category();
+    let entries = journal.entries(category);
+    // V3 W6: the Fragments page shows "..." rows for the fragments not found yet.
+    let hidden = if category == JournalCategory::Fragments {
+        journal.total_count(category).saturating_sub(journal.unlocked_count(category))
+    } else {
+        0
+    };
+    if entries.is_empty() && hidden == 0 {
         draw_empty(
             ui,
             state.journal_category(),
@@ -33,13 +40,15 @@ pub fn draw_journal(ui: &mut egui::Ui, state: &mut HubUiState, view: &HubView) {
         );
         return;
     }
-    state.journal_index = state.journal_index.min(entries.len() - 1);
+    state.journal_index = state.journal_index.min(entries.len().saturating_sub(1));
     ui.horizontal_top(|ui| {
-        draw_entry_list(ui, state, &entries);
+        draw_entry_list(ui, state, &entries, hidden);
         ui.add_space(10.0);
         ui.separator();
         ui.add_space(10.0);
-        draw_entry_page(ui, entries[state.journal_index]);
+        if let Some(entry) = entries.get(state.journal_index) {
+            draw_entry_page(ui, entry);
+        }
     });
 }
 
@@ -67,7 +76,7 @@ fn draw_page_tabs(ui: &mut egui::Ui, state: &mut HubUiState, journal: &Journal) 
 }
 
 /// The unlocked entries of the page, one selectable line each.
-fn draw_entry_list(ui: &mut egui::Ui, state: &mut HubUiState, entries: &[&JournalEntry]) {
+fn draw_entry_list(ui: &mut egui::Ui, state: &mut HubUiState, entries: &[&JournalEntry], hidden: usize) {
     ui.allocate_ui(egui::vec2(250.0, 440.0), |ui| {
         ScrollArea::vertical()
             .id_salt("journal_entries")
@@ -80,6 +89,9 @@ fn draw_entry_list(ui: &mut egui::Ui, state: &mut HubUiState, entries: &[&Journa
                     if ui.selectable_label(selected, text).clicked() {
                         state.select_journal_entry(index, entries.len());
                     }
+                }
+                for _ in 0..hidden {
+                    ui.label(RichText::new("...").size(15.0).color(DIM));
                 }
             });
     });
@@ -120,6 +132,7 @@ fn draw_empty(ui: &mut egui::Ui, category: JournalCategory, total: usize) {
         let text = if total == 0 {
             match category {
                 JournalCategory::Notes => "No notes found yet.",
+                JournalCategory::Fragments => "No fragments found yet.",
                 _ => "This page has no entries in data/journal.json.",
             }
         } else {

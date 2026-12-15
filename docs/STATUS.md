@@ -17,6 +17,7 @@ Build after a 1-line change: ~2 s (was 4.4 s), test build 28 s (was 56 s): `docs
 Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_camp`, `game_player`, `game_world`; UI moved to `rotland_ui`.
 
 ## Round rows (last 3)
+- 2026-12-15: **v3 Wave 6 mystery**: 24 strange fragments + journal page, The Quiet faction, the Hollow behind a sealed door in the deepest mine cavern (keycard + 8 fragments), heart -> fade + one line + ending check. 4275 tests, 0 clippy. LEFT: not played; heart has no own ending yet; door/desk models rough.
 - 2026-12-15: **v3 Wave 5 see the war**: far marching horde columns, smoke columns over fallen towns, winter blizzards, F7 war log + flame marks, compass markers. 4249 tests, 0 clippy. LEFT: not played; stress FPS noisy and some single runs under 20 (night_camp, metro) on a warm laptop, not clearly from W5: speed pass when owner asks.
 - 2026-12-15: **v3 Wave 4 Rot adapts + Horde Lords**: zombies per area resist how you kill (fire/guns/stealth), tinted variants; named Horde Lords lead big hordes, appear as bosses in their area, killing one scatters the horde; map crowns. 4221 tests, 0 clippy. LEFT: not played; lords use the stadium brute look; hordes/POI zombies never adapt.
 - 2026-12-15: **v3 Wave 3 squads + rival factions**: send squads (attack/defend/scout), faction goals (raid/trade/expand/hold), diplomacy + tribute demands, truces can break; F7 map Send squad row + Factions tab. 4202 tests, 0 clippy. LEFT: not played; passive player loses camp by day 60 in sim (maybe too harsh).

@@ -139,6 +139,20 @@ pub fn render_frame(
         ),
         None => Vec::new(),
     };
+    // V3 W6: the mystery's notes and symbols, placed by their territory or inside world.
+    let mystery_props: Vec<crate::props::Placed> = match play.play.as_mut() {
+        Some(ps) => ps.mystery.dressed_props(&gpu.device, render.pack.as_ref(), &mut render.library, |at, pos| {
+            crate::mystery_play::world_point(play.region_play.cfg.as_ref(), world, render.mine.as_ref(), at, pos)
+        }),
+        None => Vec::new(),
+    };
+    // V3 W6: the Hollow's door and heart spots (once the mine is built); E opens the door.
+    if let (Some(ps), Some(mine)) = (play.play.as_mut(), render.mine.as_mut()) {
+        ps.mystery.hollow_at = mine.hollow_points();
+        if ps.mystery.hollow.opened {
+            mine.open_hollow_door();
+        }
+    }
     // Inside mode drops every chunk prop, bench and gunsmith prop (take(0) of their lists).
     let props_limit = if inside { 0 } else { usize::MAX };
     // Inside the hospital, the bunker, the sewers or the mall the mine is neither pumped nor drawn this frame.
@@ -242,7 +256,8 @@ pub fn render_frame(
     .chain(bunker_props.iter())
     .chain(sewer_props.iter())
     .chain(mall_props.iter())
-    .chain(story_props.iter());
+    .chain(story_props.iter())
+    .chain(mystery_props.iter());
     // V10 W5 B3: flare lights share the lamp budget with the powered floodlights.
     let mut trap_and_power_lights = play.power.lights.clone();
     trap_and_power_lights.extend(play.traps.lights.iter().copied());
@@ -289,7 +304,8 @@ pub fn render_frame(
     .chain(bunker_props.iter().map(crate::props::PropGroup::One))
     .chain(sewer_props.iter().map(crate::props::PropGroup::One))
     .chain(mall_props.iter().map(crate::props::PropGroup::One))
-    .chain(story_props.iter().map(crate::props::PropGroup::One));
+    .chain(story_props.iter().map(crate::props::PropGroup::One))
+    .chain(mystery_props.iter().map(crate::props::PropGroup::One));
     let (mut main, mut shadow) = world_props::build_batches(
         &render.library, groups, &occluders, occlusion_on, &mut render.occlusion, &render.camera,
         target.aspect(), &renderer.shadows, &lighting, render.view.lod_scale,

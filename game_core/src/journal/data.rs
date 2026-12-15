@@ -49,7 +49,7 @@ impl SeeDistances {
             JournalCategory::Zombies => self.zombie_metres,
             JournalCategory::Animals => self.animal_metres,
             JournalCategory::Ores => self.ore_metres,
-            JournalCategory::Recipes | JournalCategory::Factions | JournalCategory::Notes => 0.0,
+            JournalCategory::Recipes | JournalCategory::Factions | JournalCategory::Notes | JournalCategory::Fragments => 0.0,
         }
     }
 }
@@ -65,6 +65,8 @@ pub struct JournalData {
     pub recipes: Vec<JournalEntry>,
     pub factions: Vec<JournalEntry>,
     pub notes: Vec<JournalEntry>,
+    /// V3 W6: one entry per mystery fragment, unlocked on its first read.
+    pub fragments: Vec<JournalEntry>,
 }
 
 impl JournalData {
@@ -118,6 +120,7 @@ impl JournalData {
             JournalCategory::Recipes => &self.recipes,
             JournalCategory::Factions => &self.factions,
             JournalCategory::Notes => &self.notes,
+            JournalCategory::Fragments => &self.fragments,
         }
     }
 

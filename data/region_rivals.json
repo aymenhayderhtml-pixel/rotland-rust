@@ -65,6 +65,25 @@
       "tributeDays": 3,
       "truceCostFood": 10.0,
       "allowsTrade": true
+    },
+    "the_quiet": {
+      "goal": "spread",
+      "raidChance": 0.0,
+      "raidFoodFrac": 0.0,
+      "tradeFoodPerDay": 0.0,
+      "attackChance": 0.0,
+      "attackPerPop": 0.10,
+      "attackDefenceLoss": 0.25,
+      "expandMaxHorde": 4.0,
+      "expandMinPop": 10,
+      "tributeChance": 0.0,
+      "tributeFood": 0.0,
+      "tributeDays": 3,
+      "truceCostFood": 10.0,
+      "allowsTrade": false,
+      "spreadChance": 0.5,
+      "spreadHorde": 1.0,
+      "spreadThreatDrop": 0.05
     }
   }
 }

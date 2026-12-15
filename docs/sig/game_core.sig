@@ -438,7 +438,7 @@ pub fn start_inventory(registry: &ItemRegistry) -> Inventory // Creates a new In
 pub fn start_inventory_from_path(registry: &ItemRegistry, path: &Path,) -> Result<Inventory, StartInventoryLoadError> // Creates a new Inventory pre-populated from the specified start_inventory.json path.
 
 game_core/src/journal/category.rs
-pub enum JournalCategory { Zombies, Animals, Ores, Recipes, Factions, Notes }
+pub enum JournalCategory { Zombies, Animals, Ores, Recipes, Factions, Notes, Fragments }
 JournalCategory::key(&self) -> &'static str // The key of the page in data/journal.json and in the save.
 JournalCategory::label(&self) -> &'static str // The tab label on the journal screen.
 JournalCategory::from_key(key: &str) -> Option<Self> // The page with this key, None for an unknown key.
@@ -446,7 +446,7 @@ JournalCategory::from_key(key: &str) -> Option<Self> // The page with this key, 
 game_core/src/journal/data.rs
 pub struct SeeDistances { zombie_metres: f32, animal_metres: f32, ore_metres: f32 } // How close something must be to count as seen. Numbers live in data/journal.json `see`.
 SeeDistances::metres(&self, category: JournalCategory) -> f32 // The see distance of one page (0 for pages that unlock on an action, not on sight).
-pub struct JournalData { see: SeeDistances, zombies: Vec<JournalEntry>, animals: Vec<JournalEntry>, ores: Vec<JournalEntry>, recipes: Vec<JournalEntry>, factions: Vec<JournalEntry>, notes: Vec<JournalEntry> } // Shape of data/journal.json: the see distances and one entry list per page.
+pub struct JournalData { see: SeeDistances, zombies: Vec<JournalEntry>, animals: Vec<JournalEntry>, ores: Vec<JournalEntry>, recipes: Vec<JournalEntry>, factions: Vec<JournalEntry>, notes: Vec<JournalEntry>, fragments: Vec<JournalEntry> } // Shape of data/journal.json: the see distances and one entry list per page.
 JournalData::from_json(text: &str) -> Result<Self, String> // Parses and checks the JSON text of data/journal.json.
 JournalData::load(path: impl AsRef<Path>) -> Result<Self, String> // Reads data/journal.json from a path.
 JournalData::from_repo() -> Result<Self, String> // Reads the repo's data/journal.json.

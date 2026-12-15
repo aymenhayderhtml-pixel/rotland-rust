@@ -3,6 +3,12 @@
 
 use std::collections::BTreeSet;
 
+mod config;
+#[cfg(test)]
+mod tests;
+
+pub use config::{Fragment, FragmentKind, MysteryConfig};
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 

@@ -1,0 +1,21 @@
+{
+  "_why": "The Hollow: sealed round door in the deepest mine hall, a descending cave, the heart at the bottom (v3 W6). Numbers new: DECISIONS 2026-12-15 (v3 W6 hollow)",
+  "keycardItem": "matron_keycard",
+  "_keycardItem": "item id that opens the door (data/items.json)",
+  "fragmentsNeeded": 8,
+  "_fragmentsNeeded": "mystery fragments needed next to the keycard",
+  "doorNoKeycard": "It will not open.",
+  "doorMissing": "Something is missing.",
+  "heartLine": "It was never a sickness.",
+  "fadeSeconds": 2.0,
+  "chambers": 5,
+  "_chambers": "descending chambers before the heart (4-6)",
+  "_missingModelsNote": "missing models must not crash: callers skip a model that is not in the pack",
+  "lamp": { "rgb": [0.85, 0.2, 0.55], "pulseHz": 0.4, "_pulseHz": "faint red-violet pulse speed" },
+  "models": {
+    "heart": "hollow_heart",
+    "growth": ["hollow_growth_a", "hollow_growth_b", "hollow_growth_c"],
+    "symbolStone": "hollow_symbol_stone",
+    "labDesk": "hollow_lab_desk"
+  }
+}

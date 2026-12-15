@@ -4,6 +4,9 @@
 
 pub mod bunker;
 pub mod entry_play;
+// shortcut: hollow_entry has no caller outside tests yet, the W6 layout pass wires it, then drop this allow.
+#[allow(dead_code)]
+mod hollow; // new: v3 W6 the Hollow (data entry only so far)
 mod hospital;
 mod mall;
 mod mine;

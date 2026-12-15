@@ -1565,6 +1565,7 @@ pub fn boons_in_save_dir(save_dir: &std::path::Path) -> Vec<BoonDef> // The unlo
 rotland/src/endgame/wire.rs
 pub fn gather(play: &PlaySide, world: &WorldState) -> (EndgameProgress, EndgameStats) // Gathers the victory numbers now: main quest choice, reclaimed towns, camp tier, nests, bosses,
 pub fn step(play: &mut PlaySide, world: &WorldState) // Once per game hour: gather the numbers and check the endings. Wired in `app/frame_sim.rs`.
+pub fn open_choice(play: &mut PlaySide, world: &WorldState) // The Hollow's heart opens the ending choice now (V3 W6): gathers the numbers and checks the endings.
 pub fn draw(ctx: &egui::Context, play: &mut PlaySide) // Shows the next ending screen, if one waits. "Keep playing" closes it. Wired in `app/frame_ui/hud.rs`.
 pub fn on_world_start(play: &mut PlaySide, save_dir: &Path, new_game: bool) -> bool // Once a world starts: reads the legacy file from the save folder. On a new game, the unlocked
 
@@ -1802,6 +1803,46 @@ pub fn load_config_from(text: &str) -> Result<HeavyCarryConfig, String> // Parse
 pub fn config_or_no_slowdown(loaded: Result<HeavyCarryConfig, String>) -> HeavyCarryConfig // A bad config never hides: it is logged and the walk gets no slowdown (multiplier 1.0).
 pub fn load_config() -> HeavyCarryConfig // The config from `data/carry.json`, read once per run.
 pub fn walk_mul_with_heavy(base_mul: f32, heavy_mul: f32) -> f32 // Walking multiplier after the water and crawl multipliers, with the heavy multiplier applied.
+
+rotland/src/hollow/config.rs
+pub struct HollowConfig { keycard_item: String, fragments_needed: usize, door_no_keycard: String, door_missing: String, heart_line: String, fade_seconds: f32, chambers: u32, lamp: HollowLamp, models: HollowModels }
+pub struct HollowLamp { rgb: [f32; 3], pulse_hz: f32 }
+pub struct HollowModels { heart: String, growth: Vec<String>, symbol_stone: String, lab_desk: String }
+HollowConfig::from_json(raw: &str) -> Result<Self, String> // Parses and checks the JSON text.
+HollowConfig::from_repo() -> Result<Self, String> // Reads the repo's `data/hollow.json`.
+
+rotland/src/hollow/door.rs
+pub enum DoorCheck { Open, NoKeycard, MissingFragments }
+pub fn door_check(has_keycard: bool, fragments: usize, needed: usize) -> DoorCheck // The door rule. Pure: the caller counts the keycard and the fragments.
+pub fn door_message(check: DoorCheck, cfg: &HollowConfig) -> Option<&str> // The line E shows at the door, or None when the door opens.
+
+rotland/src/hollow/heart.rs
+pub fn reach(mystery: &mut MysteryState) // Sets the mystery flag. Called once when E is pressed at the heart.
+pub struct HeartFade { elapsed: f32, fade_s: f32, active: bool } // The white fade after the heart. `tick` returns the overlay alpha (0 to 1) and `done` turns
+HeartFade::start(&mut self, fade_s: f32)
+HeartFade::tick(&mut self, dt: f32) -> f32 // Steps the fade by `dt` seconds and returns the white alpha for this frame.
+HeartFade::done(&self) -> bool
+HeartFade::alpha(&self) -> f32 // The white alpha now (0 to 1) without stepping the fade.
+
+rotland/src/hollow/mod.rs
+pub mod config
+pub mod door
+pub mod heart
+pub mod place
+pub mod play
+
+rotland/src/hollow/place.rs
+pub struct HollowLayout { props: Vec<MineProp>, door: Vec3, heart: Vec3 } // The Hollow's props and its two spots, in mine-local metres (floor at y 0 at the mouth).
+pub fn deepest_hall(cfg: &MineConfig) -> Option<usize> // Index of the hall or cavern with the lowest floor, or None when the mine has none.
+pub fn layout(cfg: &MineConfig, models: &HollowModels) -> Option<HollowLayout> // The Hollow's layout in the deepest hall. None when the mine has no hall or no tunnel into it.
+
+rotland/src/hollow/play.rs
+pub enum DoorAction { Opened, AlreadyOpen, Refused } // What E at the door did.
+pub struct HollowPlay { opened: bool, heart_touched: bool, ending_offered: bool, fade: HeartFade } // The Hollow's saved and running state. `opened` is saved with serde defaults.
+HollowPlay::try_door(&mut self, cfg: &HollowConfig, has_keycard: bool, fragments: usize) -> DoorAction // E at the sealed door. `fragments` is the count of mystery fragments found.
+HollowPlay::touch_heart(&mut self, cfg: &HollowConfig, mystery: &mut MysteryState) -> Option<String> // E at the heart. Returns the heart line the first time only (starts the white fade).
+HollowPlay::tick_fade(&mut self, dt: f32) -> f32 // Steps the white fade by `dt` seconds; returns the overlay alpha (0 to 1).
+HollowPlay::fade_done(&self) -> bool // True when the fade is over and the ending choice may open (once per touch).
 
 rotland/src/horse_care_play.rs
 pub mod heal
@@ -2269,6 +2310,10 @@ pub fn within_entry_range(player_xz: Vec2, spot_xz: Vec2) -> bool // True when a
 rotland/src/inside_world/entry_play.rs
 pub fn entry_block(input: &Input, world: &mut WorldState, actors: &mut ActorsState, ui: &mut UiState) // Steps E at the bunker hatch / sewer manhole. Runs after the other E prompts, so a press that
 
+rotland/src/inside_world/hollow.rs
+pub const HOLLOW_INSIDE_ID: &str // The hollow's id in data/inside_worlds.json.
+pub fn hollow_entry() -> Result<InsideWorldDef, String> // The hollow's entry in the data list (no placement needed).
+
 rotland/src/inside_world/hospital.rs
 pub const HOSPITAL_INSIDE_ID: &str // The hospital's id in data/inside_worlds.json.
 pub fn hospital_entry() -> Result<InsideWorldDef, String> // The hospital's entry in the data list (no placement needed).
@@ -2603,12 +2648,14 @@ pub fn strike_ore(swung: Option<(game::WeaponDef, Vec3)>, player_pos: Vec3, worl
 pub fn placed(ore: &game::OreNodes, day: u32, device: &wgpu::Device, pack: &pack::ModelPack, library: &mut PropLibrary,) -> Vec<Placed> // The ore rocks as placed props for this frame. A standing rock draws `mine_ore_<ore>`, a broken one
 
 rotland/src/mine/props.rs
-pub struct MineProps { props: Vec<Furniture>, ready: bool } // The whole mine's furniture, built once from the dress list.
-MineProps::build(&mut self, device: &wgpu::Device, pack: &pack::ModelPack, library: &mut PropLibrary, cfg: &MineConfig, site: &MineSite, seed: i32,) // Turns the dress list into world props once: the model of each from the pack, its colliders
+pub struct MineProps { props: Vec<Furniture>, ready: bool, door: Option<usize>, door_open: bool, hollow_at: Option<(Vec3, Vec3)> } // The whole mine's furniture, built once from the dress list.
+MineProps::build(&mut self, device: &wgpu::Device, pack: &pack::ModelPack, library: &mut PropLibrary, cfg: &MineConfig, site: &MineSite, seed: i32,) // Turns the dress list (and the Hollow's props) into world props once: the model of each from
 MineProps::visible<'a>(&'a self, inside: bool, outside: &'a [usize]) -> impl Iterator<Item = &'a Placed> + 'a // The props drawn this frame: every one inside the mine, outside only those of the parts seen
 MineProps::sync_solid(&mut self, physics: &mut PhysicsWorld, player: Vec3, on_m: f32, off_m: f32) -> bool // Adds and removes the colliders around `player` with the cave blocks' near/far rule. Returns
 MineWorld::ensure_dressed(&mut self, device: &wgpu::Device, pack: &pack::ModelPack, library: &mut PropLibrary) // Builds the furniture once (the first frame the pack and the library are ready).
 MineWorld::visible_props<'a>(&'a self, info: &MineFrameInfo) -> impl Iterator<Item = &'a Placed> + 'a // The furniture drawn this frame (all of it inside the mine, the outside parts outside).
+MineWorld::hollow_points(&self) -> Option<(Vec3, Vec3)> // V3 W6: the Hollow's door and heart in world metres (None until the mine is built).
+MineWorld::open_hollow_door(&mut self) // V3 W6: the Hollow's door is open: its stone is hidden and its collider goes (once).
 pub fn world_place(prop: &MineProp, site: &MineSite) -> (Vec3, f32) // A prop of the dress list in world space: its origin and the yaw that turns its front (mine-local
 
 rotland/src/mine/solid.rs
@@ -2649,6 +2696,37 @@ MineShopPlay::should_close(&self, player: Vec3) -> bool // True if the player wa
 MineShopPlay::stand_pose_for_scene(&self) -> Option<(Vec2, f32)> // Player XZ and yaw on the flat entrance pad looking at the stall (for `mine_shop` scene).
 MineShopPlay::build_view(&self, play: &PlayState) -> MineShopView // Builds the UI snapshot from current wallet, inventory, and shop stock.
 MineShopPlay::apply_action(&mut self, action: MineShopAction, play: &mut PlayState, hud: &mut Hud,) -> Option<String> // Applies one UI action to the player's wallet, bag, and shop stock. `None` means close.
+
+rotland/src/mystery_play/mod.rs
+pub const PLACE_TRIGGER_M: f32 // How close a strange place must be to speak (metres).
+pub const HOLLOW_REACH_M: f32 // How close the player must be to the Hollow's door or heart for E (metres).
+pub struct HollowFrame { prompt: Option<(String, f32)>, toast: Option<String>, used_e: bool, open_ending: bool } // What one frame at the Hollow asks of the game: a prompt, a toast, E used, the ending choice now.
+pub struct ReadLine { id: String, text: String, count: usize, total: usize } // What a read gives: the line, and the count toward the total.
+pub struct MysteryPlay { config: Option<MysteryConfig>, state: MysteryState, spots: Vec<FragmentSpot>, props: Vec<(String, Placed)>, spots_ready: bool, hollow_cfg: Option<HollowConfig>, hollow_at: Option<(Vec3, Vec3)>, hollow: HollowPlay } // The mystery config (None if data/mystery.json is broken), the player's finds and the drawn props.
+MysteryPlay::load() -> Self
+MysteryPlay::state(&self) -> &MysteryState
+MysteryPlay::total(&self) -> usize // Fragments in the whole mystery (0 if the data is broken).
+MysteryPlay::to_save(&self) -> serde_json::Value
+MysteryPlay::load_save(&mut self, v: &serde_json::Value) // Old saves (no value) start with nothing found and the Hollow shut.
+MysteryPlay::keycard_item(&self) -> Option<&str> // The keycard item that opens the Hollow's door (data/hollow.json).
+MysteryPlay::hollow_fade(&self) -> f32 // The white fade's alpha now (0 to 1).
+MysteryPlay::hollow_frame(&mut self, ppos: Vec3, has_keycard: bool, active: bool, e: bool, dt: f32) -> HollowFrame // One frame at the Hollow (V3 W6): the fade runs, E at the sealed door (keycard + fragments) or at
+MysteryPlay::dressed_props(&mut self, device: &wgpu::Device, pack: Option<&pack::ModelPack>, library: &mut PropLibrary, to_world: impl Fn(&str, Vec2) -> Option<Vec3>,) -> Vec<Placed> // Places the fragments once: `to_world` turns a place (territory or inside world id, metres) into
+MysteryPlay::near_reads(&self, at: Vec3, max_m: f32) -> Vec<&FragmentSpot> // The unread fragments within `max_m` of `at` (E reads a note or symbol there).
+MysteryPlay::read(&mut self, id: &str) -> Option<ReadLine> // Reads one fragment: its line on the first read, None if it was read before or is unknown.
+MysteryPlay::place_line(&mut self, at: Vec3, night: bool) -> Option<ReadLine> // A strange place speaks once when the player stands in it at night.
+MysteryPlay::toast(line: &ReadLine) -> String // The toast after a first read: "Fragment N/24".
+MysteryPlay::page_lines(&self) -> Vec<String> // The Fragments page: found lines in data order, "..." for the rest.
+pub const READ_REACH_M: f32 // How close E must be to read a note or symbol (metres).
+pub fn near_read_id(ps: &PlayState, at: Vec3) -> Option<String> // The unread note or symbol within reach of the player, if any.
+pub fn read_fragment(ps: &mut PlayState, id: &str) // E read a note: its line on the first read (nothing on a repeat).
+pub fn place_frame(ps: &mut PlayState, at: Vec3, night: bool) // A strange place at night speaks once when the player stands in it.
+
+rotland/src/mystery_play/spots.rs
+pub struct FragmentSpot { id: String, kind: FragmentKind, position: Vec3, yaw: f32 } // One fragment in the world.
+pub fn model_for(kind: FragmentKind) -> Option<&'static str> // The prop drawn for a kind; a strange place draws nothing.
+pub fn resolve_spots(config: &MysteryConfig, to_world: impl Fn(&str, Vec2) -> Option<Vec3>) -> Vec<FragmentSpot> // Every fragment whose place `to_world` knows (an unknown place is skipped, not a crash).
+pub fn world_point(region: Option<&RegionConfig>, world: &WorldState, mine: Option<&MineWorld>, at: &str, pos: Vec2,) -> Option<Vec3> // World metres of a fragment's place: an inside world's own frame, or a territory centre plus the
 
 rotland/src/nav_gather.rs
 pub fn gather_tile_input(coord: NavTileCoord, cfg: &NavConfig, world_gen: Option<&WorldGenerator>, physics: &PhysicsWorld, skip_handles: &HashSet<ColliderHandle>,) -> NavInputMesh // Gathers terrain triangles (excluding water & subway holes) + static physics colliders for `coord`.
@@ -2718,7 +2796,7 @@ ParticleFx::on_puff(&mut self, name: &str, origin: Vec3, dir: Vec3) // Plays the
 ParticleFx::tick(&mut self, dt: f32, fires: impl IntoIterator<Item = (Vec3, bool)>) // Advances every particle by `dt` and feeds the campfire emitters. `fires` lists each
 
 rotland/src/play.rs
-pub struct PlayState { items: Arc<ItemRegistry>, weapons: WeaponRegistry, ammo: game::AmmoRegistry, ammo_choice: std::collections::HashMap<String, usize>, wear_config: game::WearConfig, attachments: game::AttachmentRegistry, inventory: Inventory, hotbar: Hotbar, spawner: Spawner, tier_zombie_mults: Vec<f32>, loot_tables: LootTableRegistry, loot_state: LootState, world_items: WorldItems, loot_multiplier: f32, fresh_food_chance: f32, world_seed: i32, shooting: Shooting, gun: Option<WeaponDef>, last_shot: ShootEvents, toast: Option<(String, f32)>, prompt: Option<String>, hunger: game::NeedStat, thirst: game::NeedStat, survival: game::SurvivalData, use_cooldown: f32, hand_warmer_pending: bool, health_full: bool, camp: crate::camp::Camp, agility_tracker: game::skills::AgilityTracker, stealth_tracker: game::skills::StealthTracker, picked_up: bool, anim_cue: Option<humanoid::ActionCue>, map: game::MapState, map_pins: game::MapPinsState, stats: game::ProfileStats, hints: Option<game::HintSystem>, journal: game::journal::Journal, main_quest: crate::main_quest::MainQuest, pending_pickups: Vec<(String, u32)>, director: Director, player_health: f32, last_total_kills: u64, pending_horde_events: Vec<HordeEvent>, horde_test_spawned: bool, armor_cfg: game::ArmorConfig, boosts_cfg: game::BoostsConfig, boosts: game::Boosts, medical_cfg: game::MedicalConfig, medical: game::MedicalState, nutrition_cfg: game::nutrition::NutritionConfig, nutrition: game::nutrition::NutritionState, clothing_cfg: game::clothing::ClothingConfig, clothing: game::clothing::ClothingState, loadouts: crate::hub_ui::bag_tools::BagLoadouts, hygiene_cfg: game::hygiene::HygieneConfig, hygiene: game::hygiene::HygieneState, claims: crate::claims::ClaimsPlay, fatigue: crate::fatigue_play::FatiguePlay, night_vision: game::NightVision, gadgets: crate::gadgets::GadgetsPlay, metro_herds: crate::play_metro::MetroHerdRuntime, mega_herds: crate::mega_herd_play::MegaHerdRuntime, world_events: crate::world_events::WorldEventsPlay, road_events: crate::road_events::play::RoadEventsPlay, stadium_horde: crate::stadium_horde_play::StadiumHordeRuntime, surgery: crate::play_metro::SurgeryUse }
+pub struct PlayState { items: Arc<ItemRegistry>, weapons: WeaponRegistry, ammo: game::AmmoRegistry, ammo_choice: std::collections::HashMap<String, usize>, wear_config: game::WearConfig, attachments: game::AttachmentRegistry, inventory: Inventory, hotbar: Hotbar, spawner: Spawner, tier_zombie_mults: Vec<f32>, loot_tables: LootTableRegistry, loot_state: LootState, world_items: WorldItems, loot_multiplier: f32, fresh_food_chance: f32, world_seed: i32, shooting: Shooting, gun: Option<WeaponDef>, last_shot: ShootEvents, toast: Option<(String, f32)>, prompt: Option<String>, hunger: game::NeedStat, thirst: game::NeedStat, survival: game::SurvivalData, use_cooldown: f32, hand_warmer_pending: bool, health_full: bool, camp: crate::camp::Camp, agility_tracker: game::skills::AgilityTracker, stealth_tracker: game::skills::StealthTracker, picked_up: bool, anim_cue: Option<humanoid::ActionCue>, map: game::MapState, map_pins: game::MapPinsState, stats: game::ProfileStats, hints: Option<game::HintSystem>, journal: game::journal::Journal, main_quest: crate::main_quest::MainQuest, mystery: crate::mystery_play::MysteryPlay, pending_pickups: Vec<(String, u32)>, director: Director, player_health: f32, last_total_kills: u64, pending_horde_events: Vec<HordeEvent>, horde_test_spawned: bool, armor_cfg: game::ArmorConfig, boosts_cfg: game::BoostsConfig, boosts: game::Boosts, medical_cfg: game::MedicalConfig, medical: game::MedicalState, nutrition_cfg: game::nutrition::NutritionConfig, nutrition: game::nutrition::NutritionState, clothing_cfg: game::clothing::ClothingConfig, clothing: game::clothing::ClothingState, loadouts: crate::hub_ui::bag_tools::BagLoadouts, hygiene_cfg: game::hygiene::HygieneConfig, hygiene: game::hygiene::HygieneState, claims: crate::claims::ClaimsPlay, fatigue: crate::fatigue_play::FatiguePlay, night_vision: game::NightVision, gadgets: crate::gadgets::GadgetsPlay, metro_herds: crate::play_metro::MetroHerdRuntime, mega_herds: crate::mega_herd_play::MegaHerdRuntime, world_events: crate::world_events::WorldEventsPlay, road_events: crate::road_events::play::RoadEventsPlay, stadium_horde: crate::stadium_horde_play::StadiumHordeRuntime, surgery: crate::play_metro::SurgeryUse }
 pub enum HandChange { Weapon, ToggleFlashlight, Health, PlaceCampfire, PlaceClaimFlag, PlaceRaft, Tool, ToggleNightVision, UseAdrenaline, StartSurgery, RepairCarParts } // What changed in hand this frame.
 PlayState::shooting(&self) -> &Shooting // Read-only access to the player's gun magazines (R56-05).
 PlayState::shooting_mut(&mut self) -> &mut Shooting // Mutable access to the player's gun magazines (R56-05).

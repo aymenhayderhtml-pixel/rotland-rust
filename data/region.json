@@ -22,7 +22,7 @@
     {"id": "north_farm", "name": "North Farm", "center": [-700, 750], "radius": 170, "kind": "farm", "startOwner": "none", "population": 12},
     {"id": "south_farm", "name": "South Farm", "center": [600, -950], "radius": 170, "kind": "farm", "startOwner": "none", "population": 12},
     {"id": "forest", "name": "Wild Forest", "center": [-1000, -1500], "radius": 380, "kind": "wild", "startOwner": "none", "population": 0},
-    {"id": "far_wilds", "name": "Far Wilds", "center": [2500, -2600], "radius": 420, "kind": "wild", "startOwner": "zombies", "population": 0}
+    {"id": "far_wilds", "name": "Far Wilds", "center": [2500, -2600], "radius": 420, "kind": "wild", "startOwner": "the_quiet", "population": 0}
   ],
   "neighbours": [
     ["camp", "halden"],

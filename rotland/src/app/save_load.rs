@@ -193,6 +193,8 @@ pub fn save_now(
     file.systems
         .extra
         .insert(game::main_quest::SAVE_ID.into(), play_state.main_quest.state().to_save());
+    // V3 W6: the mystery fragments found (old saves have none)
+    file.systems.extra.insert(game::mystery::MYSTERY_SAVE_ID.into(), play_state.mystery.to_save());
     // V10 W1: the season state (the clock day still decides it each frame)
     file.systems
         .extra

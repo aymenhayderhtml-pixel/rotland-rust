@@ -230,6 +230,10 @@ pub(super) fn restore_saved_game(
             if let Some(v) = file.systems.extra.get(game::main_quest::SAVE_ID) {
                 let _ = play_state.main_quest.state_mut().from_save(v);
             }
+            // V3 W6: the mystery fragments found (old saves: nothing read yet)
+            if let Some(v) = file.systems.extra.get(game::mystery::MYSTERY_SAVE_ID) {
+                play_state.mystery.load_save(v);
+            }
             if let Some(v) = file.systems.extra.get("metro_radio") {
                 play.metro_radio.restore_save(v);
             }

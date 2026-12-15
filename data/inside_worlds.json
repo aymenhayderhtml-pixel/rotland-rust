@@ -160,6 +160,38 @@
       "_insideSdfM": "kept for the generic inside data shape; the mall classifies by room boxes",
       "actorKeepM": 4.0,
       "_actorKeepM": "inside mode, actors outside the interior are still drawn this close to the camera"
+    },
+    {
+      "id": "hollow",
+      "layout": "hollow",
+      "_layout": "The Hollow's own cave layout (not built yet: W6 layout pass). new: DECISIONS 2026-12-15 (v3 W6 hollow)",
+      "portal": [0.0, 0.0, 0.0],
+      "_portal": "the sealed round door is the hollow's [0,0,0]; placed in the deepest mine hall",
+      "outsideParts": [],
+      "_outsideParts": "no outside parts yet: the door is the only entry",
+      "lamps": {
+        "rgb": [0.85, 0.2, 0.55],
+        "rangeM": 8.0,
+        "energy": 0.9,
+        "angleDeg": 170.0,
+        "dynamic": 6,
+        "_dynamic": "inside mode: moving things get this many nearest lamps (faint red-violet pulse)"
+      },
+      "draw": {
+        "rangeM": 90.0,
+        "uploadsPerFrame": 4,
+        "visibleHops": 2,
+        "_visibleHops": "inside mode draws the blocks of parts this many graph steps from the camera's part"
+      },
+      "solid": {
+        "rangeM": 50.0,
+        "offExtraM": 20.0,
+        "_offExtraM": "a block's collider is removed only when the player is rangeM + this far"
+      },
+      "insideSdfM": 0.5,
+      "_insideSdfM": "a point is inside the hollow when its distance to the nearest space is below this",
+      "actorKeepM": 3.0,
+      "_actorKeepM": "inside mode, actors outside the interior are still drawn this close to the camera"
     }
   ]
 }

@@ -1630,6 +1630,7 @@ pub fn cap_rows(rows: &[JobRow], max: usize) -> &[JobRow] // The first `max` row
 
 game_camp/src/lib.rs
 pub mod blood_moon
+pub mod mystery
 pub mod bounties
 pub mod building
 pub mod camp
@@ -1958,6 +1959,24 @@ CampMorale::is_dead(&self, id: &str) -> bool // True when this member died for g
 CampMorale::remove(&mut self, id: &str) -> bool // Removes a member from the roster. Returns true if one was removed.
 CampMorale::end_night(&mut self, cfg: &MoraleConfig, report: &NightReport, mut roll: impl FnMut() -> f32,) -> Vec<String> // Applies one night: morale moves, beds are handed out, and unhappy members
 CampMorale::resolve_downed(&mut self, cfg: &MoraleConfig, id: &str, helped: bool, roll: f32) -> bool // A member was downed in a night attack. Unless `helped`, they may die for good.
+
+game_camp/src/mystery/config.rs
+pub enum FragmentKind { Note, Symbol, Place } // What a fragment is: a paper note, a symbol carved or painted on something, or a strange place.
+pub struct Fragment { id: String, kind: FragmentKind, text: String, location: String, pos: [f32; 2] } // One fragment: its line and where it lies.
+pub struct MysteryConfig { fragments: Vec<Fragment>, prop_scale: f32 } // The whole mystery from data/mystery.json.
+MysteryConfig::from_json(raw: &str) -> Result<Self, String> // Parses and checks the JSON text of data/mystery.json.
+MysteryConfig::from_repo() -> Result<Self, String> // Reads the repo's data/mystery.json.
+MysteryConfig::validate(&self) -> Result<(), String> // Checks: at least one fragment, ids unique and not empty, text and place not empty.
+MysteryConfig::total(&self) -> usize // How many fragments the mystery has.
+MysteryConfig::find(&self, id: &str) -> Option<&Fragment>
+
+game_camp/src/mystery/mod.rs
+pub const MYSTERY_SAVE_ID: &str // Save key under systems.extra.
+pub struct MysteryState { found: BTreeSet<String>, reached_heart: bool }
+MysteryState::find(&mut self, id: &str) -> bool // Marks a fragment found; true if it is new.
+MysteryState::count(&self) -> usize
+MysteryState::to_save(&self) -> Value
+MysteryState::from_save(v: &Value) -> Self // Old saves (no value) start empty.
 
 game_camp/src/power/config.rs
 pub struct GeneratorDef { output: f32, fuel_item: String, fuel_seconds: f32 } // The generator: what it makes while it burns fuel.
