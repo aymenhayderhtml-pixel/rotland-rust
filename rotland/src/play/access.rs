@@ -61,6 +61,7 @@ impl PlayState {
     }
 
     pub fn show_toast(&mut self, text: String) {
+        crate::ctl::push_event(&text);
         self.toast = Some((text, TOAST_SECONDS));
     }
 

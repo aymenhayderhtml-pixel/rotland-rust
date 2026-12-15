@@ -74,6 +74,19 @@ pub fn tp(ctx: &mut Ctx, target: TpTarget) -> String {
             }
         }
     };
+    // Riding: a bike is left first; a horse moves with the rider (its motion sets the rider's position each frame)
+    if ctx.actors.riding.bike_id().is_some() {
+        let left = super::cmd_mount::dismount(ctx);
+        if left.starts_with("ERR") {
+            return left;
+        }
+    }
+    let ground = ctx.world.height(xz.x, xz.y);
+    if let Some(horse) = ctx.actors.horses.as_mut().and_then(|v| v.sim.tamed.as_mut())
+        && ctx.actors.riding.horse_id().is_some()
+    {
+        horse.position = Vec3::new(xz.x, ground, xz.y);
+    }
     apply(ctx, DevAction::Teleport(Vec3::new(xz.x, 0.0, xz.y)))
 }
 

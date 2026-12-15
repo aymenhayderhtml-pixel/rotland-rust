@@ -175,8 +175,9 @@ fn draw_downed_hint(
     let hint = match info.revive_by {
         ReviveBy::Teammate => "Teammate reviving…",
         ReviveBy::SelfBandage => "Bandaging…",
-        ReviveBy::None if info.has_bandage => "[Hold E] Bandage",
-        ReviveBy::None => "Waiting for a teammate…",
+        // Self-revive needs E held until the bar fills; the DOWNED timer above keeps running meanwhile
+        ReviveBy::None if info.has_bandage => "[Hold E] Bandage: hold until the bar fills",
+        ReviveBy::None => "No bandage: waiting for a teammate…",
     };
     let hint_color = if reviving {
         SAFE_HOVER

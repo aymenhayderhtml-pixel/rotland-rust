@@ -16,6 +16,7 @@ mod commands;
 mod parse;
 mod server;
 
+use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
 use crate::app::state::{ActorsState, PlaySide, RenderState, SessionState, UiState, WorldState};
@@ -26,6 +27,22 @@ use engine::{EngineArgs, Input};
 pub const DEFAULT_PORT: u16 = 47011;
 
 static LOG_RING: Mutex<Option<Arc<crash_report::SharedLogRing>>> = Mutex::new(None);
+/// Recent game events (toasts, bleed-out) for `log`; the newest `EVENT_CAP` kept.
+static EVENTS: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
+const EVENT_CAP: usize = 200;
+
+/// Records one game event line for `log`. A repeat of the newest line is skipped (toasts can repeat per frame).
+pub fn push_event(text: &str) {
+    let Ok(mut q) = EVENTS.lock() else { return };
+    let line = format!("EVENT {text}");
+    if q.back() == Some(&line) {
+        return;
+    }
+    if q.len() >= EVENT_CAP {
+        q.pop_front();
+    }
+    q.push_back(line);
+}
 
 /// Turns the port on when the game has `--ctl` or `--ctl=<port>`.
 pub fn enable_from_args(args: &EngineArgs) {
@@ -46,15 +63,19 @@ pub fn set_log_ring(ring: Arc<crash_report::SharedLogRing>) {
     }
 }
 
-/// The last `n` WARN or ERROR lines of the game log (oldest first).
+/// The last `n` WARN or ERROR log lines, then the game events (oldest first in each part).
 fn log_tail(n: usize) -> Vec<String> {
-    let Ok(guard) = LOG_RING.lock() else { return Vec::new() };
-    let Some(ring) = guard.as_ref() else { return Vec::new() };
-    let lines: Vec<String> = ring
-        .snapshot()
-        .into_iter()
-        .filter(|l| l.contains(" WARN ") || l.contains(" ERROR "))
-        .collect();
+    let mut lines: Vec<String> = match LOG_RING.lock().ok().and_then(|g| g.clone()) {
+        Some(ring) => ring
+            .snapshot()
+            .into_iter()
+            .filter(|l| l.contains(" WARN ") || l.contains(" ERROR "))
+            .collect(),
+        None => Vec::new(),
+    };
+    if let Ok(q) = EVENTS.lock() {
+        lines.extend(q.iter().cloned());
+    }
     lines[lines.len().saturating_sub(n)..].to_vec()
 }
 

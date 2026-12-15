@@ -190,6 +190,13 @@ impl Camp {
             .map(|p| p.id.clone())
     }
 
+    /// True when the bed in front has an action for E now (an empty prompt means E falls through to other targets).
+    pub fn bed_takes_press(&self, player: Vec3, facing: Vec3, bag: &Inventory) -> bool {
+        self.bed_in_front(player, facing)
+            .and_then(|id| self.farm.find(&id))
+            .is_some_and(|plot| !self.farm.prompt_for(plot, bag).is_empty())
+    }
+
     /// What E does for farming this frame: use the bed in front, or till the ground in front with a hoe
     /// (Godot FarmManager.Actions). `ground` gives the surface (point, normal) under a spot. Returns the
     /// prompt and, when pressed, a toast; None when farming has nothing to offer here.

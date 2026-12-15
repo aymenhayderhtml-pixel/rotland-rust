@@ -200,6 +200,7 @@ pub fn tick(
                 crate::app::frame_guild::clear_hooks(&mut play.guild_hooks);
             }
             log::info!("the player bled out (kills so far: {})", c.kills);
+            crate::ctl::push_event(&format!("bled out (kills so far: {})", c.kills));
         }
         DownedEvent::None => {}
     }

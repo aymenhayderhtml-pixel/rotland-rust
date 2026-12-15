@@ -115,7 +115,7 @@ pub(super) fn world_props_interact(
     }
 
     // A bed in front comes before crates; tilling with a hoe only when nothing else is offered
-    let bed = free_world && play_state.camp.bed_in_front(ppos, facing).is_some();
+    let bed = free_world && play_state.camp.bed_takes_press(ppos, facing, &play_state.inventory);
     play_state.interact_tick(dt, pressed && free_world && !bed, ppos, facing, &world.near_crates_scratch);
     // The safe house prompt (R44 fix) goes after the crate prompt, which overwrites the prompt each frame
     if let Some(text) = safe_prompt {

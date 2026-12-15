@@ -79,6 +79,8 @@ pub fn script_input(input: &mut Input) {
             input.script_press(code);
         } else {
             input.script_hold(code, true);
+            // One press edge too: toggles (map, bag) read `pressed`, and fire once per press like a real key
+            input.script_press(code);
             keys.holds.push((code, now + hold));
         }
     }

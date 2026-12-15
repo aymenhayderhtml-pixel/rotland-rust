@@ -33,7 +33,7 @@ pub fn state(ctx: &Ctx) -> String {
 pub fn log(n: usize) -> String {
     let lines = log_tail(n);
     if lines.is_empty() {
-        return "OK no WARN or ERROR lines".to_string();
+        return "OK no events, WARN or ERROR lines".to_string();
     }
     format!("OK {} line(s)\n{}", lines.len(), lines.join("\n"))
 }
