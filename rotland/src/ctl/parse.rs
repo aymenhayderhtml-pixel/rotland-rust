@@ -24,7 +24,17 @@ pub enum Cmd {
     Give { item: String, count: u32 },
     /// Spawn `count` zombies near the player.
     SpawnZombie(u32),
+    /// `bike`, `motorbike` or `horse`: mount it (a bike or horse is made when none is near).
     Ride(String),
+    Dismount,
+    /// Things within `r` metres (default 30): kind, id, distance, height above ground.
+    Near(f32),
+    /// Hand bones against the grip, handlebar and rein targets, in cm.
+    Pose,
+    /// The HUD panels on the last frame: name, rect, overlaps and off-screen parts.
+    Ui,
+    /// The sweeper checks, run now.
+    Checks,
     Equip(String),
     /// Press one key; `frames` at 60 per second to hold it (0 = a tap).
     Press { key: String, frames: u32 },
@@ -62,6 +72,11 @@ pub fn parse(line: &str) -> Result<Cmd, String> {
             let kind = rest.first().ok_or("usage: ride <bike|motorbike|horse>")?;
             Ok(Cmd::Ride(kind.to_string()))
         }
+        "dismount" => Ok(Cmd::Dismount),
+        "near" => Ok(Cmd::Near(opt_num(rest.first(), 30.0)?)),
+        "pose" => Ok(Cmd::Pose),
+        "ui" => Ok(Cmd::Ui),
+        "checks" => Ok(Cmd::Checks),
         "equip" => {
             let item = rest.first().ok_or("usage: equip <item>")?;
             Ok(Cmd::Equip(item.to_string()))
@@ -137,6 +152,19 @@ mod tests {
         assert_eq!(parse("press E"), Ok(Cmd::Press { key: "E".into(), frames: 0 }));
         assert_eq!(parse("move fwd 2.5"), Ok(Cmd::Move { dir: "fwd".into(), seconds: 2.5 }));
         assert!(parse("log abc").is_err());
+    }
+
+    #[test]
+    fn parses_ride_near_and_checks() {
+        assert_eq!(parse("ride horse"), Ok(Cmd::Ride("horse".into())));
+        assert_eq!(parse("ride motorbike"), Ok(Cmd::Ride("motorbike".into())));
+        assert_eq!(parse("dismount"), Ok(Cmd::Dismount));
+        assert_eq!(parse("near"), Ok(Cmd::Near(30.0)));
+        assert_eq!(parse("near 8.5"), Ok(Cmd::Near(8.5)));
+        assert_eq!(parse("pose"), Ok(Cmd::Pose));
+        assert_eq!(parse("ui"), Ok(Cmd::Ui));
+        assert_eq!(parse("checks"), Ok(Cmd::Checks));
+        assert!(parse("near far").is_err());
     }
 
     #[test]

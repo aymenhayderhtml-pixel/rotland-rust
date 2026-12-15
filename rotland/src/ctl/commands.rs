@@ -1,6 +1,11 @@
 //! The dispatcher: one parsed command goes to one function (one file per group) and gives one reply.
 
+use super::cmd_check;
 use super::cmd_move;
+use super::cmd_mount;
+use super::cmd_near;
+use super::cmd_pose;
+use super::cmd_ui;
 use super::cmd_state;
 use super::cmd_world;
 use super::parse::{self, Cmd};
@@ -17,8 +22,8 @@ pub struct Ctx<'a> {
 }
 
 const HELP: &str = "OK commands: state | log [n] | tp <x> <z> | tp territory <id> | tp town <id> | time <hour> \
-| give <item> [n] | spawn zombie [n] | ride horse | equip <item> | press <key> [frames] \
-| move <fwd|back|left|right> <s> | cam | shot | quit";
+| give <item> [n] | spawn zombie [n] | ride <bike|motorbike|horse> | dismount | equip <item> \
+| press <key> [frames] | move <fwd|back|left|right> <s> | near [r] | pose | ui | checks | cam | shot | quit";
 
 /// Runs one line and returns the reply (`OK ...` or `ERR ...`), without a newline.
 pub fn run(line: &str, ctx: &mut Ctx) -> String {
@@ -42,7 +47,12 @@ pub fn run(line: &str, ctx: &mut Ctx) -> String {
         Cmd::Time(hour) => cmd_world::time(ctx, hour),
         Cmd::Give { item, count } => cmd_world::give(ctx, &item, count),
         Cmd::SpawnZombie(n) => cmd_world::spawn_zombies(ctx, n),
-        Cmd::Ride(kind) => cmd_world::ride(ctx, &kind),
         Cmd::Equip(item) => cmd_world::equip(ctx, &item),
+        Cmd::Ride(kind) => cmd_mount::ride(ctx, &kind),
+        Cmd::Dismount => cmd_mount::dismount(ctx),
+        Cmd::Near(r) => cmd_near::near(ctx, r),
+        Cmd::Pose => cmd_pose::pose(ctx),
+        Cmd::Ui => cmd_ui::ui(ctx),
+        Cmd::Checks => cmd_check::checks(ctx),
     }
 }

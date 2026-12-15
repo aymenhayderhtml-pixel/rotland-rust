@@ -1,4 +1,4 @@
-//! World commands: `tp`, `time`, `give`, `spawn`, `ride`, `equip`, `shot`. Most reuse the developer
+//! World commands: `tp`, `time`, `give`, `spawn`, `equip`, `shot`. Most reuse the developer
 //! panel's actions, so the game does the same thing as its own buttons.
 
 use game::dev_panel::DEV_ZOMBIE_TYPES;
@@ -7,13 +7,12 @@ use glam::{Vec2, Vec3};
 use super::commands::Ctx;
 use super::parse::TpTarget;
 use crate::dev_panel::actions::{apply_dev_actions, DevAction};
-use crate::dev_panel::horse_spots::horse_spots;
 
 /// Most zombies one `spawn zombie` line may add.
 const MAX_SPAWN: u32 = 20;
 
 /// Runs one developer panel action now and turns its status text into a reply.
-fn apply(ctx: &mut Ctx, action: DevAction) -> String {
+pub(super) fn apply(ctx: &mut Ctx, action: DevAction) -> String {
     ctx.ui.dev_panel.status_msg = None;
     apply_dev_actions(std::slice::from_ref(&action), &mut ctx.ui.dev_panel, ctx.world, ctx.actors, ctx.play, ctx.session);
     reply(ctx.ui.dev_panel.status_msg.take())
@@ -96,22 +95,6 @@ pub fn spawn_zombies(ctx: &mut Ctx, n: u32) -> String {
         }
     }
     last
-}
-
-/// `ride horse`: teleports the player to the horse ride spot. It does not tame or mount a horse yet:
-/// the scripted ride setup (`horse_ride::drive`) would start the test run and end the game.
-pub fn ride(ctx: &mut Ctx, kind: &str) -> String {
-    if kind != "horse" {
-        return format!("ERR ride {kind}: only horse works for now");
-    }
-    let Some(spot) = horse_spots(ctx.world).into_iter().find(|s| s.label == "Ride pose") else {
-        return "ERR no horse spot (world not loaded yet)".to_string();
-    };
-    let at = apply(ctx, DevAction::TeleportPose { pos: spot.pos, yaw: spot.yaw, y: None });
-    if at.starts_with("ERR") {
-        return at;
-    }
-    format!("OK at horse ride spot {:.1} {:.1} {:.1} (not mounted: tame a horse first)", spot.pos.x, spot.pos.y, spot.pos.z)
 }
 
 /// Takes the first bag item with this id into hand (the hotbar slot picks it up).

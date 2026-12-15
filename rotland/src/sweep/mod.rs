@@ -3,7 +3,7 @@
 //! The walk runs in `step` once per frame; `main.rs` calls it and quits when `finished()`.
 //! Pure parts (format, thresholds, config, stop list) are unit-tested in their own files.
 
-mod checks;
+pub(crate) mod checks;
 mod config;
 mod format;
 mod stops;

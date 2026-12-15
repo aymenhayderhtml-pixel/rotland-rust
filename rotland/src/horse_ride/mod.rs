@@ -8,7 +8,7 @@ pub mod controls;
 pub mod drive;
 mod frame;
 mod motion;
-mod mount;
+pub mod mount;
 pub mod picture;
 pub mod rider;
 pub mod solid_scene;
