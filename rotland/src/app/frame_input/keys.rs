@@ -38,19 +38,25 @@ pub fn process_input(
     let mut actions = build_actions(input, dt, &keys, in_car, dev_typing, ui, session);
     let dead = actors.combat.as_ref().is_some_and(|c| c.is_dead());
     let panel_open = play.play.as_ref().is_some_and(|p| p.main_quest.panel_open());
-    if dead || panel_open {
+    let region_open = play.region_play.view_open;
+    if dead || panel_open || region_open {
         actions = Actions::default();
     }
+    if region_open {
+        ui.cursor_captured = false;
+    }
     // V10 N4: hold Z for the companion / dog order wheel (mouse aims, release picks).
-    let blocked = ui.screen_open() || ui.menus.as_ref().is_some_and(|m| m.is_open());
+    let blocked = ui.screen_open() || region_open || ui.menus.as_ref().is_some_and(|m| m.is_open());
     crate::companion_orders::on_order_input(input, &keys, dt, blocked || dead, world, actors, play);
     if play.companion_orders.wheel.is_open() {
         // While the wheel is open the mouse aims it instead of turning the camera.
         actions.look_delta = (0.0, 0.0);
     }
-    handle_dog_keys(input, &keys, dev_typing, actors, play, ui);
-    crate::vehicle_bay::input::on_key(input, dev_typing, actors, ui); // V10 P1 PE: Y opens the vehicle bay
-    super::build::handle_build_mode(input, render, world, actors, play, ui);
+    if !region_open {
+        handle_dog_keys(input, &keys, dev_typing, actors, play, ui);
+        crate::vehicle_bay::input::on_key(input, dev_typing, actors, ui); // V10 P1 PE: Y opens the vehicle bay
+        super::build::handle_build_mode(input, render, world, actors, play, ui);
+    }
     hotbar::finish(
         input, actions, dead, dev_typing, render, world, actors, play, ui, session,
     )
@@ -114,6 +120,7 @@ fn handle_hotkeys(
     use crate::hub_ui::{HubScreen, HubTab};
     if !dev_typing {
         if input.pressed(build_key)
+            && !play.region_play.view_open
             && ui.camp_ui.is_none()
             && ui.gunsmith.is_none()
             && ui.mine_shop.is_none()
@@ -132,6 +139,7 @@ fn handle_hotkeys(
             (keys.map, HubTab::Map),
         ] {
             if input.pressed(key)
+                && !play.region_play.view_open
                 && ui.camp_ui.is_none()
                 && ui.gunsmith.is_none()
                 && ui.mine_shop.is_none()
@@ -151,6 +159,11 @@ fn handle_hotkeys(
     // V3 W1: F7 toggles the region territory view
     if input.pressed(KeyCode::F7) && !ui.menus.as_ref().is_some_and(|m| m.is_open()) {
         play.region_play.view_open = !play.region_play.view_open;
+        if play.region_play.view_open {
+            ui.cursor_captured = false;
+        } else if !ui.screen_open() && !ui.dev_panel.open {
+            ui.cursor_captured = true;
+        }
     }
     // R59: N switches the nearby recruits between Follow, Hold and Stay back
     super::super::frame_squad_keys::on_squad_key(input, ui, actors, play);
@@ -196,6 +209,7 @@ fn handle_escape_and_menus(
         && !ui.screen_open()
         && !ui.menus.as_ref().is_some_and(|m| m.keys_ui.is_waiting())
         && !play.play.as_ref().is_some_and(|p| p.main_quest.panel_open())
+        && !play.region_play.view_open
         && let Some(m) = ui.menus.as_mut()
     {
         let was_open = m.is_open();

@@ -16,5 +16,6 @@ pub mod map_ui;
 pub mod menus;
 pub mod metro_ui;
 pub mod orders_ui;
+pub mod region_ui;
 pub mod settings;
 pub mod shop_ui;

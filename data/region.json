@@ -80,5 +80,16 @@
   "takeoverSpareFood": 25.0,
   "takeoverSpareDefence": 0.80,
   "takeoverMaxHorde": 6.0,
-  "overrunHordePerPop": 0.50
+  "overrunHordePerPop": 0.50,
+  "focusFoodExtra": 0.20,
+  "focusDefenceMult": 1.0,
+  "focusSupplies": 1.0,
+  "focusBalancedFrac": 0.25,
+  "leaderFocusBonus": 0.25,
+  "moraleFoodSurplus": 1.0,
+  "moraleHunger": 4.0,
+  "moraleLeader": 1.0,
+  "moraleNoLeader": 1.0,
+  "moraleThreat": 10.0,
+  "moraleMax": 100.0
 }

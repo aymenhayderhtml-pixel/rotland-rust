@@ -43,21 +43,66 @@ pub fn tick_day(s: &mut RegionState, cfg: &RegionConfig) -> Vec<RegionEvent> {
     let mut events = Vec::new();
     let n = s.territories.len();
 
-    // 1. Food, horde growth and defence.
+    // 0. Caravans sent yesterday arrive (or go back if the target is no longer ours).
+    for c in std::mem::take(&mut s.caravans) {
+        let target_ok = s.territories.iter().any(|t| t.id == c.to && t.owner == "player");
+        let dest = if target_ok { &c.to } else { &c.from };
+        let dest_ok = target_ok
+            || s.territories.iter().any(|t| t.id == c.from && t.owner == "player");
+        if dest_ok
+            && let Some(t) = s.territories.iter_mut().find(|t| &t.id == dest)
+        {
+            t.food = nonneg(t.food + c.food);
+        }
+    }
+
+    // 1. Food, focus bonuses, horde growth and defence.
+    let mut supplies_gain = 0.0f32;
     for t in &mut s.territories {
         let pop = t.population as f32;
-        let food_delta = pop * cfg.food_per_worker - pop * cfg.food_per_person;
+        let mut food_extra = 0.0f32;
+        let mut def_mult = 1.0f32;
+        if t.owner == "player" {
+            let frac = if t.focus == "balanced" { cfg.focus_balanced_frac } else { 0.0 };
+            let boost = if t.leader.is_some() { 1.0 + cfg.leader_focus_bonus } else { 1.0 };
+            let food_focus = if t.focus == "food" {
+                1.0
+            } else if t.focus == "balanced" {
+                frac
+            } else {
+                0.0
+            };
+            let def_focus = if t.focus == "defence" {
+                1.0
+            } else if t.focus == "balanced" {
+                frac
+            } else {
+                0.0
+            };
+            let scav_focus = if t.focus == "scavenge" {
+                1.0
+            } else if t.focus == "balanced" {
+                frac
+            } else {
+                0.0
+            };
+            food_extra = pop * cfg.focus_food_extra * food_focus * boost;
+            def_mult = 1.0 + cfg.focus_defence_mult * def_focus * boost;
+            supplies_gain += cfg.focus_supplies * scav_focus * boost;
+        }
+        let food_delta = pop * cfg.food_per_worker - pop * cfg.food_per_person + food_extra;
         t.food = nonneg(t.food + food_delta);
         if t.owner == "zombies" {
             t.horde = nonneg(t.horde + cfg.horde_growth);
             t.population = 0;
             t.defence = 0.0;
         } else {
-            let target = pop * cfg.defence_per_pop;
+            let target = pop * cfg.defence_per_pop * def_mult;
             let d = t.defence + (target - t.defence) * cfg.defence_growth;
             t.defence = nonneg(d);
         }
     }
+    s.player_supplies = nonneg(s.player_supplies + supplies_gain);
 
     // 2. Big zombie hordes may move to their weakest neighbour.
     for i in 0..n {
@@ -121,6 +166,25 @@ pub fn tick_day(s: &mut RegionState, cfg: &RegionConfig) -> Vec<RegionEvent> {
             t.defence = 0.0;
             t.threat = 0.0;
             events.push(RegionEvent::Overrun { territory: t.id.clone() });
+        }
+    }
+
+    // 3b. Player holding morale: food and a leader lift it, hunger, threat and no leader
+    // drag it down; at 0 the holding breaks away.
+    let morale_max = nonneg(cfg.morale_max);
+    for t in &mut s.territories {
+        if t.owner != "player" {
+            continue;
+        }
+        let mut delta = if t.food <= 0.0 { -cfg.morale_hunger } else { cfg.morale_food_surplus };
+        delta += if t.leader.is_some() { cfg.morale_leader } else { -cfg.morale_no_leader };
+        delta -= t.threat * cfg.morale_threat;
+        t.morale = (t.morale + delta).clamp(0.0, morale_max);
+        if t.morale <= 0.0 {
+            t.owner = "none".to_string();
+            t.leader = None;
+            t.focus = "balanced".to_string();
+            events.push(RegionEvent::Rebelled { territory: t.id.clone() });
         }
     }
 

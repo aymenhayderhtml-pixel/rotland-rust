@@ -129,6 +129,13 @@ impl LivingWorld {
         }
     }
 
+    /// Marks a town overrun (v3 W2 region link): it is overrun and its threat is `level`.
+    pub fn overrun_town(&mut self, id: &str, level: f64) {
+        if let Some(i) = self.index_of(id) {
+            self.towns[i].threat.overrun(level);
+        }
+    }
+
     /// Frees an overrun town (V10 N6 reclaim): it is no longer overrun and its threat is `level`.
     pub fn reclaim_town(&mut self, id: &str, level: f64) {
         if let Some(i) = self.index_of(id) {

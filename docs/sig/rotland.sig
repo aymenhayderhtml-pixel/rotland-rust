@@ -164,6 +164,7 @@ rotland/src/app/frame_recruit_revive.rs
 rotland/src/app/frame_siege.rs
 pub fn load_system() -> Option<SiegeSystem> // Loads `data/siege.json`. A broken or missing file logs a warning and turns the feature off.
 pub fn clear(play: &mut PlaySide) // Forgets all siege timers and the alert. Call when the player dies or a save loads.
+pub fn start_region_siege(play_state: &mut crate::play::PlayState, day: i32, hour: f32) // Region link hook: forces tonight's camp siege through the camp-nights system.
 pub fn update_siege(dt: f32, pack: Option<&pack::ModelPack>, play: &mut PlaySide, physics: &mut PhysicsWorld, zombies: Option<&mut Zombies>, player: Vec3, alive: bool,) // Runs one siege step: zombies that are alive and near the base hit blocking parts.
 pub fn aimed_damaged_part(base: &BaseState, config: &BuildConfig, camera: &Camera) -> Option<(String, f32)> // The damaged part the player is looking at (within reach), as `(name, health fraction)`.
 pub fn menu_open(ui: &UiState) -> bool // True when a menu screen (other than none) is open, so the in-world labels stay hidden.
@@ -2950,15 +2951,25 @@ RegionBannerTracker::reset(&mut self)
 RegionBannerTracker::update(&mut self, dt: f32, mut sample_fn: impl FnMut() -> BiomeSample, mut biome_name: impl FnMut(BiomeId) -> String, mut town_name: impl FnMut() -> Option<String>, mut metro_name: impl FnMut() -> Option<String>,) // Advances timers and samples the world at most twice per second.
 RegionBannerTracker::active(&self) -> Option<RegionBannerInfo> // Returns the currently visible banner (with fade alpha), if any.
 
+rotland/src/region_play/link.rs
+pub struct RegionLinkConfig { camp_territory: String, defence_per_wall_level: f32, defence_per_guard_level: f32, defence_per_member: f32, camp_defence_max: f32, threat_warn: f32, threat_siege: f32, town_reclaim_threat: f64 } // Numbers from `data/region_link.json`.
+RegionLinkConfig::from_json(text: &str) -> Result<Self, String>
+RegionLinkConfig::from_repo() -> Result<Self, String>
+pub enum ThreatTier { Calm, Warn, Siege } // Threat band of the home camp territory.
+pub fn threat_tier(threat: f32, warn: f32, siege: f32) -> ThreatTier // Which threat band `threat` falls into for the given thresholds.
+pub fn camp_defence(cfg: &RegionLinkConfig, walls: u8, guards: u8, members: u32) -> f32 // Defence the real camp contributes for its built walls, guard level and members.
+
 rotland/src/region_play/mod.rs
 pub const MAX_DAYS_PER_FRAME: i32 // At most this many region days are ticked in one frame (sleeping can skip days).
-pub struct RegionPlay { cfg: Option<RegionConfig>, state: RegionState, last_day: i32, view_open: bool }
+pub struct RegionPlay { cfg: Option<RegionConfig>, state: RegionState, last_day: i32, view_open: bool, ui: rotland_ui::region_ui::RegionUiState }
 RegionPlay::new(seed: u64, clock_day: i32) -> Self // Loads `data/region.json`; on error logs a warning and leaves `cfg = None` (game runs as before).
 RegionPlay::restore(&mut self, saved: Option<&serde_json::Value>, seed: u64, clock_day: i32) // Restores the saved region state (old saves have no key: starts fresh through `from_save`).
 RegionPlay::advance(&mut self, now_day: i32, mut on_line: impl FnMut(String)) // Ticks once per passed game day (capped per frame) and sends each event as a line.
 RegionPlay::save_value(&self) -> serde_json::Value // Save value stored under `REGION_SAVE_ID` in `systems.extra`.
 pub fn days_to_tick(last: i32, now: i32, cap: i32) -> i32 // How many days to tick to catch up from `last` to `now`, at most `cap`.
-pub fn draw_hud(ctx: &egui::Context, region: &RegionPlay, x: f32, z: f32) // Draws the small "Region: <name> - <owner>" line and, when open, the territory list on the left.
+pub fn draw_hud(ctx: &egui::Context, region: &mut RegionPlay, actors: &crate::app::state::ActorsState,) -> bool // Draws the full-screen region map when open; returns `true` if closed this frame.
+
+rotland/src/region_play/view.rs
 
 rotland/src/rescue_play.rs
 pub struct RescueInteract { prompt: Option<String>, distance: f32, consumed_press: bool } // Result of checking/handling survivor interaction for one frame.

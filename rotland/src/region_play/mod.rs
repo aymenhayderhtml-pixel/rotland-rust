@@ -4,6 +4,9 @@
 use engine::egui;
 use game::region::{RegionConfig, RegionEvent, RegionState};
 
+mod view;
+pub(crate) mod link;
+
 /// At most this many region days are ticked in one frame (sleeping can skip days).
 pub const MAX_DAYS_PER_FRAME: i32 = 30; // new: DECISIONS 2026-12-15 (cap per frame so a big sleep stays cheap)
 
@@ -13,6 +16,7 @@ pub struct RegionPlay {
     pub state: RegionState,
     pub last_day: i32,
     pub view_open: bool,
+    pub ui: rotland_ui::region_ui::RegionUiState,
 }
 
 impl RegionPlay {
@@ -27,6 +31,7 @@ impl RegionPlay {
                     state,
                     last_day,
                     view_open: false,
+                    ui: Default::default(),
                 }
             }
             Err(e) => {
@@ -36,6 +41,7 @@ impl RegionPlay {
                     state: RegionState::default(),
                     last_day,
                     view_open: false,
+                    ui: Default::default(),
                 }
             }
         }
@@ -72,6 +78,7 @@ impl RegionPlay {
                     on_line(line);
                 }
             }
+            link::after_tick(&self.state, &mut on_line);
         }
         // When capped, the remaining days catch up on later frames.
         self.last_day += days;
@@ -120,43 +127,13 @@ fn event_line(cfg: &RegionConfig, ev: &RegionEvent) -> Option<String> {
     }
 }
 
-/// Draws the small "Region: <name> - <owner>" line and, when open, the territory list on the left.
-pub fn draw_hud(ctx: &egui::Context, region: &RegionPlay, x: f32, z: f32) {
-    if !region.view_open {
-        return;
-    }
-    let Some(cfg) = region.cfg.as_ref() else {
-        return;
-    };
-    let current = region
-        .state
-        .territory_at(cfg, x, z)
-        .map(|t| format!("Region: {} - {}", place_name(cfg, &t.id), t.owner))
-        .unwrap_or_else(|| "Region: wild - none".to_string());
-    let scale = (ctx.content_rect().height() / 720.0).clamp(0.75, 2.0);
-    egui::Area::new(egui::Id::unique("rotland_region_view"))
-        .order(egui::Order::Foreground)
-        .anchor(egui::Align2::LEFT_TOP, egui::vec2(16.0 * scale, 74.0 * scale))
-        .interactable(false)
-        .show(ctx, |ui| {
-            ui.label(
-                egui::RichText::new(current)
-                    .size(15.0 * scale)
-                    .color(egui::Color32::from_rgb(214, 232, 190)),
-            );
-            for t in &region.state.territories {
-                let name = place_name(cfg, &t.id);
-                let threat = (t.threat.clamp(0.0, 1.0) * 100.0).round() as i32;
-                ui.label(
-                    egui::RichText::new(format!(
-                        "{name} - {} | threat {threat}% | horde {:.0}",
-                        t.owner, t.horde
-                    ))
-                    .size(13.0 * scale)
-                    .color(egui::Color32::from_rgb(200, 204, 196)),
-                );
-            }
-        });
+/// Draws the full-screen region map when open; returns `true` if closed this frame.
+pub fn draw_hud(
+    ctx: &egui::Context,
+    region: &mut RegionPlay,
+    actors: &crate::app::state::ActorsState,
+) -> bool {
+    view::draw(ctx, region, actors)
 }
 
 #[cfg(test)]

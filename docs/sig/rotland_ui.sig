@@ -795,6 +795,7 @@ pub mod map_ui
 pub mod menus
 pub mod metro_ui
 pub mod orders_ui
+pub mod region_ui
 pub mod settings
 pub mod shop_ui
 
@@ -1061,6 +1062,28 @@ PostLookData::exposure_for(&self, curve: Curve) -> f32 // The exposure of `curve
 PostLookData::glow(&self) -> Glow
 PostLookData::fxaa(&self) -> FxaaUniform
 pub fn cached() -> &'static PostLookData // The look read once per run (falls back to the built-in values).
+
+rotland_ui/src/region_ui/map.rs
+
+rotland_ui/src/region_ui/mod.rs
+pub fn draw(ctx: &egui::Context, cfg: &RegionConfig, state: &RegionState, ui_state: &mut RegionUiState, player_xz: [f32 // Draws the full-screen REGION MAP overlay when open, returning close/order requests.
+
+rotland_ui/src/region_ui/panel.rs
+
+rotland_ui/src/region_ui/state.rs
+pub struct FactionColor { id: String, name: String, rgb: [u8; 3] } // Display metadata and swatch color for one faction from `data/factions.json`.
+pub struct LeaderOption { id: String, label: String } // One camp survivor that can be assigned as a holding leader.
+pub struct RegionUiOut { close: bool, order: Option<RegionOrder> } // Output returned each frame by `region_ui::draw` for the game layer to apply.
+pub struct RegionUiState { selected: Option<String>, caravan_target: Option<String>, order_error: Option<(String, String)> } // Persistent UI state for the full-screen region map while open.
+RegionUiState::set_error(&mut self, territory: &str, message: String) // Records an order failure message for `territory`.
+RegionUiState::clear_error(&mut self) // Clears any visible order failure message.
+pub fn owner_color(owner: &str, factions: &[FactionColor]) -> Color32 // Circle fill color for a territory owner id.
+pub fn owner_label(owner: &str, factions: &[FactionColor]) -> String // Human-readable display label for a territory owner id.
+pub fn map_bounds(cfg: &RegionConfig) -> ([f32 // World-space bounding box `(min_xz, max_xz)` covering all territory centers.
+pub fn fit_scale(bounds: ([f32 // Uniform pixels-per-metre scale that fits `bounds` inside `rect` with `pad` pixels on each edge.
+pub fn world_to_canvas(world: [f32 // Maps world `[x, z]` onto screen pixels inside `rect`, centered with uniform scale.
+pub fn territory_screen_radius(def: &TerritoryDef, px_per_metre: f32) -> f32 // Screen pixel radius for one territory circle.
+pub fn hit_test_territory(territories: &[TerritoryDef], pointer: Pos2, bounds: ([f32 // Finds the clicked territory; prefers smaller overlapping circles (e.g. mall inside city).
 
 rotland_ui/src/settings.rs
 pub const MIN_SENSITIVITY: f32

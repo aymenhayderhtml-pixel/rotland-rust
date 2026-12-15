@@ -1,0 +1,85 @@
+//! Leader orders the player gives from the region map (v3 W2). Skeleton by Claude 2026-12-15;
+//! W2-HOLDINGS fills `apply_order`.
+
+use super::config::RegionConfig;
+use super::state::{Caravan, RegionState};
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum RegionOrder {
+    /// Set a player holding's work focus ("balanced", "food", "defence", "scavenge").
+    SetFocus { territory: String, focus: String },
+    /// Put a camp survivor in charge of a player holding (None removes the leader).
+    SetLeader { territory: String, survivor: Option<String> },
+    /// Move food from one player holding to another (arrives next day).
+    SendCaravan { from: String, to: String, food: f32 },
+}
+
+impl RegionState {
+    /// Applies one order; Err holds a short reason the map screen can show.
+    pub fn apply_order(&mut self, _cfg: &RegionConfig, order: &RegionOrder) -> Result<(), String> {
+        match order {
+            RegionOrder::SetFocus { territory, focus } => {
+                if !matches!(focus.as_str(), "balanced" | "food" | "defence" | "scavenge") {
+                    return Err("unknown focus".into());
+                }
+                let t = self
+                    .territories
+                    .iter_mut()
+                    .find(|t| &t.id == territory)
+                    .ok_or_else(|| "unknown place".to_string())?;
+                if t.owner != "player" {
+                    return Err("not your holding".into());
+                }
+                t.focus = focus.clone();
+                Ok(())
+            }
+            RegionOrder::SetLeader { territory, survivor } => {
+                let t = self
+                    .territories
+                    .iter_mut()
+                    .find(|t| &t.id == territory)
+                    .ok_or_else(|| "unknown place".to_string())?;
+                if t.owner != "player" {
+                    return Err("not your holding".into());
+                }
+                t.leader = survivor.clone();
+                Ok(())
+            }
+            RegionOrder::SendCaravan { from, to, food } => {
+                if from == to {
+                    return Err("same holding".into());
+                }
+                if !food.is_finite() || *food <= 0.0 {
+                    return Err("nothing to send".into());
+                }
+                let from_t = self
+                    .territories
+                    .iter()
+                    .find(|t| &t.id == from)
+                    .ok_or_else(|| "unknown place".to_string())?;
+                if from_t.owner != "player" {
+                    return Err("not your holding".into());
+                }
+                let to_t = self
+                    .territories
+                    .iter()
+                    .find(|t| &t.id == to)
+                    .ok_or_else(|| "unknown place".to_string())?;
+                if to_t.owner != "player" {
+                    return Err("not your holding".into());
+                }
+                if from_t.food + 1e-4 < *food {
+                    return Err("not enough food".into());
+                }
+                let from_t = self
+                    .territories
+                    .iter_mut()
+                    .find(|t| &t.id == from)
+                    .ok_or_else(|| "unknown place".to_string())?;
+                from_t.food = (from_t.food - *food).max(0.0);
+                self.caravans.push(Caravan { from: from.clone(), to: to.clone(), food: *food });
+                Ok(())
+            }
+        }
+    }
+}

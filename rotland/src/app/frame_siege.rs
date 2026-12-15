@@ -37,6 +37,14 @@ pub fn clear(play: &mut PlaySide) {
     play.breach.clear_job();
 }
 
+/// Region link hook: forces tonight's camp siege through the camp-nights system.
+pub fn start_region_siege(play_state: &mut crate::play::PlayState, day: i32, hour: f32) {
+    play_state
+        .camp
+        .nights
+        .force_tonight(game::camp_nights::NightKind::Siege, day, hour);
+}
+
 /// Runs one siege step: zombies that are alive and near the base hit blocking parts.
 /// Rebuilds the base colliders (once, at most) when a part broke or collapsed, so zombies
 /// navigate around the new gaps. Visuals follow automatically in the render pass.

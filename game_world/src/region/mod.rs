@@ -3,6 +3,7 @@
 //! API skeleton landed by Claude (2026-12-15); W1-LOGIC fills in the rules.
 
 pub mod config;
+pub mod orders;
 pub mod rng;
 pub mod state;
 pub mod tick;
@@ -11,4 +12,5 @@ pub mod tick;
 mod tests;
 
 pub use config::{RegionConfig, TerritoryDef};
-pub use state::{REGION_SAVE_ID, RegionEvent, RegionState, Territory};
+pub use orders::RegionOrder;
+pub use state::{Caravan, REGION_SAVE_ID, RegionEvent, RegionState, Territory};

@@ -131,3 +131,149 @@ fn save_round_trip_after_30_days() {
     assert_eq!(loaded, s);
     assert_eq!(loaded.day, 60);
 }
+
+const HOLDINGS: &str = r#"{"territories":[
+ {"id":"home","name":"Home","center":[0,0],"radius":100,"kind":"camp","startOwner":"player","population":20},
+ {"id":"farm","name":"Farm","center":[150,0],"radius":100,"kind":"farm","startOwner":"player","population":20},
+ {"id":"wild","name":"Wild","center":[300,0],"radius":100,"kind":"wild","startOwner":"none","population":0}],
+ "neighbours":[["home","farm"],["farm","wild"]],
+ "hordeGrowth":0.0,"hordeMigrateChance":0.0,"takeoverChance":0.0,"threatPerHorde":0.0}"#;
+
+#[test]
+fn orders_set_focus_and_leader() {
+    let cfg = RegionConfig::from_json(HOLDINGS).unwrap();
+    let mut s = RegionState::new(&cfg, 1);
+    let order = RegionOrder::SetFocus { territory: "home".into(), focus: "food".into() };
+    s.apply_order(&cfg, &order).unwrap();
+    assert_eq!(s.get("home").unwrap().focus, "food");
+    for bad in ["lazy", "FOOD", ""] {
+        let order = RegionOrder::SetFocus { territory: "home".into(), focus: bad.into() };
+        assert_eq!(s.apply_order(&cfg, &order), Err("unknown focus".into()));
+    }
+    let order = RegionOrder::SetFocus { territory: "wild".into(), focus: "food".into() };
+    assert_eq!(s.apply_order(&cfg, &order), Err("not your holding".into()));
+    let order = RegionOrder::SetFocus { territory: "nope".into(), focus: "food".into() };
+    assert_eq!(s.apply_order(&cfg, &order), Err("unknown place".into()));
+
+    let order = RegionOrder::SetLeader { territory: "home".into(), survivor: Some("ada".into()) };
+    s.apply_order(&cfg, &order).unwrap();
+    assert_eq!(s.get("home").unwrap().leader.as_deref(), Some("ada"));
+    let order = RegionOrder::SetLeader { territory: "home".into(), survivor: None };
+    s.apply_order(&cfg, &order).unwrap();
+    assert_eq!(s.get("home").unwrap().leader, None);
+    let order = RegionOrder::SetLeader { territory: "wild".into(), survivor: Some("ada".into()) };
+    assert_eq!(s.apply_order(&cfg, &order), Err("not your holding".into()));
+}
+
+#[test]
+fn orders_send_caravan_checks_and_queues() {
+    let cfg = RegionConfig::from_json(HOLDINGS).unwrap();
+    let mut s = RegionState::new(&cfg, 2);
+    let bad = |from: &str, to: &str, food: f32| RegionOrder::SendCaravan {
+        from: from.into(),
+        to: to.into(),
+        food,
+    };
+    assert_eq!(s.apply_order(&cfg, &bad("home", "home", 5.0)), Err("same holding".into()));
+    assert_eq!(s.apply_order(&cfg, &bad("home", "farm", 0.0)), Err("nothing to send".into()));
+    assert_eq!(s.apply_order(&cfg, &bad("home", "farm", f32::NAN)), Err("nothing to send".into()));
+    assert_eq!(s.apply_order(&cfg, &bad("nope", "farm", 5.0)), Err("unknown place".into()));
+    assert_eq!(s.apply_order(&cfg, &bad("home", "nope", 5.0)), Err("unknown place".into()));
+    assert_eq!(s.apply_order(&cfg, &bad("wild", "farm", 5.0)), Err("not your holding".into()));
+    assert_eq!(s.apply_order(&cfg, &bad("home", "wild", 5.0)), Err("not your holding".into()));
+    assert_eq!(s.apply_order(&cfg, &bad("home", "farm", 999.0)), Err("not enough food".into()));
+    assert!(s.caravans.is_empty());
+
+    let before = s.get("home").unwrap().food;
+    s.apply_order(&cfg, &bad("home", "farm", 10.0)).unwrap();
+    assert!((s.get("home").unwrap().food - (before - 10.0)).abs() < 1e-4);
+    assert_eq!(s.caravans.len(), 1);
+    assert_eq!(s.caravans[0].from, "home");
+    assert_eq!(s.caravans[0].to, "farm");
+}
+
+#[test]
+fn focus_effects_and_leader_bonus() {
+    let cfg = RegionConfig::from_json(HOLDINGS).unwrap();
+    let tick_with = |focus: &str, leader: Option<&str>| {
+        let mut s = RegionState::new(&cfg, 3);
+        let order = RegionOrder::SetFocus { territory: "home".into(), focus: focus.into() };
+        s.apply_order(&cfg, &order).unwrap();
+        if let Some(id) = leader {
+            let order = RegionOrder::SetLeader {
+                territory: "home".into(),
+                survivor: Some(id.into()),
+            };
+            s.apply_order(&cfg, &order).unwrap();
+        }
+        s.tick_day(&cfg);
+        s
+    };
+    let bal = tick_with("balanced", None);
+    let food = tick_with("food", None);
+    let def = tick_with("defence", None);
+    let scav = tick_with("scavenge", None);
+    assert!(food.get("home").unwrap().food > bal.get("home").unwrap().food);
+    assert!(def.get("home").unwrap().defence > bal.get("home").unwrap().defence);
+    assert!(scav.player_supplies > bal.player_supplies);
+    assert!(bal.player_supplies > 0.0);
+
+    let led = tick_with("food", Some("ada"));
+    let diff = led.get("home").unwrap().food - food.get("home").unwrap().food;
+    let expected = 20.0 * cfg.focus_food_extra * cfg.leader_focus_bonus;
+    assert!((diff - expected).abs() < 1e-4, "leader diff {diff} expected {expected}");
+}
+
+#[test]
+fn caravan_arrives_next_day() {
+    let cfg = RegionConfig::from_json(HOLDINGS).unwrap();
+    let mut s = RegionState::new(&cfg, 4);
+    let farm_before = s.get("farm").unwrap().food;
+    let order = RegionOrder::SendCaravan { from: "home".into(), to: "farm".into(), food: 5.0 };
+    s.apply_order(&cfg, &order).unwrap();
+    assert!((s.get("farm").unwrap().food - farm_before).abs() < 1e-4);
+    s.tick_day(&cfg);
+    assert!(s.caravans.is_empty());
+    assert!(s.get("farm").unwrap().food >= farm_before + 5.0);
+}
+
+#[test]
+fn morale_drops_with_no_leader_and_rebels_at_zero() {
+    let cfg = RegionConfig::from_json(HOLDINGS).unwrap();
+    let mut s = RegionState::new(&cfg, 5);
+    {
+        let home = s.territories.iter_mut().find(|t| t.id == "home").unwrap();
+        home.morale = 1.0;
+        home.threat = 0.5;
+    }
+    let events = s.tick_day(&cfg);
+    assert_eq!(s.get("home").unwrap().owner, "none");
+    assert_eq!(s.get("home").unwrap().leader, None);
+    assert!(events.iter().any(|e| matches!(
+        e,
+        RegionEvent::Rebelled { territory } if territory == "home"
+    )));
+
+    let mut s = RegionState::new(&cfg, 6);
+    let order = RegionOrder::SetLeader { territory: "home".into(), survivor: Some("ada".into()) };
+    s.apply_order(&cfg, &order).unwrap();
+    let with_leader = { s.tick_day(&cfg); s.get("home").unwrap().morale };
+    let mut plain = RegionState::new(&cfg, 6);
+    plain.tick_day(&cfg);
+    assert!(with_leader > plain.get("home").unwrap().morale);
+}
+
+#[test]
+fn save_round_trip_with_caravans() {
+    let cfg = RegionConfig::from_json(HOLDINGS).unwrap();
+    let mut s = RegionState::new(&cfg, 7);
+    let order = RegionOrder::SendCaravan { from: "home".into(), to: "farm".into(), food: 4.0 };
+    s.apply_order(&cfg, &order).unwrap();
+    let saved = s.to_save();
+    let mut loaded = RegionState::from_save(&cfg, &saved, 7);
+    assert_eq!(loaded, s);
+    assert_eq!(loaded.caravans.len(), 1);
+    assert_eq!(loaded.tick_day(&cfg), s.tick_day(&cfg));
+    assert_eq!(loaded, s);
+    assert!(loaded.caravans.is_empty());
+}

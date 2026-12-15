@@ -20,6 +20,31 @@ pub struct Territory {
     pub horde: f32,
     /// 0..1; at 1 the territory falls to "zombies".
     pub threat: f32,
+    /// Player holdings only (v3 W2): "balanced", "food", "defence" or "scavenge".
+    #[serde(default = "default_focus")]
+    pub focus: String,
+    /// Player holdings only: camp survivor id put in charge (None = no leader).
+    #[serde(default)]
+    pub leader: Option<String>,
+    /// Player holdings only: 0..100; at 0 the holding breaks away (owner "none").
+    #[serde(default = "default_morale")]
+    pub morale: f32,
+}
+
+fn default_focus() -> String {
+    "balanced".into()
+}
+
+fn default_morale() -> f32 {
+    60.0
+}
+
+/// Food sent from one player holding to another; arrives on the next daily tick.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Caravan {
+    pub from: String,
+    pub to: String,
+    pub food: f32,
 }
 
 /// Something that happened during a daily tick (shown as toasts / journal lines).
@@ -28,6 +53,7 @@ pub enum RegionEvent {
     OwnerChanged { territory: String, from: String, to: String },
     Overrun { territory: String },
     HordeMoved { from: String, to: String, size: f32 },
+    Rebelled { territory: String },
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -35,6 +61,12 @@ pub struct RegionState {
     pub day: i32,
     pub territories: Vec<Territory>,
     pub rng: u64,
+    /// Caravans on the road (delivered at the start of the next daily tick).
+    #[serde(default)]
+    pub caravans: Vec<Caravan>,
+    /// Scavenged player supplies gathered from holdings on "scavenge" focus.
+    #[serde(default)]
+    pub player_supplies: f32,
 }
 
 impl RegionState {
@@ -51,9 +83,12 @@ impl RegionState {
                 defence: 0.0,
                 horde: 0.0,
                 threat: 0.0,
+                focus: default_focus(),
+                leader: None,
+                morale: default_morale(),
             })
             .collect();
-        Self { day: 0, territories, rng: seed.max(1) }
+        Self { day: 0, territories, rng: seed.max(1), caravans: Vec::new(), player_supplies: 0.0 }
     }
 
     /// One strategy turn for every territory.

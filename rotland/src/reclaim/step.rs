@@ -29,7 +29,7 @@ pub fn step(world: &mut WorldState, actors: &ActorsState, play: &mut PlaySide) {
     // Kills and liberation: the town circle the player stands in.
     let here = play.reclaim.towns.iter().find(|t| t.center.distance(player) <= t.radius);
     if let Some(town) = here {
-        let (id, name) = (town.id.clone(), town.name.clone());
+        let (id, name, center) = (town.id.clone(), town.name.clone(), town.center);
         let overrun = play_state.camp.living.is_overrun(&id);
         if overrun && !play.reclaim.state.is_reclaimed(&id) {
             if kills > 0 {
@@ -40,6 +40,7 @@ pub fn step(world: &mut WorldState, actors: &ActorsState, play: &mut PlaySide) {
             if play.reclaim.state.ready(&id, nests_left, &cfg) {
                 play.reclaim.state.liberate(&id, day);
                 play_state.camp.living.reclaim_town(&id, cfg.threat_after);
+                crate::region_play::link::mark_town_reclaimed(&mut play.region_play, center.x, center.y);
                 // The outpost: the safe bed reuses the claim bed at the town centre.
                 play.reclaim.sync_outposts(world_gen);
                 if let Some(at) = play.reclaim.outposts.iter().find(|(t, _)| t == &id).map(|(_, at)| *at)

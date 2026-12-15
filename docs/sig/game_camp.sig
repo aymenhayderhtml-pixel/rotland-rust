@@ -919,6 +919,7 @@ LivingWorld::new(cfg: &LivingConfig, threat: &ThreatConfig) -> Self // A fresh w
 LivingWorld::food(&self, id: &str) -> u32 // Food in a town (0 for an unknown id).
 LivingWorld::threat_level(&self, id: &str) -> f64 // Threat level of a town (0 for an unknown id).
 LivingWorld::change_threat(&mut self, id: &str, delta: f64) // Adds (or removes, negative) threat of a town. V10 W4 Z3: plague nests raise it daily and
+LivingWorld::overrun_town(&mut self, id: &str, level: f64) // Marks a town overrun (v3 W2 region link): it is overrun and its threat is `level`.
 LivingWorld::reclaim_town(&mut self, id: &str, level: f64) // Frees an overrun town (V10 N6 reclaim): it is no longer overrun and its threat is `level`.
 LivingWorld::is_overrun(&self, id: &str) -> bool // True when the town has been overrun (false for an unknown id).
 LivingWorld::trips(&self) -> &[CaravanTrip] // Caravans on the road.
@@ -998,6 +999,7 @@ TownThreat::start(cfg: &ThreatConfig) -> Self // A new town at the starting thre
 TownThreat::rise_one_day(&mut self, town: &str, cfg: &ThreatConfig) -> Option<ThreatEvent> // One day of growth. Overrun towns do not grow. Returns TownFell on the day the town falls.
 TownThreat::caravan_arrives(&mut self, town: &str, units: u32, cfg: &ThreatConfig) -> ThreatEvent // A caravan of `units` food reached the town: its threat drops by the relief, never below 0.
 TownThreat::add_threat(&mut self, delta: f64) // Adds threat (negative takes it away), never below 0. V10 W4 Z3: plague nests push it up
+TownThreat::overrun(&mut self, level: f64) // Marks the town overrun (v3 W2 region link): it is overrun and its threat is `level`.
 TownThreat::reclaim(&mut self, level: f64) // Frees an overrun town (V10 N6 reclaim): not overrun any more, threat set to `level`.
 
 game_camp/src/economy/trader.rs

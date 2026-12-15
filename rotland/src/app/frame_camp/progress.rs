@@ -140,6 +140,15 @@ pub(super) fn update_camp_progress(
             .trader
             .set_event_restock_mult(event_fx.trader_stock_mult);
         let morning = play_state.camp.tick(play.clock.day, play.hour);
+        crate::region_play::link::sync_frame(
+            &mut play.region_play,
+            play_state,
+            actors,
+            ui,
+            morning,
+            play.clock.day,
+            play.hour,
+        );
         // V10-W3 B5: workstation runtimes follow the station parts placed in the base
         play_state.camp.workstations.sync_from_base(&play.build_mode.base);
         // Living world (R95): caravan and overrun news goes to the HUD message line (its own timer)

@@ -1,0 +1,243 @@
+//! Interactive map canvas for the full-screen region screen.
+
+use engine::egui::{
+    self, pos2, vec2, Align2, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, StrokeKind,
+};
+use game::region::{RegionConfig, RegionState, Territory, TerritoryDef};
+
+use super::state::{
+    fit_scale, hit_test_territory, map_bounds, owner_color, territory_screen_radius,
+    world_to_canvas, FactionColor, RegionUiState, BG_PARCHMENT, BORDER_BRASS, COL_NONE,
+    COL_PLAYER, COL_SELECTED, COL_THREAT, COL_ZOMBIES, TEXT_CREAM, TEXT_MUTED,
+};
+
+const CANVAS_PAD: f32 = 56.0; // new: DECISIONS 2026-12-15 (margin around outermost territories + labels)
+
+/// Draws the parchment map canvas, handles territory clicks, and paints the legend strip.
+pub(super) fn draw_map_canvas(
+    ui: &mut egui::Ui,
+    cfg: &RegionConfig,
+    state: &RegionState,
+    ui_state: &mut RegionUiState,
+    player_xz: [f32; 2],
+    factions: &[FactionColor],
+) {
+    let legend_h = 34.0;
+    let avail = ui.available_size() - vec2(0.0, legend_h);
+    let (rect, response) = ui.allocate_exact_size(
+        vec2(avail.x.max(240.0), avail.y.max(240.0)),
+        Sense::click(),
+    );
+
+    let bounds = map_bounds(cfg);
+    let scale = fit_scale(bounds, rect, CANVAS_PAD);
+
+    if response.clicked()
+        && let Some(ptr) = response.interact_pointer_pos()
+        && let Some(hit) = hit_test_territory(&cfg.territories, ptr, bounds, rect, CANVAS_PAD)
+    {
+        if ui_state.selected.as_deref() != Some(hit) {
+            ui_state.clear_error();
+        }
+        ui_state.selected = Some(hit.to_string());
+    }
+
+    let painter = ui.painter_at(rect);
+    painter.rect_filled(rect, 4.0, BG_PARCHMENT);
+    painter.rect_stroke(rect, 4.0, Stroke::new(1.5, BORDER_BRASS), StrokeKind::Inside);
+
+    draw_neighbour_lines(&painter, cfg, bounds, rect);
+    draw_territories(&painter, cfg, state, ui_state, bounds, rect, scale, factions);
+    draw_player_dot(&painter, player_xz, bounds, rect);
+
+    ui.add_space(6.0);
+    draw_legend(ui, factions);
+}
+
+fn draw_neighbour_lines(
+    painter: &egui::Painter,
+    cfg: &RegionConfig,
+    bounds: ([f32; 2], [f32; 2]),
+    rect: Rect,
+) {
+    let line_col = Color32::from_rgba_unmultiplied(168, 152, 124, 115);
+    let stroke = Stroke::new(1.5, line_col);
+    for pair in &cfg.neighbours {
+        if let (Some(a), Some(b)) = (cfg.territory(&pair[0]), cfg.territory(&pair[1])) {
+            let pa = world_to_canvas(a.center, bounds, rect, CANVAS_PAD);
+            let pb = world_to_canvas(b.center, bounds, rect, CANVAS_PAD);
+            painter.line_segment([pa, pb], stroke);
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_territories(
+    painter: &egui::Painter,
+    cfg: &RegionConfig,
+    state: &RegionState,
+    ui_state: &RegionUiState,
+    bounds: ([f32; 2], [f32; 2]),
+    rect: Rect,
+    scale: f32,
+    factions: &[FactionColor],
+) {
+    // Paint larger regions first so nested sites (mall, sewers) draw cleanly on top.
+    let mut order: Vec<&TerritoryDef> = cfg.territories.iter().collect();
+    order.sort_by(|a, b| b.radius.total_cmp(&a.radius));
+
+    for def in order {
+        let live = state.get(&def.id);
+        let pos = world_to_canvas(def.center, bounds, rect, CANVAS_PAD);
+        let r = territory_screen_radius(def, scale);
+        let selected = ui_state.selected.as_deref() == Some(def.id.as_str());
+        paint_one_territory(painter, def, live, pos, r, selected, factions);
+    }
+}
+
+fn paint_one_territory(
+    painter: &egui::Painter,
+    def: &TerritoryDef,
+    live: Option<&Territory>,
+    pos: Pos2,
+    r: f32,
+    selected: bool,
+    factions: &[FactionColor],
+) {
+    let owner = live.map_or(def.start_owner.as_str(), |t| t.owner.as_str());
+    let fill = owner_color(owner, factions);
+    let threat = live.map_or(0.0, |t| t.threat.clamp(0.0, 1.0));
+    let horde = live.map_or(0.0, |t| t.horde.max(0.0));
+
+    if threat > 0.01 {
+        let alpha = (115.0 + 140.0 * threat).round() as u8;
+        let ring_col = Color32::from_rgba_unmultiplied(
+            COL_THREAT.r(),
+            COL_THREAT.g(),
+            COL_THREAT.b(),
+            alpha,
+        );
+        painter.circle_stroke(pos, r + 4.5, Stroke::new(1.5 + 2.5 * threat, ring_col));
+    }
+
+    let border = if selected {
+        Stroke::new(2.5, COL_SELECTED)
+    } else {
+        Stroke::new(1.5, Color32::from_rgb(20, 18, 15))
+    };
+    painter.circle(pos, r, fill, border);
+
+    if horde >= 0.5 {
+        let badge_pos = pos + vec2(r * 0.68, -r * 0.68);
+        draw_skull_count(painter, badge_pos, horde);
+    }
+
+    let label_pos = pos + vec2(0.0, r + 5.0);
+    let text_col = if selected { COL_SELECTED } else { TEXT_CREAM };
+    painter.text(
+        label_pos + vec2(1.0, 1.0),
+        Align2::CENTER_TOP,
+        def.name.as_str(),
+        FontId::proportional(12.0),
+        Color32::from_black_alpha(220),
+    );
+    painter.text(
+        label_pos,
+        Align2::CENTER_TOP,
+        def.name.as_str(),
+        FontId::proportional(12.0),
+        text_col,
+    );
+}
+
+fn draw_skull_count(painter: &egui::Painter, at: Pos2, horde: f32) {
+    let bone = Color32::from_rgb(236, 230, 218);
+    let dark = Color32::from_rgb(24, 18, 18);
+    painter.circle(at, 5.5, bone, Stroke::new(1.0, dark));
+    painter.circle_filled(at + vec2(-1.8, -0.7), 1.2, dark);
+    painter.circle_filled(at + vec2(1.8, -0.7), 1.2, dark);
+    painter.line_segment([at + vec2(-1.8, 2.5), at + vec2(1.8, 2.5)], Stroke::new(1.0, dark));
+
+    let count = format!("{horde:.0}");
+    let text_pos = at + vec2(7.5, 0.0);
+    painter.text(
+        text_pos + vec2(1.0, 1.0),
+        Align2::LEFT_CENTER,
+        count.as_str(),
+        FontId::proportional(11.5),
+        Color32::from_black_alpha(230),
+    );
+    painter.text(
+        text_pos,
+        Align2::LEFT_CENTER,
+        count.as_str(),
+        FontId::proportional(11.5),
+        Color32::from_rgb(255, 196, 188),
+    );
+}
+
+fn draw_player_dot(
+    painter: &egui::Painter,
+    player_xz: [f32; 2],
+    bounds: ([f32; 2], [f32; 2]),
+    rect: Rect,
+) {
+    let raw = world_to_canvas(player_xz, bounds, rect, CANVAS_PAD);
+    let clamped = pos2(
+        raw.x.clamp(rect.min.x + 12.0, rect.max.x - 12.0),
+        raw.y.clamp(rect.min.y + 16.0, rect.max.y - 12.0),
+    );
+    let dot_col = Color32::from_rgb(245, 210, 75);
+    painter.circle(
+        clamped,
+        5.5,
+        dot_col,
+        Stroke::new(1.5, Color32::from_rgb(20, 18, 15)),
+    );
+    let label_pos = clamped + vec2(0.0, -8.0);
+    painter.text(
+        label_pos + vec2(1.0, 1.0),
+        Align2::CENTER_BOTTOM,
+        "You",
+        FontId::proportional(11.5),
+        Color32::from_black_alpha(230),
+    );
+    painter.text(
+        label_pos,
+        Align2::CENTER_BOTTOM,
+        "You",
+        FontId::proportional(11.5),
+        dot_col,
+    );
+}
+
+fn draw_legend(ui: &mut egui::Ui, factions: &[FactionColor]) {
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = vec2(10.0, 4.0);
+        legend_swatch(ui, COL_PLAYER, "Player");
+        legend_swatch(ui, COL_ZOMBIES, "Zombies");
+        legend_swatch(ui, COL_NONE, "None");
+        for f in factions {
+            legend_swatch(ui, Color32::from_rgb(f.rgb[0], f.rgb[1], f.rgb[2]), &f.name);
+        }
+        ui.label(
+            RichText::new("| Red ring: threat | Skull: horde | Gold dot: you")
+                .size(11.5)
+                .color(TEXT_MUTED),
+        );
+    });
+}
+
+fn legend_swatch(ui: &mut egui::Ui, color: Color32, label: &str) {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing = vec2(4.0, 0.0);
+        let (swatch, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
+        ui.painter().circle(
+            swatch.center(),
+            4.5,
+            color,
+            Stroke::new(1.0, Color32::from_rgb(20, 18, 15)),
+        );
+        ui.label(RichText::new(label).size(11.5).color(TEXT_CREAM));
+    });
+}

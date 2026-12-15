@@ -1,0 +1,11 @@
+{
+  "_why": "v3 Wave 2 region link: home camp territory defence weights (built walls/guards + camp members), threat warning/siege thresholds, and living-world town threat after reclaim. new: DECISIONS 2026-12-15 (region link numbers)",
+  "campTerritory": "camp",
+  "defencePerWallLevel": 0.12,
+  "defencePerGuardLevel": 0.08,
+  "defencePerMember": 0.03,
+  "campDefenceMax": 1.5,
+  "threatWarn": 0.50,
+  "threatSiege": 0.75,
+  "townReclaimThreat": 0.2
+}
