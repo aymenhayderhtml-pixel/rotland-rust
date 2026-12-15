@@ -167,8 +167,8 @@ pub fn draw_need_bars_polished(
     let corner_r = (cfg.corner_radius_px * 0.6).max(2.0 * scale);
 
     let rows = [
-        ("Food", food, cfg.food_color32(), 68.0, trail.map(|t| t.food_trail)),
-        ("Water", water, cfg.water_color32(), 54.0, trail.map(|t| t.water_trail)),
+        ("Food", food, cfg.food_color32(), 84.0, trail.map(|t| t.food_trail)),
+        ("Water", water, cfg.water_color32(), 70.0, trail.map(|t| t.water_trail)),
     ];
     for (label, value, fill, top, trail_val) in rows {
         let Some((frac, low)) = value else { continue };
@@ -193,6 +193,7 @@ pub fn draw_need_bars_polished(
             vec2(204.0 * scale, 10.0 * scale),
         );
         painter.rect_filled(rect, corner_r, bar_bg);
+        super::layout::note(if label == "Food" { "food" } else { "water" }, rect);
 
         // Trail
         if let Some(tr) = trail_val {

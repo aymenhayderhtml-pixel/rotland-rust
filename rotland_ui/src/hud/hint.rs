@@ -7,13 +7,14 @@ use engine::egui::{self, vec2, Align2, Color32, Rect};
 /// Draws the tip box at the left-middle of the screen: dark rounded panel with 18 px text.
 pub fn draw_hint(ctx: &egui::Context, text: &str) {
     let screen: Rect = ctx.content_rect();
-    egui::Area::new(egui::Id::unique("rotland_hint"))
+    let area = egui::Area::new(egui::Id::unique("rotland_hint"))
         .order(egui::Order::Foreground)
         .anchor(Align2::LEFT_CENTER, vec2(16.0, 0.0))
         .interactable(false)
         .show(ctx, |ui| {
             egui::Frame::new()
-                .fill(Color32::from_black_alpha(158))
+                .fill(Color32::from_black_alpha(200))
+                .stroke(egui::Stroke::new(1.0, Color32::from_white_alpha(45)))
                 .corner_radius(6.0)
                 .inner_margin(10.0)
                 .show(ui, |ui| {
@@ -25,4 +26,5 @@ pub fn draw_hint(ctx: &egui::Context, text: &str) {
                     );
                 });
         });
+    super::layout::note("hint", area.response.rect);
 }

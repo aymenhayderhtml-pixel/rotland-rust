@@ -1,7 +1,7 @@
 use engine::egui::{self, pos2, Align2, Color32, FontId};
 
 use super::{
-    ammo, boat_motor, boosts, chase_meter, clock, comfort, compass, crosshair, damage, death, downed, events, fps, hotbar, key_bar,
+    layout, ammo, boat_motor, boosts, chase_meter, clock, comfort, compass, crosshair, damage, death, downed, events, fps, hotbar, key_bar,
     fatigue, medical, notification, pickup, region_banner, safe_zone, scope, stealth, text, vehicle, vitals, warmth, weight, world_event, HudConfig, HudState, IconCache,
 };
 
@@ -17,6 +17,7 @@ pub fn draw_hud(ctx: &egui::Context, s: &HudState, icons: &mut IconCache) {
             let scale = game::hud_math::hud_scale(screen.height());
             let time = ctx.input(|i| i.time);
             let config = HudConfig::load_default();
+            layout::begin_frame(screen);
 
             draw_top_overlays(painter, &screen, s, scale);
             draw_vitals_and_bars(painter, &screen, s, time, scale, &config);
@@ -180,8 +181,15 @@ fn draw_bottom_bar(
         ammo::draw_ammo(painter, screen, s.ammo, &s.key_labels.attack, scale);
     }
 
-    // 12. Key help strip bottom right above ammo
-    key_bar::draw_key_bar(painter, screen, s.key_labels.key_help.as_deref(), scale);
+    // 12. Key help strip bottom right: above the driving card (or motor card) when one is shown
+    let key_lift = if s.vehicle.is_some() {
+        172.0
+    } else if s.motor_boat.is_some() {
+        220.0
+    } else {
+        106.0
+    };
+    key_bar::draw_key_bar(painter, screen, s.key_labels.key_help.as_deref(), key_lift, scale);
 }
 
 /// Centre toast and the wild horse trust bar.
@@ -191,14 +199,11 @@ fn draw_message_toast(painter: &egui::Painter, screen: &egui::Rect, s: &HudState
         && !s.dead
         && s.downed.is_none()
     {
-        text::draw_outline_text(
-            painter,
-            pos2(screen.center().x, screen.center().y + 50.0 * scale),
-            Align2::CENTER_CENTER,
-            msg,
-            FontId::proportional(18.0 * scale),
-            Color32::WHITE,
-        );
+        // Above the player's head, so the prompt does not sit on the character
+        let at = pos2(screen.center().x, screen.center().y - 130.0 * scale);
+        let font = FontId::proportional(18.0 * scale);
+        layout::note("message", text::text_rect(painter, at, Align2::CENTER_CENTER, msg, font.clone()));
+        text::draw_outline_text(painter, at, Align2::CENTER_CENTER, msg, font, Color32::WHITE);
     }
 
     // 13b. Trust bar of the wild horse near the player, under the centre prompt (R51-06b)

@@ -27,3 +27,9 @@ pub fn draw_outline_text(
     }
     painter.text(pos, anchor, text, font_id, color);
 }
+
+/// The rectangle a `draw_outline_text` call with these arguments covers (for `hud::layout`).
+pub fn text_rect(painter: &egui::Painter, pos: Pos2, anchor: Align2, text: &str, font_id: FontId) -> egui::Rect {
+    let size = painter.layout_no_wrap(text.to_string(), font_id, Color32::WHITE).size();
+    anchor.anchor_size(pos, size)
+}

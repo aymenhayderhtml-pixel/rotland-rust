@@ -42,6 +42,7 @@ pub fn draw_horse_trust(painter: &egui::Painter, screen: &Rect, info: Option<&Ho
             fill,
         );
     }
+    super::layout::note("horse_trust", bar);
     let label = format!("Horse trust {:.0} of 100   Feeds {} of {}", t.trust.clamp(0.0, 100.0), t.feeds, t.feeds_needed);
     draw_outline_text(
         painter,
@@ -58,6 +59,11 @@ pub fn draw_tamed_horse(painter: &egui::Painter, screen: &Rect, info: Option<&Ta
     let Some(h) = info else { return };
     let base_y = screen.max.y - 150.0 * scale;
     let text = format!("Horse: {}  ({})", h.name, h.mode);
+    let strip_at = pos2(screen.min.x + 16.0 * scale, base_y);
+    let font = FontId::proportional(14.0 * scale);
+    let strip = super::text::text_rect(painter, strip_at, Align2::LEFT_TOP, &text, font.clone())
+        .union(super::text::text_rect(painter, strip_at + vec2(0.0, 18.0 * scale), Align2::LEFT_TOP, &h.health, font));
+    super::layout::note("horse_strip", strip);
     draw_outline_text(
         painter,
         pos2(screen.min.x + 16.0 * scale, base_y),

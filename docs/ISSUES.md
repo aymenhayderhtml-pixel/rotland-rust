@@ -18,4 +18,4 @@ Status: `open` (reported, cause not checked yet), `checked` (cause found, see no
 | 010 | 2026-12-15 | fixed (v3.1 W3 F1: bike + horse hands on grips/reins) | Riding the bike (and other actions) | The player's hands are in the wrong place while riding the bike or doing some actions. | v3.1 fix round (pose/IK per action). | - |
 | 011 | 2026-12-15 | fixed (v3.1 W3: motorbike 3.4 m, horse 3.2 m) | Riding the motorbike or horse | The camera is too far away while riding. | v3.1 fix round (ride camera distance in data). | - |
 | 012 | 2026-12-15 | fixed (v3.1 W3 F2: two-hand rifle + pistol grips) | Holding guns | Gun holding pose looks wrong. | v3.1 fix round (weapon grip offsets / arm pose). | - |
-| 013 | 2026-12-15 | planned | HUD | The HUD needs work (many small things). | v3.1 HUD pass after sweeper/triage. | - |
+| 013 | 2026-12-15 | fixed (v3.1 W3 F3: HUD layout, 0 overlaps via rotctl ui) | HUD | The HUD needs work (many small things). | v3.1 HUD pass after sweeper/triage. | - |

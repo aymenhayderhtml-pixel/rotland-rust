@@ -129,7 +129,8 @@ fn tamed_slot(
     if bags_ok {
         text.push_str("   [hold E] Saddlebags");
     }
-    play_state.set_prompt(prompt::with_health(text, &view.sim));
+    // The horse's health is on the bottom-left strip only (F3-HUD)
+    play_state.set_prompt(text);
     if press_now {
         if let Some(msg) = toast {
             play_state.show_toast(msg);
@@ -205,7 +206,8 @@ fn ride_block(play: &mut PlaySide, actors: &mut ActorsState, ui: &mut UiState, f
     if view.sim.ride_phase.is_busy() {
         return;
     }
-    play_state.set_prompt(prompt::with_health("[E] Get off the horse".to_string(), &view.sim));
+    // The horse's health is on the bottom-left strip only (F3-HUD)
+    play_state.set_prompt("[E] Get off the horse".to_string());
     if focus.pressed && !ui.e_used {
         if let Err(msg) = request_dismount(&mut view.sim) {
             play_state.show_toast(msg.to_string());

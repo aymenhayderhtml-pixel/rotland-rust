@@ -89,11 +89,12 @@ fn draw_health_bar(
     trail_col: Color32,
     scale: f32,
 ) {
-    // Health bar: width 260, height 22
+    // Health bar: width 260, height 26 (taller so the value text fits inside)
     let hp_rect = Rect::from_min_size(
-        pos2(screen.min.x + 16.0 * scale, screen.max.y - 38.0 * scale),
-        vec2(260.0 * scale, 22.0 * scale),
+        pos2(screen.min.x + 16.0 * scale, screen.max.y - 42.0 * scale),
+        vec2(260.0 * scale, 26.0 * scale),
     );
+    super::super::layout::note("health", hp_rect);
     // Darker back with rounded ends
     painter.rect_filled(hp_rect, corner_r, bar_bg);
 
@@ -123,7 +124,7 @@ fn draw_health_bar(
         hp_rect.center(),
         Align2::CENTER_CENTER,
         &hp_label,
-        FontId::proportional(14.0 * scale),
+        FontId::proportional(15.0 * scale),
         Color32::WHITE,
     );
 }
@@ -146,6 +147,7 @@ fn draw_stamina_bar(
         pos2(screen.min.x + 16.0 * scale, screen.max.y - 13.0 * scale),
         vec2(260.0 * scale, 8.0 * scale),
     );
+    super::super::layout::note("stamina", stam_rect);
     let stam_corner_r = (corner_r * 0.5).max(2.0 * scale);
     painter.rect_filled(stam_rect, stam_corner_r, bar_bg);
 

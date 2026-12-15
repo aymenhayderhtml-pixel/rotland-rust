@@ -42,6 +42,7 @@ pub fn health_text(sim: &HorseSim) -> String {
 }
 
 /// A prompt with the health line under it. A dead horse's prompt already says so, so it stays as is.
+#[allow(dead_code)] // F3-HUD: no prompt uses it now (health is on the bottom-left strip)
 pub fn with_health(prompt: String, sim: &HorseSim) -> String {
     if sim.danger.is_dead() {
         prompt

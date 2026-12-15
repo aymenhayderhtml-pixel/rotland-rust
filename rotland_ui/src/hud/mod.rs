@@ -33,6 +33,7 @@ pub mod horse;
 pub mod hint;
 pub mod hotbar;
 pub mod key_bar;
+pub mod layout;
 mod manager;
 pub mod medical;
 pub mod notification;

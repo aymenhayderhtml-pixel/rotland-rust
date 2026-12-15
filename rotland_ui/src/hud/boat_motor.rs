@@ -123,6 +123,7 @@ pub fn draw_motor_hud(
     // Above the key help line (its text sits 88-106 px up from the bottom edge)
     let min = pos2(screen.max.x - 264.0 * scale, screen.max.y - 208.0 * scale);
     let card = Rect::from_min_size(min, vec2(card_w, card_h));
+    super::layout::note("motor", card);
     draw_motor_card(painter, card, scale);
     let pad = 12.0 * scale;
     let bar_x = card.min.x + pad;

@@ -34,14 +34,10 @@ pub fn draw_ammo(
         32.0 * scale
     };
 
-    draw_outline_text(
-        painter,
-        pos2(screen.max.x - 24.0 * scale, screen.max.y - 36.0 * scale),
-        Align2::RIGHT_BOTTOM,
-        &ammo_text,
-        FontId::proportional(font_size),
-        Color32::WHITE,
-    );
+    let at = pos2(screen.max.x - 24.0 * scale, screen.max.y - 36.0 * scale);
+    let font = FontId::proportional(font_size);
+    super::layout::note("ammo", super::text::text_rect(painter, at, Align2::RIGHT_BOTTOM, &ammo_text, font.clone()));
+    draw_outline_text(painter, at, Align2::RIGHT_BOTTOM, &ammo_text, font, Color32::WHITE);
 }
 
 #[cfg(test)]

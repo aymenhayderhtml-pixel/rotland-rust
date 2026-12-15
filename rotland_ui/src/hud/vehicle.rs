@@ -88,6 +88,7 @@ pub fn draw_vehicle_hud(
     let card_h = 126.0 * scale;
     let min = pos2(screen.max.x - 264.0 * scale, screen.max.y - 164.0 * scale);
     let card = Rect::from_min_size(min, vec2(card_w, card_h));
+    super::layout::note("vehicle", card);
 
     draw_card_frame(painter, card, scale);
 
