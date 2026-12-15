@@ -76,6 +76,10 @@ fn step_incapacitated_vehicles(ctx: &mut Ctx, downed: bool) {
     }
     // V1: the same for a motorbike
     crate::bike_play::eject_if_incapacitated(ctx.actors, ctx.world);
+    // V10 RD: a downed rider is dropped off the raft (it stays where it is).
+    if ctx.actors.riding.raft_id().is_some() {
+        ctx.actors.riding = game::Riding::None;
+    }
     if ctx.actors.riding.boat_id().is_some() {
         // The trip test ends with the rower's death, so nobody is seated again the next frame
         if let Some(bw) = ctx.actors.boats.as_mut() {
@@ -182,7 +186,8 @@ fn step_playing(ctx: &mut Ctx, downed: bool) {
 
     let in_car = ctx.actors.riding.car_id().is_some();
     let in_bike = ctx.actors.riding.bike_id().is_some();
-    let in_boat = ctx.actors.riding.boat_id().is_some();
+    // V10 RD: a raft carries the player like a boat does (no walking while aboard).
+    let in_boat = ctx.actors.riding.boat_id().is_some() || ctx.actors.riding.raft_id().is_some();
     // R101: riding the train locks walking like a boat does, but shooting stays free.
     let in_train = ctx.actors.riding.train_id().is_some();
     // On the horse or climbing on or off it: no walking, no weapons (R52-07a)

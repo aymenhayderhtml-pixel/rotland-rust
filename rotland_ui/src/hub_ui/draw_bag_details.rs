@@ -19,7 +19,10 @@ pub fn draw_details_panel(
 ) -> Option<HubAction> {
     let mut action = None;
     let selected = state.selected_slot();
-    let stack = view.inventory.and_then(|iv| iv.slot(selected));
+    let stack = view.inventory.and_then(|iv| iv.slot(selected)).filter(|s| {
+        let name = view.item_def(&s.item_id).map_or("", |d| d.name.as_str());
+        super::bag_tools::matches_search(&state.bag_search, name, &s.item_id)
+    });
 
     if let Some(s) = stack {
         let def = view.item_def(&s.item_id);

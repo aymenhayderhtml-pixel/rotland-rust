@@ -10,7 +10,34 @@ pub struct DropLoot {
     pub count: u32,
 }
 
-/// Reclaim numbers: kills and nests needed, the threat a freed town starts at, and the drops.
+/// The outpost a freed town gets at its centre: a trader stall with a small stock and a
+/// supply crate spot. The safe bed reuses the claim bed.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct OutpostConfig {
+    /// The trader stall stands this far from the town centre (+X).
+    pub trader_offset_m: f32,
+    /// The supply crate lands this far from the town centre (+Z).
+    pub crate_offset_m: f32,
+    /// Reach of the outpost trader and supply prompts.
+    pub interact_range_m: f32,
+    /// What the outpost trader sells (a small list).
+    pub stock: Vec<DropLoot>,
+}
+
+impl Default for OutpostConfig {
+    fn default() -> Self {
+        Self {
+            trader_offset_m: 4.0,   // data: reclaim.json outpost.traderOffsetM
+            crate_offset_m: 6.0,    // data: reclaim.json outpost.crateOffsetM
+            interact_range_m: 3.0,  // data: reclaim.json outpost.interactRangeM
+            stock: Vec::new(),
+        }
+    }
+}
+
+/// Reclaim numbers: kills and nests needed, the threat a freed town starts at, the drops and the
+/// outpost.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ReclaimConfig {
@@ -18,6 +45,9 @@ pub struct ReclaimConfig {
     pub threat_after: f64,
     pub drop_every_days: i32,
     pub drop_loot: Vec<DropLoot>,
+    /// The trader stall and supply crate of a freed town (missing in old files: defaults).
+    #[serde(default)]
+    pub outpost: OutpostConfig,
 }
 
 impl ReclaimConfig {
@@ -49,6 +79,26 @@ impl ReclaimConfig {
         if self.drop_loot.iter().any(|d| d.item.is_empty() || d.count == 0) {
             return Err("reclaim dropLoot needs an item and a count of 1 or more".to_string());
         }
+        let o = &self.outpost;
+        if !o.trader_offset_m.is_finite() || o.trader_offset_m < 0.0 {
+            return Err("reclaim outpost.traderOffsetM must be 0 or more".to_string());
+        }
+        if !o.crate_offset_m.is_finite() || o.crate_offset_m < 0.0 {
+            return Err("reclaim outpost.crateOffsetM must be 0 or more".to_string());
+        }
+        if !o.interact_range_m.is_finite() || o.interact_range_m <= 0.0 {
+            return Err("reclaim outpost.interactRangeM must be above 0".to_string());
+        }
+        if o.stock.iter().any(|d| d.item.is_empty() || d.count == 0) {
+            return Err("reclaim outpost.stock needs an item and a count of 1 or more".to_string());
+        }
         Ok(())
+    }
+
+    /// The HUD line while inside an overrun town: `Reclaim: 7/12 zombies, nest: alive`.
+    pub fn hud_line(&self, kills: u32, nests_left: usize) -> String {
+        let kills = kills.min(self.kills_needed);
+        let nest = if nests_left > 0 { "alive" } else { "destroyed" };
+        format!("Reclaim: {kills}/{} zombies, nest: {nest}", self.kills_needed)
     }
 }

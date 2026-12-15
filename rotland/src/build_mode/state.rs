@@ -22,6 +22,10 @@ pub struct BuildModeState {
     pub build_test_initialized: bool,
     pub save_loaded: bool,
     pub toast: Option<String>,
+    /// V10 RD: a dock build part was just placed (position, yaw), for the raft world.
+    pub new_dock: Option<(glam::Vec3, f32)>,
+    /// V10 RD: a dock build part was just removed (position), for the raft world.
+    pub removed_dock: Option<glam::Vec3>,
 }
 
 impl Default for BuildModeState {
@@ -50,6 +54,8 @@ impl BuildModeState {
             build_test_initialized: false,
             save_loaded: false,
             toast: None,
+            new_dock: None,
+            removed_dock: None,
         }
     }
 
@@ -67,6 +73,8 @@ impl BuildModeState {
         self.build_test_initialized = false;
         self.save_loaded = false;
         self.toast = None;
+        self.new_dock = None;
+        self.removed_dock = None;
     }
 
     /// Serializes placed base parts to save format.

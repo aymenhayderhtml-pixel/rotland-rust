@@ -179,17 +179,46 @@ impl Zombies {
         for name in spawning::extra_look_names() {
             if !look_names.contains(&name) { look_names.push(name); }
         }
+        // V10 RA: one extra look per boss: its base kind's model scaled up and tinted.
+        let boss_looks: Vec<(String, String, [f32; 3], f32)> =
+            game::bosses::BossConfig::load_default()
+                .map(|cfg| {
+                    cfg.bosses
+                        .iter()
+                        .filter_map(|b| {
+                            let raw = defs.types.get(&b.base_kind)?.models.first()?.clone();
+                            // A special's look is itself a tint of another model: use that one.
+                            let model = TINT_LOOKS
+                                .iter()
+                                .find(|(look, ..)| *look == raw.as_str())
+                                .map(|t| t.1.to_string())
+                                .unwrap_or(raw);
+                            Some((format!("boss_{}", b.id), model, b.tint, b.scale))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+        for (look, ..) in &boss_looks {
+            if !look_names.contains(look) { look_names.push(look.to_string()); }
+        }
         let looks = look_names.iter().filter_map(|name| {
             // V10 Z1: the new specials reuse a walker model with a colour tint and a body scale.
             let tint = TINT_LOOKS.iter().find(|(look, _, _, _)| *look == name.as_str());
-            let base = pack.find(tint.map_or(name.as_str(), |t| t.1))?;
+            // V10 RA: a boss look is its base kind's model, tinted and scaled by data/bosses.json.
+            let boss = boss_looks.iter().find(|b| b.0.as_str() == name.as_str());
+            let base_name = boss
+                .map(|b| b.1.as_str())
+                .or_else(|| tint.map(|t| t.1))
+                .unwrap_or(name.as_str());
+            let base = pack.find(base_name)?;
             let skel = base.skeleton.as_ref()?;
             let rig = engine::anim::Rig::new(skel);
             let eyes = (name == stalker_eyes::STALKER_LOOK)
                 .then(|| rig.joint_index("head"))
                 .flatten()
                 .map(|head| stalker_eyes::eye_glow_mesh(device, head as u8));
-            let tinted = tint.map(|t| tint_vertices(&base.vertices, t.2));
+            let tint_rgb = boss.map(|b| b.2).or_else(|| tint.map(|t| t.2));
+            let tinted = tint_rgb.map(|t| tint_vertices(&base.vertices, t));
             let mesh = match &tinted {
                 Some(verts) => engine::render::GpuMesh::new_with_lods(device, name, verts),
                 None => engine::render::GpuMesh::new_with_lods(device, name, &base.vertices),
@@ -200,7 +229,7 @@ impl Zombies {
                 rig,
                 clips: base.clips.clone(),
                 eyes,
-                scale: tint.map_or(1.0, |t| t.3),
+                scale: boss.map(|b| b.3).or_else(|| tint.map(|t| t.3)).unwrap_or(1.0),
             })
         }).collect();
         let herd_rad = defs.behaviour.herd_radius;

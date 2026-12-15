@@ -5,6 +5,7 @@ use std::sync::OnceLock;
 
 use game::horse_target::{TargetConfig, ZombieTarget, horse_hit_per_second, in_hit_reach, pick_target};
 use game::horses::danger::{DangerConfig, HorseEvent, HorseHealth};
+use game_player::horse_gear::BardingConfig;
 use glam::Vec3;
 
 use crate::horse_view::HorseSim;
@@ -97,6 +98,20 @@ fn target_cfg() -> &'static TargetConfig {
     CFG.get_or_init(|| TargetConfig::from_repo().unwrap_or_default())
 }
 
+/// The barding numbers, loaded once from `data/horse_gear.json`.
+fn barding_cfg() -> &'static BardingConfig {
+    static CFG: OnceLock<BardingConfig> = OnceLock::new();
+    CFG.get_or_init(|| {
+        BardingConfig::from_repo().unwrap_or(BardingConfig {
+            item: "horse_barding".to_string(),
+            label: "Horse barding".to_string(),
+            // data: horse_gear.json barding
+            damage_taken_mul: 0.6,
+            craft_cost_items: Vec::new(),
+        })
+    })
+}
+
 /// Runs the pass for this frame: sets every zombie's lure (or clears it), sums the hits, and
 /// applies them to the owned horse. Does nothing to the horse when it is not owned or is dead.
 pub fn run(
@@ -139,6 +154,10 @@ pub fn run(
         tally.add(d);
     }
     sim.zombie_clear = tally.clear;
+    // V10 V7: barding cuts the damage the horse takes
+    if sim.care.barded {
+        tally.damage *= barding_cfg().damage_taken_mul;
+    }
     let events = apply(&mut sim.danger, &sim.danger_cfg, &tally, ridden);
     sim.danger_events.extend(events);
 }

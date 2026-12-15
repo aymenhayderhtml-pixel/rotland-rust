@@ -20,6 +20,12 @@ pub struct RaftTuning {
     pub get_in_range_m: f32,
     pub craft_scrap: u32,
     pub craft_planks: u32,
+    /// How far the hull rises and falls on the water.
+    pub bob_amplitude_m: f32,
+    /// Bobs per second of the up-and-down motion.
+    pub bob_speed: f32,
+    /// Height of the deck above the water line (where the rider stands).
+    pub deck_height_m: f32,
 }
 
 impl Default for RaftTuning {
@@ -38,6 +44,10 @@ impl Default for RaftTuning {
             get_in_range_m: 2.5,
             craft_scrap: 12,
             craft_planks: 8,
+            // data: rafts.json cargo.bobAmplitudeM
+            bob_amplitude_m: 0.06,
+            bob_speed: 1.6,
+            deck_height_m: 0.15,
         }
     }
 }

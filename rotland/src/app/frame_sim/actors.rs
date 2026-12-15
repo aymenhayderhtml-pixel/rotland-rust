@@ -32,8 +32,6 @@ pub(super) fn step_poi_voices_guards(
 
     // MINE-7: mine zombies wake/despawn with inside mode, via the normal zombie system.
     crate::mine::zombies::step(z, world, render, play, actors.player);
-    // V10 Z4: boss zombies (mine boss so far), health sync, death rewards.
-    crate::bosses::step::step(z, world, render, play, actors.player);
 
     // V10 W4B: bunker zombies wake/despawn with inside mode, the same way.
     crate::bunker::zombies::step(z, world, play, actors.player);
@@ -116,6 +114,11 @@ pub(super) fn step_wildlife_and_spawn(
     }
 
     // V10 N2: armed Scrap Raiders at road checkpoints, roaming and fighting.
+    // V10 P3 RG: the raised shield and the player's facing go with it (bullets from the front).
+    let forward = actors
+        .player_ctrl
+        .as_ref()
+        .map_or([0.0, -1.0], |p| [-p.yaw.sin(), -p.yaw.cos()]);
     crate::raiders::step_raiders(
         dt,
         z,
@@ -129,6 +132,8 @@ pub(super) fn step_wildlife_and_spawn(
         audio,
         bites,
         zombie_status,
+        &mut actors.shield,
+        forward,
     );
 }
 

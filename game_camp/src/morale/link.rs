@@ -33,7 +33,12 @@ impl CampLifeDirector {
         if professions.is_empty() {
             return;
         }
-        for r in &self.residents {
+        for r in &mut self.residents {
+            // Members who died for good stay hidden and never rejoin
+            if self.morale.is_dead(&r.id) {
+                r.visible = false;
+                continue;
+            }
             // Members who left camp are hidden and must not come back
             if !r.visible || self.morale.member(&r.id).is_some() {
                 continue;
@@ -105,6 +110,8 @@ impl CampLifeDirector {
         if let Some(cfg) = self.morale_cfg.as_ref() {
             self.morale.from_save(value, cfg);
         }
+        let dead = self.morale.dead.clone();
+        self.morale_hide_dead(&dead);
     }
 
     /// The roster as a save value (`systems.extra["camp_morale"]`).
@@ -116,6 +123,50 @@ impl CampLifeDirector {
     pub fn morale_line(&self, id: &str) -> Option<String> {
         let cfg = self.morale_cfg.as_ref()?;
         self.morale.member(id).map(|m| rules::member_summary(m, cfg))
+    }
+
+    /// One frame of a night attack (V10 P3 RG): while the camp is breached, members are downed
+    /// one at a time. Returns the newly downed member id.
+    pub fn morale_down_frame(&mut self, dt: f32, breached_attack: bool) -> Option<String> {
+        let cfg = self.morale_cfg.as_ref()?;
+        let candidates: Vec<String> = self
+            .residents
+            .iter()
+            .filter(|r| r.visible)
+            .map(|r| r.id.clone())
+            .collect();
+        self.morale.siege_frame(cfg, dt, breached_attack, &candidates)
+    }
+
+    /// Counts down downed members. Returns the ids that died for good.
+    pub fn morale_tick_downed(&mut self, dt: f32) -> Vec<String> {
+        let Some(cfg) = self.morale_cfg.as_ref() else {
+            return Vec::new();
+        };
+        let mut n = 0u32;
+        self.morale.tick_downed(cfg, dt, || {
+            n += 1;
+            roll01("downed", n)
+        })
+    }
+
+    /// Helps a downed member up. Returns true when one was helped.
+    pub fn morale_help(&mut self, id: &str) -> bool {
+        self.morale.help_downed(id)
+    }
+
+    /// The members downed and waiting for help.
+    pub fn morale_downed(&self) -> &[crate::morale::DownedMember] {
+        self.morale.downed_members()
+    }
+
+    /// Hides the residents who died for good.
+    pub fn morale_hide_dead(&mut self, ids: &[String]) {
+        for r in self.residents.iter_mut() {
+            if ids.contains(&r.id) {
+                r.visible = false;
+            }
+        }
     }
 }
 

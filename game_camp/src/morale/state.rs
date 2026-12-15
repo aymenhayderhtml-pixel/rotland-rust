@@ -38,10 +38,27 @@ pub struct NightReport {
     pub deaths: u32,
 }
 
+/// A camp member downed in a night attack, waiting for help before the death roll (V10 P3 RG).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DownedMember {
+    pub id: String,
+    /// Seconds left to help them before the death roll.
+    pub seconds_left: f32,
+}
+
 /// The camp roster. Saved under "camp_morale".
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct CampMorale {
     pub members: Vec<CampMember>,
+    /// Members downed in a night attack and not helped yet (V10 P3 RG).
+    #[serde(default)]
+    pub downed: Vec<DownedMember>,
+    /// Members who died for good after being downed; hidden from camp across reloads.
+    #[serde(default)]
+    pub dead: Vec<String>,
+    /// Seconds since the last member was downed in a breached attack (not saved).
+    #[serde(skip)]
+    pub siege_timer: f32,
 }
 
 impl CampMorale {
@@ -59,6 +76,11 @@ impl CampMorale {
     /// The member with this id.
     pub fn member(&self, id: &str) -> Option<&CampMember> {
         self.members.iter().find(|m| m.id == id)
+    }
+
+    /// True when this member died for good after being downed.
+    pub fn is_dead(&self, id: &str) -> bool {
+        self.dead.iter().any(|d| d == id)
     }
 
     /// Removes a member from the roster. Returns true if one was removed.
@@ -102,7 +124,11 @@ impl CampMorale {
             return false;
         };
         if roll < rules::downed_death_chance(m, cfg) {
-            return self.remove(id);
+            let removed = self.remove(id);
+            if removed && !self.dead.iter().any(|d| d == id) {
+                self.dead.push(id.to_string());
+            }
+            return removed;
         }
         false
     }

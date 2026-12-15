@@ -779,6 +779,7 @@ pub fn draw_keys(ui: &mut egui::Ui, bindings: &mut KeyBindings, state: &mut Keys
 rotland_ui/src/lib.rs
 pub mod camp_ui
 pub mod endgame_ui
+pub mod story_panel
 pub mod color
 pub mod display
 pub mod gunsmith_ui
@@ -930,13 +931,14 @@ pub fn draw_setup(menus: &mut Menus, ui: &mut egui::Ui, slot: u8, scale: f32,) -
 
 rotland_ui/src/menus/new_game/mod.rs
 pub mod draw
-pub struct NewGameSetupState { slot: u8, setup: NewGameSetup, professions: Option<ProfessionsData>, traits: Option<TraitsData>, difficulty: Option<game::DifficultyConfigData>, error: Option<String> } // State of the setup screen, kept in `Menus` between frames.
+pub struct NewGameSetupState { slot: u8, setup: NewGameSetup, professions: Option<ProfessionsData>, traits: Option<TraitsData>, difficulty: Option<game::DifficultyConfigData>, error: Option<String>, boons: Vec<game::endgame::BoonDef>, picked_boon: Option<String>, boons_loaded: bool } // State of the setup screen, kept in `Menus` between frames.
 NewGameSetupState::open(&mut self, slot: u8) // Opens the screen for a slot, loading the data and starting on the first profession.
 NewGameSetupState::ensure_data(&mut self) // Loads the data files once (a missing file is shown on the screen, not a crash).
 NewGameSetupState::points_left(&self) -> i32 // Points left for traits (0 until the data is loaded).
 NewGameSetupState::max_traits(&self) -> usize // How many traits may be picked (3 until the data is loaded).
 NewGameSetupState::can_toggle(&self, id: &str) -> bool // True when the trait may be picked or dropped now.
 NewGameSetupState::toggle_trait(&mut self, id: &str) -> bool // Picks or drops a trait.
+NewGameSetupState::set_boons(&mut self, boons: Vec<game::endgame::BoonDef>) // Fills the legacy boon picker once per opening; the first offer is picked by default.
 NewGameSetupState::can_start(&self) -> bool // True when the setup is complete enough to start a world.
 
 rotland_ui/src/menus/theme.rs
@@ -1094,6 +1096,14 @@ StarsData::from_repo() -> Result<Self, String> // Reads `data/stars.json` from t
 StarsData::visibility(&self, sun_height: f32, cloud_cover: f32) -> f32 // Star visibility 0..1: night (from the sun's height) times the part of the sky the clouds leave.
 StarsData::uniforms(&self, visibility: f32) -> ([f32 // The sky uniform values for stars: `stars` = [visibility, density, chance, radius],
 pub fn cached() -> &'static StarsData // The star numbers read once per run (falls back to the built-in values).
+
+rotland_ui/src/story_panel.rs
+pub struct StoryPanel { open: bool, title: String, text: String, choices: Vec<(String, String)> } // What the panel shows: an open note page, or the ending with its choice buttons.
+StoryPanel::show_note(&mut self, title: &str, text: &str) // Opens a note page (closes any ending choice).
+StoryPanel::show_ending(&mut self, title: &str, text: &str, choices: Vec<(String, String)>) // Opens the ending page with its choice buttons.
+StoryPanel::is_open(&self) -> bool
+StoryPanel::close(&mut self)
+pub fn draw(ctx: &egui::Context, panel: &mut StoryPanel) -> Option<String> // Draws the open panel. Returns the id of the ending button the player clicked or picked with
 
 rotland_ui/src/upscale_look.rs
 pub struct UpscaleData { sharpness_stops: f32 }

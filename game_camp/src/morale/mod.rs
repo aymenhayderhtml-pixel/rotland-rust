@@ -6,6 +6,7 @@
 //! passes in the night report and random rolls (0..1).
 
 mod config;
+mod downed;
 mod link;
 mod rules;
 mod save;
@@ -18,4 +19,4 @@ pub use link::load_morale_config;
 pub use rules::{
     downed_death_chance, guard_skill, member_summary, nightly_delta, pick_traits, work_speed,
 };
-pub use state::{CampMember, CampMorale, NightReport, MORALE_SAVE_ID};
+pub use state::{CampMember, CampMorale, DownedMember, NightReport, MORALE_SAVE_ID};

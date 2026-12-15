@@ -50,7 +50,7 @@ fn ensure_horse(sim: &mut crate::horse_view::HorseSim, at: Vec3) {
     });
     sim.tamed_draw_clip = "idle".to_string();
     sim.tamed_clock = ("idle".to_string(), 0.0);
-    sim.care = HorseCare { fed: sim.care_cfg.fed_start, saddled: false, name };
+    sim.care = HorseCare { fed: sim.care_cfg.fed_start, saddled: false, barded: false, name };
     sim.danger = HorseHealth::new(&sim.danger_cfg);
     sim.danger_events.clear();
 }

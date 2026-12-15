@@ -64,24 +64,36 @@ pub fn draw(ctx: &egui::Context, play: &mut PlaySide) {
 }
 
 /// Once a world starts: reads the legacy file from the save folder. On a new game, the unlocked
-/// boons go into the start kit. XP and dog boons are listed in the toast only (no effect yet).
-pub fn on_world_start(play: &mut PlaySide, save_dir: &Path, new_game: bool) {
+/// boons go into the start kit, the XP bonus is set on the skills and true is returned when a
+/// starter dog boon applied (the caller spawns it beside the player).
+pub fn on_world_start(play: &mut PlaySide, save_dir: &Path, new_game: bool) -> bool {
     play.endgame.use_save_dir(save_dir);
     if !new_game {
-        return;
+        return false;
     }
-    let offers = play.endgame.boon_offers();
-    let Some(ps) = play.play.as_mut() else {
-        return;
+    // V10 P3 RH: the New Game screen picks one boon; without a pick (old flow) all offers apply.
+    let picked = play.endgame.take_next_boon();
+    let offers: Vec<_> = match picked {
+        Some(id) => play.endgame.boon_offers().into_iter().filter(|b| b.id == id).collect(),
+        None => play.endgame.boon_offers(),
     };
+    let Some(ps) = play.play.as_mut() else {
+        return false;
+    };
+    let mut xp_percent = 0.0_f32;
+    let mut dog = false;
     for def in &offers {
         let boon = start_boon(def);
         for (id, count) in &boon.items {
             let _ = ps.inventory.add(id, *count);
         }
+        xp_percent += boon.xp_percent;
+        dog |= boon.dog;
         ps.show_toast(format!("Legacy boon: {}", def.label));
     }
+    ps.camp.skills.set_legacy_xp_bonus(xp_percent / 100.0);
     if !offers.is_empty() {
         ps.hotbar = game::items::Hotbar::new_game(&ps.inventory);
     }
+    dog
 }

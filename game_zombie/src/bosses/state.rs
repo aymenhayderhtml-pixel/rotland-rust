@@ -126,6 +126,17 @@ impl BossState {
         }
     }
 
+    /// Restores a saved health value (clamped to `0..=max`) and the phase that fits it. A boss saved
+    /// at 0 health stays dead.
+    pub fn restore_health(&mut self, def: &BossDef, health: f32) {
+        self.max = def.max_health;
+        self.health = health.clamp(0.0, def.max_health);
+        self.phase = self.phase.max(phase_index_for(def, self.health_frac()));
+        if self.health <= 0.0 {
+            self.dead = true;
+        }
+    }
+
     /// Advances cooldowns and returns the actions this phase allows. `target_dist_m` is the
     /// player's distance from the boss (planar). Only one charge/stomp/burrow starts per tick.
     pub fn tick(&mut self, def: &BossDef, dt: f32, target_dist_m: f32) -> Vec<BossAction> {

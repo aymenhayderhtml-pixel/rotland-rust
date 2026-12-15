@@ -76,7 +76,25 @@ pub(super) fn spawn_entities(
             crate::profession_play::apply_new_game(play, session);
             // V10 P3: legacy file in the save folder; unlocked boons on a new game
             let save_dir = crate::app::bug_snapshot_glue::save_dir(session);
-            crate::endgame::wire::on_world_start(play, &save_dir, new_game);
+            let start_dog = crate::endgame::wire::on_world_start(play, &save_dir, new_game);
+            // A starter dog boon spawns the dog beside the player when none exists yet.
+            if start_dog
+                && let Some(dv) = actors.dogs.as_mut()
+                && !dv.sim.has_dog()
+            {
+                let yaw = actors.player_ctrl.as_ref().map_or(0.0, |p| p.yaw);
+                let at = actors.player + game::yaw_right(yaw) * 2.0;
+                let health = dv.sim.config.max_health;
+                let name = dv.sim.config.default_name.clone();
+                dv.sim.spawn_dog(
+                    glam::Vec3::new(at.x, world_gen.height(at.x, at.z), at.z),
+                    health,
+                    game::DogMode::Follow,
+                    &name,
+                    play.clock.day,
+                    game::DogGrowth::NO_START,
+                );
+            }
             let equipped_item = play.play.as_ref().and_then(|p| p.hotbar.equipped_item_id());
             let equipped_weapon = play.play.as_ref().and_then(|p| p.equipped_weapon());
             let is_gun = equipped_weapon.as_ref().is_some_and(|d| d.is_gun());

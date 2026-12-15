@@ -48,6 +48,16 @@ fn update_reports_each_ending_once() {
 }
 
 #[test]
+fn rebuild_boon_gives_an_xp_percent_bonus() {
+    let c = cfg();
+    let rebuild = c.ending("rebuild").expect("rebuild ending");
+    let boon = start_boon(&rebuild.boon);
+    assert!(boon.xp_percent > 0.0);
+    assert!(boon.items.is_empty());
+    assert!(!boon.dog);
+}
+
+#[test]
 fn legacy_offers_only_unlocked_boons() {
     let c = cfg();
     let mut legacy = Legacy::new();

@@ -35,12 +35,15 @@
     },
     {
       "id": "survivor_food",
-      "kind": "drop_at_player",
+      "kind": "survivor",
       "title": "Survivor",
-      "text": "A thin man waves from the road and asks for food. He leaves you a cloth bundle.",
+      "text": "A thin man waves from the road and asks for food. Walk up to him and press E to share.",
       "weight": 1.0,
       "zombie": "",
       "count": 0,
+      "food": "canned_beans",
+      "faction": "free_traders",
+      "rep": 5,
       "drops": [
         {
           "item": "cloth",
@@ -64,6 +67,16 @@
       "weight": 1.2,
       "zombie": "walker",
       "count": 8,
+      "drops": []
+    },
+    {
+      "id": "raider_ambush",
+      "kind": "raiders",
+      "title": "Raiders",
+      "text": "Armed figures step out from the roadside. Scrap Raiders.",
+      "weight": 0.9,
+      "zombie": "",
+      "count": 4,
       "drops": []
     },
     {
@@ -175,9 +188,9 @@
     },
     {
       "id": "wounded_dog",
-      "kind": "message",
+      "kind": "wounded_dog",
       "title": "Wounded dog",
-      "text": "A dog limps out of the ditch and sniffs your hand. It stays close for a while.",
+      "text": "A dog limps out of the ditch and sniffs your hand. Bring food and press E to adopt it.",
       "weight": 1.0,
       "zombie": "",
       "count": 0,

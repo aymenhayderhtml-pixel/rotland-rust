@@ -12,6 +12,8 @@
   "leaveBelow": 10,
   "leaveChance": 0.25,
   "downedDeathChance": 0.3,
+  "downedSeconds": 20,
+  "downedEverySeconds": 25,
   "traitsMin": 1,
   "traitsMax": 2,
   "professions": {

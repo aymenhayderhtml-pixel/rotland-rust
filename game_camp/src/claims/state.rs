@@ -19,12 +19,15 @@ pub struct Claim {
     pub z: f32,
     /// Boards on its windows and doors (0..=maxBoards).
     pub boards: u32,
+    /// An outpost bed from a freed town (V10 N6): it never counts against `maxClaims`.
+    #[serde(default)]
+    pub outpost: bool,
 }
 
 impl Claim {
     /// A fresh claim at `at`.
     pub fn new(id: u32, at: Vec3) -> Self {
-        Self { id, x: at.x, y: at.y, z: at.z, boards: 0 }
+        Self { id, x: at.x, y: at.y, z: at.z, boards: 0, outpost: false }
     }
 
     /// Where the claim flag stands.
@@ -106,10 +109,24 @@ impl Claims {
         if max == 0 || self.is_full(max) || !at.is_finite() {
             return None;
         }
+        Some(self.push_claim(at, false))
+    }
+
+    /// Adds an outpost bed at `at` even when the claim cap is full (V10 N6). Returns its id.
+    pub fn add_outpost(&mut self, at: Vec3) -> Option<u32> {
+        if !at.is_finite() {
+            return None;
+        }
+        Some(self.push_claim(at, true))
+    }
+
+    fn push_claim(&mut self, at: Vec3, outpost: bool) -> u32 {
         let id = self.next_id.max(1);
         self.next_id = id.saturating_add(1);
-        self.claims.push(Claim::new(id, at));
-        Some(id)
+        let mut claim = Claim::new(id, at);
+        claim.outpost = outpost;
+        self.claims.push(claim);
+        id
     }
 
     /// Removes the claim with `id`. True when one was removed.
@@ -142,9 +159,20 @@ impl Claims {
     }
 
     /// Drops broken entries and caps the list (a damaged save must not break the game).
+    /// Outpost beds do not count against `max_claims` (V10 N6).
     pub(crate) fn sanitize(&mut self, max_claims: usize) {
         self.claims.retain(|c| c.x.is_finite() && c.y.is_finite() && c.z.is_finite());
-        self.claims.truncate(max_claims.min(SAVE_MAX_CLAIMS));
+        let mut regular = 0usize;
+        let cap = max_claims.min(SAVE_MAX_CLAIMS);
+        self.claims.retain(|c| {
+            if c.outpost {
+                true
+            } else {
+                regular += 1;
+                regular <= cap
+            }
+        });
+        self.claims.truncate(SAVE_MAX_CLAIMS);
         let mut seen = std::collections::HashSet::new();
         self.claims.retain(|c| c.id > 0 && seen.insert(c.id));
         let highest = self.claims.iter().map(|c| c.id).max().unwrap_or(0);

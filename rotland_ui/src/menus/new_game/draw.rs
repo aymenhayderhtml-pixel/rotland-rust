@@ -36,6 +36,12 @@ pub fn draw_setup(
                 ui.add_space(14.0 * scale);
                 sandbox_column(menus, ui, scale);
             });
+            if !menus.new_game.boons.is_empty() {
+                ui.add_space(10.0 * scale);
+                theme::paint_divider(ui, panel_w, scale);
+                ui.add_space(8.0 * scale);
+                boon_picker(menus, ui, scale);
+            }
             ui.add_space(12.0 * scale);
             theme::paint_divider(ui, panel_w, scale);
             ui.add_space(10.0 * scale);
@@ -175,6 +181,24 @@ fn trait_column(menus: &mut Menus, ui: &mut egui::Ui, scale: f32) {
             }
         }
     });
+}
+
+/// One-of radio buttons for the legacy boons unlocked by past endings (V10 P3 RH).
+fn boon_picker(menus: &mut Menus, ui: &mut egui::Ui, scale: f32) {
+    section_title(ui, "LEGACY BOON · PICK ONE", scale);
+    let mut picked = menus.new_game.picked_boon.clone();
+    ui.horizontal_wrapped(|ui| {
+        for b in &menus.new_game.boons {
+            let on = picked.as_deref() == Some(b.id.as_str());
+            let text = RichText::new(&b.label)
+                .size(theme::FONT_BODY * scale)
+                .color(theme::TEXT_PRIMARY);
+            if ui.radio(on, text).clicked() {
+                picked = Some(b.id.clone());
+            }
+        }
+    });
+    menus.new_game.picked_boon = picked;
 }
 
 fn sandbox_column(menus: &mut Menus, ui: &mut egui::Ui, scale: f32) {

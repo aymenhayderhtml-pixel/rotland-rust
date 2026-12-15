@@ -2,6 +2,7 @@
 //! W + C and A / D, the chase camera, the rider's seat, and the weapon lock. The rules are pure
 //! (`game_world::horses::ride`); this module wires them into the frame.
 
+pub mod breed;
 mod camera;
 pub mod controls;
 pub mod drive;

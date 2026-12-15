@@ -1,5 +1,6 @@
 pub mod camp_ui;
 pub mod endgame_ui; // new: V10 P3 ending screen
+pub mod story_panel; // new: V10 P3 RB readable story notes and the final choice
 pub mod color;
 pub mod display;
 pub mod gunsmith_ui;

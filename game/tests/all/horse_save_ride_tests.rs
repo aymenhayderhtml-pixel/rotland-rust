@@ -24,16 +24,19 @@ fn saddled_fed_named_horse_round_trips() {
     let care = HorseCare {
         fed: 42.5,
         saddled: true,
+        barded: true,
         name: "Ash".to_string(),
     };
     let loaded = from_save(&to_save_with_care(&horses, &[107], &care));
     assert_eq!(loaded.horses.len(), 1);
     let rec = &loaded.horses[0];
     assert!(rec.saddled, "saddle must survive the save");
+    assert!(rec.barded, "barding must survive the save");
     assert!((rec.fed - 42.5).abs() < 1e-4, "fed must survive, got {}", rec.fed);
     assert_eq!(rec.name, "Ash");
     assert_eq!(loaded.care.fed, rec.fed);
     assert!(loaded.care.saddled);
+    assert!(loaded.care.barded);
     assert_eq!(loaded.care.name, "Ash");
     assert_eq!(rec.to_horse(), horses[0]);
 }

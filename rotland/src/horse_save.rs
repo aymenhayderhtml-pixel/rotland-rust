@@ -68,6 +68,8 @@ pub fn restore(sim: &mut HorseSim, extra: Option<&Value>, ground: &dyn Fn(f32, f
             sim.tamed_draw_clip = "idle".to_string();
         }
     }
+    // V10 V7: the loaded horse's breed sets its saddlebag carry
+    crate::horse_ride::breed::apply_carry(sim);
     sim.reset_spots();
 }
 

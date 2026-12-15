@@ -2,6 +2,7 @@
 
 use std::fmt;
 
+use game_player::horse_gear::Breed;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
@@ -102,6 +103,14 @@ pub struct TamedHorse {
     pub yaw: f32,
     pub clip: String,
     pub speed: f32,
+}
+
+impl TamedHorse {
+    /// The horse's breed (V10 V7): seeded by its id, so the same horse always keeps the same breed.
+    /// The saved record keeps it too; this is the one place it is worked out.
+    pub fn breed(&self) -> Breed {
+        Breed::for_seed(self.id)
+    }
 }
 
 /// Per-horse taming progress while a wild horse is being approached and fed.

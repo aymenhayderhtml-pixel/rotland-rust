@@ -1,10 +1,21 @@
 {
-  "numbersNote": "Town reclaim (V10 N6): kill killsNeeded zombies while inside an overrun town and clear its plague nests to free it. threatAfter is the threat it is set to. new: DECISIONS 2026-12-11 (reclaim numbers, not from a design doc)",
+  "numbersNote": "Town reclaim (V10 N6): kill killsNeeded zombies while inside an overrun town and clear its plague nests to free it. threatAfter is the threat it is set to. The outpost block (V10 P3 RF) is the trader stall, supply crate and safe bed a freed town gets at its centre. new: DECISIONS 2026-12-11 (reclaim numbers, not from a design doc)",
   "killsNeeded": 12,
   "threatAfter": 0.2,
   "dropEveryDays": 3,
   "dropLoot": [
     { "item": "canned_beans", "count": 3 },
     { "item": "antibiotics", "count": 1 }
-  ]
+  ],
+  "outpost": {
+    "traderOffsetM": 4.0,
+    "crateOffsetM": 6.0,
+    "interactRangeM": 3.0,
+    "stock": [
+      { "item": "canned_beans", "count": 4 },
+      { "item": "bandage", "count": 3 },
+      { "item": "pistol_ammo", "count": 12 },
+      { "item": "water_bottle", "count": 2 }
+    ]
+  }
 }

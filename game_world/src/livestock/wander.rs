@@ -35,3 +35,15 @@ pub fn hop_height(t: f32, period: f32, height: f32) -> f32 {
 pub fn lure_in_range(dist_m: f32, range_m: f32) -> bool {
     dist_m.is_finite() && dist_m >= 0.0 && dist_m <= range_m
 }
+
+/// Height offset of the small idle bob of one animal at `clock` seconds:
+/// rabbits hop up, chickens dip to peck, goats sway gently.
+pub fn idle_bob(species: &str, clock: f32, hop_height_m: f32, hop_period_s: f32) -> f32 {
+    let hop = hop_height(clock, hop_period_s, hop_height_m);
+    match species {
+        "rabbit" => hop,
+        // new: DECISIONS 2026-12-11 (a peck dips half a hop at twice the hop rate; the goat bob is a quarter hop)
+        "chicken" => -hop_height(clock * 2.0, hop_period_s, hop_height_m) * 0.5,
+        _ => hop * 0.25,
+    }
+}

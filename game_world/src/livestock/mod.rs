@@ -13,4 +13,4 @@ pub use animal::{PenOutput, PennedAnimal};
 pub use config::{LivestockConfig, SnareConfig, SpeciesSpec, WildConfig, WildSpawn};
 pub use rng::LivestockRng;
 pub use snare::{Snare, can_place_near_bush, catch_chance};
-pub use wander::{hop_height, lure_in_range, step_toward, wander_target};
+pub use wander::{hop_height, idle_bob, lure_in_range, step_toward, wander_target};

@@ -43,6 +43,8 @@ impl HorseSim {
         self.tamed_draw_clip = clip.clone();
         self.tamed_clock = self.clocks.remove(&id).unwrap_or((clip, 0.0));
         self.clip_override.remove(&id);
+        // V10 V7: the new horse's breed sets its saddlebag carry
+        crate::horse_ride::breed::apply_carry(self);
         true
     }
 

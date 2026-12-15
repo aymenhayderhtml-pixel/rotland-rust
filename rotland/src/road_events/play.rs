@@ -1,19 +1,51 @@
-//! The roadside event runtime: measures road distance, rolls events and spawns their loot or zombies.
+//! The roadside event runtime: measures road distance, rolls events and plans their loot, zombies,
+//! dogs, raiders or survivors. The caller has the systems that spawn them.
 
-use glam::Vec3;
-use game::road_events::{RoadEventHit, RoadEventKind, RoadEventsConfig, RoadEventsState};
-use physics::PhysicsWorld;
+use glam::{Vec2, Vec3};
+use game::factions::{FactionState, FactionsConfig};
+use game::items::Inventory;
+use game::road_events::{
+    PendingRoadEvent, RoadEventHit, RoadEventKind, RoadEventsConfig, RoadEventsState,
+};
 use world::WorldGenerator;
 
 use crate::zombies::Zombies;
 
 /// Half-width of the road in metres: a point this close to a road counts as "on the road".
 const ROAD_HALF_M: f32 = 6.0; // new: DECISIONS 2026-12-11 (road shoulder width)
+/// Reach (m) of the E prompt at a waiting survivor.
+const SURVIVOR_REACH_M: f32 = 4.0; // new: DECISIONS 2026-12-11 (road event interaction reach)
+/// Most zombies one event spawns.
+const MAX_ZOMBIES: u32 = 12; // new: DECISIONS 2026-12-11 (one event spawns at most 12 zombies)
 
 /// Roadside event state plus the last player position (to measure the distance walked).
 pub struct RoadEventsPlay {
     state: RoadEventsState,
     last: Option<Vec3>,
+}
+
+/// What one hit does in the world (the caller has the systems to do it).
+pub enum HitAction {
+    /// Nothing more than the message.
+    None,
+    /// Items land at `at`.
+    Loot { at: Vec3, drops: Vec<(String, u32)> },
+    /// A zombie group spawns at `at`.
+    Zombies { at: Vec3, kind: String, count: u32 },
+    /// A wounded stray dog waits at `at` (adopt with E).
+    Dog { at: Vec3, lot: String },
+    /// Raiders walk out of cover at `at`.
+    Raiders { at: Vec3, count: u32 },
+    /// A survivor waits at `at` for food.
+    Survivor { at: Vec3, food: String, faction: String, rep: i32, drops: Vec<(String, u32)> },
+}
+
+/// One frame's road-event prompt.
+pub struct RoadPrompt {
+    pub text: String,
+    pub distance: f32,
+    /// The press was used (E).
+    pub consumed: bool,
 }
 
 impl RoadEventsPlay {
@@ -48,6 +80,65 @@ impl RoadEventsPlay {
         self.state.add_road_distance(metres)
     }
 
+    /// Queues a survivor waiting for food at `at`.
+    pub fn queue_survivor(
+        &mut self,
+        at: Vec3,
+        food: String,
+        faction: String,
+        rep: i32,
+        drops: Vec<(String, u32)>,
+    ) {
+        self.state.push_pending(PendingRoadEvent { position: at, food, faction, rep, drops });
+    }
+
+    /// The nearest waiting survivor in reach: its prompt, and E shares one food for reputation
+    /// and the thanks items.
+    pub fn interact_tick(
+        &mut self,
+        player: Vec3,
+        pressed: bool,
+        bag: &mut Inventory,
+        factions: &mut FactionState,
+        faction_cfg: &FactionsConfig,
+    ) -> Option<RoadPrompt> {
+        let (index, distance) = self
+            .state
+            .pending_near(player, SURVIVOR_REACH_M)
+            .map(|(i, p)| (i, Vec2::new(p.position.x - player.x, p.position.z - player.z).length()))?;
+        let pending = self.state.pending().get(index)?.clone();
+        if !pressed {
+            return Some(RoadPrompt {
+                text: format!("[E] Share food with the survivor ({})", pending.food),
+                distance,
+                consumed: false,
+            });
+        }
+        if bag.count(&pending.food) == 0 {
+            return Some(RoadPrompt {
+                text: format!("The survivor asks for {}", pending.food),
+                distance,
+                consumed: true,
+            });
+        }
+        bag.remove(&pending.food, 1);
+        factions.add_rep(&pending.faction, pending.rep, faction_cfg);
+        let mut thanks = String::new();
+        for (item, count) in &pending.drops {
+            bag.add(item, *count);
+            if !thanks.is_empty() {
+                thanks.push_str(", ");
+            }
+            thanks.push_str(&format!("{count} {item}"));
+        }
+        let _ = self.state.resolve_pending(index);
+        Some(RoadPrompt {
+            text: format!("Shared food: +{} reputation, got {thanks}", pending.rep),
+            distance,
+            consumed: true,
+        })
+    }
+
     /// The save value for `systems.extra["road_events"]`.
     pub fn to_save(&self) -> serde_json::Value {
         self.state.to_save()
@@ -61,47 +152,56 @@ impl RoadEventsPlay {
     }
 }
 
-/// Spawns what one hit asks for: loot drops ahead or at the player, or a zombie group ahead.
-/// Returns the HUD line to show. The HUD line uses the global notice (`hud.notify`).
-pub fn apply_hit(
+/// Plans one hit: the HUD line and what to spawn. `forward` places things along the road ahead.
+pub fn plan_hit(
     hit: &RoadEventHit,
     player: Vec3,
     forward: Vec3,
     spawn_ahead_m: f32,
-    physics: &PhysicsWorld,
-    items: &mut game::WorldItems,
-    zombies: Option<&mut Zombies>,
-) -> String {
+) -> (String, HitAction) {
     let flat = Vec3::new(forward.x, 0.0, forward.z).try_normalize().unwrap_or(Vec3::NEG_Z);
     let ahead = player + flat * spawn_ahead_m;
-    let ground = |p: Vec3| {
-        let y = physics.ground_height(p.x, p.z).unwrap_or(p.y);
-        Vec3::new(p.x, y + 0.1, p.z)
-    };
     let ev = &hit.event;
-    match ev.kind {
-        RoadEventKind::Message => {}
-        RoadEventKind::DropAhead | RoadEventKind::DropAtPlayer => {
-            let at = if ev.kind == RoadEventKind::DropAhead { ground(ahead) } else { player };
-            for (item, count) in &hit.drops {
-                items.add(item.clone(), *count, at);
-            }
-        }
-        RoadEventKind::Zombies => {
-            if let Some(z) = zombies {
-                let n = ev.count.min(12);
-                for i in 0..n {
-                    let a = i as f32 * 2.4;
-                    let r = (i as f32).sqrt() * 1.5;
-                    let pt = ahead + Vec3::new(a.cos() * r, 0.0, a.sin() * r);
-                    if let Some(id) = z.spawn_kind(&ev.zombie, ground(pt))
-                        && let Some(zz) = z.list.iter_mut().find(|q| q.id == id)
-                    {
-                        zz.brain.alert_chase(player);
-                    }
-                }
-            }
+    let action = match ev.kind {
+        RoadEventKind::Message => HitAction::None,
+        RoadEventKind::DropAhead => HitAction::Loot { at: ahead, drops: hit.drops.clone() },
+        RoadEventKind::DropAtPlayer => HitAction::Loot { at: player, drops: hit.drops.clone() },
+        RoadEventKind::Zombies => HitAction::Zombies {
+            at: ahead,
+            kind: ev.zombie.clone(),
+            count: ev.count.min(MAX_ZOMBIES),
+        },
+        RoadEventKind::WoundedDog => HitAction::Dog { at: ahead, lot: format!("road_{}", ev.id) },
+        RoadEventKind::Raiders => HitAction::Raiders { at: ahead, count: ev.count.max(1) },
+        RoadEventKind::Survivor => HitAction::Survivor {
+            at: ahead,
+            food: ev.food.clone(),
+            faction: ev.faction.clone(),
+            rep: ev.rep,
+            drops: hit.drops.clone(),
+        },
+    };
+    (format!("{}: {}", ev.title, ev.text), action)
+}
+
+/// Spawns a zombie group at `at` and makes it chase the player.
+pub fn spawn_zombies(
+    z: &mut Zombies,
+    kind: &str,
+    count: u32,
+    at: Vec3,
+    player: Vec3,
+    ground: &dyn Fn(f32, f32) -> f32,
+) {
+    for i in 0..count {
+        let a = i as f32 * 2.4;
+        let r = (i as f32).sqrt() * 1.5;
+        let p = at + Vec3::new(a.cos() * r, 0.0, a.sin() * r);
+        let pt = Vec3::new(p.x, ground(p.x, p.z), p.z);
+        if let Some(id) = z.spawn_kind(kind, pt)
+            && let Some(zz) = z.list.iter_mut().find(|q| q.id == id)
+        {
+            zz.brain.alert_chase(player);
         }
     }
-    format!("{}: {}", ev.title, ev.text)
 }

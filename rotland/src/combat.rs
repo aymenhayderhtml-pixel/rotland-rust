@@ -41,6 +41,8 @@ pub struct Combat {
     pub noises: Vec<Noise>,
     /// Melee hits that landed this frame (for the hit sound).
     pub hits: u32,
+    /// Zombie ids the normal swing hit this frame (the mounted swing skips them).
+    pub hit_ids: Vec<u64>,
     pub projectiles: ProjectileSim,
     pub bow: BowState,
 }
@@ -86,6 +88,7 @@ impl Combat {
             shots: 0,
             noises: Vec::new(),
             hits: 0,
+            hit_ids: Vec::new(),
             projectiles: ProjectileSim::new(0x5052_4F4A_4543_5449),
             bow: BowState::new(),
         }
@@ -149,6 +152,7 @@ impl Combat {
         let mut ev = CombatEvents::default();
         self.noises.clear();
         self.hits = 0;
+        self.hit_ids.clear();
         self.health.tick(dt);
 
         if let Some(t) = self.dead_for.as_mut() {
@@ -201,6 +205,7 @@ impl Combat {
             let attacker = Attacker { id: PLAYER_ID, position: player.position, facing, eye: player.position + Vec3::Y * 1.5 };
             for hit in self.swing.update(dt, attacker, &zombies.melee_targets(), physics) {
                 self.hits += 1;
+                self.hit_ids.push(hit.target);
                 if zombies.melee_hit(hit.target, hit.damage, hit.knockback) {
                     self.kills += 1;
                 }

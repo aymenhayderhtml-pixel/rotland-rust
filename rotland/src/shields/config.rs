@@ -1,6 +1,7 @@
 //! Shield tuning loaded from `data/shields.json` (V10 C7).
 
 use std::collections::BTreeMap;
+use std::sync::OnceLock;
 
 use serde::Deserialize;
 
@@ -46,4 +47,10 @@ impl ShieldsConfig {
     pub fn get(&self, item_id: &str) -> Option<&ShieldDef> {
         self.shields.get(item_id)
     }
+}
+
+/// The running game's shield tuning, loaded once (V10 P3 RG: shared by the app and the raiders).
+pub fn shared() -> &'static ShieldsConfig {
+    static CFG: OnceLock<ShieldsConfig> = OnceLock::new();
+    CFG.get_or_init(|| ShieldsConfig::from_repo().unwrap_or_default())
 }

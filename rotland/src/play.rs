@@ -161,6 +161,8 @@ pub enum HandChange {
     PlaceCampfire,
     /// The claim flag was used: claim the building the player stands in (or release it).
     PlaceClaimFlag,
+    /// A raft kit was used: float the raft on the water in front (needs the lake and the world, so the frame input does it).
+    PlaceRaft(game_player::rafts::RaftKind),
     /// A holdable tool (such as the fishing rod) was taken out; the value is its model id.
     Tool(String),
     ToggleNightVision,

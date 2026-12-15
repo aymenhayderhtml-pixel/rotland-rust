@@ -819,7 +819,7 @@ StealthTracker::add_sneak_distance(&mut self, horizontal_metres: f32, metres_per
 
 game_core/src/skills/system.rs
 pub struct SkillProgress { level: u32, xp: f32 } // Current level and partial XP inside the level for one skill.
-pub struct SkillSystem { registry: Arc<SkillRegistry>, perks: Arc<PerkRegistry>, skills: HashMap<String, SkillProgress>, picked_perks: HashMap<String, HashMap<u32, String>>, xp_boosts: HashMap<String, f32>, xp_multiplier: f32 } // The player's skill progression, perks, book XP boosts, and stat bonuses.
+pub struct SkillSystem { registry: Arc<SkillRegistry>, perks: Arc<PerkRegistry>, skills: HashMap<String, SkillProgress>, picked_perks: HashMap<String, HashMap<u32, String>>, xp_boosts: HashMap<String, f32>, xp_multiplier: f32, legacy_xp_bonus: f32 } // The player's skill progression, perks, book XP boosts, and stat bonuses.
 SkillSystem::new(registry: Arc<SkillRegistry>) -> Self // Creates a fresh skill system with all skills at level 1 and 0 XP.
 SkillSystem::with_perks(registry: Arc<SkillRegistry>, perks: Arc<PerkRegistry>) -> Self // Creates a skill system with an explicit perk registry (useful in unit tests).
 SkillSystem::from_repo() -> Result<Self, Box<dyn std::error::Error>> // Loads SkillRegistry and PerkRegistry from repo and initializes all skills.
@@ -834,6 +834,8 @@ SkillSystem::xp_boost(&self, skill_id: &str) -> f32 // Permanent XP multiplier b
 SkillSystem::apply_skill_book(&mut self, skill_id: &str, boost: f32) -> Result<f32, String> // Applies a skill book's permanent XP boost to `skill_id`, up to the configured cap.
 SkillSystem::set_xp_multiplier(&mut self, multiplier: f32) // Temporary XP multiplier applied to every add (the Rested comfort buff). 1.0 turns it off.
 SkillSystem::xp_multiplier(&self) -> f32 // The temporary XP multiplier in force (1.0 when nothing is active).
+SkillSystem::set_legacy_xp_bonus(&mut self, bonus: f32) // Sets the permanent legacy XP bonus as a fraction (0.05 = +5%).
+SkillSystem::legacy_xp_bonus(&self) -> f32 // The permanent legacy XP bonus in force (0.0 when none).
 SkillSystem::get_level(&self, id: &str) -> u32 // Current level of a skill (starts at 1). Returns 1 if unknown.
 SkillSystem::get_xp(&self, id: &str) -> f32 // XP earned inside the current level. Returns 0.0 if unknown.
 SkillSystem::get_xp_to_next(&self, id: &str) -> u32 // XP still needed to reach the next level. Returns 0 at or above max level.

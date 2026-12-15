@@ -47,6 +47,10 @@ pub fn apply_hand(
             place_claim_flag(play, actors, world);
             return;
         }
+        play::HandChange::PlaceRaft(kind) => {
+            crate::rafts::place::place_raft(play, actors, world, kind);
+            return;
+        }
         play::HandChange::Health(amount) => {
             apply_health(amount, actors);
             return;

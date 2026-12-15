@@ -147,12 +147,17 @@ pub fn try_place(state: &mut BuildModeState, inventory: Option<&mut Inventory>) 
     }
 
     let part_name = placement.part.clone();
+    // V10 RD: a placed dock is also a parking spot for rafts (the app copies it over).
+    let dock_at = (placement.part == "dock").then_some((placement.position, placement.yaw));
     let id = state.base.place(placement);
     // A new part starts at full health for its material tier.
     if let Some(part) = state.base.get_mut(id) {
         part.hp = part.max_hp(&state.config);
     }
     state.toast = Some(format!("Placed {}", part_display_name(&part_name)));
+    if let Some((pos, yaw)) = dock_at {
+        state.new_dock = Some((pos, yaw));
+    }
     true
 }
 
@@ -165,7 +170,13 @@ pub fn try_remove(state: &mut BuildModeState, inventory: Option<&mut Inventory>)
         return false;
     };
 
+    let aimed = state.base.get(aimed_id).map(|p| (p.part.clone(), p.position));
     if let Some(refund) = state.base.remove(&state.config, aimed_id) {
+        if let Some((part, pos)) = aimed
+            && part == "dock"
+        {
+            state.removed_dock = Some(pos);
+        }
         if let Some(inv) = inventory {
             for (item, count) in refund {
                 inv.add(&item, count);

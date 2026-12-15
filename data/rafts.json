@@ -11,7 +11,10 @@
     "holdMaxWeight": 300.0,
     "getInRangeM": 2.5,
     "craftScrap": 12,
-    "craftPlanks": 8
+    "craftPlanks": 8,
+    "bobAmplitudeM": 0.06,
+    "bobSpeed": 1.4,
+    "deckHeightM": 0.15
   },
   "skiff": {
     "topSpeedMps": 6.0,
@@ -25,7 +28,10 @@
     "holdMaxWeight": 40.0,
     "getInRangeM": 2.5,
     "craftScrap": 4,
-    "craftPlanks": 2
+    "craftPlanks": 2,
+    "bobAmplitudeM": 0.04,
+    "bobSpeed": 2.2,
+    "deckHeightM": 0.1
   },
   "dock": {
     "halfWidthM": 1.0,

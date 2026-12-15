@@ -18,11 +18,21 @@ pub fn update(play: &mut PlaySide, actors: &mut ActorsState) {
     // V10 PG: farm workers speed up the camp crops every frame (a loaded save applies at once)
     play_state.camp.farm.set_worker_boost(boost);
     let wall_max = play_state.camp.effects().wall_hp_max;
-    let _ = npcs.director.jobs.tick_hour(
+    // V10 P3 RG: each worker's morale work speed scales their hourly payout
+    // (dead, gone or downed: 0).
+    let downed: Vec<String> = npcs.director.morale_downed().iter().map(|d| d.id.clone()).collect();
+    let speeds: Vec<f32> = npcs
+        .director
+        .residents()
+        .iter()
+        .map(|r| if r.visible && !downed.contains(&r.id) { r.work_mult } else { 0.0 })
+        .collect();
+    let _ = npcs.director.jobs.tick_hour_scaled(
         hour_index,
         play_state.camp.bank.items_mut(),
         &mut play_state.camp.upgrades.wall_hp,
         wall_max,
+        &speeds,
     );
 }
 

@@ -66,6 +66,8 @@ pub(super) fn read_focus(
         if let Some(mall) = world.mall.as_ref() {
             world.near_crates_scratch.extend(mall.crates_near(p.position, 25.0));
         }
+        // V10 P3 RB: the unread story notes, as interactable spots.
+        world.near_crates_scratch.extend(play_state.main_quest.near_spots(p.position, 25.0));
         world
             .near_crates_scratch
             .retain(|s| play.metro_radio.can_open_crate(&s.crate_id));
@@ -88,7 +90,8 @@ pub(super) fn read_focus(
         }
         let pressed = (input.pressed(ui.keys.interact) || hold_press)
             && !ui.screen_open()
-            && !ui.e_used;
+            && !ui.e_used
+            && !play_state.main_quest.panel_open();
         play_state.camp.player_at = p.position;
         focus.ppos = p.position;
         focus.facing = facing;

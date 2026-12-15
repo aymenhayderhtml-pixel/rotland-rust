@@ -3,8 +3,9 @@
 //! on the maps. The rules are in `game_world::horses::care`; this file wires them to the dealer, the
 //! bag, the wallet and the tamed horse.
 
-use game::horses::care::{CareConfig, HorseCare, SADDLE_ITEM, buy_horse, pick_name, try_saddle, whistle_ready};
+use game::horses::care::{CareConfig, HorseCare, SADDLE_ITEM, buy_horse, pick_name, try_barding, try_saddle, whistle_ready};
 use game::horses::{HorseCoat, HorseMode, TamedHorse};
+use game_player::horse_gear::BardingConfig;
 use game::economy::Wallet;
 use game::Inventory;
 use glam::{Vec2, Vec3};
@@ -46,8 +47,24 @@ pub enum TamedAction {
     Dead,
     Saddle,
     Saddling,
+    /// Fit horse barding from the bag (V10 V7).
+    Barding,
     Mount,
     Toggle,
+}
+
+/// The barding numbers, loaded once from `data/horse_gear.json`.
+fn barding_cfg() -> &'static BardingConfig {
+    static CFG: OnceLock<BardingConfig> = OnceLock::new();
+    CFG.get_or_init(|| {
+        BardingConfig::from_repo().unwrap_or(BardingConfig {
+            item: "horse_barding".to_string(),
+            label: "Horse barding".to_string(),
+            // data: horse_gear.json barding
+            damage_taken_mul: 0.6,
+            craft_cost_items: Vec::new(),
+        })
+    })
 }
 
 /// The E choice next to the tamed horse. (a) feed when food is in the bag, the horse is in reach
@@ -92,10 +109,13 @@ pub fn tamed_e(sim: &mut HorseSim, inventory: &mut Inventory, dist: f32, feed_ra
     let in_reach = dist <= feed_range;
     let hurt = sim.danger.hp < sim.danger.max;
     let bandage = inventory.has(&sim.danger_cfg.bandage_item, 1);
+    let barding = inventory.has(&barding_cfg().item, 1);
     let action = if sim.danger.is_dead() {
         TamedAction::Dead
     } else if let Some(heal) = heal_action(in_reach, food, bandage, hurt, sim.care.fed < cfg.feed_max) {
         heal
+    } else if in_reach && barding && !sim.care.barded {
+        TamedAction::Barding
     } else {
         tamed_action(in_reach, food, sim.care.fed, cfg.feed_max, saddle_item, sim.care.saddled, sim.saddling.is_some())
     };
@@ -108,6 +128,7 @@ pub fn tamed_e(sim: &mut HorseSim, inventory: &mut Inventory, dist: f32, feed_ra
         TamedAction::Dead => None,
         TamedAction::Saddle => Some(start_saddling(sim, inventory)),
         TamedAction::Saddling => Some("The saddle is going on. Wait a moment.".to_string()),
+        TamedAction::Barding => Some(fit_barding(sim, inventory)),
         TamedAction::Mount => request_mount(sim, dist).err().map(str::to_string),
         TamedAction::Toggle => {
             let next = match sim.tamed.as_ref().map(|t| t.mode) {
@@ -137,6 +158,15 @@ fn start_saddling(sim: &mut HorseSim, inventory: &mut Inventory) -> String {
     }
 }
 
+/// Fits horse barding from the bag (V10 V7): the horse takes less damage from then on.
+fn fit_barding(sim: &mut HorseSim, inventory: &mut Inventory) -> String {
+    let cfg = barding_cfg();
+    match try_barding(&mut sim.care, inventory, &cfg.item) {
+        Ok(()) => format!("You fit the {}. Your horse takes less damage", cfg.label),
+        Err(e) => e.to_string(),
+    }
+}
+
 /// The prompt for what E does next to the tamed horse.
 pub fn tamed_prompt_for(action: TamedAction, sim: &HorseSim) -> String {
     match action {
@@ -145,6 +175,7 @@ pub fn tamed_prompt_for(action: TamedAction, sim: &HorseSim) -> String {
         TamedAction::Dead => "Your horse is dead".to_string(),
         TamedAction::Saddle => "[E] Saddle the horse".to_string(),
         TamedAction::Saddling => "[E] Saddling the horse...".to_string(),
+        TamedAction::Barding => "[E] Fit horse barding".to_string(),
         TamedAction::Mount => "[E] Mount the horse".to_string(),
         TamedAction::Toggle => sim.tamed.as_ref().map_or(String::new(), |t| prompt::tamed_prompt(t.mode).to_string()),
     }
@@ -196,7 +227,9 @@ pub fn buy_dealer_horse(sim: &mut HorseSim, wallet: &mut Wallet, cand: Vec3, yaw
     });
     sim.tamed_draw_clip = "idle".to_string();
     sim.tamed_clock = ("idle".to_string(), 0.0);
-    sim.care = HorseCare { fed: cfg.fed_start, saddled: false, name: name.clone() };
+    sim.care = HorseCare { fed: cfg.fed_start, saddled: false, barded: false, name: name.clone() };
+    // V10 V7: the bought horse's breed sets its saddlebag carry
+    crate::horse_ride::breed::apply_carry(sim);
     sim.danger = game::horses::danger::HorseHealth::new(&sim.danger_cfg);
     sim.danger_events.clear();
     Ok(format!("You bought {name}, a horse. Feed it, then saddle it"))

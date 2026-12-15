@@ -6,6 +6,7 @@
 use game::PinColor;
 use glam::{Vec2, Vec3};
 
+use super::SupplyDrop;
 use crate::app::state::{ActorsState, PlaySide, WorldState};
 
 /// Steps the town reclaim. Wired in `app/frame_sim.rs`.
@@ -39,6 +40,13 @@ pub fn step(world: &mut WorldState, actors: &ActorsState, play: &mut PlaySide) {
             if play.reclaim.state.ready(&id, nests_left, &cfg) {
                 play.reclaim.state.liberate(&id, day);
                 play_state.camp.living.reclaim_town(&id, cfg.threat_after);
+                // The outpost: the safe bed reuses the claim bed at the town centre.
+                play.reclaim.sync_outposts(world_gen);
+                if let Some(at) = play.reclaim.outposts.iter().find(|(t, _)| t == &id).map(|(_, at)| *at)
+                    && play_state.claims.state.at(at, 6.0).is_none() // new: DECISIONS 2026-12-11 (outpost claim spot radius)
+                {
+                    let _ = play_state.claims.state.add_outpost(at);
+                }
                 play_state.show_toast(format!(
                     "{name} is reclaimed. A supply drop comes every {} days",
                     cfg.drop_every_days
@@ -49,15 +57,15 @@ pub fn step(world: &mut WorldState, actors: &ActorsState, play: &mut PlaySide) {
         }
     }
 
-    // Supply drops: loot lands at the freed town's centre.
+    // Supply drops: a real crate lands at the freed town's outpost.
     for id in play.reclaim.state.due_drops(day, &cfg) {
         let Some(town) = play.reclaim.towns.iter().find(|t| t.id == id) else {
             continue;
         };
-        let at = Vec3::new(town.center.x, world_gen.height(town.center.x, town.center.y), town.center.y);
-        for loot in &cfg.drop_loot {
-            play_state.drop_on_ground(&loot.item, loot.count, at);
-        }
+        let x = town.center.x + cfg.outpost.crate_offset_m;
+        let at = Vec3::new(x, world_gen.height(x, town.center.y), town.center.y);
+        let loot = cfg.drop_loot.iter().map(|l| (l.item.clone(), l.count)).collect();
+        play.reclaim.supplies.push(SupplyDrop { town: town.name.clone(), position: at, loot });
         play_state.show_toast(format!("Supply drop at {}", town.name));
     }
 

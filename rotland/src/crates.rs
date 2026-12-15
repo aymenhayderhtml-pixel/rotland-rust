@@ -11,8 +11,16 @@ use game::{
 };
 
 
-/// The model name for loot crates in the asset pack.
+/// Model name for loot crates in the asset pack.
 pub const CRATE_MODEL: &str = "crate_loot";
+
+/// Prefix of the main story note spots (V10 P3 RB): `mq:<note id>`.
+pub const STORY_CRATE_PREFIX: &str = "mq:";
+
+/// The note id of a story spot, if `crate_id` is one.
+pub fn story_note_id(crate_id: &str) -> Option<&str> {
+    crate_id.strip_prefix(STORY_CRATE_PREFIX)
+}
 
 /// Model id to draw for `spot`: `spot.model` when set, `CRATE_MODEL` when `None`, or `None` when `Some("")`.
 pub fn crate_model(spot: &LootSpot) -> Option<&str> {
@@ -167,6 +175,14 @@ pub fn interact_prompt(
     match find_target(player_pos, facing, crates, world_items) {
         None => None,
         Some(InteractTarget::Crate(spot)) => {
+            // V10 P3 RB: a story note is read, not searched.
+            if let Some(note_id) = story_note_id(&spot.crate_id) {
+                let name = items
+                    .and_then(|reg| reg.get(note_id))
+                    .map(|def| def.name.as_str())
+                    .unwrap_or(note_id);
+                return Some(format!("[E] Read {name}"));
+            }
             Some(crate_prompt(loot_state.is_looted(&spot.crate_id)).to_string())
         }
         Some(InteractTarget::WorldItem(_, item)) => {
@@ -208,6 +224,24 @@ pub fn interact(
 
     match picked {
         Picked::Crate(spot) => {
+            // V10 P3 RB: a story note goes to the bag like an item (the main quest reads it).
+            if let Some(note_id) = story_note_id(&spot.crate_id) {
+                if loot_state.is_looted(&spot.crate_id) {
+                    return InteractResult::None;
+                }
+                let note_id = note_id.to_string();
+                let leftover = inventory.add_with_registry(&note_id, 1, items);
+                if leftover > 0 {
+                    return InteractResult::PickedUpItem {
+                        item_id: note_id,
+                        count: 0,
+                        leftover,
+                        toast: Some("Backpack full".to_string()),
+                    };
+                }
+                loot_state.mark_looted(&spot.crate_id);
+                return InteractResult::PickedUpItem { item_id: note_id, count: 1, leftover: 0, toast: None };
+            }
             if loot_state.is_looted(&spot.crate_id) {
                 return InteractResult::None;
             }
@@ -322,6 +356,32 @@ mod tests {
         assert_eq!(crate_table(&spot, &reg), reg.for_biome(BiomeId::Plains));
         spot.table = Some("metro_army".into());
         assert_eq!(crate_table(&spot, &reg), reg.get("metro_army").unwrap());
+    }
+
+    #[test]
+    fn a_story_note_is_read_not_searched() {
+        let loot_tables = LootTableRegistry::from_repo().expect("loot_tables.json");
+        let items = ItemRegistry::from_repo().expect("items.json");
+        let mut inv = Inventory::default();
+        let mut loot_state = LootState::default();
+        let mut world_items = WorldItems::default();
+        let spot = LootSpot::new("mq:mq_hosp_1", Vec3::ZERO, 0.0, BiomeId::Plains);
+        let player = Vec3::new(0.0, 0.0, 1.5);
+        let facing = Vec3::new(0.0, 0.0, -1.0);
+        let res = interact(
+            player, facing, &mut inv, &mut loot_state, std::slice::from_ref(&spot), &mut world_items,
+            42, &loot_tables, &items, 1.0, 1.0, 1.0,
+        );
+        match res {
+            InteractResult::PickedUpItem { item_id, count, .. } => {
+                assert_eq!(item_id, "mq_hosp_1");
+                assert_eq!(count, 1);
+            }
+            other => panic!("expected PickedUpItem, got {other:?}"),
+        }
+        assert!(loot_state.is_looted(&spot.crate_id));
+        let prompt = interact_prompt(player, facing, &[spot], &world_items, &loot_state, Some(&items));
+        assert_eq!(prompt.as_deref(), Some("[E] Read Admission sheet"));
     }
 
     #[test]

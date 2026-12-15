@@ -16,6 +16,8 @@ pub struct WildAnimal {
     pub following: bool,
     /// Seconds since spawn; drives the hop bob.
     pub clock: f32,
+    /// Facing, in the game's yaw convention (forward = -sin yaw, -cos yaw).
+    pub yaw: f32,
 }
 
 /// Spawns the configured wild animals, each around a random centre.
@@ -35,10 +37,17 @@ pub fn spawn_wild(cfg: &LivestockConfig, centres: &[Vec2], rng: &mut LivestockRn
                 target: home,
                 following: false,
                 clock: i as f32 * 0.37,
+                yaw: 0.0,
             });
         }
     }
     out
+}
+
+/// Yaw that faces a flat direction, with the game's rule: forward is (-sin yaw, -cos yaw).
+fn yaw_toward(from: Vec2, to: Vec2) -> f32 {
+    let d = to - from;
+    (-d.x).atan2(-d.y)
 }
 
 /// Moves every wild animal by `dt`: wander between spots, or follow the player when lured.
@@ -46,15 +55,17 @@ pub fn step_wild(animals: &mut [WildAnimal], cfg: &LivestockConfig, dt: f32, pla
     let wild = &cfg.wild;
     for a in animals.iter_mut() {
         a.clock += dt;
-        if a.following {
-            if a.pos.distance(player) > 1.5 {
-                a.pos = step_toward(a.pos, player, wild.wander_speed_mps * 1.5, dt);
+        let before = a.pos;
+        if a.following && a.pos.distance(player) > 1.5 {
+            a.pos = step_toward(a.pos, player, wild.wander_speed_mps * 1.5, dt);
+        } else if !a.following {
+            if a.pos.distance(a.target) < 0.05 {
+                a.target = wander_target(a.home, wild.wander_radius_m, rng.next_unit(), rng.next_unit());
             }
-            continue;
+            a.pos = step_toward(a.pos, a.target, wild.wander_speed_mps, dt);
         }
-        if a.pos.distance(a.target) < 0.05 {
-            a.target = wander_target(a.home, wild.wander_radius_m, rng.next_unit(), rng.next_unit());
+        if a.pos != before {
+            a.yaw = yaw_toward(before, a.pos);
         }
-        a.pos = step_toward(a.pos, a.target, wild.wander_speed_mps, dt);
     }
 }

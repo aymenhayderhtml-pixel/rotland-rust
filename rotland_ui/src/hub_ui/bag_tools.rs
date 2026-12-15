@@ -155,3 +155,18 @@ fn bag_slot_of(inv: &Inventory, item_id: &str, avoid: usize) -> Option<usize> {
         .filter(|&j| j != avoid)
         .find(|&j| inv.slot(j).is_some_and(|s| s.item_id == item_id))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::matches_search;
+
+    #[test]
+    fn search_matches_name_or_id() {
+        assert!(matches_search("", "Medkit", "medkit"), "an empty search matches all");
+        assert!(matches_search("med", "Medkit", "medkit"));
+        assert!(matches_search("KIT", "Medkit", "medkit"), "case is ignored");
+        assert!(matches_search(" med ", "Medkit", "medkit"), "spaces are trimmed");
+        assert!(matches_search("mq_hosp", "Admission sheet", "mq_hosp_1"));
+        assert!(!matches_search("apple", "Medkit", "medkit"));
+    }
+}

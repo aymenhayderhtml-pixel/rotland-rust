@@ -32,6 +32,8 @@ pub struct SkillSystem {
     xp_boosts: HashMap<String, f32>,
     /// Temporary XP multiplier on every add (the Rested comfort buff, V10 S4); 1.0 off.
     xp_multiplier: f32,
+    /// Permanent legacy boon XP bonus as a fraction (0.05 = +5%); 0.0 off.
+    legacy_xp_bonus: f32,
 }
 
 impl SkillSystem {
@@ -55,6 +57,7 @@ impl SkillSystem {
             picked_perks: HashMap::new(),
             xp_boosts: HashMap::new(),
             xp_multiplier: 1.0,
+            legacy_xp_bonus: 0.0,
         }
     }
 
@@ -172,6 +175,16 @@ impl SkillSystem {
         self.xp_multiplier
     }
 
+    /// Sets the permanent legacy XP bonus as a fraction (0.05 = +5%).
+    pub fn set_legacy_xp_bonus(&mut self, bonus: f32) {
+        self.legacy_xp_bonus = if bonus.is_finite() { bonus.max(0.0) } else { 0.0 };
+    }
+
+    /// The permanent legacy XP bonus in force (0.0 when none).
+    pub fn legacy_xp_bonus(&self) -> f32 {
+        self.legacy_xp_bonus
+    }
+
     /// Current level of a skill (starts at 1). Returns 1 if unknown.
     // Godot: SkillSystem.cs GetLevel
     pub fn get_level(&self, id: &str) -> u32 {
@@ -234,7 +247,7 @@ impl SkillSystem {
             return (0.0, Vec::new());
         };
 
-        let boosted = amount * (1.0 + self.xp_boost(id)) * self.xp_multiplier;
+        let boosted = amount * (1.0 + self.xp_boost(id) + self.legacy_xp_bonus) * self.xp_multiplier;
         let progress = self.skills.entry(id.to_string()).or_default();
         let left_to_max = Self::xp_left_to_max(&def, progress);
         let granted = boosted.min(left_to_max);
@@ -295,6 +308,9 @@ impl SkillSystem {
             if !perks_map.is_empty() {
                 map.insert("_perks".to_string(), serde_json::Value::Object(perks_map));
             }
+        }
+        if self.legacy_xp_bonus > 0.0 {
+            map.insert("_legacy_xp_bonus".to_string(), serde_json::json!(self.legacy_xp_bonus));
         }
         if !self.xp_boosts.is_empty() {
             let mut boosts_map = serde_json::Map::new();
@@ -375,6 +391,13 @@ impl SkillSystem {
             }
         }
 
+        self.legacy_xp_bonus = obj
+            .get("_legacy_xp_bonus")
+            .and_then(|v| v.as_f64())
+            .map(|v| v as f32)
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .unwrap_or(0.0);
+
         self.xp_boosts.clear();
         if let Some(boosts_obj) = obj.get("_xp_boosts").and_then(|v| v.as_object()) {
             let max_boost = self.perks.xp_rewards().max_book_xp_boost.max(0.0);
@@ -390,5 +413,29 @@ impl SkillSystem {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn legacy_xp_bonus_scales_gains_and_saves() {
+        let mut plain = SkillSystem::from_repo().expect("skills load");
+        let mut boosted = SkillSystem::from_repo().expect("skills load");
+        boosted.set_legacy_xp_bonus(0.05);
+        let (a, _) = plain.add_xp("combat", 10.0);
+        let (b, _) = boosted.add_xp("combat", 10.0);
+        assert!((b - a * 1.05).abs() < 1e-3, "5% legacy bonus");
+
+        let mut back = SkillSystem::from_repo().expect("skills load");
+        back.from_save(&boosted.to_save());
+        assert!((back.legacy_xp_bonus() - 0.05).abs() < 1e-5);
+
+        let mut old = SkillSystem::from_repo().expect("skills load");
+        old.set_legacy_xp_bonus(0.05);
+        old.from_save(&serde_json::json!({}));
+        assert_eq!(old.legacy_xp_bonus(), 0.0, "old saves without the key clear it");
     }
 }

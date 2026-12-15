@@ -144,6 +144,21 @@ impl LivestockPlay {
         &mut self.wild
     }
 
+    /// The animals kept in the pen.
+    pub fn penned(&self) -> &[PennedAnimal] {
+        &self.animals
+    }
+
+    /// Hop height from the numbers (no bob when the file did not load).
+    pub fn hop_height_m(&self) -> f32 {
+        self.cfg.as_ref().map_or(0.0, |c| c.wild.hop_height_m)
+    }
+
+    /// Hop period from the numbers.
+    pub fn hop_period_s(&self) -> f32 {
+        self.cfg.as_ref().map_or(1.0, |c| c.wild.hop_period_s)
+    }
+
     /// The item a caught snare gives (from the numbers, raw meat by default).
     pub fn catch_item(&self) -> String {
         self.cfg.as_ref().map_or_else(|| "raw_meat".to_string(), |c| c.snare.catch_item.clone())

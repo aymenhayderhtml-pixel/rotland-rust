@@ -58,6 +58,8 @@ pub fn update_sim(
     // V10 W6: a new game day shows the "World age" line
     if let (Some(line), Some(state)) = (play.world_aging.tick(play.clock.day), play.play.as_mut()) {
         state.show_toast(line);
+        // V10 P3 RE: the world age is also kept as a journal page.
+        let _ = state.journal.unlock(game::journal::JournalCategory::Notes, "world_age");
     }
     if let Some(state) = play.play.as_mut() {
         state.set_fresh_food_chance(play.world_aging.fresh_food(1.0));
@@ -110,6 +112,7 @@ pub fn update_sim(
                     player_unreachable,
                     player_in_safe_zone,
                     smoke_sight,
+                    &mut actors.shield,
                 )
             };
 
@@ -196,7 +199,17 @@ pub fn update_sim(
     // V10 QA: boss zombies (spawn at their place, health sync, death rewards)
     if let Some(z) = actors.zombies.as_mut() {
         let _phase = engine::timing::PhaseScope::new("bosses");
-        crate::bosses::step::step(z, world, render, play, actors.player);
+        crate::bosses::step::step(
+            z,
+            world,
+            render,
+            play,
+            actors.combat.as_mut(),
+            &mut actors.downed,
+            session.play_time,
+            actors.player,
+            dt,
+        );
     }
     // V10 Z7: livestock (pen feed and products, wire snares)
     {

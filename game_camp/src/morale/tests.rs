@@ -127,6 +127,26 @@ fn pick_traits_gives_distinct_ids_in_range() {
 }
 
 #[test]
+fn dead_member_is_recorded_and_survives_save_load() {
+    let c = cfg();
+    let mut roster = one_member(&c, &[]);
+    roster.down_member("m1", 1.0);
+    let died = roster.tick_downed(&c, 1.0, || 0.0);
+    assert_eq!(died, vec!["m1".to_string()]);
+    assert!(roster.member("m1").is_none());
+    assert!(roster.is_dead("m1"));
+
+    let mut back = CampMorale::default();
+    back.from_save(&roster.to_save(), &c);
+    assert!(back.is_dead("m1"));
+    assert!(back.member("m1").is_none());
+
+    let mut old = CampMorale::default();
+    old.from_save(&serde_json::json!({ "members": [] }), &c);
+    assert!(old.dead.is_empty(), "old saves without the dead list still load");
+}
+
+#[test]
 fn save_round_trip_and_damaged_value() {
     let c = cfg();
     let roster = one_member(&c, &["grumpy"]);

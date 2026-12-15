@@ -63,6 +63,15 @@ fn member_spot(site: &StadiumSite, member: usize, inside: bool) -> Vec2 {
     gate + Vec2::new(angle.cos(), angle.sin()) * r
 }
 
+/// World spot at the stadium's middle (where the Stadium Brute boss stands), when this world
+/// has a stadium.
+pub fn boss_spot(world_gen: &WorldGenerator, physics: &PhysicsWorld) -> Option<Vec3> {
+    let site = stadium_site(world_gen.metro_layout()?)?;
+    let (x, z) = (site.centre.x, site.centre.y);
+    let y = physics.ground_height(x, z).unwrap_or_else(|| world_gen.height(x, z));
+    Some(Vec3::new(x, y, z))
+}
+
 impl StadiumHordeRuntime {
     /// Number of real horde zombies tracked right now (for the stats).
     pub fn real_count(&self) -> usize {

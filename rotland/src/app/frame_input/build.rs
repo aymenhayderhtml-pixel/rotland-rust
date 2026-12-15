@@ -87,6 +87,10 @@ fn place_and_remove(
                 let eng_xp = ps.camp.skills.perks().xp_rewards().build_place;
                 ps.camp.skills.add_xp("engineering", eng_xp);
             }
+            // V10 RD: a placed dock is a raft parking spot too.
+            if let Some((pos, yaw)) = play.build_mode.new_dock.take() {
+                actors.rafts.add_dock(pos, yaw);
+            }
         }
         if placed
             && let (Some(toast), Some(play_state)) = (
@@ -113,6 +117,10 @@ fn place_and_remove(
         if removed {
             if let Some(z) = actors.zombies.as_mut() {
                 z.forget_flow();
+            }
+            // V10 RD: a removed dock stops being a raft parking spot.
+            if let Some(pos) = play.build_mode.removed_dock.take() {
+                actors.rafts.remove_dock_near(pos);
             }
             if let (Some(toast), Some(play_state)) = (
                 play.build_mode.toast.clone(),

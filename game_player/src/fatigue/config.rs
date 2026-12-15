@@ -8,6 +8,8 @@ use serde::Deserialize;
 pub struct FatigueConfig {
     pub per_game_hour: f32,
     pub per_sprint_sec: f32,
+    pub per_melee_swing: f32,
+    pub per_mine_hit: f32,
     pub regen_from: f32,
     pub regen_min_mul: f32,
     pub screen_edge_from: f32,
@@ -22,6 +24,8 @@ impl Default for FatigueConfig {
         Self {
             per_game_hour: 4.0,
             per_sprint_sec: 0.02,
+            per_melee_swing: 0.5,
+            per_mine_hit: 1.0,
             regen_from: 60.0,
             regen_min_mul: 0.5,
             screen_edge_from: 70.0,

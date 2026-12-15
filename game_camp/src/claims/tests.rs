@@ -162,6 +162,25 @@ fn save_round_trip_and_damaged_values() {
 }
 
 #[test]
+fn outpost_beds_ignore_the_claim_cap_and_survive_a_load() {
+    let mut c = Claims::new();
+    for i in 0..3 {
+        assert!(c.add(Vec3::new(i as f32 * 100.0, 0.0, 0.0), 3).is_some());
+    }
+    assert!(c.is_full(3));
+    let out = c.add_outpost(Vec3::new(500.0, 0.0, 500.0)).expect("outpost ignores the cap");
+    assert!(c.get(out).is_some_and(|x| x.outpost));
+    assert_eq!(c.len(), 4);
+
+    let saved = c.to_save();
+    let mut back = Claims::new();
+    back.from_save(&saved, 3);
+    assert_eq!(back.len(), 4, "an outpost bed survives the 3-claim cap");
+    assert!(back.get(out).is_some_and(|x| x.outpost));
+    assert_eq!(back.list().iter().filter(|x| !x.outpost).count(), 3);
+}
+
+#[test]
 fn bad_configs_are_rejected() {
     assert!(ClaimsConfig::from_json("not json").is_err());
     assert!(ClaimsConfig::from_json(r#"{ "maxClaims": 0 }"#).is_err());

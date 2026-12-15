@@ -1,18 +1,14 @@
 //! Off-hand shield wiring (V10 C7-WIRE): raise with right mouse, and block melee bites from the front.
 
-use std::sync::OnceLock;
-
 use engine::Input;
 use glam::Vec3;
 use winit::event::MouseButton;
 
 use super::state::{ActorsState, PlaySide};
 use crate::shields::held::{block_bites_cost, shield_in_bag, sync_held, HeldShield};
-use crate::shields::config::ShieldsConfig;
 
-fn shields_cfg() -> &'static ShieldsConfig {
-    static CFG: OnceLock<ShieldsConfig> = OnceLock::new();
-    CFG.get_or_init(|| ShieldsConfig::from_repo().unwrap_or_default())
+fn shields_cfg() -> &'static crate::shields::config::ShieldsConfig {
+    crate::shields::config::shared()
 }
 
 /// Keeps the off-hand shield in step with the bag. Right mouse raises it, but not while a gun or bow is in hand

@@ -48,10 +48,13 @@ pub fn should_close(target: &StorageTarget, facts: StorageFacts) -> bool {
         StorageTarget::Horse => !facts.horse_saddled || !facts.horse_stopped || far,
         StorageTarget::Boat(_) => far || facts.riding,
         StorageTarget::Cart(_) => facts.cart_gone || far || facts.riding,
+        // V10 RD: a raft hold closes when the player walks off or boards
+        StorageTarget::Raft(_) => far || facts.riding,
     }
 }
 
 /// Reads the facts the close rule needs for one open storage.
+#[allow(clippy::too_many_arguments)]
 pub fn close_facts(
     target: &StorageTarget,
     player: Vec3,
@@ -60,6 +63,7 @@ pub fn close_facts(
     horse: Option<&HorseSim>,
     boats: Option<&BoatWorld>,
     carts: Option<&Carts>,
+    rafts: Option<&crate::rafts::RaftWorld>,
 ) -> StorageFacts {
     let mut facts = StorageFacts {
         riding,
@@ -91,6 +95,12 @@ pub fn close_facts(
             Some(cart) => facts.player_dist_m = cart.pos.distance(Vec2::new(player.x, player.z)),
             None => facts.cart_gone = true,
         },
+        StorageTarget::Raft(id) => {
+            // Measured from the raft's spot on the water; a missing raft = closed
+            facts.player_dist_m = rafts
+                .and_then(|r| r.pos_of(id))
+                .map_or(f32::INFINITY, |p| p.distance(Vec2::new(player.x, player.z)));
+        }
     }
     facts
 }
@@ -102,6 +112,7 @@ pub fn open_prompt(target: &StorageTarget) -> &'static str {
         StorageTarget::Horse => "[E] Open saddlebags",
         StorageTarget::Boat(_) => "[E] Open boat hold",
         StorageTarget::Cart(_) => "[E] Open cart",
+        StorageTarget::Raft(_) => "[E] Open raft hold",
     }
 }
 
@@ -112,12 +123,14 @@ pub fn store_mut<'a>(
     horse: Option<&'a mut HorseSim>,
     boats: Option<&'a mut BoatWorld>,
     carts: Option<&'a mut Carts>,
+    rafts: Option<&'a mut crate::rafts::RaftWorld>,
 ) -> Option<&'a mut Inventory> {
     match target {
         StorageTarget::Car(id) => cars?.get_mut(id).map(|c| &mut c.trunk),
         StorageTarget::Horse => horse.map(|h| &mut h.bags),
         StorageTarget::Boat(_) => boats.map(|b| &mut b.hold),
         StorageTarget::Cart(id) => carts?.get_mut(id).map(|c| &mut c.inventory),
+        StorageTarget::Raft(id) => rafts?.hold_mut(id),
     }
 }
 
@@ -128,12 +141,14 @@ pub fn store_ref<'a>(
     horse: Option<&'a HorseSim>,
     boats: Option<&'a BoatWorld>,
     carts: Option<&'a Carts>,
+    rafts: Option<&'a crate::rafts::RaftWorld>,
 ) -> Option<&'a Inventory> {
     match target {
         StorageTarget::Car(id) => cars?.get(id).map(|c| &c.trunk),
         StorageTarget::Horse => horse.map(|h| &h.bags),
         StorageTarget::Boat(_) => boats.map(|b| &b.hold),
         StorageTarget::Cart(id) => carts?.get(id).map(|c| &c.inventory),
+        StorageTarget::Raft(id) => rafts?.hold_ref(id),
     }
 }
 

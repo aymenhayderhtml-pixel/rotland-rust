@@ -63,6 +63,10 @@ pub struct MoraleConfig {
     pub leave_below: f32,
     pub leave_chance: f32,
     pub downed_death_chance: f32,
+    /// Seconds a downed member waits for help before the death roll (V10 P3 RG).
+    pub downed_seconds: f32,
+    /// Seconds between one member being downed and the next during a breached night attack.
+    pub downed_every_seconds: f32,
     pub traits_min: usize,
     pub traits_max: usize,
     pub professions: HashMap<String, ProfessionMult>,
@@ -104,6 +108,9 @@ impl MoraleConfig {
         }
         if self.traits_min > self.traits_max || self.traits_max > self.traits.len() {
             return Err("camp_morale.json: traitsMin/traitsMax do not fit the trait list".into());
+        }
+        if self.downed_seconds <= 0.0 || self.downed_every_seconds <= 0.0 {
+            return Err("camp_morale.json: downedSeconds and downedEverySeconds must be above 0".into());
         }
         for (i, t) in self.traits.iter().enumerate() {
             if self.traits[..i].iter().any(|o| o.id == t.id) {

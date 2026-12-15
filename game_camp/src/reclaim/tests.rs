@@ -19,6 +19,30 @@ fn repo_config_loads() {
 fn bad_numbers_are_refused() {
     assert!(ReclaimConfig::from_json(r#"{"killsNeeded": 0, "threatAfter": 0.2, "dropEveryDays": 2, "dropLoot": []}"#).is_err());
     assert!(ReclaimConfig::from_json(r#"{"killsNeeded": 3, "threatAfter": 0.2, "dropEveryDays": 0, "dropLoot": []}"#).is_err());
+    assert!(ReclaimConfig::from_json(r#"{"killsNeeded": 3, "threatAfter": 0.2, "dropEveryDays": 2, "dropLoot": [], "outpost": {"interactRangeM": 0}}"#).is_err());
+}
+
+#[test]
+fn hud_line_shows_kills_and_nest() {
+    let c = cfg();
+    assert_eq!(c.hud_line(1, 1), "Reclaim: 1/3 zombies, nest: alive");
+    assert_eq!(c.hud_line(9, 0), "Reclaim: 3/3 zombies, nest: destroyed");
+}
+
+#[test]
+fn outpost_loads_from_repo() {
+    let c = ReclaimConfig::from_repo().expect("data/reclaim.json");
+    assert!(c.outpost.interact_range_m > 0.0);
+    assert!(!c.outpost.stock.is_empty());
+}
+
+#[test]
+fn reclaimed_ids_lists_only_freed_towns() {
+    let mut s = ReclaimState::default();
+    s.liberate("dusthollow", 1);
+    s.liberate("blackwater", 1);
+    s.add_kills("halden", 1);
+    assert_eq!(s.reclaimed_ids(), vec!["blackwater".to_string(), "dusthollow".to_string()]);
 }
 
 #[test]

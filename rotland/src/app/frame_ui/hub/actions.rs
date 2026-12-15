@@ -97,6 +97,7 @@ fn trunk_move(
             actors.horses.as_mut().map(|h| &mut h.sim),
             actors.boats.as_mut(),
             actors.carts.as_mut().map(|c| c.carts_mut()),
+            Some(&mut actors.rafts),
         )
     });
     if let Some(store) = store {
@@ -204,6 +205,7 @@ fn quick_stack_open(
             actors.horses.as_mut().map(|h| &mut h.sim),
             actors.boats.as_mut(),
             actors.carts.as_mut().map(|c| c.carts_mut()),
+            Some(&mut actors.rafts),
         )
     });
     let msg = match store {

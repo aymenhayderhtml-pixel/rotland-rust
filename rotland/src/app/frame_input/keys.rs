@@ -37,7 +37,8 @@ pub fn process_input(
     }
     let mut actions = build_actions(input, dt, &keys, in_car, dev_typing, ui, session);
     let dead = actors.combat.as_ref().is_some_and(|c| c.is_dead());
-    if dead {
+    let panel_open = play.play.as_ref().is_some_and(|p| p.main_quest.panel_open());
+    if dead || panel_open {
         actions = Actions::default();
     }
     // V10 N4: hold Z for the companion / dog order wheel (mouse aims, release picks).
@@ -190,6 +191,7 @@ fn handle_escape_and_menus(
         && !build_escaped
         && !ui.screen_open()
         && !ui.menus.as_ref().is_some_and(|m| m.keys_ui.is_waiting())
+        && !play.play.as_ref().is_some_and(|p| p.main_quest.panel_open())
         && let Some(m) = ui.menus.as_mut()
     {
         let was_open = m.is_open();

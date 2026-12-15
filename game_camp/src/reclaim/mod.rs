@@ -8,5 +8,5 @@ mod state;
 #[cfg(test)]
 mod tests;
 
-pub use config::{DropLoot, ReclaimConfig};
+pub use config::{DropLoot, OutpostConfig, ReclaimConfig};
 pub use state::{RECLAIM_SAVE_ID, ReclaimState, TownReclaim};

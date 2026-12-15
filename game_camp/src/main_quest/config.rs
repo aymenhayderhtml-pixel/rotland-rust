@@ -7,6 +7,24 @@ pub struct QuestItem {
     pub count: u32,
 }
 
+/// The small props drawn for a note or a tape on the ground (data/main_quest.json `props`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct QuestProps {
+    /// Model of a written note (a paper sheet).
+    pub note: String,
+    /// Model of a radio tape (an open tape case).
+    pub tape: String,
+    /// Size of both props (1 = the model's own size).
+    pub scale: f32,
+}
+
+impl Default for QuestProps {
+    fn default() -> Self {
+        // data: main_quest.json props
+        Self { note: "body_sheet".into(), tape: "suitcase_open".into(), scale: 0.25 }
+    }
+}
+
 /// One note or tape. Its `id` is also its item id and its journal id.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct QuestNote {
@@ -51,6 +69,9 @@ pub struct MainQuestConfig {
     pub title: String,
     pub acts: Vec<QuestAct>,
     pub ending: QuestEnding,
+    /// The props drawn for notes and tapes on the ground.
+    #[serde(default)]
+    pub props: QuestProps,
 }
 
 impl MainQuestConfig {
@@ -80,12 +101,21 @@ impl MainQuestConfig {
         self.ending.choices.iter().find(|c| c.id == id)
     }
 
+    /// The prop model drawn for `note` on the ground: the tape model for tapes, the paper one
+    /// otherwise (a note's title says what it is).
+    pub fn note_prop<'a>(&'a self, note: &QuestNote) -> &'a str {
+        if note.title.to_lowercase().contains("tape") { &self.props.tape } else { &self.props.note }
+    }
+
     fn validate(&self) -> Result<(), String> {
         if self.acts.is_empty() {
             return Err("main_quest: no acts".into());
         }
         if self.ending.choices.is_empty() {
             return Err("main_quest: the ending has no choices".into());
+        }
+        if !self.props.scale.is_finite() || self.props.scale <= 0.0 {
+            return Err("main_quest: the note prop scale must be above 0".into());
         }
         let mut seen = std::collections::BTreeSet::new();
         for act in &self.acts {

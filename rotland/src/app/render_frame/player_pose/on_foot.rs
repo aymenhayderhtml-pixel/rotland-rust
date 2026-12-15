@@ -107,6 +107,21 @@ pub(super) fn push_third_person<'a>(
             );
         }
     }
+    // V10 P3 RG: a held shield shows on the left forearm.
+    {
+        let char_world = Mat4::from_translation(pose.position) * Mat4::from_rotation_y(pose.yaw);
+        let bone_base = body.instances[0].bone_base as usize;
+        if let Some(sh) = pv.shield_batch(char_world, bones, bone_base) {
+            if !hide_body {
+                main.push(SkinnedBatch {
+                    lod: 0,
+                    mesh: sh.mesh,
+                    instances: sh.instances.clone(),
+                });
+            }
+            shadow.push(sh);
+        }
+    }
     if let Some(bv) = backpack_view {
         let kind = session.test_backpack.or_else(|| {
             play_state.and_then(|p| crate::backpack_view::select_backpack(&p.inventory))

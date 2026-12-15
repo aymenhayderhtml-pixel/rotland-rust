@@ -252,7 +252,7 @@ Downed::config(&self) -> &DownedConfig // Active tuning configuration.
 Downed::reset(&mut self) // Resets back to `Up` and clears re-down history (e.g. on respawn at camp).
 
 game_player/src/fatigue/config.rs
-pub struct FatigueConfig { per_game_hour: f32, per_sprint_sec: f32, regen_from: f32, regen_min_mul: f32, screen_edge_from: f32, pass_out_hours: f32, ground_rest_left: f32, wake_message: String } // Tuning for the fatigue bar. Every value comes from the data file.
+pub struct FatigueConfig { per_game_hour: f32, per_sprint_sec: f32, per_melee_swing: f32, per_mine_hit: f32, regen_from: f32, regen_min_mul: f32, screen_edge_from: f32, pass_out_hours: f32, ground_rest_left: f32, wake_message: String } // Tuning for the fatigue bar. Every value comes from the data file.
 FatigueConfig::from_repo() -> Result<Self, String> // Reads `data/fatigue.json`; a missing or broken file gives the defaults.
 
 game_player/src/fatigue/mod.rs
@@ -264,6 +264,7 @@ pub struct FatigueState { value: f32, pass_out_hours: Option<f32> } // Fatigue v
 FatigueState::new() -> Self
 FatigueState::value(&self) -> f32 // Current fatigue 0..=100.
 FatigueState::tick(&mut self, cfg: &FatigueConfig, dt: f32, game_hours: f32, sprinting: bool) -> bool // Adds awake time (game hours) and sprint time (real seconds). Returns true when the
+FatigueState::add_work(&mut self, cfg: &FatigueConfig, amount: f32) -> bool // Adds the fatigue of one piece of work (a melee swing or a mine hit). Returns true when
 FatigueState::take_pass_out(&mut self) -> Option<f32> // Takes the game hours lost to a pass-out, if one happened.
 FatigueState::regen_multiplier(&self, cfg: &FatigueConfig) -> f32 // Stamina regen multiplier: 1.0 below `regen_from`, down to `regen_min_mul` at 100.
 FatigueState::edge_strength(&self, cfg: &FatigueConfig) -> f32 // Screen-edge darkening 0..=1: starts at `screen_edge_from`, full at 100.
@@ -435,6 +436,8 @@ pub struct HorseGearConfig { order: Vec<String>, breeds: BTreeMap<String, BreedS
 HorseGearConfig::from_json(text: &str) -> Result<Self, String> // Parses the JSON text of `data/horse_gear.json` and checks that every breed is there.
 HorseGearConfig::from_repo() -> Result<Self, String> // Loads `data/horse_gear.json` via `paths::repo_path`.
 HorseGearConfig::stats(&self, breed: Breed) -> BreedStats // The stats of one breed. Falls back to neutral numbers if a key is missing.
+HorseGearConfig::speed_mul(&self, breed: Breed) -> f32 // Ride speed multiplier of a breed (no clone: it runs every frame).
+HorseGearConfig::carry_mul(&self, breed: Breed) -> f32 // Saddlebag weight multiplier of a breed.
 
 game_player/src/horse_gear/mod.rs
 pub mod barding
@@ -446,6 +449,7 @@ pub struct MountedSwingConfig { reach_m: f32, damage_mul: f32, cooldown_sec: f32
 MountedSwingConfig::from_json(text: &str) -> Result<Self, String> // Parses the `mountedSwing` block (a whole `horse_gear.json` file).
 MountedSwingConfig::from_repo() -> Result<Self, String> // Loads `data/horse_gear.json` via `paths::repo_path`.
 pub fn mounted_swing_hits(rider_xz: [f32 // True when a target at `target_xz` is inside the swing reach of the rider at `rider_xz`
+pub fn mounted_swing_takes(rider_xz: [f32 // True when the mounted swing should damage a target: inside reach and not already hit by the
 
 game_player/src/hygiene/config.rs
 pub struct HygieneConfig { dirty_water_sick_chance: f32, water_filter_item: String, gas_mask_item: String, mask_filter_item: String, filter_drain_per_sec: f32, badlands_damage_per_sec: f32, mask_protection: f32 } // Everything from `data/hygiene.json`: dirty water, the gas mask and its filter.
@@ -813,7 +817,7 @@ ProfessionState::to_save(&self) -> serde_json::Value // Save value for the `prof
 ProfessionState::from_save(&mut self, value: &serde_json::Value) // Reads a saved value; broken data keeps the current choice.
 
 game_player/src/rafts/config.rs
-pub struct RaftTuning { top_speed_mps: f32, accel_mps2: f32, brake_mps2: f32, reverse_speed_mps: f32, turn_rate_deg_per_sec: f32, hull_half_width_m: f32, hull_half_length_m: f32, hold_slots: usize, hold_max_weight: f32, get_in_range_m: f32, craft_scrap: u32, craft_planks: u32 } // Tuning for one floating vehicle (the cargo raft or the skiff).
+pub struct RaftTuning { top_speed_mps: f32, accel_mps2: f32, brake_mps2: f32, reverse_speed_mps: f32, turn_rate_deg_per_sec: f32, hull_half_width_m: f32, hull_half_length_m: f32, hold_slots: usize, hold_max_weight: f32, get_in_range_m: f32, craft_scrap: u32, craft_planks: u32, bob_amplitude_m: f32, bob_speed: f32, deck_height_m: f32 } // Tuning for one floating vehicle (the cargo raft or the skiff).
 pub struct DockTuning { half_width_m: f32, half_length_m: f32, park_reach_m: f32, craft_planks: u32, craft_scrap: u32 } // Dock size and how close a raft must be to count as parked.
 pub struct RaftsConfig { cargo: RaftTuning, skiff: RaftTuning, dock: DockTuning } // All raft tuning: the cargo raft, the skiff and the dock.
 RaftsConfig::from_json(text: &str) -> Result<Self, String> // Reads the raft tuning from the text of `data/rafts.json`. Unknown keys (like `_why`) are ignored.
@@ -837,6 +841,7 @@ pub mod save
 game_player/src/rafts/motion.rs
 pub enum RaftKind { Cargo, Skiff } // Which floating vehicle this is.
 RaftKind::model_stem(self) -> &'static str // The model file name stem (`assets/models/vehicles/<stem>.glb`).
+RaftKind::id_prefix(self) -> &'static str // The short name used in raft ids (`raft_cargo_0`, `raft_skiff_0`).
 RaftKind::tuning(self, cfg: &super::config::RaftsConfig) -> &RaftTuning // The tuning block for this kind in `RaftsConfig`.
 pub struct Raft { id: String, kind: RaftKind, pos: Vec2, yaw: f32, speed: f32 } // One raft or skiff. `pos` is on the XZ plane.
 Raft::forward(&self) -> Vec2 // Forward direction on XZ (AGENTS rule 5: forward = (-sin yaw, -cos yaw)).
@@ -889,7 +894,7 @@ pub fn daylight(hour: f32, underground: bool) -> f32 // 0 at night, 1 in full da
 pub fn visibility(cfg: &StealthConfig, input: &VisibilityInput) -> f32 // The notice-range multiplier for this frame, clamped to `min_visibility..=1`.
 
 game_player/src/storage.rs
-pub enum StorageTarget { Car, Horse, Boat, Cart } // The storage a hub trunk screen is showing.
+pub enum StorageTarget { Car, Horse, Boat, Cart, Raft } // The storage a hub trunk screen is showing.
 StorageTarget::key(&self) -> String // The text key for this target (see the module docs).
 StorageTarget::from_key(key: &str) -> Option<StorageTarget> // Reads a key back into a target. Empty text and `"boat:"` (no boat id) give `None`.
 StorageTarget::title(&self) -> &'static str // The heading the owner sees on the screen.

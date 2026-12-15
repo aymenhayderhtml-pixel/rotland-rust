@@ -29,6 +29,30 @@ pub(super) fn npc_block(
     let npc = focus.npc.take();
     let shopkeeper = focus.shopkeeper.take();
     if let Some(play_state) = play.play.as_mut() {
+        // V10 P3 RG: a downed camp member is helped up with E before the countdown ends.
+        if let Some(npcs) = actors.camp_npcs.as_mut() {
+            let nearest = npcs
+                .director
+                .morale_downed()
+                .iter()
+                .filter_map(|d| {
+                    npcs.director
+                        .residents()
+                        .iter()
+                        .find(|r| r.id == d.id)
+                        .map(|r| (d.id.clone(), r.position.distance(ppos)))
+                })
+                .min_by(|a, b| a.1.total_cmp(&b.1));
+            if let Some((id, dist)) = nearest.filter(|(_, dist)| *dist <= 3.0) {
+                play_state.set_prompt(format!("[E] Help {id}"));
+                other_dist = other_dist.min(dist);
+                if pressed && !ui.e_used {
+                    ui.e_used = true;
+                    npcs.director.morale_help(&id);
+                    play_state.show_toast(format!("{id} is back on their feet"));
+                }
+            }
+        }
         // E on the player's own dog opens its menu (Godot DogMenu)
         if let (None, Some(d)) = (&npc, actors.dogs.as_ref())
             && rescue_free
@@ -38,6 +62,26 @@ pub(super) fn npc_block(
             other_dist = other_dist.min(2.0);
             if pressed {
                 ui.hub = Some(hub_ui::HubUiState::new(hub_ui::HubScreen::DogMenu));
+            }
+        }
+        // V10 P3 RF: adopt a wounded stray dog found on the road (E, one dog food)
+        if let (None, Some(d)) = (&npc, actors.dogs.as_mut())
+            && rescue_free
+            && let Some((lot, at)) = d
+                .sim
+                .stray_near(ppos, 2.5) // new: DECISIONS 2026-12-11 (stray adopt reach)
+                .map(|s| (s.lot_id().to_string(), s.position()))
+        {
+            play_state.set_prompt("[E] Adopt the wounded dog (1 food)".into());
+            other_dist = other_dist.min(glam::Vec2::new(at.x - ppos.x, at.z - ppos.z).length());
+            if pressed {
+                let day = play.clock.day;
+                let text = match d.sim.adopt_stray(&lot, &mut play_state.inventory, day) {
+                    Ok(_) => "The dog joins you".to_string(),
+                    Err(e) => e,
+                };
+                play_state.show_toast(text);
+                play_state.hotbar.on_inventory_changed(&play_state.inventory);
             }
         }
         if let (Some((_, role, _)), Some(d)) = (&npc, actors.dogs.as_mut())

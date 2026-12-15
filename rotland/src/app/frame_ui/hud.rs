@@ -74,6 +74,8 @@ pub(super) fn hud_panel(
     state.season = Some(season);
     fill_hud_inputs(&mut state, world, actors, play, ui);
     vehicle::fill_hud_vehicle(&mut state, actors, ui);
+    // V10 P3 RF: the reclaim line while inside an overrun town
+    crate::reclaim::draw_hud(ctx, play, actors.player);
     draw_hud_and_world(ctx, render, world, actors, play, ui, &mut state, on_main);
     // V10 N4: the radial order wheel while the key is held.
     if play.companion_orders.wheel.is_open() {
@@ -81,6 +83,15 @@ pub(super) fn hud_panel(
     }
     // V10 P3: the ending screen (queued by the endgame check)
     crate::endgame::wire::draw(ctx, play);
+    // V10 P3 RB: the story note page and the final radio choice
+    if let Some(ps) = play.play.as_mut() {
+        let picked = rotland_ui::story_panel::draw(ctx, ps.main_quest.panel_mut());
+        if let Some(picked) = picked
+            && let Some(text) = ps.main_quest.choose(&picked)
+        {
+            ps.show_toast(text);
+        }
+    }
     draw_train(ctx, world, actors);
 }
 
@@ -183,6 +194,12 @@ fn build_hud_state(
         let lines = play_state.main_quest.on_pickup(&item_id, &mut play_state.inventory, &mut play_state.journal);
         for line in lines {
             ui.hud.notify(line, hud::NotificationKind::Info);
+        }
+        // V10 P3 RB: a finished act marks the next place on the map.
+        if let Some(pin) = play_state.main_quest.take_pending_pin()
+            && let Some(at) = crate::main_quest::pin_position(world, render.mine.as_ref(), &pin)
+        {
+            play_state.map_pins.add_pin(at, game::PinColor::Yellow, "Sector 4 story");
         }
     }
     if let Some(overlays) = ui.overlays.as_mut() {

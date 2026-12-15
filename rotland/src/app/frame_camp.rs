@@ -33,10 +33,10 @@ pub fn update_camp_and_stats(
     progress::update_skill_overlays(actors, play, ui, dt);
     progress::update_map_and_farm(play, actors);
 
+    // V10 N3: camp morale (roster sync, job speed, dawn night report) before jobs pay out
+    crate::camp_morale_play::update(dt, play, actors);
     // V10 B6: camp jobs pay out once per game hour (ore to ingots, farm bonus, wall repair).
     crate::camp_jobs_play::update(play, actors);
-    // V10 N3: camp morale (roster sync, job speed, dawn night report)
-    crate::camp_morale_play::update(play, actors);
 
     // V10-W2: base power: fuel, battery, floodlights and the power prompt.
     crate::power_play::update(dt, play, actors.player);

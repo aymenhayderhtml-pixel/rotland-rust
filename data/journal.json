@@ -94,6 +94,9 @@
     {"id": "mq_bunk_2", "name": "Operator's pencil note", "text": "I can keep it shut for one more week. After that the herd finds the vents. Tell the camp to head for the mall roof. The radio still reaches there."},
     {"id": "mq_bunk_3", "name": "Evacuation list", "text": "Forty names. Eleven ticked. The rest have a red line. Mara is ticked, in a different hand."},
     {"id": "mq_mall_1", "name": "Final broadcast tape", "text": "This is Sector 4 radio. The lab is lost. If you can hear this, the north gate is open for four more nights. Anyone with a working radio, come to the mall roof."},
-    {"id": "mq_mall_2", "name": "Rescue call tape", "text": "A child's voice, then static. Then the same three words, over and over: 'We are here.' Someone is still alive out there and waiting for an answer."}
+    {"id": "mq_mall_2", "name": "Rescue call tape", "text": "A child's voice, then static. Then the same three words, over and over: 'We are here.' Someone is still alive out there and waiting for an answer."},
+    {"id": "camp_member_downed", "name": "Down in the camp", "text": "One of ours went down in the night attack. The dead do not wait long. Get to them and help them up, or they are gone for good."},
+    {"id": "camp_member_died", "name": "Lost a camp member", "text": "Nobody reached them in time. Their name is off the roster now and the rest of the camp works slower for it."},
+    {"id": "world_age", "name": "World age", "text": "The camp log keeps the days. Lamps go dark one by one, fresh food turns rare and green vines climb the old house walls the longer the world turns. The day count is on the camp clock."}
   ]
 }

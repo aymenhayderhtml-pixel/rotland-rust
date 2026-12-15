@@ -124,6 +124,8 @@ fn ride_step(dt: f32, controls: RideControls, w: &RideWorld, sim: &mut HorseSim)
         sim.hungry_gallop_refused = true;
     }
     let gait = step_gait(&mut sim.ride, wanted, dt, &cfg);
+    // V10 V7: the breed sets how fast the horse moves (draft slow, courser fast)
+    let breed_mul = sim.tamed.as_ref().map_or(1.0, |t| super::breed::speed_mul(t.breed()));
     let Some(t) = sim.tamed.as_mut() else { return };
     // A turns left (yaw grows counter-clockwise), D turns right
     t.yaw -= controls.turn * cfg.turn_deg_per_sec.to_radians() * dt;
@@ -134,7 +136,7 @@ fn ride_step(dt: f32, controls: RideControls, w: &RideWorld, sim: &mut HorseSim)
     let uphill_deg = ((ahead - ground_here) / SLOPE_LOOK_M).atan().to_degrees();
     let depth = water_depth(w.wgen, start.x, start.z, ground_here);
     let speed = match (slope_factor(uphill_deg, &cfg), water_factor(depth, &cfg)) {
-        (Some(slope), Some(water)) => speed_for(gait, &cfg) * slope * water,
+        (Some(slope), Some(water)) => speed_for(gait, &cfg) * slope * water * breed_mul,
         _ => 0.0,
     };
     let blocked = |p: Vec2| ridden_blocked(w, p, cfg.shallow_max_depth_m);

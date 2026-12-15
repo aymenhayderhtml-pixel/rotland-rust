@@ -27,6 +27,44 @@ fn full_fatigue_passes_out_and_clears() {
 }
 
 #[test]
+fn melee_work_raises_fatigue() {
+    let cfg = FatigueConfig::default();
+    let mut f = FatigueState::new();
+    for _ in 0..4 {
+        assert!(!f.add_work(&cfg, cfg.per_melee_swing));
+    }
+    assert!((f.value() - 2.0).abs() < 1e-4);
+}
+
+#[test]
+fn mine_work_raises_more_than_a_swing() {
+    let cfg = FatigueConfig::default();
+    let mut f = FatigueState::new();
+    f.add_work(&cfg, cfg.per_mine_hit);
+    assert!((f.value() - 1.0).abs() < 1e-4);
+    assert!(cfg.per_mine_hit > cfg.per_melee_swing);
+}
+
+#[test]
+fn work_at_full_passes_out_and_clears() {
+    let cfg = FatigueConfig::default();
+    let mut f = FatigueState::new();
+    f.from_save(Some(&serde_json::json!({ "value": 99.5 })));
+    assert!(f.add_work(&cfg, cfg.per_mine_hit));
+    assert_eq!(f.value(), 0.0);
+    assert_eq!(f.take_pass_out(), Some(2.0));
+}
+
+#[test]
+fn negative_work_does_nothing() {
+    let cfg = FatigueConfig::default();
+    let mut f = FatigueState::new();
+    f.from_save(Some(&serde_json::json!({ "value": 10.0 })));
+    assert!(!f.add_work(&cfg, -5.0));
+    assert!((f.value() - 10.0).abs() < 1e-4);
+}
+
+#[test]
 fn regen_slows_above_threshold() {
     let cfg = FatigueConfig::default();
     let mut f = FatigueState::new();

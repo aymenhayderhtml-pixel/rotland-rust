@@ -46,6 +46,11 @@ pub(super) fn bench_and_pose(
     ) {
         pv.set_weapon(&gpu.device, pack, model.as_deref());
     }
+    // V10 P3 RG: the held shield is drawn on the left forearm.
+    let shield_id = actors.shield.as_ref().map(|(id, _)| id.clone());
+    if let (Some(pv), Some(pack)) = (actors.player_visual.as_mut(), render.pack.as_ref()) {
+        pv.set_shield(&gpu.device, pack, shield_id.as_deref());
+    }
     if let (Some(pv), Some(pack)) = (actors.player_visual.as_mut(), render.pack.as_ref()) {
         super::super::anim_shot::apply_pending_pose(&mut session.anim_shot, pv, pack);
     }

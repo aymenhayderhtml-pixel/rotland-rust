@@ -15,6 +15,12 @@ pub enum RoadEventKind {
     DropAtPlayer,
     /// A group of zombies comes up the road ahead.
     Zombies,
+    /// A wounded stray dog waits ahead; E adopts it with food.
+    WoundedDog,
+    /// A survivor waits ahead; E gives food for reputation and an item.
+    Survivor,
+    /// Raiders come out of cover ahead.
+    Raiders,
 }
 
 /// One item an event may drop: a count in `min..=max`, rolled with its own chance.
@@ -51,6 +57,12 @@ pub struct RoadEventDef {
     pub count: u32,
     /// Items for the drop kinds.
     pub drops: Vec<RoadDrop>,
+    /// Survivor event: the item the survivor asks for.
+    pub food: String,
+    /// Survivor event: the faction that gains reputation.
+    pub faction: String,
+    /// Survivor event: reputation gained when the survivor is fed.
+    pub rep: i32,
 }
 
 /// Root data shape of `data/road_events.json`.
@@ -105,6 +117,12 @@ impl RoadEventsConfig {
             }
             if ev.kind == RoadEventKind::Zombies && ev.zombie.is_empty() {
                 return Err(format!("{}: zombies event needs a zombie kind", ev.id));
+            }
+            if ev.kind == RoadEventKind::Survivor && ev.food.is_empty() {
+                return Err(format!("{}: survivor event needs a food item", ev.id));
+            }
+            if ev.kind == RoadEventKind::Raiders && ev.count == 0 {
+                return Err(format!("{}: raiders event needs a count", ev.id));
             }
             for d in &ev.drops {
                 if d.min > d.max || !(0.0..=1.0).contains(&d.chance) {

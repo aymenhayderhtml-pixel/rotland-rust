@@ -120,28 +120,52 @@ impl CampJobsState {
         wall_hp: &mut f32,
         wall_max: f32,
     ) -> Option<CampJobEffects> {
+        self.tick_hour_scaled(hour_index, storage, wall_hp, wall_max, &[])
+    }
+
+    /// Same as `tick_hour`, but each worker's output is scaled by their morale work speed
+    /// (`speeds` by resident index, missing = 1.0) (V10 P3 RG).
+    pub fn tick_hour_scaled(
+        &mut self,
+        hour_index: i64,
+        storage: &mut Inventory,
+        wall_hp: &mut f32,
+        wall_max: f32,
+        speeds: &[f32],
+    ) -> Option<CampJobEffects> {
         if self.last_hour == Some(hour_index) {
             return None;
         }
         self.last_hour = Some(hour_index);
         let mut fx = CampJobEffects::default();
 
-        let guards = self.worker_count(JobKind::Guard);
-        self.guard_hours += guards;
-        fx.guards = guards;
+        // Effective workers: one per worker, times their morale work speed.
+        let effective = |assignments: &[Option<JobKind>], kind: JobKind| -> f32 {
+            assignments
+                .iter()
+                .enumerate()
+                .filter(|(_, a)| **a == Some(kind))
+                .map(|(i, _)| speeds.get(i).copied().unwrap_or(1.0))
+                .sum()
+        };
+        let guards = effective(&self.assignments, JobKind::Guard);
+        let farmers = effective(&self.assignments, JobKind::Farm);
+        let haulers = effective(&self.assignments, JobKind::Haul);
+        let smelters = effective(&self.assignments, JobKind::Smelt);
+        let repairers = effective(&self.assignments, JobKind::Repair);
 
-        let farmers = self.worker_count(JobKind::Farm);
-        let farm = farmers as f32 * self.config.farm_yield_per_hour;
+        self.guard_hours += guards.round() as u32;
+        fx.guards = guards.round() as u32;
+
+        let farm = farmers * self.config.farm_yield_per_hour;
         self.farm_bonus += farm;
         fx.farm_bonus = farm;
 
-        let haulers = self.worker_count(JobKind::Haul);
-        let carried = take_item(storage, Self::ORE_ITEM, haulers * self.config.haul_ore_per_hour);
+        let carried = take_item(storage, Self::ORE_ITEM, (haulers * self.config.haul_ore_per_hour as f32) as u32);
         self.furnace_ore += carried;
         fx.ore_hauled = carried;
 
-        let smelters = self.worker_count(JobKind::Smelt);
-        let used = self.furnace_ore.min(smelters * self.config.smelt_ore_per_hour);
+        let used = self.furnace_ore.min((smelters * self.config.smelt_ore_per_hour as f32) as u32);
         self.furnace_ore -= used;
         fx.ore_smelted = used;
         self.smelt_remainder += used;
@@ -154,8 +178,7 @@ impl CampJobsState {
             fx.ingots = kept;
         }
 
-        let repairers = self.worker_count(JobKind::Repair);
-        let wanted = repairers as f32 * self.config.repair_hp_per_hour;
+        let wanted = repairers * self.config.repair_hp_per_hour;
         if wanted > 0.0 && wall_max > 0.0 {
             let missing = (wall_max - *wall_hp).max(0.0);
             let healed = wanted.min(missing);

@@ -35,6 +35,15 @@ impl ReclaimState {
         self.towns.get(town).is_some_and(|t| t.reclaimed)
     }
 
+    /// Every freed town id, sorted (the outpost props and prompts read this).
+    pub fn reclaimed_ids(&self) -> Vec<String> {
+        self.towns
+            .iter()
+            .filter(|(_, t)| t.reclaimed)
+            .map(|(id, _)| id.clone())
+            .collect()
+    }
+
     /// Adds kills to `town` and returns its new total.
     pub fn add_kills(&mut self, town: &str, count: u32) -> u32 {
         let entry = self.towns.entry(town.to_string()).or_default();

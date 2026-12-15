@@ -165,3 +165,18 @@ fn lure_range_is_inclusive_and_rejects_nan() {
     assert!(!lure_in_range(4.1, 4.0));
     assert!(!lure_in_range(f32::NAN, 4.0));
 }
+
+#[test]
+fn idle_bob_is_small_and_species_specific() {
+    let (h, p) = (0.12, 0.6);
+    let mut rabbit_top: f32 = 0.0;
+    let mut chicken_low: f32 = 0.0;
+    for i in 0..120 {
+        let t = i as f32 * 0.05;
+        rabbit_top = rabbit_top.max(idle_bob("rabbit", t, h, p));
+        chicken_low = chicken_low.min(idle_bob("chicken", t, h, p));
+    }
+    assert!((rabbit_top - h).abs() < 1e-3, "rabbit hops the full height");
+    assert!((chicken_low + h * 0.5).abs() < 1e-3, "chicken pecks half a hop down");
+    assert_eq!(idle_bob("goat", 0.0, h, p), 0.0);
+}

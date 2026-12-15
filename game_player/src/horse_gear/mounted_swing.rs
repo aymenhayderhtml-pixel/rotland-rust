@@ -40,6 +40,12 @@ pub fn mounted_swing_hits(rider_xz: [f32; 2], target_xz: [f32; 2], reach_m: f32)
     dx * dx + dz * dz <= reach_m * reach_m
 }
 
+/// True when the mounted swing should damage a target: inside reach and not already hit by the
+/// normal swing this frame (one hit per zombie per swing).
+pub fn mounted_swing_takes(rider_xz: [f32; 2], target_xz: [f32; 2], reach_m: f32, already_hit: bool) -> bool {
+    !already_hit && mounted_swing_hits(rider_xz, target_xz, reach_m)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -48,6 +54,12 @@ mod tests {
     fn mounted_swing_reaches_only_inside_reach() {
         assert!(mounted_swing_hits([0.0, 0.0], [1.0, 1.0], 2.2));
         assert!(!mounted_swing_hits([0.0, 0.0], [3.0, 0.0], 2.2));
+    }
+
+    #[test]
+    fn mounted_swing_skips_a_target_already_hit() {
+        assert!(mounted_swing_takes([0.0, 0.0], [1.0, 0.0], 2.2, false));
+        assert!(!mounted_swing_takes([0.0, 0.0], [1.0, 0.0], 2.2, true));
     }
 
     #[test]

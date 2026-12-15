@@ -1,13 +1,15 @@
 //! Horse breeds (draft, courser, mustang). Wild horses get one breed from their spawn seed.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// The three breeds. The order of `Breed::ALL` matches `data/horse_gear.json` `order`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// Saved in the horse record; a horse without one (an old save) is a mustang.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Breed {
     Draft,
     Courser,
+    #[default]
     Mustang,
 }
 
@@ -77,6 +79,38 @@ impl HorseGearConfig {
             max_health_mul: 1.0,
         })
     }
+
+    /// Ride speed multiplier of a breed (no clone: it runs every frame).
+    pub fn speed_mul(&self, breed: Breed) -> f32 {
+        self.breeds.get(breed.key()).map_or(1.0, |s| s.speed_mul)
+    }
+
+    /// Saddlebag weight multiplier of a breed.
+    pub fn carry_mul(&self, breed: Breed) -> f32 {
+        self.breeds.get(breed.key()).map_or(1.0, |s| s.carry_mul)
+    }
+}
+
+impl Default for HorseGearConfig {
+    fn default() -> Self {
+        let stats = |label: &str, speed_mul: f32, carry_mul: f32, max_health_mul: f32| BreedStats {
+            label: label.to_string(),
+            speed_mul,
+            carry_mul,
+            max_health_mul,
+        };
+        Self {
+            order: Breed::ALL.iter().map(|b| b.key().to_string()).collect(),
+            breeds: BTreeMap::from([
+                // data: horse_gear.json breeds.draft
+                ("draft".to_string(), stats("Draft horse", 0.8, 1.5, 1.25)),
+                // data: horse_gear.json breeds.courser
+                ("courser".to_string(), stats("Courser", 1.2, 0.8, 0.9)),
+                // data: horse_gear.json breeds.mustang
+                ("mustang".to_string(), stats("Mustang", 1.0, 1.0, 1.0)),
+            ]),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -106,6 +140,13 @@ mod tests {
         assert!(cfg.stats(Breed::Draft).carry_mul > 1.0);
         assert!(cfg.stats(Breed::Courser).speed_mul > 1.0);
         assert_eq!(cfg.stats(Breed::Mustang).speed_mul, 1.0);
+    }
+
+    #[test]
+    fn breed_survives_save_text_and_the_default_is_mustang() {
+        let text = serde_json::to_string(&Breed::Courser).expect("breed to json");
+        assert_eq!(serde_json::from_str::<Breed>(&text).expect("breed from json"), Breed::Courser);
+        assert_eq!(Breed::default(), Breed::Mustang);
     }
 
     #[test]

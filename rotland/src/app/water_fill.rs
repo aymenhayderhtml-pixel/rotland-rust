@@ -24,7 +24,8 @@ pub(super) fn fill_spot(
     };
     let driving = actors.riding.car_id().is_some()
         || actors.riding.boat_id().is_some()
-        || actors.riding.horse_id().is_some();
+        || actors.riding.horse_id().is_some()
+        || actors.riding.raft_id().is_some();
     if driving {
         return false;
     }

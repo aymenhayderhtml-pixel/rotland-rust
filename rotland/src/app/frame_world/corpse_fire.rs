@@ -46,11 +46,19 @@ pub(super) fn corpse_block(dt: f32, play: &mut PlaySide, actors: &mut ActorsStat
 pub(super) fn fire_block(play: &mut PlaySide, ui: &mut UiState, focus: &mut Focus) {
     let ppos = focus.ppos;
     let pressed = focus.pressed;
+    let shift = focus.shift;
     let npc = focus.npc.take();
     let corpse_prompt = focus.corpse_prompt.take();
     let corpse_dist = focus.corpse_dist;
     let car_dist = focus.car_dist;
     let car_prompt = focus.car_prompt.take();
+    // new: DECISIONS 2026-12-15 (fallback morning hour when the claims data is missing; W0-FATIGUE)
+    let sleep_hour = play
+        .play
+        .as_ref()
+        .and_then(|p| p.claims.config().map(|c| c.sleep_hour))
+        .unwrap_or(6.0);
+    let mut slept_on_ground = false;
     if let Some(play_state) = play.play.as_mut() {
         let mut fire_prompt = None;
         let mut fire_dist = f32::INFINITY;
@@ -66,18 +74,32 @@ pub(super) fn fire_block(play: &mut PlaySide, ui: &mut UiState, focus: &mut Focu
                 })
             {
                 fire_dist = fire.distance_flat(ppos);
-                fire_prompt = Some(fire.prompt(Some(&play_state.inventory)).to_string());
+                let lit = fire.is_lit();
+                let prompt = fire.prompt(Some(&play_state.inventory)).to_string();
+                fire_prompt = Some(if lit {
+                    format!("{prompt}   [Shift+E] Rest on the ground")
+                } else {
+                    prompt
+                });
                 if pressed {
                     // The press was used at the fire: no other E action may use it this frame (R51-06b)
                     focus.pressed = false;
-                    match fire.interact(&mut play_state.inventory) {
-                        game::CampfireInteractResult::OpenCrafting => open_crafting = true,
-                        game::CampfireInteractResult::Relit => {
-                            play_state.show_toast("The fire is burning again".into());
-                            play_state.hotbar.on_inventory_changed(&play_state.inventory);
-                        }
-                        game::CampfireInteractResult::NeedsWood => {
-                            play_state.show_toast("Needs wood".into())
+                    if lit && shift {
+                        // new: V3 W0 (Shift+E at a lit fire sleeps on the ground, half fatigue left)
+                        play_state.fatigue.state.rest(&play_state.fatigue.cfg, false);
+                        play_state.claims.pending_save = true;
+                        play_state.show_toast("You sleep on the ground until morning".into());
+                        slept_on_ground = true;
+                    } else {
+                        match fire.interact(&mut play_state.inventory) {
+                            game::CampfireInteractResult::OpenCrafting => open_crafting = true,
+                            game::CampfireInteractResult::Relit => {
+                                play_state.show_toast("The fire is burning again".into());
+                                play_state.hotbar.on_inventory_changed(&play_state.inventory);
+                            }
+                            game::CampfireInteractResult::NeedsWood => {
+                                play_state.show_toast("Needs wood".into())
+                            }
                         }
                     }
                 }
@@ -95,5 +117,12 @@ pub(super) fn fire_block(play: &mut PlaySide, ui: &mut UiState, focus: &mut Focu
         focus.corpse_prompt = corpse_prompt;
         focus.free = free;
         focus.npc = npc;
+    }
+    // A ground sleep moves the clock to the sleep hour, the same way the claim bed does.
+    if slept_on_ground {
+        let now = play.clock.hour;
+        let hours = if now < sleep_hour { sleep_hour - now } else { 24.0 - now + sleep_hour };
+        play.clock.advance_hours(hours);
+        play.hour = play.clock.hour;
     }
 }

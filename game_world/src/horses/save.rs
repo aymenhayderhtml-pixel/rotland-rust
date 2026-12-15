@@ -1,5 +1,6 @@
 //! List-based serialization for tamed horses and tamed wild-horse UIDs.
 
+use game_player::horse_gear::Breed;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
@@ -41,6 +42,12 @@ pub struct HorseRecord {
     /// Saddle on (R52-06). Missing in old saves: not saddled.
     #[serde(default)]
     pub saddled: bool,
+    /// Horse barding fitted (V10 V7). Missing in old saves: no barding.
+    #[serde(default)]
+    pub barded: bool,
+    /// The horse's breed (V10 V7), seeded by its id. Missing in old saves: mustang.
+    #[serde(default)]
+    pub breed: Breed,
     /// Health 0..max (R53-09). Missing in old saves: full health.
     #[serde(default = "default_hp")]
     pub hp: f32,
@@ -67,6 +74,8 @@ impl HorseRecord {
             yaw: h.yaw,
             fed: FED_START,
             saddled: false,
+            barded: false,
+            breed: h.breed(),
             hp: default_hp(),
             dead: false,
             flee_s: 0.0,
@@ -129,6 +138,7 @@ pub fn to_save_with_health(
         .map(|h| HorseRecord {
             fed: care.fed,
             saddled: care.saddled,
+            barded: care.barded,
             hp,
             dead,
             flee_s,
@@ -166,6 +176,7 @@ pub fn from_save(val: &serde_json::Value) -> HorseSaveData {
         .map(|rec: &HorseRecord| HorseCare {
             fed: rec.fed,
             saddled: rec.saddled,
+            barded: rec.barded,
             name: rec.name.clone(),
         })
         .unwrap_or_default();
@@ -224,6 +235,11 @@ fn parse_record(val: &serde_json::Value) -> Option<HorseRecord> {
             .filter(|v| v.is_finite())
             .unwrap_or_else(default_fed),
         saddled: obj.get("saddled").and_then(|v| v.as_bool()).unwrap_or(false),
+        barded: obj.get("barded").and_then(|v| v.as_bool()).unwrap_or(false),
+        breed: obj
+            .get("breed")
+            .and_then(|v| serde_json::from_value::<Breed>(v.clone()).ok())
+            .unwrap_or_default(),
         hp: obj
             .get("hp")
             .and_then(|v| v.as_f64())
@@ -233,4 +249,40 @@ fn parse_record(val: &serde_json::Value) -> Option<HorseRecord> {
         dead: obj.get("dead").and_then(|v| v.as_bool()).unwrap_or(false),
         flee_s: finite_f32("flee_s"),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn horse(id: u64) -> TamedHorse {
+        TamedHorse {
+            id,
+            wild_uid: Some(id),
+            coat: HorseCoat::Bay,
+            name: "Bay".to_string(),
+            mode: HorseMode::Follow,
+            position: Vec3::new(1.0, 2.0, 3.0),
+            yaw: 0.0,
+            clip: "idle".to_string(),
+            speed: 0.0,
+        }
+    }
+
+    #[test]
+    fn saved_breed_and_barding_round_trip() {
+        let care = HorseCare { barded: true, ..HorseCare::default() };
+        let json = to_save_with_care(&[horse(1)], &[], &care);
+        let data = from_save(&json);
+        assert_eq!(data.horses[0].breed, Breed::for_seed(1));
+        assert!(data.care.barded);
+    }
+
+    #[test]
+    fn old_save_without_breed_loads_as_mustang() {
+        let old = serde_json::json!({"horses": [{"id": 7, "x": 0.0, "y": 0.0, "z": 0.0, "yaw": 0.0}]});
+        let data = from_save(&old);
+        assert_eq!(data.horses[0].breed, Breed::Mustang);
+        assert!(!data.care.barded);
+    }
 }

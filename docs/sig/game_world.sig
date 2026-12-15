@@ -304,6 +304,7 @@ Dogs::has_dog(&self) -> bool
 Dogs::dog(&self) -> Option<&Dog>
 Dogs::dog_mut(&mut self) -> Option<&mut Dog>
 Dogs::strays(&self) -> &[Stray]
+Dogs::stray_near(&self, at: Vec3, reach: f32) -> Option<&Stray> // The nearest stray within `reach` of `at` (adopt it with one food item).
 Dogs::dead_count(&self) -> i32
 Dogs::is_tamed(&self, lot_id: &str) -> bool
 Dogs::toggle_stay(&mut self) // Orders the dog to sit where it is or follow again (matching G key).
@@ -489,11 +490,12 @@ pub struct CareConfig { names: Vec<String>, horse_price: i32, saddle_price: i32,
 CareConfig::from_json(text: &str) -> Result<Self, String> // Parses `horse_care.json` text and checks it.
 CareConfig::from_repo() -> Result<Self, String> // Loads `data/horse_care.json`.
 CareConfig::validate(&self) -> Result<(), String> // Checks that the values are in a playable range.
-pub struct HorseCare { fed: f32, saddled: bool, name: String } // The owned horse's care state: how fed it is, whether it has a saddle on, and its name.
+pub struct HorseCare { fed: f32, saddled: bool, barded: bool, name: String } // The owned horse's care state: how fed it is, whether it has a saddle or barding on, and its name.
 pub fn tick_fed(care: &mut HorseCare, dt: f32, galloping: bool, cfg: &CareConfig) // Fed falls while time passes, and faster while galloping. Clamped to 0..feed_max.
 pub fn is_hungry(care: &HorseCare, cfg: &CareConfig) -> bool // True when the horse is hungry (no gallop).
 pub fn try_feed(care: &mut HorseCare, bag: &mut Inventory, cfg: &CareConfig,) -> Result<String, &'static str> // Feeds the horse one food item from the bag (the first food in id order that the bag holds).
 pub fn try_saddle(care: &mut HorseCare, bag: &mut Inventory) -> Result<String, &'static str> // Puts a saddle on the horse, using one saddle item from the bag.
+pub fn try_barding(care: &mut HorseCare, bag: &mut Inventory, item: &str) -> Result<(), &'static str> // Fits horse barding from the bag (V10 V7): one `item` gives the horse armor for good.
 pub fn whistle_ready(cooldown_s: f32) -> bool // The whistle is ready when its cooldown has run out.
 pub fn pick_name(seed: u64, cfg: &CareConfig) -> String // A name from the list, the same for the same seed. Seeds 0..8 give 8 different names.
 pub fn buy_horse(wallet: &mut Wallet, has_horse: bool, cfg: &CareConfig) -> Result<(), String> // Buys a horse with dollars from the wallet. Only one horse at a time.
@@ -559,7 +561,7 @@ pub struct RunConfig { limit_s: f32, stuck_s: f32, progress_m: f32, arrive_m: f3
 
 game_world/src/horses/save.rs
 pub const HORSE_SAVE_ID: &str // Key inside `systems.extra` for saved horses (`extra["horses"]`).
-pub struct HorseRecord { id: u64, wild_uid: Option<u64>, coat: HorseCoat, name: String, mode: HorseMode, x: f32, y: f32, z: f32, yaw: f32, fed: f32, saddled: bool, hp: f32, dead: bool, flee_s: f32 } // Serializable snapshot of one tamed horse.
+pub struct HorseRecord { id: u64, wild_uid: Option<u64>, coat: HorseCoat, name: String, mode: HorseMode, x: f32, y: f32, z: f32, yaw: f32, fed: f32, saddled: bool, barded: bool, breed: Breed, hp: f32, dead: bool, flee_s: f32 } // Serializable snapshot of one tamed horse.
 HorseRecord::from_horse(h: &TamedHorse) -> Self // Builds a save record from a live `TamedHorse` (with the default care: fed, no saddle).
 HorseRecord::to_horse(&self) -> TamedHorse // Reconstructs a `TamedHorse` from a saved record in idle rest pose.
 pub struct HorseSaveData { horses: Vec<HorseRecord>, tamed_wild_ids: Vec<u64>, care: HorseCare } // Complete saved horse state (`extra["horses"]`).
@@ -578,6 +580,7 @@ pub enum HorseMode { Follow, Stay } // Companion behavior order for a tamed hors
 HorseMode::label(&self) -> &'static str // Human-readable mode label.
 HorseMode::from_str_loose(s: &str) -> Self // Parses a mode string case-insensitively, defaulting to `Follow`.
 pub struct TamedHorse { id: u64, wild_uid: Option<u64>, coat: HorseCoat, name: String, mode: HorseMode, position: Vec3, yaw: f32, clip: String, speed: f32 } // Persistent state of a player's tamed horse.
+TamedHorse::breed(&self) -> Breed // The horse's breed (V10 V7): seeded by its id, so the same horse always keeps the same breed.
 pub struct WildTameState { trust: f32, feeds: u32, eat_timer: f32, feed_cooldown: f32, calm_trust: f32, spooked: bool, spook_timer: f32 } // Per-horse taming progress while a wild horse is being approached and fed.
 pub enum TameOutcome { None, Eating, Fed, Tamed, Spooked } // Result of a taming tick or scare event for a wild horse.
 
@@ -650,6 +653,7 @@ pub fn wander_target(home: Vec2, radius: f32, roll_angle: f32, roll_dist: f32) -
 pub fn step_toward(pos: Vec2, target: Vec2, speed: f32, dt: f32) -> Vec2 // Moves `pos` toward `target` by at most `speed * dt`. Lands exactly on the target when close.
 pub fn hop_height(t: f32, period: f32, height: f32) -> f32 // Height above the ground of a hop at time `t` (seconds). Always 0..=`height`.
 pub fn lure_in_range(dist_m: f32, range_m: f32) -> bool // True when food in hand is close enough to lure an animal.
+pub fn idle_bob(species: &str, clock: f32, hop_height_m: f32, hop_period_s: f32) -> f32 // Height offset of the small idle bob of one animal at `clock` seconds:
 
 game_world/src/melee.rs
 pub struct Attacker { id: u64, position: Vec3, facing: Vec3, eye: Vec3 } // The one who swings. `facing` gives the swing direction; its height is ignored.
@@ -858,6 +862,7 @@ Raiders::tick(&mut self, dt: f32, world: &RaiderWorld) -> RaiderFrame // Steps e
 Raiders::hit(&mut self, id: u64, damage: f32, _knockback: Vec3) -> bool // A hit from the player (gun, bow or melee). Returns true when it killed.
 Raiders::gun_targets(&self) -> Vec<GunTarget> // Living raiders as gun targets.
 Raiders::melee_targets(&self) -> Vec<MeleeTarget> // Living raiders as melee targets.
+Raiders::spawn_ambush(&mut self, at: Vec3, want: usize, ground: &dyn Fn(f32, f32) -> Option<f32>,) -> usize // Spawns an ambush group at `at` (a roadside event). Returns how many appeared.
 
 game_world/src/raiders/state.rs
 pub const FIRST_RAIDER_ID: u64 // Raiders start their ids here so they never collide with zombies (from 100),
@@ -870,9 +875,9 @@ Raider::health_fraction(&self) -> f32 // Health as 0.0..=1.0 (0 when max is 0).
 Raider::is_dead(&self) -> bool // True once killed (the body may still be there).
 
 game_world/src/road_events/config.rs
-pub enum RoadEventKind { Message, DropAhead, DropAtPlayer, Zombies } // What a roadside event does once it fires.
+pub enum RoadEventKind { Message, DropAhead, DropAtPlayer, Zombies, WoundedDog, Survivor, Raiders } // What a roadside event does once it fires.
 pub struct RoadDrop { item: String, min: u32, max: u32, chance: f32 } // One item an event may drop: a count in `min..=max`, rolled with its own chance.
-pub struct RoadEventDef { id: String, kind: RoadEventKind, title: String, text: String, weight: f32, zombie: String, count: u32, drops: Vec<RoadDrop> } // One roadside event definition.
+pub struct RoadEventDef { id: String, kind: RoadEventKind, title: String, text: String, weight: f32, zombie: String, count: u32, drops: Vec<RoadDrop>, food: String, faction: String, rep: i32 } // One roadside event definition.
 pub struct RoadEventsConfig { distance_per_roll_m: f32, roll_chance: f32, spawn_ahead_m: f32, hud_seconds: f32, events: Vec<RoadEventDef> } // Root data shape of `data/road_events.json`.
 RoadEventsConfig::from_json(text: &str) -> Result<Self, String> // Parses and checks JSON text.
 RoadEventsConfig::from_repo() -> Result<Self, String> // Loads `data/road_events.json` from the repository path.
@@ -885,12 +890,17 @@ pub mod state
 game_world/src/road_events/state.rs
 pub const ROAD_EVENTS_SAVE_ID: &str // The save key for this runtime (`systems.extra`).
 pub struct RoadEventHit { event: RoadEventDef, drops: Vec<(String, u32)> } // One event that fired, with its drops already rolled.
-pub struct RoadEventsState { cfg: RoadEventsConfig, rng: u64, travelled_m: f32, seen: HashSet<String> } // The roadside event state: a tiny seeded RNG, the distance since the last roll and the seen ids.
+pub struct PendingRoadEvent { position: Vec3, food: String, faction: String, rep: i32, drops: Vec<(String, u32)> } // A roadside survivor waiting at a spot: E gives one food for reputation and items.
+pub struct RoadEventsState { cfg: RoadEventsConfig, rng: u64, travelled_m: f32, seen: HashSet<String>, pending: Vec<PendingRoadEvent> } // The roadside event state: a tiny seeded RNG, the distance since the last roll and the seen ids.
 RoadEventsState::new(cfg: RoadEventsConfig, seed: u64) -> Self // A fresh state for `seed` (same seed, same events).
 RoadEventsState::config(&self) -> &RoadEventsConfig // The numbers in use.
 RoadEventsState::seen_count(&self) -> usize // Ids of the events that already fired.
+RoadEventsState::pending(&self) -> &[PendingRoadEvent] // The survivors waiting for food.
+RoadEventsState::push_pending(&mut self, pending: PendingRoadEvent) // Queues a waiting survivor.
+RoadEventsState::pending_near(&self, at: Vec3, reach: f32) -> Option<(usize, &PendingRoadEvent)> // The nearest pending event within `reach` of `at`, with its index.
+RoadEventsState::resolve_pending(&mut self, index: usize) -> Option<PendingRoadEvent> // Removes the pending event at `index` (the player handled it).
 RoadEventsState::add_road_distance(&mut self, metres: f32) -> Vec<RoadEventHit> // Adds `metres` of road travelled and returns the events that fired on the way.
-RoadEventsState::to_save(&self) -> serde_json::Value // The save value: seen ids, distance and the RNG state.
+RoadEventsState::to_save(&self) -> serde_json::Value // The save value: seen ids, distance, the RNG state and the waiting survivors.
 RoadEventsState::from_save(&mut self, value: &serde_json::Value) -> Result<(), String> // Reads a saved value back. Unknown ids are kept so they stay seen.
 
 game_world/src/safe_house.rs

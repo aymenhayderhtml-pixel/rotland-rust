@@ -104,6 +104,15 @@ pub(in crate::app) fn step_melee_and_respawn(
             );
         }
     }
+    // V10 V7: a swing from the saddle also hits the zombies beside the horse, but never the ones
+    // the normal swing already hit this frame
+    if let Some((def, _)) = swung.as_ref()
+        && actors.riding.horse_id().is_some()
+        && let Some(z) = actors.zombies.as_mut()
+    {
+        let already_hit: &[u64] = actors.combat.as_ref().map_or(&[], |c| c.hit_ids.as_slice());
+        crate::horse_ride::weapon::mounted_swing(true, Some(def), p.position, already_hit, z);
+    }
     swung
 }
 

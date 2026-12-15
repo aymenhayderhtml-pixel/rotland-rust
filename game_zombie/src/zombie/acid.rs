@@ -64,6 +64,7 @@ impl AcidBlob {
     pub fn splash(&self) -> AcidSplash {
         AcidSplash {
             pos: self.to,
+            from: self.from,
             radius: self.radius,
             seconds: self.seconds,
             damage: self.damage,
@@ -77,6 +78,8 @@ impl AcidBlob {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AcidSplash {
     pub pos: Vec3,
+    /// Where the blob was launched from (the spitter), for front/back checks.
+    pub from: Vec3,
     pub radius: f32,
     pub seconds: f32,
     /// One-off hit on whoever stands in it when it lands.
@@ -204,6 +207,7 @@ mod tests {
     fn splash(pos: Vec3, player_dps: f32, zombie_dps: f32) -> AcidSplash {
         AcidSplash {
             pos,
+            from: Vec3::ZERO,
             radius: 2.0,
             seconds: 3.0,
             damage: 5.0,

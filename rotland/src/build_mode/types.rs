@@ -25,6 +25,8 @@ pub const PARTS_ORDER: &[&str] = &[
     "reload_bench",
     "tanning_rack",
     "rain_collector",
+    // V10 RD: the shore dock where rafts park.
+    "dock",
     // V10 W5 B3: trap parts (placed by rotland/src/traps, not the base grid).
     "trap_spike_strip",
     "trap_barbed_wire",
@@ -70,6 +72,8 @@ pub fn part_model_name(part_id: &str) -> String {
         "furnace" | "chem_bench" | "reload_bench" | "tanning_rack" | "rain_collector" => {
             part_id.to_string()
         }
+        // V10 RD: the dock model is assets/models/vehicles/dock.glb.
+        "dock" => part_id.to_string(),
         // V10 W5 B3 traps: assets/models/props/trap_*.glb, named after the part.
         part if part.starts_with("trap_") => part.to_string(),
         // V10 W6 B7 furniture: assets/models/furniture/<part>.glb, named after the part.
@@ -121,6 +125,7 @@ pub fn part_display_name(part_id: &str) -> String {
         "reload_bench" => "Reloading Bench",
         "tanning_rack" => "Tanning Rack",
         "rain_collector" => "Rain Collector",
+        "dock" => "Dock",
         "trap_spike_strip" => "Spike Strip",
         "trap_barbed_wire" => "Barbed Wire",
         "trap_blade" => "Blade Trap",

@@ -20,6 +20,14 @@ impl RaftKind {
         }
     }
 
+    /// The short name used in raft ids (`raft_cargo_0`, `raft_skiff_0`).
+    pub fn id_prefix(self) -> &'static str {
+        match self {
+            RaftKind::Cargo => "cargo",
+            RaftKind::Skiff => "skiff",
+        }
+    }
+
     /// The tuning block for this kind in `RaftsConfig`.
     pub fn tuning(self, cfg: &super::config::RaftsConfig) -> &RaftTuning {
         match self {

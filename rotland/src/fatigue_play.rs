@@ -23,6 +23,11 @@ impl FatiguePlay {
         Self { cfg, state: FatigueState::new() }
     }
 
+    /// Adds the fatigue of one piece of work (melee swing, mine hit) from data/fatigue.json.
+    pub fn add_work(&mut self, amount: f32) {
+        self.state.add_work(&self.cfg, amount);
+    }
+
     /// Stamina regen multiplier from the current fatigue.
     pub fn regen_multiplier(&self) -> f32 {
         self.state.regen_multiplier(&self.cfg)

@@ -115,3 +115,14 @@ fn the_repo_story_loads() {
     assert_eq!(cfg.acts.len(), 5);
     assert!(cfg.acts.iter().all(|a| a.notes.len() >= 2));
 }
+
+#[test]
+fn notes_and_tapes_get_different_props() {
+    let cfg = config();
+    assert!(cfg.props.scale > 0.0);
+    let paper = QuestNote { id: "p".into(), title: "Ward log".into(), text: "x".into(), pos: [0.0; 3] };
+    let tape = QuestNote { title: "Lab tape: day 9".into(), ..paper.clone() };
+    assert_eq!(cfg.note_prop(&paper), cfg.props.note);
+    assert_eq!(cfg.note_prop(&tape), cfg.props.tape);
+    assert_ne!(cfg.props.note, cfg.props.tape);
+}

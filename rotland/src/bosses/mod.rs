@@ -2,11 +2,13 @@
 //! file spawns the boss zombie, syncs its health into the boss state, and remembers dead bosses.
 //! The per-frame hook is in `step.rs`, the HUD bar in `draw.rs`.
 
+pub mod abilities;
 pub mod draw;
 pub mod step;
 
 use std::collections::{BTreeSet, HashMap};
 
+use self::abilities::Running;
 use game::bosses::{BossConfig, BossDef, BossState};
 use game::Health;
 use glam::Vec3;
@@ -27,6 +29,8 @@ pub struct BossRuntime {
     zombie_ids: HashMap<String, u64>,
     /// Boss ids that are dead for good (saved).
     killed: BTreeSet<String>,
+    /// The charge or burrow a boss is playing out right now.
+    running: HashMap<String, Running>,
 }
 
 /// A boss that died this frame: its id and where its zombie fell.
@@ -44,6 +48,39 @@ pub fn build(killed: &[String]) -> Option<BossRuntime> {
     }
 }
 
+/// Builds the runtime from a saved `bosses` value: the killed ids and each boss's damaged health.
+/// The old save format (a plain id array) still loads.
+pub fn build_from_save(value: &serde_json::Value) -> Option<BossRuntime> {
+    let (killed, health) = parse_save(value);
+    let mut runtime = build(&killed)?;
+    runtime.restore_health(&health);
+    Some(runtime)
+}
+
+/// Reads a saved `bosses` value. The old format is a plain id array; the new one is
+/// `{"killed": [ids], "health": {boss id: hp}}`.
+pub fn parse_save(value: &serde_json::Value) -> (Vec<String>, HashMap<String, f32>) {
+    if let Some(ids) = value.as_array() {
+        let killed = ids.iter().filter_map(|v| v.as_str().map(str::to_string)).collect();
+        return (killed, HashMap::new());
+    }
+    let killed: Vec<String> = value
+        .get("killed")
+        .and_then(|v| v.as_array())
+        .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect())
+        .unwrap_or_default();
+    let health: HashMap<String, f32> = value
+        .get("health")
+        .and_then(|v| v.as_object())
+        .map(|o| {
+            o.iter()
+                .filter_map(|(id, hp)| hp.as_f64().map(|h| (id.clone(), h as f32)))
+                .collect()
+        })
+        .unwrap_or_default();
+    (killed, health)
+}
+
 impl BossRuntime {
     /// Builds the runtime from the config and the saved killed ids. Killed bosses never spawn.
     pub fn new(cfg: BossConfig, killed: &[String]) -> Self {
@@ -53,12 +90,35 @@ impl BossRuntime {
             .filter(|id| cfg.by_id(id).is_some())
             .cloned()
             .collect();
-        Self { cfg, states, zombie_ids: HashMap::new(), killed }
+        Self { cfg, states, zombie_ids: HashMap::new(), killed, running: HashMap::new() }
     }
 
     /// Killed boss ids, for the save.
     pub fn killed_list(&self) -> Vec<String> {
         self.killed.iter().cloned().collect()
+    }
+
+    /// The `bosses` save value: killed ids and each boss's current health.
+    pub fn to_save(&self) -> serde_json::Value {
+        let health: serde_json::Map<String, serde_json::Value> = self
+            .states
+            .iter()
+            .map(|(id, s)| (id.clone(), serde_json::json!(s.health())))
+            .collect();
+        serde_json::json!({ "killed": self.killed_list(), "health": health })
+    }
+
+    /// Restores each non-killed boss's saved health (clamped; unknown ids are ignored).
+    pub fn restore_health(&mut self, health: &HashMap<String, f32>) {
+        for (id, hp) in health {
+            if self.killed.contains(id) {
+                continue;
+            }
+            let Some(def) = self.cfg.by_id(id) else { continue };
+            if let Some(state) = self.states.get_mut(id) {
+                state.restore_health(def, *hp);
+            }
+        }
     }
 
     /// The data of a boss (unique item, journal id, name).
@@ -74,7 +134,10 @@ impl BossRuntime {
         if self.killed.contains(&def.id) || self.zombie_ids.contains_key(&def.id) {
             return None;
         }
-        let zid = z.spawn_kind(&def.base_kind, at)?;
+        // V10 RA: the boss draws as its base kind's model, scaled up and tinted (the look is
+        // built in `zombies::Zombies::new` from data/bosses.json).
+        let look = format!("boss_{}", def.id);
+        let zid = z.spawn_kind_look(&def.base_kind, at, Some(look.as_str()))?;
         // The zombie body carries the boss health; a boss that left the place keeps its health.
         let health = self.states.get(&def.id).map_or(def.max_health, BossState::health);
         if let Some(zb) = z.list.iter_mut().find(|q| q.id == zid) {
@@ -93,6 +156,7 @@ impl BossRuntime {
         if let Some(zid) = self.zombie_ids.remove(&def.id) {
             z.despawn(&[zid]);
             z.boss_armor.remove(&zid);
+            self.running.remove(&def.id);
         }
     }
 
@@ -121,6 +185,7 @@ impl BossRuntime {
             if let Some(zid) = self.zombie_ids.remove(&bid) {
                 z.boss_armor.remove(&zid);
             }
+            self.running.remove(&bid);
             if self.states.get(&bid).is_some_and(|s| s.is_dead()) {
                 self.killed.insert(bid);
             }
@@ -139,5 +204,45 @@ impl BossRuntime {
         }
         let state = self.states.get(&def.id)?;
         Some((def.name.as_str(), state.health_frac()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn runtime() -> BossRuntime {
+        build(&[]).expect("data/bosses.json loads")
+    }
+
+    #[test]
+    fn damaged_boss_health_round_trips_through_the_save() {
+        let mut rt = runtime();
+        let def = rt.cfg.bosses[0].clone();
+        let state = rt.states.get_mut(&def.id).expect("boss state");
+        state.restore_health(&def, def.max_health * 0.4);
+        let saved = rt.to_save();
+        let back = build_from_save(&saved).expect("save loads");
+        let hp = back.states[&def.id].health();
+        assert!((hp - def.max_health * 0.4).abs() < 0.01, "damaged health kept: {hp}");
+        assert!(back.killed_list().is_empty());
+    }
+
+    #[test]
+    fn an_old_plain_id_array_save_still_loads_killed() {
+        let def = runtime().cfg.bosses[0].clone();
+        let old = serde_json::json!([def.id.clone()]);
+        let back = build_from_save(&old).expect("old save loads");
+        assert_eq!(back.killed_list(), vec![def.id]);
+    }
+
+    #[test]
+    fn killed_ids_and_health_are_both_saved() {
+        let mut rt = runtime();
+        let def = rt.cfg.bosses[0].clone();
+        rt.killed.insert(def.id.clone());
+        let (killed, health) = parse_save(&rt.to_save());
+        assert_eq!(killed, vec![def.id.clone()]);
+        assert!(health.contains_key(&def.id));
     }
 }

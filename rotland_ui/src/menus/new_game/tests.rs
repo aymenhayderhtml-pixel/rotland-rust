@@ -61,3 +61,24 @@ fn open_keeps_the_slot_and_reloads_nothing() {
     assert_eq!(s.slot, 2);
     assert_eq!(s.setup.profession, "medic");
 }
+
+fn boon(id: &str) -> game::endgame::BoonDef {
+    game::endgame::BoonDef {
+        id: id.to_string(),
+        label: format!("Boon {id}"),
+        kind: game::endgame::BoonKind::XpPercent { percent: 5.0 },
+    }
+}
+
+#[test]
+fn boons_fill_once_and_the_first_is_picked() {
+    let mut s = state();
+    s.set_boons(vec![boon("a"), boon("b")]);
+    assert_eq!(s.picked_boon.as_deref(), Some("a"));
+    s.picked_boon = Some("b".to_string());
+    s.set_boons(vec![boon("a")]);
+    assert_eq!(s.picked_boon.as_deref(), Some("b"), "a second fill is ignored");
+    s.open(2);
+    assert!(s.boons.is_empty(), "another slot clears the picker");
+    assert_eq!(s.picked_boon, None);
+}

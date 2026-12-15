@@ -24,6 +24,7 @@ pub fn list_label(target: Option<&StorageTarget>) -> &'static str {
         Some(StorageTarget::Horse) => "In the saddlebags",
         Some(StorageTarget::Boat(_)) => "In the boat hold",
         Some(StorageTarget::Cart(_)) => "In the cart",
+        Some(StorageTarget::Raft(_)) => "In the raft hold",
     }
 }
 

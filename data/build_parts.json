@@ -240,6 +240,16 @@
       "hp": 100.0,
       "cost": { "wood": 4, "cloth": 2, "scrap_metal": 2 },
       "blocksZombies": true
+    },
+    "dock": {
+      "id": "dock",
+      "name": "Dock",
+      "snap": "cell",
+      "footprint": [[0, 0]],
+      "height": 0.4,
+      "hp": 120.0,
+      "cost": { "wood": 6, "scrap_metal": 2 },
+      "blocksZombies": false
     }
   }
 }

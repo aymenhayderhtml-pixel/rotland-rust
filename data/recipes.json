@@ -52,5 +52,8 @@
   {"id": "gear_scrap_legs", "name": "Scrap Legs Gear", "station": "campfire", "inputs": [{"id": "scrap_metal", "count": 5}, {"id": "leather", "count": 1}], "outputs": [{"id": "gear_scrap_legs", "count": 1}], "time": 8},
   {"id": "gear_military_head", "name": "Military Head Gear", "station": "campfire", "inputs": [{"id": "scrap_metal", "count": 4}, {"id": "leather", "count": 3}, {"id": "cloth", "count": 2}], "outputs": [{"id": "gear_military_head", "count": 1}], "time": 8},
   {"id": "gear_military_body", "name": "Military Body Gear", "station": "campfire", "inputs": [{"id": "scrap_metal", "count": 4}, {"id": "leather", "count": 3}, {"id": "cloth", "count": 2}], "outputs": [{"id": "gear_military_body", "count": 1}], "time": 12},
-  {"id": "gear_military_legs", "name": "Military Legs Gear", "station": "campfire", "inputs": [{"id": "scrap_metal", "count": 4}, {"id": "leather", "count": 3}, {"id": "cloth", "count": 2}], "outputs": [{"id": "gear_military_legs", "count": 1}], "time": 8}
+  {"id": "gear_military_legs", "name": "Military Legs Gear", "station": "campfire", "inputs": [{"id": "scrap_metal", "count": 4}, {"id": "leather", "count": 3}, {"id": "cloth", "count": 2}], "outputs": [{"id": "gear_military_legs", "count": 1}], "time": 8},
+  {"id": "horse_barding", "name": "Horse Barding", "station": "hand", "inputs": [{"id": "leather", "count": 3}, {"id": "scrap_metal", "count": 2}], "outputs": [{"id": "horse_barding", "count": 1}], "time": 20},
+  {"id": "cargo_raft", "name": "Cargo Raft", "station": "hand", "inputs": [{"id": "scrap_metal", "count": 12}, {"id": "wood", "count": 8}], "outputs": [{"id": "cargo_raft", "count": 1}], "time": 8},
+  {"id": "skiff", "name": "Skiff", "station": "hand", "inputs": [{"id": "scrap_metal", "count": 4}, {"id": "wood", "count": 2}], "outputs": [{"id": "skiff", "count": 1}], "time": 5}
 ]

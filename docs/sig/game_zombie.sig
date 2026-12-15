@@ -29,6 +29,7 @@ BossState::phase_index(&self) -> usize
 BossState::phase<'a>(&self, def: &'a BossDef) -> &'a BossPhase // The active phase (index is kept inside the list by `apply_hit`).
 BossState::apply_hit(&mut self, def: &BossDef, amount: f32, from_back: bool, ap: bool) -> HitOutcome // Takes one hit. Phases only move forward. A dead boss takes nothing.
 BossState::sync_health(&mut self, def: &BossDef, health: f32) // Mirrors the boss zombie's health (armor is already applied to it by the zombie hit). Moves
+BossState::restore_health(&mut self, def: &BossDef, health: f32) // Restores a saved health value (clamped to `0..=max`) and the phase that fits it. A boss saved
 BossState::tick(&mut self, def: &BossDef, dt: f32, target_dist_m: f32) -> Vec<BossAction> // Advances cooldowns and returns the actions this phase allows. `target_dist_m` is the
 
 game_zombie/src/chasing.rs
@@ -611,7 +612,7 @@ AcidBlob::from_spit(spit: SpecialSpit, from: Vec3) -> Self // A blob launched fr
 AcidBlob::progress(&self) -> f32 // Flight progress in `0..=1`.
 AcidBlob::step(&mut self, dt: f32) -> (Vec3, bool) // Advances the blob by `dt`. Returns its position this frame and whether it landed (last step).
 AcidBlob::splash(&self) -> AcidSplash // The puddle this blob leaves when it lands.
-pub struct AcidSplash { pos: Vec3, radius: f32, seconds: f32, damage: f32, player_dps: f32, zombie_dps: f32 } // Where an acid blob landed and what it does there.
+pub struct AcidSplash { pos: Vec3, from: Vec3, radius: f32, seconds: f32, damage: f32, player_dps: f32, zombie_dps: f32 } // Where an acid blob landed and what it does there.
 AcidSplash::hits(&self, point: Vec3) -> bool // True when `point` is inside the splash (flat distance, so height does not matter).
 pub struct AcidPuddle { pos: Vec3, radius: f32, remaining: f32, duration: f32, player_dps: f32, zombie_dps: f32 } // One puddle on the ground, fading as its seconds run out.
 AcidPuddle::alpha(&self) -> f32 // Remaining lifetime fraction in `0.0..=1.0` (for the ground disc's fade).

@@ -470,6 +470,7 @@ CampJobsState::job_of(&self, worker: usize) -> Option<JobKind> // The job of one
 CampJobsState::assign(&mut self, worker: usize, job: Option<JobKind>) -> Result<(), String> // Gives a camp member a job (`None` clears it). Fails when the job is full.
 CampJobsState::spot(&self, kind: JobKind, center: Vec3, yaw: f32) -> Vec3 // Where a worker of this job stands, in world space (camp local rotated by the camp yaw).
 CampJobsState::tick_hour(&mut self, hour_index: i64, storage: &mut Inventory, wall_hp: &mut f32, wall_max: f32,) -> Option<CampJobEffects> // Pays out one game hour of work. Returns `None` when this hour was already paid.
+CampJobsState::tick_hour_scaled(&mut self, hour_index: i64, storage: &mut Inventory, wall_hp: &mut f32, wall_max: f32, speeds: &[f32],) -> Option<CampJobEffects> // Same as `tick_hour`, but each worker's output is scaled by their morale work speed
 CampJobsState::farm_bonus(&self) -> f32 // Farm yield the camp farmers have raised so far.
 CampJobsState::repair_total(&self) -> f32 // Wall HP the camp repairers have healed so far.
 CampJobsState::guard_hours(&self) -> u32 // Guard-hours worked so far.
@@ -714,7 +715,7 @@ Claims::from_save(&mut self, value: &Value, max_claims: usize) // Restores the c
 game_camp/src/claims/state.rs
 pub const CLAIMS_SAVE_ID: &str // Save id of the claim list (`systems.extra["claims"]`).
 pub const SAVE_MAX_CLAIMS: usize // Most claims a damaged save may keep (the shipped max is 3), so a broken file stays small.
-pub struct Claim { id: u32, x: f32, y: f32, z: f32, boards: u32 } // One claimed building (a safehouse).
+pub struct Claim { id: u32, x: f32, y: f32, z: f32, boards: u32, outpost: bool } // One claimed building (a safehouse).
 Claim::new(id: u32, at: Vec3) -> Self // A fresh claim at `at`.
 Claim::position(&self) -> Vec3 // Where the claim flag stands.
 Claim::distance(&self, at: Vec3) -> f32 // Ground distance from `at` to the claim flag.
@@ -730,6 +731,7 @@ Claims::inside_any(&self, at: Vec3, radius: f32) -> bool // True when `at` lies 
 Claims::get(&self, id: u32) -> Option<&Claim>
 Claims::get_mut(&mut self, id: u32) -> Option<&mut Claim>
 Claims::add(&mut self, at: Vec3, max: usize) -> Option<u32> // Adds a claim at `at` if there is room. Returns its id.
+Claims::add_outpost(&mut self, at: Vec3) -> Option<u32> // Adds an outpost bed at `at` even when the claim cap is full (V10 N6). Returns its id.
 Claims::remove(&mut self, id: u32) -> bool // Removes the claim with `id`. True when one was removed.
 Claims::add_board(&mut self, id: u32, max: u32) -> bool // Adds one board to a claim (capped at `max`). True when it was added.
 Claims::remove_board(&mut self, id: u32) -> bool // Takes one board off a claim. True when one was taken.
@@ -1663,15 +1665,17 @@ pub mod world_events
 
 game_camp/src/main_quest/config.rs
 pub struct QuestItem { item: String, count: u32 } // One item given out as a reward (an item id from data/items.json).
+pub struct QuestProps { note: String, tape: String, scale: f32 } // The small props drawn for a note or a tape on the ground (data/main_quest.json `props`).
 pub struct QuestNote { id: String, title: String, text: String, pos: [f32; 3] } // One note or tape. Its `id` is also its item id and its journal id.
 pub struct QuestAct { id: String, title: String, world: String, notes: Vec<QuestNote>, reward: Vec<QuestItem> } // One act of the story, told in one inside world.
 pub struct QuestChoice { id: String, text: String } // One answer on the final radio.
 pub struct QuestEnding { title: String, text: String, choices: Vec<QuestChoice>, reward: Vec<QuestItem> } // The ending after the last act.
-pub struct MainQuestConfig { title: String, acts: Vec<QuestAct>, ending: QuestEnding } // The whole story from data/main_quest.json.
+pub struct MainQuestConfig { title: String, acts: Vec<QuestAct>, ending: QuestEnding, props: QuestProps } // The whole story from data/main_quest.json.
 MainQuestConfig::from_json(raw: &str) -> Result<Self, String> // Parses and checks the JSON text of data/main_quest.json.
 MainQuestConfig::from_repo() -> Result<Self, String> // Reads the repo's data/main_quest.json.
 MainQuestConfig::note(&self, id: &str) -> Option<(&QuestAct, &QuestNote)> // Finds a note by id, with the act it belongs to.
 MainQuestConfig::choice(&self, id: &str) -> Option<&QuestChoice> // Finds an ending choice by id.
+MainQuestConfig::note_prop<'a>(&'a self, note: &QuestNote) -> &'a str // The prop model drawn for `note` on the ground: the tape model for tapes, the paper one
 
 game_camp/src/main_quest/mod.rs
 
@@ -1894,13 +1898,20 @@ game_camp/src/morale/config.rs
 pub struct MoraleChanges { food_variety: f32, comfort: f32, bed: f32, night_won: f32, hunger: f32, death: f32, raid: f32, no_bed: f32 } // Morale points for each night event. `gain` and `loss` use the same fields;
 pub struct ProfessionMult { work: f32, guard: f32 } // Job and guard multipliers of one profession.
 pub struct TraitDef { id: String, name: String, work_mult: f32, guard_mult: f32, morale_per_night: f32, downed_death_bonus: f32 } // One camp member trait (for example "brave" or "lazy").
-pub struct MoraleConfig { start: f32, max: f32, food_kinds_needed: u32, gain: MoraleChanges, loss: MoraleChanges, low_below: f32, high_above: f32, low_work_mult: f32, high_work_bonus: f32, leave_below: f32, leave_chance: f32, downed_death_chance: f32, traits_min: usize, traits_max: usize, professions: HashMap<String, ProfessionMult>, traits: Vec<TraitDef> } // Shape of `data/camp_morale.json`.
+pub struct MoraleConfig { start: f32, max: f32, food_kinds_needed: u32, gain: MoraleChanges, loss: MoraleChanges, low_below: f32, high_above: f32, low_work_mult: f32, high_work_bonus: f32, leave_below: f32, leave_chance: f32, downed_death_chance: f32, downed_seconds: f32, downed_every_seconds: f32, traits_min: usize, traits_max: usize, professions: HashMap<String, ProfessionMult>, traits: Vec<TraitDef> } // Shape of `data/camp_morale.json`.
 MoraleConfig::from_repo() -> Result<Self, String> // Reads `data/camp_morale.json` from the repository root.
 MoraleConfig::load(path: impl AsRef<Path>) -> Result<Self, String> // Reads a camp_morale.json file at `path`.
 MoraleConfig::from_json(text: &str) -> Result<Self, String> // Parses camp_morale.json text and checks it.
 MoraleConfig::validate(&self) -> Result<(), String> // Rejects settings that would break the morale rules.
 MoraleConfig::trait_def(&self, id: &str) -> Option<&TraitDef> // The trait with this id, if the data has it.
 MoraleConfig::profession(&self, id: &str) -> ProfessionMult // Multipliers of a profession, or 1.0 for an unknown one.
+
+game_camp/src/morale/downed.rs
+CampMorale::down_member(&mut self, id: &str, seconds: f32) -> bool // Downs a member (only if still in the roster and not already downed).
+CampMorale::help_downed(&mut self, id: &str) -> bool // Helps a downed member up. Returns true when one was helped.
+CampMorale::downed_members(&self) -> &[DownedMember] // The members waiting for help, with their countdown.
+CampMorale::siege_frame(&mut self, cfg: &MoraleConfig, dt: f32, breached_attack: bool, candidates: &[String],) -> Option<String> // One frame of a breached night attack: every `downedEverySeconds` one more member in
+CampMorale::tick_downed(&mut self, cfg: &MoraleConfig, dt: f32, mut roll: impl FnMut() -> f32) -> Vec<String> // Counts the downed timers down by `dt`. When one runs out the death roll decides: a death
 
 game_camp/src/morale/link.rs
 CampLifeDirector::morale_sync(&mut self) // Adds a roster member for each visible resident who has none yet.
@@ -1910,6 +1921,11 @@ CampLifeDirector::morale_tick(&mut self, day: i32, hour: f32, beds: u32, comfort
 CampLifeDirector::morale_from_save(&mut self, value: &serde_json::Value) // Restores the roster from the save value (an old save or damaged data gives an empty roster).
 CampLifeDirector::morale_to_save(&self) -> serde_json::Value // The roster as a save value (`systems.extra["camp_morale"]`).
 CampLifeDirector::morale_line(&self, id: &str) -> Option<String> // One Workers panel line, e.g. "farmer | Brave | morale 60 (ok)".
+CampLifeDirector::morale_down_frame(&mut self, dt: f32, breached_attack: bool) -> Option<String> // One frame of a night attack (V10 P3 RG): while the camp is breached, members are downed
+CampLifeDirector::morale_tick_downed(&mut self, dt: f32) -> Vec<String> // Counts down downed members. Returns the ids that died for good.
+CampLifeDirector::morale_help(&mut self, id: &str) -> bool // Helps a downed member up. Returns true when one was helped.
+CampLifeDirector::morale_downed(&self) -> &[crate::morale::DownedMember] // The members downed and waiting for help.
+CampLifeDirector::morale_hide_dead(&mut self, ids: &[String]) // Hides the residents who died for good.
 pub fn load_morale_config() -> Option<MoraleConfig> // Loads the morale data for a new director. `None` turns morale off (the data file is missing or broken).
 
 game_camp/src/morale/mod.rs
@@ -1932,9 +1948,11 @@ game_camp/src/morale/state.rs
 pub const MORALE_SAVE_ID: &str // Save key of the morale roster (`systems.extra["camp_morale"]`).
 pub struct CampMember { id: String, profession: String, traits: Vec<String>, morale: f32, has_bed: bool } // One camp member's morale state.
 pub struct NightReport { food_kinds: u32, comfort: bool, beds: u32, hungry: bool, raided: bool, won: bool, deaths: u32 } // What happened in camp during one night.
-pub struct CampMorale { members: Vec<CampMember> } // The camp roster. Saved under "camp_morale".
+pub struct DownedMember { id: String, seconds_left: f32 } // A camp member downed in a night attack, waiting for help before the death roll (V10 P3 RG).
+pub struct CampMorale { members: Vec<CampMember>, downed: Vec<DownedMember>, dead: Vec<String>, siege_timer: f32 } // The camp roster. Saved under "camp_morale".
 CampMorale::add_member(&mut self, cfg: &MoraleConfig, id: &str, profession: &str, traits: Vec<String>) // Adds a member at the start morale.
 CampMorale::member(&self, id: &str) -> Option<&CampMember> // The member with this id.
+CampMorale::is_dead(&self, id: &str) -> bool // True when this member died for good after being downed.
 CampMorale::remove(&mut self, id: &str) -> bool // Removes a member from the roster. Returns true if one was removed.
 CampMorale::end_night(&mut self, cfg: &MoraleConfig, report: &NightReport, mut roll: impl FnMut() -> f32,) -> Vec<String> // Applies one night: morale moves, beds are handed out, and unhappy members
 CampMorale::resolve_downed(&mut self, cfg: &MoraleConfig, id: &str, helped: bool, roll: f32) -> bool // A member was downed in a night attack. Unless `helped`, they may die for good.
@@ -1969,10 +1987,12 @@ pub mod grid
 
 game_camp/src/reclaim/config.rs
 pub struct DropLoot { item: String, count: u32 } // One item line of a supply drop.
-pub struct ReclaimConfig { kills_needed: u32, threat_after: f64, drop_every_days: i32, drop_loot: Vec<DropLoot> } // Reclaim numbers: kills and nests needed, the threat a freed town starts at, and the drops.
+pub struct OutpostConfig { trader_offset_m: f32, crate_offset_m: f32, interact_range_m: f32, stock: Vec<DropLoot> } // The outpost a freed town gets at its centre: a trader stall with a small stock and a
+pub struct ReclaimConfig { kills_needed: u32, threat_after: f64, drop_every_days: i32, drop_loot: Vec<DropLoot>, outpost: OutpostConfig } // Reclaim numbers: kills and nests needed, the threat a freed town starts at, the drops and the
 ReclaimConfig::from_repo() -> Result<Self, String> // Reads data/reclaim.json from the repo.
 ReclaimConfig::from_json(text: &str) -> Result<Self, String> // Parses and checks the reclaim numbers.
 ReclaimConfig::validate(&self) -> Result<(), String> // Checks the numbers are in range.
+ReclaimConfig::hud_line(&self, kills: u32, nests_left: usize) -> String // The HUD line while inside an overrun town: `Reclaim: 7/12 zombies, nest: alive`.
 
 game_camp/src/reclaim/mod.rs
 
@@ -1982,6 +2002,7 @@ pub struct TownReclaim { kills: u32, reclaimed: bool, last_drop_day: i32 } // On
 pub struct ReclaimState { towns: BTreeMap<String, TownReclaim> } // Every town's reclaim progress, keyed by living-world town id.
 ReclaimState::kills(&self, town: &str) -> u32 // Zombies counted so far in `town`.
 ReclaimState::is_reclaimed(&self, town: &str) -> bool // True once the town has been freed.
+ReclaimState::reclaimed_ids(&self) -> Vec<String> // Every freed town id, sorted (the outpost props and prompts read this).
 ReclaimState::add_kills(&mut self, town: &str, count: u32) -> u32 // Adds kills to `town` and returns its new total.
 ReclaimState::ready(&self, town: &str, nests_left: usize, cfg: &ReclaimConfig) -> bool // True when a town that is not yet freed has enough kills and no plague nests left.
 ReclaimState::liberate(&mut self, town: &str, day: i32) -> bool // Frees `town` on `day`. Returns false when it was already freed.

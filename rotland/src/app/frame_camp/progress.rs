@@ -48,7 +48,7 @@ pub(super) fn update_camp_progress(
     ui: &mut UiState,
     session: &SessionState,
 ) {
-    if let (Some(play_state), Some(_z)) = (play.play.as_mut(), actors.zombies.as_mut()) {
+    if let (Some(play_state), Some(z)) = (play.play.as_mut(), actors.zombies.as_mut()) {
         // V10 W6 W5: curveball world events (start/end by day, HUD banner and message line).
         let changes = play_state.world_events.step(dt, play.clock.day);
         let player_xz = glam::Vec2::new(actors.player.x, actors.player.z);
@@ -72,7 +72,7 @@ pub(super) fn update_camp_progress(
                 }
             }
         }
-        // V10 N7: roadside events (distance on road rolls one event at a time)
+        // V10 N7 / P3 RF: roadside events (distance on road rolls one event at a time)
         let road_hits = play_state.road_events.step(actors.player, world.world_gen.as_deref());
         for hit in &road_hits {
             let forward = actors
@@ -80,15 +80,49 @@ pub(super) fn update_camp_progress(
                 .as_ref()
                 .map_or(glam::Vec3::NEG_Z, |p| glam::Vec3::new(-p.yaw.sin(), 0.0, -p.yaw.cos()));
             let spawn_ahead = play_state.road_events.spawn_ahead_m();
-            let line = crate::road_events::play::apply_hit(
-                hit,
-                actors.player,
-                forward,
-                spawn_ahead,
-                &world.physics,
-                &mut play_state.world_items,
-                Some(&mut *_z),
-            );
+            let (line, action) =
+                crate::road_events::play::plan_hit(hit, actors.player, forward, spawn_ahead);
+            let ground = |wx: f32, wz: f32| world.physics.ground_height(wx, wz);
+            match action {
+                crate::road_events::play::HitAction::None => {}
+                crate::road_events::play::HitAction::Loot { at, drops } => {
+                    let y = ground(at.x, at.z).unwrap_or(at.y);
+                    for (item, count) in &drops {
+                        play_state
+                            .world_items
+                            .add(item.clone(), *count, glam::Vec3::new(at.x, y + 0.1, at.z));
+                    }
+                }
+                crate::road_events::play::HitAction::Zombies { at, kind, count } => {
+                    let y = |x: f32, z: f32| ground(x, z).unwrap_or(at.y);
+                    crate::road_events::play::spawn_zombies(z, &kind, count, at, actors.player, &y);
+                }
+                crate::road_events::play::HitAction::Dog { at, lot } => {
+                    if let Some(dogs) = actors.dogs.as_mut() {
+                        let y = ground(at.x, at.z).unwrap_or(at.y);
+                        dogs.sim.spawn_stray_at(&lot, glam::Vec3::new(at.x, y, at.z));
+                    }
+                }
+                crate::road_events::play::HitAction::Raiders { at, count } => {
+                    if play.raiders.is_none() {
+                        let seed = world.world_gen.as_ref().map_or(0, |w| w.seed()) as u64;
+                        play.raiders = game::raiders::Raiders::from_repo(seed).ok();
+                    }
+                    if let Some(r) = play.raiders.as_mut() {
+                        let n = r.spawn_ambush(at, count as usize, &ground);
+                        ui.hud.notify(
+                            format!("Raiders ambush: {n} appear"),
+                            crate::hud::NotificationKind::Warning,
+                        );
+                    }
+                }
+                crate::road_events::play::HitAction::Survivor { at, food, faction, rep, drops } => {
+                    let y = ground(at.x, at.z).unwrap_or(at.y);
+                    play_state
+                        .road_events
+                        .queue_survivor(glam::Vec3::new(at.x, y, at.z), food, faction, rep, drops);
+                }
+            }
             ui.hud.notify(line, crate::hud::NotificationKind::Info);
         }
         // V10 W6 W5: the running event's shop effects (trader boom, fuel drought).

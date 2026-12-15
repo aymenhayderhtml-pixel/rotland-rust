@@ -14,6 +14,7 @@ use glam::Vec3;
 use crate::app::state::{AudioState, WorldState};
 use crate::hud::{Hud, NotificationKind};
 use crate::play::PlayState;
+use crate::shields::held::{block_bullet, HeldShield};
 use crate::zombies::Zombies;
 
 /// Rifle shot sound (`data/sounds.json` weapon table).
@@ -38,6 +39,8 @@ pub fn step_raiders(
     audio: &mut AudioState,
     bites: &mut Vec<f32>,
     zombie_status: &[(u64, Vec3, bool)],
+    shield: &mut Option<HeldShield>,
+    forward: [f32; 2],
 ) {
     let Some(world_gen) = world.world_gen.as_deref() else {
         return;
@@ -103,7 +106,10 @@ pub fn step_raiders(
             RaiderTarget::Player => {
                 if alive {
                     hud.on_damage(shot.from);
-                    bites.push(shot.damage);
+                    // V10 P3 RG: a raised shield blocks raider bullets from the front (riot stops part).
+                    let to = [shot.from.x - player.x, shot.from.z - player.z];
+                    let damage = block_bullet(shield, crate::shields::config::shared(), forward, to, shot.damage);
+                    bites.push(damage);
                 }
             }
             RaiderTarget::Zombie(id) => {

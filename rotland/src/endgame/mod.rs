@@ -19,6 +19,8 @@ pub struct EndgameTracker {
     queue: VecDeque<EndingScreen>,
     /// The game hour (day * 24 + hour) of the last check.
     last_hour: Option<i64>,
+    /// The legacy boon picked on the New Game screen (V10 P3 RH), waiting for the world start.
+    next_boon: Option<String>,
 }
 
 impl EndgameTracker {
@@ -32,7 +34,15 @@ impl EndgameTracker {
             }
         };
         let legacy = Legacy::load(&legacy_path);
-        Self { cfg, state: EndgameState::new(), legacy, legacy_path, queue: VecDeque::new(), last_hour: None }
+        Self {
+            cfg,
+            state: EndgameState::new(),
+            legacy,
+            legacy_path,
+            queue: VecDeque::new(),
+            last_hour: None,
+            next_boon: None,
+        }
     }
 
     /// Points the legacy file at the save folder and reads it (called when a world starts).
@@ -100,4 +110,26 @@ impl EndgameTracker {
             None => Vec::new(),
         }
     }
+
+    /// Remembers the boon picked on the New Game screen until the world starts.
+    pub fn set_next_boon(&mut self, id: Option<String>) {
+        self.next_boon = id;
+    }
+
+    /// The picked boon, once (world start applies it).
+    pub fn take_next_boon(&mut self) -> Option<String> {
+        self.next_boon.take()
+    }
+}
+
+/// The unlocked legacy boons in `save_dir`, for the New Game picker (no world needed yet).
+pub fn boons_in_save_dir(save_dir: &std::path::Path) -> Vec<BoonDef> {
+    let Ok(cfg) = EndgameConfig::from_repo() else {
+        return Vec::new();
+    };
+    Legacy::load(&save_dir.join(game::endgame::LEGACY_FILE))
+        .offers(&cfg)
+        .into_iter()
+        .cloned()
+        .collect()
 }

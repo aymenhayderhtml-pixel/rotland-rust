@@ -28,6 +28,20 @@ fn keep_clear_of_start(points: Vec<SpawnPoint>, starts: &[Vec2], min: f32) -> Ve
         .collect()
 }
 
+/// World spot in the middle of the morgue floor (where the Hospital Matron boss stands), or None
+/// when the room or its floor cannot be found. Runs only while the hospital exists.
+pub fn morgue_spot(h: &super::HospitalWorld, physics: &PhysicsWorld) -> Option<Vec3> {
+    let room = h.cfg.room("morgue")?;
+    let local = Vec3::new(
+        (room.rect[0] + room.rect[2]) * 0.5,
+        0.0,
+        (room.rect[1] + room.rect[3]) * 0.5,
+    );
+    let at = h.site.to_world(local);
+    let floor = h.floor_under(physics, at + Vec3::Y * 1.5)?;
+    Some(Vec3::new(at.x, floor, at.z))
+}
+
 /// The hospital's zombie runtime: spawn points, the live point->zombie map and killed days.
 pub struct HospitalZombieRuntime {
     points: Vec<SpawnPoint>,

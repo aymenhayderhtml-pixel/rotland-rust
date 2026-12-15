@@ -49,6 +49,8 @@ pub(super) fn prepare_frame(
     let car_draw_states = cars::car_parts(gpu, render, actors, &mut beds);
     crate::bike_visuals::bike_parts(gpu, render, actors, &mut beds);
     boats::boat_parts(gpu, render, actors, world, &mut beds);
+    // V10 RD: rafts and skiffs float and bob on the water
+    crate::rafts::raft_parts(gpu, render, actors, world, session.play_time, &mut beds);
     train::train_parts(gpu, render, actors, world, &mut beds);
     boat_pose::oar_parts(gpu, render, actors, world, session.play_time, &mut beds);
     ride_pose::saddle_parts(gpu, render, actors, &mut beds);

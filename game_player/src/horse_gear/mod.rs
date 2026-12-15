@@ -7,4 +7,4 @@ pub mod mounted_swing;
 
 pub use barding::BardingConfig;
 pub use breeds::{Breed, BreedStats, HorseGearConfig};
-pub use mounted_swing::{mounted_swing_hits, MountedSwingConfig};
+pub use mounted_swing::{mounted_swing_hits, mounted_swing_takes, MountedSwingConfig};

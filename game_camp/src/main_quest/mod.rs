@@ -9,6 +9,6 @@ mod state;
 #[cfg(test)]
 mod tests;
 
-pub use config::{MainQuestConfig, QuestAct, QuestChoice, QuestEnding, QuestItem, QuestNote};
+pub use config::{MainQuestConfig, QuestAct, QuestChoice, QuestEnding, QuestItem, QuestNote, QuestProps};
 pub use save::SAVE_ID;
 pub use state::{MainQuestState, QuestEvent};

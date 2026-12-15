@@ -144,6 +144,11 @@ impl MallWorld {
             .collect()
     }
 
+    /// Mall-local metres to world metres (the story notes use it, V10 P3 RB).
+    pub fn local_to_world(&self, local: Vec3) -> Vec3 {
+        self.site.to_world(local)
+    }
+
     /// Where the camera is in the mall (see `classify`).
     pub fn view_state(&self, camera: Vec3) -> InsideView {
         let layout = MallLayout::new(&self.cfg);

@@ -171,7 +171,20 @@ pub fn draw_ui(
         crate::vehicle_bay::input::draw(ctx, ui, actors, play); // V10 P1 PE: vehicle bay screen
     }
     let Some(m) = ui.menus.as_mut() else { return };
-    if let Some(action) = m.ui(ctx, &session.slot_cards) {
+    if matches!(m.screen(), crate::menus::Screen::NewGameSetup { .. }) {
+        // V10 P3 RH: legacy boons unlocked by past endings, for the one-of picker
+        let boons = crate::endgame::boons_in_save_dir(&crate::app::bug_snapshot_glue::save_dir(session));
+        m.new_game.set_boons(boons);
+    } else {
+        // Off the screen: the next opening reads the legacy file again (new endings may unlock more).
+        m.new_game.boons_loaded = false;
+    }
+    let action = m.ui(ctx, &session.slot_cards);
+    let picked_boon = m.new_game.picked_boon.clone();
+    if let Some(action) = action {
+        if matches!(&action, crate::menus::MenuAction::NewGame { .. }) {
+            play.endgame.set_next_boon(picked_boon);
+        }
         menu_action(action, session, world, actors, play, ui);
     }
     // F1 developer panel (R12-03)

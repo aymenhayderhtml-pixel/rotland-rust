@@ -14,6 +14,12 @@ pub struct NewGameSetupState {
     pub traits: Option<TraitsData>,
     pub difficulty: Option<game::DifficultyConfigData>,
     pub error: Option<String>,
+    /// Legacy boons unlocked by past endings, shown as one-of radio buttons (V10 P3 RH).
+    pub boons: Vec<game::endgame::BoonDef>,
+    /// The boon picked for this run (the first offer until the player picks another).
+    pub picked_boon: Option<String>,
+    /// True once the caller has filled `boons` for this opening of the screen.
+    pub boons_loaded: bool,
 }
 
 impl Default for NewGameSetupState {
@@ -25,6 +31,9 @@ impl Default for NewGameSetupState {
             traits: None,
             difficulty: None,
             error: None,
+            boons: Vec::new(),
+            picked_boon: None,
+            boons_loaded: false,
         }
     }
 }
@@ -32,6 +41,12 @@ impl Default for NewGameSetupState {
 impl NewGameSetupState {
     /// Opens the screen for a slot, loading the data and starting on the first profession.
     pub fn open(&mut self, slot: u8) {
+        if self.slot != slot {
+            // A different slot: the legacy boon picker is filled again by the caller.
+            self.boons_loaded = false;
+            self.boons.clear();
+            self.picked_boon = None;
+        }
         self.slot = slot;
         self.ensure_data();
         if self.setup.profession.is_empty()
@@ -87,6 +102,17 @@ impl NewGameSetupState {
             (Some(data), Some(traits)) => self.setup.toggle_trait(id, data, traits),
             _ => false,
         }
+    }
+
+    /// Fills the legacy boon picker once per opening; the first offer is picked by default.
+    /// The caller reads the unlocked boons from the save folder.
+    pub fn set_boons(&mut self, boons: Vec<game::endgame::BoonDef>) {
+        if self.boons_loaded {
+            return;
+        }
+        self.boons_loaded = true;
+        self.picked_boon = boons.first().map(|b| b.id.clone());
+        self.boons = boons;
     }
 
     /// True when the setup is complete enough to start a world.

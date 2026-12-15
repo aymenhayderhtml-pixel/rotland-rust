@@ -134,12 +134,14 @@ impl CareConfig {
     }
 }
 
-/// The owned horse's care state: how fed it is, whether it has a saddle on, and its name.
+/// The owned horse's care state: how fed it is, whether it has a saddle or barding on, and its name.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct HorseCare {
     pub fed: f32,
     pub saddled: bool,
+    /// Horse armor fitted (V10 V7): cuts the damage the horse takes.
+    pub barded: bool,
     pub name: String,
 }
 
@@ -148,6 +150,7 @@ impl Default for HorseCare {
         Self {
             fed: FED_START,
             saddled: false,
+            barded: false,
             name: String::new(),
         }
     }
@@ -202,6 +205,19 @@ pub fn try_saddle(care: &mut HorseCare, bag: &mut Inventory) -> Result<String, &
     Ok("You saddle the horse".to_string())
 }
 
+/// Fits horse barding from the bag (V10 V7): one `item` gives the horse armor for good.
+pub fn try_barding(care: &mut HorseCare, bag: &mut Inventory, item: &str) -> Result<(), &'static str> {
+    if care.barded {
+        return Err("Already barded");
+    }
+    if !bag.has(item, 1) {
+        return Err("You need horse barding");
+    }
+    bag.remove(item, 1);
+    care.barded = true;
+    Ok(())
+}
+
 /// The whistle is ready when its cooldown has run out.
 pub fn whistle_ready(cooldown_s: f32) -> bool {
     cooldown_s <= 0.0
@@ -229,4 +245,21 @@ pub fn buy_horse(wallet: &mut Wallet, has_horse: bool, cfg: &CareConfig) -> Resu
         return Err("Not enough dollars.".to_string());
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn barding_needs_the_item_and_fits_once() {
+        let mut care = HorseCare::default();
+        let mut bag = Inventory::with_capacity(4, 10.0);
+        assert!(try_barding(&mut care, &mut bag, "horse_barding").is_err());
+        bag.add("horse_barding", 1);
+        assert!(try_barding(&mut care, &mut bag, "horse_barding").is_ok());
+        assert!(care.barded);
+        assert_eq!(bag.count("horse_barding"), 0);
+        assert!(try_barding(&mut care, &mut bag, "horse_barding").is_err());
+    }
 }

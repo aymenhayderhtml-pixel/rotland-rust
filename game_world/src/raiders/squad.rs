@@ -324,6 +324,40 @@ impl Raiders {
         self.group_cooldowns
             .insert(group_key, self.cfg.respawn_seconds);
     }
+
+    /// Spawns an ambush group at `at` (a roadside event). Returns how many appeared.
+    pub fn spawn_ambush(
+        &mut self,
+        at: Vec3,
+        want: usize,
+        ground: &dyn Fn(f32, f32) -> Option<f32>,
+    ) -> usize {
+        let room = self.cfg.max_active.saturating_sub(self.active_count());
+        if room == 0 {
+            return 0;
+        }
+        let key = (1u64 << 62) | self.next_group;
+        self.next_group += 1;
+        let mut rng = RaiderRng::new(self.seed ^ key.rotate_left(17) ^ 0xA5A5_5A5A);
+        let count = want.clamp(1, room);
+        for _ in 0..count {
+            let angle = rng.range_f32(0.0, TAU);
+            let dist = rng.range_f32(0.0, self.cfg.group_spread_m);
+            let x = at.x + angle.cos() * dist;
+            let z = at.z + angle.sin() * dist;
+            let y = ground(x, z).unwrap_or(at.y);
+            self.list.push(Raider::new(
+                self.next_id,
+                key,
+                Vec3::new(x, y, z),
+                self.cfg.health,
+            ));
+            self.next_id += 1;
+        }
+        self.group_cooldowns
+            .insert(key, self.cfg.respawn_seconds);
+        count
+    }
 }
 
 /// Flat distance between two points.

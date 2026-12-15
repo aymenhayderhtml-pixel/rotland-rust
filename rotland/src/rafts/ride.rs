@@ -1,13 +1,18 @@
 //! Riding a raft or skiff (V6-WIRE). E at a raft in reach gets on; the move keys steer; E gets off.
-//! The raft carries the player: the player's x/z follow the raft every frame.
+//! A parked raft also opens its hold on a held E (like the boat hold). The raft carries the player:
+//! the player's x/z follow the raft every frame and the water code treats them as seated.
 
+use engine::Input;
+use game::storage::StorageTarget;
 use game_player::Riding;
 use game_player::rafts::RaftControls;
 use glam::{Vec2, Vec3};
 use world::LakeLayout;
 
-use crate::app::state::ActorsState;
+use crate::app::state::{ActorsState, UiState};
 use crate::rafts::RaftWorld;
+use crate::storage_hold::{self, HoldEvent};
+use crate::storage_play;
 
 /// The raft closest to the player that is within its get-in range, if any.
 pub fn nearest_in_reach(rafts: &RaftWorld, xz: Vec2) -> Option<String> {
@@ -22,9 +27,19 @@ pub fn nearest_in_reach(rafts: &RaftWorld, xz: Vec2) -> Option<String> {
         .map(|(_, id)| id)
 }
 
-/// The E prompt for rafts: get on one in reach, or get off the one ridden. Call only when no other
-/// prompt is up and the player is not in a car. Sets `car_prompt` and acts on `pressed`.
-pub fn raft_enter_prompt(actors: &mut ActorsState, ppos: Vec3, pressed: bool, car_prompt: &mut Option<String>) {
+/// The E prompt for rafts: get on one in reach, or get off the one ridden. A parked raft shows the
+/// hold too: a tap boards, a held E opens the raft hold. Call only when no other prompt is up and
+/// the player is not in a car.
+#[allow(clippy::too_many_arguments)]
+pub fn raft_enter_prompt(
+    input: &Input,
+    dt: f32,
+    ui: &mut UiState,
+    actors: &mut ActorsState,
+    ppos: Vec3,
+    pressed: bool,
+    car_prompt: &mut Option<String>,
+) {
     if let Some(id) = actors.riding.raft_id().map(str::to_string) {
         *car_prompt = Some("[E] Get off raft".to_string());
         if pressed {
@@ -32,19 +47,50 @@ pub fn raft_enter_prompt(actors: &mut ActorsState, ppos: Vec3, pressed: bool, ca
             if let Some(p) = actors.rafts.pos_of(&id) {
                 actors.player.x = p.x + 2.5;
                 actors.player.z = p.y;
+                if let Some(ctrl) = actors.player_ctrl.as_mut() {
+                    ctrl.position.x = actors.player.x;
+                    ctrl.position.z = actors.player.z;
+                    ctrl.velocity = Vec3::ZERO;
+                }
             }
             actors.riding = Riding::None;
+            actors.rafts.e_hold.reset();
             *car_prompt = None;
         }
         return;
     }
     let xz = Vec2::new(ppos.x, ppos.z);
-    if nearest_in_reach(&actors.rafts, xz).is_none() {
+    let Some(id) = nearest_in_reach(&actors.rafts, xz) else {
+        actors.rafts.e_hold.reset();
         return;
+    };
+    let parked = actors.rafts.is_parked(&id);
+    let event = if parked && !ui.screen_open() {
+        actors
+            .rafts
+            .e_hold
+            .step(input.held(ui.keys.interact), dt, storage_hold::hold_seconds())
+    } else {
+        actors.rafts.e_hold.reset();
+        HoldEvent::Idle
+    };
+    if event == HoldEvent::Open {
+        storage_play::open_screen(
+            StorageTarget::Raft(id.clone()).key(),
+            &mut actors.open_trunk,
+            &mut ui.hub,
+        );
+        ui.e_used = true;
     }
-    *car_prompt = Some("[E] Get on raft".to_string());
-    if pressed && let Some(id) = nearest_in_reach(&actors.rafts, xz) {
+    *car_prompt = Some(if parked {
+        "[E] Get on raft   [hold E] Raft hold".to_string()
+    } else {
+        "[E] Get on raft".to_string()
+    });
+    let enter = if parked { event == HoldEvent::Tap } else { pressed };
+    if enter {
         actors.riding = Riding::Raft(id);
+        actors.rafts.e_hold.reset();
         *car_prompt = None;
     }
 }
@@ -67,8 +113,13 @@ pub fn step_raft_rider(actors: &mut ActorsState, lake: Option<&LakeLayout>, move
         return false;
     }
     if let Some(p) = actors.rafts.pos_of(&id) {
-        actors.player.x = p.x;
-        actors.player.z = p.y;
+        // Sit on the deck: the real player position follows the raft (like the boat seat).
+        let y = actors.rafts.deck_y(&id, lake.water_level).unwrap_or(actors.player.y);
+        actors.player = Vec3::new(p.x, y, p.y);
+        if let Some(ctrl) = actors.player_ctrl.as_mut() {
+            ctrl.position = Vec3::new(p.x, y, p.y);
+            ctrl.velocity = Vec3::ZERO;
+        }
     }
     true
 }

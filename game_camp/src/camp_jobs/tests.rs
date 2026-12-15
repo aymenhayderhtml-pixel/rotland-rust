@@ -70,6 +70,21 @@ fn each_hour_pays_once() {
 }
 
 #[test]
+fn morale_speed_scales_the_hourly_payout() {
+    let mut jobs = state();
+    jobs.assign(0, Some(JobKind::Farm)).expect("farm");
+    let per = jobs.config().farm_yield_per_hour;
+    let mut bag = storage();
+    let mut wall = 0.0;
+    // One farmer at half morale speed pays half the hour.
+    let fx = jobs.tick_hour_scaled(1, &mut bag, &mut wall, 0.0, &[0.5]).expect("hour");
+    assert!((fx.farm_bonus - 0.5 * per).abs() < 1e-6);
+    // No speed list means full speed, like the old tick_hour.
+    let fx = jobs.tick_hour_scaled(2, &mut bag, &mut wall, 0.0, &[]).expect("hour");
+    assert!((fx.farm_bonus - per).abs() < 1e-6);
+}
+
+#[test]
 fn farm_bonus_grows_per_farmer_hour() {
     let mut jobs = state();
     jobs.assign(0, Some(JobKind::Farm)).expect("farm");

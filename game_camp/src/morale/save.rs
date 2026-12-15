@@ -20,6 +20,8 @@ impl CampMorale {
                     m.morale = m.morale.clamp(0.0, cfg.max);
                     m.traits.retain(|id| cfg.trait_def(id).is_some());
                 }
+                // Downed entries only make sense for members still on the roster.
+                saved.downed.retain(|d| saved.members.iter().any(|m| m.id == d.id));
                 *self = saved;
             }
             Err(_) => *self = CampMorale::default(),

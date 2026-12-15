@@ -75,6 +75,24 @@ pub fn block_bites_cost(
     (out, cost)
 }
 
+/// Runs one bullet or spitter-spit hit through a raised shield. Returns the damage that gets through.
+/// `forward` is the player's facing and `from` points from the player to the shooter/splash (xz).
+pub fn block_bullet(
+    held: &mut Option<HeldShield>,
+    cfg: &ShieldsConfig,
+    forward: [f32; 2],
+    from: [f32; 2],
+    damage: f32,
+) -> f32 {
+    let Some((id, st)) = held.as_mut() else {
+        return damage;
+    };
+    let Some(def) = cfg.get(id.as_str()) else {
+        return damage;
+    };
+    st.resolve_bullet(def, forward, from, damage)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -115,5 +133,19 @@ mod tests {
         sync_held(&mut held, Some("shield_wood"), &cfg, true);
         sync_held(&mut held, None, &cfg, true);
         assert!(held.is_none());
+    }
+
+    #[test]
+    fn riot_shield_stops_part_of_a_front_bullet() {
+        let cfg = ShieldsConfig::from_json(
+            r#"{"shields":{"shield_riot":{"blockArcDeg":130.0,"meleeBlock":0.9,"bulletBlock":0.5,
+            "maxHits":3,"walkMul":0.6,"staminaPerHit":6.0}}}"#,
+        )
+        .expect("test shield json");
+        let mut held = None;
+        sync_held(&mut held, Some("shield_riot"), &cfg, true);
+        assert!((block_bullet(&mut held, &cfg, [0.0, -1.0], [0.0, -1.0], 20.0) - 10.0).abs() < 1e-4);
+        // A shot from behind is not stopped.
+        assert_eq!(block_bullet(&mut held, &cfg, [0.0, -1.0], [0.0, 1.0], 20.0), 20.0);
     }
 }

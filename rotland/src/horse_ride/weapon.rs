@@ -5,6 +5,7 @@ use std::sync::OnceLock;
 
 use game::riding_weapon::RidingWeaponText;
 use game::{WeaponDef, WeaponKind};
+use game_player::horse_gear::{MountedSwingConfig, mounted_swing_takes};
 use humanoid::ride_anim::RideUpperAction;
 
 /// The notice texts, loaded once from `data/riding_weapons.json` (defaults if the file is missing).
@@ -49,6 +50,64 @@ pub fn upper_action(kind: &str, is_gun: bool, fired_or_swing: bool) -> RideUpper
     } else {
         RideUpperAction::None
     }
+}
+
+/// The mounted swing numbers, loaded once from `data/horse_gear.json`.
+pub fn mounted_cfg() -> &'static MountedSwingConfig {
+    static CFG: OnceLock<MountedSwingConfig> = OnceLock::new();
+    CFG.get_or_init(|| {
+        MountedSwingConfig::from_repo().unwrap_or(MountedSwingConfig {
+            // data: horse_gear.json mountedSwing
+            reach_m: 2.2,
+            damage_mul: 0.8,
+            cooldown_sec: 0.6,
+        })
+    })
+}
+
+/// The mounted melee swing (V10 V7): left click while riding with a one-handed melee weapon hits
+/// every zombie beside the horse. The damage comes from the weapon, scaled by the mounted swing
+/// numbers. `already_hit` are the ids the normal swing hit this frame, so each zombie is hit once.
+/// Returns how many zombies were hit.
+pub fn mounted_swing(
+    riding_horse: bool,
+    weapon: Option<&WeaponDef>,
+    rider: glam::Vec3,
+    already_hit: &[u64],
+    zombies: &mut crate::zombies::Zombies,
+) -> u32 {
+    if !riding_horse {
+        return 0;
+    }
+    let Some(def) = weapon else { return 0 };
+    if def.kind != WeaponKind::Melee || def.two_handed {
+        return 0;
+    }
+    let cfg = mounted_cfg();
+    let mut hits = 0;
+    for target in zombies.targets() {
+        if !mounted_swing_takes(
+            [rider.x, rider.z],
+            [target.position.x, target.position.z],
+            cfg.reach_m,
+            already_hit.contains(&target.id),
+        ) {
+            continue;
+        }
+        let dir = (target.position - rider).normalize_or_zero();
+        let damage = game::DamageInfo {
+            amount: def.damage * cfg.damage_mul,
+            source: Some(1),
+            hit_point: glam::Vec3::ZERO,
+            direction: dir,
+            damage_type: "melee".to_string(),
+            headshot: false,
+            leg_hit: false,
+        };
+        zombies.hit(target.id, damage, dir * def.knockback);
+        hits += 1;
+    }
+    hits
 }
 
 /// Whether the upper-body action is active this frame (R53-08 fix). A gun counts only while it is aimed

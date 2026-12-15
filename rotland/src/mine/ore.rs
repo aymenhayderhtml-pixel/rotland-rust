@@ -41,6 +41,11 @@ pub fn strike_ore(swung: Option<(game::WeaponDef, Vec3)>, player_pos: Vec3, worl
     let day = play.clock.day.max(0) as u32;
     let Some(ore) = world.ore.as_mut() else { return };
     let Some(hit) = ore.strike(player_pos + Vec3::Y, dir, &weapon.id, day) else { return };
+    // new: V3 W0 (a pickaxe hit costs fatigue; numbers in data/fatigue.json)
+    if let Some(play_state) = play.play.as_mut() {
+        let per_hit = play_state.fatigue.cfg.per_mine_hit;
+        play_state.fatigue.add_work(per_hit);
+    }
     let Some((item, count)) = hit.yielded else { return };
     let rock_at = ore.nodes().iter().find(|n| n.id == hit.node_id).map(|n| n.position);
     let Some(play_state) = play.play.as_mut() else { return };

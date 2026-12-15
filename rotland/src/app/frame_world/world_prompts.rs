@@ -43,7 +43,7 @@ pub(super) fn world_block(
     let (safe_absent, safe_prompt) =
         safe_house_frame(session, play, actors, world, ui, ppos, pressed, free_world, &mut other_dist);
     // V10 Q-B: livestock (wild animals walk, E snare / pen / lure). Runs before the prompt chain.
-    let livestock_prompt = crate::livestock::world_frame(dt, world, play, ppos, free_world && pressed && !ui.e_used);
+    let livestock_prompt = crate::livestock::world_frame(dt, world, play, ppos, facing, free_world && pressed && !ui.e_used);
     if livestock_prompt.as_ref().is_some_and(|lp| lp.consumed) {
         ui.e_used = true;
         focus.pressed = false;
@@ -134,6 +134,63 @@ pub(super) fn world_block(
                     ui.camp_ui = Some(camp_ui::CampUiState::new(camp_ui::CampScreen::Bank));
                 }
                 None => {}
+            }
+        }
+        // V10 P3 RF: a freed town's outpost trader (small stock) and its waiting supply crate
+        // new: DECISIONS 2026-12-11 (3 m outpost reach when data did not load)
+        if free_world && npc_none && !play_state.has_prompt() {
+            let range = play.reclaim.cfg().map_or(3.0, |c| c.outpost.interact_range_m);
+            if let Some(dist) = play.reclaim.outpost_trader_near(ppos, range) {
+                play_state.set_prompt("[E] Outpost trader".into());
+                other_dist = other_dist.min(dist);
+                if focus.pressed && !ui.e_used {
+                    play.safe_house.shop_on_roof = false;
+                    play.reclaim.open_outpost_shop();
+                    ui.camp_ui = Some(camp_ui::CampUiState::new(camp_ui::CampScreen::Shop));
+                    ui.e_used = true;
+                }
+            }
+        }
+        if free_world && npc_none && !play_state.has_prompt() {
+            let range = play.reclaim.cfg().map_or(3.0, |c| c.outpost.interact_range_m);
+            if let Some(prompt) = play.reclaim.supply_interact(
+                ppos,
+                focus.pressed && !ui.e_used,
+                &mut play_state.inventory,
+                range,
+            ) {
+                play_state.set_prompt(prompt.text);
+                other_dist = other_dist.min(prompt.distance);
+                if prompt.opened {
+                    play_state.hotbar.on_inventory_changed(&play_state.inventory);
+                    ui.e_used = true;
+                    focus.pressed = false;
+                }
+            }
+        }
+        // V10 P3 RF: a roadside survivor waits with a pending road event (E shares food)
+        let road_prompt = if free_world && npc_none && !play_state.has_prompt() {
+            let crate::play::PlayState { road_events, inventory, hotbar, camp, .. } = play_state;
+            let p = road_events.interact_tick(
+                ppos,
+                focus.pressed && !ui.e_used,
+                inventory,
+                &mut camp.factions,
+                &camp.factions_config,
+            );
+            if p.as_ref().is_some_and(|q| q.consumed) {
+                hotbar.on_inventory_changed(inventory);
+            }
+            p
+        } else {
+            None
+        };
+        if let Some(prompt) = road_prompt {
+            play_state.set_prompt(prompt.text);
+            other_dist = other_dist.min(prompt.distance);
+            if prompt.consumed {
+                ui.e_used = true;
+                focus.pressed = false;
             }
         }
         apply_world_prompts(

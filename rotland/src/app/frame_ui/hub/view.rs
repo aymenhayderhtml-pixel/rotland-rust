@@ -236,6 +236,7 @@ fn gather_hub<'a>(
             actors.horses.as_ref().map(|h| &h.sim),
             actors.boats.as_ref(),
             actors.carts.as_ref().map(|c| c.carts()),
+            Some(&actors.rafts),
         )
     });
     // Live board: deliver progress follows the bag

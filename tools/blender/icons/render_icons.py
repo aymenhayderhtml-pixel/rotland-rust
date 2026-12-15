@@ -51,9 +51,14 @@ class _Collector:
 
 def _meshes_for(item_id, item):
     if "weaponId" in item:
-        collector = _Collector()
-        importlib.import_module(item["weaponId"]).build(collector)
-        return collector.bms
+        try:
+            module = importlib.import_module(item["weaponId"])
+        except ModuleNotFoundError:
+            module = None  # no weapon script for this id: fall back to the item mesh builder
+        if module is not None:
+            collector = _Collector()
+            module.build(collector)
+            return collector.bms
     return item_meshes.BUILDERS[item_id]()
 
 

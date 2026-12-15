@@ -50,6 +50,22 @@ fn saddle_fight_riding_refuses_a_grenade_with_the_must_be_on_foot_notice() {
 }
 
 #[test]
+fn mounted_swing_cfg_reads_reach_and_damage() {
+    let cfg = super::weapon::mounted_cfg();
+    assert!(cfg.reach_m > 0.0);
+    assert!(cfg.damage_mul > 0.0);
+}
+
+#[test]
+fn mounted_swing_skips_a_zombie_the_normal_swing_already_hit() {
+    let reach = super::weapon::mounted_cfg().reach_m;
+    let skipped = game_player::horse_gear::mounted_swing_takes([0.0, 0.0], [1.0, 0.0], reach, true);
+    assert!(!skipped);
+    let fresh = game_player::horse_gear::mounted_swing_takes([0.0, 0.0], [1.0, 0.0], reach, false);
+    assert!(fresh);
+}
+
+#[test]
 fn saddle_fight_upper_action_gun_firing_is_aim_pistol() {
     assert_eq!(upper_action("gun", true, true), RideUpperAction::AimPistol);
 }

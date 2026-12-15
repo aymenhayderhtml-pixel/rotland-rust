@@ -52,6 +52,13 @@ pub(super) fn step_combat(
         .player_ctrl
         .as_ref()
         .map_or(ctx.actors.player, |pl| pl.position);
+    // new: V3 W0 (every resolved melee swing costs fatigue; numbers in data/fatigue.json)
+    if swung.is_some()
+        && let Some(play_state) = ctx.play.play.as_mut()
+    {
+        let per_swing = play_state.fatigue.cfg.per_melee_swing;
+        play_state.fatigue.add_work(per_swing);
+    }
     // MINE-5: the pickaxe mines ore rocks with the same swing (the tree chop helper below does trees)
     crate::mine::ore::strike_ore(swung.clone(), player_pos, ctx.world, ctx.play);
     // Tree felling helper

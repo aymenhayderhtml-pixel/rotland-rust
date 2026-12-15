@@ -84,7 +84,12 @@ pub(super) fn step_zombie_core(
     player_unreachable: bool,
     player_in_safe_zone: bool,
     smoke_sight: f32,
+    shield: &mut Option<crate::shields::HeldShield>,
 ) -> (Option<Vec3>, Vec3, Vec<f32>) {
+    // V10 P3 RG: the off-hand shield's front cone follows the player's facing.
+    let shield_forward = player_ctrl
+        .as_ref()
+        .map_or([0.0, -1.0], |p| [-p.yaw.sin(), -p.yaw.cos()]);
     if let (Some(play_state), Some(w)) = (play.play.as_mut(), world.world_gen.as_ref()) {
         crate::mega_herd_play::step_frame(
             dt,
@@ -181,6 +186,8 @@ pub(super) fn step_zombie_core(
         z_out.acid_splashes,
         z_out.acid_player_dps,
         z_out.acid_player_hit,
+        shield,
+        shield_forward,
     );
 
     (hit_from, big_knock, bites)
@@ -203,6 +210,8 @@ fn apply_toxic(
     acid_splashes: Vec<game::zombie::AcidSplash>,
     acid_player_dps: f32,
     acid_player_hit: f32,
+    shield: &mut Option<crate::shields::HeldShield>,
+    forward: [f32; 2],
 ) {
     // R32-06/07: frozen bites chill the body; bloater bursts make toxic clouds.
     if chill > 0.0
@@ -221,14 +230,26 @@ fn apply_toxic(
         });
     }
     // V10 Z1: a short green puff at impact; the lasting puddle is drawn as a ground disc.
-    for s in acid_splashes {
+    for s in &acid_splashes {
         render.toxic_cloud_view.spawn(s.pos, s.radius * 0.6, s.seconds.min(0.8)); // new: DECISIONS 2026-12-09
     }
     toxic_clouds.update(dt);
     render.toxic_cloud_view.update(dt);
     if alive {
         let (player_dps, _) = toxic_clouds.damage_at(player);
-        let total = player_dps * dt + acid_player_dps * dt + acid_player_hit;
+        // V10 P3 RG: a raised shield in front blocks the spitter's spit (riot stops part, wood none).
+        let mut acid_hit = acid_player_hit;
+        if shield.is_some() {
+            acid_hit = acid_splashes
+                .iter()
+                .filter(|s| s.hits(player))
+                .map(|s| {
+                    let from = [s.from.x - player.x, s.from.z - player.z];
+                    crate::shields::held::block_bullet(shield, crate::shields::config::shared(), forward, from, s.damage)
+                })
+                .sum();
+        }
+        let total = player_dps * dt + acid_player_dps * dt + acid_hit;
         if total > 0.0
             && let Some(c) = combat.as_mut()
         {

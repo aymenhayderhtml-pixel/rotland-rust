@@ -176,6 +176,13 @@ impl HorseSim {
         self.noises.extend(screams.iter().map(|n| (n.position, n.radius)));
     }
 
+    /// Sets the saddlebag weight limit for a breed's carry multiplier (V10 V7). The slot count stays
+    /// the care config's, so a saved bag never loses slots.
+    pub fn apply_breed_carry(&mut self, carry_mul: f32) {
+        let cfg = SaddlebagConfig::from_care(&self.care_cfg);
+        self.bags.set_max_weight(cfg.max_weight * carry_mul);
+    }
+
     /// Forces the next `needs_refresh` to be true (after a teleport or a load).
     pub fn reset_spots(&mut self) {
         self.refreshed_at = None;
@@ -270,9 +277,11 @@ impl HorseSim {
             })
             .collect();
         if let Some(t) = &self.tamed {
+            // V10 V7: a barded horse shows the dark coat look (simple armor tint)
+            let model = if self.care.barded { HorseCoat::Black.model_name() } else { t.coat.model_name() };
             out.push(DrawHorse {
                 key: TAMED_KEY,
-                model: t.coat.model_name(),
+                model,
                 position: t.position,
                 yaw: t.yaw,
                 clip: self.tamed_draw_clip.clone(),

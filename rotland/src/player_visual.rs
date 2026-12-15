@@ -85,7 +85,10 @@ pub struct PlayerVisual {
     pub animator: HumanoidAnimator,
     weapon_mesh: Option<GpuMesh>,
     weapon_name: Option<String>,
+    shield_mesh: Option<GpuMesh>,
+    shield_name: Option<String>,
     hand_joint: usize,
+    left_arm_joint: Option<usize>,
     chest_joint: Option<usize>,
 }
 
@@ -128,6 +131,7 @@ impl PlayerVisual {
         };
 
         let hand_joint = rig.joint_index("hand_R").unwrap_or(0);
+        let left_arm_joint = rig.joint_index("forearm_L").or_else(|| rig.joint_index("hand_L"));
         let chest_joint = rig.joint_index("chest");
 
         let (weapon_mesh, weapon_name) = match weapon_model {
@@ -152,7 +156,10 @@ impl PlayerVisual {
             animator,
             weapon_mesh,
             weapon_name,
+            shield_mesh: None,
+            shield_name: None,
             hand_joint,
+            left_arm_joint,
             chest_joint,
         }
     }
@@ -342,6 +349,39 @@ impl PlayerVisual {
                 self.weapon_name = None;
             }
         }
+    }
+
+    /// Swaps the shield held on the left forearm (None: no shield) (V10 P3 RG).
+    #[allow(dead_code)] // unused by the humanoid_view example, which includes this file
+    pub fn set_shield(&mut self, device: &wgpu::Device, pack: &ModelPack, shield_model: Option<&str>) {
+        if shield_model == self.shield_name.as_deref() {
+            return;
+        }
+        match shield_model.and_then(|name| pack.find(name).map(|m| (name, m))) {
+            Some((name, model)) => {
+                self.shield_mesh = Some(GpuMesh::new(device, name, &model.vertices));
+                self.shield_name = Some(name.to_string());
+            }
+            None => {
+                self.shield_mesh = None;
+                self.shield_name = None;
+            }
+        }
+    }
+
+    /// The shield batch on the left forearm, if a shield is held. `bones` starts at `bone_base`.
+    #[allow(dead_code)] // unused by the humanoid_view example, which includes this file
+    pub fn shield_batch(&self, char_world: Mat4, bones: &[Mat4], bone_base: usize) -> Option<SkinnedBatch<'_>> {
+        let mesh = self.shield_mesh.as_ref()?;
+        let joint = self.left_arm_joint?;
+        let skin = bones.get(bone_base..bone_base + self.rig.joint_count())?;
+        let name = self.shield_name.as_deref().unwrap_or("");
+        let world = weapon_world_matrix_named(char_world, &self.rig, skin, joint, name);
+        Some(SkinnedBatch {
+            lod: 0,
+            mesh,
+            instances: vec![SkinInstance::new(world, 0)],
+        })
     }
 
     #[allow(dead_code)]

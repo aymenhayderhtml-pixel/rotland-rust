@@ -97,7 +97,10 @@ pub fn draw_bag(
         // Right Column: Details Panel
         ui.vertical(|ui| {
             ui.set_width(300.0);
-            let selected_stack = view.inventory.and_then(|iv| iv.slot(state.selected_slot()));
+            let selected_stack = view.inventory.and_then(|iv| iv.slot(state.selected_slot())).filter(|s| {
+                let name = view.item_def(&s.item_id).map_or("", |d| d.name.as_str());
+                super::bag_tools::matches_search(&state.bag_search, name, &s.item_id)
+            });
             let detail_icon = selected_stack.and_then(|s| {
                 let def = view.item_def(&s.item_id);
                 let label = def.map(|d| d.hotbar_label()).unwrap_or(&s.item_id);
@@ -143,17 +146,20 @@ fn draw_slot_grid(
                 if is_hotbar {
                     draw_hotbar_key(painter, rect, i);
                 }
+                let mut visible = true;
                 if let Some(s) = stack {
-                    draw_slot_contents(painter, ui.ctx(), rect, s, view, icons);
-                    // V10 P5: dim stacks that do not match the search box
+                    // V10 P5/P3 RH: the search box filters the grid (hidden slots stay empty and inert)
                     let name = view.item_def(&s.item_id).map_or("", |d| d.name.as_str());
-                    if !super::bag_tools::matches_search(&state.bag_search, name, &s.item_id) {
-                        painter.rect_filled(rect, CornerRadius::same(4), Color32::from_black_alpha(170));
+                    visible = super::bag_tools::matches_search(&state.bag_search, name, &s.item_id);
+                    if visible {
+                        draw_slot_contents(painter, ui.ctx(), rect, s, view, icons);
                     }
                 }
 
                 // Clicks and Drag
-                if let Some(act) = handle_slot_interaction(&response, state, view, stack, i) {
+                if visible
+                    && let Some(act) = handle_slot_interaction(&response, state, view, stack, i)
+                {
                     action = Some(act);
                 }
 

@@ -128,6 +128,17 @@ pub fn render_frame(
         .as_ref()
         .map(|m| m.visible_props(&mall_info).copied().collect())
         .unwrap_or_default();
+    // V10 P3 RB: the story notes and tapes of the inside worlds, drawn where they lie.
+    let story_props: Vec<crate::props::Placed> = match play.play.as_mut() {
+        Some(ps) => ps.main_quest.dressed_props(
+            &gpu.device,
+            render.pack.as_ref(),
+            &mut render.library,
+            world,
+            render.mine.as_ref(),
+        ),
+        None => Vec::new(),
+    };
     // Inside mode drops every chunk prop, bench and gunsmith prop (take(0) of their lists).
     let props_limit = if inside { 0 } else { usize::MAX };
     // Inside the hospital, the bunker, the sewers or the mall the mine is neither pumped nor drawn this frame.
@@ -188,6 +199,31 @@ pub fn render_frame(
         (Some(play_state), Some(pack)) => play_state.claims.placed(&gpu.device, pack, &mut render.library),
         _ => Vec::new(),
     };
+    // V10 P3 RF: freed towns draw their outpost stall and supply crates
+    let reclaim_placed = match render.pack.as_ref() {
+        Some(pack) => play.reclaim.placed(&gpu.device, pack, &mut render.library),
+        None => Vec::new(),
+    };
+    // V10 P3 RE: the wild and penned livestock and the set snares are drawn like props.
+    let livestock_placed = if inside {
+        Vec::new()
+    } else {
+        match render.pack.as_ref() {
+            Some(pack) => crate::livestock::placed(&play.livestock, world, &gpu.device, pack, &mut render.library, session.time),
+            None => Vec::new(),
+        }
+    };
+    // V10 P3 RE: vines on house and ruin walls grow with the world age.
+    let vine_placed = if inside {
+        Vec::new()
+    } else {
+        match (render.pack.as_ref(), world.world_gen.as_ref()) {
+            (Some(pack), Some(world_gen)) => {
+                play.world_aging.vine_props(&gpu.device, pack, &mut render.library, world_gen, actors.player)
+            }
+            _ => Vec::new(),
+        }
+    };
     let placed = world_props::collect_placed(
         streamer, &beds, play.play.as_ref(), session.bench.as_ref(), &actors.gunsmith_world, &render.ground_detail,
     )
@@ -198,11 +234,15 @@ pub fn render_frame(
     .chain(trap_placed.iter())
     .chain(cart_placed.iter())
     .chain(claim_placed.iter())
+    .chain(reclaim_placed.iter())
+    .chain(livestock_placed.iter())
+    .chain(vine_placed.iter())
     .chain(mine_props.iter())
     .chain(hospital_props.iter())
     .chain(bunker_props.iter())
     .chain(sewer_props.iter())
-    .chain(mall_props.iter());
+    .chain(mall_props.iter())
+    .chain(story_props.iter());
     // V10 W5 B3: flare lights share the lamp budget with the powered floodlights.
     let mut trap_and_power_lights = play.power.lights.clone();
     trap_and_power_lights.extend(play.traps.lights.iter().copied());
@@ -242,11 +282,14 @@ pub fn render_frame(
     .chain(nest_placed.iter().map(crate::props::PropGroup::One))
     .chain(cart_placed.iter().map(crate::props::PropGroup::One))
     .chain(claim_placed.iter().map(crate::props::PropGroup::One))
+    .chain(livestock_placed.iter().map(crate::props::PropGroup::One))
+    .chain(vine_placed.iter().map(crate::props::PropGroup::One))
     .chain(mine_props.iter().map(crate::props::PropGroup::One))
     .chain(hospital_props.iter().map(crate::props::PropGroup::One))
     .chain(bunker_props.iter().map(crate::props::PropGroup::One))
     .chain(sewer_props.iter().map(crate::props::PropGroup::One))
-    .chain(mall_props.iter().map(crate::props::PropGroup::One));
+    .chain(mall_props.iter().map(crate::props::PropGroup::One))
+    .chain(story_props.iter().map(crate::props::PropGroup::One));
     let (mut main, mut shadow) = world_props::build_batches(
         &render.library, groups, &occluders, occlusion_on, &mut render.occlusion, &render.camera,
         target.aspect(), &renderer.shadows, &lighting, render.view.lod_scale,

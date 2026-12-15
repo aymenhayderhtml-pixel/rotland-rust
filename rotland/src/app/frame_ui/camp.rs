@@ -20,6 +20,9 @@ pub(super) fn camp_screens(
     // The rooftop shop (R44-05) shows and sells from its own stock
     let roof_shop = play.safe_house.shop_on_roof;
     let roof_stock = play.safe_house.rooftop_stock.as_ref().filter(|_| roof_shop);
+    // V10 P3 RF: a freed town's outpost shop sells from its own small stock
+    let outpost_shop = play.reclaim.shop_at_outpost;
+    let outpost_stock = play.reclaim.outpost_stock().filter(|_| outpost_shop);
     if on_main {
         return;
     }
@@ -42,7 +45,7 @@ pub(super) fn camp_screens(
             wallet: Some(&play_state.camp.wallet),
             inventory: Some(&play_state.inventory),
             bank: Some(&play_state.camp.bank),
-            trader_stock: Some(roof_stock.unwrap_or(&play_state.camp.trader)),
+            trader_stock: Some(roof_stock.or(outpost_stock).unwrap_or(&play_state.camp.trader)),
             crafting: Some(&play_state.camp.crafting),
             recipe_registry: Some(&play_state.camp.recipes),
             bounty_manager: Some(&play_state.camp.bounties),
@@ -55,7 +58,7 @@ pub(super) fn camp_screens(
             is_dead: dead,
             guild: Some(play_state.camp.guild.manager()),
             // The rooftop shop has its own stock list, so the camp slot cap does not apply
-            trader_visible: if roof_shop { 0 } else { play_state.camp.effects().trader_slots as usize },
+            trader_visible: if roof_shop || outpost_shop { 0 } else { play_state.camp.effects().trader_slots as usize },
             distress: job_view::distress_info(
                 &play_state.camp.distress,
                 play_state.camp.distress_config.max_accepted,
@@ -68,7 +71,10 @@ pub(super) fn camp_screens(
         }
     };
     match action {
-        Some(camp_ui::CampAction::Close) => ui.camp_ui = None,
+        Some(camp_ui::CampAction::Close) => {
+            ui.camp_ui = None;
+            play.reclaim.shop_at_outpost = false;
+        }
         Some(camp_ui::CampAction::DoctorHeal) => doctor_heal(play, actors, ui),
         Some(camp_ui::CampAction::MechanicRepair) => mechanic_repair(play, actors, ui),
         Some(camp_ui::CampAction::Guild(camp_ui::GuildCampAction::HandIn { task_id })) => {
@@ -81,7 +87,7 @@ pub(super) fn camp_screens(
                 state.set_status(line);
             }
         }
-        Some(a) => apply_camp_action(a, play, ui, dead, roof_shop),
+        Some(a) => apply_camp_action(a, play, ui, dead, roof_shop, outpost_shop),
         None => {}
     }
 }
@@ -169,13 +175,14 @@ fn guild_hand_in(
     }
 }
 
-/// Every other camp action: buy, sell, turn in, upgrade and the rooftop shop.
+/// Every other camp action: buy, sell, turn in, upgrade and the rooftop/outpost shops.
 fn apply_camp_action(
     a: camp_ui::CampAction,
     play: &mut PlaySide,
     ui: &mut UiState,
     dead: bool,
     roof_shop: bool,
+    outpost_shop: bool,
 ) {
     let Some(play_state) = play.play.as_mut() else {
         return;
@@ -187,10 +194,26 @@ fn apply_camp_action(
     let is_turn_in = matches!(&a, camp_ui::CampAction::TurnIn { .. });
     let items = play_state.items.clone();
     let roof_buy = match &a {
-        camp_ui::CampAction::Buy { item, count } if roof_shop => Some((item.clone(), *count)),
+        camp_ui::CampAction::Buy { item, count } if roof_shop && !outpost_shop => {
+            Some((item.clone(), *count))
+        }
         _ => None,
     };
-    let status = if let Some((item, count)) = roof_buy {
+    let outpost_buy = match &a {
+        camp_ui::CampAction::Buy { item, count } if outpost_shop => Some((item.clone(), *count)),
+        _ => None,
+    };
+    let status = if let Some((item, count)) = outpost_buy {
+        let buy_rate = play_state.camp.economy.buy_rate;
+        play.reclaim.buy_at_outpost(
+            &mut play_state.camp.wallet,
+            &mut play_state.inventory,
+            &item,
+            count,
+            buy_rate,
+            &items,
+        )
+    } else if let Some((item, count)) = roof_buy {
         let buy_rate = play_state.camp.economy.buy_rate;
         play.safe_house.buy_on_roof(
             &mut play_state.camp.wallet,

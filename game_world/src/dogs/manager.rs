@@ -94,6 +94,14 @@ impl Dogs {
         &self.strays
     }
 
+    /// The nearest stray within `reach` of `at` (adopt it with one food item).
+    pub fn stray_near(&self, at: Vec3, reach: f32) -> Option<&Stray> {
+        self.strays
+            .iter()
+            .filter(|s| s.position().distance(at) <= reach)
+            .min_by(|a, b| a.position().distance(at).total_cmp(&b.position().distance(at)))
+    }
+
     pub fn dead_count(&self) -> i32 {
         self.dead_count
     }

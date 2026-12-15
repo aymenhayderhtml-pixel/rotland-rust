@@ -33,6 +33,18 @@ impl FatigueState {
         false
     }
 
+    /// Adds the fatigue of one piece of work (a melee swing or a mine hit). Returns true when
+    /// the player passes out on this add; the pass-out clears fatigue.
+    pub fn add_work(&mut self, cfg: &FatigueConfig, amount: f32) -> bool {
+        self.value = (self.value + amount.max(0.0)).min(100.0);
+        if self.value >= 100.0 {
+            self.value = 0.0;
+            self.pass_out_hours = Some(cfg.pass_out_hours);
+            return true;
+        }
+        false
+    }
+
     /// Takes the game hours lost to a pass-out, if one happened.
     pub fn take_pass_out(&mut self) -> Option<f32> {
         self.pass_out_hours.take()

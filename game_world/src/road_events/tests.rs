@@ -56,7 +56,75 @@ fn save_round_trip_keeps_seen() {
 }
 
 #[test]
+fn pending_survivors_survive_save_and_load() {
+    let cfg = RoadEventsConfig::from_json(SAMPLE).unwrap();
+    let mut s = RoadEventsState::new(cfg.clone(), 3);
+    s.push_pending(PendingRoadEvent {
+        position: glam::Vec3::new(4.0, 1.0, -2.0),
+        food: "canned_beans".into(),
+        faction: "free_traders".into(),
+        rep: 5,
+        drops: vec![("bandage".into(), 1)],
+    });
+    let saved = s.to_save();
+    let mut back = RoadEventsState::new(cfg, 3);
+    back.from_save(&saved).unwrap();
+    assert_eq!(back.pending(), s.pending());
+    assert_eq!(back.pending().len(), 1);
+}
+
+#[test]
+fn an_old_save_without_pending_starts_empty() {
+    let cfg = RoadEventsConfig::from_json(SAMPLE).unwrap();
+    let mut s = RoadEventsState::new(cfg, 3);
+    s.from_save(&serde_json::json!({ "seen": [], "travelled_m": 0.0, "rng": 5 })).unwrap();
+    assert!(s.pending().is_empty());
+}
+
+#[test]
 fn bad_config_is_rejected() {
     let bad = SAMPLE.replace("\"rollChance\": 1.0", "\"rollChance\": 2.0");
     assert!(RoadEventsConfig::from_json(&bad).is_err());
+}
+
+#[test]
+fn survivor_event_parses() {
+    let json = SAMPLE.replace(
+        "\"events\": [",
+        "\"events\": [\n    {\"id\": \"s\", \"kind\": \"survivor\", \"title\": \"S\", \"text\": \"s\", \
+         \"weight\": 1.0, \"food\": \"canned_beans\", \"faction\": \"free_traders\", \"rep\": 5},",
+    );
+    let cfg = RoadEventsConfig::from_json(&json).unwrap();
+    let ev = cfg.events.iter().find(|e| e.id == "s").expect("survivor event");
+    assert_eq!(ev.kind, RoadEventKind::Survivor);
+    assert_eq!(ev.food, "canned_beans");
+    assert_eq!(ev.rep, 5);
+}
+
+#[test]
+fn survivor_without_food_is_rejected() {
+    let json = SAMPLE.replace(
+        "\"events\": [",
+        "\"events\": [\n    {\"id\": \"s\", \"kind\": \"survivor\", \"title\": \"S\", \"text\": \"s\", \"weight\": 1.0},",
+    );
+    assert!(RoadEventsConfig::from_json(&json).is_err());
+}
+
+#[test]
+fn pending_survivor_is_found_and_resolved() {
+    let cfg = RoadEventsConfig::from_json(SAMPLE).unwrap();
+    let mut s = RoadEventsState::new(cfg, 1);
+    s.push_pending(PendingRoadEvent {
+        position: glam::Vec3::new(10.0, 0.0, 0.0),
+        food: "canned_beans".into(),
+        faction: "free_traders".into(),
+        rep: 5,
+        drops: vec![("bandage".into(), 1)],
+    });
+    assert!(s.pending_near(glam::Vec3::ZERO, 3.0).is_none());
+    let (i, p) = s.pending_near(glam::Vec3::new(8.0, 0.0, 0.0), 3.0).expect("in reach");
+    assert_eq!(i, 0);
+    assert_eq!(p.food, "canned_beans");
+    assert!(s.resolve_pending(0).is_some());
+    assert!(s.pending().is_empty());
 }

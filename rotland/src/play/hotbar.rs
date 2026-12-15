@@ -30,6 +30,13 @@ impl PlayState {
             HotbarAction::UseItem { item_id } if item_id == "flashlight" => Some(HandChange::ToggleFlashlight),
             HotbarAction::UseItem { item_id } if item_id == "campfire_kit" => Some(HandChange::PlaceCampfire),
             HotbarAction::UseItem { item_id } if item_id == "claim_flag" => Some(HandChange::PlaceClaimFlag),
+            // V10 RD: raft kits float a raft on the water in front.
+            HotbarAction::UseItem { item_id } if item_id == "cargo_raft" => {
+                Some(HandChange::PlaceRaft(game_player::rafts::RaftKind::Cargo))
+            }
+            HotbarAction::UseItem { item_id } if item_id == "skiff" => {
+                Some(HandChange::PlaceRaft(game_player::rafts::RaftKind::Skiff))
+            }
             HotbarAction::UseItem { item_id } => self.use_item(&item_id),
             _ => None,
         }

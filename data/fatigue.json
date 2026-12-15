@@ -2,6 +2,8 @@
   "_why": {
     "perGameHour": "Fatigue gained per awake game hour (100 = passing out).",
     "perSprintSec": "Extra fatigue per real second of sprinting.",
+    "perMeleeSwing": "Fatigue added by every resolved melee swing (hit or miss).",
+    "perMineHit": "Fatigue added by every pickaxe hit on an ore rock.",
     "regenFrom": "Fatigue (0-100) where stamina regen starts to slow.",
     "regenMinMul": "Stamina regen multiplier at 100 fatigue.",
     "screenEdgeFrom": "Fatigue where the screen edge starts to darken.",
@@ -11,6 +13,8 @@
   },
   "perGameHour": 4.0,
   "perSprintSec": 0.02,
+  "perMeleeSwing": 0.5,
+  "perMineHit": 1.0,
   "regenFrom": 60.0,
   "regenMinMul": 0.5,
   "screenEdgeFrom": 70.0,

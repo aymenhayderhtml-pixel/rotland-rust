@@ -21,6 +21,7 @@ fn care(fed: f32) -> HorseCare {
     HorseCare {
         fed,
         saddled: false,
+        barded: false,
         name: "Ash".to_string(),
     }
 }
@@ -211,14 +212,17 @@ fn horse_care_round_trip_keeps_fed_and_saddle() {
     let state = HorseCare {
         fed: 42.5,
         saddled: true,
+        barded: true,
         name: "Ash".to_string(),
     };
     let json = to_save_with_care(&[horse()], &[109], &state);
     let loaded = from_save(&json);
     assert_eq!(loaded.care.fed, 42.5);
     assert!(loaded.care.saddled);
+    assert!(loaded.care.barded);
     assert_eq!(loaded.horses[0].fed, 42.5);
     assert!(loaded.horses[0].saddled);
+    assert!(loaded.horses[0].barded);
 }
 
 #[test]
