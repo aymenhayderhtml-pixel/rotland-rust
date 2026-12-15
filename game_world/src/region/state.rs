@@ -1,5 +1,7 @@
 //! Live region state: one entry per territory, ticked once per game day.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -81,9 +83,18 @@ pub struct RegionState {
     /// v3 W3: player's relation per faction id ("war", "neutral", "truce", "trade"); missing = "neutral".
     #[serde(default)]
     pub relations: std::collections::BTreeMap<String, String>,
-    /// v3 W3: open tribute demand per faction id (food asked).
+    /// v3 W3: open tribute demand per faction id (food asked); real faction ids only.
     #[serde(default)]
-    pub tribute_demands: std::collections::BTreeMap<String, f32>,
+    pub tribute_demands: BTreeMap<String, f32>,
+    /// v3 W3: day each open tribute demand turns into war (per faction id).
+    #[serde(default)]
+    pub tribute_due: BTreeMap<String, i32>,
+    /// v3 W3: relation changes queued by diplomacy orders, echoed as toasts on the next tick.
+    #[serde(default)]
+    pub pending_relations: BTreeMap<String, String>,
+    /// v3 W3: territory -> last day it stays revealed by a scout squad (per territory).
+    #[serde(default)]
+    pub scouted_until: BTreeMap<String, i32>,
 }
 
 impl RegionState {

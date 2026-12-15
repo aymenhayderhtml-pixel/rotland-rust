@@ -1,0 +1,70 @@
+{
+  "_why": "V3 W3 rivals: per-faction goal and numbers for raids, trade pacts, expansion, tribute demands and truces. Owner may tune.",
+  "truceBreakChance": 0.05,
+  "factions": {
+    "scrap_raiders": {
+      "goal": "raid",
+      "raidChance": 0.35,
+      "raidFoodFrac": 0.35,
+      "tradeFoodPerDay": 0.0,
+      "attackChance": 0.0,
+      "attackPerPop": 0.10,
+      "attackDefenceLoss": 0.25,
+      "expandMaxHorde": 4.0,
+      "expandMinPop": 10,
+      "tributeChance": 0.15,
+      "tributeFood": 20.0,
+      "tributeDays": 5,
+      "truceCostFood": 15.0,
+      "allowsTrade": false
+    },
+    "free_traders": {
+      "goal": "trade",
+      "raidChance": 0.0,
+      "raidFoodFrac": 0.0,
+      "tradeFoodPerDay": 2.0,
+      "attackChance": 0.0,
+      "attackPerPop": 0.10,
+      "attackDefenceLoss": 0.25,
+      "expandMaxHorde": 4.0,
+      "expandMinPop": 10,
+      "tributeChance": 0.0,
+      "tributeFood": 0.0,
+      "tributeDays": 3,
+      "truceCostFood": 8.0,
+      "allowsTrade": true
+    },
+    "iron_remnant": {
+      "goal": "expand",
+      "raidChance": 0.0,
+      "raidFoodFrac": 0.0,
+      "tradeFoodPerDay": 0.0,
+      "attackChance": 0.30,
+      "attackPerPop": 0.15,
+      "attackDefenceLoss": 0.25,
+      "expandMaxHorde": 4.0,
+      "expandMinPop": 12,
+      "tributeChance": 0.12,
+      "tributeFood": 25.0,
+      "tributeDays": 5,
+      "truceCostFood": 20.0,
+      "allowsTrade": false
+    },
+    "railroad_guild": {
+      "goal": "hold",
+      "raidChance": 0.0,
+      "raidFoodFrac": 0.0,
+      "tradeFoodPerDay": 1.0,
+      "attackChance": 0.0,
+      "attackPerPop": 0.10,
+      "attackDefenceLoss": 0.25,
+      "expandMaxHorde": 4.0,
+      "expandMinPop": 10,
+      "tributeChance": 0.0,
+      "tributeFood": 0.0,
+      "tributeDays": 3,
+      "truceCostFood": 10.0,
+      "allowsTrade": true
+    }
+  }
+}

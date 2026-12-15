@@ -1,5 +1,6 @@
 //! Full-screen region map screen (v3 W2): territory map + holding orders side panel.
 
+mod factions;
 mod map;
 mod panel;
 mod state;

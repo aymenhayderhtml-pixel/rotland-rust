@@ -5,10 +5,13 @@
 pub mod config;
 pub mod orders;
 pub mod rng;
+pub mod rivals;
 pub mod squads;
 pub mod state;
 pub mod tick;
 
+#[cfg(test)]
+mod rivals_tests;
 #[cfg(test)]
 mod tests;
 

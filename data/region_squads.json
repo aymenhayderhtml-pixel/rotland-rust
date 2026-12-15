@@ -1,0 +1,14 @@
+{
+  "_why": "v3 W3 player squads: travel per map step, battle strength and losses, horde cut, defend bonus/days and scout reveal days. new: DECISIONS 2026-12-15 (squads)",
+  "travelDaysPerStep": 1,
+  "maxTargetSteps": 2,
+  "attackPowerPerUnit": 1.0,
+  "rollSpread": 0.2,
+  "winLossFactor": 0.5,
+  "loseBaseLoss": 0.5,
+  "loseExtraLossPerRatio": 0.25,
+  "hordeCutPerUnit": 1.0,
+  "defendPowerPerUnit": 0.5,
+  "defendDays": 3,
+  "scoutRevealDays": 3
+}

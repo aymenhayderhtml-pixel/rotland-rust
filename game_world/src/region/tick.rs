@@ -56,6 +56,9 @@ pub fn tick_day(s: &mut RegionState, cfg: &RegionConfig) -> Vec<RegionEvent> {
         }
     }
 
+    // 0b. Squads travel, resolve missions and come home (v3 W3-SQUADS).
+    super::squads::step_day(s, cfg, &mut events);
+
     // 1. Food, focus bonuses, horde growth and defence.
     let mut supplies_gain = 0.0f32;
     for t in &mut s.territories {
@@ -233,6 +236,8 @@ pub fn tick_day(s: &mut RegionState, cfg: &RegionConfig) -> Vec<RegionEvent> {
             });
         }
     }
+
+    super::rivals::step_day(s, cfg, &mut events);
 
     events
 }

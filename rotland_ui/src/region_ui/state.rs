@@ -30,7 +30,10 @@ pub struct RegionUiOut {
 pub struct RegionUiState {
     pub selected: Option<String>,
     pub caravan_target: Option<String>,
-    /// Last failed order `(territory_id, error_message)` shown in red under the order buttons.
+    pub squad_target: Option<String>,
+    pub squad_size: Option<u32>,
+    pub show_factions: bool,
+    /// Last failed order `(territory_or_faction_id, error_message)` shown in red under the order buttons.
     pub order_error: Option<(String, String)>,
 }
 

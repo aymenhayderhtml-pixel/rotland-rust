@@ -19,7 +19,13 @@ const FOCUS_OPTIONS: [(&str, &str); 4] = [
 
 const CARAVAN_AMOUNTS: [f32; 3] = [10.0, 25.0, 50.0];
 
-/// Draws the territory inspection panel and player-holding order buttons.
+const SQUAD_MISSIONS: [(&str, &str); 3] = [
+    ("attack", "Attack"),
+    ("defend", "Defend"),
+    ("scout", "Scout"),
+];
+
+/// Draws the territory inspection panel (or Factions tab) and player-holding order buttons.
 pub(super) fn draw_side_panel(
     ui: &mut egui::Ui,
     cfg: &RegionConfig,
@@ -36,7 +42,15 @@ pub(super) fn draw_side_panel(
         .stroke(Stroke::new(1.5, BORDER_BRASS))
         .show(ui, |ui| {
             ui.set_min_height(ui.available_height());
+            draw_panel_tabs(ui, state, ui_state);
+            ui.add_space(6.0);
+            ui.separator();
+            ui.add_space(6.0);
             ScrollArea::vertical().show(ui, |ui| {
+                if ui_state.show_factions {
+                    order = super::factions::draw_factions_panel(ui, state, ui_state, factions);
+                    return;
+                }
                 let Some(sel_id) = ui_state.selected.as_deref() else {
                     ui.label(
                         RichText::new("Click a territory on the map to view its details.")
@@ -59,6 +73,30 @@ pub(super) fn draw_side_panel(
             });
         });
     order
+}
+
+fn draw_panel_tabs(ui: &mut egui::Ui, state: &RegionState, ui_state: &mut RegionUiState) {
+    let demands = state.tribute_demands.values().filter(|&&v| v > 0.0).count();
+    let factions_label = if demands > 0 {
+        format!("Factions ({demands})")
+    } else {
+        "Factions".to_string()
+    };
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing = vec2(6.0, 0.0);
+        if ui.add(choice_button("Territory", !ui_state.show_factions)).clicked()
+            && ui_state.show_factions
+        {
+            ui_state.show_factions = false;
+            ui_state.clear_error();
+        }
+        if ui.add(choice_button(&factions_label, ui_state.show_factions)).clicked()
+            && !ui_state.show_factions
+        {
+            ui_state.show_factions = true;
+            ui_state.clear_error();
+        }
+    });
 }
 
 fn draw_details(
@@ -190,6 +228,13 @@ fn draw_player_orders(
 
     ui.add_space(10.0);
 
+    // Send squad row
+    if let Some(sq) = draw_send_squad(ui, cfg, t, ui_state) {
+        order = Some(sq);
+    }
+
+    ui.add_space(10.0);
+
     // Leader picker
     ui.label(RichText::new("Leader").size(13.0).color(TEXT_MUTED));
     ui.horizontal_wrapped(|ui| {
@@ -225,7 +270,7 @@ fn draw_player_orders(
     order
 }
 
-fn choice_button(label: &str, active: bool) -> egui::Button<'static> {
+pub(super) fn choice_button(label: &str, active: bool) -> egui::Button<'static> {
     let (fill, text_col, stroke) = if active {
         (
             Color32::from_rgb(66, 98, 68),
@@ -242,4 +287,152 @@ fn choice_button(label: &str, active: bool) -> egui::Button<'static> {
     egui::Button::new(RichText::new(label).size(12.5).color(text_col))
         .fill(fill)
         .stroke(stroke)
+}
+
+fn draw_send_squad(
+    ui: &mut egui::Ui,
+    cfg: &RegionConfig,
+    t: &Territory,
+    ui_state: &mut RegionUiState,
+) -> Option<RegionOrder> {
+    let mut order = None;
+    ui.label(RichText::new("Send squad").size(13.0).color(TEXT_MUTED));
+
+    let targets = neighbour_targets(cfg, &t.id);
+    if targets.is_empty() {
+        ui.label(
+            RichText::new("No neighbouring territories.")
+                .size(12.5)
+                .color(TEXT_MUTED),
+        );
+        return None;
+    }
+
+    let sizes = squad_size_options(t.population);
+    if sizes.is_empty() {
+        ui.label(
+            RichText::new("Not enough population to send a squad.")
+                .size(12.5)
+                .color(TEXT_MUTED),
+        );
+        return None;
+    }
+
+    if ui_state
+        .squad_target
+        .as_deref()
+        .is_none_or(|cur| !targets.iter().any(|(id, _)| *id == cur))
+    {
+        ui_state.squad_target = Some(targets[0].0.to_string());
+    }
+    if ui_state.squad_size.is_none_or(|cur| !sizes.contains(&cur)) {
+        ui_state.squad_size = Some(sizes[0]);
+    }
+
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = vec2(5.0, 5.0);
+        for (id, name) in &targets {
+            let active = ui_state.squad_target.as_deref() == Some(*id);
+            if ui.add(choice_button(name, active)).clicked() {
+                ui_state.squad_target = Some((*id).to_string());
+            }
+        }
+    });
+
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
+        ui.label(RichText::new("Size:").size(12.5).color(TEXT_MUTED));
+        for size in &sizes {
+            let active = ui_state.squad_size == Some(*size);
+            if ui.add(choice_button(&size.to_string(), active)).clicked() {
+                ui_state.squad_size = Some(*size);
+            }
+        }
+    });
+
+    if let (Some(target_id), Some(size)) = (ui_state.squad_target.clone(), ui_state.squad_size) {
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
+            ui.label(RichText::new("Mission:").size(12.5).color(TEXT_MUTED));
+            for (mission, label) in SQUAD_MISSIONS {
+                if ui.add(choice_button(label, false)).clicked() {
+                    order = Some(RegionOrder::SendSquad {
+                        from: t.id.clone(),
+                        to: target_id.clone(),
+                        size,
+                        mission: mission.to_string(),
+                    });
+                }
+            }
+        });
+    }
+
+    order
+}
+
+fn neighbour_targets<'a>(cfg: &'a RegionConfig, id: &str) -> Vec<(&'a str, &'a str)> {
+    let mut out = Vec::new();
+    for pair in &cfg.neighbours {
+        let other = if pair[0] == id {
+            pair[1].as_str()
+        } else if pair[1] == id {
+            pair[0].as_str()
+        } else {
+            continue;
+        };
+        if let Some(def) = cfg.territory(other)
+            && !out.iter().any(|(seen, _)| *seen == def.id.as_str())
+        {
+            out.push((def.id.as_str(), def.name.as_str()));
+        }
+    }
+    out
+}
+
+fn squad_size_options(population: u32) -> Vec<u32> {
+    if population == 0 {
+        return Vec::new();
+    }
+    let mut out = Vec::with_capacity(3);
+    for base in [5, 10, 20] {
+        let capped = base.min(population);
+        if out.last().copied() != Some(capped) {
+            out.push(capped);
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn squad_size_options_caps_and_dedups_by_population() {
+        assert_eq!(squad_size_options(0), Vec::<u32>::new());
+        assert_eq!(squad_size_options(3), vec![3]);
+        assert_eq!(squad_size_options(5), vec![5]);
+        assert_eq!(squad_size_options(10), vec![5, 10]);
+        assert_eq!(squad_size_options(12), vec![5, 10, 12]);
+        assert_eq!(squad_size_options(30), vec![5, 10, 20]);
+    }
+
+    #[test]
+    fn neighbour_targets_lists_unique_connected_places() {
+        let cfg = RegionConfig::from_json(
+            r#"{
+                "territories":[
+                    {"id":"camp","name":"Camp","center":[0,0],"radius":100,"kind":"camp","startOwner":"player","population":20},
+                    {"id":"mill","name":"Mill Farm","center":[200,0],"radius":100,"kind":"farm","startOwner":"none","population":10},
+                    {"id":"town","name":"Halden","center":[0,200],"radius":100,"kind":"town","startOwner":"zombies","population":0}
+                ],
+                "neighbours":[["camp","mill"],["town","camp"],["mill","camp"]]
+            }"#,
+        )
+        .unwrap();
+        assert_eq!(
+            neighbour_targets(&cfg, "camp"),
+            vec![("mill", "Mill Farm"), ("town", "Halden")]
+        );
+    }
 }

@@ -31,6 +31,15 @@ fn faction_colors() -> &'static [FactionColor] {
         .as_slice()
 }
 
+/// Returns the display name for a faction id from `data/factions.json`, falling back to `id`.
+pub(crate) fn faction_name(id: &str) -> String {
+    faction_colors()
+        .iter()
+        .find(|f| f.id == id)
+        .map(|f| f.name.clone())
+        .unwrap_or_else(|| id.to_string())
+}
+
 fn load_factions(path: &std::path::Path) -> Vec<FactionColor> {
     let Ok(text) = std::fs::read_to_string(path) else {
         return Vec::new();
@@ -151,8 +160,20 @@ mod tests {
             to: "halden".into(),
             food: 25.0,
         };
+        let s = RegionOrder::SendSquad {
+            from: "camp".into(),
+            to: "halden".into(),
+            size: 5,
+            mission: "attack".into(),
+        };
+        let d = RegionOrder::Diplomacy {
+            faction: "scrap_raiders".into(),
+            action: "truce".into(),
+        };
         assert_eq!(order_territory(&f), "camp");
         assert_eq!(order_territory(&l), "halden");
         assert_eq!(order_territory(&c), "camp");
+        assert_eq!(order_territory(&s), "camp");
+        assert_eq!(order_territory(&d), "scrap_raiders");
     }
 }

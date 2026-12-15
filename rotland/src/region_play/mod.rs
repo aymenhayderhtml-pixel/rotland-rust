@@ -123,6 +123,31 @@ fn event_line(cfg: &RegionConfig, ev: &RegionEvent) -> Option<String> {
             place_name(cfg, from),
             place_name(cfg, to)
         )),
+        RegionEvent::SquadReturned {
+            to,
+            survivors,
+            outcome,
+        } => Some(format!(
+            "Your squad came back from {}: {survivors} alive ({outcome})",
+            place_name(cfg, to)
+        )),
+        RegionEvent::Raided {
+            faction,
+            territory,
+            food_lost,
+        } => Some(format!(
+            "{} raided {} ({food_lost:.0} food lost)",
+            view::faction_name(faction),
+            place_name(cfg, territory)
+        )),
+        RegionEvent::TributeDemand { faction, food } => Some(format!(
+            "{} demand {food:.0} food",
+            view::faction_name(faction)
+        )),
+        RegionEvent::RelationChanged { faction, relation } => Some(format!(
+            "{}: relation is now {relation}",
+            view::faction_name(faction)
+        )),
         _ => None,
     }
 }

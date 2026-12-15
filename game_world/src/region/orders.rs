@@ -85,8 +85,12 @@ impl RegionState {
                 Ok(())
             }
             // Skeleton by Claude 2026-12-15: W3-SQUADS and W3-RIVALS replace these two arms.
-            RegionOrder::SendSquad { .. } => Err("not ready yet".into()),
-            RegionOrder::Diplomacy { .. } => Err("not ready yet".into()),
+            RegionOrder::SendSquad { from, to, size, mission } => {
+                super::squads::send_squad(self, _cfg, from, to, *size, mission)
+            }
+            RegionOrder::Diplomacy { faction, action } => {
+                super::rivals::apply_diplomacy(self, _cfg, faction, action)
+            }
         }
     }
 }

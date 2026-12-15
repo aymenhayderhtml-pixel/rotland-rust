@@ -36,10 +36,11 @@ pub(super) fn draw_map_canvas(
         && let Some(ptr) = response.interact_pointer_pos()
         && let Some(hit) = hit_test_territory(&cfg.territories, ptr, bounds, rect, CANVAS_PAD)
     {
-        if ui_state.selected.as_deref() != Some(hit) {
+        if ui_state.selected.as_deref() != Some(hit) || ui_state.show_factions {
             ui_state.clear_error();
         }
         ui_state.selected = Some(hit.to_string());
+        ui_state.show_factions = false;
     }
 
     let painter = ui.painter_at(rect);
@@ -48,6 +49,7 @@ pub(super) fn draw_map_canvas(
 
     draw_neighbour_lines(&painter, cfg, bounds, rect);
     draw_territories(&painter, cfg, state, ui_state, bounds, rect, scale, factions);
+    draw_squads(&painter, cfg, state, bounds, rect, scale);
     draw_player_dot(&painter, player_xz, bounds, rect);
 
     ui.add_space(6.0);
@@ -176,6 +178,80 @@ fn draw_skull_count(painter: &egui::Painter, at: Pos2, horde: f32) {
     );
 }
 
+fn draw_squads(
+    painter: &egui::Painter,
+    cfg: &RegionConfig,
+    state: &RegionState,
+    bounds: ([f32; 2], [f32; 2]),
+    rect: Rect,
+    scale: f32,
+) {
+    for sq in &state.squads {
+        let (Some(from_def), Some(to_def)) = (cfg.territory(&sq.from), cfg.territory(&sq.to)) else {
+            continue;
+        };
+        let p_from = world_to_canvas(from_def.center, bounds, rect, CANVAS_PAD);
+        let p_to = world_to_canvas(to_def.center, bounds, rect, CANVAS_PAD);
+        let delta = p_to - p_from;
+        let len = delta.length();
+        if len < 4.0 {
+            continue;
+        }
+        let dir = delta / len;
+        let perp = vec2(-dir.y, dir.x);
+        let r_from = territory_screen_radius(from_def, scale);
+        let r_to = territory_screen_radius(to_def, scale);
+        let offset = perp * 5.0;
+        let (start, end) = if len > r_from + r_to + 14.0 {
+            (
+                p_from + dir * (r_from + 2.0) + offset,
+                p_to - dir * (r_to + 3.0) + offset,
+            )
+        } else {
+            (
+                p_from + dir * (len * 0.2) + offset,
+                p_to - dir * (len * 0.2) + offset,
+            )
+        };
+
+        let col = squad_color(&sq.mission);
+        let stroke = Stroke::new(2.2, col);
+        painter.line_segment([start, end], stroke);
+
+        let head_len = 7.5_f32.min((end - start).length() * 0.5);
+        let head_w = 4.5;
+        let base = end - dir * head_len;
+        painter.line_segment([end, base + perp * head_w], stroke);
+        painter.line_segment([end, base - perp * head_w], stroke);
+
+        let mid = pos2((start.x + end.x) * 0.5, (start.y + end.y) * 0.5) + perp * 9.0;
+        let label = sq.size.to_string();
+        painter.text(
+            mid + vec2(1.0, 1.0),
+            Align2::CENTER_CENTER,
+            label.as_str(),
+            FontId::proportional(11.0),
+            Color32::from_black_alpha(230),
+        );
+        painter.text(
+            mid,
+            Align2::CENTER_CENTER,
+            label.as_str(),
+            FontId::proportional(11.0),
+            col,
+        );
+    }
+}
+
+fn squad_color(mission: &str) -> Color32 {
+    match mission {
+        "attack" => Color32::from_rgb(238, 128, 74),
+        "defend" => Color32::from_rgb(108, 204, 132),
+        "scout" => Color32::from_rgb(122, 198, 232),
+        _ => COL_SELECTED,
+    }
+}
+
 fn draw_player_dot(
     painter: &egui::Painter,
     player_xz: [f32; 2],
@@ -221,7 +297,7 @@ fn draw_legend(ui: &mut egui::Ui, factions: &[FactionColor]) {
             legend_swatch(ui, Color32::from_rgb(f.rgb[0], f.rgb[1], f.rgb[2]), &f.name);
         }
         ui.label(
-            RichText::new("| Red ring: threat | Skull: horde | Gold dot: you")
+            RichText::new("| Red ring: threat | Skull: horde | Gold dot: you | Arrow: squad")
                 .size(11.5)
                 .color(TEXT_MUTED),
         );

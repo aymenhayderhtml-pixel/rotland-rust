@@ -1063,6 +1063,8 @@ PostLookData::glow(&self) -> Glow
 PostLookData::fxaa(&self) -> FxaaUniform
 pub fn cached() -> &'static PostLookData // The look read once per run (falls back to the built-in values).
 
+rotland_ui/src/region_ui/factions.rs
+
 rotland_ui/src/region_ui/map.rs
 
 rotland_ui/src/region_ui/mod.rs
@@ -1074,7 +1076,7 @@ rotland_ui/src/region_ui/state.rs
 pub struct FactionColor { id: String, name: String, rgb: [u8; 3] } // Display metadata and swatch color for one faction from `data/factions.json`.
 pub struct LeaderOption { id: String, label: String } // One camp survivor that can be assigned as a holding leader.
 pub struct RegionUiOut { close: bool, order: Option<RegionOrder> } // Output returned each frame by `region_ui::draw` for the game layer to apply.
-pub struct RegionUiState { selected: Option<String>, caravan_target: Option<String>, order_error: Option<(String, String)> } // Persistent UI state for the full-screen region map while open.
+pub struct RegionUiState { selected: Option<String>, caravan_target: Option<String>, squad_target: Option<String>, squad_size: Option<u32>, show_factions: bool, order_error: Option<(String, String)> } // Persistent UI state for the full-screen region map while open.
 RegionUiState::set_error(&mut self, territory: &str, message: String) // Records an order failure message for `territory`.
 RegionUiState::clear_error(&mut self) // Clears any visible order failure message.
 pub fn owner_color(owner: &str, factions: &[FactionColor]) -> Color32 // Circle fill color for a territory owner id.

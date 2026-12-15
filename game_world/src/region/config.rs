@@ -89,6 +89,56 @@ pub struct RegionConfig {
     /// Upper clamp for a player holding's morale.
     #[serde(default = "d_morale_max")]
     pub morale_max: f32,
+    /// v3 W3: squad travel, battle and mission numbers (data/region_squads.json).
+    #[serde(default)]
+    pub squads: SquadConfig,
+}
+
+/// data/region_squads.json: tuning for player squads (v3 W3).
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SquadConfig {
+    /// Days of travel per map step (neighbour = 1 step).
+    pub travel_days_per_step: u32,
+    /// Furthest target allowed, in steps.
+    pub max_target_steps: u32,
+    /// Attack strength per squad member before the battle roll.
+    pub attack_power_per_unit: f32,
+    /// Battle roll spread: strength is multiplied by 1 +/- this value.
+    pub roll_spread: f32,
+    /// Fraction of squad lost per point of enemy/squad strength ratio when winning.
+    pub win_loss_factor: f32,
+    /// Minimum loss fraction when the squad loses (at ratio 1).
+    pub lose_base_loss: f32,
+    /// Extra loss fraction per point of ratio above 1 when losing.
+    pub lose_extra_loss_per_ratio: f32,
+    /// Zombie horde cut per attacking squad member on a win.
+    pub horde_cut_per_unit: f32,
+    /// Defence added per squad member while defending a holding.
+    pub defend_power_per_unit: f32,
+    /// Days a defend squad stays at the target before walking back.
+    pub defend_days: u32,
+    /// Days a scout mission keeps the target revealed.
+    pub scout_reveal_days: i32,
+}
+
+// data: region_squads.json
+impl Default for SquadConfig {
+    fn default() -> Self {
+        Self {
+            travel_days_per_step: 1,
+            max_target_steps: 2,
+            attack_power_per_unit: 1.0,
+            roll_spread: 0.2,
+            win_loss_factor: 0.5,
+            lose_base_loss: 0.5,
+            lose_extra_loss_per_ratio: 0.25,
+            horde_cut_per_unit: 1.0,
+            defend_power_per_unit: 0.5,
+            defend_days: 3,
+            scout_reveal_days: 3,
+        }
+    }
 }
 
 fn d_food_per_worker() -> f32 { 0.25 }
@@ -126,7 +176,13 @@ impl RegionConfig {
     pub fn from_repo() -> Result<Self, String> {
         let path = paths::repo_path("data/region.json");
         let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        Self::from_json(&text)
+        let mut cfg = Self::from_json(&text)?;
+        let squad_path = paths::repo_path("data/region_squads.json");
+        let squad_text = std::fs::read_to_string(&squad_path)
+            .map_err(|e| format!("{}: {e}", squad_path.display()))?;
+        cfg.squads = serde_json::from_str(&squad_text)
+            .map_err(|e| format!("region_squads.json: {e}"))?;
+        Ok(cfg)
     }
 
     pub fn territory(&self, id: &str) -> Option<&TerritoryDef> {

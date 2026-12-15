@@ -877,7 +877,8 @@ Raider::is_dead(&self) -> bool // True once killed (the body may still be there)
 
 game_world/src/region/config.rs
 pub struct TerritoryDef { id: String, name: String, center: [f32; 2], radius: f32, kind: String, start_owner: String, population: u32 } // One territory on the region map.
-pub struct RegionConfig { territories: Vec<TerritoryDef>, neighbours: Vec<[String; 2]>, food_per_worker: f32, food_per_person: f32, horde_growth: f32, horde_migrate_min: f32, horde_migrate_chance: f32, horde_migrate_frac: f32, threat_per_horde: f32, defence_per_pop: f32, defence_growth: f32, threat_from_defence: f32, takeover_chance: f32, takeover_spare_food: f32, takeover_spare_defence: f32, takeover_max_horde: f32, overrun_horde_per_pop: f32, focus_food_extra: f32, focus_defence_mult: f32, focus_supplies: f32, focus_balanced_frac: f32, leader_focus_bonus: f32, morale_food_surplus: f32, morale_hunger: f32, morale_leader: f32, morale_no_leader: f32, morale_threat: f32, morale_max: f32 } // data/region.json. W1-LOGIC adds the tick numbers as new fields (with serde defaults).
+pub struct RegionConfig { territories: Vec<TerritoryDef>, neighbours: Vec<[String; 2]>, food_per_worker: f32, food_per_person: f32, horde_growth: f32, horde_migrate_min: f32, horde_migrate_chance: f32, horde_migrate_frac: f32, threat_per_horde: f32, defence_per_pop: f32, defence_growth: f32, threat_from_defence: f32, takeover_chance: f32, takeover_spare_food: f32, takeover_spare_defence: f32, takeover_max_horde: f32, overrun_horde_per_pop: f32, focus_food_extra: f32, focus_defence_mult: f32, focus_supplies: f32, focus_balanced_frac: f32, leader_focus_bonus: f32, morale_food_surplus: f32, morale_hunger: f32, morale_leader: f32, morale_no_leader: f32, morale_threat: f32, morale_max: f32, squads: SquadConfig } // data/region.json. W1-LOGIC adds the tick numbers as new fields (with serde defaults).
+pub struct SquadConfig { travel_days_per_step: u32, max_target_steps: u32, attack_power_per_unit: f32, roll_spread: f32, win_loss_factor: f32, lose_base_loss: f32, lose_extra_loss_per_ratio: f32, horde_cut_per_unit: f32, defend_power_per_unit: f32, defend_days: u32, scout_reveal_days: i32 } // data/region_squads.json: tuning for player squads (v3 W3).
 RegionConfig::from_json(text: &str) -> Result<Self, String>
 RegionConfig::from_repo() -> Result<Self, String>
 RegionConfig::territory(&self, id: &str) -> Option<&TerritoryDef>
@@ -886,23 +887,45 @@ game_world/src/region/mod.rs
 pub mod config
 pub mod orders
 pub mod rng
+pub mod rivals
+pub mod squads
 pub mod state
 pub mod tick
 
 game_world/src/region/orders.rs
-pub enum RegionOrder { SetFocus, SetLeader, SendCaravan }
+pub enum RegionOrder { SetFocus, SetLeader, SendCaravan, SendSquad, Diplomacy }
 RegionState::apply_order(&mut self, _cfg: &RegionConfig, order: &RegionOrder) -> Result<(), String> // Applies one order; Err holds a short reason the map screen can show.
+
+game_world/src/region/rivals.rs
+pub struct RivalFactionDef { goal: String, raid_chance: f32, raid_food_frac: f32, trade_food_per_day: f32, attack_chance: f32, attack_per_pop: f32, attack_defence_loss: f32, expand_max_horde: f32, expand_min_pop: u32, tribute_chance: f32, tribute_food: f32, tribute_days: u32, truce_cost_food: f32, allows_trade: bool }
+pub struct RivalsConfig { truce_break_chance: f32, factions: BTreeMap<String, RivalFactionDef> }
+RivalsConfig::from_json(text: &str) -> Result<Self, String>
+RivalsConfig::from_repo() -> Result<Self, String>
+RivalsConfig::faction(&self, id: &str) -> Option<&RivalFactionDef>
+RivalsConfig::goal(&self, id: &str) -> &str // Goal of a faction; unknown factions or goals fall back to "hold".
+pub fn relation<'a>(s: &'a RegionState, faction: &str) -> &'a str // The relation with a faction; missing means "neutral".
+pub fn apply_diplomacy(s: &mut RegionState, cfg: &RegionConfig, faction: &str, action: &str,) -> Result<(), String> // Applies one diplomacy order ("truce", "trade", "tribute", "war") using data/region_rivals.json.
+pub fn apply_diplomacy_with(s: &mut RegionState, _cfg: &RegionConfig, rcfg: &RivalsConfig, faction: &str, action: &str,) -> Result<(), String>
+pub fn step_day(s: &mut RegionState, cfg: &RegionConfig, events: &mut Vec<RegionEvent>) // One daily step for every rival faction. Emits events into `events`.
+pub fn step_day_with(s: &mut RegionState, cfg: &RegionConfig, rcfg: &RivalsConfig, events: &mut Vec<RegionEvent>,)
 
 game_world/src/region/rng.rs
 pub fn next_u64(state: &mut u64) -> u64 // Next raw xorshift64 value (never zero).
 pub fn next_f32(state: &mut u64) -> f32 // Next value in 0..1 (24 bits of precision).
 
+game_world/src/region/squads.rs
+pub enum SquadPhase { Travel, Stationed, Return } // Where a squad is on its trip.
+pub struct Squad { from: String, to: String, size: u32, mission: String, days_left: u32, phase: SquadPhase, outcome: String }
+pub fn send_squad(s: &mut RegionState, cfg: &RegionConfig, from: &str, to: &str, size: u32, mission: &str,) -> Result<(), String> // Validates and queues a squad order from a player holding; people leave the holding at once.
+pub fn is_scouted(s: &RegionState, territory: &str) -> bool // True while a scout has revealed `territory` for today or later.
+pub fn step_day(s: &mut RegionState, cfg: &RegionConfig, events: &mut Vec<RegionEvent>) // Daily squad step: walk, resolve missions (attack/defend/scout), defend for N days, come home.
+
 game_world/src/region/state.rs
 pub const REGION_SAVE_ID: &str // Save key under systems.extra.
 pub struct Territory { id: String, owner: String, population: u32, food: f32, defence: f32, horde: f32, threat: f32, focus: String, leader: Option<String>, morale: f32 } // One territory's live numbers.
 pub struct Caravan { from: String, to: String, food: f32 } // Food sent from one player holding to another; arrives on the next daily tick.
-pub enum RegionEvent { OwnerChanged, Overrun, HordeMoved, Rebelled } // Something that happened during a daily tick (shown as toasts / journal lines).
-pub struct RegionState { day: i32, territories: Vec<Territory>, rng: u64, caravans: Vec<Caravan>, player_supplies: f32 }
+pub enum RegionEvent { OwnerChanged, Overrun, HordeMoved, Rebelled, SquadReturned, Raided, TributeDemand, RelationChanged } // Something that happened during a daily tick (shown as toasts / journal lines).
+pub struct RegionState { day: i32, territories: Vec<Territory>, rng: u64, caravans: Vec<Caravan>, player_supplies: f32, squads: Vec<super::squads::Squad>, relations: std::collections::BTreeMap<String, String>, tribute_demands: BTreeMap<String, f32>, tribute_due: BTreeMap<String, i32>, pending_relations: BTreeMap<String, String>, scouted_until: BTreeMap<String, i32> }
 RegionState::new(cfg: &RegionConfig, seed: u64) -> Self // Fresh region from the data (day 0).
 RegionState::tick_day(&mut self, cfg: &RegionConfig) -> Vec<RegionEvent> // One strategy turn for every territory.
 RegionState::territory_at(&self, cfg: &RegionConfig, x: f32, z: f32) -> Option<&Territory> // The territory whose circle holds world point (x, z); nearest centre wins on overlap.
