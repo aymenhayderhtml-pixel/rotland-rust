@@ -41,6 +41,7 @@ Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_ca
 - 2026-12-06: R93 MERGED (Haiku helper): **furnished houses B + animals**. Log cabin, stilt shack, motel, ranger station furnished (Kenney models, `data/house_interiors.json`). Deer flee from live zombies (20 m), crows startle from zombies (15 m), new wolf packs of 3-4 (`data/animals.json`, `game_world/src/animals/zombie_sense.rs`, `clip_alias.rs`), setup key `wild_spawn`. 3234 tests, 0 clippy warnings, play build OK. Helper FPS avg: wolf_pack 49.5, animals_flee_zombies 53. LEFT: not played; wolves reuse `dog_dark` (no charge/attack clips, mapped to run/idle: a real wolf model is better); crows not in the flee scene; motel/stilt picture framing rough.
 
 ## Next
+- **v3.1 self-test + fix loop** (2026-12-16): rotctl (`tools/rot.sh help`: state/log/tp/give/ride/equip/press/near/goto/act/build/pose/ui/checks/shot/save), sweeper checks, ISSUES 010-013 fixed, playthrough fixes (W1-W6). Loop continues until owner stops it. Owner calls open: town daytime horde too hard? keep gear after camp death?
 0. **v3.0 "The War for the Region"**: all waves done 2026-12-15 (`docs/PLAN_3.0.md`). Owner play-tests; then tag/release v3.0 on OK.
 1. **v2.2** (`docs/PLAN_2.2.md`): T1-T6 done (best quality at 30 FPS avg). Owner play-tests `target/play/rotland` on High. Left: far stand-ins, slower far zombie animation.
 2. Owner: run `tools/owner_fps.sh` once for v1.2 (graphics High) when convenient.
