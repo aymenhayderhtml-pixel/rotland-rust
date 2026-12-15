@@ -4,7 +4,6 @@ use super::PlayState;
 use glam::Vec3;
 use world::LootSpot;
 
-use super::TOAST_SECONDS;
 use crate::crates::{interact, interact_prompt, InteractResult};
 
 impl PlayState {
@@ -58,8 +57,9 @@ impl PlayState {
                 }
                 InteractResult::None => None,
             };
+            // show_toast also writes the EVENT log line
             if let Some(t) = text {
-                self.toast = Some((t, TOAST_SECONDS));
+                self.show_toast(t);
             }
         }
         self.prompt = interact_prompt(player, facing, crates, &self.world_items, &self.loot_state, Some(&self.items));

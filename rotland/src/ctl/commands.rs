@@ -23,7 +23,7 @@ pub struct Ctx<'a> {
     pub ui: &'a mut UiState,
 }
 
-const HELP: &str = "OK commands: state | log [n] | tp <x> <z> | tp territory <id> | tp town <id> | time <hour> \
+const HELP: &str = "OK commands: state | log [n] | tp <x> <z> | tp territory <id> | tp town <id> | tp mine | time <hour> \
 | give <item> [n] | drop <item> [n] | build <part|on|off> | spawn zombie [n] | ride <bike|motorbike|horse> | dismount | equip <item> \
 | press <key> [frames] | move <fwd|back|left|right> <s> | near [r] [kind] | goto <id> | act [frames] \
 | pose | ui | checks | cam | shot [name] | save | quit";

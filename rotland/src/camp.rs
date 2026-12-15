@@ -219,12 +219,19 @@ impl Camp {
     }
 
     /// The death penalty (Godot DeathPenalty): the wallet empties and the backpack follows the
-    /// difficulty's death rule. The bank keeps everything.
-    pub fn on_death(&mut self, bag: &mut Inventory, seed: u64) {
-        self.wallet.take_all();
-        if self.difficulty.death != DeathRule::KeepAll {
-            self.difficulty.death.apply_to_inventory_with_seed(bag, seed);
+    /// difficulty's death rule. The bank keeps everything. Returns the line the player reads.
+    pub fn on_death(&mut self, bag: &mut Inventory, seed: u64) -> String {
+        let cash = self.wallet.take_all();
+        let lost = if self.difficulty.death != DeathRule::KeepAll {
+            Some(self.difficulty.death.apply_to_inventory_with_seed(bag, seed))
+        } else {
+            None
+        };
+        let (count, value) = lost.map_or((0, 0), |l| (l.lost_count, l.lost_value));
+        if count == 0 && cash <= 0 {
+            return "You died. Nothing was lost; the bank keeps your savings".to_string();
         }
+        format!("You died: lost {count} items (${value} worth) and ${cash} from your wallet. The bank keeps your savings")
     }
 }
 

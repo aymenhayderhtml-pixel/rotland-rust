@@ -9,6 +9,8 @@ pub enum TpTarget {
     Territory(String),
     /// A town key or name.
     Town(String),
+    /// The mine mouth (`data/mine.json` placement).
+    Mine,
 }
 
 /// One parsed command line.
@@ -126,8 +128,9 @@ pub fn parse(line: &str) -> Result<Cmd, String> {
 }
 
 fn parse_tp(rest: &[&str]) -> Result<Cmd, String> {
-    const USAGE: &str = "usage: tp <x> <z> | tp territory <id> | tp town <id>";
+    const USAGE: &str = "usage: tp <x> <z> | tp territory <id> | tp town <id> | tp mine";
     match rest {
+        ["mine"] => Ok(Cmd::Tp(TpTarget::Mine)),
         ["territory", id] => Ok(Cmd::Tp(TpTarget::Territory(id.to_string()))),
         ["town", id] => Ok(Cmd::Tp(TpTarget::Town(id.to_string()))),
         [x, z] => {
@@ -162,6 +165,7 @@ mod tests {
         assert_eq!(parse("tp 10 -3.5"), Ok(Cmd::Tp(TpTarget::Xz(10.0, -3.5))));
         assert_eq!(parse("tp territory camp"), Ok(Cmd::Tp(TpTarget::Territory("camp".into()))));
         assert_eq!(parse("tp town halden"), Ok(Cmd::Tp(TpTarget::Town("halden".into()))));
+        assert_eq!(parse("tp mine"), Ok(Cmd::Tp(TpTarget::Mine)));
         assert!(parse("tp").is_err());
         assert!(parse("tp x y").is_err());
     }

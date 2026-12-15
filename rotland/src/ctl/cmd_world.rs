@@ -60,6 +60,10 @@ pub fn tp(ctx: &mut Ctx, target: TpTarget) -> String {
             Some((_, c)) => c,
             None => return format!("ERR no territory {id} (ids are in data/region.json)"),
         },
+        TpTarget::Mine => match ctx.world.world_gen.as_ref().and_then(|w| w.mine_placement()) {
+            Some(m) => Vec2::new(m.site.origin.x, m.site.origin.z),
+            None => return "ERR no mine in this world".to_string(),
+        },
         TpTarget::Town(id) => {
             let Some(wgen) = ctx.world.world_gen.clone() else {
                 return "ERR world not loaded yet".to_string();
