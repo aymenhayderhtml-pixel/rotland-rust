@@ -3,7 +3,7 @@
 /// The first line of the report: how many stops, and what the sweep does not check yet.
 pub fn header(stops: usize) -> String {
     format!(
-        "sweep: {stops} stops. Not checked: props placement, model fallbacks, stand spot in solids, inside worlds (not visited)."
+        "sweep: {stops} stops. Not checked: inside worlds (not visited)."
     )
 }
 

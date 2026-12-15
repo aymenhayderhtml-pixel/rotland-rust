@@ -219,7 +219,7 @@ impl Game for R0 {
         self.session.time += dt;
         crate::ctl::step(&mut self.session, &mut self.render, &mut self.world, &mut self.actors, &mut self.play, &mut self.ui);
         app::bug_snapshot_glue::step(&mut self.session, input, &self.play, &self.actors);
-        sweep::step(&mut self.actors, &self.world, &self.play);
+        sweep::step(&mut self.actors, &self.world, &self.play, &self.render.library);
         crate::scene::bot::run(&mut self.session, &self.world, &mut self.actors, &mut self.play, &mut self.ui);
         let save_dir = app::bug_snapshot_glue::save_dir(&self.session);
         let fly_cfg = self.ui.dev_panel.fly_cfg;

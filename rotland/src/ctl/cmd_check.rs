@@ -13,6 +13,8 @@ pub fn checks(ctx: &mut Ctx) -> String {
         since: Duration::ZERO,
         actors: &*ctx.actors,
         play: &*ctx.play,
+        world: &*ctx.world,
+        library: &ctx.render.library,
     };
     let results = checks::run(&check_ctx);
     let names: Vec<&str> = results.iter().map(|(name, _)| *name).collect();

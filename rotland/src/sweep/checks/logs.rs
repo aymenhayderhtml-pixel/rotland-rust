@@ -5,7 +5,7 @@ use super::Ctx;
 pub fn check(ctx: &Ctx) -> Vec<String> {
     crate::bug_snapshot::events::recent_now(ctx.since)
         .into_iter()
-        .filter(|line| is_problem(line))
+        .filter(|line| is_problem(line) && !super::models::is_missing_model(line))
         .take(5)
         .collect()
 }

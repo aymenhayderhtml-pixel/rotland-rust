@@ -17,6 +17,7 @@ use std::time::Instant;
 use glam::Vec3;
 
 use crate::app::state::{ActorsState, PlaySide, WorldState};
+use crate::props::PropLibrary;
 use checks::Ctx;
 use checks::stuck::Tracker;
 use config::SweepConfig;
@@ -66,7 +67,7 @@ pub fn finished() -> bool {
 }
 
 /// Runs once per frame. Does nothing unless `enable` was called.
-pub fn step(actors: &mut ActorsState, ws: &WorldState, play: &PlaySide) {
+pub fn step(actors: &mut ActorsState, ws: &WorldState, play: &PlaySide, library: &PropLibrary) {
     if finished() {
         return;
     }
@@ -116,6 +117,8 @@ pub fn step(actors: &mut ActorsState, ws: &WorldState, play: &PlaySide) {
         since: sw.arrived.elapsed(),
         actors,
         play,
+        world: ws,
+        library,
     };
     for (check, details) in checks::run(&ctx) {
         for detail in details {
