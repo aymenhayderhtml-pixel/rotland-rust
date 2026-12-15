@@ -271,6 +271,7 @@ pub(super) fn step_locomotion(
             // V10 S5: bag cap, slower walk and no sprint over the carry limit.
             crate::weight_play::apply(p, ps);
         }
+        p.stamina.sprint_cost_per_sec *= crate::blizzard::sprint_cost_mult(play.blizzard.strength());
         if play.play.as_ref().is_some_and(|ps| ps.boosts.free_sprint()) {
             p.stamina.sprint_cost_per_sec = 0.0; // new: DECISIONS 2026-11-27
         }

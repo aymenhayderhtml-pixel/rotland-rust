@@ -256,7 +256,7 @@ pub fn render_frame(
             car_markers: render.car_markers,
             gun_feel: &render.gun_feel, explosion_view: &render.explosion_view, library: &render.library,
             lamp_count: render.lamp_count, lamp_dead: &|p| play.world_aging.lamp_dead(p), view: render.view, lamp_debug: &mut render.lamp_debug, world_gen: world.world_gen.as_ref(),
-            actors, play_hour: play.hour, season_snow: play.seasons.snow(), play_weather: play.weather.as_ref(), play_sky: play.sky.as_ref(),
+            actors, play_hour: play.hour, season_snow: play.seasons.snow(), blizzard_strength: play.blizzard.strength(), play_weather: play.weather.as_ref(), play_sky: play.sky.as_ref(),
             play_metro: play.metro.as_ref(), play_subway: &mut play.subway, play_hint_text: &mut play.hint_text,
             play_state: play.play.as_ref(), power_lights: trap_and_power_lights.as_slice(), session, mine: inside_info,
         },
@@ -336,6 +336,7 @@ pub fn render_frame(
             raider_models: actors.raider_models.as_ref(),
             player: actors.player, play, camera_pos: render.camera.position, bones: &mut render.bones,
             lod_scale: render.view.lod_scale, mine: inside_info,
+            world_gen: world.world_gen.as_deref(),
         },
         &mut main, &mut shadow,
     );
@@ -354,6 +355,15 @@ pub fn render_frame(
         },
         &mut main, &mut shadow,
     );
+    crate::war_smoke::fill_particle_fx(
+        &mut render.particle_fx,
+        &play.region_play,
+        world.world_gen.as_deref(),
+        play.hour,
+        session.time,
+        actors.player,
+        inside || play.subway.underground,
+    );
     let post_params = post::post_params(play, session, &mut lighting);
     passes::draw_passes(
         gpu, target, encoder,
@@ -363,6 +373,7 @@ pub fn render_frame(
             weather: &mut play.weather, world, session, particle_fx: &mut render.particle_fx,
             post: render.post.as_ref(), post_options: &render.post_options, post_params,
             mine_inside: inside,
+            blizzard: play.blizzard.strength() > 0.0,
         },
         lighting, items, main, shadow,
     );

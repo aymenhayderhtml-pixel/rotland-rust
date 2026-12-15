@@ -64,6 +64,8 @@ pub struct TemperatureTickInput<'a> {
     pub clothing_insulation: f32,
     /// V10 W1: the season's temperature offset in degrees Celsius (0 = no season).
     pub season_temp_offset_c: f32,
+    /// V3 W5: active winter blizzard strength (`0..=1`).
+    pub blizzard_strength: f32,
 }
 
 /// Effects produced by a single [`TemperaturePlay::tick`] call.
@@ -185,6 +187,11 @@ impl TemperaturePlay {
             sun_protection,
         };
 
+        let blizzard_chill_c = if input.indoors {
+            0.0
+        } else {
+            crate::blizzard::ambient_chill_c(input.blizzard_strength)
+        };
         let ambient_c = world::seasons::temperature_offset(
             world::ambient_temperature(
                 input.biome_registry,
@@ -192,10 +199,17 @@ impl TemperaturePlay {
                 input.hour,
                 input.weather,
             ),
-            input.season_temp_offset_c,
+            input.season_temp_offset_c - blizzard_chill_c,
         );
         self.last_ambient_c = ambient_c;
-        self.body.update(dt, ambient_c, &sources, &self.data);
+        let mut temp_data = self.data;
+        if !input.indoors
+            && input.blizzard_strength > 0.0
+            && BodyTemp::target_value(ambient_c, &sources, &self.data) < self.body.value()
+        {
+            temp_data.follow_rate *= crate::blizzard::cold_rate_mult(input.blizzard_strength);
+        }
+        self.body.update(dt, ambient_c, &sources, &temp_data);
 
         let value = self.body.value();
         let state = self.body.state();

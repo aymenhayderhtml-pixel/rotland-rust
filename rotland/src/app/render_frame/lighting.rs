@@ -43,6 +43,8 @@ pub(super) struct LightingCtx<'items, 'a> {
     pub play_hour: f32,
     /// V10 W1: snow cover 0..1 from the season (0 keeps every colour).
     pub season_snow: f32,
+    /// V3 W5: active winter blizzard strength (`0..=1`).
+    pub blizzard_strength: f32,
     pub play_weather: Option<&'a WeatherPlay>,
     pub play_sky: Option<&'a SkyPlay>,
     pub play_metro: Option<&'items MetroPlay>,
@@ -75,6 +77,7 @@ pub(super) fn build_lighting<'items, 'placed>(
         (Some(weather), Some(generator)) => weather.light_overrides(ctx.actors.player, generator),
         _ => light::WeatherLight::default(),
     };
+    wl.fog_mult *= crate::blizzard::fog_mult_scale(ctx.blizzard_strength);
     wl.base_fog_begin = ctx.view.fog_begin;
     wl.base_fog_end = ctx.view.fog_end;
     let mut lighting = light::at_hour_weather(ctx.play_hour, spot, wl);

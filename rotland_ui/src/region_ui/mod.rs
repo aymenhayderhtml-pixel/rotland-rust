@@ -4,12 +4,13 @@ mod factions;
 mod map;
 mod panel;
 mod state;
+mod war_log;
 
 use engine::egui::{self, vec2, Align, Color32, Frame, Id, Key, Layout, Margin, Order, RichText, Stroke};
 use game::adapt::Variant;
 use game::region::{RegionConfig, RegionState};
 
-pub use state::{FactionColor, LeaderOption, RegionUiOut, RegionUiState};
+pub use state::{FactionColor, LeaderOption, RegionTab, RegionUiOut, RegionUiState, WarLogEntry};
 use state::{BG_BACKDROP, BORDER_BRASS, TEXT_CREAM, TEXT_MUTED};
 
 /// Draws the full-screen REGION MAP overlay when open, returning close/order requests.
@@ -23,6 +24,8 @@ pub fn draw(
     survivors: &[LeaderOption],
     factions: &[FactionColor],
     adapt_weights: Option<&[(Variant, f32)]>,
+    war_log: &[WarLogEntry],
+    burning: &[&str],
 ) -> RegionUiOut {
     let mut out = RegionUiOut::default();
     if ctx.input(|i| i.key_pressed(Key::Escape)) {
@@ -61,7 +64,9 @@ pub fn draw(
 
                     ui.horizontal(|ui| {
                         ui.allocate_ui(vec2(map_w, avail.y), |ui| {
-                            map::draw_map_canvas(ui, cfg, state, ui_state, player_xz, factions);
+                            map::draw_map_canvas(
+                                ui, cfg, state, ui_state, player_xz, factions, burning,
+                            );
                         });
                         ui.add_space(12.0);
                         ui.allocate_ui(vec2(side_w, avail.y), |ui| {
@@ -73,6 +78,8 @@ pub fn draw(
                                 survivors,
                                 factions,
                                 adapt_weights,
+                                war_log,
+                                burning,
                             );
                         });
                     });

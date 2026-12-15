@@ -30,6 +30,8 @@ pub(super) struct DrawPassesCtx<'a> {
     pub post_params: PostParams,
     /// Inside the mine: no sky, water or weather (the mine's own lighting and cave only).
     pub mine_inside: bool,
+    /// V3 W5: winter blizzard active (draws snow particles even during Storm).
+    pub blizzard: bool,
 }
 
 /// Draws the 3D world, sky/water/weather, particles, and post pass, then drops items and recycles batches.
@@ -75,6 +77,7 @@ pub(super) fn draw_passes(
             ctx.player,
             ctx.session.time,
             &boat_lids,
+            ctx.blizzard,
         );
     }
     // R85: sparks, smoke, dust and fire after the weather

@@ -28,6 +28,15 @@ pub fn weather_kind_index(kind: WeatherKind) -> u32 {
     }
 }
 
+/// Maps weather kind to the shader `kind_index`, drawing snow flakes instead of rain streaks during a blizzard.
+pub fn weather_particle_kind_index(kind: WeatherKind, blizzard: bool) -> u32 {
+    if blizzard && matches!(kind, WeatherKind::Snow | WeatherKind::Storm) {
+        weather_kind_index(WeatherKind::Snow)
+    } else {
+        weather_kind_index(kind)
+    }
+}
+
 /// Active weather system for the running game session.
 pub struct WeatherPlay {
     pub state: WeatherState,
@@ -142,9 +151,9 @@ impl WeatherPlay {
     }
 
     /// Builds GPU shader parameters for the current weather frame.
-    pub fn params(&self, camera_pos: Vec3, time: f32) -> WeatherParams {
+    pub fn params(&self, camera_pos: Vec3, time: f32, blizzard: bool) -> WeatherParams {
         WeatherParams {
-            kind_index: weather_kind_index(self.state.kind),
+            kind_index: weather_particle_kind_index(self.state.kind, blizzard),
             intensity: self.state.intensity,
             wind: [self.state.wind.x, self.state.wind.y],
             tint: self.kind_tint(self.state.kind),
@@ -218,11 +227,12 @@ impl WeatherPlay {
         encoder: &mut wgpu::CommandEncoder,
         camera: &Camera,
         time: f32,
+        blizzard: bool,
     ) {
         if self.state.kind == WeatherKind::Clear || self.state.intensity <= MIN_DRAW_INTENSITY {
             return;
         }
-        let params = self.params(camera.position, time);
+        let params = self.params(camera.position, time, blizzard);
         let view_proj = camera.view_proj(target.aspect());
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("weather"),
@@ -256,5 +266,19 @@ impl WeatherPlay {
 
     fn kind_wind(&self, kind: WeatherKind) -> f32 {
         self.data.kind(kind).wind
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn storm_draws_snow_particles_during_blizzard() {
+        assert_eq!(weather_particle_kind_index(WeatherKind::Storm, false), 1);
+        assert_eq!(weather_particle_kind_index(WeatherKind::Storm, true), 2);
+        assert_eq!(weather_particle_kind_index(WeatherKind::Snow, false), 2);
+        assert_eq!(weather_particle_kind_index(WeatherKind::Snow, true), 2);
+        assert_eq!(weather_particle_kind_index(WeatherKind::Rain, true), 1);
     }
 }

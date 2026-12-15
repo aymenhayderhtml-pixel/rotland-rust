@@ -48,6 +48,7 @@ pub(super) fn draw_sky_water_weather(
     player: Vec3,
     time: f32,
     boat_lids: &[Vec3],
+    blizzard: bool,
 ) {
     // R46b: no clouds underground. They fill every pixel no wall covers (lit by the sun, not the
     // dark values), so any gap in the station shell showed as a pale patch.
@@ -85,7 +86,7 @@ pub(super) fn draw_sky_water_weather(
     if let Some(weather) = weather.as_mut() {
         #[allow(clippy::let_unit_value)] // a unit value unless the gpu-profiler feature is on
         let mark = engine::gpu_timing::begin(encoder, "weather");
-        weather.draw(gpu, target, encoder, camera, time);
+        weather.draw(gpu, target, encoder, camera, time, blizzard);
         engine::gpu_timing::end(encoder, mark);
     }
 }

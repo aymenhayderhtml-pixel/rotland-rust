@@ -25,6 +25,8 @@ pub struct ParticleFx {
     scratch: Vec<ParticleInstance>,
     alpha: Vec<ParticleVertex>,
     additive: Vec<ParticleVertex>,
+    war_alpha: Vec<ParticleVertex>,
+    war_add: Vec<ParticleVertex>,
     renderer: Option<engine::render::particles::ParticleRenderer>,
 }
 
@@ -54,6 +56,8 @@ impl ParticleFx {
             scratch: Vec::new(),
             alpha: Vec::new(),
             additive: Vec::new(),
+            war_alpha: Vec::new(),
+            war_add: Vec::new(),
             renderer: None,
         }
     }
@@ -133,12 +137,19 @@ impl ParticleFx {
         }
     }
 
+    /// Scratch buffers for distant horizon war smoke (V3 W5-SMOKE), refilled per frame.
+    pub(crate) fn war_buffers_mut(&mut self) -> (&mut Vec<ParticleVertex>, &mut Vec<ParticleVertex>) {
+        (&mut self.war_alpha, &mut self.war_add)
+    }
+
     /// Rebuilds the two draw lists (smoke and dust in `alpha`; sparks and fire in `additive`).
     pub(crate) fn fill_lists(&mut self) {
         self.pool.fill_instances(false, &mut self.scratch);
         to_vertices(&self.scratch, &mut self.alpha);
+        self.alpha.extend_from_slice(&self.war_alpha);
         self.pool.fill_instances(true, &mut self.scratch);
         to_vertices(&self.scratch, &mut self.additive);
+        self.additive.extend_from_slice(&self.war_add);
     }
 }
 

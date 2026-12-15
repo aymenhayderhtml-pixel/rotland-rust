@@ -8,8 +8,8 @@ use game::region::lords::HordeLord;
 use game::region::{RegionConfig, RegionOrder, RegionState, Territory, TerritoryDef};
 
 use super::state::{
-    owner_color, owner_label, FactionColor, LeaderOption, RegionUiState, BG_PANEL, BORDER_BRASS,
-    TEXT_CREAM, TEXT_MUTED,
+    owner_color, owner_label, FactionColor, LeaderOption, RegionTab, RegionUiState, WarLogEntry,
+    BG_PANEL, BORDER_BRASS, TEXT_CREAM, TEXT_MUTED,
 };
 
 const FOCUS_OPTIONS: [(&str, &str); 4] = [
@@ -27,7 +27,8 @@ const SQUAD_MISSIONS: [(&str, &str); 3] = [
     ("scout", "Scout"),
 ];
 
-/// Draws the territory inspection panel (or Factions tab) and player-holding order buttons.
+/// Draws the territory inspection panel (or Factions / War log tab) and player-holding order buttons.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn draw_side_panel(
     ui: &mut egui::Ui,
     cfg: &RegionConfig,
@@ -36,6 +37,8 @@ pub(super) fn draw_side_panel(
     survivors: &[LeaderOption],
     factions: &[FactionColor],
     adapt_weights: Option<&[(Variant, f32)]>,
+    war_log: &[WarLogEntry],
+    burning: &[&str],
 ) -> Option<RegionOrder> {
     let mut order = None;
     Frame::NONE
@@ -50,9 +53,16 @@ pub(super) fn draw_side_panel(
             ui.separator();
             ui.add_space(6.0);
             ScrollArea::vertical().show(ui, |ui| {
-                if ui_state.show_factions {
-                    order = super::factions::draw_factions_panel(ui, state, ui_state, factions);
-                    return;
+                match ui_state.tab {
+                    RegionTab::Factions => {
+                        order = super::factions::draw_factions_panel(ui, state, ui_state, factions);
+                        return;
+                    }
+                    RegionTab::WarLog => {
+                        super::war_log::draw_war_log_panel(ui, war_log);
+                        return;
+                    }
+                    RegionTab::Territory => {}
                 }
                 let Some(sel_id) = ui_state.selected.as_deref() else {
                     ui.label(
@@ -67,7 +77,8 @@ pub(super) fn draw_side_panel(
                     return;
                 };
                 let lord = state.lords.iter().find(|l| l.territory == t.id);
-                draw_details(ui, def, t, lord, survivors, factions, adapt_weights);
+                let is_burning = burning.contains(&t.id.as_str());
+                draw_details(ui, def, t, lord, is_burning, survivors, factions, adapt_weights);
                 if t.owner == "player" {
                     ui.add_space(10.0);
                     ui.separator();
@@ -86,28 +97,28 @@ fn draw_panel_tabs(ui: &mut egui::Ui, state: &RegionState, ui_state: &mut Region
     } else {
         "Factions".to_string()
     };
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing = vec2(6.0, 0.0);
-        if ui.add(choice_button("Territory", !ui_state.show_factions)).clicked()
-            && ui_state.show_factions
-        {
-            ui_state.show_factions = false;
-            ui_state.clear_error();
-        }
-        if ui.add(choice_button(&factions_label, ui_state.show_factions)).clicked()
-            && !ui_state.show_factions
-        {
-            ui_state.show_factions = true;
-            ui_state.clear_error();
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
+        for (tab, label) in [
+            (RegionTab::Territory, "Territory"),
+            (RegionTab::Factions, factions_label.as_str()),
+            (RegionTab::WarLog, "War log"),
+        ] {
+            if ui.add(choice_button(label, ui_state.tab == tab)).clicked() && ui_state.tab != tab {
+                ui_state.tab = tab;
+                ui_state.clear_error();
+            }
         }
     });
 }
 
+#[allow(clippy::too_many_arguments)]
 fn draw_details(
     ui: &mut egui::Ui,
     def: &TerritoryDef,
     t: &Territory,
     lord: Option<&HordeLord>,
+    is_burning: bool,
     survivors: &[LeaderOption],
     factions: &[FactionColor],
     adapt_weights: Option<&[(Variant, f32)]>,
@@ -119,6 +130,14 @@ fn draw_details(
                 .size(13.5)
                 .strong()
                 .color(Color32::from_rgb(245, 200, 72)),
+        );
+    }
+    if is_burning {
+        ui.label(
+            RichText::new("Burning (recently raided or overrun)")
+                .size(12.5)
+                .strong()
+                .color(Color32::from_rgb(245, 118, 56)),
         );
     }
     ui.add_space(6.0);

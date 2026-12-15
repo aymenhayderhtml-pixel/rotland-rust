@@ -31,7 +31,12 @@ pub fn update_weather_and_warmth(dt: f32, play: &mut PlaySide, world: &WorldStat
             weather.state.kind = world::weather::WeatherKind::Rain;
             weather.state.intensity = weather.state.intensity.max(0.35);
         }
+        play.blizzard
+            .update(weather.state.kind, weather.state.intensity, play.seasons.season());
+    } else {
+        play.blizzard.clear();
     }
+    let blizzard_strength = play.blizzard.strength();
     if let Some(sky) = play.sky.as_mut() {
         sky.tick(dt_game, play.weather.as_ref().map(|w| &w.state));
     }
@@ -114,6 +119,7 @@ pub fn update_weather_and_warmth(dt: f32, play: &mut PlaySide, world: &WorldStat
             inventory: &pl.inventory,
             clothing_insulation,
             season_temp_offset_c: season_temp_offset,
+            blizzard_strength,
         },
         Some(&mut pl.thirst),
     );

@@ -127,8 +127,9 @@ pub(super) fn step_zombie_core(
         .play
         .as_ref()
         .map_or(0.0, |pl| pl.camp.skills.get_bonus("stealthReduce"));
+    let blizzard_sight = crate::blizzard::zombie_notice_scale(play.blizzard.strength());
     z.player_visibility =
-        (base_vis * (1.0 - stealth_reduce).max(0.25) * smoke_sight).clamp(0.0, 1.0);
+        (base_vis * (1.0 - stealth_reduce).max(0.25) * smoke_sight * blizzard_sight).clamp(0.0, 1.0);
 
     let z_out: ZombieStepOut = step_zombies_and_events(
         dt,

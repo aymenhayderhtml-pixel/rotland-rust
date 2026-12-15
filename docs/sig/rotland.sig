@@ -512,7 +512,7 @@ pub struct R0 { render: RenderState, world: WorldState, actors: ActorsState, pla
 R0::player_pose(&self) -> Option<PlayerPose> // Visual hook exposing player state for character models and animations.
 
 rotland/src/app/state/camp.rs
-pub struct PlaySide { play: Option<play::PlayState>, clock: world::time::Clock, seasons: world::seasons::SeasonsState, clock_frozen: bool, hour: f32, elapsed_hours: f32, skill_seen: HashMap<String, (u32, f32)>, hint_text: Option<String>, voices_played: u32, pois_cleared: u32, hint_ctx: HintContext, hint_inventory_hash: u64, active_hint_id: Option<String>, build_mode: super::super::frame_input::build_mode::BuildModeState, water: super::super::frame_water::WaterPlay, siege: Option<game::building::siege::SiegeSystem>, breach: crate::breach_play::BreachPlay, companions: Option<game::guild::companion::CompanionSquad>, raiders: Option<game::raiders::Raiders>, team: super::super::frame_team::TeamScratch, guild_hooks: Option<game::guild::GuildTaskHooks>, guild_panel: super::super::frame_guild::GuildTaskPanel, rescue: Option<game::rescue::RescueState>, region_banner: crate::region_banner::RegionBannerTracker, region_play: crate::region_play::RegionPlay, rot_adapt: crate::rot_adapt_play::RotAdaptPlay, weather: Option<crate::weather_play::WeatherPlay>, temperature: Option<crate::temperature_play::TemperaturePlay>, sky: Option<crate::sky_play::SkyPlay>, metro: Option<crate::metro_play::MetroPlay>, metro_radio: crate::metro_radio::MetroRadioRuntime, safe_house: crate::safe_house_play::SafeHousePlay, mine_shop: crate::mine_shop::MineShopPlay, subway: crate::metro_subway::SubwayState, power: crate::power_play::PowerPlay, comfort: game::comfort::ComfortState, night_chase: crate::night_chase_play::NightChasePlay, nests: crate::nests::NestPlay, reclaim: crate::reclaim::ReclaimPlay, towers: crate::towers::TowerPlay, livestock: crate::livestock::LivestockPlay, world_aging: crate::world_aging_view::WorldAgingState, traps: crate::traps::TrapPlay, companion_orders: crate::companion_orders::CompanionOrders, endgame: crate::endgame::EndgameTracker } // Backpack, hotbar, camp management, game clock, and survival stats.
+pub struct PlaySide { play: Option<play::PlayState>, clock: world::time::Clock, seasons: world::seasons::SeasonsState, clock_frozen: bool, hour: f32, elapsed_hours: f32, skill_seen: HashMap<String, (u32, f32)>, hint_text: Option<String>, voices_played: u32, pois_cleared: u32, hint_ctx: HintContext, hint_inventory_hash: u64, active_hint_id: Option<String>, build_mode: super::super::frame_input::build_mode::BuildModeState, water: super::super::frame_water::WaterPlay, siege: Option<game::building::siege::SiegeSystem>, breach: crate::breach_play::BreachPlay, companions: Option<game::guild::companion::CompanionSquad>, raiders: Option<game::raiders::Raiders>, team: super::super::frame_team::TeamScratch, guild_hooks: Option<game::guild::GuildTaskHooks>, guild_panel: super::super::frame_guild::GuildTaskPanel, rescue: Option<game::rescue::RescueState>, region_banner: crate::region_banner::RegionBannerTracker, region_play: crate::region_play::RegionPlay, rot_adapt: crate::rot_adapt_play::RotAdaptPlay, weather: Option<crate::weather_play::WeatherPlay>, blizzard: crate::blizzard::BlizzardState, temperature: Option<crate::temperature_play::TemperaturePlay>, sky: Option<crate::sky_play::SkyPlay>, metro: Option<crate::metro_play::MetroPlay>, metro_radio: crate::metro_radio::MetroRadioRuntime, safe_house: crate::safe_house_play::SafeHousePlay, mine_shop: crate::mine_shop::MineShopPlay, subway: crate::metro_subway::SubwayState, power: crate::power_play::PowerPlay, comfort: game::comfort::ComfortState, night_chase: crate::night_chase_play::NightChasePlay, nests: crate::nests::NestPlay, reclaim: crate::reclaim::ReclaimPlay, towers: crate::towers::TowerPlay, livestock: crate::livestock::LivestockPlay, world_aging: crate::world_aging_view::WorldAgingState, traps: crate::traps::TrapPlay, companion_orders: crate::companion_orders::CompanionOrders, endgame: crate::endgame::EndgameTracker } // Backpack, hotbar, camp management, game clock, and survival stats.
 pub struct SessionState { snapshot_picture: Option<std::path::PathBuf>, snapshot_after_s: Option<f32>, snapshot_taken: bool, slots: Option<save::Slots>, slot_cards: [menus::SlotSummary; 3], active_slot: u8, loaded_save: Option<save::SaveFile>, pending_world: Option<(i32, Option<save::SaveFile>)>, new_game_setup: Option<game::professions::NewGameSetup>, play_time: f64, quit: bool, time: f32, last_dt: f32, seed: i32, scene: String, walk: bool, walk_time: f32, free_cam: bool, autowalk: bool, autoattack: bool, die_at: Option<f32>, save_at: Option<f32>, forced_zombies: Option<usize>, bench_v10: Option<crate::app::bench_v10_run::V10Run>, start_at: Option<(f32, f32)>, start_yaw: Option<f32>, give: Vec<(String, u32)>, near_animals: Vec<String>, test_campfires: usize, test_climb: bool, test_chop: bool, test_first_person: bool, test_poi: bool, test_backpack: Option<crate::backpack_view::BackpackKind>, test_explosion: bool, test_car_yaw: Option<f32>, anim_shot: super::super::anim_shot::AnimShotState, test_flags: super::super::test_flags::TestFlags, bench: Option<super::super::bench::BenchState> } // Save slots, session timers, and command line test flags.
 pub struct AudioState { audio: Option<audio::Audio>, step_timer: f32, car_horn_cooldown: f32, trunk_was_open: bool } // Sound and audio effects.
 
@@ -808,6 +808,27 @@ pub fn restore(bikes: &mut game::Bikes, extra: Option<&Value>) // Restores bikes
 
 rotland/src/bike_visuals.rs
 pub fn bike_parts(gpu: &Gpu, render: &mut RenderState, actors: &ActorsState, beds: &mut Vec<crate::props::Placed>,) // Adds every motorbike (body + front and rear wheel) to the placed list.
+
+rotland/src/blizzard/config.rs
+pub struct BlizzardConfig { snow_intensity_threshold: f32, storm_min_intensity: f32, fog_mult_at_full: f32, ambient_chill_c_at_full: f32, cold_rate_mult_at_full: f32, zombie_notice_scale_at_full: f32, sprint_cost_mult_at_full: f32 } // Tunable parameters for winter blizzards loaded from `data/blizzard.json`.
+BlizzardConfig::load() -> Result<Self, String> // Loads `data/blizzard.json` via `paths::repo_path`.
+BlizzardConfig::load_from_file(path: impl AsRef<Path>) -> Result<Self, String> // Loads blizzard rules from an explicit JSON file path.
+BlizzardConfig::from_json(text: &str) -> Result<Self, String> // Parses and validates blizzard rules from a JSON string.
+BlizzardConfig::cached() -> &'static Self // Returns the process-wide cached blizzard config from `data/blizzard.json` (or defaults on error).
+
+rotland/src/blizzard/mod.rs
+pub fn blizzard_strength(kind: WeatherKind, intensity: f32, season: Season) -> f32 // Returns `0.0..=1.0` blizzard strength for the current weather and season.
+pub fn blizzard_strength_with(cfg: &BlizzardConfig, kind: WeatherKind, intensity: f32, season: Season,) -> f32 // Pure blizzard strength evaluation against an explicit [`BlizzardConfig`].
+pub fn fog_mult_scale(strength: f32) -> f32 // Factor applied to `WeatherLight::fog_mult` for a given blizzard strength (`0..=1`).
+pub fn ambient_chill_c(strength: f32) -> f32 // Extra outdoor ambient chill in degrees Celsius for a given blizzard strength (`0..=1`).
+pub fn cold_rate_mult(strength: f32) -> f32 // Cooling rate multiplier (`>= 1.0`) applied outdoors while cooling down in a blizzard.
+pub fn zombie_notice_scale(strength: f32) -> f32 // Multiplier (`<= 1.0`) on zombie notice sight visibility during a blizzard.
+pub fn sprint_cost_mult(strength: f32) -> f32 // Multiplier (`>= 1.0`) on player sprint stamina cost per second during a blizzard.
+pub struct BlizzardState { strength: f32, active: bool, started_notice: bool } // Runtime tracker for current blizzard strength and the one-shot start notice.
+BlizzardState::update(&mut self, kind: WeatherKind, intensity: f32, season: Season) // Updates blizzard strength from the current weather and season, queuing a one-shot
+BlizzardState::clear(&mut self) // Resets active state when no weather controller is present.
+BlizzardState::strength(&self) -> f32 // Current blizzard strength (`0.0` when inactive, up to `1.0`).
+BlizzardState::take_started_notice(&mut self) -> bool // Consumes the pending `"Blizzard"` start notice flag, returning `true` once per start.
 
 rotland/src/blood_marks.rs
 pub struct BloodSplatInstance { pos: Vec3, normal: Vec3, yaw: f32, radius: f32 } // World-space placement for a single pooled ground blood splat.
@@ -2687,7 +2708,7 @@ rotland/src/particle_fx/flames.rs
 ParticleFx::spawn_fire(&mut self, dt: f32, cells: &[(Vec3, f32)], wind: Vec2) // Spawns flames and smoke for the burning cells: `cells` is (base point, intensity 0..1).
 
 rotland/src/particle_fx/mod.rs
-pub struct ParticleFx { config: Option<ParticleConfig>, pool: ParticlePool, seed: u64, fire_emitters: fires::FireEmitters, scratch: Vec<ParticleInstance>, alpha: Vec<ParticleVertex>, additive: Vec<ParticleVertex>, renderer: Option<engine::render::particles::ParticleRenderer> } // Owns the particle pool, the campfire emitters and the per-frame draw lists.
+pub struct ParticleFx { config: Option<ParticleConfig>, pool: ParticlePool, seed: u64, fire_emitters: fires::FireEmitters, scratch: Vec<ParticleInstance>, alpha: Vec<ParticleVertex>, additive: Vec<ParticleVertex>, war_alpha: Vec<ParticleVertex>, war_add: Vec<ParticleVertex>, renderer: Option<engine::render::particles::ParticleRenderer> } // Owns the particle pool, the campfire emitters and the per-frame draw lists.
 ParticleFx::new() -> Self // Loads `data/particles.json` (medium budget until the graphics preset says otherwise).
 ParticleFx::set_quality(&mut self, quality: &str) // Sets the budget for a graphics preset name (`low`, `medium`, `high`). Drops live particles.
 ParticleFx::live(&self) -> usize // Particles alive now (for stats and tests).
@@ -2967,7 +2988,7 @@ rotland/src/region_play/lords_play.rs
 
 rotland/src/region_play/mod.rs
 pub const MAX_DAYS_PER_FRAME: i32 // At most this many region days are ticked in one frame (sleeping can skip days).
-pub struct RegionPlay { cfg: Option<RegionConfig>, state: RegionState, last_day: i32, view_open: bool, ui: rotland_ui::region_ui::RegionUiState }
+pub struct RegionPlay { cfg: Option<RegionConfig>, state: RegionState, last_day: i32, view_open: bool, ui: rotland_ui::region_ui::RegionUiState, war_log: war_log::WarLog, war_hordes: crate::war_hordes::WarHordesState }
 RegionPlay::new(seed: u64, clock_day: i32) -> Self // Loads `data/region.json`; on error logs a warning and leaves `cfg = None` (game runs as before).
 RegionPlay::restore(&mut self, saved: Option<&serde_json::Value>, seed: u64, clock_day: i32) // Restores the saved region state (old saves have no key: starts fresh through `from_save`).
 RegionPlay::advance(&mut self, now_day: i32, mut on_line: impl FnMut(String)) // Ticks once per passed game day (capped per frame) and sends each event as a line.
@@ -2976,6 +2997,19 @@ pub fn days_to_tick(last: i32, now: i32, cap: i32) -> i32 // How many days to ti
 pub fn draw_hud(ctx: &egui::Context, region: &mut RegionPlay, adapt: &crate::rot_adapt_play::RotAdaptPlay, actors: &crate::app::state::ActorsState,) -> bool // Draws the full-screen region map when open; returns `true` if closed this frame.
 
 rotland/src/region_play/view.rs
+
+rotland/src/region_play/war_log.rs
+pub const MAX_ENTRIES: usize // Maximum number of region event lines retained in the war log.
+pub const BURN_DAYS: i32 // Number of days a fallen or raided territory stays marked as burning.
+pub struct WarLogItem { day: i32, text: String } // One recorded region event line with its region day.
+pub struct WarLog { entries: Vec<WarLogItem>, burning: BTreeMap<String, i32> } // Rolling log of the last `MAX_ENTRIES` region event lines plus recently burning territories.
+WarLog::from_save(val: &serde_json::Value) -> Self // Restores the war log from the existing region save object (missing key -> empty log).
+WarLog::write_to_save(&self, val: &mut serde_json::Value) // Writes the war log into the existing region save object without disturbing `RegionState` keys.
+WarLog::push(&mut self, day: i32, text: String) // Appends one event line for `day`, keeping only the newest `MAX_ENTRIES` lines.
+WarLog::record_event(&mut self, day: i32, ev: &RegionEvent) // Records burning state if `ev` means a territory fell or was raided on `day`.
+WarLog::is_burning(&self, territory: &str, now_day: i32) -> bool // Returns `true` if `territory` fell or was raided within the last `BURN_DAYS` days.
+WarLog::burning_ids(&self, now_day: i32) -> Vec<&str> // Territory ids currently burning as of `now_day`.
+WarLog::entries(&self) -> &[WarLogItem] // Recorded entries in chronological order (oldest first, newest last).
 
 rotland/src/rescue_play.rs
 pub struct RescueInteract { prompt: Option<String>, distance: f32, consumed_press: bool } // Result of checking/handling survivor interaction for one frame.
@@ -3364,7 +3398,7 @@ pub fn draw_water_warning(ctx: &egui::Context, warning: WaterWarning, stamina_fr
 
 rotland/src/temperature_play.rs
 pub const CAMPFIRE_WARMTH_RADIUS_M: f32 // Radius around a lit campfire that counts as `near_fire` (metres).
-pub struct TemperatureTickInput<'a> { dt: f32, player_pos: Vec3, hour: f32, biome_registry: &'a BiomeRegistry, biome_sample: &'a BiomeSample, weather: &'a WeatherState, lit_campfires: &'a [Vec3], in_camp: bool, indoors: bool, inventory: &'a Inventory, clothing_insulation: f32, season_temp_offset_c: f32 } // Per-frame world and player inputs for [`TemperaturePlay::tick`].
+pub struct TemperatureTickInput<'a> { dt: f32, player_pos: Vec3, hour: f32, biome_registry: &'a BiomeRegistry, biome_sample: &'a BiomeSample, weather: &'a WeatherState, lit_campfires: &'a [Vec3], in_camp: bool, indoors: bool, inventory: &'a Inventory, clothing_insulation: f32, season_temp_offset_c: f32, blizzard_strength: f32 } // Per-frame world and player inputs for [`TemperaturePlay::tick`].
 pub struct TemperatureTickResult { ambient_c: f32, value: f32, state: TempState, thirst_mult: f32, stamina_regen_mult: f32, health_damage: f32, damage_cause: Option<&'static str>, triggered_hint: Option<&'static str> } // Effects produced by a single [`TemperaturePlay::tick`] call.
 pub struct TemperaturePlay { body: BodyTemp, data: TemperatureData, wearable_items: Vec<WearableWarmthItem>, hand_warmer_duration_secs: f32, hand_warmer_remaining: f32, hud_tier: u8, cold_hint_seen: bool, hot_hint_seen: bool, last_ambient_c: f32 } // Runtime owner of player body warmth, active hand-warmer timer, and item warmth lookup.
 TemperaturePlay::new(data: TemperatureData, items_json_path: &Path) -> Result<Self, String> // Creates a new `TemperaturePlay` by reading warmth item stats from `items_json_path`.
@@ -3542,6 +3576,51 @@ pub fn collect_occluders<'a>(placed: impl Iterator<Item = &'a Placed>, source: &
 pub fn merge_columns(boxes: Vec<Occluder>) -> Vec<Occluder> // Merges boxes that share a footprint centre (rounded to whole metres) and stand one on another
 pub fn world_bounds(local_min: Vec3, local_max: Vec3, matrix: &Mat4) -> (Vec3, Vec3) // World-space AABB of a model's local bounds after `matrix` (all eight corners transformed).
 
+rotland/src/war_hordes/config.rs
+pub struct WarHordesConfig { territory_range_m: f32, big_horde_min: f32, min_move_size: f32, march_days: f32, standins_per_horde: f32, min_standins: usize, max_standins: usize, max_columns: usize, min_player_dist_m: f32, fade_start_dist_m: f32, max_draw_dist_m: f32, column_spacing_m: f32, column_half_width_m: f32, max_column_length_m: f32 } // Tuning numbers for distant horde columns (`data/war_view.json`, `"hordes"` object).
+WarHordesConfig::from_json(text: &str) -> Result<Self, String> // Parses the `"hordes"` object from `data/war_view.json` text.
+WarHordesConfig::cached() -> &'static Self // Cached `"hordes"` config from `data/war_view.json` (falls back to defaults on read error).
+
+rotland/src/war_hordes/mod.rs
+pub mod config
+pub mod path
+pub struct WarHordesState { marches: Vec<HordeMarch> } // Tracks active `HordeMoved` marches fed from `RegionPlay::advance`.
+WarHordesState::on_event(&mut self, day: i32, ev: &RegionEvent) // Records `HordeMoved` events from a daily region tick on `day`.
+WarHordesState::prune(&mut self, current_day: i32) // Drops marches whose 1-day walk has completed by `current_day`.
+WarHordesState::clear(&mut self) // Clears active marches (when loading a different save).
+pub fn collect_standins(region: &crate::region_play::RegionPlay, day: i32, hour: f32, player: Vec3, terrain_height: &dyn Fn(f32, f32) -> f32,) -> Vec<FarStandin> // Collects all visible far-zombie stand-ins for active `HordeMoved` marches and nearby big hordes.
+
+rotland/src/war_hordes/path.rs
+pub const PHASE_BUCKETS: usize // Number of shared walk animation phase slots for far stand-ins.
+pub struct HordeMarch { from: String, to: String, size: f32, start_day: i32 } // One `HordeMoved` event recorded on the day it started marching.
+pub struct ColumnSpec { from: Vec2, to: Vec2, progress: f32, count: usize, seed: u64 } // Resolved world-space endpoints and count for one active marching column.
+pub struct FarStandin { position: Vec3, yaw: f32, fade: f32, phase_slot: usize } // One distant zombie stand-in to render with the far-LOD walker mesh.
+pub fn day_progress(day: i32, hour: f32) -> f32 // Continuous day timestamp (`0.0` at Day 1 00:00, `1.0` at Day 2 00:00).
+pub fn march_progress(start_day: i32, now_day_f: f32, march_days: f32) -> Option<f32> // Progress in `0.0..=1.0` for a march started at the start of `start_day`, or `None` once done.
+pub fn standin_count(horde_size: f32, cfg: &WarHordesConfig) -> usize // Stand-in count for a horde strength, clamped to `[min_standins, max_standins]`.
+pub fn player_fade(dist_m: f32, min_dist_m: f32, fade_start_m: f32) -> f32 // Opacity factor by player distance: `0.0` at/inside `min_dist_m`, `1.0` beyond `fade_start_m`.
+pub fn collect_columns(marches: &[HordeMarch], region_cfg: &RegionConfig, state: &RegionState, now_day_f: f32, player_xz: Vec2, cfg: &WarHordesConfig,) -> Vec<ColumnSpec> // Collects active `HordeMoved` columns plus ambient big-horde columns within `territory_range_m`.
+pub fn layout_column(col: &ColumnSpec, player_xz: Vec2, cfg: &WarHordesConfig, terrain_height: &dyn Fn(f32, f32) -> f32, out: &mut Vec<FarStandin>,) // Expands one marching column into ground-snapped, distance-culled `FarStandin` instances.
+
+rotland/src/war_smoke/columns.rs
+pub struct SmokeColumn { id: String, center: [f32; 2], strength: f32, thin: bool } // One active smoke column at a territory centre.
+pub fn record_event(event_days: &mut HashMap<String, i32>, day: i32, ev: &RegionEvent) // Records the latest day a territory suffered fall, owner change, or raid.
+pub fn prune_old(event_days: &mut HashMap<String, i32>, now_day: i32, fade_days: f32) // Drops event timestamps that have completely faded out (or lie in the future after a load).
+pub fn active_columns(cfg: &RegionConfig, state: &RegionState, event_days: &HashMap<String, i32>, smoke: &SmokeConfig,) -> Vec<SmokeColumn> // Computes all active smoke columns and their strengths from region state and recent events.
+
+rotland/src/war_smoke/config.rs
+pub struct SmokeConfig { fade_days: f32, threat_threshold: f32, threat_strength: f32, height_m: f32, thin_height_scale: f32, thin_width_scale: f32, size_base_m: f32, size_top_m: f32, rise_speed_mps: f32, drift_m: f32, base_offset_m: f32, particles_per_column: usize, thin_particles_per_column: usize, max_columns: usize, alpha_max: f32, smoke_color_bottom: [f32; 3], smoke_color_top: [f32; 3], glow_particles: usize, glow_height_m: f32, glow_size_m: f32, glow_color: [f32; 3], glow_alpha: f32, night_start_hour: f32, night_end_hour: f32 } // Tuning numbers for distant territory smoke plumes and night base glow.
+pub fn parse_config(raw: &str) -> Result<SmokeConfig, serde_json::Error> // Parses the `"smoke"` section from a `data/war_view.json` string.
+pub fn config() -> &'static SmokeConfig // Cached smoke tuning loaded once from `data/war_view.json` (falls back to defaults on error).
+
+rotland/src/war_smoke/mod.rs
+pub fn on_event(day: i32, ev: &RegionEvent) // Records OwnerChanged, Overrun, and Raided region events from `RegionPlay::advance`.
+pub fn fill_particle_fx(fx: &mut ParticleFx, region: &RegionPlay, world_gen: Option<&WorldGenerator>, hour: f32, time: f32, player: Vec3, suppressed: bool,) // Fills `ParticleFx`'s distant war-smoke buffers for the current frame.
+
+rotland/src/war_smoke/plume.rs
+pub fn is_night_hour(hour: f32, cfg: &SmokeConfig) -> bool // True when `hour` (0..24) falls in the night glow window (wraps across midnight).
+pub fn build_vertices(columns: &[SmokeColumn], cfg: &SmokeConfig, time: f32, is_night: bool, ground_y: impl Fn(f32, f32) -> f32, alpha_out: &mut Vec<ParticleVertex>, add_out: &mut Vec<ParticleVertex>,) // Fills `alpha_out` (dark grey tall smoke columns) and `add_out` (night orange base glow).
+
 rotland/src/water_view.rs
 pub fn init(args: &EngineArgs) // Initializes water test flag from CLI options.
 pub fn is_enabled() -> bool // Whether the water test view is active.
@@ -3550,6 +3629,7 @@ pub fn draw(gpu: &Gpu, target: &FrameTarget, encoder: &mut wgpu::CommandEncoder,
 
 rotland/src/weather_play.rs
 pub fn weather_kind_index(kind: WeatherKind) -> u32 // Maps a [`WeatherKind`] to the shader `kind_index` (`0` clear .. `4` fog).
+pub fn weather_particle_kind_index(kind: WeatherKind, blizzard: bool) -> u32 // Maps weather kind to the shader `kind_index`, drawing snow flakes instead of rain streaks during a blizzard.
 pub struct WeatherPlay { state: WeatherState, data: WeatherData, renderer: WeatherRenderer, forced: Option<WeatherKind>, seed: i32, fronts: Option<FrontConfig>, wetness: Wetness, wet_cfg: WetnessConfig } // Active weather system for the running game session.
 WeatherPlay::new(gpu: &Gpu, seed: i32, data: WeatherData) -> Self // Creates a new weather controller backed by `data/weather.json` and a GPU particle renderer.
 WeatherPlay::force(&mut self, kind: WeatherKind) // Forces `kind` at full intensity (`1.0`) for the rest of the run (used by `--weather=<kind>`).
@@ -3560,13 +3640,13 @@ WeatherPlay::wet_darken(&self) -> f32 // R88: how much the wet ground darkens (0
 WeatherPlay::set_wetness(&mut self, value: f32) // R88: sets the wetness (scenes; the weather then dries or wets it from there).
 WeatherPlay::raining(&self) -> bool // R89: true while rain or a storm is falling (fire goes out in it).
 WeatherPlay::wind(&self) -> Vec2 // R88: the wind now (x, z in m/s), for the zombies' smell and sound.
-WeatherPlay::params(&self, camera_pos: Vec3, time: f32) -> WeatherParams // Builds GPU shader parameters for the current weather frame.
+WeatherPlay::params(&self, camera_pos: Vec3, time: f32, blizzard: bool) -> WeatherParams // Builds GPU shader parameters for the current weather frame.
 WeatherPlay::light_overrides(&self, player_pos: Vec3, generator: &WorldGenerator) -> WeatherLight // Computes fog distance scaling and biome/weather colour tints for [`crate::light::at_hour_weather`].
 WeatherPlay::visibility(&self) -> f32 // Current sight visibility factor (`0..1`) for zombie senses.
 WeatherPlay::noise_mask(&self) -> f32 // Current noise masking factor (`0..1`) for zombie senses.
 WeatherPlay::to_save(&self) -> WeatherSaveData // Snapshots the active weather for world save serialization.
 WeatherPlay::apply_save(&mut self, saved: Option<&WeatherSaveData>) // Restores weather from a saved world snapshot (`None` loads as clear weather).
-WeatherPlay::draw(&mut self, gpu: &Gpu, target: &FrameTarget, encoder: &mut wgpu::CommandEncoder, camera: &Camera, time: f32,) // Draws weather particles after the water pass when active weather is visible.
+WeatherPlay::draw(&mut self, gpu: &Gpu, target: &FrameTarget, encoder: &mut wgpu::CommandEncoder, camera: &Camera, time: f32, blizzard: bool,) // Draws weather particles after the water pass when active weather is visible.
 
 rotland/src/weight_play.rs
 pub fn config() -> &'static WeightConfig // `data/weight.json`, read once. A broken file falls back to the built-in numbers.
@@ -3678,6 +3758,7 @@ RagdollSystem::set_quality(&mut self, quality: &str) // Sets the active ragdoll 
 
 rotland/src/zombies/rendering.rs
 Zombies::pose(&self, camera: Vec3, bones: &mut Vec<Mat4>, gore: &mut GoreDraws, lod_scale: f32) -> (Vec<SkinnedBatch<'_>>, Vec<SkinnedBatch<'_>>) // Adds every zombie's skin matrices to `bones`. Returns the main-view batches (per look, split
+Zombies::pose_far_standins(&self, standins: &[crate::war_hordes::FarStandin], bones: &mut Vec<Mat4>,) -> Option<SkinnedBatch<'_>> // Poses distant marching horde stand-ins (V3 W5) using the walker far-LOD mesh and shared walk phases.
 
 rotland/src/zombies/shove.rs
 

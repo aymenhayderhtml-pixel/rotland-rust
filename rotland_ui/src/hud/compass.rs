@@ -341,6 +341,111 @@ fn assign_label_row(rows: &mut Vec<Vec<(f32, f32)>>, span: (f32, f32)) -> usize 
     rows.len() - 1
 }
 
+/// One war compass marker shown on the top-edge compass strip (burning territory or Horde Lord).
+#[derive(Debug, Clone, PartialEq)]
+pub struct WarCompassMarker {
+    pub angle_deg: f32,
+    pub distance_metres: f32,
+    pub is_lord: bool,
+    pub label: String,
+}
+
+/// Formats a compact war distance readout (`"850 m"` or `"1.4 km"`).
+pub fn format_war_distance(distance_metres: f32) -> String {
+    let d = if distance_metres.is_finite() {
+        distance_metres.max(0.0)
+    } else {
+        0.0
+    };
+    if d >= 1000.0 {
+        format!("{:.1} km", d / 1000.0)
+    } else {
+        format!("{} m", d.round() as i32)
+    }
+}
+
+/// Draws small war markers (burning territories and nearest Horde Lord) on the top-edge compass.
+pub fn draw_war_markers(ctx: &egui::Context, markers: &[WarCompassMarker]) {
+    if markers.is_empty() {
+        return;
+    }
+    egui::Area::new(egui::Id::unique("rotland_war_compass"))
+        .fixed_pos(pos2(0.0, 0.0))
+        .interactable(false)
+        .order(egui::Order::Foreground)
+        .show(ctx, |ui| {
+            let painter = ui.painter();
+            let screen = ctx.content_rect();
+            let scale = game::hud_math::hud_scale(screen.height());
+            let strip_w = (600.0 * scale).min(screen.width() - 32.0 * scale);
+            let strip_min_x = screen.center().x - strip_w * 0.5;
+            let top_y = screen.min.y + 10.0 * scale;
+            let bottom_y = top_y + 40.0 * scale;
+            let mut rows: Vec<Vec<(f32, f32)>> = Vec::new();
+            let row_step = 13.0 * scale;
+            let outline = Color32::from_rgb(18, 16, 14);
+
+            for m in markers {
+                let mx = strip_min_x + marker_x(m.angle_deg, strip_w);
+                let col = if m.is_lord {
+                    Color32::from_rgb(245, 200, 72)
+                } else {
+                    Color32::from_rgb(255, 112, 42)
+                };
+
+                if m.is_lord {
+                    let crown = vec![
+                        pos2(mx, top_y - 5.0 * scale),
+                        pos2(mx + 5.0 * scale, top_y + 1.0 * scale),
+                        pos2(mx, top_y + 6.0 * scale),
+                        pos2(mx - 5.0 * scale, top_y + 1.0 * scale),
+                    ];
+                    painter.add(egui::Shape::convex_polygon(
+                        crown,
+                        col,
+                        Stroke::new(1.0, outline),
+                    ));
+                } else {
+                    let flame = vec![
+                        pos2(mx, top_y - 6.0 * scale),
+                        pos2(mx + 4.5 * scale, top_y + 2.0 * scale),
+                        pos2(mx, top_y + 6.0 * scale),
+                        pos2(mx - 4.5 * scale, top_y + 2.0 * scale),
+                    ];
+                    painter.add(egui::Shape::convex_polygon(
+                        flame,
+                        col,
+                        Stroke::new(1.0, outline),
+                    ));
+                    painter.circle_filled(
+                        pos2(mx, top_y + 1.5 * scale),
+                        1.8 * scale,
+                        Color32::from_rgb(255, 224, 96),
+                    );
+                }
+
+                let dist = format_war_distance(m.distance_metres);
+                let text = if m.label.trim().is_empty() {
+                    dist
+                } else {
+                    format!("{} {dist}", m.label.trim())
+                };
+                let half_w = (text.chars().count() as f32 * 3.4 + 6.0) * scale;
+                let row_idx = assign_label_row(&mut rows, (mx - half_w, mx + half_w));
+                if row_idx < 3 {
+                    draw_outline_text(
+                        painter,
+                        pos2(mx, bottom_y + 3.0 * scale + row_idx as f32 * row_step),
+                        Align2::CENTER_TOP,
+                        &text,
+                        FontId::proportional(11.5 * scale),
+                        col,
+                    );
+                }
+            }
+        });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -357,5 +462,13 @@ mod tests {
         assert_eq!(assign_label_row(&mut rows, (100.0, 180.0)), 0);
         assert_eq!(assign_label_row(&mut rows, (140.0, 220.0)), 1);
         assert_eq!(assign_label_row(&mut rows, (230.0, 290.0)), 0);
+    }
+
+    #[test]
+    fn format_war_distance_uses_metres_and_km() {
+        assert_eq!(format_war_distance(849.6), "850 m");
+        assert_eq!(format_war_distance(1420.0), "1.4 km");
+        assert_eq!(format_war_distance(-5.0), "0 m");
+        assert_eq!(format_war_distance(f32::NAN), "0 m");
     }
 }

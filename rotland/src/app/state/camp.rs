@@ -48,6 +48,8 @@ pub struct PlaySide {
     pub rot_adapt: crate::rot_adapt_play::RotAdaptPlay,
     /// Weather state, particles and fog for the current biome (R32-03).
     pub weather: Option<crate::weather_play::WeatherPlay>,
+    /// V3 W5: winter blizzard strength and one-shot start notice state.
+    pub blizzard: crate::blizzard::BlizzardState,
     /// Body warmth bar and warm gear (R32-05).
     pub temperature: Option<crate::temperature_play::TemperaturePlay>,
     /// Procedural clouds and biome fog tint (R35-04).
@@ -117,6 +119,7 @@ impl Default for PlaySide {
             guild_panel: super::super::frame_guild::GuildTaskPanel::default(),
             rescue: None,
             weather: None,
+            blizzard: crate::blizzard::BlizzardState::default(),
             temperature: None,
             sky: None,
             subway: Default::default(),

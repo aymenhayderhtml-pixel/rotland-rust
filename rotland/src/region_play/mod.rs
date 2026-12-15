@@ -5,6 +5,7 @@ use engine::egui;
 use game::region::{RegionConfig, RegionEvent, RegionState};
 
 mod view;
+pub(crate) mod war_log;
 pub(crate) mod link;
 pub(crate) mod lords_play;
 
@@ -18,6 +19,8 @@ pub struct RegionPlay {
     pub last_day: i32,
     pub view_open: bool,
     pub ui: rotland_ui::region_ui::RegionUiState,
+    pub(crate) war_log: war_log::WarLog,
+    pub war_hordes: crate::war_hordes::WarHordesState,
 }
 
 impl RegionPlay {
@@ -33,6 +36,8 @@ impl RegionPlay {
                     last_day,
                     view_open: false,
                     ui: Default::default(),
+                    war_log: Default::default(),
+                    war_hordes: Default::default(),
                 }
             }
             Err(e) => {
@@ -43,6 +48,8 @@ impl RegionPlay {
                     last_day,
                     view_open: false,
                     ui: Default::default(),
+                    war_log: Default::default(),
+                    war_hordes: Default::default(),
                 }
             }
         }
@@ -51,12 +58,15 @@ impl RegionPlay {
     /// Restores the saved region state (old saves have no key: starts fresh through `from_save`).
     pub fn restore(&mut self, saved: Option<&serde_json::Value>, seed: u64, clock_day: i32) {
         let empty = serde_json::Value::Null;
+        let saved_val = saved.unwrap_or(&empty);
         if let Some(cfg) = self.cfg.as_ref() {
-            self.state = RegionState::from_save(cfg, saved.unwrap_or(&empty), seed);
+            self.state = RegionState::from_save(cfg, saved_val, seed);
         } else {
             self.state = RegionState::default();
         }
+        self.war_log = war_log::WarLog::from_save(saved_val);
         self.last_day = clock_day.max(1);
+        self.war_hordes.clear();
         lords_play::reset();
     }
 
@@ -74,21 +84,32 @@ impl RegionPlay {
             self.last_day = now_day;
             return;
         };
-        for _ in 0..days {
+        for step in 0..days {
+            let tick_day = self.last_day + step + 1;
             for ev in self.state.tick_day(cfg) {
+                self.war_log.record_event(self.state.day, &ev);
+                crate::war_smoke::on_event(self.state.day, &ev);
+                self.war_hordes.on_event(tick_day, &ev);
                 if let Some(line) = event_line(cfg, &ev) {
+                    self.war_log.push(self.state.day, line.clone());
                     on_line(line);
                 }
             }
-            link::after_tick(&self.state, &mut on_line);
+            link::after_tick(&self.state, &mut |line| {
+                self.war_log.push(self.state.day, line.clone());
+                on_line(line);
+            });
         }
         // When capped, the remaining days catch up on later frames.
         self.last_day += days;
+        self.war_hordes.prune(self.last_day);
     }
 
     /// Save value stored under `REGION_SAVE_ID` in `systems.extra`.
     pub fn save_value(&self) -> serde_json::Value {
-        self.state.to_save()
+        let mut val = self.state.to_save();
+        self.war_log.write_to_save(&mut val);
+        val
     }
 }
 

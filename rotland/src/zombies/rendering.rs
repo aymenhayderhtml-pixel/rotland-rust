@@ -104,4 +104,51 @@ impl Zombies {
         }
         (main, shadow)
     }
+
+    /// Poses distant marching horde stand-ins (V3 W5) using the walker far-LOD mesh and shared walk phases.
+    pub fn pose_far_standins(
+        &self,
+        standins: &[crate::war_hordes::FarStandin],
+        bones: &mut Vec<Mat4>,
+    ) -> Option<SkinnedBatch<'_>> {
+        if standins.is_empty() {
+            return None;
+        }
+        let look = self
+            .looks
+            .iter()
+            .find(|l| l.name == "zombie_01")
+            .or_else(|| self.looks.first())?;
+        let clip = look
+            .clip("zombie_shamble")
+            .or_else(|| look.clip("zombie_lurch"))
+            .or_else(|| look.clip("walk"))
+            .or_else(|| look.clips.first())?;
+        let joints = look.rig.joint_count();
+        let mut phase_bases = [0u32; crate::war_hordes::path::PHASE_BUCKETS];
+        let t_now = self.game_time as f32;
+        let dur = clip.duration.max(0.01);
+        let phase_count = phase_bases.len();
+        for (k, slot) in phase_bases.iter_mut().enumerate() {
+            let base = bones.len();
+            bones.resize(base + joints, Mat4::IDENTITY);
+            let t = (t_now + (k as f32 / phase_count as f32) * dur).rem_euclid(dur);
+            look.rig.sample(clip, t, &mut bones[base..]);
+            *slot = base as u32;
+        }
+        let mut instances = Vec::with_capacity(standins.len());
+        for s in standins {
+            let model = Mat4::from_translation(s.position)
+                * Mat4::from_rotation_y(s.yaw)
+                * Mat4::from_scale(Vec3::splat(look.scale));
+            let bone_base = phase_bases[s.phase_slot % phase_bases.len()];
+            let inst = if s.fade < 1.0 {
+                SkinInstance::with_fade(model, bone_base, s.fade, false)
+            } else {
+                SkinInstance::new(model, bone_base)
+            };
+            instances.push(inst);
+        }
+        Some(SkinnedBatch::new(&look.mesh, instances).with_lod(2))
+    }
 }

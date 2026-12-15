@@ -11,7 +11,7 @@ use super::ParticleFx;
 impl ParticleFx {
     /// Draws every live particle into the scene target. Nothing is recorded when the pool is empty.
     pub fn draw(&mut self, gpu: &Gpu, target: &FrameTarget, encoder: &mut wgpu::CommandEncoder, camera: &Camera) {
-        if self.live() == 0 {
+        if self.live() == 0 && self.war_alpha.is_empty() && self.war_add.is_empty() {
             return;
         }
         self.fill_lists();

@@ -131,6 +131,8 @@ mod props;
 mod raiders;
 mod region_banner;
 mod region_play; // new: V3 W1 living region wiring
+mod war_hordes; // new: V3 W5 distant marching horde columns
+mod war_smoke; // new: V3 W5 distant war smoke columns
 mod rot_adapt_play; // new: V3 W4 the Rot adapts (live wiring)
 mod rescue_play;
 mod distress_play;
@@ -156,6 +158,7 @@ mod swim_view;
 mod temperature_play;
 mod toxic_cloud_view;
 mod weather_play;
+mod blizzard; // new: V3 W5 winter blizzards
 mod weight_play;
 mod shooting;
 mod sky_play;
@@ -287,6 +290,9 @@ impl Game for R0 {
         );
 
         app::frame_warmth::update_weather_and_warmth(dt, &mut self.play, &self.world, &mut self.actors);
+        if self.play.blizzard.take_started_notice() {
+            self.ui.hud.notify("Blizzard", hud::NotificationKind::Warning);
+        }
         app::frame_wet::update_wet_world(dt, &self.play, &mut self.render.wet, &self.world, &self.actors);
         app::frame_fire::update_fire(dt, &self.play, &mut self.render, &self.world, &mut self.actors);
 

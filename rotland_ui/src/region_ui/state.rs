@@ -18,6 +18,22 @@ pub struct LeaderOption {
     pub label: String,
 }
 
+/// One region event entry shown in the War log tab.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WarLogEntry {
+    pub day: i32,
+    pub text: String,
+}
+
+/// Active right-hand panel tab on the region map screen.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum RegionTab {
+    #[default]
+    Territory,
+    Factions,
+    WarLog,
+}
+
 /// Output returned each frame by `region_ui::draw` for the game layer to apply.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RegionUiOut {
@@ -32,7 +48,7 @@ pub struct RegionUiState {
     pub caravan_target: Option<String>,
     pub squad_target: Option<String>,
     pub squad_size: Option<u32>,
-    pub show_factions: bool,
+    pub tab: RegionTab,
     /// Last failed order `(territory_or_faction_id, error_message)` shown in red under the order buttons.
     pub order_error: Option<(String, String)>,
 }

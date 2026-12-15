@@ -8,13 +8,14 @@ use game::region::{RegionConfig, RegionState, Territory, TerritoryDef};
 
 use super::state::{
     fit_scale, hit_test_territory, map_bounds, owner_color, territory_screen_radius,
-    world_to_canvas, FactionColor, RegionUiState, BG_PARCHMENT, BORDER_BRASS, COL_NONE,
-    COL_PLAYER, COL_SELECTED, COL_THREAT, COL_ZOMBIES, TEXT_CREAM, TEXT_MUTED,
+    world_to_canvas, FactionColor, RegionTab, RegionUiState, BG_PARCHMENT, BORDER_BRASS,
+    COL_NONE, COL_PLAYER, COL_SELECTED, COL_THREAT, COL_ZOMBIES, TEXT_CREAM, TEXT_MUTED,
 };
 
 const CANVAS_PAD: f32 = 56.0; // new: DECISIONS 2026-12-15 (margin around outermost territories + labels)
 
 /// Draws the parchment map canvas, handles territory clicks, and paints the legend strip.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn draw_map_canvas(
     ui: &mut egui::Ui,
     cfg: &RegionConfig,
@@ -22,6 +23,7 @@ pub(super) fn draw_map_canvas(
     ui_state: &mut RegionUiState,
     player_xz: [f32; 2],
     factions: &[FactionColor],
+    burning: &[&str],
 ) {
     let legend_h = 34.0;
     let avail = ui.available_size() - vec2(0.0, legend_h);
@@ -37,11 +39,11 @@ pub(super) fn draw_map_canvas(
         && let Some(ptr) = response.interact_pointer_pos()
         && let Some(hit) = hit_test_territory(&cfg.territories, ptr, bounds, rect, CANVAS_PAD)
     {
-        if ui_state.selected.as_deref() != Some(hit) || ui_state.show_factions {
+        if ui_state.selected.as_deref() != Some(hit) || ui_state.tab != RegionTab::Territory {
             ui_state.clear_error();
         }
         ui_state.selected = Some(hit.to_string());
-        ui_state.show_factions = false;
+        ui_state.tab = RegionTab::Territory;
     }
 
     let painter = ui.painter_at(rect);
@@ -49,7 +51,7 @@ pub(super) fn draw_map_canvas(
     painter.rect_stroke(rect, 4.0, Stroke::new(1.5, BORDER_BRASS), StrokeKind::Inside);
 
     draw_neighbour_lines(&painter, cfg, bounds, rect);
-    draw_territories(&painter, cfg, state, ui_state, bounds, rect, scale, factions);
+    draw_territories(&painter, cfg, state, ui_state, bounds, rect, scale, factions, burning);
     draw_squads(&painter, cfg, state, bounds, rect, scale);
     draw_player_dot(&painter, player_xz, bounds, rect);
 
@@ -84,6 +86,7 @@ fn draw_territories(
     rect: Rect,
     scale: f32,
     factions: &[FactionColor],
+    burning: &[&str],
 ) {
     // Paint larger regions first so nested sites (mall, sewers) draw cleanly on top.
     let mut order: Vec<&TerritoryDef> = cfg.territories.iter().collect();
@@ -92,10 +95,11 @@ fn draw_territories(
     for def in order {
         let live = state.get(&def.id);
         let lord = state.lords.iter().find(|l| l.territory == def.id);
+        let is_burning = burning.contains(&def.id.as_str());
         let pos = world_to_canvas(def.center, bounds, rect, CANVAS_PAD);
         let r = territory_screen_radius(def, scale);
         let selected = ui_state.selected.as_deref() == Some(def.id.as_str());
-        paint_one_territory(painter, def, live, lord, pos, r, selected, factions);
+        paint_one_territory(painter, def, live, lord, is_burning, pos, r, selected, factions);
     }
 }
 
@@ -105,6 +109,7 @@ fn paint_one_territory(
     def: &TerritoryDef,
     live: Option<&Territory>,
     lord: Option<&HordeLord>,
+    is_burning: bool,
     pos: Pos2,
     r: f32,
     selected: bool,
@@ -136,6 +141,11 @@ fn paint_one_territory(
     if horde >= 0.5 {
         let badge_pos = pos + vec2(r * 0.68, -r * 0.68);
         draw_skull_count(painter, badge_pos, horde);
+    }
+
+    if is_burning {
+        let flame_pos = pos + vec2(-r * 0.72, -r * 0.68);
+        draw_flame_mark(painter, flame_pos);
     }
 
     if let Some(lord) = lord {
@@ -184,6 +194,32 @@ fn draw_skull_count(painter: &egui::Painter, at: Pos2, horde: f32) {
         FontId::proportional(11.5),
         Color32::from_rgb(255, 196, 188),
     );
+}
+
+fn draw_flame_mark(painter: &egui::Painter, at: Pos2) {
+    let dark = Color32::from_rgb(24, 18, 15);
+    let outer = vec![
+        at + vec2(0.0, -7.5),
+        at + vec2(4.5, 1.0),
+        at + vec2(0.0, 5.5),
+        at + vec2(-4.5, 1.0),
+    ];
+    painter.add(egui::Shape::convex_polygon(
+        outer,
+        Color32::from_rgb(245, 96, 36),
+        Stroke::new(1.0, dark),
+    ));
+    let inner = vec![
+        at + vec2(0.0, -3.5),
+        at + vec2(2.2, 1.5),
+        at + vec2(0.0, 4.0),
+        at + vec2(-2.2, 1.5),
+    ];
+    painter.add(egui::Shape::convex_polygon(
+        inner,
+        Color32::from_rgb(255, 214, 72),
+        Stroke::NONE,
+    ));
 }
 
 fn draw_lord_crown_and_name(painter: &egui::Painter, at: Pos2, name: &str) {
@@ -368,7 +404,7 @@ fn draw_legend(ui: &mut egui::Ui, factions: &[FactionColor]) {
             legend_swatch(ui, Color32::from_rgb(f.rgb[0], f.rgb[1], f.rgb[2]), &f.name);
         }
         ui.label(
-            RichText::new("| Red ring: threat | Skull: horde | Crown: lord | Gold dot: you | Arrow: squad")
+            RichText::new("| Red ring: threat | Skull: horde | Crown: lord | Flame: burning | Gold dot: you | Arrow: squad")
                 .size(11.5)
                 .color(TEXT_MUTED),
         );

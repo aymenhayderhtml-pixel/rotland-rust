@@ -35,6 +35,8 @@ pub(super) struct ActorsPoseCtx<'a, 'b> {
     pub lod_scale: f32,
     /// Inside mode: actors outside the mine are not drawn (see `MineFrameInfo::keeps_actor`).
     pub mine: &'b MineFrameInfo,
+    /// Terrain height sampler for distant marching horde stand-ins (V3 W5).
+    pub world_gen: Option<&'a world::WorldGenerator>,
 }
 
 /// Inside mode only: drops the instances whose position the mine says not to draw, and the batches left empty.
@@ -79,6 +81,20 @@ pub(super) fn pose_actors<'a>(
         .unwrap_or_default();
     keep_in_mine(&mut zombies, ctx.mine);
     keep_in_mine(&mut zombie_shadow, ctx.mine);
+    if !ctx.mine.inside
+        && let (Some(zombies_ref), Some(world_gen)) = (ctx.zombies, ctx.world_gen)
+    {
+        let standins = crate::war_hordes::collect_standins(
+            &ctx.play.region_play,
+            ctx.play.clock.day,
+            ctx.play.hour,
+            ctx.player,
+            &|x, z| world_gen.height(x, z),
+        );
+        if let Some(batch) = zombies_ref.pose_far_standins(&standins, ctx.bones) {
+            zombies.push(batch);
+        }
+    }
     actors.extend(
         ctx.wildlife
             .map(|w| w.pose(ctx.bones))

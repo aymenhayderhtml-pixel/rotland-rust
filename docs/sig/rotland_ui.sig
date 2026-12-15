@@ -512,6 +512,9 @@ pub struct CompassPinHudInfo { angle_deg: f32, distance_metres: f32, rgb: [u8; 3
 CompassPinHudInfo::new(angle_deg: f32, distance_metres: f32, rgb: [u8
 pub fn format_pin_compass_text(label: &str, distance_metres: f32) -> String // Formats a pin's compass readout (`"Label 120 m"` or `"120 m"` when unlabeled).
 pub fn draw_compass(painter: &egui::Painter, screen: &Rect, yaw_rad: f32, in_safe_zone: bool, camp: Option<&CampHudInfo>, waypoint: Option<&WaypointHudInfo>, pins: &[CompassPinHudInfo], scale: f32,) // Draws the compass strip along the top-centre of the screen.
+pub struct WarCompassMarker { angle_deg: f32, distance_metres: f32, is_lord: bool, label: String } // One war compass marker shown on the top-edge compass strip (burning territory or Horde Lord).
+pub fn format_war_distance(distance_metres: f32) -> String // Formats a compact war distance readout (`"850 m"` or `"1.4 km"`).
+pub fn draw_war_markers(ctx: &egui::Context, markers: &[WarCompassMarker]) // Draws small war markers (burning territories and nearest Horde Lord) on the top-edge compass.
 
 rotland_ui/src/hud/config.rs
 pub fn parse_hex_color(hex: &str) -> Color32 // Parses a hex color string (#rrggbb or #rrggbbaa) into an egui Color32.
@@ -1075,8 +1078,10 @@ rotland_ui/src/region_ui/panel.rs
 rotland_ui/src/region_ui/state.rs
 pub struct FactionColor { id: String, name: String, rgb: [u8; 3] } // Display metadata and swatch color for one faction from `data/factions.json`.
 pub struct LeaderOption { id: String, label: String } // One camp survivor that can be assigned as a holding leader.
+pub struct WarLogEntry { day: i32, text: String } // One region event entry shown in the War log tab.
+pub enum RegionTab { Territory, Factions, WarLog } // Active right-hand panel tab on the region map screen.
 pub struct RegionUiOut { close: bool, order: Option<RegionOrder> } // Output returned each frame by `region_ui::draw` for the game layer to apply.
-pub struct RegionUiState { selected: Option<String>, caravan_target: Option<String>, squad_target: Option<String>, squad_size: Option<u32>, show_factions: bool, order_error: Option<(String, String)> } // Persistent UI state for the full-screen region map while open.
+pub struct RegionUiState { selected: Option<String>, caravan_target: Option<String>, squad_target: Option<String>, squad_size: Option<u32>, tab: RegionTab, order_error: Option<(String, String)> } // Persistent UI state for the full-screen region map while open.
 RegionUiState::set_error(&mut self, territory: &str, message: String) // Records an order failure message for `territory`.
 RegionUiState::clear_error(&mut self) // Clears any visible order failure message.
 pub fn owner_color(owner: &str, factions: &[FactionColor]) -> Color32 // Circle fill color for a territory owner id.
@@ -1086,6 +1091,8 @@ pub fn fit_scale(bounds: ([f32 // Uniform pixels-per-metre scale that fits `boun
 pub fn world_to_canvas(world: [f32 // Maps world `[x, z]` onto screen pixels inside `rect`, centered with uniform scale.
 pub fn territory_screen_radius(def: &TerritoryDef, px_per_metre: f32) -> f32 // Screen pixel radius for one territory circle.
 pub fn hit_test_territory(territories: &[TerritoryDef], pointer: Pos2, bounds: ([f32 // Finds the clicked territory; prefers smaller overlapping circles (e.g. mall inside city).
+
+rotland_ui/src/region_ui/war_log.rs
 
 rotland_ui/src/settings.rs
 pub const MIN_SENSITIVITY: f32
