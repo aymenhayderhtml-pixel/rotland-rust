@@ -3,6 +3,7 @@
 //! Camp, settlement, economy, crafting, farming, guild, and map systems.
 
 pub mod blood_moon;
+pub mod mystery;
 pub mod bounties;
 pub mod building;
 pub mod camp;

@@ -25,7 +25,7 @@ pub use game_zombie::wandering_herds; // new: R80 wandering mega-herds (S4)
 pub use game_zombie::horse_target; // new: R53-06 (shared line)
 pub use game_camp::{
     blood_moon, bounties, building, camp, camp_guards, camp_jobs, camp_nights, camp_upgrades, campfire, claims, comfort, crafting, economy, factions,
-    farming, guild, gunsmith, map, morale, power, rescue, rescue_floor, rescue_place, team_anim, workstations,
+    farming, guild, gunsmith, map, morale, mystery, power, rescue, rescue_floor, rescue_place, team_anim, workstations,
     world_aging, world_events,
 };
 pub use game_player::{
