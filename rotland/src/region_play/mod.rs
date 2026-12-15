@@ -6,6 +6,7 @@ use game::region::{RegionConfig, RegionEvent, RegionState};
 
 mod view;
 pub(crate) mod link;
+pub(crate) mod lords_play;
 
 /// At most this many region days are ticked in one frame (sleeping can skip days).
 pub const MAX_DAYS_PER_FRAME: i32 = 30; // new: DECISIONS 2026-12-15 (cap per frame so a big sleep stays cheap)
@@ -56,6 +57,7 @@ impl RegionPlay {
             self.state = RegionState::default();
         }
         self.last_day = clock_day.max(1);
+        lords_play::reset();
     }
 
     /// Ticks once per passed game day (capped per frame) and sends each event as a line.
@@ -148,6 +150,13 @@ fn event_line(cfg: &RegionConfig, ev: &RegionEvent) -> Option<String> {
             "{}: relation is now {relation}",
             view::faction_name(faction)
         )),
+        RegionEvent::LordRose { name, territory } => Some(format!(
+            "A Horde Lord rises: {name} leads the dead at {}",
+            place_name(cfg, territory)
+        )),
+        RegionEvent::LordSlain { name, .. } => {
+            Some(format!("{name} is dead. The horde scatters."))
+        }
         _ => None,
     }
 }
@@ -156,9 +165,10 @@ fn event_line(cfg: &RegionConfig, ev: &RegionEvent) -> Option<String> {
 pub fn draw_hud(
     ctx: &egui::Context,
     region: &mut RegionPlay,
+    adapt: &crate::rot_adapt_play::RotAdaptPlay,
     actors: &crate::app::state::ActorsState,
 ) -> bool {
-    view::draw(ctx, region, actors)
+    view::draw(ctx, region, adapt, actors)
 }
 
 #[cfg(test)]

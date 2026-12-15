@@ -78,7 +78,7 @@ pub(super) fn hud_panel(
     crate::reclaim::draw_hud(ctx, play, actors.player);
     draw_hud_and_world(ctx, render, world, actors, play, ui, &mut state, on_main);
     // V3 W1: region line and territory list while the F7 view is on
-    if crate::region_play::draw_hud(ctx, &mut play.region_play, actors) && !ui.screen_open() && !ui.dev_panel.open { ui.cursor_captured = true; }
+    if crate::region_play::draw_hud(ctx, &mut play.region_play, &play.rot_adapt, actors) && !ui.screen_open() && !ui.dev_panel.open { ui.cursor_captured = true; }
     // V10 N4: the radial order wheel while the key is held.
     if play.companion_orders.wheel.is_open() {
         rotland_ui::orders_ui::draw_order_wheel(ctx, play.companion_orders.wheel.hovered_slot());

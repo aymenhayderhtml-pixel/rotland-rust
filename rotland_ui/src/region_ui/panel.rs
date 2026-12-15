@@ -3,6 +3,8 @@
 use engine::egui::{
     self, vec2, Align, Color32, CornerRadius, Frame, Layout, Margin, RichText, ScrollArea, Stroke,
 };
+use game::adapt::Variant;
+use game::region::lords::HordeLord;
 use game::region::{RegionConfig, RegionOrder, RegionState, Territory, TerritoryDef};
 
 use super::state::{
@@ -33,6 +35,7 @@ pub(super) fn draw_side_panel(
     ui_state: &mut RegionUiState,
     survivors: &[LeaderOption],
     factions: &[FactionColor],
+    adapt_weights: Option<&[(Variant, f32)]>,
 ) -> Option<RegionOrder> {
     let mut order = None;
     Frame::NONE
@@ -63,7 +66,8 @@ pub(super) fn draw_side_panel(
                     ui.label(RichText::new("Territory not found.").color(TEXT_MUTED));
                     return;
                 };
-                draw_details(ui, def, t, survivors, factions);
+                let lord = state.lords.iter().find(|l| l.territory == t.id);
+                draw_details(ui, def, t, lord, survivors, factions, adapt_weights);
                 if t.owner == "player" {
                     ui.add_space(10.0);
                     ui.separator();
@@ -103,10 +107,20 @@ fn draw_details(
     ui: &mut egui::Ui,
     def: &TerritoryDef,
     t: &Territory,
+    lord: Option<&HordeLord>,
     survivors: &[LeaderOption],
     factions: &[FactionColor],
+    adapt_weights: Option<&[(Variant, f32)]>,
 ) {
     ui.label(RichText::new(&def.name).size(19.0).strong().color(TEXT_CREAM));
+    if let Some(lord) = lord {
+        ui.label(
+            RichText::new(format!("Led by {}", lord.name))
+                .size(13.5)
+                .strong()
+                .color(Color32::from_rgb(245, 200, 72)),
+        );
+    }
     ui.add_space(6.0);
 
     let owner_col = owner_color(&t.owner, factions);
@@ -134,6 +148,54 @@ fn draw_details(
     );
     stat_row(ui, "Morale", &format!("{:.0}%", t.morale.clamp(0.0, 100.0)), TEXT_CREAM);
     stat_row(ui, "Leader", &leader_text, TEXT_CREAM);
+    if let Some(summary) = adapt_weights.and_then(format_adapt_summary) {
+        ui.add_space(4.0);
+        ui.label(
+            RichText::new(format!("The dead here: {summary}"))
+                .size(13.0)
+                .color(Color32::from_rgb(222, 186, 132)),
+        );
+    }
+}
+
+fn format_adapt_summary(weights: &[(Variant, f32)]) -> Option<String> {
+    let mut total = 0.0_f32;
+    let mut charred = 0.0_f32;
+    let mut armoured = 0.0_f32;
+    let mut keen = 0.0_f32;
+    for &(variant, weight) in weights {
+        if !weight.is_finite() || weight <= 0.0 {
+            continue;
+        }
+        total += weight;
+        match variant {
+            Variant::Normal => {}
+            Variant::Charred => charred += weight,
+            Variant::Armoured => armoured += weight,
+            Variant::Keen => keen += weight,
+        }
+    }
+    if total <= 0.0 {
+        return None;
+    }
+    let mut entries = [
+        ("resist fire", charred),
+        ("armoured", armoured),
+        ("keen", keen),
+    ];
+    entries.sort_by(|a, b| b.1.total_cmp(&a.1));
+    let parts: Vec<String> = entries
+        .into_iter()
+        .filter_map(|(label, w)| {
+            let pct = ((w / total) * 100.0).round() as i32;
+            (pct > 0).then(|| format!("{label} {pct}%"))
+        })
+        .collect();
+    if parts.is_empty() {
+        None
+    } else {
+        Some(parts.join(", "))
+    }
 }
 
 fn stat_row(ui: &mut egui::Ui, label: &str, value: &str, value_col: Color32) {
@@ -433,6 +495,29 @@ mod tests {
         assert_eq!(
             neighbour_targets(&cfg, "camp"),
             vec![("mill", "Mill Farm"), ("town", "Halden")]
+        );
+    }
+
+    #[test]
+    fn adapt_summary_formats_shares_and_skips_plain() {
+        assert_eq!(format_adapt_summary(&[]), None);
+        assert_eq!(format_adapt_summary(&[(Variant::Normal, 1.0)]), None);
+        assert_eq!(
+            format_adapt_summary(&[
+                (Variant::Normal, 0.6),
+                (Variant::Charred, 0.3),
+                (Variant::Armoured, 0.1),
+            ]),
+            Some("resist fire 30%, armoured 10%".to_string())
+        );
+        assert_eq!(
+            format_adapt_summary(&[
+                (Variant::Normal, 5.0),
+                (Variant::Keen, 2.0),
+                (Variant::Charred, 3.0),
+                (Variant::Armoured, f32::NAN),
+            ]),
+            Some("resist fire 30%, keen 20%".to_string())
         );
     }
 }

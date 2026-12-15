@@ -131,6 +131,7 @@ mod props;
 mod raiders;
 mod region_banner;
 mod region_play; // new: V3 W1 living region wiring
+mod rot_adapt_play; // new: V3 W4 the Rot adapts (live wiring)
 mod rescue_play;
 mod distress_play;
 #[cfg(test)]

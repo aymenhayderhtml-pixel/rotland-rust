@@ -117,6 +117,10 @@ pub struct Zombies {
     pub acid_blobs: Vec<game::zombie::AcidBlob>,
     /// V10 W6 W5: speed multiplier for newly spawned zombies (a night world event). 1.0 normally.
     pub event_speed_mult: f32,
+    /// V3 W4: resists and keen senses of each adapted zombie, by id.
+    pub adapt: std::collections::HashMap<u64, crate::rot_adapt_play::AdaptTraits>,
+    /// V3 W4: player kills waiting for the adapt rules: (id, where it died, how it was killed).
+    pub adapt_kills: Vec<(u64, Vec3, game::adapt::KillMethod)>,
 }
 
 /// Looks made from a walker model with a colour tint and a body scale:
@@ -125,6 +129,10 @@ pub struct Zombies {
 const TINT_LOOKS: &[(&str, &str, [f32; 3], f32)] = &[
     ("zombie_spitter", "zombie_01", [0.6, 1.0, 0.35], 0.95),
     ("zombie_riot", "zombie_02", [0.45, 0.5, 0.62], 1.12),
+    // V3 W4 adapted variants: near-black burnt, grey-blue armoured, pale yellow keen.
+    ("zombie_charred", "zombie_01", [0.22, 0.20, 0.19], 1.0),
+    ("zombie_armoured", "zombie_02", [0.55, 0.62, 0.80], 1.06),
+    ("zombie_keen", "zombie_03", [0.95, 0.90, 0.50], 1.0),
 ];
 
 /// A copy of `verts` with each colour channel scaled by `tint` (alpha kept).
@@ -178,6 +186,10 @@ impl Zombies {
         // looks) are loaded too, or a chosen model would fall back to the first look.
         for name in spawning::extra_look_names() {
             if !look_names.contains(&name) { look_names.push(name); }
+        }
+        // V3 W4: the adapted variant looks (a tint of a walker model, one per variant).
+        for (look, ..) in TINT_LOOKS {
+            if !look_names.iter().any(|n| n.as_str() == *look) { look_names.push((*look).to_string()); }
         }
         // V10 RA: one extra look per boss: its base kind's model scaled up and tinted.
         let boss_looks: Vec<(String, String, [f32; 3], f32)> =
@@ -292,6 +304,8 @@ impl Zombies {
             acid: game::zombie::AcidPuddles::new(),
             acid_blobs: Vec::new(),
             event_speed_mult: 1.0,
+            adapt: Default::default(),
+            adapt_kills: Vec::new(),
             stalker_cfg: stalker_spawn::load_stalker_cfg(),
             player_facing: glam::Vec3::ZERO,
         }
@@ -374,6 +388,8 @@ impl Zombies {
             acid: game::zombie::AcidPuddles::new(),
             acid_blobs: Vec::new(),
             event_speed_mult: 1.0,
+            adapt: Default::default(),
+            adapt_kills: Vec::new(),
             stalker_cfg: None,
             player_facing: glam::Vec3::ZERO,
         }

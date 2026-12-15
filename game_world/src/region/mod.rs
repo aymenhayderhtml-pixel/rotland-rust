@@ -12,6 +12,8 @@ pub mod state;
 pub mod tick;
 
 #[cfg(test)]
+mod lords_tests;
+#[cfg(test)]
 mod rivals_tests;
 #[cfg(test)]
 mod tests;

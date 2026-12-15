@@ -134,7 +134,27 @@ impl Zombies {
         z.brain.set_player_facing(ctx.facing);
         z.brain.set_hunt_goal(self.influence.hunt_goal(z.position));
         z.brain.set_far_kinematic(is_far);
-        z.brain.set_player_visibility(self.player_visibility);
+        // V3 W4: Keen zombies have better senses: the notice range is multiplied by their notice mult.
+        let notice = self.adapt.get(&z.id).map_or(1.0, |t| t.notice_mult);
+        z.brain
+            .set_player_visibility((self.player_visibility * notice).clamp(0.0, 1.0));
+        if notice > 1.0
+            && let Some(player) = ctx.effective_player
+        {
+            // The brain clamps visibility at 1, so a keen zombie also wakes up inside its wider range.
+            let sight = self.defs.get(&z.kind).map_or(0.0, |d| d.sight_range) * notice;
+            let (dx, dz) = (z.position.x - player.x, z.position.z - player.z);
+            let idle = !matches!(
+                z.brain.state(),
+                game::zombie::ZombieState::Chase | game::zombie::ZombieState::Attack
+            );
+            if idle
+                && dx * dx + dz * dz <= sight * sight
+                && specials::sight_clear(ctx.physics, z.position, player)
+            {
+                z.brain.alert_chase(player);
+            }
+        }
         z.brain.set_night_chase(self.night_speed_mult, self.night_hearing_mult);
         if !is_far {
             self.spatial_grid.query_nearby(z.position, &mut acc.nearby_buf);

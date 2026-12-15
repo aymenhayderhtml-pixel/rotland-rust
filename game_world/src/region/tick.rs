@@ -238,6 +238,8 @@ pub fn tick_day(s: &mut RegionState, cfg: &RegionConfig) -> Vec<RegionEvent> {
     }
 
     super::rivals::step_day(s, cfg, &mut events);
+    // v3 W4-LORDS: horde lords follow migrations, rise over big hordes and push harder.
+    super::lords::step_day(s, cfg, &mut events);
 
     events
 }

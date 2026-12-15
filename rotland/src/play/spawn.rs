@@ -34,6 +34,8 @@ impl PlayState {
         physics: &PhysicsWorld,
         world_gen: &WorldGenerator,
         noise_events: usize,
+        adapt: &mut crate::rot_adapt_play::RotAdaptPlay,
+        region: &crate::region_play::RegionPlay,
     ) {
         if !self.horde_test_spawned && std::env::args().any(|a| a == "--horde-test") {
             self.horde_test_spawned = true;
@@ -82,9 +84,23 @@ impl PlayState {
         };
         let orders = self.spawner.update(dt, &ctx);
         zombies.despawn(&orders.despawns);
+        // V3 W4: forgotten zombies also leave the adapt bookkeeping.
+        for id in &orders.despawns {
+            zombies.adapt.remove(id);
+            adapt.forget(*id);
+        }
         for order in orders.spawns {
             let kind = pick_or_repick(&order.type_id, zombies.kind_allowed(&order.type_id, night));
-            zombies.spawn_kind(kind, order.position);
+            // V3 W4: the Rot picks this territory's variant: tinted look, resists and keen senses.
+            let variant = adapt.spawn_variant(region, order.position, zombies.adapt_roll());
+            let model = crate::rot_adapt_play::variant_look(variant);
+            let Some(id) = zombies.spawn_kind_look(kind, order.position, model) else {
+                continue;
+            };
+            if variant != game::adapt::Variant::Normal {
+                adapt.note_spawn(id, variant);
+                zombies.adapt.insert(id, adapt.traits(variant));
+            }
         }
 
         waves::steer_hordes(zombies, world_gen, player);

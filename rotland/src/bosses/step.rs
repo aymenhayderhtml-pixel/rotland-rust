@@ -55,6 +55,8 @@ pub fn step(
     for (bid, at) in rt.reconcile(z) {
         reward(play, rt, &bid, at);
     }
+    // v3 W4-LORDS: horde lords come out as named bosses while the player is in their territory.
+    crate::region_play::lords_play::step(z, world, play, player);
 }
 
 /// The mine boss stands 15 m ahead of the player on the mine floor while inside the mine.
@@ -104,6 +106,9 @@ fn stadium_spot(world: &WorldState, player: Vec3) -> Option<Vec3> {
 
 /// A boss died: its unique item drops where it fell and its journal note unlocks.
 fn reward(play: &mut PlaySide, rt: &BossRuntime, bid: &str, at: Vec3) {
+    if bid.starts_with("lord:") {
+        return; // v3 W4-LORDS: horde lords drop no unique item or journal note
+    }
     let (Some(def), Some(pl)) = (rt.def(bid), play.play.as_mut()) else {
         return;
     };

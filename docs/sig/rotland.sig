@@ -512,7 +512,7 @@ pub struct R0 { render: RenderState, world: WorldState, actors: ActorsState, pla
 R0::player_pose(&self) -> Option<PlayerPose> // Visual hook exposing player state for character models and animations.
 
 rotland/src/app/state/camp.rs
-pub struct PlaySide { play: Option<play::PlayState>, clock: world::time::Clock, seasons: world::seasons::SeasonsState, clock_frozen: bool, hour: f32, elapsed_hours: f32, skill_seen: HashMap<String, (u32, f32)>, hint_text: Option<String>, voices_played: u32, pois_cleared: u32, hint_ctx: HintContext, hint_inventory_hash: u64, active_hint_id: Option<String>, build_mode: super::super::frame_input::build_mode::BuildModeState, water: super::super::frame_water::WaterPlay, siege: Option<game::building::siege::SiegeSystem>, breach: crate::breach_play::BreachPlay, companions: Option<game::guild::companion::CompanionSquad>, raiders: Option<game::raiders::Raiders>, team: super::super::frame_team::TeamScratch, guild_hooks: Option<game::guild::GuildTaskHooks>, guild_panel: super::super::frame_guild::GuildTaskPanel, rescue: Option<game::rescue::RescueState>, region_banner: crate::region_banner::RegionBannerTracker, region_play: crate::region_play::RegionPlay, weather: Option<crate::weather_play::WeatherPlay>, temperature: Option<crate::temperature_play::TemperaturePlay>, sky: Option<crate::sky_play::SkyPlay>, metro: Option<crate::metro_play::MetroPlay>, metro_radio: crate::metro_radio::MetroRadioRuntime, safe_house: crate::safe_house_play::SafeHousePlay, mine_shop: crate::mine_shop::MineShopPlay, subway: crate::metro_subway::SubwayState, power: crate::power_play::PowerPlay, comfort: game::comfort::ComfortState, night_chase: crate::night_chase_play::NightChasePlay, nests: crate::nests::NestPlay, reclaim: crate::reclaim::ReclaimPlay, towers: crate::towers::TowerPlay, livestock: crate::livestock::LivestockPlay, world_aging: crate::world_aging_view::WorldAgingState, traps: crate::traps::TrapPlay, companion_orders: crate::companion_orders::CompanionOrders, endgame: crate::endgame::EndgameTracker } // Backpack, hotbar, camp management, game clock, and survival stats.
+pub struct PlaySide { play: Option<play::PlayState>, clock: world::time::Clock, seasons: world::seasons::SeasonsState, clock_frozen: bool, hour: f32, elapsed_hours: f32, skill_seen: HashMap<String, (u32, f32)>, hint_text: Option<String>, voices_played: u32, pois_cleared: u32, hint_ctx: HintContext, hint_inventory_hash: u64, active_hint_id: Option<String>, build_mode: super::super::frame_input::build_mode::BuildModeState, water: super::super::frame_water::WaterPlay, siege: Option<game::building::siege::SiegeSystem>, breach: crate::breach_play::BreachPlay, companions: Option<game::guild::companion::CompanionSquad>, raiders: Option<game::raiders::Raiders>, team: super::super::frame_team::TeamScratch, guild_hooks: Option<game::guild::GuildTaskHooks>, guild_panel: super::super::frame_guild::GuildTaskPanel, rescue: Option<game::rescue::RescueState>, region_banner: crate::region_banner::RegionBannerTracker, region_play: crate::region_play::RegionPlay, rot_adapt: crate::rot_adapt_play::RotAdaptPlay, weather: Option<crate::weather_play::WeatherPlay>, temperature: Option<crate::temperature_play::TemperaturePlay>, sky: Option<crate::sky_play::SkyPlay>, metro: Option<crate::metro_play::MetroPlay>, metro_radio: crate::metro_radio::MetroRadioRuntime, safe_house: crate::safe_house_play::SafeHousePlay, mine_shop: crate::mine_shop::MineShopPlay, subway: crate::metro_subway::SubwayState, power: crate::power_play::PowerPlay, comfort: game::comfort::ComfortState, night_chase: crate::night_chase_play::NightChasePlay, nests: crate::nests::NestPlay, reclaim: crate::reclaim::ReclaimPlay, towers: crate::towers::TowerPlay, livestock: crate::livestock::LivestockPlay, world_aging: crate::world_aging_view::WorldAgingState, traps: crate::traps::TrapPlay, companion_orders: crate::companion_orders::CompanionOrders, endgame: crate::endgame::EndgameTracker } // Backpack, hotbar, camp management, game clock, and survival stats.
 pub struct SessionState { snapshot_picture: Option<std::path::PathBuf>, snapshot_after_s: Option<f32>, snapshot_taken: bool, slots: Option<save::Slots>, slot_cards: [menus::SlotSummary; 3], active_slot: u8, loaded_save: Option<save::SaveFile>, pending_world: Option<(i32, Option<save::SaveFile>)>, new_game_setup: Option<game::professions::NewGameSetup>, play_time: f64, quit: bool, time: f32, last_dt: f32, seed: i32, scene: String, walk: bool, walk_time: f32, free_cam: bool, autowalk: bool, autoattack: bool, die_at: Option<f32>, save_at: Option<f32>, forced_zombies: Option<usize>, bench_v10: Option<crate::app::bench_v10_run::V10Run>, start_at: Option<(f32, f32)>, start_yaw: Option<f32>, give: Vec<(String, u32)>, near_animals: Vec<String>, test_campfires: usize, test_climb: bool, test_chop: bool, test_first_person: bool, test_poi: bool, test_backpack: Option<crate::backpack_view::BackpackKind>, test_explosion: bool, test_car_yaw: Option<f32>, anim_shot: super::super::anim_shot::AnimShotState, test_flags: super::super::test_flags::TestFlags, bench: Option<super::super::bench::BenchState> } // Save slots, session timers, and command line test flags.
 pub struct AudioState { audio: Option<audio::Audio>, step_timer: f32, car_horn_cooldown: f32, trunk_was_open: bool } // Sound and audio effects.
 
@@ -994,6 +994,10 @@ BossRuntime::spawn(&mut self, z: &mut Zombies, place: &str, at: Vec3) -> Option<
 BossRuntime::despawn_place(&mut self, z: &mut Zombies, place: &str) // Removes the boss of `place` from the world (the player left). Its health is kept.
 BossRuntime::reconcile(&mut self, z: &mut Zombies) -> Vec<BossDeath> // Syncs each spawned boss with its zombie's health, forgets bosses whose zombie is gone and
 BossRuntime::hud_bar(&self, z: &Zombies, place: &str, player: Vec3) -> Option<(&str, f32)> // The HUD health bar for the boss of `place`: (name, health 0..=1), only while the boss is
+BossRuntime::spawn_lord(&mut self, z: &mut Zombies, name: &str, strength: f32, at: Vec3) -> Option<u64> // v3 W4-LORDS: spawns a named Horde Lord as a brute boss at `at`, scaled by `strength`
+BossRuntime::despawn_lord(&mut self, z: &mut Zombies, name: &str) // v3 W4-LORDS: removes a spawned lord boss from the world (the player left its territory).
+BossRuntime::lord_alive(&self, name: &str) -> bool // v3 W4-LORDS: true while the named lord boss is out in the world.
+BossRuntime::lord_slain(&self, name: &str) -> bool // v3 W4-LORDS: true when the named lord boss was spawned and its health reached 0.
 
 rotland/src/bosses/step.rs
 pub fn step(z: &mut Zombies, world: &mut WorldState, render: &RenderState, play: &mut PlaySide, combat: Option<&mut Combat>, downed: &mut DownedPlay, now: f64, player: Vec3, dt: f32,) // Runs the boss runtime for one frame: spawn or despawn per place, abilities, then deaths.
@@ -2750,7 +2754,7 @@ PlayState::ammo_index(&self, weapon: &game::WeaponDef) -> u8 // Index of the cho
 PlayState::cycle_ammo(&mut self, weapon: &game::WeaponDef) // Cycles to the next ammo type the bag holds (only when the weapon lists more than one).
 
 rotland/src/play/spawn.rs
-PlayState::spawn_tick(&mut self, dt: f32, player: Vec3, forward: Vec3, night: bool, zombies: &mut Zombies, physics: &PhysicsWorld, world_gen: &WorldGenerator, noise_events: usize,) // Zombies appear and leave around the player by Godot's spawner rules and director waves.
+PlayState::spawn_tick(&mut self, dt: f32, player: Vec3, forward: Vec3, night: bool, zombies: &mut Zombies, physics: &PhysicsWorld, world_gen: &WorldGenerator, noise_events: usize, adapt: &mut crate::rot_adapt_play::RotAdaptPlay, region: &crate::region_play::RegionPlay,) // Zombies appear and leave around the player by Godot's spawner rules and director waves.
 PlayState::spawn_test_horde(&mut self, player: Vec3, forward: Vec3, zombies: &mut Zombies, physics: &PhysicsWorld) // Spawns a test horde of 12 zombies 60m away for testing/benchmarking.
 PlayState::spawn_camp_night_attack(&mut self, size: usize, brutes: usize, specials: &[String], spawn_dist: f32, camp_center: Vec3, camp_yaw: f32, wall_radius: f32, spot_out: f32, focus_side: Option<game::horde_tactics::CampSide>, weakest_side: game::horde_tactics::CampSide, zombies: &mut Zombies, physics: &PhysicsWorld,) -> Vec<u64> // Spawns camp-night attackers around `camp_center` at distance `spawn_dist`, biased toward
 PlayState::pick_core_zombie_kind(&mut self, night: bool) -> &str // Picks a core zombie kind id from `spawner` (used by `setup.siege_count`).
@@ -2959,6 +2963,8 @@ pub enum ThreatTier { Calm, Warn, Siege } // Threat band of the home camp territ
 pub fn threat_tier(threat: f32, warn: f32, siege: f32) -> ThreatTier // Which threat band `threat` falls into for the given thresholds.
 pub fn camp_defence(cfg: &RegionLinkConfig, walls: u8, guards: u8, members: u32) -> f32 // Defence the real camp contributes for its built walls, guard level and members.
 
+rotland/src/region_play/lords_play.rs
+
 rotland/src/region_play/mod.rs
 pub const MAX_DAYS_PER_FRAME: i32 // At most this many region days are ticked in one frame (sleeping can skip days).
 pub struct RegionPlay { cfg: Option<RegionConfig>, state: RegionState, last_day: i32, view_open: bool, ui: rotland_ui::region_ui::RegionUiState }
@@ -2967,7 +2973,7 @@ RegionPlay::restore(&mut self, saved: Option<&serde_json::Value>, seed: u64, clo
 RegionPlay::advance(&mut self, now_day: i32, mut on_line: impl FnMut(String)) // Ticks once per passed game day (capped per frame) and sends each event as a line.
 RegionPlay::save_value(&self) -> serde_json::Value // Save value stored under `REGION_SAVE_ID` in `systems.extra`.
 pub fn days_to_tick(last: i32, now: i32, cap: i32) -> i32 // How many days to tick to catch up from `last` to `now`, at most `cap`.
-pub fn draw_hud(ctx: &egui::Context, region: &mut RegionPlay, actors: &crate::app::state::ActorsState,) -> bool // Draws the full-screen region map when open; returns `true` if closed this frame.
+pub fn draw_hud(ctx: &egui::Context, region: &mut RegionPlay, adapt: &crate::rot_adapt_play::RotAdaptPlay, actors: &crate::app::state::ActorsState,) -> bool // Draws the full-screen region map when open; returns `true` if closed this frame.
 
 rotland/src/region_play/view.rs
 
@@ -3009,6 +3015,34 @@ rotland/src/rooftop_npcs.rs
 pub struct RooftopFigure { id: String, model: String, position: Vec3, yaw: f32, clip: String } // A rooftop camp person drawn as an animated figure (`camp_npcs`), not as a prop.
 pub fn rooftop_people(world_gen: &WorldGenerator) -> Vec<RooftopFigure> // Every rooftop camp person, with the clip they play (sit or stand). Empty without a camp.
 pub fn trader_position(world_gen: &WorldGenerator, player: Vec3) -> Option<Vec3> // Where the rooftop trader stands, when the player is near the rooftop camp tower.
+
+rotland/src/rot_adapt_play/kill.rs
+pub const METHODS: [KillMethod // Every kill method in `KillMethod` order (index = method as usize).
+pub fn kill_method(damage_type: &str, unaware: bool) -> KillMethod // The kill method of one hit. Tags are the ones the game sets on `DamageInfo`
+pub fn resist_word(variant: Variant) -> &'static str // The wording of the "learning to resist ..." toast for a variant.
+
+rotland/src/rot_adapt_play/look.rs
+pub const CHARRED_LOOK: &str // Near-black burnt body (answer to fire and explosives).
+pub const ARMOURED_LOOK: &str // Grey-blue armoured body (answer to guns).
+pub const KEEN_LOOK: &str // Pale yellow body (answer to stealth and melee).
+pub fn variant_look(variant: Variant) -> Option<&'static str> // The look name a variant draws, or None for a plain zombie (its kind's own look).
+
+rotland/src/rot_adapt_play/mod.rs
+pub const TAUGHT_WEIGHT: f32 // Share of a territory's spawns a variant needs before the player is told once.
+pub struct AdaptTraits { resist: [f32; 5], notice_mult: f32 } // Per-zombie adaptation numbers, copied out of the config once at spawn so the zombie code never
+pub struct RotAdaptPlay { cfg: Option<AdaptConfig>, state: AdaptState, variants: HashMap<u64, Variant>, told: HashSet<String> } // Live adaptation state: the rules config, the saved pressure, and the variant of every spawned
+RotAdaptPlay::territory(&self, region: &RegionPlay, at: Vec3) -> String // The territory id holding `at` ("" = wild / no territory).
+RotAdaptPlay::weights_for(&self, territory: &str) -> Vec<(Variant, f32)> // Spawn weights for `territory` (Normal first). Empty rules => always Normal.
+RotAdaptPlay::spawn_variant(&self, region: &RegionPlay, at: Vec3, roll: f32) -> Variant // Picks the variant for one zombie about to spawn at `at`; `roll` is a seeded 0..1.
+RotAdaptPlay::note_spawn(&mut self, id: u64, variant: Variant) // Remembers which variant a spawned zombie got (Normal zombies are not tracked).
+RotAdaptPlay::traits(&self, variant: Variant) -> AdaptTraits // The resists and senses of one variant, read from the loaded config.
+RotAdaptPlay::forget(&mut self, id: u64) // Forgets a zombie that died or left (its id is never used again).
+RotAdaptPlay::record_kill(&mut self, region: &RegionPlay, territory: &str, method: KillMethod,) -> Option<String> // Counts one player kill in `territory`. Returns the one-time toast when a variant there
+RotAdaptPlay::day_passed(&mut self) // Once per game day: the pressure in every territory fades.
+RotAdaptPlay::save_value(&self) -> serde_json::Value // Save value stored under `ADAPT_SAVE_ID` in `systems.extra`.
+RotAdaptPlay::restore(&mut self, saved: Option<&serde_json::Value>) // Restores the saved pressure (old saves have no key: starts empty). Spawned zombies are gone
+pub fn territory_at(region: &RegionPlay, at: Vec3) -> String // The territory id holding world point `at` ("" when no region data or no territory there).
+pub fn place_name(region: &RegionPlay, territory: &str) -> String // The readable place name of a territory ("" = the wilds).
 
 rotland/src/safe_house_play.rs
 pub const SAVE_KEY: &str // Save key for the safe house state (`systems.extra`).
@@ -3581,6 +3615,7 @@ Zombies::hit(&mut self, id: u64, mut damage: DamageInfo, knockback: Vec3) -> boo
 Zombies::shove(&mut self, id: u64, push: Vec3, stagger_seconds: f32, immune_kinds: &[String]) -> bool // A shove from the player: flat push and stagger, no damage. Returns false for dead or immune zombies.
 Zombies::hit_unclaimed(&mut self, id: u64, damage: DamageInfo, knockback: Vec3) -> bool // A hit that is not the player's (camp guards): a kill does not count for the player.
 Zombies::take_kills(&mut self) -> Vec<(String, bool)> // (type, was a headshot) of each zombie the player killed since the last call.
+Zombies::take_adapt_kills(&mut self) -> Vec<(u64, Vec3, game::adapt::KillMethod)> // (id, where it died, how it was killed) of each player kill since the last call,
 Zombies::take_stealth_kills(&mut self) -> u32 // Number of stealth kills (unaware zombies killed by the player) since the last call.
 Zombies::xp_for_kind(&self, kind: &str) -> f32 // Base Combat XP for killing a zombie of `kind` (`data/zombies.json` `xp`).
 Zombies::targets(&self) -> Vec<game::melee::MeleeTarget> // Living zombies as melee targets.
@@ -3623,7 +3658,7 @@ rotland/src/zombies/mod.rs
 pub mod debug_views
 pub mod gore_state
 pub mod types
-pub struct Zombies { looks: Vec<Look>, list: Vec<Zombie>, defs: ZombieDefs, mover: CharacterMover, crawler_mover: CharacterMover, flow: FlowField, flow_timer: f32, next_id: u64, rng: u64, kills: Vec<(String, bool)>, stealth_kills: u32, spatial_grid: SpatialGrid, nearby_buf: Vec<game::zombie::HerdZombie>, corpses: ZombieCorpses, ragdolls: ragdoll_state::RagdollSystem, corpse_buf: Vec<Vec3>, game_time: f64, player_in_safe_zone: bool, player_unreachable: bool, hordes: game::horde::HordeSet, total_kills: u64, tracker: ZombieEventTracker, stalker_cfg: Option<game::zombie::StalkerConfig>, player_facing: glam::Vec3, camp_center: Option<Vec3>, camp_wall_radius: f32, influence: game::influence::InfluenceMaps, wind: glam::Vec2, wind_cfg: game::wind_carry::WindCarryConfig, noise_muffle: f32, player_visibility: f32, night_speed_mult: f32, night_hearing_mult: f32, special_cfg: Option<Arc<SpecialConfig>>, anim_cfg: game::zombie::anim_fade::ZombieAnimConfig, shove_cfg: game::springs::SpringConfig, far_cfg: game::far_lod::FarZombieConfig, frame_index: u64, tactics_cfg: game::horde_tactics::HordeTacticsConfig, siege_routes: std::collections::HashMap<u64, game::horde_tactics::AttackerRoute>, pile_tracker: game::horde_tactics::PileTracker, pile_overrides: std::collections::HashMap<u64, game::horde_tactics::PilePoseOverride>, pile_spots: Vec<game::horde_tactics::PileSpotInfo>, weakest_wall_spot: Option<Vec3>, hit_flash_duration: f32, boss_armor: std::collections::HashMap<u64, game::bosses::BossArmor>, blood_events: Vec<(Vec3, bool)>, gore: gore_state::GoreState, acid: game::zombie::AcidPuddles, acid_blobs: Vec<game::zombie::AcidBlob>, event_speed_mult: f32 }
+pub struct Zombies { looks: Vec<Look>, list: Vec<Zombie>, defs: ZombieDefs, mover: CharacterMover, crawler_mover: CharacterMover, flow: FlowField, flow_timer: f32, next_id: u64, rng: u64, kills: Vec<(String, bool)>, stealth_kills: u32, spatial_grid: SpatialGrid, nearby_buf: Vec<game::zombie::HerdZombie>, corpses: ZombieCorpses, ragdolls: ragdoll_state::RagdollSystem, corpse_buf: Vec<Vec3>, game_time: f64, player_in_safe_zone: bool, player_unreachable: bool, hordes: game::horde::HordeSet, total_kills: u64, tracker: ZombieEventTracker, stalker_cfg: Option<game::zombie::StalkerConfig>, player_facing: glam::Vec3, camp_center: Option<Vec3>, camp_wall_radius: f32, influence: game::influence::InfluenceMaps, wind: glam::Vec2, wind_cfg: game::wind_carry::WindCarryConfig, noise_muffle: f32, player_visibility: f32, night_speed_mult: f32, night_hearing_mult: f32, special_cfg: Option<Arc<SpecialConfig>>, anim_cfg: game::zombie::anim_fade::ZombieAnimConfig, shove_cfg: game::springs::SpringConfig, far_cfg: game::far_lod::FarZombieConfig, frame_index: u64, tactics_cfg: game::horde_tactics::HordeTacticsConfig, siege_routes: std::collections::HashMap<u64, game::horde_tactics::AttackerRoute>, pile_tracker: game::horde_tactics::PileTracker, pile_overrides: std::collections::HashMap<u64, game::horde_tactics::PilePoseOverride>, pile_spots: Vec<game::horde_tactics::PileSpotInfo>, weakest_wall_spot: Option<Vec3>, hit_flash_duration: f32, boss_armor: std::collections::HashMap<u64, game::bosses::BossArmor>, blood_events: Vec<(Vec3, bool)>, gore: gore_state::GoreState, acid: game::zombie::AcidPuddles, acid_blobs: Vec<game::zombie::AcidBlob>, event_speed_mult: f32, adapt: std::collections::HashMap<u64, crate::rot_adapt_play::AdaptTraits>, adapt_kills: Vec<(u64, Vec3, game::adapt::KillMethod)> }
 Zombies::new(device: &wgpu::Device, pack: &pack::ModelPack, defs: ZombieDefs) -> Self
 Zombies::forget_flow(&mut self) // Invalidates cached flow/obstacle cells (call when doors or walls change).
 Zombies::far_count(&self) -> usize // Number of living zombies currently in the far kinematic LOD band.
@@ -3648,6 +3683,7 @@ rotland/src/zombies/shove.rs
 
 rotland/src/zombies/spawning.rs
 Zombies::spawn_ring(&mut self, kind: &str, center: Vec3, count: usize, min: f32, max: f32, physics: &PhysicsWorld,) // `count` zombies of type `kind` on a ring `min..max` metres around `center` (like BenchmarkZombies).
+Zombies::adapt_roll(&mut self) -> f32 // One seeded roll in `0..1` (the spawner's RNG), for the adapted-variant pick.
 Zombies::spawn_kind(&mut self, kind: &str, at: Vec3) -> Option<u64> // One zombie of type `kind` (e.g. "walker", "runner") at `at`, for the spawner. Returns its id.
 Zombies::set_always_step(&mut self, id: u64) // Keeps `id` out of the far-zombie LOD skip from now on (see `Zombie::always_step`).
 Zombies::spawn_kind_look(&mut self, kind: &str, at: Vec3, model: Option<&str>) -> Option<u64> // One zombie of type `kind` at `at` that draws `model` instead of the kind's own looks.

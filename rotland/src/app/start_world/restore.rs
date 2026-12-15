@@ -294,5 +294,10 @@ pub(super) fn restore_saved_game(
         .and_then(|f| f.systems.extra.get(game::region::REGION_SAVE_ID));
     play.region_play
         .restore(saved_region, session.seed as u64, play.clock.day);
+    // V3 W4: the Rot's memory of how the player kills (old saves have no key: no pressure yet)
+    let saved_adapt = save_file
+        .as_ref()
+        .and_then(|f| f.systems.extra.get(game::adapt::ADAPT_SAVE_ID));
+    play.rot_adapt.restore(saved_adapt);
     actors.climb = game::LadderClimb::default();
 }

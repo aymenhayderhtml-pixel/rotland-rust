@@ -1,3 +1,19 @@
+game_zombie/src/adapt/mod.rs
+pub const ADAPT_SAVE_ID: &str // Save key under systems.extra.
+pub enum KillMethod { Fire, Gun, Melee, Stealth, Explosive } // How the player killed a zombie.
+pub enum Variant { Normal, Charred, Armoured, Keen } // An adapted zombie kind layered on top of the base zombie.
+pub struct AdaptConfig { fade_per_day: f32, min_total_pressure: f32, normal_floor: f32, charred_fire_mult: f32, charred_explosive_mult: f32, armoured_gun_mult: f32, keen_notice_mult: f32 } // Numbers for the adaptation rules (`data/rot_adapt.json`).
+AdaptConfig::from_json(text: &str) -> Result<Self, String> // Parses the config text. Missing fields fall back to defaults.
+AdaptConfig::from_repo() -> Result<Self, String> // Loads `data/rot_adapt.json` through the repo path helper.
+pub struct AdaptState { pressure: BTreeMap<String, [f32; 5]> } // Per-territory kill pressure (index = KillMethod as usize), slowly fading each day.
+AdaptState::record_kill(&mut self, territory: &str, method: KillMethod) // Counts one kill in `territory` ("" = wild / unknown).
+AdaptState::day_passed(&mut self, cfg: &AdaptConfig) // Once per game day: every territory's pressure fades by `fade_per_day`.
+AdaptState::variant_weights(&self, territory: &str, cfg: &AdaptConfig) -> Vec<(Variant, f32)> // Spawn weights for the variants in `territory` (always four entries, sums to 1).
+AdaptState::damage_mult(variant: Variant, method: KillMethod, cfg: &AdaptConfig) -> f32 // Damage multiplier a variant takes from a kill method (1.0 = normal).
+AdaptState::notice_mult(variant: Variant, cfg: &AdaptConfig) -> f32 // Multiplier on how far a variant notices the player (1.0 = normal).
+AdaptState::to_save(&self) -> Value
+AdaptState::from_save(v: &Value) -> Self // Old saves (no value) start empty.
+
 game_zombie/src/bosses/config.rs
 pub struct BossArmor { plain_front_mult: f32, back_mult: f32, ap_mult: f32 } // How a boss takes hits. Multipliers apply to the damage of one hit.
 pub struct BossPhase { below_frac: f32, speed_mult: f32, damage_mult: f32, abilities: Vec<String> } // One health phase. The phase is the last one whose `below_frac` is at least the health fraction.
@@ -293,6 +309,7 @@ CampSectors::weakest(&self) -> Option<usize> // The sector with the most breach 
 CampSectors::weakest_or_least_defended(&self) -> usize // Returns the weakest sector even when no breaches exceed defence yet (picks the lowest
 
 game_zombie/src/lib.rs
+pub mod adapt
 pub mod director
 pub mod flowfield
 pub mod horse_target

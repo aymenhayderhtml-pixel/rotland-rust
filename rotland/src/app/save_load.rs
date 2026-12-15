@@ -202,6 +202,11 @@ pub fn save_now(
         game::region::REGION_SAVE_ID.into(),
         play.region_play.save_value(),
     );
+    // V3 W4: the Rot's kill pressure per territory
+    file.systems.extra.insert(
+        game::adapt::ADAPT_SAVE_ID.into(),
+        play.rot_adapt.save_value(),
+    );
     if let Some(v) = play.metro_radio.to_save() {
         file.systems.extra.insert("metro_radio".into(), v);
     }

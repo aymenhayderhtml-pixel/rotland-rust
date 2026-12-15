@@ -35,6 +35,11 @@ impl Zombies {
         if z.special_vulnerable {
             damage.amount *= vulnerable_multiplier;
         }
+        // V3 W4: an adapted zombie resists its counter (Charred fire, Armoured guns...).
+        let method = crate::rot_adapt_play::kill_method(&damage.damage_type, unaware);
+        if let Some(traits) = self.adapt.get(&id) {
+            damage.amount *= traits.resist[method as usize];
+        }
         // V10 Z4: boss armor. A hit counts as "from behind" when the shot travels the way the
         // zombie faces (forward = (-sin yaw, 0, -cos yaw)); armor-piercing ammo uses the "ap" tag.
         if let Some(armor) = self.boss_armor.get(&id) {
@@ -89,6 +94,7 @@ impl Zombies {
             self.influence.on_kill(z.position);
             self.total_kills += 1;
             self.kills.push((z.kind.clone(), headshot));
+            self.adapt_kills.push((z.id, z.position, method));
             if unaware {
                 self.stealth_kills += 1;
             }
@@ -119,6 +125,7 @@ impl Zombies {
         if killed {
             self.total_kills = self.total_kills.saturating_sub(1);
             self.kills.pop();
+            self.adapt_kills.pop();
             self.stealth_kills = prev_stealth;
         }
         killed
@@ -127,6 +134,12 @@ impl Zombies {
     /// (type, was a headshot) of each zombie the player killed since the last call.
     pub fn take_kills(&mut self) -> Vec<(String, bool)> {
         std::mem::take(&mut self.kills)
+    }
+
+    /// (id, where it died, how it was killed) of each player kill since the last call,
+    /// for the Rot's adaptation rules.
+    pub fn take_adapt_kills(&mut self) -> Vec<(u64, Vec3, game::adapt::KillMethod)> {
+        std::mem::take(&mut self.adapt_kills)
     }
 
     /// Number of stealth kills (unaware zombies killed by the player) since the last call.

@@ -195,7 +195,7 @@ pub fn next_roll(state: &mut u64) -> f32 {
 }
 
 /// Eye-to-chest ray against the world only (characters never block it).
-fn sight_clear(physics: &PhysicsWorld, feet: Vec3, target: Vec3) -> bool {
+pub(super) fn sight_clear(physics: &PhysicsWorld, feet: Vec3, target: Vec3) -> bool {
     let eye = feet + Vec3::Y * EYE_HEIGHT;
     let offset = target + Vec3::Y * CHEST_HEIGHT - eye;
     let length = offset.length();

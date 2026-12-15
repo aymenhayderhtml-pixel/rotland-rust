@@ -37,6 +37,15 @@ pub(super) fn update_profile_stats(
             let xp = play_state.camp.skills.perks().xp_rewards().stealth_kill * (stealth_kills as f32);
             play_state.camp.skills.add_xp("stealth", xp);
         }
+        // V3 W4: every kill teaches the Rot in that territory how the player fights.
+        for (id, at, method) in z.take_adapt_kills() {
+            z.adapt.remove(&id);
+            play.rot_adapt.forget(id);
+            let territory = crate::rot_adapt_play::territory_at(&play.region_play, at);
+            if let Some(line) = play.rot_adapt.record_kill(&play.region_play, &territory, method) {
+                play_state.show_toast(line);
+            }
+        }
     }
 }
 
@@ -140,6 +149,10 @@ pub(super) fn update_camp_progress(
             .trader
             .set_event_restock_mult(event_fx.trader_stock_mult);
         let morning = play_state.camp.tick(play.clock.day, play.hour);
+        if morning {
+            // V3 W4: the Rot forgets a little each day.
+            play.rot_adapt.day_passed();
+        }
         crate::region_play::link::sync_frame(
             &mut play.region_play,
             play_state,

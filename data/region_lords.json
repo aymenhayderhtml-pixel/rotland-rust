@@ -1,0 +1,22 @@
+{
+  "_why": "v3 W4 Horde Lords: unique lord names and tuning. A zombie horde at or above riseHorde raises a lord (LordRose); the lord follows its horde when it migrates, its horde grows growthBonus faster, its threat push is threatMult times bigger, and killing it cuts that territory's horde by slainCutFrac. new: DECISIONS 2026-12-15 (lords)",
+  "riseHorde": 8.0,
+  "growthBonus": 0.20,
+  "threatMult": 1.20,
+  "baseStrength": 1.0,
+  "strengthPerHorde": 0.04,
+  "maxStrength": 2.0,
+  "slainCutFrac": 0.35,
+  "names": [
+    "Marrow Jack",
+    "The Hollow King",
+    "Old Biter",
+    "The Pale Warden",
+    "Cinder Maw",
+    "Salt Tooth",
+    "Gristle",
+    "The Lame Bishop",
+    "Ash Baroness",
+    "Grub"
+  ]
+}

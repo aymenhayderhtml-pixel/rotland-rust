@@ -17,6 +17,7 @@ Build after a 1-line change: ~2 s (was 4.4 s), test build 28 s (was 56 s): `docs
 Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_camp`, `game_player`, `game_world`; UI moved to `rotland_ui`.
 
 ## Round rows (last 3)
+- 2026-12-15: **v3 Wave 4 Rot adapts + Horde Lords**: zombies per area resist how you kill (fire/guns/stealth), tinted variants; named Horde Lords lead big hordes, appear as bosses in their area, killing one scatters the horde; map crowns. 4221 tests, 0 clippy. LEFT: not played; lords use the stadium brute look; hordes/POI zombies never adapt.
 - 2026-12-15: **v3 Wave 3 squads + rival factions**: send squads (attack/defend/scout), faction goals (raid/trade/expand/hold), diplomacy + tribute demands, truces can break; F7 map Send squad row + Factions tab. 4202 tests, 0 clippy. LEFT: not played; passive player loses camp by day 60 in sim (maybe too harsh).
 - 2026-12-15: **v3 Wave 2 region map + holdings**: F7 map screen with click details and orders (focus, leader, food caravans), morale/rebellion, reclaim -> player territory, camp walls feed defence, horde warning + siege. 4182 tests, 0 clippy. LEFT: not played; fallen-camp siege is normal size; morale numbers first pass.
 - 2026-12-15: **v3 Wave 1 region core**: 22 territories tick daily (food, hordes migrate, towns fall, factions expand), saved, F7 list. 4169 tests, 0 clippy. LEFT: no map screen yet (W2); player camp can fall with no defence (by design, maybe too fast).

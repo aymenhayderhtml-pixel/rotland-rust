@@ -83,7 +83,12 @@ pub(crate) fn order_territory(order: &RegionOrder) -> &str {
 }
 
 /// Draws the region map screen when open and applies any clicked leader order. Returns `true` if closed this frame.
-pub(super) fn draw(ctx: &egui::Context, region: &mut RegionPlay, actors: &ActorsState) -> bool {
+pub(super) fn draw(
+    ctx: &egui::Context,
+    region: &mut RegionPlay,
+    adapt: &crate::rot_adapt_play::RotAdaptPlay,
+    actors: &ActorsState,
+) -> bool {
     if !region.view_open {
         return false;
     }
@@ -107,6 +112,20 @@ pub(super) fn draw(ctx: &egui::Context, region: &mut RegionPlay, actors: &Actors
         })
         .unwrap_or_default();
 
+    // Same fallback as the UI: current selection, else the player's territory, else the first one.
+    let selected = region
+        .ui
+        .selected
+        .clone()
+        .or_else(|| {
+            region
+                .state
+                .territory_at(cfg, actors.player.x, actors.player.z)
+                .map(|t| t.id.clone())
+        })
+        .or_else(|| cfg.territories.first().map(|t| t.id.clone()));
+    let weights = selected.map(|id| adapt.weights_for(&id));
+
     let out = rotland_ui::region_ui::draw(
         ctx,
         cfg,
@@ -115,6 +134,7 @@ pub(super) fn draw(ctx: &egui::Context, region: &mut RegionPlay, actors: &Actors
         [actors.player.x, actors.player.z],
         &survivors,
         faction_colors(),
+        weights.as_deref(),
     );
 
     if let Some(order) = out.order {

@@ -7,7 +7,7 @@ use crate::app::state::WorldState;
 use crate::zombies::Zombies;
 
 /// Every place with a boss (one bar shows at a time: the first boss in range).
-const PLACES: &[&str] = &["stadium", "mine", "hospital", "bunker"];
+const PLACES: &[&str] = &["stadium", "mine", "hospital", "bunker", "lord"];
 
 /// Draws the boss bar of whichever boss is in range.
 pub fn draw(ctx: &egui::Context, world: &WorldState, z: Option<&Zombies>, player: Vec3) {

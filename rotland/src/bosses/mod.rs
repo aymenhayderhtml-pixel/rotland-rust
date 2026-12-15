@@ -205,6 +205,77 @@ impl BossRuntime {
         let state = self.states.get(&def.id)?;
         Some((def.name.as_str(), state.health_frac()))
     }
+
+    /// v3 W4-LORDS: spawns a named Horde Lord as a brute boss at `at`, scaled by `strength`
+    /// (1.0 = base). It reuses the brute boss def (look, phases, charge) and shows the lord's
+    /// name on the boss bar. Returns the zombie id while the lord is out.
+    pub fn spawn_lord(&mut self, z: &mut Zombies, name: &str, strength: f32, at: Vec3) -> Option<u64> {
+        let strength = if strength.is_finite() { strength.clamp(0.5, 4.0) } else { 1.0 };
+        let id = format!("lord:{name}");
+        // The stadium brute is the brute-based boss def from data/bosses.json; its look is
+        // loaded by `zombies::Zombies::new` (boss_<id>) and reused for every lord.
+        let template = self
+            .cfg
+            .bosses
+            .iter()
+            .find(|b| b.id == "stadium_brute")
+            .or_else(|| self.cfg.bosses.iter().find(|b| b.base_kind == "brute"))?
+            .clone();
+        let look = format!("boss_{}", template.id);
+        let mut def = template;
+        def.id = id.clone();
+        def.place = "lord".to_string();
+        def.name = name.to_string();
+        def.base_kind = "brute".to_string();
+        def.scale *= strength;
+        def.max_health = (def.max_health * strength).max(1.0);
+        // A lord drops no unique item and unlocks no journal note.
+        def.unique_item.clear();
+        def.journal_id.clear();
+        for phase in &mut def.phases {
+            phase.damage_mult *= strength;
+        }
+        match self.cfg.bosses.iter_mut().find(|b| b.id == id) {
+            Some(slot) => *slot = def.clone(),
+            None => self.cfg.bosses.push(def.clone()),
+        }
+        let zid = z.spawn_kind_look(&def.base_kind, at, Some(look.as_str()))?;
+        let state = BossState::new(&def);
+        let health = state.health();
+        self.states.insert(id.clone(), state);
+        if let Some(zb) = z.list.iter_mut().find(|q| q.id == zid) {
+            zb.health = Health::new(def.max_health);
+            zb.health.set_current(health);
+        }
+        z.boss_armor.insert(zid, def.armor.clone());
+        z.set_always_step(zid);
+        self.killed.remove(&id);
+        self.zombie_ids.insert(id, zid);
+        Some(zid)
+    }
+
+    /// v3 W4-LORDS: removes a spawned lord boss from the world (the player left its territory).
+    pub fn despawn_lord(&mut self, z: &mut Zombies, name: &str) {
+        let id = format!("lord:{name}");
+        if let Some(zid) = self.zombie_ids.remove(&id) {
+            z.despawn(&[zid]);
+            z.boss_armor.remove(&zid);
+            self.running.remove(&id);
+        }
+    }
+
+    /// v3 W4-LORDS: true while the named lord boss is out in the world.
+    pub fn lord_alive(&self, name: &str) -> bool {
+        let id = format!("lord:{name}");
+        self.zombie_ids.contains_key(&id)
+            && !self.states.get(&id).is_some_and(|s| s.is_dead())
+    }
+
+    /// v3 W4-LORDS: true when the named lord boss was spawned and its health reached 0.
+    pub fn lord_slain(&self, name: &str) -> bool {
+        let id = format!("lord:{name}");
+        self.states.get(&id).is_some_and(|s| s.is_dead())
+    }
 }
 
 #[cfg(test)]

@@ -1,0 +1,9 @@
+{
+  "fade_per_day": 0.1,
+  "min_total_pressure": 5.0,
+  "normal_floor": 0.15,
+  "charred_fire_mult": 0.4,
+  "charred_explosive_mult": 0.4,
+  "armoured_gun_mult": 0.5,
+  "keen_notice_mult": 1.6
+}

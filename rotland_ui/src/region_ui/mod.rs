@@ -6,12 +6,14 @@ mod panel;
 mod state;
 
 use engine::egui::{self, vec2, Align, Color32, Frame, Id, Key, Layout, Margin, Order, RichText, Stroke};
+use game::adapt::Variant;
 use game::region::{RegionConfig, RegionState};
 
 pub use state::{FactionColor, LeaderOption, RegionUiOut, RegionUiState};
 use state::{BG_BACKDROP, BORDER_BRASS, TEXT_CREAM, TEXT_MUTED};
 
 /// Draws the full-screen REGION MAP overlay when open, returning close/order requests.
+#[allow(clippy::too_many_arguments)]
 pub fn draw(
     ctx: &egui::Context,
     cfg: &RegionConfig,
@@ -20,6 +22,7 @@ pub fn draw(
     player_xz: [f32; 2],
     survivors: &[LeaderOption],
     factions: &[FactionColor],
+    adapt_weights: Option<&[(Variant, f32)]>,
 ) -> RegionUiOut {
     let mut out = RegionUiOut::default();
     if ctx.input(|i| i.key_pressed(Key::Escape)) {
@@ -69,6 +72,7 @@ pub fn draw(
                                 ui_state,
                                 survivors,
                                 factions,
+                                adapt_weights,
                             );
                         });
                     });

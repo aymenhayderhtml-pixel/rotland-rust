@@ -3,6 +3,7 @@
 use engine::egui::{
     self, pos2, vec2, Align2, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, StrokeKind,
 };
+use game::region::lords::HordeLord;
 use game::region::{RegionConfig, RegionState, Territory, TerritoryDef};
 
 use super::state::{
@@ -90,17 +91,20 @@ fn draw_territories(
 
     for def in order {
         let live = state.get(&def.id);
+        let lord = state.lords.iter().find(|l| l.territory == def.id);
         let pos = world_to_canvas(def.center, bounds, rect, CANVAS_PAD);
         let r = territory_screen_radius(def, scale);
         let selected = ui_state.selected.as_deref() == Some(def.id.as_str());
-        paint_one_territory(painter, def, live, pos, r, selected, factions);
+        paint_one_territory(painter, def, live, lord, pos, r, selected, factions);
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn paint_one_territory(
     painter: &egui::Painter,
     def: &TerritoryDef,
     live: Option<&Territory>,
+    lord: Option<&HordeLord>,
     pos: Pos2,
     r: f32,
     selected: bool,
@@ -132,6 +136,10 @@ fn paint_one_territory(
     if horde >= 0.5 {
         let badge_pos = pos + vec2(r * 0.68, -r * 0.68);
         draw_skull_count(painter, badge_pos, horde);
+    }
+
+    if let Some(lord) = lord {
+        draw_lord_crown_and_name(painter, pos + vec2(0.0, -r - 11.0), &lord.name);
     }
 
     let label_pos = pos + vec2(0.0, r + 5.0);
@@ -175,6 +183,69 @@ fn draw_skull_count(painter: &egui::Painter, at: Pos2, horde: f32) {
         count.as_str(),
         FontId::proportional(11.5),
         Color32::from_rgb(255, 196, 188),
+    );
+}
+
+fn draw_lord_crown_and_name(painter: &egui::Painter, at: Pos2, name: &str) {
+    let gold = Color32::from_rgb(245, 200, 72);
+    let dark = Color32::from_rgb(24, 18, 12);
+    let gem = Color32::from_rgb(218, 56, 52);
+
+    let left_prong = vec![
+        at + vec2(-5.5, 2.0),
+        at + vec2(-5.5, -3.5),
+        at + vec2(-2.0, 2.0),
+    ];
+    let center_prong = vec![
+        at + vec2(-2.6, 2.0),
+        at + vec2(0.0, -4.5),
+        at + vec2(2.6, 2.0),
+    ];
+    let right_prong = vec![
+        at + vec2(2.0, 2.0),
+        at + vec2(5.5, -3.5),
+        at + vec2(5.5, 2.0),
+    ];
+    painter.add(egui::Shape::convex_polygon(left_prong, gold, Stroke::NONE));
+    painter.add(egui::Shape::convex_polygon(center_prong, gold, Stroke::NONE));
+    painter.add(egui::Shape::convex_polygon(right_prong, gold, Stroke::NONE));
+
+    let base = Rect::from_min_max(at + vec2(-5.5, 1.5), at + vec2(5.5, 4.0));
+    painter.rect_filled(base, 0.5, gold);
+
+    let outline = Stroke::new(1.0, dark);
+    let pts = [
+        at + vec2(-5.5, 4.0),
+        at + vec2(-5.5, -3.5),
+        at + vec2(-2.2, 0.8),
+        at + vec2(0.0, -4.5),
+        at + vec2(2.2, 0.8),
+        at + vec2(5.5, -3.5),
+        at + vec2(5.5, 4.0),
+        at + vec2(-5.5, 4.0),
+    ];
+    for pair in pts.windows(2) {
+        painter.line_segment([pair[0], pair[1]], outline);
+    }
+    painter.circle_filled(at + vec2(-5.5, -3.5), 1.1, gem);
+    painter.circle_filled(at + vec2(0.0, -4.5), 1.1, gem);
+    painter.circle_filled(at + vec2(5.5, -3.5), 1.1, gem);
+
+    let name_pos = at + vec2(0.0, -6.5);
+    let name_col = Color32::from_rgb(248, 214, 112);
+    painter.text(
+        name_pos + vec2(1.0, 1.0),
+        Align2::CENTER_BOTTOM,
+        name,
+        FontId::proportional(11.5),
+        Color32::from_black_alpha(230),
+    );
+    painter.text(
+        name_pos,
+        Align2::CENTER_BOTTOM,
+        name,
+        FontId::proportional(11.5),
+        name_col,
     );
 }
 
@@ -297,7 +368,7 @@ fn draw_legend(ui: &mut egui::Ui, factions: &[FactionColor]) {
             legend_swatch(ui, Color32::from_rgb(f.rgb[0], f.rgb[1], f.rgb[2]), &f.name);
         }
         ui.label(
-            RichText::new("| Red ring: threat | Skull: horde | Gold dot: you | Arrow: squad")
+            RichText::new("| Red ring: threat | Skull: horde | Crown: lord | Gold dot: you | Arrow: squad")
                 .size(11.5)
                 .color(TEXT_MUTED),
         );

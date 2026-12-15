@@ -883,8 +883,20 @@ RegionConfig::from_json(text: &str) -> Result<Self, String>
 RegionConfig::from_repo() -> Result<Self, String>
 RegionConfig::territory(&self, id: &str) -> Option<&TerritoryDef>
 
+game_world/src/region/lords.rs
+pub struct HordeLord { name: String, territory: String, strength: f32 }
+pub struct LordsConfig { rise_horde: f32, growth_bonus: f32, threat_mult: f32, base_strength: f32, strength_per_horde: f32, max_strength: f32, slain_cut_frac: f32, names: Vec<String> } // data/region_lords.json: the lord names and tuning numbers.
+LordsConfig::from_json(text: &str) -> Result<Self, String>
+LordsConfig::from_repo() -> Result<Self, String>
+pub fn lord_in<'a>(s: &'a RegionState, territory: &str) -> Option<&'a HordeLord> // The lord whose horde is in `territory`, if any.
+pub fn step_day(s: &mut RegionState, cfg: &RegionConfig, events: &mut Vec<RegionEvent>) // One daily pass of the Horde Lords rules. Called at the end of `tick::tick_day`, after the
+pub fn step_day_with(s: &mut RegionState, cfg: &RegionConfig, lcfg: &LordsConfig, events: &mut Vec<RegionEvent>,) // `step_day` with an explicit config (for tests).
+pub fn slay(s: &mut RegionState, name: &str) -> Option<RegionEvent> // Kills the named lord: cuts its territory's horde by the data fraction, removes the lord and
+pub fn slay_with(s: &mut RegionState, lcfg: &LordsConfig, name: &str) -> Option<RegionEvent> // `slay` with an explicit config (for tests).
+
 game_world/src/region/mod.rs
 pub mod config
+pub mod lords
 pub mod orders
 pub mod rng
 pub mod rivals
@@ -924,8 +936,8 @@ game_world/src/region/state.rs
 pub const REGION_SAVE_ID: &str // Save key under systems.extra.
 pub struct Territory { id: String, owner: String, population: u32, food: f32, defence: f32, horde: f32, threat: f32, focus: String, leader: Option<String>, morale: f32 } // One territory's live numbers.
 pub struct Caravan { from: String, to: String, food: f32 } // Food sent from one player holding to another; arrives on the next daily tick.
-pub enum RegionEvent { OwnerChanged, Overrun, HordeMoved, Rebelled, SquadReturned, Raided, TributeDemand, RelationChanged } // Something that happened during a daily tick (shown as toasts / journal lines).
-pub struct RegionState { day: i32, territories: Vec<Territory>, rng: u64, caravans: Vec<Caravan>, player_supplies: f32, squads: Vec<super::squads::Squad>, relations: std::collections::BTreeMap<String, String>, tribute_demands: BTreeMap<String, f32>, tribute_due: BTreeMap<String, i32>, pending_relations: BTreeMap<String, String>, scouted_until: BTreeMap<String, i32> }
+pub enum RegionEvent { OwnerChanged, Overrun, HordeMoved, Rebelled, SquadReturned, Raided, TributeDemand, RelationChanged, LordRose, LordSlain } // Something that happened during a daily tick (shown as toasts / journal lines).
+pub struct RegionState { day: i32, territories: Vec<Territory>, rng: u64, caravans: Vec<Caravan>, player_supplies: f32, squads: Vec<super::squads::Squad>, relations: std::collections::BTreeMap<String, String>, tribute_demands: BTreeMap<String, f32>, tribute_due: BTreeMap<String, i32>, pending_relations: BTreeMap<String, String>, scouted_until: BTreeMap<String, i32>, lords: Vec<super::lords::HordeLord> }
 RegionState::new(cfg: &RegionConfig, seed: u64) -> Self // Fresh region from the data (day 0).
 RegionState::tick_day(&mut self, cfg: &RegionConfig) -> Vec<RegionEvent> // One strategy turn for every territory.
 RegionState::territory_at(&self, cfg: &RegionConfig, x: f32, z: f32) -> Option<&Territory> // The territory whose circle holds world point (x, z); nearest centre wins on overlap.

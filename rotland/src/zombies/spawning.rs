@@ -236,6 +236,11 @@ impl Zombies {
         });
     }
 
+    /// One seeded roll in `0..1` (the spawner's RNG), for the adapted-variant pick.
+    pub fn adapt_roll(&mut self) -> f32 {
+        self.rand()
+    }
+
     /// One zombie of type `kind` (e.g. "walker", "runner") at `at`, for the spawner. Returns its id.
     pub fn spawn_kind(&mut self, kind: &str, at: Vec3) -> Option<u64> {
         self.spawn_kind_look(kind, at, None)
