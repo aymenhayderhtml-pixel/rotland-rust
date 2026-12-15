@@ -197,6 +197,11 @@ pub fn save_now(
     file.systems
         .extra
         .insert(world::seasons::SAVE_ID.into(), play.seasons.to_save());
+    // V3 W1: the living region (territory owners, day and RNG)
+    file.systems.extra.insert(
+        game::region::REGION_SAVE_ID.into(),
+        play.region_play.save_value(),
+    );
     if let Some(v) = play.metro_radio.to_save() {
         file.systems.extra.insert("metro_radio".into(), v);
     }

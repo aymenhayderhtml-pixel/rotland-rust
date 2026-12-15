@@ -148,6 +148,10 @@ fn handle_hotkeys(
             }
         }
     }
+    // V3 W1: F7 toggles the region territory view
+    if input.pressed(KeyCode::F7) && !ui.menus.as_ref().is_some_and(|m| m.is_open()) {
+        play.region_play.view_open = !play.region_play.view_open;
+    }
     // R59: N switches the nearby recruits between Follow, Hold and Stay back
     super::super::frame_squad_keys::on_squad_key(input, ui, actors, play);
     // F1 toggles the developer panel (not while a menu is open)

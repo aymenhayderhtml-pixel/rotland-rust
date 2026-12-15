@@ -609,6 +609,7 @@ pub mod pens
 pub mod projectiles
 pub mod raiders
 pub mod radio
+pub mod region
 pub mod road_events
 pub mod safe_house
 
@@ -873,6 +874,38 @@ pub struct Raider { id: u64, group: u64, home: Vec3, patrol_point: Vec3, positio
 Raider::new(id: u64, group: u64, at: Vec3, max_health: f32) -> Self // A fresh raider of a group at `at`, at full health.
 Raider::health_fraction(&self) -> f32 // Health as 0.0..=1.0 (0 when max is 0).
 Raider::is_dead(&self) -> bool // True once killed (the body may still be there).
+
+game_world/src/region/config.rs
+pub struct TerritoryDef { id: String, name: String, center: [f32; 2], radius: f32, kind: String, start_owner: String, population: u32 } // One territory on the region map.
+pub struct RegionConfig { territories: Vec<TerritoryDef>, neighbours: Vec<[String; 2]>, food_per_worker: f32, food_per_person: f32, horde_growth: f32, horde_migrate_min: f32, horde_migrate_chance: f32, horde_migrate_frac: f32, threat_per_horde: f32, defence_per_pop: f32, defence_growth: f32, threat_from_defence: f32, takeover_chance: f32, takeover_spare_food: f32, takeover_spare_defence: f32, takeover_max_horde: f32, overrun_horde_per_pop: f32 } // data/region.json. W1-LOGIC adds the tick numbers as new fields (with serde defaults).
+RegionConfig::from_json(text: &str) -> Result<Self, String>
+RegionConfig::from_repo() -> Result<Self, String>
+RegionConfig::territory(&self, id: &str) -> Option<&TerritoryDef>
+
+game_world/src/region/mod.rs
+pub mod config
+pub mod rng
+pub mod state
+pub mod tick
+
+game_world/src/region/rng.rs
+pub fn next_u64(state: &mut u64) -> u64 // Next raw xorshift64 value (never zero).
+pub fn next_f32(state: &mut u64) -> f32 // Next value in 0..1 (24 bits of precision).
+
+game_world/src/region/state.rs
+pub const REGION_SAVE_ID: &str // Save key under systems.extra.
+pub struct Territory { id: String, owner: String, population: u32, food: f32, defence: f32, horde: f32, threat: f32 } // One territory's live numbers.
+pub enum RegionEvent { OwnerChanged, Overrun, HordeMoved } // Something that happened during a daily tick (shown as toasts / journal lines).
+pub struct RegionState { day: i32, territories: Vec<Territory>, rng: u64 }
+RegionState::new(cfg: &RegionConfig, seed: u64) -> Self // Fresh region from the data (day 0).
+RegionState::tick_day(&mut self, cfg: &RegionConfig) -> Vec<RegionEvent> // One strategy turn for every territory.
+RegionState::territory_at(&self, cfg: &RegionConfig, x: f32, z: f32) -> Option<&Territory> // The territory whose circle holds world point (x, z); nearest centre wins on overlap.
+RegionState::get(&self, id: &str) -> Option<&Territory>
+RegionState::to_save(&self) -> Value
+RegionState::from_save(cfg: &RegionConfig, v: &Value, seed: u64) -> Self // Reads a saved region; a missing or broken value (old save) starts fresh. Territories added
+
+game_world/src/region/tick.rs
+pub fn tick_day(s: &mut RegionState, cfg: &RegionConfig) -> Vec<RegionEvent>
 
 game_world/src/road_events/config.rs
 pub enum RoadEventKind { Message, DropAhead, DropAtPlayer, Zombies, WoundedDog, Survivor, Raiders } // What a roadside event does once it fires.

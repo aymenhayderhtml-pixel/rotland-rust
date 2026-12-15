@@ -288,5 +288,11 @@ pub(super) fn restore_saved_game(
     }
     // V10 P2: the sandbox day length of this world (the rest of the setup comes from the save)
     crate::profession_play::apply_loaded_sandbox(play);
+    // V3 W1: living region (old saves have no key: starts fresh from data/region.json)
+    let saved_region = save_file
+        .as_ref()
+        .and_then(|f| f.systems.extra.get(game::region::REGION_SAVE_ID));
+    play.region_play
+        .restore(saved_region, session.seed as u64, play.clock.day);
     actors.climb = game::LadderClimb::default();
 }

@@ -42,6 +42,8 @@ pub struct PlaySide {
     pub rescue: Option<game::rescue::RescueState>,
     /// Region name banner when crossing biomes (R31-05).
     pub region_banner: crate::region_banner::RegionBannerTracker,
+    /// V3 W1: living region state (territories, daily tick, F7 view).
+    pub region_play: crate::region_play::RegionPlay,
     /// Weather state, particles and fog for the current biome (R32-03).
     pub weather: Option<crate::weather_play::WeatherPlay>,
     /// Body warmth bar and warm gear (R32-05).
@@ -108,6 +110,7 @@ impl Default for PlaySide {
             team: super::super::frame_team::TeamScratch::default(),
             guild_hooks: super::super::frame_guild::load_hooks(),
             region_banner: crate::region_banner::RegionBannerTracker::default(),
+            region_play: crate::region_play::RegionPlay::default(),
             guild_panel: super::super::frame_guild::GuildTaskPanel::default(),
             rescue: None,
             weather: None,

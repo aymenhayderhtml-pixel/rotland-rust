@@ -130,6 +130,7 @@ mod power_play;
 mod props;
 mod raiders;
 mod region_banner;
+mod region_play; // new: V3 W1 living region wiring
 mod rescue_play;
 mod distress_play;
 #[cfg(test)]

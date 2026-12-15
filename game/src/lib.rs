@@ -31,7 +31,7 @@ pub use game_player::{
     clothing, death_anim, downed, fatigue, fishing, fp_motion, gun_feel, guns, heavy_carry, hygiene, hit_feel, hit_react, ladders, medical, melee_combo,
     night_vision, nutrition, player, professions, riding_weapon, survival, swim_hands, swimming, handcar, train, trees, vault, vehicles, weight,
 };
-pub use game_world::{animal_fights, animals, crows, dogs, gadgets, grenade, guns_fire, horse_herds, horses, melee, melee_depth, melee_guard, orders, pens, livestock, projectiles, radio, raiders, road_events, safe_house};
+pub use game_world::{animal_fights, animals, crows, dogs, gadgets, grenade, guns_fire, horse_herds, horses, melee, melee_depth, melee_guard, orders, pens, livestock, projectiles, radio, raiders, region, road_events, safe_house};
 
 pub use game_core::armor::*;
 pub use game_core::springs; // new: R85 springs (S9)

@@ -48,6 +48,10 @@ pub(super) fn update_camp_progress(
     ui: &mut UiState,
     session: &SessionState,
 ) {
+    // V3 W1: one region turn per passed game day, events shown as HUD notices
+    play.region_play.advance(play.clock.day, |line| {
+        ui.hud.notify(line, crate::hud::NotificationKind::Info);
+    });
     if let (Some(play_state), Some(z)) = (play.play.as_mut(), actors.zombies.as_mut()) {
         // V10 W6 W5: curveball world events (start/end by day, HUD banner and message line).
         let changes = play_state.world_events.step(dt, play.clock.day);

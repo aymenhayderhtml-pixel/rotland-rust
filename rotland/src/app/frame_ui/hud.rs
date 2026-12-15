@@ -77,6 +77,8 @@ pub(super) fn hud_panel(
     // V10 P3 RF: the reclaim line while inside an overrun town
     crate::reclaim::draw_hud(ctx, play, actors.player);
     draw_hud_and_world(ctx, render, world, actors, play, ui, &mut state, on_main);
+    // V3 W1: region line and territory list while the F7 view is on
+    crate::region_play::draw_hud(ctx, &play.region_play, actors.player.x, actors.player.z);
     // V10 N4: the radial order wheel while the key is held.
     if play.companion_orders.wheel.is_open() {
         rotland_ui::orders_ui::draw_order_wheel(ctx, play.companion_orders.wheel.hovered_slot());

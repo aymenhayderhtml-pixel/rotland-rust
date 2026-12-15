@@ -208,3 +208,4 @@ mod day_simulator_tests;
 mod living_world_tests;
 mod mine_shop;
 mod v201_wiring_tests;
+mod region_sim_tests;

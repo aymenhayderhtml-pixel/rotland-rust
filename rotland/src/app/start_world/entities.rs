@@ -71,6 +71,9 @@ pub(super) fn spawn_entities(
                 Ok(state) => play.play = Some(state),
                 Err(e) => log::warn!("play systems not loaded: {e}"),
             }
+            // V3 W1: load the region data at world start (a broken file leaves region rules off)
+            play.region_play =
+                crate::region_play::RegionPlay::new(session.seed as u64, play.clock.day);
             // V10 P2: the profession kit, skill boost, traits and sandbox of a new game
             let new_game = session.new_game_setup.is_some();
             crate::profession_play::apply_new_game(play, session);
