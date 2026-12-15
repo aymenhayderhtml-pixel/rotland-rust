@@ -12,6 +12,16 @@ use super::types::part_display_name;
 /// Reach distance for aiming at and placing base parts.
 const BUILD_REACH: f32 = 12.0;
 
+/// Floor index for the aimed point. Only a real hit above the ground counts; a miss is floor 0.
+pub fn aim_floor(hit_y: Option<f32>, ground_y: f32, floor_height: f32) -> u32 {
+    match hit_y {
+        Some(y) if floor_height > 0.0 && y > ground_y + floor_height * 0.5 => {
+            ((y - ground_y) / floor_height).round().max(0.0) as u32
+        }
+        _ => 0,
+    }
+}
+
 /// Updates the ghost preview snap position and validation for the current frame.
 pub fn update_raycast(
     state: &mut BuildModeState,
@@ -32,12 +42,9 @@ pub fn update_raycast(
     state.aimed_part_id = state.base.raycast_part(eye, dir, BUILD_REACH);
 
     // Raycast against physics world to find ground or structure hit point
-    let hit_point = if let Some(hit) = physics.raycast(eye, dir, BUILD_REACH) {
-        hit.point
-    } else {
-        // Fallback: point in front of camera
-        eye + dir * 5.0
-    };
+    // A miss (nothing in reach, e.g. open ground past 12 m) must not count as a height: it is ground level.
+    let hit = physics.raycast(eye, dir, BUILD_REACH);
+    let hit_point = hit.as_ref().map(|h| h.point).unwrap_or(eye + dir * 5.0);
 
     let grid_size = state.config.grid_size;
     let floor_height = state.config.floor_height;
@@ -55,11 +62,7 @@ pub fn update_raycast(
     };
 
     let ground_center = ground_fn(cell_x as f32 * grid_size, cell_z as f32 * grid_size);
-    let floor = if floor_height > 0.0 && hit_point.y > ground_center + floor_height * 0.5 {
-        ((hit_point.y - ground_center) / floor_height).round().max(0.0) as u32
-    } else {
-        0
-    };
+    let floor = aim_floor(hit.map(|h| h.point.y), ground_center, floor_height);
 
     let part = state.selected_part();
     let rot = state.rotation;
@@ -240,5 +243,18 @@ pub fn try_upgrade(state: &mut BuildModeState, inventory: Option<&mut Inventory>
             false
         }
         Err(UpgradeError::NotAllowed) => false,
+    }
+}
+
+#[cfg(test)]
+mod aim_floor_tests {
+    use super::aim_floor;
+
+    #[test]
+    fn miss_and_ground_hits_are_floor_zero() {
+        assert_eq!(aim_floor(None, 0.0, 3.0), 0);
+        assert_eq!(aim_floor(Some(0.2), 0.0, 3.0), 0);
+        assert_eq!(aim_floor(Some(3.1), 0.0, 3.0), 1);
+        assert_eq!(aim_floor(Some(6.2), 0.0, 3.0), 2);
     }
 }

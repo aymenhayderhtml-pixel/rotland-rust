@@ -22,6 +22,8 @@ pub enum Cmd {
     /// Hour of day, 0 to 24.
     Time(f32),
     Give { item: String, count: u32 },
+    /// Removes `count` of an item from the bag (makes room for a test).
+    Drop { item: String, count: u32 },
     /// Spawn `count` zombies near the player.
     SpawnZombie(u32),
     /// `bike`, `motorbike` or `horse`: mount it (a bike or horse is made when none is near).
@@ -68,6 +70,10 @@ pub fn parse(line: &str) -> Result<Cmd, String> {
         "give" => {
             let item = rest.first().ok_or("usage: give <item> [n]")?;
             Ok(Cmd::Give { item: item.to_string(), count: opt_num(rest.get(1), 1)? })
+        }
+        "drop" => {
+            let item = rest.first().ok_or("usage: drop <item> [n]")?;
+            Ok(Cmd::Drop { item: item.to_string(), count: opt_num(rest.get(1), 1)? })
         }
         "spawn" => match rest {
             ["zombie", tail @ ..] => Ok(Cmd::SpawnZombie(opt_num(tail.first(), 1)?)),
@@ -157,6 +163,7 @@ mod tests {
         assert_eq!(parse("log 3"), Ok(Cmd::Log(3)));
         assert_eq!(parse("give bandage"), Ok(Cmd::Give { item: "bandage".into(), count: 1 }));
         assert_eq!(parse("give bandage 4"), Ok(Cmd::Give { item: "bandage".into(), count: 4 }));
+        assert_eq!(parse("drop bandage 2"), Ok(Cmd::Drop { item: "bandage".into(), count: 2 }));
         assert_eq!(parse("spawn zombie"), Ok(Cmd::SpawnZombie(1)));
         assert_eq!(parse("spawn zombie 5"), Ok(Cmd::SpawnZombie(5)));
         assert_eq!(parse("press E"), Ok(Cmd::Press { key: "E".into(), frames: 0 }));

@@ -85,6 +85,18 @@ pub fn give(ctx: &mut Ctx, item: &str, count: u32) -> String {
     apply(ctx, DevAction::GiveItem { id: item.to_string(), count })
 }
 
+/// Removes items from the bag (all or nothing). Test helper: frees bag room for a `give`.
+pub fn drop_item(ctx: &mut Ctx, item: &str, count: u32) -> String {
+    let Some(ps) = ctx.play.play.as_mut() else {
+        return "ERR play state not initialized".to_string();
+    };
+    if ps.inventory.remove(item, count) {
+        format!("OK dropped {count} {item}")
+    } else {
+        format!("ERR not enough {item} in the bag")
+    }
+}
+
 pub fn spawn_zombies(ctx: &mut Ctx, n: u32) -> String {
     let kind = DEV_ZOMBIE_TYPES[0].to_string();
     let mut last = "ERR nothing spawned".to_string();
