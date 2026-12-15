@@ -51,6 +51,8 @@ pub enum Cmd {
     Cam,
     /// A picture: `ctl-<name>.png` in the save folder (default name `shot`).
     Shot(Option<String>),
+    /// Writes the game into the active save slot (what the pause menu's Quit does).
+    Save,
     Quit,
 }
 
@@ -118,6 +120,7 @@ pub fn parse(line: &str) -> Result<Cmd, String> {
         "cam" => Ok(Cmd::Cam),
         "shot" => Ok(Cmd::Shot(rest.first().map(|n| n.to_string()))),
         "quit" => Ok(Cmd::Quit),
+        "save" => Ok(Cmd::Save),
         other => Err(format!("unknown: {other} (try help)")),
     }
 }

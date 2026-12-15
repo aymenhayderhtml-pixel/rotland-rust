@@ -26,7 +26,7 @@ pub struct Ctx<'a> {
 const HELP: &str = "OK commands: state | log [n] | tp <x> <z> | tp territory <id> | tp town <id> | time <hour> \
 | give <item> [n] | drop <item> [n] | build <part|on|off> | spawn zombie [n] | ride <bike|motorbike|horse> | dismount | equip <item> \
 | press <key> [frames] | move <fwd|back|left|right> <s> | near [r] [kind] | goto <id> | act [frames] \
-| pose | ui | checks | cam | shot [name] | quit";
+| pose | ui | checks | cam | shot [name] | save | quit";
 
 /// Runs one line and returns the reply (`OK ...` or `ERR ...`), without a newline.
 pub fn run(line: &str, ctx: &mut Ctx) -> String {
@@ -39,6 +39,10 @@ pub fn run(line: &str, ctx: &mut Ctx) -> String {
         Cmd::State => cmd_state::state(ctx),
         Cmd::Log(n) => cmd_state::log(n),
         Cmd::Cam => cmd_state::cam(ctx),
+        Cmd::Save => {
+            crate::app::save_load::save_now(ctx.session, &*ctx.world, &*ctx.actors, ctx.play);
+            "OK saved to the active slot".to_string()
+        }
         Cmd::Quit => {
             ctx.session.quit = true;
             "OK quit".to_string()

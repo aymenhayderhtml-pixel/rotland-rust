@@ -6,6 +6,8 @@
 #   tools/rot.sh --port 47012 state         another port (default 47011)
 #   tools/rot.sh start                      run the play build hidden with --ctl and a scratch save, wait until it answers
 #   tools/rot.sh quit                       close the game (same as `tools/rot.sh stop`)
+#   ROT_SAVE_DIR=<scratch folder> tools/rot.sh start   reuse that save folder (restart test)
+#   ROT_LOAD=1 ROT_SAVE_DIR=<folder> tools/rot.sh start   also load slot 1 from that folder
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PORT=47011
@@ -42,8 +44,12 @@ start() {
     return 1
   fi
   local save
-  save="$(mktemp -d)"
-  nohup setsid "$ROOT/tools/hidden.sh" "$bin" "--ctl=$PORT" "--save-dir=$save" >"$save/game.log" 2>&1 &
+  # ROT_SAVE_DIR=<folder> reuses a scratch save folder (restart test); default is a new temp folder.
+  save="${ROT_SAVE_DIR:-$(mktemp -d)}"
+  mkdir -p "$save"
+  local load=()
+  [ -n "${ROT_LOAD:-}" ] && load=("--load=$ROT_LOAD")
+  nohup setsid "$ROOT/tools/hidden.sh" "$bin" "--ctl=$PORT" "--save-dir=$save" "${load[@]}" >"$save/game.log" 2>&1 &
   echo $! >"$PIDFILE"
   for _ in $(seq 120); do
     if reply="$(send state 2>/dev/null)" && [[ "$reply" == OK* ]]; then
