@@ -97,6 +97,22 @@ pub fn drop_item(ctx: &mut Ctx, item: &str, count: u32) -> String {
     }
 }
 
+/// Queues one free base placement (`floor`, `wall`, `wall_door`, `door`, ...) at the aimed spot; `on` and `off` toggle build mode.
+pub fn build(ctx: &mut Ctx, part: &str) -> String {
+    if ctx.play.play.is_none() {
+        return "ERR play state not initialized".to_string();
+    }
+    if part == "off" || part == "on" {
+        ctx.play.build_mode.set_active(part == "on");
+        return format!("OK build mode {part}");
+    }
+    if ctx.play.build_mode.request_ctl_place(part) {
+        format!("OK build queued: {part} (aim at a spot in reach; placed on the next frame that is valid)")
+    } else {
+        format!("ERR unknown part: {part} (try floor, wall, wall_door, half_wall, stairs)")
+    }
+}
+
 pub fn spawn_zombies(ctx: &mut Ctx, n: u32) -> String {
     let kind = DEV_ZOMBIE_TYPES[0].to_string();
     let mut last = "ERR nothing spawned".to_string();

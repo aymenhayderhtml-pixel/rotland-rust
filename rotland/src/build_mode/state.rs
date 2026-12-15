@@ -26,6 +26,8 @@ pub struct BuildModeState {
     pub new_dock: Option<(glam::Vec3, f32)>,
     /// V10 RD: a dock build part was just removed (position), for the raft world.
     pub removed_dock: Option<glam::Vec3>,
+    /// rotctl `build`: frames left to place the aimed part for free (0 = no request).
+    pub ctl_place_frames: u32,
 }
 
 impl Default for BuildModeState {
@@ -56,6 +58,7 @@ impl BuildModeState {
             toast: None,
             new_dock: None,
             removed_dock: None,
+            ctl_place_frames: 0,
         }
     }
 
@@ -140,6 +143,33 @@ impl BuildModeState {
         }
     }
 
+    /// rotctl `build <part>`: selects the part and asks for one free placement at the aimed spot.
+    /// `door` means `wall_door`. Retries for about 5 s of frames.
+    pub fn request_ctl_place(&mut self, part: &str) -> bool {
+        let part = if part == "door" { "wall_door" } else { part };
+        let Some(idx) = PARTS_ORDER.iter().position(|p| *p == part) else {
+            return false;
+        };
+        self.active = true;
+        self.selected_index = idx;
+        self.ctl_place_frames = 300;
+        true
+    }
+
+    /// True on a frame when a rotctl placement can happen (valid aim); counts the request down.
+    pub fn ctl_place_ready(&mut self) -> bool {
+        if self.ctl_place_frames == 0 {
+            return false;
+        }
+        self.ctl_place_frames -= 1;
+        self.current_placement.is_some() && self.last_error.is_none()
+    }
+
+    /// Ends a rotctl placement request (done or given up).
+    pub fn clear_ctl_place(&mut self) {
+        self.ctl_place_frames = 0;
+    }
+
     /// Toggles build mode on or off.
     pub fn toggle(&mut self) -> bool {
         self.active = !self.active;
@@ -206,6 +236,17 @@ mod tests {
     use super::*;
     use crate::app::frame_input::build_mode::*;
     use game::Inventory;
+
+    #[test]
+    fn ctl_place_request_picks_part_and_door_alias() {
+        let mut s = BuildModeState::new();
+        assert!(s.request_ctl_place("door"));
+        assert!(s.active);
+        assert_eq!(s.selected_part(), "wall_door");
+        assert!(!s.request_ctl_place("nope"));
+        s.clear_ctl_place();
+        assert!(!s.ctl_place_ready());
+    }
 
     #[test]
     fn test_build_mode_state_cycling_and_rotation() {

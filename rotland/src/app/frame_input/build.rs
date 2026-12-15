@@ -64,21 +64,19 @@ fn place_and_remove(
     play: &mut PlaySide,
     ui: &mut UiState,
 ) {
-    if ui.cursor_captured && input.mouse_pressed(MouseButton::Left) {
+    // rotctl `build` places for free (no bag check); a click pays as usual.
+    let ctl_ready = play.build_mode.ctl_place_ready();
+    let clicked = ui.cursor_captured && input.mouse_pressed(MouseButton::Left);
+    if clicked || ctl_ready {
         // V10 W5 B3: trap parts are placed by the trap runtime, base parts by the build mode.
+        let bag = if ctl_ready && !clicked { None } else { play.play.as_mut().map(|p| &mut p.inventory) };
         let placed = if crate::traps::is_trap_part(play.build_mode.selected_part()) {
-            crate::traps::try_place(
-                &mut play.build_mode,
-                &mut play.traps,
-                play.play.as_mut().map(|p| &mut p.inventory),
-            )
+            crate::traps::try_place(&mut play.build_mode, &mut play.traps, bag)
         } else {
-            build_mode::try_place(
-                &mut play.build_mode,
-                play.play.as_mut().map(|p| &mut p.inventory),
-            )
+            build_mode::try_place(&mut play.build_mode, bag)
         };
         if placed {
+            play.build_mode.clear_ctl_place();
             if let Some(z) = actors.zombies.as_mut() {
                 z.forget_flow();
             }

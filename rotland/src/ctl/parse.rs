@@ -24,6 +24,8 @@ pub enum Cmd {
     Give { item: String, count: u32 },
     /// Removes `count` of an item from the bag (makes room for a test).
     Drop { item: String, count: u32 },
+    /// Places one base part (`floor`, `wall`, `wall_door`, `door`, ...) for free at the aimed spot; `on` and `off` toggle build mode.
+    Build(String),
     /// Spawn `count` zombies near the player.
     SpawnZombie(u32),
     /// `bike`, `motorbike` or `horse`: mount it (a bike or horse is made when none is near).
@@ -70,6 +72,10 @@ pub fn parse(line: &str) -> Result<Cmd, String> {
         "give" => {
             let item = rest.first().ok_or("usage: give <item> [n]")?;
             Ok(Cmd::Give { item: item.to_string(), count: opt_num(rest.get(1), 1)? })
+        }
+        "build" => {
+            let part = rest.first().ok_or("usage: build <part>")?;
+            Ok(Cmd::Build(part.to_string()))
         }
         "drop" => {
             let item = rest.first().ok_or("usage: drop <item> [n]")?;

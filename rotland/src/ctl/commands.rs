@@ -24,7 +24,7 @@ pub struct Ctx<'a> {
 }
 
 const HELP: &str = "OK commands: state | log [n] | tp <x> <z> | tp territory <id> | tp town <id> | time <hour> \
-| give <item> [n] | drop <item> [n] | spawn zombie [n] | ride <bike|motorbike|horse> | dismount | equip <item> \
+| give <item> [n] | drop <item> [n] | build <part|on|off> | spawn zombie [n] | ride <bike|motorbike|horse> | dismount | equip <item> \
 | press <key> [frames] | move <fwd|back|left|right> <s> | near [r] [kind] | goto <id> | act [frames] \
 | pose | ui | checks | cam | shot [name] | quit";
 
@@ -51,6 +51,7 @@ pub fn run(line: &str, ctx: &mut Ctx) -> String {
         Cmd::Give { item, count } => cmd_world::give(ctx, &item, count),
         Cmd::SpawnZombie(n) => cmd_world::spawn_zombies(ctx, n),
         Cmd::Drop { item, count } => cmd_world::drop_item(ctx, &item, count),
+        Cmd::Build(part) => cmd_world::build(ctx, &part),
         Cmd::Equip(item) => cmd_world::equip(ctx, &item),
         Cmd::Ride(kind) => cmd_mount::ride(ctx, &kind),
         Cmd::Dismount => cmd_mount::dismount(ctx),
