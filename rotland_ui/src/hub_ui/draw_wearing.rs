@@ -15,8 +15,11 @@ pub fn draw_wearing(ui: &mut egui::Ui, view: &HubView) -> Option<HubAction> {
     let mut action = None;
     ui.horizontal(|ui| {
         ui.label(RichText::new("Wearing").size(13.0).strong().color(Color32::WHITE));
+        // Rounds -0.3 to 0 so the label never reads "warmth -0"
+        let warmth = state.warmth_points(cfg);
+        let warmth = if warmth.abs() < 0.5 { 0.0 } else { warmth };
         ui.label(
-            RichText::new(format!("warmth {:.0}", state.warmth_points(cfg)))
+            RichText::new(format!("warmth {warmth:.0}"))
                 .size(11.0)
                 .color(Color32::from_rgb(150, 190, 220)),
         );
