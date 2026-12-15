@@ -205,10 +205,15 @@ impl HumanoidAnimator {
     fn read_hands(&mut self) {
         let Some(arms) = self.hand_arms else {
             self.hands_actual = None;
+            self.hands_rel = None;
             return;
         };
         crate::hand_goals::fill_globals(&self.parents, &self.order, self.pool.get_mut(0), &mut self.hand_globals);
         let actual = crate::hand_goals::hand_points(&arms, &self.hand_globals);
+        self.hands_rel = self.hand_chest.map(|c| {
+            let chest = self.hand_globals[c].transform_point3(glam::Vec3::ZERO);
+            [actual[0] - chest, actual[1] - chest]
+        });
         self.hands_goal = match (self.hand_goals, self.stance.off_hand_grip()) {
             (Some(g), _) => [Some(g.left), Some(g.right)],
             // Weapon: the right hand holds the socket; the left goes to the off-hand grip point

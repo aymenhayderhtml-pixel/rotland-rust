@@ -75,6 +75,9 @@ pub struct HumanoidAnimator {
     hand_globals: Vec<Mat4>,
     hands_actual: Option<[Vec3; 2]>,
     hands_goal: [Option<Vec3>; 2],
+    /// Chest joint index, and both hands relative to it (metres, `pose` report `Lrel`/`Rrel`).
+    hand_chest: Option<usize>,
+    hands_rel: Option<[Vec3; 2]>,
     blend_pos: f32,
     tempo_scale: f32,
     time_idle: f32,
@@ -113,6 +116,7 @@ impl HumanoidAnimator {
         let foot_joints = FootJoints::from_names(&joint_names);
         let grip_joints = GripJoints::from_names(&joint_names);
         let hand_arms = crate::hand_goals::arm_joints(&joint_names);
+        let hand_chest = joint_names.iter().position(|j| *j == "chest");
         let parents: Vec<Option<usize>> = skeleton
             .joints
             .iter()
@@ -160,6 +164,8 @@ impl HumanoidAnimator {
             hand_globals: vec![Mat4::IDENTITY; n],
             hands_actual: None,
             hands_goal: [None, None],
+            hand_chest,
+            hands_rel: None,
             blend_pos: 0.0,
             tempo_scale: 1.0, // new: DECISIONS 2026-11-23
             time_idle: 0.0,

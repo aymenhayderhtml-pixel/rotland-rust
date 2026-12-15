@@ -25,6 +25,11 @@ impl HumanoidAnimator {
         };
         [0, 1].map(|i| self.hands_goal[i].map(|goal| (actual[i], goal)))
     }
+
+    /// Each hand's position relative to the chest joint (metres, model space), for `pose`; `None` without arms.
+    pub fn hand_rel_chest(&self) -> Option<[Vec3; 2]> {
+        self.hands_rel
+    }
     /// Sets the equipped weapon model name (e.g. "bat", "knife", "pistol").
     pub fn set_weapon(&mut self, weapon: Option<&str>) {
         let weapon_changed = self.weapon_name.as_deref() != weapon;

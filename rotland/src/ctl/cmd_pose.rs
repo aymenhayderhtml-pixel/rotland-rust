@@ -31,5 +31,14 @@ pub fn pose(ctx: &mut Ctx) -> String {
     let cm = |h: Option<(glam::Vec3, glam::Vec3)>| {
         h.map_or("-".to_string(), |(actual, goal)| format!("{:.1}", actual.distance(goal) * 100.0))
     };
-    format!("OK pose {activity} hand {hand} L {} cm R {} cm", cm(report[0]), cm(report[1]))
+    // Each hand relative to the chest joint, metres (a hand inside the body shows near 0 0 0)
+    let rel = ctx
+        .actors
+        .player_visual
+        .as_ref()
+        .and_then(|v| v.animator.hand_rel_chest())
+        .map_or("-".to_string(), |[l, r]| {
+            format!("Lrel {:.2} {:.2} {:.2} Rrel {:.2} {:.2} {:.2}", l.x, l.y, l.z, r.x, r.y, r.z)
+        });
+    format!("OK pose {activity} hand {hand} L {} cm R {} cm {rel}", cm(report[0]), cm(report[1]))
 }

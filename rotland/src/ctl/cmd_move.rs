@@ -5,24 +5,41 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use engine::Input;
+use winit::event::MouseButton;
 use winit::keyboard::KeyCode;
 
-/// Keys waiting to be sent, and keys held down until a time.
+/// Keys and mouse buttons waiting to be sent, and the ones held down until a time.
 #[derive(Default)]
 struct Keys {
     /// (key, hold length); a zero length is a tap.
     queued: Vec<(KeyCode, Duration)>,
     holds: Vec<(KeyCode, Instant)>,
+    queued_mouse: Vec<(MouseButton, Duration)>,
+    mouse_holds: Vec<(MouseButton, Instant)>,
 }
 
 static KEYS: Mutex<Option<Keys>> = Mutex::new(None);
 
-/// Queues one key press (`frames` at 60 per second; 0 = a tap). Returns the reply text.
+/// Queues one key or mouse press (`frames` at 60 per second; 0 = a tap). Returns the reply text.
+/// Mouse buttons: `lmb`, `rmb`, `mmb` (e.g. `press lmb 60` holds attack for one second).
 pub fn press(key: &str, frames: u32) -> String {
+    let hold = Duration::from_secs_f32(frames as f32 / 60.0);
+    let button = match key.to_ascii_lowercase().as_str() {
+        "lmb" => Some(MouseButton::Left),
+        "rmb" => Some(MouseButton::Right),
+        "mmb" => Some(MouseButton::Middle),
+        _ => None,
+    };
+    if let Some(button) = button {
+        if let Ok(mut guard) = KEYS.lock() {
+            guard.get_or_insert_with(Keys::default).queued_mouse.push((button, hold));
+        }
+        return format!("OK press {key} {frames}");
+    }
     let Some(code) = key_code(key) else {
         return format!("ERR unknown key: {key}");
     };
-    queue(code, Duration::from_secs_f32(frames as f32 / 60.0));
+    queue(code, hold);
     format!("OK press {key} {frames}")
 }
 
@@ -63,6 +80,21 @@ pub fn script_input(input: &mut Input) {
         } else {
             input.script_hold(code, true);
             keys.holds.push((code, now + hold));
+        }
+    }
+    keys.mouse_holds.retain(|(button, until)| {
+        let keep = *until > now;
+        if !keep {
+            input.script_mouse(*button, false);
+        }
+        keep
+    });
+    for (button, hold) in std::mem::take(&mut keys.queued_mouse) {
+        input.script_mouse(button, true);
+        if hold.is_zero() {
+            input.script_mouse(button, false);
+        } else {
+            keys.mouse_holds.push((button, now + hold));
         }
     }
 }

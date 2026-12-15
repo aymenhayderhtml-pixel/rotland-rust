@@ -16,6 +16,9 @@ pub struct Input {
     /// `--horse=tame|home` runs call these; `script_release_all` clears them at the end of a run.
     scripted_held: HashSet<KeyCode>,
     scripted_pressed: HashSet<KeyCode>,
+    /// Mouse buttons a SCRIPTED run holds or presses (rotctl `press lmb`); cleared like the keys.
+    scripted_mouse: HashSet<MouseButton>,
+    scripted_mouse_pressed: HashSet<MouseButton>,
 }
 
 impl Input {
@@ -52,14 +55,26 @@ impl Input {
     pub fn script_release_all(&mut self) {
         self.scripted_held.clear();
         self.scripted_pressed.clear();
+        self.scripted_mouse.clear();
+        self.scripted_mouse_pressed.clear();
     }
 
     pub fn mouse_held(&self, button: MouseButton) -> bool {
-        self.mouse_held.contains(&button)
+        self.mouse_held.contains(&button) || self.scripted_mouse.contains(&button)
     }
 
     pub fn mouse_pressed(&self, button: MouseButton) -> bool {
-        self.mouse_pressed.contains(&button)
+        self.mouse_pressed.contains(&button) || self.scripted_mouse_pressed.contains(&button)
+    }
+
+    /// SCRIPTED RUNS ONLY (rotctl): holds or releases a mouse button, as the player would.
+    pub fn script_mouse(&mut self, button: MouseButton, down: bool) {
+        if down {
+            self.scripted_mouse.insert(button);
+            self.scripted_mouse_pressed.insert(button);
+        } else {
+            self.scripted_mouse.remove(&button);
+        }
     }
 
     pub(crate) fn key(&mut self, key: KeyCode, down: bool) {
@@ -87,6 +102,7 @@ impl Input {
         self.pressed.clear();
         self.scripted_pressed.clear();
         self.mouse_pressed.clear();
+        self.scripted_mouse_pressed.clear();
         self.mouse_delta = (0.0, 0.0);
         self.wheel = 0.0;
     }
