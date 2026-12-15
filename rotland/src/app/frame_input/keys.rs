@@ -29,6 +29,10 @@ pub fn process_input(
     session: &mut SessionState,
 ) -> InputOutcome {
     let _phase = engine::timing::PhaseScope::new("input");
+    // v3.1 T1: while the bug note box is open the game takes no input
+    if crate::bug_snapshot::note::is_open() {
+        return InputOutcome::MenuOpen;
+    }
 
     let (keys, in_car, build_key, dev_typing) = prepare_input(input, actors, play, ui, session);
     handle_hotkeys(input, &keys, in_car, build_key, dev_typing, world, actors, play, ui);

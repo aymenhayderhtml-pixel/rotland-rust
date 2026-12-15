@@ -60,6 +60,38 @@ pub fn newest_snapshot(save_dir: &Path) -> Option<PathBuf> {
     names.last().map(|n| base.join(n))
 }
 
+/// One line for `summary.txt` (v3.1 T1): where the player stood and how the game was doing.
+/// An empty territory or inside name prints as `-`.
+pub fn summary_line(
+    position: [f32; 3],
+    territory: &str,
+    inside: &str,
+    hour: f32,
+    fps: f32,
+    errors: usize,
+) -> String {
+    let or_dash = |s: &str| if s.is_empty() { "-".to_string() } else { s.to_string() };
+    format!(
+        "pos={:.1},{:.1} territory={} inside={} hour={:.1} fps={:.0} errors={errors}",
+        position[0],
+        position[2],
+        or_dash(territory),
+        or_dash(inside),
+        hour,
+        fps
+    )
+}
+
+/// How many of the log lines are errors (the logger prints `HH:MM:SS ERROR target: msg`).
+pub fn count_errors(events: &[String]) -> usize {
+    events.iter().filter(|l| l.contains(" ERROR")).count()
+}
+
+/// Writes `summary.txt` (one line) into `dir`.
+pub fn write_summary(dir: &Path, line: &str) -> std::io::Result<()> {
+    std::fs::write(dir.join("summary.txt"), format!("{line}\n"))
+}
+
 /// Writes `state.json` and `events.txt` into `dir`.
 pub fn write_text_files(dir: &Path, state: &SnapshotState, events: &[String]) -> std::io::Result<()> {
     let json = serde_json::to_string_pretty(state).map_err(std::io::Error::other)?;
@@ -88,6 +120,13 @@ mod tests {
         assert!(a.ends_with("x") && b.ends_with("x-2"), "{a:?} {b:?}");
         assert_eq!(newest_snapshot(&dir), Some(dir.join("snapshots").join("x-2")));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn summary_line_has_fields_and_dashes() {
+        let line = summary_line([1.25, 9.0, -4.5], "", "", 13.0, 61.4, 2);
+        assert_eq!(line, "pos=1.2,-4.5 territory=- inside=- hour=13.0 fps=61 errors=2");
+        assert_eq!(count_errors(&["1 INFO a".into(), "2 ERROR b: x".into()]), 1);
     }
 
     #[test]

@@ -4,6 +4,7 @@
 
 pub mod events;
 pub mod folder;
+pub mod note; // new: v3.1 T1 bug note box after F10
 
 use std::path::PathBuf;
 

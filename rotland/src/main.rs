@@ -85,6 +85,7 @@ mod metro_subway;
 mod inside_world;
 mod bunker;
 mod sewers;
+mod sweep; // new: V3.1 T2 self-test walk (--sweep)
 mod mine;
 mod hollow; // new: v3 W6-HOLLOW-LITE the Hollow (deepest mine hall: door + heart)
 mod bosses; // new: V10 Z4 boss zombies
@@ -208,12 +209,15 @@ impl Game for R0 {
 
     fn script_input(&mut self, input: &mut Input, dt: f32) {
         crate::horse_tame_play::run::script_input(input, dt, &self.ui, &mut self.actors, &self.play);
+        crate::scene::bot::script_input(input);
     }
 
     fn update(&mut self, input: &Input, dt: f32) {
         self.session.last_dt = dt;
         self.session.time += dt;
         app::bug_snapshot_glue::step(&mut self.session, input, &self.play, &self.actors);
+        sweep::step(&mut self.actors, &self.world, &self.play);
+        crate::scene::bot::run(&mut self.session, &self.world, &mut self.actors, &mut self.play, &mut self.ui);
         let save_dir = app::bug_snapshot_glue::save_dir(&self.session);
         let fly_cfg = self.ui.dev_panel.fly_cfg;
         app::free_fly_glue::step(&mut self.ui.dev_panel, &self.render.camera, input, dt, &fly_cfg, &save_dir);
@@ -405,7 +409,7 @@ impl Game for R0 {
     }
 
     fn should_quit(&self) -> bool {
-        app::stats::should_quit(&self.session)
+        sweep::finished() || app::stats::should_quit(&self.session)
     }
 
     fn stats(&self) -> GameStats {

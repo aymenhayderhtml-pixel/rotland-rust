@@ -112,6 +112,10 @@ pub(super) fn apply_dev_test_args(args: &EngineArgs, ui: &mut UiState, session: 
     } else {
         session.forced_zombies = args.value("--zombies").and_then(|s| s.parse::<usize>().ok());
     }
+    // V3.1 T2: `--sweep` walks every territory and town and writes a report (see tools/sweep.sh)
+    if args.flag("--sweep") {
+        crate::sweep::enable(args.value("--sweep-out").unwrap_or("sweep_report.txt"));
+    }
     session.test_climb = args.flag("--climb");
     session.test_chop = args.flag("--chop");
     session.test_first_person = args.flag("--first-person");

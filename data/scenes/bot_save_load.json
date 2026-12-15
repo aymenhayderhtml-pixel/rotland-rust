@@ -1,0 +1,19 @@
+{
+  "id": "bot_save_load",
+  "title": "Bot: save, load, fragments kept",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 90,
+  "size": [960, 540],
+  "flags": [],
+  "setup": {},
+  "steps": [
+    {"atFrame": 10, "do": "teleport", "near": "mf_01"},
+    {"atFrame": 20, "do": "press", "key": "E"},
+    {"atFrame": 30, "do": "save"},
+    {"atFrame": 40, "do": "load"},
+    {"atFrame": 80, "do": "expect", "what": "fragments", "value": 1}
+  ]
+}

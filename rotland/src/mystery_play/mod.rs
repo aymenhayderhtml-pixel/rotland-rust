@@ -181,6 +181,28 @@ impl MysteryPlay {
     }
 
     /// The unread fragments within `max_m` of `at` (E reads a note or symbol there).
+    /// World point of a fragment spot by its id (V3.1 bot scenes stand beside it). None when unknown.
+    pub fn spot_position(&self, id: &str) -> Option<Vec3> {
+        self.spots.iter().find(|s| s.id == id).map(|s| s.position)
+    }
+
+    /// The sealed Hollow door's world point (V3.1 bot scenes stand beside it). None when there is no Hollow.
+    pub fn hollow_door(&self) -> Option<Vec3> {
+        self.hollow_at.map(|(door, _)| door)
+    }
+
+    /// True once the Hollow door is open (V3.1 bot scenes check it).
+    pub fn hollow_opened(&self) -> bool {
+        self.hollow.opened
+    }
+
+    /// Test only (bot scenes): marks `n` fragments found under made-up ids.
+    pub fn grant(&mut self, n: usize) {
+        for i in 0..n {
+            self.state.find(&format!("bot_{i}"));
+        }
+    }
+
     pub fn near_reads(&self, at: Vec3, max_m: f32) -> Vec<&FragmentSpot> {
         let r2 = max_m * max_m;
         self.spots

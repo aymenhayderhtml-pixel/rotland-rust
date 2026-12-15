@@ -9,6 +9,7 @@ use std::path::Path;
 use serde::Deserialize;
 
 use super::setup::SceneSetup;
+use super::steps::{self, StepDef};
 
 /// Options the scene file writes itself. A scene file's `flags` may not repeat them.
 const GENERATED: [&str; 14] = [
@@ -62,6 +63,9 @@ pub struct SceneFile {
     /// Named places and poses (R72): biome, town, metro, horse, hit feel and so on.
     #[serde(default)]
     pub setup: SceneSetup,
+    /// Timed actions and `expect` checks (V3.1): see `steps.rs`.
+    #[serde(default)]
+    pub steps: Vec<StepDef>,
 }
 
 impl SceneFile {
@@ -105,6 +109,7 @@ impl SceneFile {
         }
         crate::app::test_flags::check_scene_setup(&self.setup)
             .map_err(|e| format!("{}: {e}", self.id))?;
+        steps::check(&self.steps, self.frames).map_err(|e| format!("{}: {e}", self.id))?;
         for flag in &self.flags {
             let key = flag.split('=').next().unwrap_or("");
             if !key.starts_with("--") {

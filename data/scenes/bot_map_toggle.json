@@ -1,0 +1,17 @@
+{
+  "id": "bot_map_toggle",
+  "title": "Bot: F7 map opens and closes, player stays alive",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 60,
+  "size": [960, 540],
+  "flags": [],
+  "setup": {},
+  "steps": [
+    {"atFrame": 10, "do": "press", "key": "F7"},
+    {"atFrame": 25, "do": "press", "key": "F7"},
+    {"atFrame": 50, "do": "expect", "what": "hp_above", "value": 0}
+  ]
+}

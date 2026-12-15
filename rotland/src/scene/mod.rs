@@ -5,10 +5,12 @@
 //! (`--bench-summary`). Both exit without opening a window.
 
 pub mod bench;
+pub mod bot;
 pub mod file;
 pub mod golden;
 pub mod picture;
 pub mod setup;
+pub mod steps;
 #[cfg(test)]
 mod tests;
 
@@ -72,6 +74,7 @@ pub fn prepare(raw: &[String]) -> Result<(Vec<String>, SceneSetup), String> {
     let text = std::fs::read_to_string(&path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
     let scene = SceneFile::parse(&text)?;
     std::fs::create_dir_all(out).map_err(|e| format!("cannot create {out}: {e}"))?;
+    bot::arm(&scene.steps, &scene.id, out);
 
     let no_picture = raw.iter().any(|a| a == "--no-picture");
     let own_length = raw.iter().any(|a| a.starts_with("--frames=") || a.starts_with("--seconds="));

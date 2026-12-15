@@ -1,0 +1,5 @@
+{
+  "_why": "V3.1 T2 sweep: frames to wait at each stop, and the FPS floor for the stop check. new: DECISIONS 2026-12-15 (sweep)",
+  "waitFrames": 300,
+  "fpsFloor": 20
+}

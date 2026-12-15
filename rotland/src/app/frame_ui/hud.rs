@@ -63,6 +63,15 @@ pub(super) fn hud_panel(
     if on_main {
         return;
     }
+    // v3.1 T1: the bug note box after F10 (drawn before the HUD state so it always shows)
+    if let Some(msg) = crate::bug_snapshot::note::draw(ctx)
+        && let Some(ps) = play.play.as_mut()
+    {
+        ps.show_toast(msg);
+    }
+    if crate::bug_snapshot::note::is_open() {
+        ui.cursor_captured = false;
+    }
     let hour = play.hour;
     let day = play.clock.day.max(1) as u32;
     let season = play.seasons.season_name().to_string();

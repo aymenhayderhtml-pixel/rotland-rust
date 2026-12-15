@@ -1,0 +1,20 @@
+{
+  "id": "bot_hollow_door",
+  "title": "Bot: Hollow door opens with keycard and 8 fragments",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 120,
+  "size": [960, 540],
+  "items": ["matron_keycard:1"],
+  "flags": [],
+  "setup": {},
+  "steps": [
+    {"atFrame": 5, "do": "expect", "what": "has_item", "value": "matron_keycard"},
+    {"atFrame": 10, "do": "grant", "what": "fragments", "value": 8},
+    {"atFrame": 15, "do": "teleport", "near": "hollow_door"},
+    {"atFrame": 25, "do": "press", "key": "E"},
+    {"atFrame": 110, "do": "expect", "what": "hollow_open", "value": "hollow"}
+  ]
+}

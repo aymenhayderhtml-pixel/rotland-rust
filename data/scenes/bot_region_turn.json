@@ -1,0 +1,16 @@
+{
+  "id": "bot_region_turn",
+  "title": "Bot: region turn (sleep one day)",
+  "place": "camp",
+  "hour": 12,
+  "seed": 42,
+  "fixed_dt": 0.0333333,
+  "frames": 60,
+  "size": [960, 540],
+  "flags": [],
+  "setup": {},
+  "steps": [
+    {"atFrame": 10, "do": "skipday"},
+    {"atFrame": 50, "do": "expect", "what": "region_day", "value": 1}
+  ]
+}

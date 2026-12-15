@@ -223,3 +223,10 @@ impl ZombieBrain {
         self.walk_velocity = Vec3::ZERO;
     }
 }
+
+impl ZombieBrain {
+    /// True while the zombie chases or attacks the player (V3.1: the sweep checks these for stuck ones).
+    pub fn is_chasing(&self) -> bool {
+        matches!(self.state, super::state::ZombieState::Chase | super::state::ZombieState::Attack)
+    }
+}

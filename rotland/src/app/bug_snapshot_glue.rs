@@ -25,7 +25,8 @@ pub fn step(session: &mut SessionState, input: &Input, play: &PlaySide, actors: 
     let scripted = session
         .snapshot_after_s
         .is_some_and(|t| !session.snapshot_taken && session.time >= t);
-    if !(input.pressed(KeyCode::F10) || scripted) {
+    // v3.1 T1: F10 does nothing while the note box is still waiting for its text
+    if !((input.pressed(KeyCode::F10) && !bug_snapshot::note::is_open()) || scripted) {
         return;
     }
     if scripted {
@@ -58,6 +59,23 @@ pub fn step(session: &mut SessionState, input: &Input, play: &PlaySide, actors: 
     match bug_snapshot::write_snapshot(&save_dir, &state, &events, save_copy) {
         Ok(dir) => {
             log::info!("bug snapshot saved to {}", dir.display());
+            // v3.1 T1: a one-line summary for tools/triage.sh (inside is not tracked yet: shows `-`)
+            let at = actors.player_ctrl.as_ref().map_or(glam::Vec3::ZERO, |p| p.position);
+            let territory = crate::rot_adapt_play::territory_at(&play.region_play, at);
+            let line = bug_snapshot::folder::summary_line(
+                position,
+                &territory,
+                "",
+                play.hour,
+                timing::fps(),
+                bug_snapshot::folder::count_errors(&events),
+            );
+            if let Err(e) = bug_snapshot::folder::write_summary(&dir, &line) {
+                log::warn!("bug snapshot summary failed: {e}");
+            }
+            if !scripted {
+                bug_snapshot::note::open(dir.clone());
+            }
             session.snapshot_picture = Some(dir.join("picture.png"));
         }
         Err(e) => log::warn!("bug snapshot failed: {e}"),
