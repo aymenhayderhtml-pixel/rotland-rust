@@ -280,6 +280,12 @@
     "fishing_rod": "rod"
   },
   "overrides": {
+    "rifle": {
+      "readyHold": { "pos": [0.0, 0.0, 0.0], "rot": [-45, 0, 0] }
+    },
+    "pistol": {
+      "offHandGrip": [0.0, 0.0, -0.12]
+    },
     "shotgun": {
       "readyHold": {
         "pos": [

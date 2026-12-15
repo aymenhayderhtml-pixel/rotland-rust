@@ -1,5 +1,44 @@
 {
-  "_why": "V3.1 F1-HANDS: where the rider's hands go while seated, in the character's own frame (metres: x right, y up, -z forward). Both hands use two-bone IK toward these points. Tune with `tools/rot.sh pose` (cm off) and `shot`.",
-  "bike": {"left": [-0.24, 0.72, -0.38], "right": [0.24, 0.72, -0.38]},
-  "horse": {"left": [-0.22, 0.78, -0.42], "right": [0.22, 0.78, -0.42]}
+  "_why": "V3.1 F1-HANDS: where the rider's hands go while seated, in the character's own frame (metres: x right, y up, -z forward). Both hands use two-bone IK toward these points. Tune with `tools/rot.sh pose` (cm off) and `shot`. F2-GUN: `guns` = right-hand stock point per gun class; the left hand goes to the weapon's off-hand grip.",
+  "bike": {
+    "left": [
+      -0.24,
+      0.72,
+      -0.38
+    ],
+    "right": [
+      0.24,
+      0.72,
+      -0.38
+    ]
+  },
+  "horse": {
+    "left": [
+      -0.22,
+      0.78,
+      -0.42
+    ],
+    "right": [
+      0.22,
+      0.78,
+      -0.42
+    ]
+  },
+  "guns": {
+    "pistol": [
+      0.1,
+      1.25,
+      -0.2
+    ],
+    "rifle": [
+      0.08,
+      1.3,
+      -0.1
+    ],
+    "shotgun": [
+      0.08,
+      1.3,
+      -0.1
+    ]
+  }
 }

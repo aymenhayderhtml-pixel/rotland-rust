@@ -178,6 +178,21 @@ impl HumanoidAnimator {
                 goals,
                 &mut self.hand_globals,
             );
+        } else if let (Some(stock), Some(off), Some(arms)) = (self.gun_stock, self.stance.off_hand_grip(), self.hand_arms)
+            && !self.ladder.is_on_ladder()
+            && !self.car.is_seated()
+        {
+            // 8c. Gun: right hand at the stock, left hand on the weapon's grip (F2-GUN)
+            let hold = self.stance.hold();
+            let gun = crate::hand_goals::GunPose { stock, hold_pos: hold.pos, hold_rot_deg: hold.rot_deg, off };
+            crate::hand_goals::apply_gun_hands(
+                &self.parents,
+                &self.order,
+                self.pool.get_mut(0),
+                &arms,
+                &gun,
+                &mut self.hand_globals,
+            );
         }
         // 9. Full-body override (including death fade)
         self.apply_full_body_stage(rig);
@@ -201,7 +216,7 @@ impl HumanoidAnimator {
                 let hold = self.stance.hold();
                 let socket = self.hand_globals[arms[1].hand]
                     * crate::weapon::weapon_hand_offset(hold.pos, hold.rot_deg);
-                [Some(socket.transform_point3(off)), Some(actual[1])]
+                [Some(socket.transform_point3(off)), Some(self.gun_stock.unwrap_or(actual[1]))]
             }
             (None, None) => [None, None],
         };

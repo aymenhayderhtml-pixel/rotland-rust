@@ -38,11 +38,15 @@ impl HumanoidAnimator {
             self.off_hand_grip = crate::weapon::off_hand_grip_for(name);
             let def = StanceTable::load_shared().for_weapon(name);
             aim_class = def.map(|d| d.class);
+            self.gun_stock = aim_class.and_then(gun_class_key).and_then(|key| {
+                crate::hand_goals::HandGripConfig::load_shared().gun_stock(key)
+            });
             self.stance.set_weapon(def);
         } else {
             self.weapon_name = None;
             self.two_handed = false;
             self.off_hand_grip = None;
+            self.gun_stock = None;
             self.stance.set_weapon(None);
         }
         if weapon_changed {
@@ -187,4 +191,15 @@ impl HumanoidAnimator {
     }
 
     pub fn update_interval(&self) -> f32 { self.update_interval }
+}
+
+/// The `hand_grips.json` key of a gun class (F2-GUN); melee and bows have no gun hold.
+fn gun_class_key(class: crate::stance::StanceClass) -> Option<&'static str> {
+    use crate::stance::StanceClass;
+    match class {
+        StanceClass::Pistol => Some("pistol"),
+        StanceClass::Rifle => Some("rifle"),
+        StanceClass::Shotgun => Some("shotgun"),
+        _ => None,
+    }
 }

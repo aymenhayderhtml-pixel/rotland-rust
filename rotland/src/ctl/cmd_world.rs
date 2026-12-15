@@ -105,10 +105,13 @@ pub fn equip(ctx: &mut Ctx, item: &str) -> String {
     let Some(index) = ps.inventory.slots().iter().position(|s| s.as_ref().is_some_and(|st| st.item_id == item)) else {
         return format!("ERR no {item} in the bag (give it first)");
     };
-    match ps.hotbar.equip_slot(index, &ps.inventory) {
-        Some(id) => format!("OK equipped {id}"),
-        None => format!("ERR cannot equip {item}"),
-    }
+    let Some(id) = ps.hotbar.equip_slot(index, &ps.inventory).map(str::to_string) else {
+        return format!("ERR cannot equip {item}");
+    };
+    // The same hand change the hotbar keys make, so the model in hand changes too
+    let change = ps.equipped_hand_change();
+    crate::app::frame_input::apply_hand(change, ctx.render, ctx.play, ctx.actors, ctx.world);
+    format!("OK equipped {id}")
 }
 
 /// Saves a picture of the next frame in the save folder of this run; the reply is its path.

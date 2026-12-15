@@ -70,6 +70,8 @@ pub struct HumanoidAnimator {
     grip_joints: GripJoints,
     hand_arms: Option<[crate::hand_goals::ArmJoints; 2]>,
     hand_goals: Option<crate::hand_goals::HandGoals>,
+    /// Right-hand stock point of the held gun (F2-GUN); `None` for other weapons.
+    gun_stock: Option<Vec3>,
     hand_globals: Vec<Mat4>,
     hands_actual: Option<[Vec3; 2]>,
     hands_goal: [Option<Vec3>; 2],
@@ -154,6 +156,7 @@ impl HumanoidAnimator {
             grip_joints,
             hand_arms,
             hand_goals: None,
+            gun_stock: None,
             hand_globals: vec![Mat4::IDENTITY; n],
             hands_actual: None,
             hands_goal: [None, None],

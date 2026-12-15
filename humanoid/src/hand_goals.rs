@@ -2,6 +2,7 @@
 //! frame (model space, metres: x right, y up, -z forward), and the two-bone IK that puts both hands
 //! there. The numbers live in `data/hand_grips.json`.
 
+use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use glam::{Mat4, Quat, Vec3};
@@ -61,6 +62,9 @@ impl GripPoints {
 pub struct HandGripConfig {
     pub bike: GripPoints,
     pub horse: GripPoints,
+    /// Right-hand stock point per gun class (`pistol`, `rifle`, `shotgun`), model space (F2-GUN).
+    #[serde(default)]
+    pub guns: HashMap<String, [f32; 3]>,
 }
 
 impl Default for HandGripConfig {
@@ -68,11 +72,21 @@ impl Default for HandGripConfig {
         Self {
             bike: GripPoints { left: [-0.22, 0.95, -0.55], right: [0.22, 0.95, -0.55] },
             horse: GripPoints { left: [-0.20, 0.95, -0.60], right: [0.20, 0.95, -0.60] },
+            guns: HashMap::from([
+                ("pistol".to_string(), [0.10, 1.25, -0.20]),
+                ("rifle".to_string(), [0.08, 1.30, -0.10]),
+                ("shotgun".to_string(), [0.08, 1.30, -0.10]),
+            ]),
         }
     }
 }
 
 impl HandGripConfig {
+    /// The right-hand stock point of a gun class (`pistol`, `rifle`, `shotgun`), if any.
+    pub fn gun_stock(&self, class: &str) -> Option<Vec3> {
+        self.guns.get(class).map(|p| Vec3::from(*p))
+    }
+
     /// Parses the grip numbers from JSON text.
     pub fn from_json(text: &str) -> Result<Self, serde_json::Error> {
         serde_json::from_str(text)
@@ -101,6 +115,36 @@ impl HandGripConfig {
 pub fn fill_globals(parents: &[Option<usize>], order: &[usize], local: &[(Vec3, Quat, Vec3)], globals: &mut Vec<Mat4>) {
     globals.resize(parents.len(), Mat4::IDENTITY);
     forward_kinematics(parents, order, local, globals);
+}
+
+/// A gun in both hands (F2-GUN): where the right hand holds it and how the weapon sits in that hand.
+#[derive(Clone, Copy, Debug)]
+pub struct GunPose {
+    /// Right hand goal, model space (the grip near the shoulder).
+    pub stock: Vec3,
+    /// Weapon hold offset and tilt in the right hand (`HoldTransform`).
+    pub hold_pos: Vec3,
+    pub hold_rot_deg: Vec3,
+    /// Left hand grip point in the weapon's own frame.
+    pub off: Vec3,
+}
+
+/// Solves both arms for a gun: the right hand goes to the stock point, then the left hand goes to the
+/// off-hand grip on the weapon in that hand. Shoulders do not move.
+pub fn apply_gun_hands(
+    parents: &[Option<usize>],
+    order: &[usize],
+    local: &mut [(Vec3, Quat, Vec3)],
+    arms: &[ArmJoints; 2],
+    gun: &GunPose,
+    globals: &mut Vec<Mat4>,
+) {
+    fill_globals(parents, order, local, globals);
+    solve_arm(local, globals, &arms[1], gun.stock, RIGHT_ELBOW_POLE);
+    fill_globals(parents, order, local, globals);
+    let socket = globals[arms[1].hand] * crate::weapon::weapon_hand_offset(gun.hold_pos, gun.hold_rot_deg);
+    let left = socket.transform_point3(gun.off);
+    solve_arm(local, globals, &arms[0], left, crate::ik::LEFT_ELBOW_POLE);
 }
 
 /// Solves both arms so the hands reach `goals`. Shoulders do not move, so one forward pass serves both.
@@ -166,6 +210,14 @@ mod tests {
             "horse":{"left":[-0.2,0.9,-0.6],"right":[0.2,0.9,-0.6]}}"#;
         let cfg = HandGripConfig::from_json(text).expect("valid json");
         assert_eq!(cfg.horse.goals().right, Vec3::new(0.2, 0.9, -0.6));
+    }
+
+    #[test]
+    fn gun_stock_only_for_gun_classes() {
+        let cfg = HandGripConfig::default();
+        assert!(cfg.gun_stock("rifle").is_some());
+        assert!(cfg.gun_stock("pistol").is_some());
+        assert!(cfg.gun_stock("bow").is_none());
     }
 
     #[test]

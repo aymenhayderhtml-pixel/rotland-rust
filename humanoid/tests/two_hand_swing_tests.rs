@@ -183,9 +183,10 @@ fn one_handed_weapons_left_arm_pose_is_unchanged() {
             .iter()
             .cloned()
             .fold(0.0f32, f32::max);
+        // F2-GUN: the pistol is held with both hands now, so the left arm moves to the gun
         assert!(
-            max_err_pistol < 1e-5,
-            "pistol changed left arm joint {idx}: error {max_err_pistol}"
+            max_err_pistol > 1e-3,
+            "pistol left arm joint {idx} did not move to the gun: error {max_err_pistol}"
         );
     }
 }
