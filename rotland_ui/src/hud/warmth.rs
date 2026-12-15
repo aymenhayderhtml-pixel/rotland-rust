@@ -66,6 +66,7 @@ pub fn draw_warmth_bar(
     let corner_r = (cfg.corner_radius_px * 0.6).max(2.0 * scale);
 
     let rect = warmth_bar_rect(screen, scale);
+    super::layout::note("warmth", rect);
 
     let frac = (info.value / 100.0).clamp(0.0, 1.0); // new: DECISIONS 2026-11-25
     let extreme = matches!(
@@ -102,10 +103,10 @@ pub fn draw_warmth_bar(
 
 fn warmth_bar_rect(screen: &Rect, scale: f32) -> Rect {
     // Placed on the same 14 px row stride as Water (54) and Food (68) in vitals.rs,
-    // sitting cleanly above Food and below the Dog HUD (118..90) without colliding
-    // with the Health bar (38..16).
+    // sitting cleanly above Food and below the Dog HUD (132..104) without colliding
+    // with the Health bar (42..16).
     // new: DECISIONS 2026-11-25
-    let top_offset = 82.0 * scale;
+    let top_offset = 98.0 * scale;
     // new: DECISIONS 2026-11-25
     Rect::from_min_size(
         pos2(screen.min.x + 72.0 * scale, screen.max.y - top_offset),

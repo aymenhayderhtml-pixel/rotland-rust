@@ -257,7 +257,11 @@ pub fn draw_dog_hud(
     };
 
     let bar_bg = parse_hex_color("#0c0c0ee6");
-    let base_y = screen.max.y - 118.0 * scale;
+    let base_y = screen.max.y - 132.0 * scale;
+    super::layout::note(
+        "dog",
+        Rect::from_min_size(pos2(screen.min.x + 16.0 * scale, base_y), vec2(200.0 * scale, 28.0 * scale)),
+    );
 
     // Dog name and HP text
     let training = if d.specialty.is_empty() {

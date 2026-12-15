@@ -73,6 +73,7 @@ pub fn draw_medical_row(
     let font = FontId::proportional(10.0 * scale);
     let gap = 4.0 * scale;
     let mut x = origin.x;
+    let mut right = origin.x;
 
     for chip in &info.chips {
         let width = chip_width(&chip.label, scale);
@@ -98,8 +99,10 @@ pub fn draw_medical_row(
         );
         painter.rect_filled(bar, 0.0, color);
 
+        right = rect.max.x;
         x += width + gap;
     }
+    super::layout::note("medical", Rect::from_min_max(origin, pos2(right, origin.y + chip_h)));
 }
 
 #[cfg(test)]

@@ -80,7 +80,7 @@ pub fn bike_prompt(
     let (hp, max_hp) = (bike.condition.current(), bike.condition.max());
     let bike_dist = ppos.distance(bike.position());
     let mut text = if can_ride {
-        format!("[E] Ride bike  ({hp:.0}/{max_hp:.0})")
+        format!("[E] Ride bike ({hp:.0}/{max_hp:.0})")
     } else if can_repair {
         format!("Wrecked bike ({hp:.0}/{max_hp:.0}): [T] Repair (scrap metal)")
     } else {

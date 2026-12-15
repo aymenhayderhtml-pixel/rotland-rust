@@ -1,6 +1,6 @@
 //! Notification queue widget for events: "Upgrade finished", "Horde incoming", "Bounty complete".
 
-use engine::egui::{self, pos2, vec2, Align2, FontId, Rect, Stroke};
+use engine::egui::{self, pos2, vec2, Align2, Color32, FontId, Rect, Stroke};
 use serde::{Deserialize, Serialize};
 use super::config::{color_with_alpha, parse_hex_color, HudConfig};
 use super::text::draw_outline_text;
@@ -138,7 +138,8 @@ pub fn draw_notifications(
         }
 
         let font = FontId::proportional(cfg.font_size_px * scale);
-        let text_color = color_with_alpha(notification_color(notif.kind, config), alpha);
+        let accent = color_with_alpha(notification_color(notif.kind, config), alpha);
+        let text_color = color_with_alpha(Color32::from_rgb(245, 245, 245), alpha);
         let bg_color = color_with_alpha(parse_hex_color(&cfg.bg_color), alpha);
 
         // Approximate pill width based on text length + padding
@@ -155,13 +156,14 @@ pub fn draw_notifications(
         painter.rect_stroke(
             rect,
             cfg.corner_radius_px * scale,
-            Stroke::new(1.0 * scale, text_color),
+            Stroke::new(1.0 * scale, accent),
             engine::egui::StrokeKind::Inside,
         );
 
         // Kind indicator dot on the left of pill
         let dot_pos = pos2(rect.min.x + 12.0 * scale, rect.center().y);
-        painter.circle_filled(dot_pos, 4.0 * scale, text_color);
+        painter.circle_filled(dot_pos, 4.0 * scale, accent);
+        super::layout::note("notice", rect);
 
         // Text centered
         draw_outline_text(

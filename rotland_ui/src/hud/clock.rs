@@ -21,12 +21,8 @@ pub fn draw_clock(
         None => format!("Day {} · {:02}:{:02}", day, hours, minutes),
     };
 
-    draw_outline_text(
-        painter,
-        pos2(screen.max.x - 16.0 * scale, screen.min.y + 16.0 * scale),
-        Align2::RIGHT_TOP,
-        &clock_text,
-        FontId::proportional(18.0 * scale),
-        Color32::WHITE,
-    );
+    let at = pos2(screen.max.x - 16.0 * scale, screen.min.y + 16.0 * scale);
+    let font = FontId::proportional(18.0 * scale);
+    super::layout::note("clock", super::text::text_rect(painter, at, Align2::RIGHT_TOP, &clock_text, font.clone()));
+    draw_outline_text(painter, at, Align2::RIGHT_TOP, &clock_text, font, Color32::WHITE);
 }

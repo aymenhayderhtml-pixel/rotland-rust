@@ -98,6 +98,7 @@ pub fn draw_comfort(
 
     if info.score > 0 || info.rest_fraction > 0.0 {
         let rect = pill_rect(x, y, cfg.comfort_width_px, &cfg, scale);
+        super::layout::note("comfort", rect);
         draw_pill(
             painter,
             rect,
@@ -118,6 +119,7 @@ pub fn draw_comfort(
             0.0
         };
         let rect = pill_rect(x, y, cfg.buff_width_px, &cfg, scale);
+        super::layout::note("rested", rect);
         draw_pill(
             painter,
             rect,

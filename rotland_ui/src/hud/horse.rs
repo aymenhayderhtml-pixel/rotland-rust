@@ -57,7 +57,7 @@ pub fn draw_horse_trust(painter: &egui::Painter, screen: &Rect, info: Option<&Ho
 /// The tamed horse's strip, above the dog strip (bottom left).
 pub fn draw_tamed_horse(painter: &egui::Painter, screen: &Rect, info: Option<&TamedHorseHudInfo>, scale: f32) {
     let Some(h) = info else { return };
-    let base_y = screen.max.y - 150.0 * scale;
+    let base_y = screen.max.y - 166.0 * scale;
     let text = format!("Horse: {}  ({})", h.name, h.mode);
     let strip_at = pos2(screen.min.x + 16.0 * scale, base_y);
     let font = FontId::proportional(14.0 * scale);

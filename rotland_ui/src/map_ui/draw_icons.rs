@@ -48,6 +48,19 @@ pub fn draw_camp_warning(painter: &egui::Painter, at: Pos2, text: &str) {
     );
 }
 
+/// Screen rect of the "Camp" word drawn by `draw_camp_icon` at `at`.
+pub fn camp_label_rect(painter: &egui::Painter, at: Pos2) -> Rect {
+    let size = painter.layout_no_wrap("Camp".to_string(), FontId::proportional(14.0), Color32::WHITE).size();
+    Align2::LEFT_CENTER.anchor_size(at + vec2(12.0, -6.0), size)
+}
+
+/// Screen rect of the pen name that `draw_pen_label` draws (same side rule).
+pub fn pen_label_rect(painter: &egui::Painter, at: Pos2, other: Pos2, name: &str) -> Rect {
+    let (anchor, dx) = if at.x < other.x { (Align2::RIGHT_CENTER, -7.0) } else { (Align2::LEFT_CENTER, 7.0) };
+    let size = painter.layout_no_wrap(name.to_string(), FontId::proportional(13.0), Color32::WHITE).size();
+    anchor.anchor_size(at + vec2(dx, 0.0), size)
+}
+
 // new: DECISIONS 2026-12-04 (pen name on the map, small text with a dark shadow)
 /// The name of a camp pen ("Stable" or "Kennel") beside its centre `at`. The label goes on the side
 /// away from the other pen (`other`), so the two names do not sit on top of each other.

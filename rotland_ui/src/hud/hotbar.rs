@@ -57,6 +57,7 @@ pub fn draw_hotbar(
     let total_w = num_slots as f32 * slot_size + (num_slots - 1) as f32 * slot_gap;
     let start_x = screen.center().x - total_w * 0.5;
     let y = screen.max.y - 72.0 * scale;
+    super::layout::note("hotbar", Rect::from_min_size(pos2(start_x, y), vec2(total_w, slot_size)));
 
     let empty_bg = Color32::from_rgba_unmultiplied(26, 26, 26, 153);
     let border_color = Color32::from_rgb(102, 102, 102);

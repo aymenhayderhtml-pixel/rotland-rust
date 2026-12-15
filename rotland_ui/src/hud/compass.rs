@@ -96,6 +96,7 @@ pub fn draw_compass(
         vec2(strip_w, strip_h),
     );
 
+    super::layout::note("compass", strip_rect);
     draw_compass_chrome(painter, &strip_rect, center_x, scale);
 
     let colors = CompassColors {
