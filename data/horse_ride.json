@@ -35,9 +35,9 @@
   ],
   "riderSideOffsetM": 1.0,
   "seatHeightM": 1.5,
-  "chaseBackM": 4.5,
+  "chaseBackM": 3.2,
   "chaseUpM": 2.4,
-  "chaseAimAboveBackM": 1.6,
+  "chaseAimAboveBackM": 0.7,
   "dismountLiftM": 0.1,
   "turnDegPerSec": 90.0,
   "run": {

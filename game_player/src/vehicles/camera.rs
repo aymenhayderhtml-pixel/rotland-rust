@@ -55,6 +55,8 @@ pub struct CarCamera {
     current_fov: f32,
     shake: f32,
     shake_phase: f32,
+    /// Riding a motorbike: a closer chase view (ISSUES 011).
+    bike: bool,
 }
 
 impl Default for CarCamera {
@@ -77,6 +79,7 @@ impl CarCamera {
             current_fov: 75.0,
             shake: 0.0,
             shake_phase: 0.0,
+            bike: false,
         }
     }
 
@@ -132,6 +135,11 @@ impl CarCamera {
         self.yaw_offset = yaw;
         self.idle_orbit_timer = 0.0;
         self.snap = true;
+    }
+
+    /// Motorbike (closer chase view) or car.
+    pub fn set_bike(&mut self, bike: bool) {
+        self.bike = bike;
     }
 
     pub fn add_shake(&mut self, amount: f32) {

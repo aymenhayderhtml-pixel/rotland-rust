@@ -80,9 +80,9 @@ fn ride_look_camera_sides_face_the_right_way() {
     let (eye_side, _) = picture_camera(pos, yaw, &cfg, CamSide::Side);
     let (eye_front, _) = picture_camera(pos, yaw, &cfg, CamSide::Front);
     let (eye_back, _) = picture_camera(pos, yaw, &cfg, CamSide::Back);
-    assert!((eye_side - pos).dot(right) > 4.0, "the side eye is beside the horse");
-    assert!((eye_front - pos).dot(fwd) > 4.0, "the front eye is ahead of the horse");
-    assert!((eye_back - pos).dot(fwd) < -4.0, "the back eye is behind the horse");
+    assert!((eye_side - pos).dot(right) > 3.0, "the side eye is beside the horse");
+    assert!((eye_front - pos).dot(fwd) > 3.0, "the front eye is ahead of the horse");
+    assert!((eye_back - pos).dot(fwd) < -3.0, "the back eye is behind the horse");
     for eye in [eye_side, eye_front, eye_back] {
         assert!(eye.y > pos.y + 2.0, "the camera is above the horse");
     }

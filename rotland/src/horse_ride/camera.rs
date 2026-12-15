@@ -1,4 +1,4 @@
-//! The chase camera behind the ridden horse (R52-07a): 4.5 m back, 2.4 m up, aimed 1.6 m above the
+//! The chase camera behind the ridden horse (R52-07a): 3.2 m back, 2.4 m up (closer since v3.1, ISSUES 011), aimed 1.6 m above the
 //! horse's back. The same pattern as the rowing boat's chase camera (`boat_ride::chase_camera_for`).
 
 use game::Riding;

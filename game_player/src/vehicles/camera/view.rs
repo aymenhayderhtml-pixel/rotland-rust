@@ -44,10 +44,13 @@ impl CarCamera {
         car_tag: u128,
         physics: &PhysicsWorld,
     ) -> (Vec3, Vec3, f32) {
-        let (base_dist, pivot_h) = match self.mode {
-            CarCameraMode::Chase => (6.2 + speed_frac * 0.9, 1.50),
-            CarCameraMode::Close => (4.3 + speed_frac * 0.5, 1.38),
-            CarCameraMode::Hood => unreachable!(),
+        let (base_dist, pivot_h) = match (self.mode, self.bike) {
+            (CarCameraMode::Chase, false) => (6.2 + speed_frac * 0.9, 1.50),
+            (CarCameraMode::Close, false) => (4.3 + speed_frac * 0.5, 1.38),
+            // new: DECISIONS 2026-12-15 (ISSUES 011: owner said the motorbike camera was too far)
+            (CarCameraMode::Chase, true) => (3.4 + speed_frac * 0.6, 1.45),
+            (CarCameraMode::Close, true) => (2.6 + speed_frac * 0.3, 1.40),
+            (CarCameraMode::Hood, _) => unreachable!(),
         };
         let pivot = car_pos + Vec3::Y * pivot_h;
         let mut flat_back = car_rot * Vec3::Z;

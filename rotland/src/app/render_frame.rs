@@ -310,6 +310,10 @@ pub fn render_frame(
         &render.library, groups, &occluders, occlusion_on, &mut render.occlusion, &render.camera,
         target.aspect(), &renderer.shadows, &lighting, render.view.lod_scale,
     );
+    // Hands go to the bike or saddle goals only while riding those (F1-HANDS); the riders set them below
+    if let Some(pv) = actors.player_visual.as_mut() {
+        pv.animator.set_hand_goals(None);
+    }
     if let Some((car_world, steer, flipped)) = player_pose::driven_car(actors) {
         player_pose::pose_car(
             &mut actors.player_visual, player_pose, car_world, steer, flipped,

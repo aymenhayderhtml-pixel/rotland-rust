@@ -168,9 +168,43 @@ impl HumanoidAnimator {
             self.apply_ik_stage(rig);
             self.grip.apply(&self.grip_joints, self.pool.get_mut(0));
         }
+        // 8b. Riding: both hands on the bike grips or the reins (V3.1 F1-HANDS)
+        if let (Some(goals), Some(arms)) = (self.hand_goals, self.hand_arms) {
+            crate::hand_goals::apply_hand_goals(
+                &self.parents,
+                &self.order,
+                self.pool.get_mut(0),
+                &arms,
+                goals,
+                &mut self.hand_globals,
+            );
+        }
         // 9. Full-body override (including death fade)
         self.apply_full_body_stage(rig);
         // 10. Skin
         rig.skin(self.pool.get_mut(0), &mut self.cached_skin);
+        self.read_hands();
+    }
+
+    /// Records where the hands are and where they should be, for the `pose` report.
+    fn read_hands(&mut self) {
+        let Some(arms) = self.hand_arms else {
+            self.hands_actual = None;
+            return;
+        };
+        crate::hand_goals::fill_globals(&self.parents, &self.order, self.pool.get_mut(0), &mut self.hand_globals);
+        let actual = crate::hand_goals::hand_points(&arms, &self.hand_globals);
+        self.hands_goal = match (self.hand_goals, self.stance.off_hand_grip()) {
+            (Some(g), _) => [Some(g.left), Some(g.right)],
+            // Weapon: the right hand holds the socket; the left goes to the off-hand grip point
+            (None, Some(off)) => {
+                let hold = self.stance.hold();
+                let socket = self.hand_globals[arms[1].hand]
+                    * crate::weapon::weapon_hand_offset(hold.pos, hold.rot_deg);
+                [Some(socket.transform_point3(off)), Some(actual[1])]
+            }
+            (None, None) => [None, None],
+        };
+        self.hands_actual = Some(actual);
     }
 }

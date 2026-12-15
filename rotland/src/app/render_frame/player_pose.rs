@@ -82,6 +82,7 @@ pub(super) fn pose_bike<'a>(
         && !pose.first_person
     {
         pv.animator.set_car(true, steer, false);
+        pv.animator.set_hand_goals(Some(humanoid::hand_goals::HandGripConfig::load_shared().bike.goals()));
         let loco = humanoid::Locomotion {
             speed: 0.0,
             on_floor: true,
@@ -145,6 +146,7 @@ pub(super) fn pose_rider<'a>(
     {
         boat_pose::drive_seat_clip(&mut pv.animator, clip);
         pv.animator.set_aim_pose(upper);
+        pv.animator.set_hand_goals(Some(humanoid::hand_goals::HandGripConfig::load_shared().horse.goals()));
         let loco = humanoid::Locomotion {
             speed: 0.0,
             on_floor: true,

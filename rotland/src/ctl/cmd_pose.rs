@@ -1,9 +1,9 @@
-//! `pose`: what the player is doing now and where the hands should be. The hand-bone distances
-//! are not read yet (the skeleton's hand world position is not exposed), so this reports the state only.
+//! `pose`: what the player is doing now, the item in hand, and how far each hand is from where it
+//! should be (cm). The hand positions come from the animator's last pose (`hand_report`).
 
 use super::commands::Ctx;
 
-/// The activity (bike, horse, car, boat, on foot) and the weapon or tool in hand.
+/// The activity (bike, horse, car, boat, on foot), the item in hand, and each hand's distance to its goal.
 pub fn pose(ctx: &mut Ctx) -> String {
     let activity = if ctx.actors.riding.bike_id().is_some() {
         "bike"
@@ -22,5 +22,14 @@ pub fn pose(ctx: &mut Ctx) -> String {
         .as_ref()
         .and_then(|ps| ps.hotbar.equipped_item_id())
         .unwrap_or("empty");
-    format!("OK pose {activity}, hand {hand}, hand bone distances: not read yet")
+    let report = ctx
+        .actors
+        .player_visual
+        .as_ref()
+        .map_or([None, None], |v| v.animator.hand_report());
+    // A hand with no goal (no bike, horse or weapon) shows `-`
+    let cm = |h: Option<(glam::Vec3, glam::Vec3)>| {
+        h.map_or("-".to_string(), |(actual, goal)| format!("{:.1}", actual.distance(goal) * 100.0))
+    };
+    format!("OK pose {activity} hand {hand} L {} cm R {} cm", cm(report[0]), cm(report[1]))
 }

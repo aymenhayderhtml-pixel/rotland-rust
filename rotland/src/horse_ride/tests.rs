@@ -145,10 +145,10 @@ fn ride_play_camera_eye_is_behind_and_above_the_saddle() {
     let (eye, target) = chase_for(pos, yaw, &cfg);
     let fwd = flat_forward(yaw);
     let flat_back = Vec2::new(eye.x - pos.x, eye.z - pos.z);
-    assert!((flat_back.length() - cfg.chase_back_m).abs() < 1e-4, "4.5 m back");
+    assert!((flat_back.length() - cfg.chase_back_m).abs() < 1e-4, "chase back");
     assert!((eye - pos).dot(fwd) < 0.0, "the eye is behind the horse");
     assert!(eye.y - pos.y > cfg.seat_height_m, "the eye is above the saddle");
-    assert!((eye.y - pos.y - cfg.chase_up_m).abs() < 1e-4, "2.4 m up");
+    assert!((eye.y - pos.y - cfg.chase_up_m).abs() < 1e-4, "chase up");
     assert!((target - eye).dot(fwd) > 0.0, "the camera looks forward at the horse");
 }
 

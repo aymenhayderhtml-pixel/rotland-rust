@@ -383,6 +383,7 @@ pub(super) fn update_camera_and_aim(
             .and_then(|c| c.driven_car())
             .map(|car| (car.body.position, car.body.rotation, car.speed_kmh(), car.body.self_tag))
     {
+        actors.car_camera.set_bike(false);
         let out = actors
             .car_camera
             .step_drive(dt, car_pos, car_rot, car_speed, car_tag, &world.physics);
@@ -392,6 +393,7 @@ pub(super) fn update_camera_and_aim(
     }
     // Motorbike: the same chase camera as the car (V1)
     if let Some((bike_pos, bike_rot, bike_speed, bike_tag)) = crate::bike_play::camera_target(actors) {
+        actors.car_camera.set_bike(true);
         let out = actors
             .car_camera
             .step_drive(dt, bike_pos, bike_rot, bike_speed, bike_tag, &world.physics);

@@ -3,12 +3,28 @@
 use super::HumanoidAnimator;
 use glam::Vec3;
 use crate::grip::GripClass;
+use crate::hand_goals::HandGoals;
 use crate::layers::LayerId;
 use crate::mask::MaskId;
 use crate::stance::{HoldTransform, StanceTable};
 use crate::wound_anim::WoundAnimState;
 
 impl HumanoidAnimator {
+    /// Sets where both hands go while riding (model space), or `None` for the normal arm poses (F1-HANDS).
+    pub fn set_hand_goals(&mut self, goals: Option<HandGoals>) {
+        if self.hand_goals != goals {
+            self.hand_goals = goals;
+            self.dirty = true;
+        }
+    }
+
+    /// Each hand's `(actual, goal)` in model space for `pose`; `None` for a hand with no goal.
+    pub fn hand_report(&self) -> [Option<(Vec3, Vec3)>; 2] {
+        let Some(actual) = self.hands_actual else {
+            return [None, None];
+        };
+        [0, 1].map(|i| self.hands_goal[i].map(|goal| (actual[i], goal)))
+    }
     /// Sets the equipped weapon model name (e.g. "bat", "knife", "pistol").
     pub fn set_weapon(&mut self, weapon: Option<&str>) {
         let weapon_changed = self.weapon_name.as_deref() != weapon;

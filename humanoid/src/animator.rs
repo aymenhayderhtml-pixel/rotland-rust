@@ -68,6 +68,11 @@ pub struct HumanoidAnimator {
     foot_globals: Vec<Mat4>,
     grip: GripController,
     grip_joints: GripJoints,
+    hand_arms: Option<[crate::hand_goals::ArmJoints; 2]>,
+    hand_goals: Option<crate::hand_goals::HandGoals>,
+    hand_globals: Vec<Mat4>,
+    hands_actual: Option<[Vec3; 2]>,
+    hands_goal: [Option<Vec3>; 2],
     blend_pos: f32,
     tempo_scale: f32,
     time_idle: f32,
@@ -105,6 +110,7 @@ impl HumanoidAnimator {
         let motion_joints = MotionJoints::from_names(&joint_names);
         let foot_joints = FootJoints::from_names(&joint_names);
         let grip_joints = GripJoints::from_names(&joint_names);
+        let hand_arms = crate::hand_goals::arm_joints(&joint_names);
         let parents: Vec<Option<usize>> = skeleton
             .joints
             .iter()
@@ -146,6 +152,11 @@ impl HumanoidAnimator {
             foot_globals: vec![Mat4::IDENTITY; n],
             grip: GripController::new(),
             grip_joints,
+            hand_arms,
+            hand_goals: None,
+            hand_globals: vec![Mat4::IDENTITY; n],
+            hands_actual: None,
+            hands_goal: [None, None],
             blend_pos: 0.0,
             tempo_scale: 1.0, // new: DECISIONS 2026-11-23
             time_idle: 0.0,
