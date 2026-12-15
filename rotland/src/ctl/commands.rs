@@ -1,6 +1,8 @@
 //! The dispatcher: one parsed command goes to one function (one file per group) and gives one reply.
 
+use super::cmd_act;
 use super::cmd_check;
+use super::cmd_goto;
 use super::cmd_move;
 use super::cmd_mount;
 use super::cmd_near;
@@ -23,7 +25,8 @@ pub struct Ctx<'a> {
 
 const HELP: &str = "OK commands: state | log [n] | tp <x> <z> | tp territory <id> | tp town <id> | time <hour> \
 | give <item> [n] | spawn zombie [n] | ride <bike|motorbike|horse> | dismount | equip <item> \
-| press <key> [frames] | move <fwd|back|left|right> <s> | near [r] | pose | ui | checks | cam | shot | quit";
+| press <key> [frames] | move <fwd|back|left|right> <s> | near [r] [kind] | goto <id> | act [frames] \
+| pose | ui | checks | cam | shot [name] | quit";
 
 /// Runs one line and returns the reply (`OK ...` or `ERR ...`), without a newline.
 pub fn run(line: &str, ctx: &mut Ctx) -> String {
@@ -42,7 +45,7 @@ pub fn run(line: &str, ctx: &mut Ctx) -> String {
         }
         Cmd::Press { key, frames } => cmd_move::press(&key, frames),
         Cmd::Move { dir, seconds } => cmd_move::walk(&dir, seconds),
-        Cmd::Shot => cmd_world::shot(ctx),
+        Cmd::Shot(name) => cmd_world::shot(ctx, name.as_deref()),
         Cmd::Tp(target) => cmd_world::tp(ctx, target),
         Cmd::Time(hour) => cmd_world::time(ctx, hour),
         Cmd::Give { item, count } => cmd_world::give(ctx, &item, count),
@@ -50,7 +53,9 @@ pub fn run(line: &str, ctx: &mut Ctx) -> String {
         Cmd::Equip(item) => cmd_world::equip(ctx, &item),
         Cmd::Ride(kind) => cmd_mount::ride(ctx, &kind),
         Cmd::Dismount => cmd_mount::dismount(ctx),
-        Cmd::Near(r) => cmd_near::near(ctx, r),
+        Cmd::Near { radius, kind } => cmd_near::near(ctx, radius, kind.as_deref()),
+        Cmd::Goto(id) => cmd_goto::goto(ctx, &id),
+        Cmd::Act(frames) => cmd_act::act(ctx, frames),
         Cmd::Pose => cmd_pose::pose(ctx),
         Cmd::Ui => cmd_ui::ui(ctx),
         Cmd::Checks => cmd_check::checks(ctx),

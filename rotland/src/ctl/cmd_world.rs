@@ -114,11 +114,16 @@ pub fn equip(ctx: &mut Ctx, item: &str) -> String {
     format!("OK equipped {id}")
 }
 
-/// Saves a picture of the next frame in the save folder of this run; the reply is its path.
-pub fn shot(ctx: &mut Ctx) -> String {
+/// Saves a picture of the next frame as `ctl-<name>.png` in the save folder of this run (default
+/// name `shot`); the reply is its path. Names keep letters, digits, `_` and `-` only.
+pub fn shot(ctx: &mut Ctx, name: Option<&str>) -> String {
+    let name = name.unwrap_or("shot");
+    if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') {
+        return format!("ERR shot name: letters, digits, _ or - only (got {name})");
+    }
     let dir = crate::app::bug_snapshot_glue::save_dir(ctx.session);
     let _ = std::fs::create_dir_all(&dir);
-    let path = dir.join("ctl-shot.png");
+    let path = dir.join(format!("ctl-{name}.png"));
     ctx.session.snapshot_picture = Some(path.clone());
     format!("OK shot {}", path.display())
 }

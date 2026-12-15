@@ -2,7 +2,9 @@
 //! game gets `--ctl` (or `--ctl=<port>`). It listens on 127.0.0.1 only. One line in, one short
 //! line out: `tools/rot.sh <command>` sends it. Commands: see `help`.
 
+mod cmd_act;
 mod cmd_check;
+mod cmd_goto;
 mod cmd_move;
 mod cmd_mount;
 mod cmd_near;

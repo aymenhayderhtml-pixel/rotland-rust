@@ -246,3 +246,4 @@ Note: The game is now built in Rust (custom wgpu engine, see git history, `docs/
 | 2026-12-15 | v3.1 W3b | ISSUES 012: gun hold via hand goals (right hand on stock point, left on off-hand grip), rifle ready tilt -45 deg, pistol two-handed. rotctl equip now shows the 3D gun. | aim pose not tested (no mouse aim in rotctl) |
 | 2026-12-15 | v3.1 W3c | ISSUES 013: HUD layout pass (rotland_ui/src/hud/layout.rs), bigger health bar, one horse health, key help above vehicle card, hint panel; rotctl ui reports panel rects + overlaps. | compass/clock/hotbar not in ui list yet |
 | 2026-12-15 | v3.1 W4a | Sweeper checks: props floating/buried (40 m), stand spot in solid, missing models; indoor furniture excluded. Sweep: 0 problems on 26 stops. | interiors not checked |
+| 2026-12-15 | v3.1 W4c | rotctl: near [r] [kind] (zombie/bike/car/horse/tree/crate/ladder/door), goto <id>, act [frames], shot [name]. | camp has no doors on a fresh save; mouse hold missing |

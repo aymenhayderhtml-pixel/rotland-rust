@@ -27,8 +27,12 @@ pub enum Cmd {
     /// `bike`, `motorbike` or `horse`: mount it (a bike or horse is made when none is near).
     Ride(String),
     Dismount,
-    /// Things within `r` metres (default 30): kind, id, distance, height above ground.
-    Near(f32),
+    /// Things within `r` metres (default 30), optionally only one `kind`: kind, id, distance, height.
+    Near { radius: f32, kind: Option<String> },
+    /// Teleports next to the thing with this id (ids come from `near`), facing it.
+    Goto(String),
+    /// Presses the use key for `frames` (0 = a tap) and reports the prompt the game showed.
+    Act(u32),
     /// Hand bones against the grip, handlebar and rein targets, in cm.
     Pose,
     /// The HUD panels on the last frame: name, rect, overlaps and off-screen parts.
@@ -41,7 +45,8 @@ pub enum Cmd {
     /// Walk one way for `seconds`: fwd, back, left or right.
     Move { dir: String, seconds: f32 },
     Cam,
-    Shot,
+    /// A picture: `ctl-<name>.png` in the save folder (default name `shot`).
+    Shot(Option<String>),
     Quit,
 }
 
@@ -73,7 +78,12 @@ pub fn parse(line: &str) -> Result<Cmd, String> {
             Ok(Cmd::Ride(kind.to_string()))
         }
         "dismount" => Ok(Cmd::Dismount),
-        "near" => Ok(Cmd::Near(opt_num(rest.first(), 30.0)?)),
+        "near" => Ok(Cmd::Near { radius: opt_num(rest.first(), 30.0)?, kind: rest.get(1).map(|k| k.to_string()) }),
+        "goto" => {
+            let id = rest.first().ok_or("usage: goto <id> (ids come from near)")?;
+            Ok(Cmd::Goto(id.to_string()))
+        }
+        "act" => Ok(Cmd::Act(opt_num(rest.first(), 0)?)),
         "pose" => Ok(Cmd::Pose),
         "ui" => Ok(Cmd::Ui),
         "checks" => Ok(Cmd::Checks),
@@ -94,7 +104,7 @@ pub fn parse(line: &str) -> Result<Cmd, String> {
             Ok(Cmd::Move { dir: dir.to_string(), seconds })
         }
         "cam" => Ok(Cmd::Cam),
-        "shot" => Ok(Cmd::Shot),
+        "shot" => Ok(Cmd::Shot(rest.first().map(|n| n.to_string()))),
         "quit" => Ok(Cmd::Quit),
         other => Err(format!("unknown: {other} (try help)")),
     }
@@ -159,8 +169,15 @@ mod tests {
         assert_eq!(parse("ride horse"), Ok(Cmd::Ride("horse".into())));
         assert_eq!(parse("ride motorbike"), Ok(Cmd::Ride("motorbike".into())));
         assert_eq!(parse("dismount"), Ok(Cmd::Dismount));
-        assert_eq!(parse("near"), Ok(Cmd::Near(30.0)));
-        assert_eq!(parse("near 8.5"), Ok(Cmd::Near(8.5)));
+        assert_eq!(parse("near"), Ok(Cmd::Near { radius: 30.0, kind: None }));
+        assert_eq!(parse("near 8.5"), Ok(Cmd::Near { radius: 8.5, kind: None }));
+        assert_eq!(parse("near 30 door"), Ok(Cmd::Near { radius: 30.0, kind: Some("door".into()) }));
+        assert_eq!(parse("goto door_12"), Ok(Cmd::Goto("door_12".into())));
+        assert!(parse("goto").is_err());
+        assert_eq!(parse("act"), Ok(Cmd::Act(0)));
+        assert_eq!(parse("act 40"), Ok(Cmd::Act(40)));
+        assert_eq!(parse("shot door"), Ok(Cmd::Shot(Some("door".into()))));
+        assert_eq!(parse("shot"), Ok(Cmd::Shot(None)));
         assert_eq!(parse("pose"), Ok(Cmd::Pose));
         assert_eq!(parse("ui"), Ok(Cmd::Ui));
         assert_eq!(parse("checks"), Ok(Cmd::Checks));
