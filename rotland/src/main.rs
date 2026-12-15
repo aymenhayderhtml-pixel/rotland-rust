@@ -86,6 +86,7 @@ mod inside_world;
 mod bunker;
 mod sewers;
 mod sweep; // new: V3.1 T2 self-test walk (--sweep)
+mod ctl; // new: V3.1 C1 rotctl (text control port, --ctl)
 mod mine;
 mod hollow; // new: v3 W6-HOLLOW-LITE the Hollow (deepest mine hall: door + heart)
 mod bosses; // new: V10 Z4 boss zombies
@@ -208,6 +209,7 @@ impl Game for R0 {
     }
 
     fn script_input(&mut self, input: &mut Input, dt: f32) {
+        crate::ctl::script_input(input);
         crate::horse_tame_play::run::script_input(input, dt, &self.ui, &mut self.actors, &self.play);
         crate::scene::bot::script_input(input);
     }
@@ -215,6 +217,7 @@ impl Game for R0 {
     fn update(&mut self, input: &Input, dt: f32) {
         self.session.last_dt = dt;
         self.session.time += dt;
+        crate::ctl::step(&mut self.session, &mut self.render, &mut self.world, &mut self.actors, &mut self.play, &mut self.ui);
         app::bug_snapshot_glue::step(&mut self.session, input, &self.play, &self.actors);
         sweep::step(&mut self.actors, &self.world, &self.play);
         crate::scene::bot::run(&mut self.session, &self.world, &mut self.actors, &mut self.play, &mut self.ui);
@@ -446,6 +449,7 @@ fn main() {
     bug_snapshot::events::init(bug_snapshot::SnapshotConfig::load().max_event_lines);
     let ring = std::sync::Arc::new(crash_report::SharedLogRing::new(crash_log::log_lines_from_data()));
     crash_log::install(ring.clone()).ok();
+    crate::ctl::set_log_ring(ring.clone());
     let save_dir = args
         .value("--save-dir")
         .map(std::path::PathBuf::from)

@@ -334,3 +334,13 @@ Teleports the player to open flat plains well outside camp (`120..1200 m`), equi
 - `data/navigation.json`: navmesh voxel/tile/agent settings (`tileSizeM`, `cellSizeM`, `agentRadiusM`, budgets, follower/repath/door-open tolerances). Built per 24 m tile on a background thread (`nav-builder`) during live play or time-sliced on `--fixed-dt`.
 - F1 overlay: checkbox "Navmesh outline & agent paths (R90)" or `--f1-view=nav` (also accepts `nav_paths` / `paths`) draws boundary outlines, tile links, and active dog/companion/survivor polylines.
 - Scenes: `data/scenes/nav_dog_door.json` (`setup.nav_view`, `setup.nav_door_demo`: house + closed door demo with dog & companion outside) and `data/scenes/nav_town.json` (`Frostmere` town with navmesh outline). Render one: `flock /tmp/rotland-heavy.lock target/release/rotland --scene=data/scenes/nav_dog_door.json --save-dir=/tmp/r90-saves --out=/tmp/r90/door`.
+
+## rotctl: text control port (V3.1 C1, `tools/rot.sh`)
+The running game listens on 127.0.0.1 only when started with `--ctl` (or `--ctl=<port>`, default 47011). Dev and test
+only. `tools/rot.sh <command>` sends one line and prints the reply (about 20 tokens instead of a screenshot).
+- `tools/rot.sh start`: runs the play build hidden with `--ctl` and a scratch save folder; waits until `state` answers.
+- `tools/rot.sh quit` (or `stop`): closes the game.
+- Commands: `state`, `log [n]`, `cam`, `tp <x> <z>`, `tp territory <id>`, `tp town <key>`, `time <hour>`,
+  `give <item> [n]`, `spawn zombie [n]`, `ride horse` (teleports to the horse ride spot; no mount yet), `equip <item>`,
+  `press <key> [frames]`, `move <fwd|back|left|right> <s>`, `shot` (path of a picture in the save folder), `quit`, `help`.
+- Code: `rotland/src/ctl/` (parse, dispatcher, one file per group). Replies start `OK` or `ERR`.

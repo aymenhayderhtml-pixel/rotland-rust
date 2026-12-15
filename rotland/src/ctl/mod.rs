@@ -1,0 +1,70 @@
+//! rotctl (V3.1 C1): a text control port for the running game. Dev and test only: off unless the
+//! game gets `--ctl` (or `--ctl=<port>`). It listens on 127.0.0.1 only. One line in, one short
+//! line out: `tools/rot.sh <command>` sends it. Commands: see `help`.
+
+mod cmd_move;
+mod cmd_state;
+mod cmd_world;
+mod commands;
+mod parse;
+mod server;
+
+use std::sync::{Arc, Mutex};
+
+use crate::app::state::{ActorsState, PlaySide, RenderState, SessionState, UiState, WorldState};
+use commands::Ctx;
+use engine::{EngineArgs, Input};
+
+/// The port when `--ctl` is given without a number.
+pub const DEFAULT_PORT: u16 = 47011;
+
+static LOG_RING: Mutex<Option<Arc<crash_report::SharedLogRing>>> = Mutex::new(None);
+
+/// Turns the port on when the game has `--ctl` or `--ctl=<port>`.
+pub fn enable_from_args(args: &EngineArgs) {
+    let port = if args.flag("--ctl") {
+        Some(DEFAULT_PORT)
+    } else {
+        args.value("--ctl").and_then(|v| v.parse::<u16>().ok())
+    };
+    if let Some(port) = port {
+        server::bind(port);
+    }
+}
+
+/// Gives the port the game's log ring, so `log` can read the WARN and ERROR lines.
+pub fn set_log_ring(ring: Arc<crash_report::SharedLogRing>) {
+    if let Ok(mut guard) = LOG_RING.lock() {
+        *guard = Some(ring);
+    }
+}
+
+/// The last `n` WARN or ERROR lines of the game log (oldest first).
+fn log_tail(n: usize) -> Vec<String> {
+    let Ok(guard) = LOG_RING.lock() else { return Vec::new() };
+    let Some(ring) = guard.as_ref() else { return Vec::new() };
+    let lines: Vec<String> = ring
+        .snapshot()
+        .into_iter()
+        .filter(|l| l.contains(" WARN ") || l.contains(" ERROR "))
+        .collect();
+    lines[lines.len().saturating_sub(n)..].to_vec()
+}
+
+/// Once per frame, before the game's update: serves the waiting commands.
+pub fn step(
+    session: &mut SessionState,
+    render: &mut RenderState,
+    world: &mut WorldState,
+    actors: &mut ActorsState,
+    play: &mut PlaySide,
+    ui: &mut UiState,
+) {
+    let mut ctx = Ctx { session, render, world, actors, play, ui };
+    server::poll(&mut |line| commands::run(line, &mut ctx));
+}
+
+/// Once per frame, before the game's input: sends the queued `press` and `move` keys.
+pub fn script_input(input: &mut Input) {
+    cmd_move::script_input(input);
+}

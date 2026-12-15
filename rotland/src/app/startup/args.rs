@@ -49,6 +49,7 @@ pub(super) fn apply_scene_args(
 }
 
 pub(super) fn apply_session_args(args: &EngineArgs, session: &mut SessionState) {
+    crate::ctl::enable_from_args(args); // V3.1 C1: `--ctl[=port]` text control port (dev/test)
     session.die_at = args.value("--die-at").and_then(|v| v.parse().ok());
     session.save_at = args.value("--save-at").and_then(|v| v.parse().ok());
 }

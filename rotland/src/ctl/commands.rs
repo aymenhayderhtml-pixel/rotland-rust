@@ -1,0 +1,48 @@
+//! The dispatcher: one parsed command goes to one function (one file per group) and gives one reply.
+
+use super::cmd_move;
+use super::cmd_state;
+use super::cmd_world;
+use super::parse::{self, Cmd};
+use crate::app::state::{ActorsState, PlaySide, RenderState, SessionState, UiState, WorldState};
+
+/// Everything a command may read or change, borrowed from the game for one frame.
+pub struct Ctx<'a> {
+    pub session: &'a mut SessionState,
+    pub render: &'a mut RenderState,
+    pub world: &'a mut WorldState,
+    pub actors: &'a mut ActorsState,
+    pub play: &'a mut PlaySide,
+    pub ui: &'a mut UiState,
+}
+
+const HELP: &str = "OK commands: state | log [n] | tp <x> <z> | tp territory <id> | tp town <id> | time <hour> \
+| give <item> [n] | spawn zombie [n] | ride horse | equip <item> | press <key> [frames] \
+| move <fwd|back|left|right> <s> | cam | shot | quit";
+
+/// Runs one line and returns the reply (`OK ...` or `ERR ...`), without a newline.
+pub fn run(line: &str, ctx: &mut Ctx) -> String {
+    let cmd = match parse::parse(line) {
+        Ok(cmd) => cmd,
+        Err(e) => return format!("ERR {e}"),
+    };
+    match cmd {
+        Cmd::Help => HELP.to_string(),
+        Cmd::State => cmd_state::state(ctx),
+        Cmd::Log(n) => cmd_state::log(n),
+        Cmd::Cam => cmd_state::cam(ctx),
+        Cmd::Quit => {
+            ctx.session.quit = true;
+            "OK quit".to_string()
+        }
+        Cmd::Press { key, frames } => cmd_move::press(&key, frames),
+        Cmd::Move { dir, seconds } => cmd_move::walk(&dir, seconds),
+        Cmd::Shot => cmd_world::shot(ctx),
+        Cmd::Tp(target) => cmd_world::tp(ctx, target),
+        Cmd::Time(hour) => cmd_world::time(ctx, hour),
+        Cmd::Give { item, count } => cmd_world::give(ctx, &item, count),
+        Cmd::SpawnZombie(n) => cmd_world::spawn_zombies(ctx, n),
+        Cmd::Ride(kind) => cmd_world::ride(ctx, &kind),
+        Cmd::Equip(item) => cmd_world::equip(ctx, &item),
+    }
+}
