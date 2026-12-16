@@ -213,6 +213,11 @@ pub fn render_frame(
         (Some(play_state), Some(pack)) => play_state.claims.placed(&gpu.device, pack, &mut render.library),
         _ => Vec::new(),
     };
+    // v3.1 K1: the death bag lies where the player fell
+    let death_bag_placed = match (play.play.as_ref(), render.pack.as_ref()) {
+        (Some(play_state), Some(pack)) => crate::death_bag::placed(play_state.death_bag.as_ref(), &gpu.device, pack, &mut render.library),
+        _ => Vec::new(),
+    };
     // V10 P3 RF: freed towns draw their outpost stall and supply crates
     let reclaim_placed = match render.pack.as_ref() {
         Some(pack) => play.reclaim.placed(&gpu.device, pack, &mut render.library),
@@ -248,6 +253,7 @@ pub fn render_frame(
     .chain(trap_placed.iter())
     .chain(cart_placed.iter())
     .chain(claim_placed.iter())
+    .chain(death_bag_placed.iter())
     .chain(reclaim_placed.iter())
     .chain(livestock_placed.iter())
     .chain(vine_placed.iter())
@@ -297,6 +303,7 @@ pub fn render_frame(
     .chain(nest_placed.iter().map(crate::props::PropGroup::One))
     .chain(cart_placed.iter().map(crate::props::PropGroup::One))
     .chain(claim_placed.iter().map(crate::props::PropGroup::One))
+    .chain(death_bag_placed.iter().map(crate::props::PropGroup::One))
     .chain(livestock_placed.iter().map(crate::props::PropGroup::One))
     .chain(vine_placed.iter().map(crate::props::PropGroup::One))
     .chain(mine_props.iter().map(crate::props::PropGroup::One))

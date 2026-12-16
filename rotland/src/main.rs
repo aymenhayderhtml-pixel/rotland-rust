@@ -124,6 +124,7 @@ mod metro_render;
 mod comfort_play;
 mod vehicle_bay; // new: V10 W6 V2 vehicle bay (fit car armor)
 mod claims; // new: V10 W4 B4 claim flags and safehouses
+mod death_bag; // new: v3.1 K1 the bag of items lost on death
 mod fatigue_play; // new: V10 W8 S7 fatigue bar
 mod journal_play; // new: V10 P6 the auto journal
 mod play;

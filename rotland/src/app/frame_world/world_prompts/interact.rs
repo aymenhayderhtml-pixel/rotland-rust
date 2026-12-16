@@ -132,6 +132,19 @@ pub(super) fn world_props_interact(
     }
     // V10-W3 B5: a placed workstation in front (collect ready goods or start a recipe)
     let mut station_used = false;
+    // v3.1 K1: E at the death bag takes the lost items back
+    if free_world && !play_state.has_prompt()
+        && let Some(prompt) = crate::death_bag::prompt(play_state, ppos)
+    {
+        play_state.set_prompt(prompt.to_string());
+        *other_dist = (*other_dist).min(crate::crates::INTERACT_RANGE);
+        if pressed && let Some(toast) = crate::death_bag::take(play_state) {
+            play_state.show_toast(toast);
+            play_state.hotbar.on_inventory_changed(&play_state.inventory);
+            station_used = true;
+            *pressed_out = false;
+        }
+    }
     if free_world && !play_state.has_prompt()
         && let Some((prompt, toast)) = play_state.camp.workstation_interact(
             ppos,

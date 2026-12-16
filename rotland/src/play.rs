@@ -135,6 +135,8 @@ pub struct PlayState {
     pub hygiene: game::hygiene::HygieneState,
     /// V10 W4 B4: claimed safehouses (claim flags, boards) from data/claims.json.
     pub claims: crate::claims::ClaimsPlay,
+    /// v3.1 K1: the items lost on the last death, waiting where the player fell.
+    pub death_bag: Option<game::difficulty::DeathBag>,
     /// V10 W8 S7: fatigue value and its numbers from data/fatigue.json.
     pub fatigue: crate::fatigue_play::FatiguePlay,
     pub night_vision: game::NightVision,
@@ -302,6 +304,7 @@ impl PlayState {
             }),
             hygiene: game::hygiene::HygieneState::new(),
             claims,
+            death_bag: None,
             fatigue: crate::fatigue_play::FatiguePlay::load(),
             night_vision: game::NightVision::new(),
             gadgets: crate::gadgets::GadgetsPlay::default(),

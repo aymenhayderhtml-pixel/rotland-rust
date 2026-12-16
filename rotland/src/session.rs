@@ -179,6 +179,11 @@ pub fn restore_play(file: &SaveFile, play: &mut PlayState) -> Vec<String> {
     {
         play.medical = m;
     }
+    if let Some(v) = file.systems.extra.get("death_bag")
+        && let Ok(bag) = serde_json::from_value(v.clone())
+    {
+        play.death_bag = Some(bag);
+    }
     if let Some(v) = file.systems.extra.get("night_vision")
         && let Ok(nv) = serde_json::from_value(v.clone())
     {
@@ -275,6 +280,12 @@ pub fn capture(base: Option<&SaveFile>, s: &Snapshot) -> SaveFile {
     }
     if let Ok(v) = serde_json::to_value(&s.play.night_vision) {
         sys.extra.insert("night_vision".into(), v);
+    }
+    // v3.1 K1: the death bag waits where the player fell
+    if let Some(bag) = &s.play.death_bag
+        && let Ok(v) = serde_json::to_value(bag)
+    {
+        sys.extra.insert("death_bag".into(), v);
     }
     // SAVE-001 / ARCH-002: All world state (campfires, looted, fallen trees, visited POIs, dropped) captured in ONE place
     let mut ws = sys.worldstate.clone().unwrap_or_default();
