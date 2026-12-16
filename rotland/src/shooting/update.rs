@@ -186,6 +186,7 @@ impl Shooting {
 
                 events.shots_fired += 1;
                 events.fired_weapon = Some(shot_weapon.id.clone());
+                crate::ctl::push_event(&format!("shot {} fired", shot_weapon.id));
                 events.noise = Some(shot_noise(&shot_weapon, eye));
 
                 let rays = fire_rays(&shot_weapon, eye, aim_dir, input.aiming, &mut self.rng);
@@ -202,7 +203,10 @@ impl Shooting {
                         let knockback = Vec3::new(damage.direction.x, 0.0, damage.direction.z)
                             .normalize_or_zero()
                             * shot_weapon.knockback;
-                        if targets.hit(target_id, damage, knockback) {
+                        let (amount, who) = (damage.amount, shot_weapon.id.clone());
+                        let killed = targets.hit(target_id, damage, knockback);
+                        crate::ctl::push_event(&format!("shot {who} hit {target_id} for {amount:.0}{}", if killed { ", KILL" } else { "" }));
+                        if killed {
                             events.kills += 1;
                         }
                     }

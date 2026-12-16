@@ -206,7 +206,10 @@ impl Combat {
             for hit in self.swing.update(dt, attacker, &zombies.melee_targets(), physics) {
                 self.hits += 1;
                 self.hit_ids.push(hit.target);
-                if zombies.melee_hit(hit.target, hit.damage, hit.knockback) {
+                let (amount, who) = (hit.damage.amount, self.weapon.as_ref().or(self.bash_weapon.as_ref()).map_or("hands", |w| w.id.as_str()).to_string());
+                let killed = zombies.melee_hit(hit.target, hit.damage, hit.knockback);
+                crate::ctl::push_event(&format!("melee {who} hit {} for {amount:.0}{}", hit.target, if killed { ", KILL" } else { "" }));
+                if killed {
                     self.kills += 1;
                 }
             }
