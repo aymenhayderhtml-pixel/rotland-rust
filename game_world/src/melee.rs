@@ -266,7 +266,13 @@ fn resolve(
             target.position.z - attacker.position.z,
         );
         let horizontal = offset.length();
-        let centre = target.position + Vec3::Y * CHEST_HEIGHT;
+        // A zombie can sink below the terrain (its capsule falls into it): hit it at the ground it stands on.
+        let feet = Vec3::new(
+            target.position.x,
+            target.position.y.max(physics.ground_height(target.position.x, target.position.z).unwrap_or(f32::MIN)),
+            target.position.z,
+        );
+        let centre = feet + Vec3::Y * CHEST_HEIGHT;
 
         // In range when the swing's sphere reaches the target's body, not only its centre.
         if origin.distance(centre) - target.radius > weapon.range {
@@ -286,7 +292,7 @@ fn resolve(
             CHEST_HEIGHT + horizontal * aim_pitch.tan(),
             depth,
         );
-        let point = Vec3::new(target.position.x, target.position.y + local_y, target.position.z);
+        let point = Vec3::new(feet.x, feet.y + local_y, feet.z);
         let zone = melee_depth::zone_for(local_y, depth);
 
         // A bleeding proc adds its extra damage to the same hit (there is no wound-over-time
