@@ -357,6 +357,7 @@ full replies of a script go to `/tmp/rotland-rotscript/<name>.log` (`--out <fold
 Steps:
 - a rotctl command (`tp 200 289.5`, `spawn zombie 1`, `press lmb 2`, ...): a reply starting with `ERR` fails the script.
 - `expect <regex>`: the last reply must match (`grep -E`), else FAIL.
+- `expect_not <regex>`: the last reply must NOT match.
 - `expect_log <regex>`: `log 50` must contain a match (it looks again for about 4 s, since a toast lands late).
 - `wait <seconds>`: sleep, at most 10.
 - `wait_until <regex> <max s>`: polls `state` every 0.5 s until it matches, else FAIL.

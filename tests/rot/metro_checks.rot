@@ -1,0 +1,7 @@
+# metro_checks: subway props sit underground on purpose; the props check must not call them buried.
+tp metro
+move fwd 3
+wait 5
+checks
+expect ^OK checks
+expect_not props:

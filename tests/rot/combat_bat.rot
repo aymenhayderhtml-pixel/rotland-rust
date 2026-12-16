@@ -1,15 +1,14 @@
-# combat_bat: walk up to a spawned zombie and swing the bat; a hit shows in the log
-# (the bat reaches 2 m, so the walk has to close the 8 m spawn gap first).
+# combat_bat: stand next to a spawned zombie, face it and swing the bat; a hit shows in the log
+# (the bat reaches 2 m; `goto` puts the player 1.5 m from it).
 tp 200 289.5
 spawn zombie 1
-move fwd 2.0
-wait 0.5
+goto walker:100
+face walker:100
 press lmb 2
 wait 0.5
 press lmb 2
 wait 0.5
-press lmb 2
-wait 0.5
+face walker:100
 press lmb 2
 wait 0.5
 press lmb 2

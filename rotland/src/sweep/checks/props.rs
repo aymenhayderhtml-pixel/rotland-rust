@@ -17,12 +17,20 @@ pub fn check(ctx: &Ctx) -> Vec<String> {
         return Vec::new();
     };
     let me = player.position;
+    // Props in subway stations and tunnels sit under the street on purpose.
+    let stations = ctx.world.world_gen.as_ref().map(|g| g.subway_stations()).unwrap_or_default();
+    let tunnels = world::metro::tunnel::subway_tunnels(&stations);
     let mut found = Vec::new();
     for chunk in streamer.chunks.values() {
         for p in &chunk.placed {
             let at = p.matrix.w_axis.truncate();
             let model = ctx.library.model_name(p.model).unwrap_or("?");
             if Vec2::new(at.x - me.x, at.z - me.z).length() > NEAR_M || INDOOR_PREFIXES.iter().any(|x| model.starts_with(x)) {
+                continue;
+            }
+            // Ceiling pieces sit just above the station box: also test 1.5 m lower.
+            let under = |q: glam::Vec3| crate::light_underground::underground_in_subway(&stations, &tunnels, q);
+            if under(at) || under(at - glam::Vec3::Y * 1.5) {
                 continue;
             }
             let ground = ctx.world.height(at.x, at.z);

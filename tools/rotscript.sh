@@ -8,7 +8,7 @@
 #   tools/rotscript.sh --out <folder>      where the logs go (default /tmp/rotland-rotscript)
 #   tools/rotscript.sh --bin <path>        the game binary (default target/play/rotland); bot.sh passes its --bin here
 #
-# Steps: a rotctl command (`tp 200 289.5`), `expect <regex>` (the last reply must match),
+# Steps: a rotctl command (`tp 200 289.5`), `expect <regex>` (the last reply must match), `expect_not <regex>` (must not),
 # `expect_log <regex>` (`log 50` must match), `wait <seconds>` (max 10),
 # `wait_until <regex> <max s>` (polls `state`), `goto_first <kind>` (`near 40 <kind>`, then
 # `goto` the nearest id). `#` comments and blank lines are skipped. A command whose reply
@@ -138,6 +138,18 @@ run_script() {
         if ! printf '%s\n' "$LAST_REPLY" | grep -Eq -- "$rest"; then
           failed=1; FAIL_LINE=$n; FAIL_STEP=$step
           FAIL_REPLY="${LAST_REPLY:-no reply yet}"
+          break
+        fi
+        ;;
+      expect_not)
+        if [ -z "$rest" ]; then
+          failed=1; FAIL_LINE=$n; FAIL_STEP=$step; FAIL_REPLY="expect_not needs a regex"
+          break
+        fi
+        printf '>>> %s\n' "$step" >>"$LOG"
+        if printf '%s\n' "$LAST_REPLY" | grep -Eq -- "$rest"; then
+          failed=1; FAIL_LINE=$n; FAIL_STEP=$step
+          FAIL_REPLY="$LAST_REPLY"
           break
         fi
         ;;
