@@ -1,9 +1,11 @@
 //! The dispatcher: one parsed command goes to one function (one file per group) and gives one reply.
 
 use super::cmd_act;
+use super::cmd_get;
 use super::cmd_check;
 use super::cmd_click;
 use super::cmd_region;
+use super::cmd_set;
 use super::cmd_goto;
 use super::cmd_move;
 use super::cmd_mount;
@@ -12,7 +14,7 @@ use super::cmd_pose;
 use super::cmd_ui;
 use super::cmd_state;
 use super::cmd_world;
-use super::parse::{self, Cmd};
+use super::parse::{self, Cmd, GetWhat, SetWhat};
 use crate::app::state::{ActorsState, PlaySide, RenderState, SessionState, UiState, WorldState};
 
 /// Everything a command may read or change, borrowed from the game for one frame.
@@ -28,7 +30,8 @@ pub struct Ctx<'a> {
 const HELP: &str = "OK commands: state | log [n] | tp <x> <z> | tp territory <id> | tp town <id> | tp mine | time <hour> \
 | give <item> [n] | drop <item> [n] | build <part|on|off> | spawn zombie [n] | ride <bike|motorbike|horse> | dismount | equip <item> \
 | press <key> [frames] | move <fwd|back|left|right> <s> | near [r] [kind] | goto <id> | act [frames] \
-| pose | ui | checks | click <x> <y> [lmb|rmb] | region | cam | shot [name] | save | quit";
+| pose | ui | checks | click <x> <y> [lmb|rmb] | region | cam | shot [name] | save | quit \
+| get <player|camera|entity <id>> | set <player.health|world.time> <n>";
 
 /// Runs one line and returns the reply (`OK ...` or `ERR ...`), without a newline.
 pub fn run(line: &str, ctx: &mut Ctx) -> String {
@@ -38,6 +41,15 @@ pub fn run(line: &str, ctx: &mut Ctx) -> String {
     };
     match cmd {
         Cmd::Help => HELP.to_string(),
+        Cmd::Get(what) => match what {
+            GetWhat::Player => cmd_get::player(ctx),
+            GetWhat::Camera => cmd_get::camera(ctx),
+            GetWhat::Entity(id) => cmd_get::entity(ctx, &id),
+        },
+        Cmd::Set(what) => match what {
+            SetWhat::PlayerHealth(v) => cmd_set::player_health(ctx, v),
+            SetWhat::WorldTime(h) => cmd_set::world_time(ctx, h),
+        },
         Cmd::State => cmd_state::state(ctx),
         Cmd::Log(n) => cmd_state::log(n),
         Cmd::Cam => cmd_state::cam(ctx),

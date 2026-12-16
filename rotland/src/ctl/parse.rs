@@ -15,10 +15,32 @@ pub enum TpTarget {
     Metro,
 }
 
+/// What `get` reads.
+#[derive(Debug, Clone, PartialEq)]
+pub enum GetWhat {
+    Player,
+    Camera,
+    /// An id from `near`.
+    Entity(String),
+}
+
+/// What `set` changes.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SetWhat {
+    /// Health, clamped to 0..max; 0 is a knock-down.
+    PlayerHealth(f32),
+    /// Hour of day, 0 to 24.
+    WorldTime(f32),
+}
+
 /// One parsed command line.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Cmd {
     Help,
+    /// Reads one game value (`get player`, `get camera`, `get entity <id>`).
+    Get(GetWhat),
+    /// Changes one game value (`set player.health <n>`, `set world.time <h>`).
+    Set(SetWhat),
     State,
     /// The last `n` WARN/ERROR log lines.
     Log(usize),
@@ -75,6 +97,8 @@ pub fn parse(line: &str) -> Result<Cmd, String> {
         "state" => Ok(Cmd::State),
         "log" => Ok(Cmd::Log(opt_num(rest.first(), 10)?)),
         "tp" => parse_tp(rest),
+        "get" => parse_get(rest),
+        "set" => parse_set(rest),
         "time" => {
             let hour = rest.first().ok_or("usage: time <hour>")?;
             Ok(Cmd::Time(hour.parse().map_err(|_| format!("bad hour: {hour}"))?))
@@ -132,6 +156,46 @@ pub fn parse(line: &str) -> Result<Cmd, String> {
         "quit" => Ok(Cmd::Quit),
         "save" => Ok(Cmd::Save),
         other => Err(format!("unknown: {other} (try help)")),
+    }
+}
+
+/// `get player | get camera | get entity <id>`.
+fn parse_get(rest: &[&str]) -> Result<Cmd, String> {
+    const VALID: &str = "valid keys: player, camera, entity <id>";
+    match rest {
+        ["player"] => Ok(Cmd::Get(GetWhat::Player)),
+        ["camera"] => Ok(Cmd::Get(GetWhat::Camera)),
+        // An id can hold a space (a tamed horse is `tamed:<name>`), so the words after `entity` are joined
+        ["entity", id @ ..] if !id.is_empty() => Ok(Cmd::Get(GetWhat::Entity(id.join(" ")))),
+        ["entity"] => Err("usage: get entity <id> (ids come from near)".to_string()),
+        [key, ..] => Err(format!("unknown get key: {key} ({VALID})")),
+        [] => Err(format!("usage: get <key> ({VALID})")),
+    }
+}
+
+/// `set player.health <n> | set world.time <h>`.
+fn parse_set(rest: &[&str]) -> Result<Cmd, String> {
+    const VALID: &str = "valid keys: player.health, world.time";
+    match rest {
+        ["player.health", v] => Ok(Cmd::Set(SetWhat::PlayerHealth(finite(v)?))),
+        ["world.time", v] => {
+            let hour = finite(v)?;
+            if (0.0..=24.0).contains(&hour) {
+                Ok(Cmd::Set(SetWhat::WorldTime(hour)))
+            } else {
+                Err(format!("world.time must be 0 to 24 (got {v})"))
+            }
+        }
+        [key, _] => Err(format!("unknown set key: {key} ({VALID})")),
+        _ => Err(format!("usage: set <key> <value> ({VALID})")),
+    }
+}
+
+/// A number word that is finite (not NaN or infinity).
+fn finite(word: &str) -> Result<f32, String> {
+    match word.parse::<f32>() {
+        Ok(v) if v.is_finite() => Ok(v),
+        _ => Err(format!("not a number: {word}")),
     }
 }
 
@@ -235,6 +299,36 @@ mod tests {
         assert!(parse("click 10 20 mmb").is_err());
         assert_eq!(parse("region"), Ok(Cmd::Region));
         assert_eq!(parse("tp metro"), Ok(Cmd::Tp(TpTarget::Metro)));
+    }
+
+    #[test]
+    fn parses_get_forms() {
+        assert_eq!(parse("get player"), Ok(Cmd::Get(GetWhat::Player)));
+        assert_eq!(parse("get camera"), Ok(Cmd::Get(GetWhat::Camera)));
+        assert_eq!(parse("get entity zombie:12"), Ok(Cmd::Get(GetWhat::Entity("zombie:12".into()))));
+        assert_eq!(parse("get entity wild:5"), Ok(Cmd::Get(GetWhat::Entity("wild:5".into()))));
+        assert_eq!(parse("get entity tamed:Bay horse"), Ok(Cmd::Get(GetWhat::Entity("tamed:Bay horse".into()))));
+        assert!(parse("get entity").is_err());
+        assert!(parse("get").is_err());
+        assert_eq!(parse("get food"), Err("unknown get key: food (valid keys: player, camera, entity <id>)".to_string()));
+    }
+
+    #[test]
+    fn parses_set_forms() {
+        assert_eq!(parse("set player.health 0"), Ok(Cmd::Set(SetWhat::PlayerHealth(0.0))));
+        assert_eq!(parse("set player.health 55.5"), Ok(Cmd::Set(SetWhat::PlayerHealth(55.5))));
+        assert_eq!(parse("set player.health -4"), Ok(Cmd::Set(SetWhat::PlayerHealth(-4.0))));
+        assert_eq!(parse("set world.time 12"), Ok(Cmd::Set(SetWhat::WorldTime(12.0))));
+        assert_eq!(parse("set world.time 24"), Ok(Cmd::Set(SetWhat::WorldTime(24.0))));
+        assert!(parse("set world.time 25").is_err());
+        assert!(parse("set world.time -1").is_err());
+        assert!(parse("set player.health lots").is_err());
+        assert!(parse("set player.health nan").is_err());
+        assert!(parse("set player.health").is_err());
+        assert_eq!(
+            parse("set stamina 3"),
+            Err("unknown set key: stamina (valid keys: player.health, world.time)".to_string())
+        );
     }
 
     #[test]

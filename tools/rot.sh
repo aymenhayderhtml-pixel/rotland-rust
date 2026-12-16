@@ -6,6 +6,8 @@
 #   tools/rot.sh --port 47012 state         another port (default 47011)
 #   tools/rot.sh start                      run the play build hidden with --ctl and a scratch save, wait until it answers
 #   tools/rot.sh quit                       close the game (same as `tools/rot.sh stop`)
+#   tools/rot.sh get player|camera|entity <id>   read values (player, camera eye, one thing from near)
+#   tools/rot.sh set player.health <n>|world.time <h>   set health (0 = downed) or the hour
 #   ROT_SAVE_DIR=<scratch folder> tools/rot.sh start   reuse that save folder (restart test)
 #   ROT_LOAD=1 ROT_SAVE_DIR=<folder> tools/rot.sh start   also load slot 1 from that folder
 set -u
@@ -65,7 +67,7 @@ start() {
 
 case "${1:-}" in
   "")
-    sed -n 2,9p "$0"
+    sed -n 2,12p "$0"
     exit 2
     ;;
   start)

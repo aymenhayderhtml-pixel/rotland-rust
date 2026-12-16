@@ -3,6 +3,7 @@
 //! line out: `tools/rot.sh <command>` sends it. Commands: see `help`.
 
 mod cmd_act;
+mod cmd_get;
 mod cmd_check;
 mod cmd_click;
 mod cmd_region;
@@ -12,6 +13,7 @@ mod cmd_mount;
 mod cmd_near;
 mod cmd_pose;
 mod cmd_ui;
+mod cmd_set;
 mod cmd_state;
 mod cmd_world;
 mod commands;
