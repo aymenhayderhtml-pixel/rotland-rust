@@ -256,3 +256,4 @@ Note: The game is now built in Rust (custom wgpu engine, see git history, `docs/
 | 2026-12-16 | owner | Death: bag drops at the death spot, player can walk back and take it (replaces LoseAll destroy). Town daytime horde difficulty: keep as is. Bat damage: owner unsure, keep. | owner answers |
 | 2026-12-16 | v3.1 W7c | Skills panel fits window (top-down cards), map Death label overlap skip, compass hidden under hub, built door: E open/close, Shift+E board up. | Esc on skills panel not tested via rotctl |
 | 2026-12-16 | v3.1 W8 | Death bag (owner): lost items drop in a backpack at the death spot, map marker, [E] Take your bag, saved; newest bag only. Checked in game: died to 12 walkers, took 48 items back. | death text still says 'lost N items' first; marker stays after taking |
+| 2026-12-16 | v3.1 W8b | Death text: 'Your bag (N items) is where you fell'; map Death pin cleared on take (code only). Playthrough 3 notes. | region orders not reachable by rotctl |

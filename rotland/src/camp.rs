@@ -227,11 +227,15 @@ impl Camp {
         } else {
             None
         };
-        let (count, value) = lost.map_or((0, 0), |l| (l.lost_count, l.lost_value));
+        let count = lost.map_or(0, |l| l.lost_count);
         if count == 0 && cash <= 0 {
             return "You died. Nothing was lost; the bank keeps your savings".to_string();
         }
-        format!("You died: lost {count} items (${value} worth) and ${cash} from your wallet. The bank keeps your savings")
+        let wallet = if cash > 0 { format!(" ${cash} lost from your wallet.") } else { String::new() };
+        if count == 0 {
+            return format!("You died.{wallet}");
+        }
+        format!("You died. Your bag ({count} items) is where you fell (marked on the map).{wallet}")
     }
 }
 
