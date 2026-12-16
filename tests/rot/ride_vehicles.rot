@@ -1,0 +1,11 @@
+# ride_vehicles: the motorbike camera, then the horse mount and its hand pose.
+ride motorbike
+expect ^OK riding
+cam
+expect ^OK cam dist [0-4]\.
+dismount
+expect ^OK
+ride horse
+wait 3
+pose
+expect ^OK pose horse .* L [0-9.]+ cm R [0-9.]+ cm

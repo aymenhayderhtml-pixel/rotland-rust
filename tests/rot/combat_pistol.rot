@@ -1,0 +1,16 @@
+# combat_pistol: the pistol fires (a fresh pistol is empty, so reload first).
+give pistol 1
+give pistol_ammo 30
+equip pistol
+expect ^OK equipped pistol$
+tp 200 289.5
+spawn zombie 1
+press r
+wait 1.5
+press lmb 2
+wait 0.5
+press lmb 2
+wait 0.5
+press lmb 2
+wait 0.5
+expect_log shot pistol (fired|hit)

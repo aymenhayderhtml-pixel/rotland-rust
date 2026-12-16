@@ -1,0 +1,9 @@
+# set_get: the two settable values read back through get/state.
+set player.health 40
+expect ^OK player.health 40
+get player
+expect hp 40/
+set world.time 12
+expect ^OK Time set to 12:00
+state
+expect hour 12:00

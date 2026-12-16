@@ -22,6 +22,7 @@ Scripts and shell tools:
 - `tools/owner_fps.sh` — the owner's end-of-round FPS check (close everything, run it): 3 city runs, average, logged in `docs/OWNER_FPS.md`.
 - `tools/gate.sh --quick` — fast check while fixing (clippy + the task's `Test:` tests), ends `QUICK: PASS`; the final run must be the full gate.
 - `tools/gate.sh --wave` — wave fixer run: like `--quick`, but the scope check is skipped (many helpers share the checkout) and with no test filter it runs the whole suite instead of skipping tests; ends `WAVE: PASS`. Still run the full gate once before committing.
+- `tools/rotscript.sh [names...]` — recorded rotctl test scripts (`tests/rot/*.rot`), each on a fresh hidden game; see "Recorded test scripts" at the end.
 - `tools/build_speed.sh` — times a small change's incremental build, tests and clippy.
 - `tools/perf_scenes.sh` — speed benchmark on scene files (R71): runs `data/scenes/<name>.json` at 1080p for `--seconds` (default 30), prints a table; `--json <file>` also writes avg FPS, p99 ms, draw calls and pass/fail (floor in `data/scene_bench.json`). Sets: `--set stress` (the 4 stress scenes), `--set metro --seconds 20 --bin target/play/rotland` still works (used by `owner_fps.sh`).
 - V10 P7: `data/scenes/bench_v10_engine.json` is the 60 s flythrough (forest, city, 100-zombie horde, mine, 15 s each). Its `bench_v10.stats.json` holds avg FPS, 1% low and frame ms per section; the pure logic is `rotland/src/bench_v10.rs`. Run: `tools/hidden.sh target/release/rotland --scene=data/scenes/bench_v10_engine.json --save-dir=<scratch> --out=<folder> --seconds=120 --no-picture` (give 120 s: loading eats time; the run quits itself at 60 s of game time) and read the `BENCH_V10 forest=.. city=.. horde=.. mine=.. avg=.. PASS` line. First result 2026-12-11: 39 / 33 / 33 / 61, avg 41.6.
@@ -344,3 +345,23 @@ only. `tools/rot.sh <command>` sends one line and prints the reply (about 20 tok
   `give <item> [n]`, `spawn zombie [n]`, `ride horse` (teleports to the horse ride spot; no mount yet), `equip <item>`,
   `press <key> [frames]`, `move <fwd|back|left|right> <s>`, `shot` (path of a picture in the save folder), `quit`, `help`.
 - Code: `rotland/src/ctl/` (parse, dispatcher, one file per group). Replies start `OK` or `ERR`.
+
+## Recorded test scripts (V3.1 W10, `tools/rotscript.sh`)
+
+`tests/rot/<name>.rot` is one test step per line. `tools/rotscript.sh [names...]` (default: every script)
+starts the play build hidden on its own port (47013) with a fresh scratch save for each script, runs the
+steps, always quits at the end (also after a failure), and prints one `PASS <name>` or
+`FAIL <name> line N: <step> -> <reply>` line per script plus a last `PASS n/n` (exit 1 on any FAIL). The
+full replies of a script go to `/tmp/rotland-rotscript/<name>.log` (`--out <folder>` changes the folder).
+
+Steps:
+- a rotctl command (`tp 200 289.5`, `spawn zombie 1`, `press lmb 2`, ...): a reply starting with `ERR` fails the script.
+- `expect <regex>`: the last reply must match (`grep -E`), else FAIL.
+- `expect_log <regex>`: `log 50` must contain a match (it looks again for about 4 s, since a toast lands late).
+- `wait <seconds>`: sleep, at most 10.
+- `wait_until <regex> <max s>`: polls `state` every 0.5 s until it matches, else FAIL.
+- `goto_first <kind>`: runs `near 40 <kind>` and `goto`s the nearest id (e.g. the first crate).
+- `#` comments and blank lines are skipped.
+
+Scripts so far: `state_basics`, `combat_bat`, `combat_pistol`, `ride_vehicles`, `crate_loot`, `set_get`,
+`death_bag`. `tools/bot.sh` runs them after its scenes and counts them in its total.

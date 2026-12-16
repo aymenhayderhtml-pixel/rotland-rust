@@ -1,0 +1,8 @@
+# death_bag: twelve zombies down the player; the death message names the bag.
+give bandage 3
+expect ^OK Gave
+tp 60 60
+expect ^OK Teleported
+spawn zombie 12
+wait_until hp 0/ 20
+expect_log Your bag

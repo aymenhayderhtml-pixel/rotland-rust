@@ -25,6 +25,11 @@ if [ ! -x "$BIN" ]; then
   exit 2
 fi
 
+# --out is wiped below: only scratch folders under /tmp are allowed
+case "$OUT" in
+  /tmp/?*) ;;
+  *) echo "${0##*/}: --out must be a folder under /tmp (it is deleted first): $OUT" >&2; exit 2 ;;
+esac
 rm -rf "$OUT"
 mkdir -p "$OUT"
 total=0
@@ -58,6 +63,20 @@ for scene in data/scenes/bot_*.json; do
     failed=$((failed + 1))
   fi
 done
+
+# V3.1 W10: the recorded rotctl test scripts (tests/rot/*.rot) run after the scenes and count too
+script_log="$(tools/rotscript.sh --out "$OUT/rotscript" 2>&1)"
+code=$?
+printf '%s\n' "$script_log"
+script_lines="$(printf '%s\n' "$script_log" | grep -E '^(PASS|FAIL) ' | grep -vE '^PASS [0-9]+/[0-9]+$')"
+script_checks="$(printf '%s\n' "$script_lines" | grep -c .)"
+script_pass="$(printf '%s\n' "$script_lines" | grep -c '^PASS .')"
+# A run that never got going (no scripts, no build) still counts as one failure
+if [ "$code" -ne 0 ] && [ "$script_checks" -eq 0 ]; then
+  script_checks=1
+fi
+total=$((total + script_checks))
+failed=$((failed + script_checks - script_pass))
 
 echo "TOTAL $total checks, $failed failed"
 [ "$failed" -eq 0 ]

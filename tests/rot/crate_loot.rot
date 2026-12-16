@@ -1,0 +1,7 @@
+# crate_loot: the nearest crate around camp opens and gives something (or is empty).
+tp territory camp
+expect ^OK Teleported
+goto_first crate
+press e 5
+wait 0.5
+expect_log Found:|Empty
