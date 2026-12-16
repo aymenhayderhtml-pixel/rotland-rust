@@ -32,7 +32,7 @@ const HELP: &str = "OK commands: state | log [n] | tp <x> <z> | tp territory <id
 | give <item> [n] | drop <item> [n] | build <part|on|off> | spawn zombie [n] | ride <bike|motorbike|horse> | dismount | equip <item> \
 | press <key> [frames] | move <fwd|back|left|right> <s> | near [r] [kind] | goto <id> | face <id> | act [frames] \
 | pose | ui | checks | click <x> <y> [lmb|rmb] | region | cam | shot [name] [small] [crop x y w h] | save | quit \
-| get <player|camera|entity <id>> | set <player.health|world.time> <n>";
+| get <player|camera|entity <id>> | ground <x> <z> | set <player.health|world.time> <n>";
 
 /// Runs one line and returns the reply (`OK ...` or `ERR ...`), without a newline.
 pub fn run(line: &str, ctx: &mut Ctx) -> String {
@@ -47,6 +47,7 @@ pub fn run(line: &str, ctx: &mut Ctx) -> String {
             GetWhat::Camera => cmd_get::camera(ctx),
             GetWhat::Entity(id) => cmd_get::entity(ctx, &id),
         },
+        Cmd::Ground(x, z) => cmd_get::ground(ctx, x, z),
         Cmd::Set(what) => match what {
             SetWhat::PlayerHealth(v) => cmd_set::player_health(ctx, v),
             SetWhat::WorldTime(h) => cmd_set::world_time(ctx, h),

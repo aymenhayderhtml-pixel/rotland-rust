@@ -7,6 +7,7 @@ use game::zombie::{AnimClip, BrainInput, Noise};
 use glam::{Vec2, Vec3};
 
 use super::frame::{LoopAcc, LoopCtx};
+use super::ground_lift::lift_target;
 use super::{flat, ms_since};
 use crate::zombies::specials::{self, PendingCall};
 use crate::zombies::types::{resolved_clip_name, ZombieFrame, GRAVITY};
@@ -338,6 +339,14 @@ impl Zombies {
             z.position = moved.position;
             z.velocity = moved.velocity;
             z.on_floor = moved.on_floor;
+            let (x, zp) = (z.position.x, z.position.z);
+            let terrain = ctx.terrain_height.and_then(|h| h(x, zp));
+            // Only a zombie with nothing under it: one on subway stairs stands below the street on purpose.
+            if !z.on_floor && let Some(y) = lift_target(z.position.y, terrain, || ctx.physics.ground_height(x, zp)) {
+                z.position.y = y;
+                z.velocity.y = 0.0;
+                z.on_floor = true;
+            }
         }
         acc.cpu_move += ms_since(t_move);
     }

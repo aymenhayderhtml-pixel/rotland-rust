@@ -11,6 +11,7 @@ use super::Zombies;
 
 mod body;
 mod frame;
+mod ground_lift;
 mod night_chase_glue;
 
 impl Zombies {

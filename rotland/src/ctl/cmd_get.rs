@@ -51,6 +51,8 @@ pub fn entity(ctx: &Ctx, id: &str) -> String {
     };
     let p = thing.at;
     let mut line = format!("OK {} {} pos {:.1} {:.1} {:.1}", thing.kind, thing.id, p.x, p.y, p.z);
+    let (terrain, physics) = ground_pair(ctx, p.x, p.z);
+    line.push_str(&format!(" above ground {:.2}", p.y - physics.unwrap_or(terrain)));
     if let Some((hp, state)) = zombie_stats(ctx, id).or_else(|| horse_stats(ctx, id)) {
         if let Some(hp) = hp {
             line.push_str(&format!(" hp {hp}"));
@@ -58,6 +60,18 @@ pub fn entity(ctx: &Ctx, id: &str) -> String {
         line.push_str(&format!(" state {state}"));
     }
     line
+}
+
+/// `ground <x> <z>`: terrain height and physics ground height (the ray hit, `none` if no collider).
+pub fn ground(ctx: &Ctx, x: f32, z: f32) -> String {
+    let (terrain, physics) = ground_pair(ctx, x, z);
+    let phys = physics.map_or("none".to_string(), |y| format!("{y:.2}"));
+    format!("OK ground {x:.1} {z:.1} terrain {terrain:.2} physics {phys}")
+}
+
+/// Terrain height and the physics ground under (x, z), from the same sources the zombies and player use.
+fn ground_pair(ctx: &Ctx, x: f32, z: f32) -> (f32, Option<f32>) {
+    (ctx.world.height(x, z), ctx.world.physics.ground_height(x, z))
 }
 
 /// Health and state of a zombie id (`kind:id`), when it is loaded.

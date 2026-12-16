@@ -43,6 +43,8 @@ pub enum Cmd {
     Get(GetWhat),
     /// Changes one game value (`set player.health <n>`, `set world.time <h>`).
     Set(SetWhat),
+    /// Ground heights at (x, z): terrain and physics (`ground <x> <z>`).
+    Ground(f32, f32),
     State,
     /// The last `n` WARN/ERROR log lines.
     Log(usize),
@@ -103,6 +105,10 @@ pub fn parse(line: &str) -> Result<Cmd, String> {
         "tp" => parse_tp(rest),
         "get" => parse_get(rest),
         "set" => parse_set(rest),
+        "ground" => match rest {
+            [x, z] => Ok(Cmd::Ground(finite(x)?, finite(z)?)),
+            _ => Err("usage: ground <x> <z>".to_string()),
+        },
         "time" => {
             let hour = rest.first().ok_or("usage: time <hour>")?;
             Ok(Cmd::Time(hour.parse().map_err(|_| format!("bad hour: {hour}"))?))

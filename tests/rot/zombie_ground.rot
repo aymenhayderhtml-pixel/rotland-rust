@@ -1,0 +1,7 @@
+# zombie_ground: a spawned walker must stand on the ground, not sink into it (P3-ZOMBIE-SINK).
+# `get entity` reports `above ground <m>` (feet height minus the physics ground, else terrain).
+tp 200 289.5
+spawn zombie 1
+wait 3
+get entity walker:100
+expect above ground -?0\.(0[0-9]|1[0-4]) 
