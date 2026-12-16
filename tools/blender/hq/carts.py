@@ -75,12 +75,13 @@ def build_hand_cart():
         for sy in (-1, 1):
             P.append(box("post", (0.07, 0.07, 0.42), (sx * 0.49, sy * 0.63, 0.66), C["wood_dark"]))
 
-    # Two pulling shafts with grips, angled up a little.
+    # Two pulling shafts rising to grips at the puller's hand height (Issue 014: the hands must
+    # reach them with the arms down; grip centre (+-0.28, -1.45, 0.90) = data/carts.json handGrip*).
     for sx in (-1, 1):
-        P.append(kit.tube("shaft", (sx * 0.42, -0.55, 0.5), (sx * 0.42, -1.35, 0.72), 0.035, C["wood_dark"], segs=8))
-        P.append(kit.tube("grip", (sx * 0.42, -1.35, 0.72), (sx * 0.42, -1.55, 0.72), 0.045, C["metal_dark"], segs=8))
-        P.append(box("brace", (0.04, 0.5, 0.04), (sx * 0.42, -0.85, 0.83), C["metal"], rot=(0.35, 0, 0)))
-    P.append(kit.tube("crossbar", (-0.42, -0.95, 0.58), (0.42, -0.95, 0.58), 0.025, C["metal"], segs=8))
+        P.append(kit.tube("shaft", (sx * 0.42, -0.55, 0.5), (sx * 0.28, -1.35, 0.90), 0.035, C["wood_dark"], segs=8))
+        P.append(kit.tube("grip", (sx * 0.28, -1.35, 0.90), (sx * 0.28, -1.55, 0.90), 0.045, C["metal_dark"], segs=8))
+        P.append(kit.tube("brace", (sx * 0.47, -0.6, 0.8), (sx * 0.38, -0.8, 0.64), 0.02, C["metal"], segs=6))
+    P.append(kit.tube("crossbar", (-0.35, -0.95, 0.70), (0.35, -0.95, 0.70), 0.025, C["metal"], segs=8))
 
     # Back legs and a small toolbox on the bed.
     for sx in (-1, 1):

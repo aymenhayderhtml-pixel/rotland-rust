@@ -13,6 +13,8 @@ pub fn pose(ctx: &mut Ctx) -> String {
         "car"
     } else if matches!(ctx.actors.riding, game::Riding::Boat(_)) {
         "boat"
+    } else if ctx.actors.carts.as_ref().is_some_and(|c| c.carts().hand_grabbed()) {
+        "cart"
     } else {
         "on foot"
     };

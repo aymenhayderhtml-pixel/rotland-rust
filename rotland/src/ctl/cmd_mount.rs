@@ -16,17 +16,24 @@ const CTL_BIKE_ID: &str = "ctl_bike";
 /// How far beside a bike the player stands to get on.
 const SIDE_M: f32 = 1.5;
 
-/// `ride bike|motorbike|horse`: the bike is the only motorbike in the game.
+/// `ride bike|motorbike|horse|cart`: the bike is the only motorbike in the game.
 pub fn ride(ctx: &mut Ctx, kind: &str) -> String {
     match kind {
         "bike" | "motorbike" => ride_bike(ctx),
         "horse" => ride_horse(ctx),
-        other => format!("ERR ride {other}: use bike, motorbike or horse"),
+        "cart" => grab_cart(ctx),
+        other => format!("ERR ride {other}: use bike, motorbike, horse or cart"),
     }
 }
 
 /// `dismount`: gets off the bike or the horse, the same as E.
 pub fn dismount(ctx: &mut Ctx) -> String {
+    if let Some(cart) = ctx.actors.carts.as_mut().and_then(|c| c.carts_mut().hand_mut())
+        && cart.grabbed
+    {
+        cart.grabbed = false;
+        return format!("OK let go of cart at {:.1} {:.1}", cart.pos.x, cart.pos.y);
+    }
     if ctx.actors.riding.bike_id().is_some() {
         return dismount_bike(ctx);
     }
@@ -40,6 +47,28 @@ pub fn dismount(ctx: &mut Ctx) -> String {
         Ok(()) => "OK dismounting horse".to_string(),
         Err(e) => format!("ERR {e}"),
     }
+}
+
+/// `ride cart`: puts the hand cart behind the player (pulled position) and grabs it, like a tap of E.
+fn grab_cart(ctx: &mut Ctx) -> String {
+    if !ctx.actors.riding.is_none() {
+        return "ERR get off first (dismount)".to_string();
+    }
+    let Some((pos, yaw)) = ctx.actors.player_ctrl.as_ref().map(|p| (p.position, p.yaw)) else {
+        return "ERR no player".to_string();
+    };
+    let Some(play) = ctx.actors.carts.as_mut() else {
+        return "ERR no cart system".to_string();
+    };
+    let back = play.config().hand_pull_distance_m;
+    let Some(cart) = play.carts_mut().hand_mut() else {
+        return "ERR no hand cart".to_string();
+    };
+    let at = glam::Vec2::new(pos.x, pos.z) - game::carts::yaw_forward(yaw) * back;
+    cart.pos = at;
+    cart.yaw = yaw;
+    cart.grabbed = true;
+    format!("OK riding cart at {:.1} {:.1}", at.x, at.y)
 }
 
 fn ride_bike(ctx: &mut Ctx) -> String {

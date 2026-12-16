@@ -130,7 +130,7 @@ pub fn parse(line: &str) -> Result<Cmd, String> {
             _ => Err("usage: spawn zombie [n]".to_string()),
         },
         "ride" => {
-            let kind = rest.first().ok_or("usage: ride <bike|motorbike|horse>")?;
+            let kind = rest.first().ok_or("usage: ride <bike|motorbike|horse|cart>")?;
             Ok(Cmd::Ride(kind.to_string()))
         }
         "dismount" => Ok(Cmd::Dismount),

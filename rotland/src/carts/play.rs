@@ -1,6 +1,6 @@
 //! The cart runtime: the two carts, their config, the E hold and the drawn models.
 
-use game::carts::{CartConfig, Carts, apply_save, hitch_pose, pull_pose, to_save};
+use game::carts::{CartConfig, Carts, apply_save, hand_grip_points, hitch_pose, pull_pose, to_save};
 use glam::{Vec2, Vec3};
 use serde_json::Value;
 
@@ -103,6 +103,18 @@ impl CartPlay {
         for cart in carts.all_mut() {
             cart.y = ground(cart.pos.x, cart.pos.y);
         }
+    }
+
+    /// Where the player's hands go while pulling the hand cart (Issue 014): the two grips, in the
+    /// player model's own frame (`pos` = feet, `yaw` = model yaw). `None` when no cart is pulled.
+    pub fn hand_goals(&self, pos: Vec3, yaw: f32) -> Option<humanoid::hand_goals::HandGoals> {
+        // The hand joint is the wrist, a little above the fist round the grip.
+        const WRIST_ABOVE_GRIP_M: f32 = 0.05; // new: DECISIONS 2026-12-16 (cart grip wrist offset)
+        let cart = self.carts.hand().filter(|c| c.grabbed)?;
+        let to_model = glam::Quat::from_rotation_y(-yaw);
+        let [left, right] = hand_grip_points(cart.pos, cart.y, cart.yaw, &self.cfg)
+            .map(|g| to_model * (g - pos) + Vec3::Y * WRIST_ABOVE_GRIP_M);
+        Some(humanoid::hand_goals::HandGoals { left, right })
     }
 
     /// Keeps each cart's solid box in the physics world where the cart is.

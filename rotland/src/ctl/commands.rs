@@ -29,7 +29,7 @@ pub struct Ctx<'a> {
 }
 
 const HELP: &str = "OK commands: state | log [n] | tp <x> <z> | tp territory <id> | tp town <id> | tp mine | time <hour> \
-| give <item> [n] | drop <item> [n] | build <part|on|off> | spawn zombie [n] | ride <bike|motorbike|horse> | dismount | equip <item> \
+| give <item> [n] | drop <item> [n] | build <part|on|off> | spawn zombie [n] | ride <bike|motorbike|horse|cart> | dismount | equip <item> \
 | press <key> [frames] | move <fwd|back|left|right> <s> | near [r] [kind] | goto <id> | face <id> | act [frames] \
 | pose | ui | checks | click <x> <y> [lmb|rmb] | region | cam | shot [name] [small] [crop x y w h] | save | quit \
 | get <player|camera|entity <id>> | ground <x> <z> | set <player.health|world.time> <n>";

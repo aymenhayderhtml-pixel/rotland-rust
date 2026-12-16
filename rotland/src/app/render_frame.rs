@@ -319,7 +319,10 @@ pub fn render_frame(
     );
     // Hands go to the bike or saddle goals only while riding those (F1-HANDS); the riders set them below
     if let Some(pv) = actors.player_visual.as_mut() {
-        pv.animator.set_hand_goals(None);
+        // Pulling the hand cart: both hands on its grips (Issue 014)
+        let on_foot = actors.riding.is_none();
+        let cart = actors.carts.as_ref().filter(|_| on_foot).zip(player_pose).and_then(|(c, p)| c.hand_goals(p.position, p.yaw));
+        pv.animator.set_hand_goals(cart);
     }
     if let Some((car_world, steer, flipped)) = player_pose::driven_car(actors) {
         player_pose::pose_car(

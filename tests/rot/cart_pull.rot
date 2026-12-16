@@ -1,0 +1,14 @@
+# cart_pull (Issue 014): pulling the hand cart, both hands hold its grips and the cart follows.
+# `pose` measures each hand to its grip; if the cart did not follow the walk, the grips would be
+# metres away and the cm check fails.
+ride cart
+expect ^OK riding cart
+wait 2
+pose
+expect ^OK pose cart .* L [0-4]\.[0-9] cm R [0-4]\.[0-9] cm
+move fwd 2
+wait 1
+pose
+expect ^OK pose cart .* L [0-4]\.[0-9] cm R [0-4]\.[0-9] cm
+dismount
+expect ^OK let go of cart

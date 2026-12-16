@@ -14,7 +14,6 @@ fn test_cfg() -> CartConfig {
             "handPullDistanceM": 2.0,
             "handMaxSpeedMps": 1000.0,
             "handWalkMul": 0.5,
-            "handYawLerp": 1000.0,
             "handSlots": 10,
             "handMaxWeight": 100.0,
             "trailerHitchGapM": 0.5,
@@ -158,4 +157,19 @@ fn carts_grabbed_flag_drives_the_walk_slowdown() {
     assert!(!carts.hand_grabbed());
     carts.hand_mut().expect("a hand cart").grabbed = true;
     assert!(carts.hand_grabbed());
+}
+
+#[test]
+fn carts_hand_grips_sit_at_the_pullers_sides() {
+    let cfg = CartConfig::default();
+    // Player at the origin facing yaw 0 (forward -z); the cart is caught up behind him.
+    let start = Vec2::new(0.0, cfg.hand_pull_distance_m);
+    let pose = pull_pose(start, 0.0, Vec2::ZERO, 0.0, &cfg, 0.1);
+    let [left, right] = hand_grip_points(pose.pos, 0.0, pose.yaw, &cfg);
+    let back = cfg.hand_pull_distance_m - cfg.hand_grip_forward_m;
+    assert!((left - glam::Vec3::new(-cfg.hand_grip_half_width_m, cfg.hand_grip_height_m, back)).length() < 0.01);
+    assert!((right - glam::Vec3::new(cfg.hand_grip_half_width_m, cfg.hand_grip_height_m, back)).length() < 0.01);
+    // Walking 1 m forward drags the cart 1 m and keeps the grips at the player.
+    let next = pull_pose(pose.pos, pose.yaw, Vec2::new(0.0, -1.0), 0.0, &cfg, 0.5);
+    assert!((next.pos.y - (pose.pos.y - 1.0)).abs() < 0.01);
 }

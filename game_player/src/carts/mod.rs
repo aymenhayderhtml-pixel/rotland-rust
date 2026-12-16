@@ -10,6 +10,6 @@ mod state;
 mod tests;
 
 pub use config::CartConfig;
-pub use follow::{hitch_pose, lerp_angle, pull_pose, wrap_pi, yaw_forward, yaw_of};
+pub use follow::{hand_grip_points, hitch_pose, lerp_angle, pull_pose, wrap_pi, yaw_forward, yaw_of};
 pub use save::{CARTS_SAVE_ID, apply_save, to_save};
 pub use state::{Cart, CartKind, Carts};

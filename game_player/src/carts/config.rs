@@ -15,8 +15,12 @@ pub struct CartConfig {
     pub hand_max_speed_mps: f32,
     /// Walk speed multiplier while pulling the hand cart (no sprint).
     pub hand_walk_mul: f32,
-    /// How quickly the hand cart turns to face the way it is pulled (1/s).
-    pub hand_yaw_lerp: f32,
+    /// Cart centre to the middle of its two grips, forward along the cart (model: -z), metres.
+    pub hand_grip_forward_m: f32,
+    /// Half the gap between the two grips, metres.
+    pub hand_grip_half_width_m: f32,
+    /// Grip height above the ground under the cart, metres.
+    pub hand_grip_height_m: f32,
     /// Storage slots of the hand cart.
     pub hand_slots: usize,
     /// Storage weight limit of the hand cart, in kg.
@@ -48,10 +52,12 @@ pub struct CartConfig {
 impl Default for CartConfig {
     fn default() -> Self {
         Self {
-            hand_pull_distance_m: 1.6,           // data: carts.json handPullDistanceM
+            hand_pull_distance_m: 1.5,           // data: carts.json handPullDistanceM
             hand_max_speed_mps: 8.0,             // data: carts.json handMaxSpeedMps
             hand_walk_mul: 0.65,                 // data: carts.json handWalkMul
-            hand_yaw_lerp: 8.0,                  // data: carts.json handYawLerp
+            hand_grip_forward_m: 1.45,           // data: carts.json handGripForwardM
+            hand_grip_half_width_m: 0.28,        // data: carts.json handGripHalfWidthM
+            hand_grip_height_m: 0.90,            // data: carts.json handGripHeightM
             hand_slots: 36,                      // data: carts.json handSlots
             hand_max_weight: 350.0,              // data: carts.json handMaxWeight
             trailer_hitch_gap_m: 2.5,            // data: carts.json trailerHitchGapM
