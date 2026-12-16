@@ -80,7 +80,13 @@ impl GroundDetailLayer {
         let buildings = &self.buildings;
         let biome_at = |p: Vec2| world_gen.biome(p.x, p.y);
         let height_at = |p: Vec2| world_gen.height(p.x, p.y);
-        let blocked = |p: Vec2| is_blocked(world_gen, p) || inside_any(buildings, p);
+        // No tufts in the underground station rooms (their roof is the terrain above them)
+        let stations = world_gen.subway_stations();
+        let blocked = |p: Vec2| {
+            is_blocked(world_gen, p)
+                || inside_any(buildings, p)
+                || world::metro::subway::in_station_rooms(&stations, p)
+        };
 
         for dz in -cell_range..=cell_range {
             for dx in -cell_range..=cell_range {

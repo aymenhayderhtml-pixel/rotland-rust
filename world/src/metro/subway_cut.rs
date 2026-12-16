@@ -17,11 +17,12 @@ pub fn cut_cells(stations: &[SubwayStation], coord: IVec2) -> Option<Vec<bool>> 
     let origin = Vec2::new(coord.x as f32, coord.y as f32) * CHUNK_SIZE_M;
     let far = origin + Vec2::splat(CHUNK_SIZE_M);
     let mut mask: Option<Vec<bool>> = None;
-    for shaft in stations.iter().flat_map(|st| st.shafts.iter()) {
-        let touches = shaft.cut_max.x > origin.x
-            && shaft.cut_min.x < far.x
-            && shaft.cut_max.y > origin.y
-            && shaft.cut_min.y < far.y;
+    // Shaft rectangles, then the underground rooms (hall, platform, strip) of each station.
+    let rects = stations.iter().flat_map(|st| {
+        st.shafts.iter().map(|s| (s.cut_min, s.cut_max)).chain(st.room_cuts.iter().copied())
+    });
+    for (cut_min, cut_max) in rects {
+        let touches = cut_max.x > origin.x && cut_min.x < far.x && cut_max.y > origin.y && cut_min.y < far.y;
         if !touches {
             continue;
         }
@@ -30,10 +31,7 @@ pub fn cut_cells(stations: &[SubwayStation], coord: IVec2) -> Option<Vec<bool>> 
             for i in 0..CUT_CELLS {
                 let c = origin
                     + Vec2::new((i as f32 + 0.5) * TERRAIN_CELL_M, (j as f32 + 0.5) * TERRAIN_CELL_M);
-                let inside = c.x >= shaft.cut_min.x
-                    && c.x <= shaft.cut_max.x
-                    && c.y >= shaft.cut_min.y
-                    && c.y <= shaft.cut_max.y;
+                let inside = c.x >= cut_min.x && c.x <= cut_max.x && c.y >= cut_min.y && c.y <= cut_max.y;
                 if inside {
                     cells[j * CUT_CELLS + i] = true;
                 }

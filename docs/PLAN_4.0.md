@@ -15,5 +15,10 @@ Add one line per idea: what, why, rough size. Small fixes go straight into the c
 - **rotctl watch mode:** `watch <field> <cond>` returns one line when something happens (hp < 50, zombie in 5 m), so
   helpers stop polling with `state`. Size: small-medium.
 
+## Engine
+- **Ground ready before actors:** zombies (and maybe the player after a teleport) fall before their ground collider has
+  streamed in (v3.1 W13: patched with a lift). Better: stream the physics ground first, or hold actors still until the
+  chunk under them has a collider. Size: medium.
+
 ## Gameplay / content
 - (add here)

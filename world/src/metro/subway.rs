@@ -213,6 +213,9 @@ pub struct SubwayStation {
     /// Union of hall, platform, stair and shafts, in world XZ.
     pub footprint_min: Vec2,
     pub footprint_max: Vec2,
+    /// Underground rooms (hall, platform, the strip between them) as cut rectangles in world XZ.
+    /// Terrain and grass are removed here so the earth does not poke through the rooms.
+    pub room_cuts: Vec<(Vec2, Vec2)>,
     pub hall_centre: Vec2,
     pub platform_centre: Vec2,
     /// Centre of each train car on the platform floor (world XZ).
@@ -278,6 +281,7 @@ fn build_station(
         shafts: Vec::new(),
         footprint_min: Vec2::ZERO,
         footprint_max: Vec2::ZERO,
+        room_cuts: Vec::new(),
         hall_centre: Vec2::ZERO,
         platform_centre: Vec2::ZERO,
         train_car_centres: Vec::new(),
@@ -301,15 +305,15 @@ fn build_station(
         - (plan.platform_centre_m[1] + sizes.platform_m[1] * 0.5);
     let stair_z = plan.hall_centre_m[1] - sizes.hall_m[1] * 0.5 - gap * 0.5;
     // The platform rectangle includes the track bed where the train parks.
-    let parts = [
-        world_bounds(&station, Vec2::from(plan.hall_centre_m), Vec2::from(sizes.hall_m)),
-        world_bounds(
-            &station,
-            Vec2::new(plan.platform_centre_m[0], (track_z + plan.platform_centre_m[1] + sizes.platform_m[1] * 0.5) * 0.5),
-            Vec2::new(sizes.platform_m[0], plan.platform_centre_m[1] + sizes.platform_m[1] * 0.5 - track_z),
-        ),
-        world_bounds(&station, Vec2::new(0.0, stair_z), Vec2::new(sizes.stair_opening_m[0], gap)),
-    ];
+    let hall_b = world_bounds(&station, Vec2::from(plan.hall_centre_m), Vec2::from(sizes.hall_m));
+    let platform_b = world_bounds(
+        &station,
+        Vec2::new(plan.platform_centre_m[0], (track_z + plan.platform_centre_m[1] + sizes.platform_m[1] * 0.5) * 0.5),
+        Vec2::new(sizes.platform_m[0], plan.platform_centre_m[1] + sizes.platform_m[1] * 0.5 - track_z),
+    );
+    let strip_b = world_bounds(&station, Vec2::new(plan.platform_centre_m[0], stair_z), Vec2::new(sizes.platform_m[0], gap));
+    station.room_cuts = vec![hall_b, platform_b, strip_b];
+    let parts = [hall_b, platform_b, world_bounds(&station, Vec2::new(0.0, stair_z), Vec2::new(sizes.stair_opening_m[0], gap))];
     let mut min = Vec2::splat(f32::MAX);
     let mut max = Vec2::splat(f32::MIN);
     let shaft_parts = station.shafts.iter().map(|s| (s.cut_min, s.cut_max));
@@ -370,6 +374,11 @@ fn in_footprint(st: &SubwayStation, p: Vec2) -> bool {
         && p.x <= st.footprint_max.x
         && p.y >= st.footprint_min.y
         && p.y <= st.footprint_max.y
+}
+
+/// True when `p` (world XZ) is over an underground room of any station (hall, platform or strip).
+pub fn in_station_rooms(stations: &[SubwayStation], p: Vec2) -> bool {
+    stations.iter().any(|st| st.room_cuts.iter().any(|&(lo, hi)| p.x >= lo.x && p.x <= hi.x && p.y >= lo.y && p.y <= hi.y))
 }
 
 /// True when a world point is underground in a station: inside the footprint and more than

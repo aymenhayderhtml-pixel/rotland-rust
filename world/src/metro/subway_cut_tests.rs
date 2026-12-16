@@ -40,6 +40,7 @@ fn cut_mask_covers_exactly_the_shaft_cells() {
             // Only this shaft: a station-shaped slice holding just it.
             let mut alone = station.clone();
             alone.shafts = vec![shaft.clone()];
+            alone.room_cuts.clear();
             let alone = [alone];
             // Count the cut cells over every chunk the shaft's rectangle touches.
             let lo = chunk_of(shaft.cut_min);
@@ -62,7 +63,8 @@ fn cut_mask_covers_exactly_the_shaft_cells() {
 
 #[test]
 fn mask_is_row_major_and_marks_the_cut_corner_cell() {
-    let st = stations();
+    let mut st = stations();
+    st[0].room_cuts.clear(); // the rooms touch this corner: keep only the shaft
     let shaft = &st[0].shafts[0];
     let coord = chunk_of(shaft.cut_min);
     let mask = cut_cells(&st, coord).expect("a chunk with a shaft has a mask");
@@ -75,4 +77,12 @@ fn mask_is_row_major_and_marks_the_cut_corner_cell() {
     if i > 0 {
         assert!(!mask[j * CUT_CELLS + i - 1]);
     }
+}
+
+#[test]
+fn station_hall_is_a_room_cut_and_far_street_is_not() {
+    let st = stations();
+    let hall = st[0].hall_centre;
+    assert!(crate::metro::subway::in_station_rooms(&st, hall), "hall centre must be cut");
+    assert!(!crate::metro::subway::in_station_rooms(&st, hall + Vec2::new(0.0, 400.0)));
 }
