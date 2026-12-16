@@ -71,7 +71,7 @@ impl UiLayer {
     ) -> Vec<wgpu::CommandBuffer> {
         let mut raw_input = self.state.take_egui_input(window);
         let pointer = std::mem::take(&mut self.pending_pointer);
-        push_scripted_pointer(&mut raw_input, &self.ctx, window.inner_size(), pointer);
+        push_scripted_pointer(&mut raw_input, &self.ctx, pointer);
         if let Some(step) = self.fixed_step {
             // HUD animations read egui's clock: in scene runs it moves by the fixed step, not the wall clock
             self.ui_frames += 1;
@@ -159,17 +159,14 @@ impl UiLayer {
     }
 }
 
-/// Turns scripted pointer steps (1920x1080 pixels) into egui events for this window and scale.
+/// Turns scripted pointer steps (window pixels, as `shot` pictures) into egui events for this scale.
 fn push_scripted_pointer(
     raw: &mut egui::RawInput,
     ctx: &egui::Context,
-    size: winit::dpi::PhysicalSize<u32>,
     steps: Vec<ScriptedPointer>,
 ) {
     let ppp = ctx.pixels_per_point().max(0.01);
-    let to_pos = |x: f32, y: f32| {
-        egui::pos2(x * size.width as f32 / 1920.0 / ppp, y * size.height as f32 / 1080.0 / ppp)
-    };
+    let to_pos = |x: f32, y: f32| egui::pos2(x / ppp, y / ppp);
     for step in steps {
         match step {
             ScriptedPointer::Move { x, y } => raw.events.push(egui::Event::PointerMoved(to_pos(x, y))),

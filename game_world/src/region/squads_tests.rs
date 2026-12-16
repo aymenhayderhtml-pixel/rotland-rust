@@ -44,8 +44,8 @@ fn send_rules_checked() {
     assert_eq!(send(&mut s, "nope", "farm", 5, "scout"), Err("unknown place".into()));
     assert_eq!(send(&mut s, "home", "nope", 5, "scout"), Err("unknown place".into()));
     assert_eq!(send(&mut s, "wild", "farm", 5, "scout"), Err("not your holding".into()));
-    assert_eq!(send(&mut s, "home", "farm", 20, "scout"), Err("not enough people".into()));
-    assert_eq!(send(&mut s, "home", "farm", 21, "scout"), Err("not enough people".into()));
+    assert_eq!(send(&mut s, "home", "farm", 20, "scout"), Err("Only 19 people can go".into()));
+    assert_eq!(send(&mut s, "home", "farm", 21, "scout"), Err("Only 19 people can go".into()));
     assert_eq!(send(&mut s, "home", "far2", 5, "scout"), Err("too far".into()));
     assert_eq!(send(&mut s, "home", "farm", 5, "attack"), Err("not an enemy".into()));
     assert_eq!(send(&mut s, "home", "wild", 5, "defend"), Err("not your holding".into()));
@@ -64,6 +64,49 @@ fn send_rules_checked() {
     send(&mut two, "home", "wild", 4, "scout").unwrap();
     assert_eq!(two.squads[0].days_left, 2);
     assert_eq!(two.get("home").unwrap().population, 16);
+}
+
+#[test]
+fn camp_keeps_one_person_at_home() {
+    let cfg = cfg();
+    let mut s = RegionState::new(&cfg, 3);
+    s.territories.iter_mut().find(|t| t.id == "home").unwrap().population = 6;
+    let order = |size: u32| RegionOrder::SendSquad {
+        from: "home".into(),
+        to: "farm".into(),
+        size,
+        mission: "scout".into(),
+    };
+    assert_eq!(s.apply_order(&cfg, &order(6)), Err("Only 5 people can go".into()));
+    s.apply_order(&cfg, &order(5)).unwrap();
+    assert_eq!(s.get("home").unwrap().population, 1);
+    assert_eq!(s.apply_order(&cfg, &order(1)), Err("No one can go: keep 1 at home".into()));
+    assert_eq!(s.squads.len(), 1);
+}
+
+#[test]
+fn captured_empty_holding_keeps_the_survivors() {
+    let cfg = cfg();
+    let mut s = RegionState::new(&cfg, 7);
+    s.territories.iter_mut().find(|t| t.id == "dead").unwrap().horde = 5.0;
+    s.apply_order(
+        &cfg,
+        &RegionOrder::SendSquad {
+            from: "home".into(),
+            to: "dead".into(),
+            size: 10,
+            mission: "attack".into(),
+        },
+    )
+    .unwrap();
+    s.tick_day(&cfg);
+    let dead = s.get("dead").unwrap();
+    assert_eq!(dead.owner, "player");
+    assert!(dead.population > 0);
+    assert_eq!(s.squads[0].size, 0);
+    s.tick_day(&cfg);
+    assert!(s.squads.is_empty());
+    assert_eq!(s.get("home").unwrap().population, 10);
 }
 
 #[test]
@@ -95,8 +138,10 @@ fn attack_wins_cuts_horde_takes_owner_and_people_return() {
     assert_eq!(s.squads.len(), 1);
     assert_eq!(s.squads[0].phase, SquadPhase::Return);
     assert_eq!(s.squads[0].outcome, "won");
+    // Captured while empty: the survivors stay there as its people, none walk home.
     let survivors = s.squads[0].size;
-    assert!(survivors > 0 && survivors < 10);
+    assert_eq!(survivors, 0);
+    assert!(s.get("dead").unwrap().population > 0);
 
     let day2 = s.tick_day(&cfg);
     assert!(s.squads.is_empty());

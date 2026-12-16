@@ -111,8 +111,14 @@ pub fn send_squad(
     if from_t.owner != "player" {
         return Err("not your holding".into());
     }
-    if from_t.population <= size {
-        return Err("not enough people".into());
+    // The holding always keeps at least 1 person at home.
+    let max_send = from_t.population.saturating_sub(1);
+    if size > max_send {
+        return Err(if max_send == 0 {
+            "No one can go: keep 1 at home".into()
+        } else {
+            format!("Only {max_send} people can go")
+        });
     }
     let steps = steps_between(cfg, from, to).ok_or_else(|| "too far".to_string())?;
     if steps == 0 || steps > cfg.squads.max_target_steps.max(1) {
@@ -213,6 +219,11 @@ fn resolve_attack(
                 to: "player".to_string(),
             });
         }
+    }
+    // A captured empty holding (pop 0) would stay empty forever: the survivors stay there as its people.
+    if won && s.territories[idx].owner == "player" && s.territories[idx].population == 0 {
+        s.territories[idx].population = survivors.max(1);
+        return ("won".to_string(), 0);
     }
     (if won { "won" } else { "lost" }.to_string(), survivors)
 }

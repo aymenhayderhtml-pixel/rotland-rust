@@ -48,7 +48,7 @@ pub enum Cmd {
     /// The sweeper checks, run now.
     Checks,
     Equip(String),
-    /// Moves the cursor to screen pixel (x, y) of a 1920x1080 screen and clicks it (left, or right when `right`).
+    /// Moves the cursor to window pixel (x, y), the same space as `shot` pictures, and clicks it (left, or right when `right`).
     Click { x: f32, y: f32, right: bool },
     /// Every region territory: id, owner, population, food, defence, threat and focus, one line each.
     Region,
@@ -151,7 +151,7 @@ fn parse_tp(rest: &[&str]) -> Result<Cmd, String> {
     }
 }
 
-/// `click <x> <y> [lmb|rmb]`: pixel x and y on a 1920x1080 screen; the button defaults to left.
+/// `click <x> <y> [lmb|rmb]`: window pixel x and y (as `shot` pictures); the button defaults to left.
 fn parse_click(rest: &[&str]) -> Result<Cmd, String> {
     const USAGE: &str = "usage: click <x> <y> [lmb|rmb]";
     let [x, y, tail @ ..] = rest else { return Err(USAGE.to_string()) };

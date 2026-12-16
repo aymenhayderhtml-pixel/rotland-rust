@@ -60,7 +60,7 @@ pub(super) fn draw_map_canvas(
     draw_legend(ui, factions);
 }
 
-/// Stores each territory centre in 1920x1080 screen pixels, so rotctl `click` can hit it.
+/// Stores each territory centre in window pixels (as `shot` pictures), so rotctl `click` can hit it.
 fn store_centres(
     ui: &egui::Ui,
     cfg: &RegionConfig,
@@ -68,13 +68,8 @@ fn store_centres(
     bounds: ([f32; 2], [f32; 2]),
     rect: Rect,
 ) {
-    let screen = ui.ctx().content_rect();
-    let to_px = |p: Pos2| {
-        [
-            (p.x / screen.width().max(1.0) * 1920.0).round() as i32,
-            (p.y / screen.height().max(1.0) * 1080.0).round() as i32,
-        ]
-    };
+    let ppp = ui.ctx().pixels_per_point().max(0.01);
+    let to_px = |p: Pos2| [(p.x * ppp).round() as i32, (p.y * ppp).round() as i32];
     ui_state.centres = cfg
         .territories
         .iter()

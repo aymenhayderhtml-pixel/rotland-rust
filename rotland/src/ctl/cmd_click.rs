@@ -1,4 +1,4 @@
-//! `click <x> <y> [lmb|rmb]`: moves the scripted cursor to a pixel and clicks, so egui panels
+//! `click <x> <y> [lmb|rmb]`: moves the scripted cursor to a window pixel and clicks, so egui panels
 //! (region map, bag) get it. One step per frame: move, press, release.
 
 use std::collections::VecDeque;
@@ -10,7 +10,7 @@ use winit::event::MouseButton;
 
 static STEPS: Mutex<VecDeque<ScriptedPointer>> = Mutex::new(VecDeque::new());
 
-/// Queues the move and the click at pixel (x, y) of a 1920x1080 screen. Returns the reply text.
+/// Queues the move and the click at window pixel (x, y), the same space as `shot` pictures. Returns the reply text.
 pub fn click(x: f32, y: f32, right: bool) -> String {
     let button = if right { MouseButton::Right } else { MouseButton::Left };
     if let Ok(mut q) = STEPS.lock() {

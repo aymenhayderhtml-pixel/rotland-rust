@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use winit::event::MouseButton;
 use winit::keyboard::KeyCode;
 
-/// One scripted pointer step for the UI (rotctl `click`). `x`, `y` are pixels on a 1920x1080 screen.
+/// One scripted pointer step for the UI (rotctl `click`). `x`, `y` are window pixels (as `shot` pictures).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ScriptedPointer {
     Move { x: f32, y: f32 },
