@@ -141,3 +141,22 @@ fn tunnel_walls_and_outside_are_not_tunnel_underground() {
     assert!(!tunnel_contains_underground(t, mid + side * 4.0), "4 m off the centre is outside the bore");
     assert!(!tunnel_contains_underground(t, mid - side * 4.0), "4 m off the centre on the far side too");
 }
+
+// Station ceiling lamps: six warm spots over the hall, inside the station footprint, under the ceiling.
+#[test]
+fn station_lamps_hang_over_the_hall_inside_the_station() {
+    use crate::light_underground::station_lamp_lights;
+    let stations = stations();
+    let st = &stations[0];
+    let cfg = SubwayDarkConfig::from_repo().expect("data/subway_dark.json must load").station_lamps;
+    let lamps = station_lamp_lights(st, &cfg);
+    assert_eq!(lamps.len(), cfg.offsets_m.len());
+    for l in &lamps {
+        assert!((l.position.y - (st.hall_floor_y + cfg.ceiling_m)).abs() < 1e-4, "lamp sits at the ceiling");
+        assert!(is_underground(&stations, Vec3::new(l.position.x, st.hall_floor_y + 1.0, l.position.z)));
+        assert_eq!(l.direction, Vec3::NEG_Y);
+    }
+    // The lamps spread over the hall: the first and the last are at least 10 m apart.
+    let spread = lamps[0].position.distance(lamps[lamps.len() - 1].position);
+    assert!(spread > 10.0, "lamps spread over the hall: {spread}");
+}

@@ -190,7 +190,9 @@ pub(super) fn build_lighting<'items, 'placed>(
     );
     // Inside the mine the mine lamps replace the small outdoor lights (nearest first).
     let lamp_src: &[SpotLight] = if ctx.mine.inside { &ctx.mine.lamps } else { &small.lights };
-    for (dst, src) in lighting.lamps.iter_mut().zip(lamp_src.iter()) {
+    // Underground in a station its ceiling lamps come first (data/subway_dark.json stationLamps)
+    let station_lamps = ctx.play_subway.lamps();
+    for (dst, src) in lighting.lamps.iter_mut().zip(station_lamps.iter().chain(lamp_src.iter())) {
         *dst = Some(*src);
     }
     // V10-W2: powered floodlights take the next free lamp slots (at most 4, from data/power.json).

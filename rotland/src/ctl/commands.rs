@@ -6,6 +6,7 @@ use super::cmd_check;
 use super::cmd_click;
 use super::cmd_region;
 use super::cmd_set;
+use super::cmd_face;
 use super::cmd_goto;
 use super::cmd_move;
 use super::cmd_mount;
@@ -29,7 +30,7 @@ pub struct Ctx<'a> {
 
 const HELP: &str = "OK commands: state | log [n] | tp <x> <z> | tp territory <id> | tp town <id> | tp mine | time <hour> \
 | give <item> [n] | drop <item> [n] | build <part|on|off> | spawn zombie [n] | ride <bike|motorbike|horse> | dismount | equip <item> \
-| press <key> [frames] | move <fwd|back|left|right> <s> | near [r] [kind] | goto <id> | act [frames] \
+| press <key> [frames] | move <fwd|back|left|right> <s> | near [r] [kind] | goto <id> | face <id> | act [frames] \
 | pose | ui | checks | click <x> <y> [lmb|rmb] | region | cam | shot [name] | save | quit \
 | get <player|camera|entity <id>> | set <player.health|world.time> <n>";
 
@@ -77,6 +78,7 @@ pub fn run(line: &str, ctx: &mut Ctx) -> String {
         Cmd::Dismount => cmd_mount::dismount(ctx),
         Cmd::Near { radius, kind } => cmd_near::near(ctx, radius, kind.as_deref()),
         Cmd::Goto(id) => cmd_goto::goto(ctx, &id),
+        Cmd::Face(id) => cmd_face::face(ctx, &id),
         Cmd::Act(frames) => cmd_act::act(ctx, frames),
         Cmd::Pose => cmd_pose::pose(ctx),
         Cmd::Ui => cmd_ui::ui(ctx),

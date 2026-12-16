@@ -18,7 +18,7 @@ mod tests_gun;
 #[cfg(test)]
 mod tests_magazine;
 
-pub use aim::{aim_fov, FIRST_PERSON_AIM_FOV, THIRD_PERSON_AIM_FOV};
+pub use aim::{aim_fov, converged_shot, FIRST_PERSON_AIM_FOV, THIRD_PERSON_AIM_FOV};
 pub use events::{ShootEvents, ShootInput, ShotImpact};
 pub use targets::TargetWorld;
 

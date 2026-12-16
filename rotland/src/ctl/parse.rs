@@ -61,6 +61,8 @@ pub enum Cmd {
     Near { radius: f32, kind: Option<String> },
     /// Teleports next to the thing with this id (ids come from `near`), facing it.
     Goto(String),
+    /// Turns the player and camera to face an id from `near`, without moving.
+    Face(String),
     /// Presses the use key for `frames` (0 = a tap) and reports the prompt the game showed.
     Act(u32),
     /// Hand bones against the grip, handlebar and rein targets, in cm.
@@ -128,6 +130,10 @@ pub fn parse(line: &str) -> Result<Cmd, String> {
         "goto" => {
             let id = rest.first().ok_or("usage: goto <id> (ids come from near)")?;
             Ok(Cmd::Goto(id.to_string()))
+        }
+        "face" => {
+            let id = rest.first().ok_or("usage: face <id> (ids come from near)")?;
+            Ok(Cmd::Face(id.to_string()))
         }
         "act" => Ok(Cmd::Act(opt_num(rest.first(), 0)?)),
         "pose" => Ok(Cmd::Pose),
@@ -281,6 +287,8 @@ mod tests {
         assert_eq!(parse("near 30 door"), Ok(Cmd::Near { radius: 30.0, kind: Some("door".into()) }));
         assert_eq!(parse("goto door_12"), Ok(Cmd::Goto("door_12".into())));
         assert!(parse("goto").is_err());
+        assert_eq!(parse("face zombie:7"), Ok(Cmd::Face("zombie:7".into())));
+        assert!(parse("face").is_err());
         assert_eq!(parse("act"), Ok(Cmd::Act(0)));
         assert_eq!(parse("act 40"), Ok(Cmd::Act(40)));
         assert_eq!(parse("shot door"), Ok(Cmd::Shot(Some("door".into()))));

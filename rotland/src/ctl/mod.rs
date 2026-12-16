@@ -7,6 +7,7 @@ mod cmd_get;
 mod cmd_check;
 mod cmd_click;
 mod cmd_region;
+mod cmd_face;
 mod cmd_goto;
 mod cmd_move;
 mod cmd_mount;

@@ -10,6 +10,16 @@
   "fogColor": [0.01, 0.01, 0.012],
   "skyStrength": 0.0,
   "skyStrengthWhy": "R46b 2026-11-28: the background sky and below-horizon ground paint showed as a pale patch through gaps in the station walls; 0 = black",
+  "stationLamps": {
+    "offsetsM": [[-6, -3], [0, -3], [6, -3], [-6, 3], [0, 3], [6, 3]],
+    "offsetsWhy": "Claude default 2026-12-16: six ceiling lamps over the 24 x 14 m station hall, from the hall centre (station frame, x along the platform)",
+    "ceilingM": 2.7,
+    "rgb": [1.0, 0.67, 0.35],
+    "rangeM": 10.0,
+    "energy": 0.8,
+    "angleDeg": 180.0,
+    "stationLampsWhy": "Claude default 2026-12-16: same warm look and energy as the mine lamps (data/inside_worlds.json), so a station is moody, not bright"
+  },
   "hintText": "Too dark. Press F for the flashlight.",
   "hintWhy": "Claude default 2026-11-28: the one-time notice when the player is underground with the flashlight off (task 05 shows it)"
 }

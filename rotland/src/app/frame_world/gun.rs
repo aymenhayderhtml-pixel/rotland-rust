@@ -101,12 +101,24 @@ fn run_shoot(
 ) -> Option<shooting::ShootEvents> {
     let play_state = play.play.as_mut()?;
     let animal_bonus = play_state.camp.skills.get_bonus("animalDamage");
+    // Third person: the camera ray finds the point under the crosshair and the shot leaves the gun toward
+    // it (shooting::converged_shot), so a zombie close to the player is hit. First person keeps the eye.
+    let eye = render.camera.position;
+    let forward = render.camera.forward();
+    let range = play_state.gun.as_ref().map_or(0.0, |g| g.range);
+    let fp = actors.camera_rig.as_ref().is_some_and(|r| r.is_first_person);
+    let muzzle = match actors.player_ctrl.as_ref() {
+        Some(p) if !fp => p.position + glam::Vec3::Y * 1.35,
+        _ => eye,
+    };
+    let focus = world.physics.raycast(eye, forward, range).map(|h| h.distance);
+    let (origin, aim) = shooting::converged_shot(eye, forward, muzzle, focus, range);
     let z = actors.zombies.as_mut()?;
     let ev = play_state.shoot_tick(
         dt,
         shoot,
-        render.camera.position,
-        render.camera.forward(),
+        origin,
+        aim,
         &mut wildlife::Prey {
             zombies: z,
             animals: actors.wildlife.as_mut().map(|w| &mut w.sim),

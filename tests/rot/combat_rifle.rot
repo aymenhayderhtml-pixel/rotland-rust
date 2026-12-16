@@ -1,0 +1,19 @@
+# combat_rifle: rifle shots at a zombie straight ahead hit. `face` turns the camera to its chest (the
+# crosshair is on it). Hip fire sprays up to 3 degrees (about 0.4 m at 8 m), so four shots, 1.4 s apart
+# (past the 1.2 s rifle cooldown), cover the spread. The rifle starts loaded.
+give rifle 1
+give rifle_rounds 30
+equip rifle
+expect ^OK equipped rifle$
+tp 200 289.5
+spawn zombie 1
+wait 0.5
+face walker:100
+press lmb 2
+wait 1.4
+press lmb 2
+wait 1.4
+press lmb 2
+wait 1.4
+press lmb 2
+expect_log shot rifle hit

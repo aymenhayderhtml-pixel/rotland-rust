@@ -40,7 +40,8 @@ start() {
     echo "$reply"
     return 0
   fi
-  local bin="$ROOT/target/play/rotland"
+  # ROT_BIN=<path> starts another game binary (rotscript.sh --bin passes it through)
+  local bin="${ROT_BIN:-$ROOT/target/play/rotland}"
   if [ ! -x "$bin" ]; then
     echo "ERR no play build at $bin (build: flock /tmp/rotland-heavy.lock tools/cargo.sh build --profile play -p rotland)"
     return 1

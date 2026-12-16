@@ -2,12 +2,13 @@
 //! underground, and the one-time "Too dark" hint per descent. Pure rules live in
 //! `light_underground` and `world::metro::subway`; this file only keeps the per-player state.
 
+use engine::render::SpotLight;
 use glam::{Vec2, Vec3};
 use world::WorldGenerator;
 use world::metro::subway::{SubwayStation, station_at};
 use world::metro::tunnel::{SubwayTunnel, subway_tunnels, tunnel_at};
 
-use crate::light_underground::{SubwayDarkConfig, underground_in_subway};
+use crate::light_underground::{SubwayDarkConfig, station_lamp_lights, underground_in_subway};
 
 /// Per-player subway state, refreshed once per frame.
 #[derive(Default)]
@@ -26,6 +27,8 @@ pub struct SubwayState {
     pub tunnel_id: Option<String>,
     /// The hint was shown during this descent (reset when back on the street).
     hint_shown: bool,
+    /// The ceiling lamps of the station the player is under (empty on the street).
+    lamps: Vec<SpotLight>,
 }
 
 impl SubwayState {
@@ -40,11 +43,16 @@ impl SubwayState {
         }
         let stations = self.stations.as_deref().unwrap_or(&[]);
         self.underground = underground_in_subway(stations, &self.tunnels, player);
-        self.station_id = station_at(stations, Vec2::new(player.x, player.z)).map(|s| s.id.clone());
+        let station = station_at(stations, Vec2::new(player.x, player.z));
+        self.station_id = station.map(|s| s.id.clone());
         self.tunnel_id = tunnel_at(&self.tunnels, player).map(|t| t.id.clone());
         if self.dark.is_none() {
             self.dark = SubwayDarkConfig::from_repo().ok();
         }
+        self.lamps = match (self.underground, station, self.dark.as_ref()) {
+            (true, Some(st), Some(cfg)) => station_lamp_lights(st, &cfg.station_lamps),
+            _ => Vec::new(),
+        };
         let due = hint_due(&mut self.hint_shown, self.underground, flashlight_on);
         self.dark.as_ref().filter(|_| due).map(|c| c.hint_text.clone())
     }
@@ -57,6 +65,11 @@ impl SubwayState {
     /// The stations of this city (empty until the world is known).
     pub fn stations(&self) -> &[SubwayStation] {
         self.stations.as_deref().unwrap_or(&[])
+    }
+
+    /// The station's ceiling lamps this frame (empty unless underground in a station).
+    pub fn lamps(&self) -> &[SpotLight] {
+        &self.lamps
     }
 
     /// The dark values, once loaded (None when `data/subway_dark.json` could not be read).

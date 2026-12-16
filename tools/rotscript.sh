@@ -6,6 +6,7 @@
 #   tools/rotscript.sh                     every script in tests/rot/
 #   tools/rotscript.sh combat_bat state_basics   only these (file names without .rot)
 #   tools/rotscript.sh --out <folder>      where the logs go (default /tmp/rotland-rotscript)
+#   tools/rotscript.sh --bin <path>        the game binary (default target/play/rotland); bot.sh passes its --bin here
 #
 # Steps: a rotctl command (`tp 200 289.5`), `expect <regex>` (the last reply must match),
 # `expect_log <regex>` (`log 50` must match), `wait <seconds>` (max 10),
@@ -16,6 +17,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 
 OUT="/tmp/rotland-rotscript"
+BIN="$PWD/target/play/rotland"
 # Own port, so a game someone started on the default 47011 is left alone.
 PORT="${ROTSCRIPT_PORT:-47013}"
 NAMES=()
@@ -23,14 +25,15 @@ NAMES=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --out) OUT="${2:?--out needs a folder}"; shift 2 ;;
+    --bin) BIN="$(realpath -m "${2:?--bin needs a path}")"; shift 2 ;;
     -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
     -*) echo "rotscript.sh: unknown argument: $1" >&2; exit 2 ;;
     *) NAMES+=("$1"); shift ;;
   esac
 done
 
-if [ ! -x target/play/rotland ]; then
-  echo "rotscript.sh: no play build at target/play/rotland" >&2
+if [ ! -x "$BIN" ]; then
+  echo "rotscript.sh: no game binary at $BIN" >&2
   echo "  build: flock /tmp/rotland-heavy.lock tools/cargo.sh build --profile play -p rotland" >&2
   exit 2
 fi
@@ -96,7 +99,7 @@ run_script() {
   fi
   local start code
   export ROT_SAVE_DIR="$save"
-  start="$(ctl start 2>&1)"
+  start="$(ROT_BIN="$BIN" ctl start 2>&1)"
   code=$?
   unset ROT_SAVE_DIR
   printf '>>> start\n%s\n' "$start" >>"$LOG"

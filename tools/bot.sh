@@ -65,7 +65,7 @@ for scene in data/scenes/bot_*.json; do
 done
 
 # V3.1 W10: the recorded rotctl test scripts (tests/rot/*.rot) run after the scenes and count too
-script_log="$(tools/rotscript.sh --out "$OUT/rotscript" 2>&1)"
+script_log="$(tools/rotscript.sh --bin "$BIN" --out "$OUT/rotscript" 2>&1)"
 code=$?
 printf '%s\n' "$script_log"
 script_lines="$(printf '%s\n' "$script_log" | grep -E '^(PASS|FAIL) ' | grep -vE '^PASS [0-9]+/[0-9]+$')"

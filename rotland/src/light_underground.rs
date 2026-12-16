@@ -3,8 +3,8 @@
 //! Under a station the sun, moon, sky, ambient light and fog go dark. The flashlight spot is left
 //! alone, so it is the only light down there. Values come from `data/subway_dark.json`.
 
-use engine::render::Lighting;
-use glam::Vec3;
+use engine::render::{Lighting, SpotLight};
+use glam::{Vec2, Vec3};
 use serde::Deserialize;
 use world::metro::subway::{SubwayStation, station_contains_underground};
 use world::metro::tunnel::{SubwayTunnel, tunnel_contains_underground};
@@ -25,6 +25,22 @@ pub struct SubwayDarkConfig {
     pub sky_strength: f32,
     /// Shown once per descent when the player is underground with the flashlight off.
     pub hint_text: String,
+    /// The station's ceiling lamps (dim, warm), lit while the player is underground.
+    pub station_lamps: StationLampConfig,
+}
+
+/// Ceiling lamps over a station hall (`stationLamps` in `data/subway_dark.json`).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StationLampConfig {
+    /// Lamp spots from the hall centre, in the station frame (metres, x along the platform).
+    pub offsets_m: Vec<[f32; 2]>,
+    /// Lamp height above the hall floor (m).
+    pub ceiling_m: f32,
+    pub rgb: [f32; 3],
+    pub range_m: f32,
+    pub energy: f32,
+    pub angle_deg: f32,
 }
 
 impl SubwayDarkConfig {
@@ -62,4 +78,23 @@ pub fn is_underground(stations: &[SubwayStation], p: Vec3) -> bool {
 /// True when `p` is underground in a station or in a subway tunnel (R46b). `is_underground` is unchanged.
 pub fn underground_in_subway(stations: &[SubwayStation], tunnels: &[SubwayTunnel], p: Vec3) -> bool {
     is_underground(stations, p) || tunnels.iter().any(|t| tunnel_contains_underground(t, p))
+}
+
+/// The ceiling lamps of one station, in world metres. Empty when the station has no lamp spots.
+pub fn station_lamp_lights(st: &SubwayStation, cfg: &StationLampConfig) -> Vec<SpotLight> {
+    cfg.offsets_m
+        .iter()
+        .map(|o| {
+            // Station frame offset to world XZ (the rotation of `to_world`, without the centre)
+            let turned = st.to_world(Vec2::from(*o)) - st.centre;
+            SpotLight {
+                position: Vec3::new(st.hall_centre.x + turned.x, st.hall_floor_y + cfg.ceiling_m, st.hall_centre.y + turned.y),
+                direction: Vec3::NEG_Y,
+                range: cfg.range_m,
+                angle_deg: cfg.angle_deg,
+                color: Vec3::from_array(cfg.rgb),
+                energy: cfg.energy,
+            }
+        })
+        .collect()
 }
