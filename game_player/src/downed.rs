@@ -308,3 +308,26 @@ impl Downed {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bandage_needs_full_self_revive_hold() {
+        let mut d = Downed::new(DownedConfig::default());
+        d.on_lethal_hit(0.0);
+        // 3 s hold (`press e 180`) is half the 6 s self revive: no revive yet
+        for _ in 0..3 {
+            assert_eq!(d.tick(1.0, false, true, true), DownedEvent::None);
+        }
+        assert!(d.is_down());
+        // 3 more seconds completes the hold
+        let mut ev = DownedEvent::None;
+        for _ in 0..3 {
+            ev = d.tick(1.0, false, true, true);
+        }
+        assert_eq!(ev, DownedEvent::BandageUsed);
+        assert!(d.is_up());
+    }
+}

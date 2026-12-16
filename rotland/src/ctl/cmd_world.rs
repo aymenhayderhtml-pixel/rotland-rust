@@ -74,7 +74,14 @@ pub fn tp(ctx: &mut Ctx, target: TpTarget) -> String {
                 .find(|t| t.key.eq_ignore_ascii_case(&id) || t.name.eq_ignore_ascii_case(&id));
             match found {
                 Some(t) => t.center,
-                None => return format!("ERR no town {id}"),
+                // Region towns such as halden are territories, not world-gen towns
+                None => match territories().into_iter().find(|(name, _)| name.eq_ignore_ascii_case(&id)) {
+                    Some((_, c)) => c,
+                    None => {
+                        let keys: Vec<&str> = wgen.towns().iter().map(|t| t.key.as_str()).collect();
+                        return format!("ERR no town {id} (towns: {})", keys.join(", "));
+                    }
+                },
             }
         }
     };
