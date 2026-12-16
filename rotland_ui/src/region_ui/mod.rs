@@ -63,24 +63,29 @@ pub fn draw(
                     let map_w = (avail.x - side_w - 12.0).max(240.0);
 
                     ui.horizontal(|ui| {
+                        // ui.vertical: the row is horizontal, so the canvas and legend need their own column.
                         ui.allocate_ui(vec2(map_w, avail.y), |ui| {
-                            map::draw_map_canvas(
-                                ui, cfg, state, ui_state, player_xz, factions, burning,
-                            );
+                            ui.vertical(|ui| {
+                                map::draw_map_canvas(
+                                    ui, cfg, state, ui_state, player_xz, factions, burning,
+                                );
+                            });
                         });
                         ui.add_space(12.0);
                         ui.allocate_ui(vec2(side_w, avail.y), |ui| {
-                            out.order = panel::draw_side_panel(
-                                ui,
-                                cfg,
-                                state,
-                                ui_state,
-                                survivors,
-                                factions,
-                                adapt_weights,
-                                war_log,
-                                burning,
-                            );
+                            ui.vertical(|ui| {
+                                out.order = panel::draw_side_panel(
+                                    ui,
+                                    cfg,
+                                    state,
+                                    ui_state,
+                                    survivors,
+                                    factions,
+                                    adapt_weights,
+                                    war_log,
+                                    burning,
+                                );
+                            });
                         });
                     });
                 });

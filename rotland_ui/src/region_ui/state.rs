@@ -51,6 +51,8 @@ pub struct RegionUiState {
     pub tab: RegionTab,
     /// Last failed order `(territory_or_faction_id, error_message)` shown in red under the order buttons.
     pub order_error: Option<(String, String)>,
+    /// Each territory's last drawn centre `(id, [x, y])` in 1920x1080 screen pixels (rotctl `region` / `click`).
+    pub centres: Vec<(String, [i32; 2])>,
 }
 
 impl RegionUiState {

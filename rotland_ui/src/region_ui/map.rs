@@ -34,6 +34,7 @@ pub(super) fn draw_map_canvas(
 
     let bounds = map_bounds(cfg);
     let scale = fit_scale(bounds, rect, CANVAS_PAD);
+    store_centres(ui, cfg, ui_state, bounds, rect);
 
     if response.clicked()
         && let Some(ptr) = response.interact_pointer_pos()
@@ -57,6 +58,28 @@ pub(super) fn draw_map_canvas(
 
     ui.add_space(6.0);
     draw_legend(ui, factions);
+}
+
+/// Stores each territory centre in 1920x1080 screen pixels, so rotctl `click` can hit it.
+fn store_centres(
+    ui: &egui::Ui,
+    cfg: &RegionConfig,
+    ui_state: &mut RegionUiState,
+    bounds: ([f32; 2], [f32; 2]),
+    rect: Rect,
+) {
+    let screen = ui.ctx().content_rect();
+    let to_px = |p: Pos2| {
+        [
+            (p.x / screen.width().max(1.0) * 1920.0).round() as i32,
+            (p.y / screen.height().max(1.0) * 1080.0).round() as i32,
+        ]
+    };
+    ui_state.centres = cfg
+        .territories
+        .iter()
+        .map(|t| (t.id.clone(), to_px(world_to_canvas(t.center, bounds, rect, CANVAS_PAD))))
+        .collect();
 }
 
 fn draw_neighbour_lines(
