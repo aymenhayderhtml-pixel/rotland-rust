@@ -1,5 +1,6 @@
 //! `near [r] [kind]`: the nearest things within `r` metres of the player, one short line each.
-//! Kinds: zombie, bike, car, horse (tamed and wild), tree, crate, ladder, door (camp wall doors).
+//! Kinds: zombie, bike, car, horse (tamed and wild), boat (rowing and motor), metro (street entrances),
+//! tree, crate, ladder, door (camp wall doors).
 
 use glam::Vec3;
 
@@ -32,6 +33,18 @@ pub(super) fn things(ctx: &Ctx) -> Vec<Thing> {
     if let Some(cars) = ctx.actors.cars.as_ref() {
         for c in cars.live_cars() {
             out.push(Thing { kind: "car", id: c.id.clone(), at: c.body.position });
+        }
+    }
+    if let Some(boats) = ctx.actors.boats.as_ref() {
+        for (id, p) in boats.all_spots() {
+            let at = Vec3::new(p.x, ctx.world.height(p.x, p.y), p.y);
+            out.push(Thing { kind: "boat", id, at });
+        }
+    }
+    for station in ctx.play.subway.stations() {
+        for (i, e) in station.entrances.iter().enumerate() {
+            let at = Vec3::new(e.x, station.ground_y, e.y);
+            out.push(Thing { kind: "metro", id: format!("metro_{}_{i}", station.id), at });
         }
     }
     if let Some(view) = ctx.actors.horses.as_ref() {

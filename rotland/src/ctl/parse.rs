@@ -11,6 +11,8 @@ pub enum TpTarget {
     Town(String),
     /// The mine mouth (`data/mine.json` placement).
     Mine,
+    /// The first metro station's street entrance.
+    Metro,
 }
 
 /// One parsed command line.
@@ -46,6 +48,10 @@ pub enum Cmd {
     /// The sweeper checks, run now.
     Checks,
     Equip(String),
+    /// Moves the cursor to screen pixel (x, y) of a 1920x1080 screen and clicks it (left, or right when `right`).
+    Click { x: f32, y: f32, right: bool },
+    /// Every region territory: id, owner, population, food, defence, threat and focus, one line each.
+    Region,
     /// Press one key; `frames` at 60 per second to hold it (0 = a tap).
     Press { key: String, frames: u32 },
     /// Walk one way for `seconds`: fwd, back, left or right.
@@ -119,6 +125,8 @@ pub fn parse(line: &str) -> Result<Cmd, String> {
             };
             Ok(Cmd::Move { dir: dir.to_string(), seconds })
         }
+        "click" => parse_click(rest),
+        "region" => Ok(Cmd::Region),
         "cam" => Ok(Cmd::Cam),
         "shot" => Ok(Cmd::Shot(rest.first().map(|n| n.to_string()))),
         "quit" => Ok(Cmd::Quit),
@@ -128,9 +136,10 @@ pub fn parse(line: &str) -> Result<Cmd, String> {
 }
 
 fn parse_tp(rest: &[&str]) -> Result<Cmd, String> {
-    const USAGE: &str = "usage: tp <x> <z> | tp territory <id> | tp town <id> | tp mine";
+    const USAGE: &str = "usage: tp <x> <z> | tp territory <id> | tp town <id> | tp mine | tp metro";
     match rest {
         ["mine"] => Ok(Cmd::Tp(TpTarget::Mine)),
+        ["metro"] => Ok(Cmd::Tp(TpTarget::Metro)),
         ["territory", id] => Ok(Cmd::Tp(TpTarget::Territory(id.to_string()))),
         ["town", id] => Ok(Cmd::Tp(TpTarget::Town(id.to_string()))),
         [x, z] => {
@@ -140,6 +149,20 @@ fn parse_tp(rest: &[&str]) -> Result<Cmd, String> {
         }
         _ => Err(USAGE.to_string()),
     }
+}
+
+/// `click <x> <y> [lmb|rmb]`: pixel x and y on a 1920x1080 screen; the button defaults to left.
+fn parse_click(rest: &[&str]) -> Result<Cmd, String> {
+    const USAGE: &str = "usage: click <x> <y> [lmb|rmb]";
+    let [x, y, tail @ ..] = rest else { return Err(USAGE.to_string()) };
+    let x: f32 = x.parse().map_err(|_| USAGE.to_string())?;
+    let y: f32 = y.parse().map_err(|_| USAGE.to_string())?;
+    let right = match tail {
+        [] | ["lmb"] => false,
+        ["rmb"] => true,
+        _ => return Err(USAGE.to_string()),
+    };
+    Ok(Cmd::Click { x, y, right })
 }
 
 /// An optional count word: the default when absent, an error when it is not a number.
@@ -202,6 +225,16 @@ mod tests {
         assert_eq!(parse("ui"), Ok(Cmd::Ui));
         assert_eq!(parse("checks"), Ok(Cmd::Checks));
         assert!(parse("near far").is_err());
+    }
+
+    #[test]
+    fn parses_click_region_and_metro() {
+        assert_eq!(parse("click 960 540"), Ok(Cmd::Click { x: 960.0, y: 540.0, right: false }));
+        assert_eq!(parse("click 10 20 rmb"), Ok(Cmd::Click { x: 10.0, y: 20.0, right: true }));
+        assert!(parse("click 10").is_err());
+        assert!(parse("click 10 20 mmb").is_err());
+        assert_eq!(parse("region"), Ok(Cmd::Region));
+        assert_eq!(parse("tp metro"), Ok(Cmd::Tp(TpTarget::Metro)));
     }
 
     #[test]

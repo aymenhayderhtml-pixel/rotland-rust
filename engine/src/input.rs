@@ -2,6 +2,13 @@ use std::collections::HashSet;
 use winit::event::MouseButton;
 use winit::keyboard::KeyCode;
 
+/// One scripted pointer step for the UI (rotctl `click`). `x`, `y` are pixels on a 1920x1080 screen.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ScriptedPointer {
+    Move { x: f32, y: f32 },
+    Button { x: f32, y: f32, button: MouseButton, down: bool },
+}
+
 /// Keyboard and mouse state for one frame. Keys are physical (the same place on any keyboard layout).
 #[derive(Default)]
 pub struct Input {
@@ -19,6 +26,8 @@ pub struct Input {
     /// Mouse buttons a SCRIPTED run holds or presses (rotctl `press lmb`); cleared like the keys.
     scripted_mouse: HashSet<MouseButton>,
     scripted_mouse_pressed: HashSet<MouseButton>,
+    /// Pointer steps a SCRIPTED run queues for the UI; `take_scripted_pointer` hands them to egui once.
+    scripted_pointer: Vec<ScriptedPointer>,
 }
 
 impl Input {
@@ -75,6 +84,16 @@ impl Input {
         } else {
             self.scripted_mouse.remove(&button);
         }
+    }
+
+    /// SCRIPTED RUNS ONLY (rotctl): queues a pointer move or button edge for egui this frame.
+    pub fn script_pointer(&mut self, step: ScriptedPointer) {
+        self.scripted_pointer.push(step);
+    }
+
+    /// The pointer steps queued since the last call (the UI pass takes them once per frame).
+    pub fn take_scripted_pointer(&mut self) -> Vec<ScriptedPointer> {
+        std::mem::take(&mut self.scripted_pointer)
     }
 
     pub(crate) fn key(&mut self, key: KeyCode, down: bool) {

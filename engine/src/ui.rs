@@ -5,6 +5,7 @@ use winit::raw_window_handle::HasDisplayHandle;
 use winit::window::Window;
 
 use crate::gpu::Gpu;
+use crate::input::ScriptedPointer;
 use crate::target::FrameTarget;
 
 /// Owns the egui context, winit event state, and wgpu renderer.
@@ -15,6 +16,8 @@ pub struct UiLayer {
     /// `--fixed-dt` step (scene runs): egui's clock then counts the same steps every run (R71).
     pub fixed_step: Option<f32>,
     ui_frames: u64,
+    /// Scripted pointer steps waiting for the next UI pass (see `queue_pointer`).
+    pending_pointer: Vec<ScriptedPointer>,
 }
 
 impl UiLayer {
@@ -38,7 +41,12 @@ impl UiLayer {
             output_color_format,
             egui_wgpu::RendererOptions::default(),
         );
-        Self { ctx, state, renderer, fixed_step: None, ui_frames: 0 }
+        Self { ctx, state, renderer, fixed_step: None, ui_frames: 0, pending_pointer: Vec::new() }
+    }
+
+    /// Queues scripted pointer steps (rotctl `click`) for the next UI pass.
+    pub fn queue_pointer(&mut self, steps: Vec<ScriptedPointer>) {
+        self.pending_pointer.extend(steps);
     }
 
     /// Forward a window event from winit into egui.
@@ -62,6 +70,8 @@ impl UiLayer {
         mut build_ui: impl FnMut(&egui::Context),
     ) -> Vec<wgpu::CommandBuffer> {
         let mut raw_input = self.state.take_egui_input(window);
+        let pointer = std::mem::take(&mut self.pending_pointer);
+        push_scripted_pointer(&mut raw_input, &self.ctx, window.inner_size(), pointer);
         if let Some(step) = self.fixed_step {
             // HUD animations read egui's clock: in scene runs it moves by the fixed step, not the wall clock
             self.ui_frames += 1;
@@ -146,5 +156,39 @@ impl UiLayer {
         output.textures_delta.clear();
 
         user_cmd_bufs
+    }
+}
+
+/// Turns scripted pointer steps (1920x1080 pixels) into egui events for this window and scale.
+fn push_scripted_pointer(
+    raw: &mut egui::RawInput,
+    ctx: &egui::Context,
+    size: winit::dpi::PhysicalSize<u32>,
+    steps: Vec<ScriptedPointer>,
+) {
+    let ppp = ctx.pixels_per_point().max(0.01);
+    let to_pos = |x: f32, y: f32| {
+        egui::pos2(x * size.width as f32 / 1920.0 / ppp, y * size.height as f32 / 1080.0 / ppp)
+    };
+    for step in steps {
+        match step {
+            ScriptedPointer::Move { x, y } => raw.events.push(egui::Event::PointerMoved(to_pos(x, y))),
+            ScriptedPointer::Button { x, y, button, down } => {
+                let button = match button {
+                    winit::event::MouseButton::Left => egui::PointerButton::Primary,
+                    winit::event::MouseButton::Right => egui::PointerButton::Secondary,
+                    winit::event::MouseButton::Middle => egui::PointerButton::Middle,
+                    _ => continue,
+                };
+                let pos = to_pos(x, y);
+                raw.events.push(egui::Event::PointerMoved(pos));
+                raw.events.push(egui::Event::PointerButton {
+                    pos,
+                    button,
+                    pressed: down,
+                    modifiers: egui::Modifiers::NONE,
+                });
+            }
+        }
     }
 }

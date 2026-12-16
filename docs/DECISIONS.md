@@ -257,3 +257,4 @@ Note: The game is now built in Rust (custom wgpu engine, see git history, `docs/
 | 2026-12-16 | v3.1 W7c | Skills panel fits window (top-down cards), map Death label overlap skip, compass hidden under hub, built door: E open/close, Shift+E board up. | Esc on skills panel not tested via rotctl |
 | 2026-12-16 | v3.1 W8 | Death bag (owner): lost items drop in a backpack at the death spot, map marker, [E] Take your bag, saved; newest bag only. Checked in game: died to 12 walkers, took 48 items back. | death text still says 'lost N items' first; marker stays after taking |
 | 2026-12-16 | v3.1 W8b | Death text: 'Your bag (N items) is where you fell'; map Death pin cleared on take (code only). Playthrough 3 notes. | region orders not reachable by rotctl |
+| 2026-12-16 | v3.1 W8d | rotctl click x y (scripted egui pointer, one step per frame), region (territory lines), near boats + metro, tp metro. | territory click unconfirmed; rowing act at dock says nothing to use |

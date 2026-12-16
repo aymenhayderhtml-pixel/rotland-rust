@@ -2,6 +2,8 @@
 
 use super::cmd_act;
 use super::cmd_check;
+use super::cmd_click;
+use super::cmd_region;
 use super::cmd_goto;
 use super::cmd_move;
 use super::cmd_mount;
@@ -26,7 +28,7 @@ pub struct Ctx<'a> {
 const HELP: &str = "OK commands: state | log [n] | tp <x> <z> | tp territory <id> | tp town <id> | tp mine | time <hour> \
 | give <item> [n] | drop <item> [n] | build <part|on|off> | spawn zombie [n] | ride <bike|motorbike|horse> | dismount | equip <item> \
 | press <key> [frames] | move <fwd|back|left|right> <s> | near [r] [kind] | goto <id> | act [frames] \
-| pose | ui | checks | cam | shot [name] | save | quit";
+| pose | ui | checks | click <x> <y> [lmb|rmb] | region | cam | shot [name] | save | quit";
 
 /// Runs one line and returns the reply (`OK ...` or `ERR ...`), without a newline.
 pub fn run(line: &str, ctx: &mut Ctx) -> String {
@@ -39,6 +41,8 @@ pub fn run(line: &str, ctx: &mut Ctx) -> String {
         Cmd::State => cmd_state::state(ctx),
         Cmd::Log(n) => cmd_state::log(n),
         Cmd::Cam => cmd_state::cam(ctx),
+        Cmd::Click { x, y, right } => cmd_click::click(x, y, right),
+        Cmd::Region => cmd_region::region(ctx),
         Cmd::Save => {
             crate::app::save_load::save_now(ctx.session, &*ctx.world, &*ctx.actors, ctx.play);
             "OK saved to the active slot".to_string()

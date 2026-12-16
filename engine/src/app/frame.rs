@@ -129,7 +129,9 @@ impl<G: Game> App<G> {
         }
         crate::gpu_timing::end(&mut encoder, mark_up);
         let cursor_grabbed = self.last_cursor_grab == Some(true);
+        let pointer = self.input.take_scripted_pointer();
         let user_cmd_bufs = if let Some(ui) = self.ui.as_mut() {
+            ui.queue_pointer(pointer);
             let t_ui = Instant::now();
             #[allow(clippy::let_unit_value)] // a unit value unless the gpu-profiler feature is on
         let mark_ui = crate::gpu_timing::begin(&mut encoder, "ui egui");

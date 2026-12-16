@@ -4,6 +4,8 @@
 
 mod cmd_act;
 mod cmd_check;
+mod cmd_click;
+mod cmd_region;
 mod cmd_goto;
 mod cmd_move;
 mod cmd_mount;
@@ -95,4 +97,5 @@ pub fn step(
 /// Once per frame, before the game's input: sends the queued `press` and `move` keys.
 pub fn script_input(input: &mut Input) {
     cmd_move::script_input(input);
+    cmd_click::script_input(input);
 }

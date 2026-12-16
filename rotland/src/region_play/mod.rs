@@ -70,6 +70,11 @@ impl RegionPlay {
         lords_play::reset();
     }
 
+    /// The live region numbers (rotctl `region` reads them).
+    pub fn state(&self) -> &RegionState {
+        &self.state
+    }
+
     /// Ticks once per passed game day (capped per frame) and sends each event as a line.
     pub fn advance(&mut self, now_day: i32, mut on_line: impl FnMut(String)) {
         if now_day < self.last_day {

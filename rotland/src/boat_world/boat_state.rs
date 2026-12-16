@@ -177,6 +177,11 @@ impl BoatWorld {
         self.motor_boat().map(|b| b.pos)
     }
 
+    /// Every boat (rowing, river and motor, found or not) with its id and x, z position. For `near`.
+    pub fn all_spots(&self) -> Vec<(String, Vec2)> {
+        self.boats.iter().map(|b| (b.id.clone(), b.pos)).collect()
+    }
+
     /// Flat (x, z) position and yaw of each boat that the maps show: every rowing boat, and the
     /// motor boat only once it is found.
     pub fn map_marks(&self) -> Vec<(Vec2, f32)> {
