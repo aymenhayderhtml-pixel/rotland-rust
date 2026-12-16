@@ -8,44 +8,20 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 
 import common  # noqa: E402
 
-CROW_BUDGET = 400
+sys.path.insert(0, os.path.join(HERE, "..", "animals"))
+import bird_build  # noqa: E402
+
+CROW_BUDGET = 2000  # R-ANIMALS-B: was 400; smoother body and feathers
 
 
 def _crow_body(pitch_rad, loc=(0.0, 0.0, 0.0), legs=True):
-    """Core crow body (~0.45 m long with tail & beak), facing +Y."""
-    parts = []
-    # Torso (ellipsoid)
-    torso = common.make_icosphere(subdiv=1, radius=(0.068, 0.135, 0.072), color="gun_black")
-    parts.append(torso)
-    # Head + beak
-    head = common.make_icosphere(subdiv=1, radius=(0.044, 0.052, 0.046), loc=(0.0, 0.13, 0.055), color="gun_black")
-    parts.append(head)
-    beak = common.make_frustum(0.018, 0.002, 0.0, 0.068, segments=5, color="canvas_khaki")
-    common.transform(beak, rot=(-math.pi * 0.5, 0.0, 0.0), loc=(0.0, 0.165, 0.052))
-    parts.append(beak)
-    # Tail fan
-    tail = common.make_box((0.08, 0.15, 0.018), color="tire_black")
-    common.transform(tail, rot=(math.radians(10.0), 0.0, 0.0), loc=(0.0, -0.17, -0.015))
-    parts.append(tail)
-
-    body = common.combine(parts)
-    common.transform(body, rot=(pitch_rad, 0.0, 0.0), loc=loc)
-
-    out = [body]
-    if legs:
-        # Folded wings on sides for perched/peck
-        for sx in (-1.0, 1.0):
-            wing = common.make_box((0.024, 0.19, 0.068), color="glass_dark")
-            common.transform(wing, rot=(pitch_rad - 0.1, 0.0, sx * 0.08),
-                             loc=(sx * 0.068, loc[1] - 0.02, loc[2] + 0.005))
-            out.append(wing)
-        # Two thin legs down to z=0
-        for sx in (-1.0, 1.0):
-            leg = common.make_frustum(0.008, 0.006, 0.0, loc[2] - 0.03, segments=4,
-                                      center=(sx * 0.032, 0.0), color="pants_dark")
-            foot = common.make_box((0.026, 0.048, 0.010), loc=(sx * 0.032, 0.012, 0.005), color="pants_dark")
-            out.extend([leg, foot])
-    return out
+    """Lofted crow (ANIMALS-2, animals/bird_build.py): body, folded wings, tail fan, beak; legs stand at z=0."""
+    body, leg_bms = bird_build.body(bird_build.CROW, legs=legs)
+    out = []
+    for bm in body:
+        common.transform(bm, rot=(pitch_rad, 0.0, 0.0), loc=loc)
+        out.append(bm)
+    return out + leg_bms
 
 
 def _build_perched(model):

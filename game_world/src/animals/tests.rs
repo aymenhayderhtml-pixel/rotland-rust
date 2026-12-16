@@ -148,7 +148,7 @@ fn v10_d4_new_species_traits_match_their_role() {
     let fox = cfg.species("fox").expect("fox");
     assert!(!fox.danger, "fox is prey");
     assert!(fox.flees_zombies, "fox flees");
-    assert!(fox.scale < 1.0, "fox is small");
+    assert_eq!(fox.scale, 1.0, "fox uses its own real-size model");
     assert!(fox.meat <= 1 && fox.hide <= 1, "fox gives little");
 }
 

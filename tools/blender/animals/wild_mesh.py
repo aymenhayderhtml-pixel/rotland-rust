@@ -37,9 +37,9 @@ def tube(stations, colour, segs=8):
     return bm
 
 
-def segment(p0, p1, width, depth, colour):
+def segment(p0, p1, width, depth, colour, segs=8):
     """Round tube from p0 to p1, a little thinner at p1 (limbs, necks and tails taper)."""
-    return tube([(p0, width / 2, depth / 2), (p1, width * 0.42, depth * 0.42)], colour)
+    return tube([(p0, width / 2, depth / 2), (p1, width * 0.42, depth * 0.42)], colour, segs=segs)
 
 
 def ellipsoid(radii, center, colour, segs=10, rings=6):
@@ -74,21 +74,27 @@ def _leg_parts(spec):
 
 def part_list(spec):
     """All parts of one species: its body and head parts, then the legs."""
+    if spec.get("lofted"):  # quad_build specs carry their own legs
+        return list(spec["parts"])
     return list(spec["parts"]) + _leg_parts(spec)
 
 
-def _part_mesh(part):
+def _part_mesh(part, spec):
+    """Resolution comes from the species: tube_segs (ring sides), ell_segs and ell_rings (ellipsoids)."""
     kind = part[0]
+    if kind == "bm":  # prebuilt loft from quad_build (a factory, built on demand)
+        return part[2]()
+    tube_segs = spec.get("tube_segs", 8)
     if kind == "seg":
         _, _, p0, p1, width, depth, colour = part
-        return segment(p0, p1, width, depth, colour)
+        return segment(p0, p1, width, depth, colour, segs=tube_segs)
     if kind == "tube":
-        return tube(part[2], part[3])
+        return tube(part[2], part[3], segs=tube_segs)
     if kind == "ell":
         _, _, radii, center, colour = part
         if max(radii) < 0.05:
             return ellipsoid(radii, center, colour, segs=6, rings=4)  # small parts (eyes, noses, rabbit) stay cheap
-        return ellipsoid(radii, center, colour)
+        return ellipsoid(radii, center, colour, segs=spec.get("ell_segs", 10), rings=spec.get("ell_rings", 6))
     _, _, size, loc, colour = part
     return common.make_box(size, loc=loc, color=colour)
 
@@ -98,7 +104,7 @@ def build_mesh(arm_obj, name, spec):
     parts = part_list(spec)
     bms, ranges, start = [], [], 0
     for part in parts:
-        bm = _part_mesh(part)
+        bm = _part_mesh(part, spec)
         ranges.append((part[1], start, start + len(bm.verts)))
         start += len(bm.verts)
         bms.append(bm)

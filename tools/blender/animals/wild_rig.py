@@ -13,7 +13,24 @@ def _roll(bone_name):
     return (0.0, 0.0, 1.0)
 
 
+def _add_bent_legs(eb, spec):
+    """quad_build legs: bones follow the bent chain (head of each bone at its joint)."""
+    for leg, (parent, chain) in spec["leg_bones"].items():
+        prev = eb[parent]
+        for kind in ("upper", "lower", "paw"):
+            head, tail = chain[f"{kind}_{leg}"]
+            bone = eb.new(f"{kind}_{leg}")
+            bone.parent = prev
+            bone.head = head
+            bone.tail = tail
+            bone.align_roll(Vector((0.0, 1.0, 0.0)))
+            prev = bone
+
+
 def _add_legs(eb, spec):
+    if "leg_bones" in spec:
+        _add_bent_legs(eb, spec)
+        return
     knee, ankle, paw_len = spec["knee_z"], spec["ankle_z"], spec["paw_len"]
     for leg, (parent, x, y, top) in spec["legs"].items():
         upper = eb.new(f"upper_{leg}")

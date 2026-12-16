@@ -76,7 +76,7 @@
       "alertSound": "boar_grunt", "attackSound": "boar_squeal"
     },
     "wolf": {
-      "name": "Wolf", "model": "dog_dark", "health": 70, "bodyRadius": 0.4, "bodyHeight": 0.95,
+      "name": "Wolf", "model": "wolf", "scale": 1.0, "health": 70, "bodyRadius": 0.4, "bodyHeight": 0.95,
       "walkSpeed": 1.5, "runSpeed": 9, "detectRange": 30, "herd": [3, 4],
       "packHunt": true, "danger": true, "chargeSpeed": 8,
       "attackRange": 1.8, "attackDamage": 12, "attackCooldown": 1.2, "attackKnockback": 4,
@@ -84,7 +84,7 @@
       "clipFallbacks": {"charge": "run", "attack": "run", "alert": "idle"}
     },
     "bear": {
-      "name": "Bear", "model": "boar", "scale": 1.6,
+      "name": "Bear", "model": "bear", "scale": 1.0,
       "health": 320, "bodyRadius": 0.7, "bodyHeight": 1.5,
       "walkSpeed": 0.9, "runSpeed": 6.5, "detectRange": 18, "herd": [1, 1],
       "danger": true, "territory": 16, "chargeSpeed": 7.5,
@@ -94,7 +94,7 @@
       "alertSound": "bear_growl", "attackSound": "bear_maul"
     },
     "cougar": {
-      "name": "Cougar", "model": "dog_dark", "scale": 0.9,
+      "name": "Cougar", "model": "cougar", "scale": 1.0,
       "health": 90, "bodyRadius": 0.35, "bodyHeight": 0.7,
       "walkSpeed": 1.6, "runSpeed": 10, "detectRange": 35, "herd": [1, 1],
       "danger": true, "stalk": true, "pounceRange": 7, "chargeSpeed": 12,
@@ -116,7 +116,7 @@
       "alertSound": "moose_bellow", "attackSound": "moose_stomp"
     },
     "fox": {
-      "name": "Fox", "model": "dog_dark", "scale": 0.5,
+      "name": "Fox", "model": "fox", "scale": 1.0,
       "health": 20, "bodyRadius": 0.18, "bodyHeight": 0.45,
       "walkSpeed": 1.2, "runSpeed": 9, "detectRange": 18, "herd": [1, 1], "zigzag": true,
       "fleesZombies": true, "zombieSenseRange": 14,

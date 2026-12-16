@@ -1,4 +1,4 @@
-"""Builds the wild animals (V12-01): deer, deer_buck, rabbit, boar. Contract: docs/ANIMAL_CONTRACT.md.
+"""Builds the wild animals (V12-01): deer, deer_buck, rabbit, boar, wolf, fox, bear, cougar. Contract: docs/ANIMAL_CONTRACT.md.
 
 Run all:   blender -b --python tools/blender/animals/build_wild.py
 Run some:  blender -b --python tools/blender/animals/build_wild.py -- rabbit boar
@@ -23,6 +23,7 @@ from mathutils import Vector  # noqa: E402
 import common  # noqa: E402
 import wild_mesh  # noqa: E402
 import wild_poses  # noqa: E402
+import wild_poses_predators  # noqa: E402
 import wild_rig  # noqa: E402
 import wild_species  # noqa: E402
 
@@ -205,7 +206,7 @@ def build_model(name, spec):
     hi = Vector((max(c.x for c in corners), max(c.y for c in corners), max(c.z for c in corners)))
     _setup_scene((lo + hi) / 2, (hi - lo).length / 2)
 
-    clips = wild_poses.CLIPS[spec["style"]]
+    clips = wild_poses_predators.CLIPS.get(spec["style"]) or wild_poses.CLIPS[spec["style"]]
     for clip in clips:
         _key_clip(arm_obj, mesh_obj, clips, clip)
     arm_obj.animation_data.action = None

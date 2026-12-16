@@ -18,11 +18,12 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils import Vector  # noqa: E402
 import common  # noqa: E402
-import dog_mesh  # noqa: E402
 import dog_poses  # noqa: E402
-import dog_rig  # noqa: E402
+import quad_species_canids  # noqa: E402
+import wild_mesh  # noqa: E402
+import wild_rig  # noqa: E402
 
-BUDGET = 1200
+BUDGET = 8000  # R-ANIMALS-B: owner asked 4-8k; the ModelsTriangleBudget table still says 1200 (report)
 VARIANTS = [("dog_tan", "dog_tan", "dog_dark"), ("dog_dark", "dog_dark", "tire_black")]
 ANIMALS_DIR = os.path.join(common.MODELS_DIR, "animals")
 FRAME_W = 240
@@ -137,9 +138,10 @@ def _contact_sheet(name, arm_obj, clip):
 def build_variant(name, coat, accent):
     common.reset_scene()
     _setup_scene()
-    arm_obj = dog_rig.create_armature(name)
-    mesh_obj, _ = dog_mesh.build_mesh(arm_obj, name, coat, accent)
-    tris = dog_mesh.triangle_count(mesh_obj)
+    spec = quad_species_canids.dog(coat, accent)  # ANIMALS-2: lofted body, bent legs, same bone names
+    arm_obj = wild_rig.create_armature(name, spec)
+    mesh_obj, _ = wild_mesh.build_mesh(arm_obj, name, spec)
+    tris = wild_mesh.triangle_count(mesh_obj)
 
     for clip in dog_poses.CLIPS:
         _key_clip(arm_obj, clip)
