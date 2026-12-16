@@ -11,6 +11,9 @@ Make the feature WORK in the game in a simple way; rough is fine. Write the code
 tools/gate.sh, the baker or the game. Put new code in new files named after the job; in shared files add only short
 wiring lines. Numbers go in data/*.json. No sounds. Never pkill -f, never git add or commit.
 When done, fill the "#### Notes" block under your job: files touched, how to try it in game, what is rough.
+Testing: check numbers first (`pose`, `ui`, `get`, `near`, `log`); a picture only if numbers show a problem or the job
+is about looks, and then use `shot <name> small` or `shot <name> crop x y w h`. One `tests/rot/*.rot` script per fix;
+max 3 retries of a flaky run, then write it down.
 Then reply with only the 4-line report from AGENTS.md.
 ```
 

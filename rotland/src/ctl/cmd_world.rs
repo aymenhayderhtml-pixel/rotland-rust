@@ -1,4 +1,4 @@
-//! World commands: `tp`, `time`, `give`, `spawn`, `equip`, `shot`. Most reuse the developer
+//! World commands: `tp`, `time`, `give`, `spawn`, `equip`. Most reuse the developer
 //! panel's actions, so the game does the same thing as its own buttons.
 
 use game::dev_panel::DEV_ZOMBIE_TYPES;
@@ -168,18 +168,4 @@ pub fn equip(ctx: &mut Ctx, item: &str) -> String {
     let change = ps.equipped_hand_change();
     crate::app::frame_input::apply_hand(change, ctx.render, ctx.play, ctx.actors, ctx.world);
     format!("OK equipped {id}")
-}
-
-/// Saves a picture of the next frame as `ctl-<name>.png` in the save folder of this run (default
-/// name `shot`); the reply is its path. Names keep letters, digits, `_` and `-` only.
-pub fn shot(ctx: &mut Ctx, name: Option<&str>) -> String {
-    let name = name.unwrap_or("shot");
-    if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') {
-        return format!("ERR shot name: letters, digits, _ or - only (got {name})");
-    }
-    let dir = crate::app::bug_snapshot_glue::save_dir(ctx.session);
-    let _ = std::fs::create_dir_all(&dir);
-    let path = dir.join(format!("ctl-{name}.png"));
-    ctx.session.snapshot_picture = Some(path.clone());
-    format!("OK shot {}", path.display())
 }

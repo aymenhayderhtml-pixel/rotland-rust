@@ -31,7 +31,7 @@ pub struct Ctx<'a> {
 const HELP: &str = "OK commands: state | log [n] | tp <x> <z> | tp territory <id> | tp town <id> | tp mine | time <hour> \
 | give <item> [n] | drop <item> [n] | build <part|on|off> | spawn zombie [n] | ride <bike|motorbike|horse> | dismount | equip <item> \
 | press <key> [frames] | move <fwd|back|left|right> <s> | near [r] [kind] | goto <id> | face <id> | act [frames] \
-| pose | ui | checks | click <x> <y> [lmb|rmb] | region | cam | shot [name] | save | quit \
+| pose | ui | checks | click <x> <y> [lmb|rmb] | region | cam | shot [name] [small] [crop x y w h] | save | quit \
 | get <player|camera|entity <id>> | set <player.health|world.time> <n>";
 
 /// Runs one line and returns the reply (`OK ...` or `ERR ...`), without a newline.
@@ -66,7 +66,7 @@ pub fn run(line: &str, ctx: &mut Ctx) -> String {
         }
         Cmd::Press { key, frames } => cmd_move::press(&key, frames),
         Cmd::Move { dir, seconds } => cmd_move::walk(&dir, seconds),
-        Cmd::Shot(name) => cmd_world::shot(ctx, name.as_deref()),
+        Cmd::Shot(opts) => super::cmd_shot::shot(ctx, opts),
         Cmd::Tp(target) => cmd_world::tp(ctx, target),
         Cmd::Time(hour) => cmd_world::time(ctx, hour),
         Cmd::Give { item, count } => cmd_world::give(ctx, &item, count),

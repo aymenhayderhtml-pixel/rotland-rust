@@ -1,5 +1,7 @@
 //! Pure parsing of one rotctl line into a command (no game state here, so it is unit tested).
 
+use super::cmd_shot::ShotOpts;
+
 /// Where `tp` sends the player.
 #[derive(Debug, Clone, PartialEq)]
 pub enum TpTarget {
@@ -82,7 +84,7 @@ pub enum Cmd {
     Move { dir: String, seconds: f32 },
     Cam,
     /// A picture: `ctl-<name>.png` in the save folder (default name `shot`).
-    Shot(Option<String>),
+    Shot(ShotOpts),
     /// Writes the game into the active save slot (what the pause menu's Quit does).
     Save,
     Quit,
@@ -158,7 +160,7 @@ pub fn parse(line: &str) -> Result<Cmd, String> {
         "click" => parse_click(rest),
         "region" => Ok(Cmd::Region),
         "cam" => Ok(Cmd::Cam),
-        "shot" => Ok(Cmd::Shot(rest.first().map(|n| n.to_string()))),
+        "shot" => Ok(Cmd::Shot(super::cmd_shot::parse_shot(rest)?)),
         "quit" => Ok(Cmd::Quit),
         "save" => Ok(Cmd::Save),
         other => Err(format!("unknown: {other} (try help)")),
@@ -291,8 +293,12 @@ mod tests {
         assert!(parse("face").is_err());
         assert_eq!(parse("act"), Ok(Cmd::Act(0)));
         assert_eq!(parse("act 40"), Ok(Cmd::Act(40)));
-        assert_eq!(parse("shot door"), Ok(Cmd::Shot(Some("door".into()))));
-        assert_eq!(parse("shot"), Ok(Cmd::Shot(None)));
+        assert_eq!(parse("shot door"), Ok(Cmd::Shot(ShotOpts { name: Some("door".into()), ..Default::default() })));
+        assert_eq!(parse("shot"), Ok(Cmd::Shot(ShotOpts::default())));
+        assert_eq!(
+            parse("shot crop 1 2 3 4 small"),
+            Ok(Cmd::Shot(ShotOpts { name: None, small: true, crop: Some([1, 2, 3, 4]) }))
+        );
         assert_eq!(parse("pose"), Ok(Cmd::Pose));
         assert_eq!(parse("ui"), Ok(Cmd::Ui));
         assert_eq!(parse("checks"), Ok(Cmd::Checks));

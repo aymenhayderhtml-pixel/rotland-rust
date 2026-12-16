@@ -18,6 +18,11 @@ programmer: explain results in short simple English, never ask them to edit code
 6. Target laptop: i5-10310U, Intel UHD, 14 GB. Detail first, minimum 20 FPS average at 1080p. Keep zombies cheap.
 7. Integration tests of `game` live in `game/tests/all/` (add `mod x;` to its main.rs).
 
+## Testing cost
+- Check numbers first (`pose`, `ui`, `get`, `near`, `log`); take a picture only if they show a problem or the job is about looks.
+- Pictures: `shot <name> small` or `shot <name> crop x y w h`, never a full shot by default. One `tests/rot` script per fix.
+- Max 3 retries of a flaky run, then write it down and stop.
+
 ## Safety
 - Never touch the owner's saves (`~/.local/share/rotland-rust`, Godot saves): game runs always get `--save-dir=<scratch>`.
 - Never `pkill -f`. Heavy commands under `flock /tmp/rotland-heavy.lock`. Game runs only via `tools/hidden.sh`.

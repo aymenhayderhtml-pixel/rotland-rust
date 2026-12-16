@@ -7,6 +7,7 @@ mod cmd_get;
 mod cmd_check;
 mod cmd_click;
 mod cmd_region;
+mod cmd_shot;
 mod cmd_face;
 mod cmd_goto;
 mod cmd_move;
@@ -93,6 +94,7 @@ pub fn step(
     play: &mut PlaySide,
     ui: &mut UiState,
 ) {
+    cmd_shot::finish();
     let mut ctx = Ctx { session, render, world, actors, play, ui };
     server::poll(&mut |line| commands::run(line, &mut ctx));
 }

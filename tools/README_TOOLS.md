@@ -343,7 +343,7 @@ only. `tools/rot.sh <command>` sends one line and prints the reply (about 20 tok
 - `tools/rot.sh quit` (or `stop`): closes the game.
 - Commands: `state`, `log [n]`, `cam`, `tp <x> <z>`, `tp territory <id>`, `tp town <key>`, `time <hour>`,
   `give <item> [n]`, `spawn zombie [n]`, `ride horse` (teleports to the horse ride spot; no mount yet), `equip <item>`,
-  `press <key> [frames]`, `move <fwd|back|left|right> <s>`, `shot` (path of a picture in the save folder), `quit`, `help`.
+  `press <key> [frames]`, `move <fwd|back|left|right> <s>`, `shot [name] [small] [crop x y w h]` (path of a picture in the save folder; `small` = 960 wide, `crop` = one box in window pixels, both can combine; plain `shot` = full size), `quit`, `help`.
 - Code: `rotland/src/ctl/` (parse, dispatcher, one file per group). Replies start `OK` or `ERR`.
 
 ## Recorded test scripts (V3.1 W10, `tools/rotscript.sh`)
@@ -365,3 +365,9 @@ Steps:
 
 Scripts so far: `state_basics`, `combat_bat`, `combat_pistol`, `ride_vehicles`, `crate_loot`, `set_get`,
 `death_bag`. `tools/bot.sh` runs them after its scenes and counts them in its total.
+
+## Testing cheaply (V3.1 W12: save tokens and time)
+
+- Numbers first: `pose`, `ui`, `get`, `near`, `log`, `checks` answer most questions. Use a picture only when the numbers say something is wrong or the job is about looks.
+- Use `shot <name> small` (about 45% of the bytes of a full 1920 shot) or `shot <name> crop x y w h` (window pixels; a 480x270 crop is about 1/13 of the full bytes) instead of a full shot.
+- One `tests/rot/*.rot` script per fix, not one per try. A flaky run gets at most 3 retries; then write it down in the job notes.
