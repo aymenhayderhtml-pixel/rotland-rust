@@ -5,6 +5,7 @@
 mod draw;
 mod fires;
 mod flames; // new: R89 grass-fire flames and smoke
+mod exhaust; // new: DECISIONS 2026-12-16 (bike exhaust smoke)
 
 use game::particles::{spawn_burst, spawn_steady, ParticleConfig, ParticleInstance, ParticlePool, PresetDef};
 use glam::Vec3;

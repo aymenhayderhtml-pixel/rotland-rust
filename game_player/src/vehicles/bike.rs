@@ -12,6 +12,9 @@ use crate::vehicles::health::CarHealth;
 use crate::vehicles::parts::{PartKind, PartRepair, PartStatus};
 
 mod motion;
+mod mount;
+
+pub use mount::{BikeMount, SEAT_LIFT_M, mount_progress, mount_position, mount_rider_world, mount_yaw};
 
 pub use motion::{
     BikeInput, BikeMotion, BikeMotionConfig, BikeMotionStep, crash_hard, fall_off_damage,
@@ -125,6 +128,20 @@ pub struct BikeConfig {
     pub spawn: BikeSpawn,
     #[serde(default)]
     pub motion: BikeMotionData,
+    /// Seconds the rider takes to climb on (`data/motorbike.json` `mountSec`).
+    #[serde(default = "default_mount_sec")]
+    pub mount_sec: f32,
+    /// How high the rider lifts over the bike while climbing on (`mountArcM`).
+    #[serde(default = "default_mount_arc_m")]
+    pub mount_arc_m: f32,
+}
+
+fn default_mount_sec() -> f32 {
+    0.8 // data: motorbike.json mountSec
+}
+
+fn default_mount_arc_m() -> f32 {
+    0.5 // data: motorbike.json mountArcM
 }
 
 impl BikeConfig {

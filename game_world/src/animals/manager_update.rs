@@ -4,6 +4,7 @@
 use glam::Vec3;
 use physics::{CharacterMover, PhysicsWorld};
 use super::combat::AnimalAttackHit;
+use super::player_push::push_out_of_player;
 use super::config::AnimalBehaviourData;
 use super::instance::AnimalInstance;
 use super::manager::{AnimalFrame, AnimalUpdateContext, Animals};
@@ -212,6 +213,9 @@ fn update_animal(animal: &mut AnimalInstance, step: &AnimalStep, events: &mut An
 
     if !animal.ai_paused {
         update_animal_ai(animal, step, events);
+    }
+    if let Some(p) = step.ctx.player_position {
+        animal.position = push_out_of_player(animal.position, animal.species_data.body_radius, p);
     }
 
     animal.tick_visual(step.dt);

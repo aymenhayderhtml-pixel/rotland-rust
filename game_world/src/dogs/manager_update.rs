@@ -10,6 +10,7 @@ use super::motion::DogMotion;
 use super::stray::{DogPoiSite, StrayDogSpawner};
 use super::types::{DogDrawState, DogFrame, DogUpdateContext};
 use super::combat::DogBite;
+use crate::animals::push_out_of_player;
 
 impl Dogs {
     /// Advances simulation by dt and returns draw states, bites, sounds, toasts.
@@ -82,6 +83,10 @@ impl Dogs {
             sounds,
             ctx.nav,
         );
+        if let Some(p) = ctx.player_position {
+            // new: DECISIONS 2026-12-16 (dog radius 0.4 m, same as the melee target radius)
+            dog.position = push_out_of_player(dog.position, 0.4, p);
+        }
         // V10 N4: bites train the dog; level 5 unlocks its specialty.
         let new_bites = dog.bite_count().saturating_sub(bites_before) as u32;
         if new_bites > 0 {
@@ -118,6 +123,9 @@ impl Dogs {
                 &self.mover,
                 physics,
             );
+            if let Some(p) = ctx.player_position {
+                stray.position = push_out_of_player(stray.position, 0.4, p);
+            }
         }
     }
 

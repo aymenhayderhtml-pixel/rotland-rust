@@ -8,7 +8,7 @@ use glam::{Quat, Vec3};
 
 use game_core::items::Inventory;
 
-use crate::vehicles::bike::{Bike, BikeConfig, BikeDrawState, BikeInput};
+use crate::vehicles::bike::{Bike, BikeConfig, BikeDrawState, BikeInput, BikeMount};
 use crate::vehicles::car::car_tag;
 use crate::vehicles::controls::CarInput;
 
@@ -29,6 +29,8 @@ pub struct Bikes {
     pub seed: i32,
     live: HashMap<String, Bike>,
     pub ridden_bike_id: Option<String>,
+    /// The getting-on in progress (no input until it ends).
+    pub mount: Option<BikeMount>,
 }
 
 impl Bikes {
@@ -38,6 +40,7 @@ impl Bikes {
             seed: 0,
             live: HashMap::new(),
             ridden_bike_id: None,
+            mount: None,
         }
     }
 
@@ -117,8 +120,14 @@ impl Bikes {
         Some(id)
     }
 
+    /// Starts the getting-on timer from where the player stands (`from`, facing `from_yaw`).
+    pub fn start_mount(&mut self, from: Vec3, from_yaw: f32) {
+        self.mount = Some(BikeMount::new(from, from_yaw, self.config.mount_sec));
+    }
+
     /// Gets off the ridden bike; returns the id and where the rider stands.
     pub fn dismount(&mut self, ground: impl Fn(f32, f32) -> f32) -> Option<(String, Vec3)> {
+        self.mount = None;
         let id = self.ridden_bike_id.clone()?;
         let spot = {
             let bike = self.live.get_mut(&id)?;

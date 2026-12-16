@@ -63,8 +63,14 @@ pub(super) fn pose_car<'a>(
 /// The motorbike's world matrix and steer angle when the player rides one (V1).
 pub(super) fn driven_bike(actors: &ActorsState) -> Option<(Mat4, f32)> {
     let id = actors.riding.bike_id()?;
-    let bike = actors.bikes.as_ref()?.get(id)?;
-    Some((bike.rider_world(), bike.motion.steer))
+    let bikes = actors.bikes.as_ref()?;
+    let bike = bikes.get(id)?;
+    // While climbing on, the rider walks the mount path up to the seat (V1 mount)
+    let world = match &bikes.mount {
+        Some(m) => game::mount_rider_world(m, bike.position(), bike.yaw(), bikes.config.mount_arc_m),
+        None => bike.rider_world(),
+    };
+    Some((world, bike.motion.steer))
 }
 
 /// Poses the player seated on the motorbike, reusing the seated driver clips (V1).

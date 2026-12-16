@@ -112,6 +112,10 @@ pub fn bike_prompt(
         None
     };
     if let Some(entered) = entered {
+        let yaw = actors.player_ctrl.as_ref().map_or(0.0, |p| p.yaw);
+        if let Some(bikes) = actors.bikes.as_mut() {
+            bikes.start_mount(ppos, yaw);
+        }
         actors.riding = game::Riding::Bike(entered);
         actors.car_camera.activate();
         play_state.show_toast("W/S throttle, A/D steer, Space brake, V camera, E get off".into());
@@ -147,6 +151,11 @@ pub fn drive_or_exit_bike(
         return;
     };
     let pressed = input.pressed(ui.keys.interact) && ui.hub.is_none() && ui.camp_ui.is_none();
+    // Climbing on: no keys and no E until the mount ends (V1 mount)
+    if step_mount(dt, actors, &id) {
+        actors.car_input = game::CarInput::default();
+        return;
+    }
     let mut exit_spot = None;
     if pressed && let Some(bikes) = actors.bikes.as_mut() {
         exit_spot = bikes
@@ -208,6 +217,30 @@ pub fn drive_or_exit_bike(
         }
         ui.e_used = input.pressed(ui.keys.interact) || ui.e_used;
     }
+}
+
+/// Runs the getting-on timer and puts the rider on the path to the seat. True while it runs.
+fn step_mount(dt: f32, actors: &mut ActorsState, id: &str) -> bool {
+    let Some(bikes) = actors.bikes.as_mut() else {
+        return false;
+    };
+    let Some(mut mount) = bikes.mount else {
+        return false;
+    };
+    let Some(bike) = bikes.get(id) else {
+        return false;
+    };
+    let seat = bike.position() + Vec3::Y * game::SEAT_LIFT_M;
+    let bike_yaw = bike.yaw();
+    let arc = bikes.config.mount_arc_m;
+    let done = mount.tick(dt);
+    bikes.mount = if done { None } else { Some(mount) };
+    if let Some(p) = actors.player_ctrl.as_mut() {
+        p.position = game::mount_position(mount.from, seat, mount.progress(), arc);
+        p.velocity = Vec3::ZERO;
+        p.yaw = game::mount_yaw(mount.from_yaw, bike_yaw, mount.progress());
+    }
+    !done
 }
 
 /// The camera target of the ridden bike (the same chase camera as the car).

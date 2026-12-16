@@ -13,6 +13,8 @@
   "fuelLitres": 12,
   "fuelPerKm": 0.045,
   "riderSeatHeight": 0.96,
+  "mountSec": 0.8,
+  "mountArcM": 0.5,
   "spawn": {
     "count": 3,
     "offset": [6.0, -14.0],
@@ -39,6 +41,8 @@
     "health": "Less than the SUV (300): the bike is fragile but easy to repair.",
     "fuelLitres": "Small tank; the red can on the back is decoration for now.",
     "fuelPerKm": "Slightly thirstier per km than the SUV at speed.",
+    "mountSec": "Seconds to climb on the bike; no input and no E until done (V1 mount).",
+    "mountArcM": "How high the rider lifts over the bike while climbing on.",
     "riderSeatHeight": "Hip height of the seat_rider marker, for placing the rider in R99.",
     "spawn": "Where the starter bikes appear: count, offset from a settlement centre, spacing, fuel and paint jobs.",
     "motion": "Extra riding numbers: reverse speed, coasting drag, handlebar turn rate and wheel radius."

@@ -24,6 +24,14 @@ pub(super) fn gun_block(
     render.hole_fx.tick(dt);
     let fires = play.play.as_ref().map(|p| p.camp.campfires.campfires()).unwrap_or(&[]);
     render.particle_fx.tick(dt, fires.iter().map(|f| (f.position, f.is_lit())));
+    // Ridden motorbike: exhaust smoke from the pipe at the back right (2026-12-16)
+    if let Some(bike) = actors.riding.bike_id().and_then(|id| actors.bikes.as_ref()?.get(id)) {
+        let fwd = bike.forward();
+        let right = game::yaw_right(bike.yaw());
+        let pipe = bike.position() - fwd * 0.85 + right * 0.18 + glam::Vec3::Y * 0.35; // new: DECISIONS 2026-12-16 (pipe spot on the bike model, by eye)
+        let throttle = actors.car_input.throttle.abs();
+        render.particle_fx.spawn_exhaust(dt, pipe, -fwd, throttle);
+    }
     if play.play.is_none() || actors.player_ctrl.is_none() {
         return;
     }
