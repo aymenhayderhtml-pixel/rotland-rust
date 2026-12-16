@@ -44,16 +44,18 @@ fn draw_top_overlays(painter: &egui::Painter, screen: &egui::Rect, s: &HudState,
     clock::draw_clock(painter, screen, s.hour, s.day, s.season.as_deref(), scale);
 
     // 4. Compass strip top centre (with camp indicator, waypoint diamond, and custom pins)
-    compass::draw_compass(
-        painter,
-        screen,
-        s.heading_yaw,
-        s.in_safe_zone,
-        s.camp.as_ref(),
-        s.waypoint.as_ref(),
-        &s.pins,
-        scale,
-    );
+    if !s.hub_open {
+        compass::draw_compass(
+            painter,
+            screen,
+            s.heading_yaw,
+            s.in_safe_zone,
+            s.camp.as_ref(),
+            s.waypoint.as_ref(),
+            &s.pins,
+            scale,
+        );
+    }
 
     // 5. "Safe zone" label below compass when inside settlement
     safe_zone::draw_safe_zone(painter, screen, s.in_safe_zone, scale);

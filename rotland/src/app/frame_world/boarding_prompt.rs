@@ -118,6 +118,17 @@ fn target_step(input: &Input, cfg: &BreachConfig, play: &mut PlaySide, ui: &mut 
     let pressed = focus.pressed;
     let counts = |boards: u32| vec![("part", name.clone()), ("boards", boards.to_string()), ("max", cfg.max_boards.to_string())];
 
+    // v3.1 J3: E on a door with no boards opens or closes it; Shift+E boards it up (below)
+    if kind == "wall_door" && boards == 0 && !shift {
+        ps.set_prompt(if door_open { "[E] Close the door  ([Shift+E] Board it up)" } else { "[E] Open the door  ([Shift+E] Board it up)" }.to_string());
+        if pressed {
+            ui.e_used = true;
+            let open = play.build_mode.base.toggle_door(id);
+            ps.show_toast(if open { "Door opened" } else { "Door closed" }.to_string());
+        }
+        return;
+    }
+
     if cfg.is_boardable(&kind) && boards < cfg.max_boards {
         if shift && boards > 0 {
             ps.set_prompt(fill(cfg.text("unboardHint"), &counts(boards)));

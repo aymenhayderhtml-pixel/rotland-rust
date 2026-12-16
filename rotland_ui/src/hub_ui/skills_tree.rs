@@ -11,8 +11,10 @@ use super::state::HubUiState;
 use super::view::HubView;
 
 const LEFT_COL_WIDTH: f32 = 285.0;
+const RIGHT_COL_MIN_WIDTH: f32 = 300.0;
 const RIGHT_COL_WIDTH: f32 = 580.0;
 const BODY_MAX_HEIGHT: f32 = 430.0;
+const PERK_CARD_WIDTH: f32 = 256.0;
 
 /// Draws the Skills & Perks screen (skill list, XP bars, book boosts, and binary perk choices).
 pub fn draw_skills_tree(
@@ -58,9 +60,12 @@ pub fn draw_skills_tree(
     }
     let selected_id = state.selected_skill().to_string();
 
+    // v3.1 J3: the right column takes what the panel has left (the panel shrinks on small windows)
+    let right_w = (ui.available_width() - LEFT_COL_WIDTH - 10.0).clamp(RIGHT_COL_MIN_WIDTH, RIGHT_COL_WIDTH);
     ui.horizontal_top(|ui| {
         // Left column: scrollable list of all skills
-        ui.allocate_ui(vec2(LEFT_COL_WIDTH, BODY_MAX_HEIGHT), |ui| {
+        // top-down: allocate_ui would inherit the row's left-to-right layout (cards ran sideways)
+        ui.allocate_ui_with_layout(vec2(LEFT_COL_WIDTH, BODY_MAX_HEIGHT), egui::Layout::top_down(egui::Align::Min), |ui| {
             ScrollArea::vertical()
                 .id_salt("hub_skills_list_scroll")
                 .max_height(BODY_MAX_HEIGHT)
@@ -79,12 +84,12 @@ pub fn draw_skills_tree(
 
         // Right column: selected skill details + 5-level perk tree
         if let Some(def) = registry.get(&selected_id) {
-            ui.allocate_ui(vec2(RIGHT_COL_WIDTH, BODY_MAX_HEIGHT), |ui| {
+            ui.allocate_ui_with_layout(vec2(right_w, BODY_MAX_HEIGHT), egui::Layout::top_down(egui::Align::Min), |ui| {
                 ScrollArea::vertical()
                     .id_salt("hub_skills_tree_scroll")
                     .max_height(BODY_MAX_HEIGHT)
                     .show(ui, |ui| {
-                        action = draw_skill_detail(ui, def, skills);
+                        action = draw_skill_detail(ui, def, skills, right_w);
                     });
             });
         }
@@ -175,6 +180,7 @@ fn draw_skill_detail(
     ui: &mut egui::Ui,
     def: &SkillDef,
     skills: &SkillSystem,
+    right_w: f32,
 ) -> Option<HubAction> {
     let mut action = None;
     let level = skills.get_level(&def.id);
@@ -189,7 +195,7 @@ fn draw_skill_detail(
         .corner_radius(CornerRadius::same(6))
         .stroke(Stroke::new(1.0, Color32::from_rgb(55, 62, 72)))
         .show(ui, |ui| {
-            ui.set_width(RIGHT_COL_WIDTH - 28.0);
+            ui.set_width(right_w - 28.0);
             ui.horizontal(|ui| {
                 ui.label(RichText::new(&def.name).size(18.0).strong().color(Color32::WHITE));
                 ui.label(
@@ -220,13 +226,13 @@ fn draw_skill_detail(
             };
             ui.add(
                 ProgressBar::new(progress)
-                    .desired_width(RIGHT_COL_WIDTH - 30.0)
+                    .desired_width(right_w - 30.0)
                     .desired_height(12.0)
                     .fill(Color32::from_rgb(143, 194, 74)),
             );
 
             ui.add_space(6.0);
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if boost > 0.0 {
                     ui.label(
                         RichText::new(format!("Book Boost: +{:.0}% XP", boost * 100.0))
@@ -308,9 +314,11 @@ fn draw_perk_tier(
     });
 
     ui.add_space(2.0);
+    // v3.1 J3: two cards share the row width (card = content + 16 px frame margin, 6 px gap)
+    let card_w = ((ui.available_width() - 12.0) / 2.0 - 16.0).clamp(160.0, PERK_CARD_WIDTH);
     ui.horizontal(|ui| {
         for choice in &tier.choices {
-            if draw_perk_card(ui, choice, unlocked, picked) {
+            if draw_perk_card(ui, choice, unlocked, picked, card_w) {
                 action = Some(HubAction::PickPerk {
                     skill_id: skill_id.to_string(),
                     tier: tier.level,
@@ -330,6 +338,7 @@ fn draw_perk_card(
     perk: &PerkDef,
     unlocked: bool,
     picked: Option<&str>,
+    card_w: f32,
 ) -> bool {
     let mut clicked = false;
     let is_picked = picked == Some(perk.id.as_str());
@@ -361,7 +370,7 @@ fn draw_perk_card(
         .corner_radius(CornerRadius::same(5))
         .stroke(Stroke::new(if is_picked || can_pick { 1.5 } else { 1.0 }, stroke_col))
         .show(ui, |ui| {
-            ui.set_width(256.0);
+            ui.set_width(card_w);
             ui.set_min_height(64.0);
             ui.horizontal(|ui| {
                 ui.label(RichText::new(&perk.name).size(13.0).strong().color(title_col));

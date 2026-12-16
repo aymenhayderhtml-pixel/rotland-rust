@@ -82,6 +82,7 @@ pub(super) fn hud_panel(
     state.day = day;
     state.season = Some(season);
     fill_hud_inputs(&mut state, world, actors, play, ui);
+    state.hub_open = ui.hub.is_some();
     vehicle::fill_hud_vehicle(&mut state, actors, ui);
     // V10 P3 RF: the reclaim line while inside an overrun town
     crate::reclaim::draw_hud(ctx, play, actors.player);

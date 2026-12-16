@@ -70,6 +70,8 @@ pub struct HudState {
     pub in_safe_zone: bool,
     /// "Entering: <region>" banner (R31-05).
     pub region_banner: Option<super::region_banner::RegionBannerInfo>,
+    /// v3.1 J3: the hub is open, so the compass strip is not drawn over its tab bar.
+    pub hub_open: bool,
     /// Compass camp indicator (bearing angle and distance).
     pub camp: Option<CampHudInfo>,
     /// Compass waypoint diamond indicator.
@@ -148,6 +150,7 @@ impl Default for HudState {
             tamed_horse: None,
             in_safe_zone: false,
             region_banner: None,
+            hub_open: false,
             camp: None,
             waypoint: None,
             pins: Vec::new(),

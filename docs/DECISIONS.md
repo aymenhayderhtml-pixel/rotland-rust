@@ -253,3 +253,5 @@ Note: The game is now built in Rust (custom wgpu engine, see git history, `docs/
 | 2026-12-16 | v3.1 W6a | Playthrough fixes: camp crate E (empty bed prompt ate E), tp while riding, downed hint text, rotctl log EVENT lines, held press toggles once (map). | damage events not in log |
 | 2026-12-16 | v3.1 W6b | HUD: warmth/dog/horse strips stacked (no overlap with Food), toast text white, map pen labels skip on overlap, ui lists compass/clock/hotbar/warmth/medical/comfort. | dog strip not seen in game |
 | 2026-12-16 | v3.1 W7b | Loot 'Found:' toast + EVENT log, death message 'lost N items', rotctl tp mine. Mine damage = real walkers; hotbar bandage works. | death rule LoseAll destroys bag: owner call |
+| 2026-12-16 | owner | Death: bag drops at the death spot, player can walk back and take it (replaces LoseAll destroy). Town daytime horde difficulty: keep as is. Bat damage: owner unsure, keep. | owner answers |
+| 2026-12-16 | v3.1 W7c | Skills panel fits window (top-down cards), map Death label overlap skip, compass hidden under hub, built door: E open/close, Shift+E board up. | Esc on skills panel not tested via rotctl |

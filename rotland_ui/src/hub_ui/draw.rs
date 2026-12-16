@@ -93,7 +93,7 @@ fn draw_panel(
                 .corner_radius(CornerRadius::same(8))
                 .stroke(Stroke::new(2.0, Color32::from_rgb(89, 97, 107)))
                 .show(ui, |ui| {
-                    ui.set_width(PANEL_WIDTH);
+                    ui.set_width(panel_width(ctx));
                     ui.set_min_height(PANEL_HEIGHT - 40.0);
 
                     // --- Header: Tab Bar ---
@@ -123,6 +123,11 @@ fn draw_panel(
         });
 
     action
+}
+
+/// Panel width: the design width, or the window width less a margin when the window is narrower.
+fn panel_width(ctx: &egui::Context) -> f32 {
+    (ctx.content_rect().width() - 32.0).clamp(480.0, PANEL_WIDTH)
 }
 
 /// Header row: tab buttons and the player's cash.

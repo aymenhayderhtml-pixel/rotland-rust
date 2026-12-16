@@ -7,7 +7,8 @@ use super::{draw_job_icon, LEGEND_RESERVE, WAYPOINT_HIT_PIXELS};
 use crate::map_ui::draw_city::draw_city_and_road;
 use crate::map_ui::draw_icons::{
     camp_label_rect, draw_bounty_icon, draw_building_icon, draw_camp_icon, draw_camp_warning, draw_car_icon,
-    draw_death_icon, draw_mega_herd_icon, draw_pen_label, draw_player_icon, draw_waypoint_icon, pen_label_rect,
+    death_label_rect, draw_death_icon, draw_death_label, draw_mega_herd_icon, draw_pen_label, draw_player_icon,
+    draw_waypoint_icon, mine_shop_label_rect, pen_label_rect,
 };
 use crate::map_ui::draw_lake::draw_lake;
 use crate::map_ui::pins::{
@@ -281,6 +282,9 @@ pub(super) fn draw_annotations(
 
     // Greedy skip: a pen name that would sit on the camp word or an earlier pen name is left off.
     let mut taken: Vec<Rect> = view.camps.iter().map(|c| camp_label_rect(painter, to_screen_pos(*c))).collect();
+    if let Some((pos, label)) = view.mine_shop {
+        taken.push(mine_shop_label_rect(painter, to_screen_pos(pos), label));
+    }
     for (pen, name) in view.pen_marks {
         let at = to_screen_pos(*pen);
         let other = view.pen_marks.iter().find(|(p, _)| p != pen).map_or(at, |(p, _)| to_screen_pos(*p));
@@ -290,6 +294,18 @@ pub(super) fn draw_annotations(
         }
         taken.push(rect);
         draw_pen_label(painter, at, other, name);
+    }
+
+    // v3.1 J3: the "Death" word of a death marker takes the same skip (a camp, mine shop or pen word wins)
+    let deaths = game::collect_markers(view.map_state, view.camps.iter().copied(), view.bounties);
+    for marker in deaths.iter().filter(|m| m.kind == game::MapMarkerKind::Death) {
+        let at = to_screen_pos(marker.position);
+        let rect = death_label_rect(painter, at);
+        if taken.iter().any(|t| t.intersects(rect)) {
+            continue;
+        }
+        taken.push(rect);
+        draw_death_label(painter, at);
     }
 
     if let (Some(text), Some(camp)) = (view.camp_warning, view.camps.first()) {

@@ -163,14 +163,29 @@ pub fn draw_death_icon(painter: &egui::Painter, at: Pos2) {
     painter.circle_filled(at + vec2(-2.5, -1.0), 1.8, outline_col);
     painter.circle_filled(at + vec2(2.5, -1.0), 1.8, outline_col);
     painter.line_segment([at + vec2(-2.5, 3.5), at + vec2(2.5, 3.5)], Stroke::new(1.2, outline_col));
+}
 
-    painter.text(
-        at + vec2(10.0, -6.0),
-        Align2::LEFT_CENTER,
-        "Death",
-        FontId::proportional(13.0),
-        skull_col,
+/// Screen rect of the "Death" word that `draw_death_label` draws beside the skull at `at`.
+pub fn death_label_rect(painter: &egui::Painter, at: Pos2) -> Rect {
+    let size = painter.layout_no_wrap("Death".to_string(), FontId::proportional(13.0), Color32::WHITE).size();
+    Align2::LEFT_CENTER.anchor_size(at + vec2(10.0, -6.0), size)
+}
+
+/// The "Death" word beside the skull (v3.1 J3: placed by the greedy label pass, not by the icon).
+pub fn draw_death_label(painter: &egui::Painter, at: Pos2) {
+    let skull_col = Color32::from_rgba_premultiplied(
+        game::SKULL_COLOR[0],
+        game::SKULL_COLOR[1],
+        game::SKULL_COLOR[2],
+        game::SKULL_COLOR[3],
     );
+    painter.text(at + vec2(10.0, -6.0), Align2::LEFT_CENTER, "Death", FontId::proportional(13.0), skull_col);
+}
+
+/// Screen rect of the mine shop name drawn under its icon at `at` (see `draw_mine_shop_icon`).
+pub fn mine_shop_label_rect(painter: &egui::Painter, at: Pos2, label: &str) -> Rect {
+    let size = painter.layout_no_wrap(label.to_string(), FontId::proportional(12.0), Color32::WHITE).size();
+    Align2::CENTER_CENTER.anchor_size(at + vec2(0.0, 14.0), size)
 }
 
 // Godot: MapIcons.cs Waypoint
