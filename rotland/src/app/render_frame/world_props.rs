@@ -13,6 +13,7 @@ use crate::gunsmith_play::GunsmithWorld;
 use crate::metro_play::MetroPlay;
 use crate::mine::MineFrameInfo;
 use crate::play::PlayState;
+use crate::props::lod::LodScale;
 use crate::props::{Placed, PropGroup, PropLibrary};
 use crate::streaming::Streamer;
 use crate::view_cull::{Occluder, OcclusionBuffer, OcclusionStats};
@@ -176,7 +177,7 @@ pub(super) fn build_batches<'a>(
     aspect: f32,
     shadows: &ShadowSettings,
     lighting: &Lighting,
-    lod_scale: f32,
+    lod_scale: LodScale,
 ) -> (Vec<SkinnedBatch<'a>>, Vec<SkinnedBatch<'a>>) {
     let shadows_on = shadows.enabled && lighting.sun_energy > 0.01;
     let sun_frustum = shadows_on.then(|| {

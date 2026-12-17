@@ -46,7 +46,10 @@ impl LitRenderer {
             *dst = spot_uniform(src);
             lamp_count += 1;
         }
-        gpu.queue.write_buffer(&self.lamp_buf, 0, bytemuck::cast_slice(&lamps));
+        if lamp_count > 0 {
+            gpu.queue.write_buffer(&self.lamp_buf, 0, bytemuck::cast_slice(&lamps));
+            gpu.queue.write_buffer(&self.lamp_grid_buf, 0, bytemuck::bytes_of(&super::lamp_grid::LampGrid::new(&lamps)));
+        }
         let scene = SceneUniforms {
             view_proj: view_proj.to_cols_array_2d(),
             inv_view_proj: view_proj.inverse().to_cols_array_2d(),

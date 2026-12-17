@@ -87,7 +87,7 @@ AnimConfig::from_json(text: &str) -> Result<Self, serde_json::Error> // Parses a
 AnimConfig::load_shared() -> &'static AnimConfig // Loads `data/animation.json` once per process, falling back to built-in defaults on error.
 
 humanoid/src/animator.rs
-pub struct HumanoidAnimator { config: AnimConfig, clips: HashMap<String, Clip>, masks: BoneMasks, layers: LayerStack, pool: PosePool, parents: Vec<Option<usize>>, order: Vec<usize>, weapon_name: Option<String>, two_handed: bool, off_hand_grip: Option<Vec3>, stance: StanceController, aim: AimController, aim_joints: AimJoints, motion: MotionState, motion_joints: MotionJoints, air: AirState, air_driven: bool, posture: PostureState, wound: WoundAnimState, swim: SwimState, ladder: LadderAnimState, car: CarAnimState, incline: InclineState, foot_ik: FootIkState, foot_joints: Option<FootJoints>, foot_globals: Vec<Mat4>, grip: GripController, grip_joints: GripJoints, blend_pos: f32, tempo_scale: f32, time_idle: f32, action: Option<ActionState>, action_anim: ActionAnimState, aim_pose_held: bool, aim_pose_on: bool, full_body: Option<FullBodyState>, events: ClipEventTable, event_queue: EventQueue, dying: bool, death_clip: Option<String>, held_pose: Option<String>, pose_time: f32, update_interval: f32, accumulated_dt: f32, dirty: bool, cached_skin: Vec<Mat4> } // Per-character humanoid animation state machine.
+pub struct HumanoidAnimator { config: AnimConfig, clips: HashMap<String, Clip>, masks: BoneMasks, layers: LayerStack, pool: PosePool, parents: Vec<Option<usize>>, order: Vec<usize>, weapon_name: Option<String>, two_handed: bool, off_hand_grip: Option<Vec3>, stance: StanceController, aim: AimController, aim_joints: AimJoints, motion: MotionState, motion_joints: MotionJoints, air: AirState, air_driven: bool, posture: PostureState, wound: WoundAnimState, swim: SwimState, ladder: LadderAnimState, car: CarAnimState, incline: InclineState, foot_ik: FootIkState, foot_joints: Option<FootJoints>, foot_globals: Vec<Mat4>, grip: GripController, grip_joints: GripJoints, hand_arms: Option<[crate::hand_goals::ArmJoints; 2]>, hand_goals: Option<crate::hand_goals::HandGoals>, gun_stock: Option<Vec3>, hand_globals: Vec<Mat4>, hands_actual: Option<[Vec3; 2]>, hands_goal: [Option<Vec3>; 2], hand_chest: Option<usize>, hands_rel: Option<[Vec3; 2]>, blend_pos: f32, tempo_scale: f32, time_idle: f32, action: Option<ActionState>, action_anim: ActionAnimState, aim_pose_held: bool, aim_pose_on: bool, full_body: Option<FullBodyState>, events: ClipEventTable, event_queue: EventQueue, dying: bool, death_clip: Option<String>, held_pose: Option<String>, pose_time: f32, update_interval: f32, accumulated_dt: f32, dirty: bool, cached_skin: Vec<Mat4> } // Per-character humanoid animation state machine.
 HumanoidAnimator::new(skeleton: &Skeleton, clips: &[Clip]) -> Self // Creates an animator loading shared tuning from `data/animation.json`.
 HumanoidAnimator::with_config(skeleton: &Skeleton, clips: &[Clip], config: AnimConfig) -> Self // Creates an animator using an explicit `AnimConfig` (preferred for tests).
 
@@ -120,6 +120,9 @@ humanoid/src/animator/apply.rs
 HumanoidAnimator::write_skin(&mut self, rig: &Rig, out: &mut [Mat4]) // Writes character skin matrices into `out`.
 
 humanoid/src/animator/inputs.rs
+HumanoidAnimator::set_hand_goals(&mut self, goals: Option<HandGoals>) // Sets where both hands go while riding (model space), or `None` for the normal arm poses (F1-HANDS).
+HumanoidAnimator::hand_report(&self) -> [Option<(Vec3, Vec3)> // Each hand's `(actual, goal)` in model space for `pose`; `None` for a hand with no goal.
+HumanoidAnimator::hand_rel_chest(&self) -> Option<[Vec3 // Each hand's position relative to the chest joint (metres, model space), for `pose`; `None` without arms.
 HumanoidAnimator::set_weapon(&mut self, weapon: Option<&str>) // Sets the equipped weapon model name (e.g. "bat", "knife", "pistol").
 HumanoidAnimator::set_aiming(&mut self, aiming: bool) // Sets whether the character is aiming the currently equipped weapon.
 HumanoidAnimator::set_look_pitch(&mut self, radians: f32) // Sets camera look pitch in radians (positive looks up).
@@ -287,6 +290,22 @@ GripTable::from_json(text: &str) -> Result<Self, serde_json::Error> // Parses a 
 GripTable::load_shared() -> &'static GripTable // Cached with `OnceLock` from `paths::repo_path("data/grips.json")`.
 GripTable::for_class(&self, class: GripClass) -> GripPose // Returns the configured grip pose for `class`, or all zeros if missing.
 
+humanoid/src/hand_goals.rs
+pub struct HandGoals { left: Vec3, right: Vec3 } // Where the two hands should be, in model space.
+pub struct ArmJoints { shoulder: usize, upper: usize, fore: usize, hand: usize } // Joint indices of one arm: shoulder, upper arm, forearm, hand.
+pub fn arm_joints(names: &[&str]) -> Option<[ArmJoints // The joints of both arms `[left, right]`, or `None` when the skeleton lacks one of them.
+pub struct GripPoints { left: [f32; 3], right: [f32; 3] } // One grip point pair, in model space.
+GripPoints::goals(&self) -> HandGoals // The pair as hand goals.
+pub struct HandGripConfig { bike: GripPoints, horse: GripPoints, guns: HashMap<String, [f32; 3]> } // The grip numbers of each riding vehicle (`data/hand_grips.json`).
+HandGripConfig::gun_stock(&self, class: &str) -> Option<Vec3> // The right-hand stock point of a gun class (`pistol`, `rifle`, `shotgun`), if any.
+HandGripConfig::from_json(text: &str) -> Result<Self, serde_json::Error> // Parses the grip numbers from JSON text.
+HandGripConfig::load_shared() -> &'static HandGripConfig // Loads and caches `data/hand_grips.json`, falling back to the defaults.
+pub fn fill_globals(parents: &[Option<usize>], order: &[usize], local: &[(Vec3, Quat, Vec3)], globals: &mut Vec<Mat4>) // Runs forward kinematics for the local pose into `globals` (model space).
+pub struct GunPose { stock: Vec3, hold_pos: Vec3, hold_rot_deg: Vec3, off: Vec3 } // A gun in both hands (F2-GUN): where the right hand holds it and how the weapon sits in that hand.
+pub fn apply_gun_hands(parents: &[Option<usize>], order: &[usize], local: &mut [(Vec3, Quat, Vec3)], arms: &[ArmJoints // Solves both arms for a gun: the right hand goes to the stock point, then the left hand goes to the
+pub fn apply_hand_goals(parents: &[Option<usize>], order: &[usize], local: &mut [(Vec3, Quat, Vec3)], arms: &[ArmJoints // Solves both arms so the hands reach `goals`. Shoulders do not move, so one forward pass serves both.
+pub fn hand_points(arms: &[ArmJoints // The hand joints' model-space positions `[left, right]` after the pose has been solved.
+
 humanoid/src/ik.rs
 pub const LEFT_ELBOW_POLE: Vec3 // Direction vector for the left elbow pole (bending down and outward to the left).
 pub fn solve_two_bone_ik(shoulder: Vec3, target: Vec3, l1: f32, l2: f32, pole_dir: Vec3,) -> Vec3 // Solves 2-bone analytical IK for a 2-segment limb (shoulder -> elbow -> wrist).
@@ -373,6 +392,7 @@ pub mod ladder_anim
 pub mod action_anim
 pub mod boat_anim
 pub mod car_anim
+pub mod hand_goals
 pub mod ride_anim
 pub mod swim
 pub mod stance

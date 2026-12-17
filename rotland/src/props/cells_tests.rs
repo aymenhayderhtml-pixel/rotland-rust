@@ -5,6 +5,8 @@ use glam::{Mat4, Vec3};
 
 use super::*;
 
+const SAME: LodScale = LodScale { range: 1.0, detail: 1.0 };
+
 struct FakeModel {
     radius: f32,
     max_range_sq: f32,
@@ -202,7 +204,7 @@ fn grid_output_equals_brute_force() {
 
         let mut brute = Vec::new();
         for (i, p) in placed.iter().enumerate() {
-            if let Some(d) = decide_object(p, &metrics, camera.position, &frustum, sun.as_ref(), shadow_distance, true, true, 1.0) {
+            if let Some(d) = decide_object(p, &metrics, camera.position, &frustum, sun.as_ref(), shadow_distance, true, true, SAME) {
                 push_records(&d, i as u32, &mut brute);
             }
         }
@@ -223,7 +225,7 @@ fn grid_output_equals_brute_force() {
                     shadow_distance,
                     want_main,
                     want_shadow,
-                    1.0,
+                    SAME,
                 ) {
                     push_records(&d, i, &mut grid);
                 }
@@ -254,8 +256,8 @@ fn lod_scale_two_matches_half_the_distance() {
     for d in [5.0_f32, 20.0, 40.0, 59.0, 61.0, 90.0, 119.0, 130.0] {
         let placed = Placed { model: 0, matrix: Mat4::IDENTITY, centre: Vec3::new(0.0, 0.0, -d) };
         let half = Placed { model: 0, matrix: Mat4::IDENTITY, centre: Vec3::new(0.0, 0.0, -d / 2.0) };
-        let scaled = decide_object(&placed, &metrics, Vec3::ZERO, &frustum, None, 10.0, true, false, 2.0);
-        let plain = decide_object(&half, &metrics, Vec3::ZERO, &frustum, None, 10.0, true, false, 1.0);
+        let scaled = decide_object(&placed, &metrics, Vec3::ZERO, &frustum, None, 10.0, true, false, LodScale { range: 2.0, detail: 2.0 });
+        let plain = decide_object(&half, &metrics, Vec3::ZERO, &frustum, None, 10.0, true, false, SAME);
         assert_eq!(scaled.map(|o| (o.main, o.main_len)), plain.map(|o| (o.main, o.main_len)), "main at {d} m");
     }
 }

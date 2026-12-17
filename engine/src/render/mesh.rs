@@ -75,6 +75,11 @@ impl GpuMesh {
         Self::build(device, label, vertices, Build::Lods)
     }
 
+    /// Like `new_with_lods` for props: the far levels may also drop tiny loose parts (v3.2).
+    pub fn new_prop(device: &wgpu::Device, label: &str, vertices: &[ColorVertex]) -> Self {
+        Self::build(device, label, vertices, Build::PropLods)
+    }
+
     fn build(device: &wgpu::Device, label: &str, vertices: &[ColorVertex], how: Build) -> Self {
         crate::timing::count_new_mesh();
         let mut min = glam::Vec3::splat(f32::MAX);
@@ -91,9 +96,9 @@ impl GpuMesh {
                 let order = mesh_lod::cache_order(&unique, &indices);
                 (unique, vec![order])
             }
-            Build::Lods => {
+            Build::Lods | Build::PropLods => {
                 let (unique, indices) = index_vertices(vertices);
-                let levels = mesh_lod::build_levels(&unique, &indices, mesh_lod::config());
+                let levels = mesh_lod::build_levels(&unique, &indices, mesh_lod::config(), matches!(how, Build::PropLods));
                 (unique, levels)
             }
         };
@@ -133,6 +138,7 @@ enum Build {
     Quick,
     Cached,
     Lods,
+    PropLods,
 }
 
 #[cfg(test)]

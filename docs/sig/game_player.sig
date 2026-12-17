@@ -121,7 +121,7 @@ game_player/src/boats/weapon_rule.rs
 pub fn weapon_allowed_in_boat(two_handed: bool) -> bool // True when the weapon may be used while rowing. Only the `twoHanded` flag decides.
 
 game_player/src/carts/config.rs
-pub struct CartConfig { hand_pull_distance_m: f32, hand_max_speed_mps: f32, hand_walk_mul: f32, hand_yaw_lerp: f32, hand_slots: usize, hand_max_weight: f32, trailer_hitch_gap_m: f32, trailer_max_speed_mps: f32, trailer_yaw_lerp: f32, trailer_slots: usize, trailer_max_weight: f32, interact_range_m: f32, hitch_range_m: f32, hand_model: String, trailer_model: String, hand_id: String, trailer_id: String } // Everything from `data/carts.json`: how the hand cart and the car trailer follow,
+pub struct CartConfig { hand_pull_distance_m: f32, hand_max_speed_mps: f32, hand_walk_mul: f32, hand_grip_forward_m: f32, hand_grip_half_width_m: f32, hand_grip_height_m: f32, hand_slots: usize, hand_max_weight: f32, trailer_hitch_gap_m: f32, trailer_max_speed_mps: f32, trailer_yaw_lerp: f32, trailer_slots: usize, trailer_max_weight: f32, interact_range_m: f32, hitch_range_m: f32, hand_model: String, trailer_model: String, hand_id: String, trailer_id: String } // Everything from `data/carts.json`: how the hand cart and the car trailer follow,
 CartConfig::from_repo() -> Result<Self, String> // Loads `data/carts.json` from the repository root.
 CartConfig::load(path: &Path) -> Result<Self, String> // Reads a carts JSON file at `path`.
 CartConfig::from_json(raw: &str) -> Result<Self, String> // Parses cart configuration from JSON text.
@@ -132,7 +132,8 @@ pub fn yaw_forward(yaw: f32) -> Vec2 // Forward direction of a yaw on the ground
 pub fn yaw_of(dir: Vec2) -> f32 // The yaw that faces `dir` (the inverse of [`yaw_forward`]).
 pub fn wrap_pi(a: f32) -> f32 // Wraps an angle into `(-PI, PI]`, so a turn takes the short way around.
 pub fn lerp_angle(from: f32, to: f32, rate: f32, dt: f32) -> f32 // Eases `from` toward `to` along the shortest arc, `rate` per second.
-pub fn pull_pose(prev: Vec2, prev_yaw: f32, player: Vec2, player_yaw: f32, cfg: &CartConfig, dt: f32,) -> FollowPose // One frame of the hand cart: it trails `handPullDistanceM` behind the player and turns toward
+pub fn pull_pose(prev: Vec2, prev_yaw: f32, player: Vec2, player_yaw: f32, cfg: &CartConfig, dt: f32,) -> FollowPose // One frame of the hand cart, pulled like a tow bar (Issue 014): the middle of the two grips is
+pub fn hand_grip_points(pos: Vec2, ground_y: f32, yaw: f32, cfg: &CartConfig) -> [Vec3 // World positions `[left, right]` of the hand cart's two grips (left/right as seen from behind
 pub fn hitch_pose(prev: Vec2, prev_yaw: f32, car_rear: Vec2, car_yaw: f32, cfg: &CartConfig, dt: f32,) -> FollowPose // One frame of the trailer: it sits `trailerHitchGapM` behind the car's rear point and its yaw
 
 game_player/src/carts/mod.rs
@@ -1154,7 +1155,7 @@ pub struct PaintJob { id: String, name: String, model: String, bike_modding_leve
 pub struct BikeModels { wheel_front: String, wheel_rear: String, wreck: String } // The wheel and wreck models of `data/motorbike.json` `models`.
 pub struct BikeSpawn { count: usize, offset: [f32; 2], spacing_m: f32, fuel_fraction: f32, paints: Vec<String> } // Where the starter bikes appear (`data/motorbike.json` `spawn`, V1).
 pub struct BikeMotionData { reverse_speed_kmh: f32, coast_mps2: f32, steer_rate: f32, wheel_radius_m: f32 } // Extra motion numbers (`data/motorbike.json` `motion`, V1).
-pub struct BikeConfig { mass: f32, top_speed_kmh: f32, acceleration_mps2: f32, brake_mps2: f32, lean_max_deg: f32, lean_rate_deg_per_sec: f32, turn_rate_deg_per_sec: f32, wheelie_torque: f32, crash_speed_kmh: f32, health: f32, fuel_litres: f32, fuel_per_km: f32, rider_seat_height: f32, models: BikeModels, paint_jobs: Vec<PaintJob>, spawn: BikeSpawn, motion: BikeMotionData } // Everything in `data/motorbike.json` the game reads.
+pub struct BikeConfig { mass: f32, top_speed_kmh: f32, acceleration_mps2: f32, brake_mps2: f32, lean_max_deg: f32, lean_rate_deg_per_sec: f32, turn_rate_deg_per_sec: f32, wheelie_torque: f32, crash_speed_kmh: f32, health: f32, fuel_litres: f32, fuel_per_km: f32, rider_seat_height: f32, models: BikeModels, paint_jobs: Vec<PaintJob>, spawn: BikeSpawn, motion: BikeMotionData, mount_sec: f32, mount_arc_m: f32 } // Everything in `data/motorbike.json` the game reads.
 BikeConfig::from_json(text: &str) -> Result<Self, String>
 BikeConfig::from_repo() -> Result<Self, String>
 BikeConfig::motion_config(&self) -> BikeMotionConfig // The motion numbers, converted to metres and radians.
@@ -1193,10 +1194,21 @@ pub fn step_motion(motion: &mut BikeMotion, input: &BikeInput, cfg: &BikeMotionC
 pub fn crash_hard(speed_kmh: f32, cfg: &BikeMotionConfig) -> bool // True when a hit at this speed throws the rider off (`crashSpeedKmh` in `data/motorbike.json`).
 pub fn fall_off_damage(speed_kmh: f32, cfg: &BikeMotionConfig) -> f32 // Damage the rider takes when thrown off at `speed_kmh`: none below the crash speed, then more.
 
+game_player/src/vehicles/bike/mount.rs
+pub const SEAT_LIFT_M: f32 // The seat sits this much above the bike's root (the player's feet).
+pub struct BikeMount { elapsed: f32, total: f32, from: Vec3, from_yaw: f32 } // One getting-on in progress: where the rider started and how long it takes.
+BikeMount::new(from: Vec3, from_yaw: f32, total: f32) -> Self
+BikeMount::tick(&mut self, dt: f32) -> bool // Moves the timer on by `dt`. Returns true once the mount is finished.
+BikeMount::progress(&self) -> f32 // 0 at the start, 1 when the rider is on the seat.
+pub fn mount_progress(elapsed: f32, total: f32) -> f32 // Share of a mount done, clamped to 0..1. A zero-length mount is already done.
+pub fn mount_position(from: Vec3, to: Vec3, s: f32, arc_m: f32) -> Vec3 // The rider's foot position on the way up: eased from `from` to `to`, with an arc of `arc_m`.
+pub fn mount_yaw(from: f32, to: f32, s: f32) -> f32 // Turns from `from` to `to` by the short way round (radians).
+pub fn mount_rider_world(m: &BikeMount, bike_pos: Vec3, bike_yaw: f32, arc_m: f32) -> Mat4 // The rider's root matrix during the mount, same layout as the seated `rider_world`.
+
 game_player/src/vehicles/bikes.rs
 pub const ENTER_REACH_M: f32 // How far the player can be from a bike and still get on.
 pub struct BikeFrame { ridden_bike_id: Option<String>, speed_kmh: f32 } // What one update produced for the ridden bike (HUD and camera).
-pub struct Bikes { config: BikeConfig, seed: i32, live: HashMap<String, Bike>, ridden_bike_id: Option<String> } // Owns every motorbike.
+pub struct Bikes { config: BikeConfig, seed: i32, live: HashMap<String, Bike>, ridden_bike_id: Option<String>, mount: Option<BikeMount> } // Owns every motorbike.
 Bikes::new(config: BikeConfig) -> Self
 Bikes::from_repo() -> Result<Self, String>
 Bikes::has_bike(&self, id: &str) -> bool
@@ -1207,6 +1219,7 @@ Bikes::live(&self) -> impl Iterator<Item = &Bike>
 Bikes::spawn_bike(&mut self, id: &str, paint: &str, at: Vec3, yaw: f32, fuel: f32, health: f32,) -> &mut Bike // Adds a bike (or replaces the one with this id) and returns it.
 Bikes::nearest_in_reach(&self, player_pos: Vec3, facing: Vec3, reach: f32) -> Option<&Bike> // The nearest bike in reach the player faces, if any.
 Bikes::try_enter(&mut self, player_pos: Vec3, facing: Vec3) -> Option<String> // Gets on the nearest bike in reach. Returns its id.
+Bikes::start_mount(&mut self, from: Vec3, from_yaw: f32) // Starts the getting-on timer from where the player stands (`from`, facing `from_yaw`).
 Bikes::dismount(&mut self, ground: impl Fn(f32, f32) -> f32) -> Option<(String, Vec3)> // Gets off the ridden bike; returns the id and where the rider stands.
 Bikes::update(&mut self, dt: f32, input: &CarInput, ground: impl Fn(f32, f32) -> f32,) -> BikeFrame // Advances every bike by one frame; only the ridden one takes the input.
 Bikes::crash_ridden(&mut self, ground: impl Fn(f32, f32) -> f32) -> Option<(Vec3, f32)> // Throws the rider off the ridden bike after a hard hit; returns the standing spot and
@@ -1244,7 +1257,7 @@ pub enum CarCameraMode { Chase, Close, Hood } // Camera mode while driving: chas
 CarCameraMode::next(self) -> Self
 CarCameraMode::label(self) -> &'static str
 pub struct CarCameraOutput { eye: Vec3, target: Vec3, fov_y_deg: f32 } // Solved camera pose produced by `CarCamera::step_drive`.
-pub struct CarCamera { mode: CarCameraMode, active: bool, snap: bool, yaw_offset: f32, pitch: f32, idle_orbit_timer: f32, current_eye: Vec3, current_target: Vec3, current_fov: f32, shake: f32, shake_phase: f32 } // Driver camera follow math (port of scripts/Vehicles/CarCamera.cs).
+pub struct CarCamera { mode: CarCameraMode, active: bool, snap: bool, yaw_offset: f32, pitch: f32, idle_orbit_timer: f32, current_eye: Vec3, current_target: Vec3, current_fov: f32, shake: f32, shake_phase: f32, bike: bool } // Driver camera follow math (port of scripts/Vehicles/CarCamera.cs).
 CarCamera::new() -> Self
 CarCamera::mode(&self) -> CarCameraMode
 CarCamera::is_hood(&self) -> bool
@@ -1254,6 +1267,7 @@ CarCamera::deactivate(&mut self)
 CarCamera::cycle_mode(&mut self) -> CarCameraMode
 CarCamera::orbit(&mut self, relative_pixels: Vec2)
 CarCamera::set_orbit_yaw(&mut self, yaw: f32) // Turns the camera around the car by `yaw` radians (test screenshots, `--car-yaw`).
+CarCamera::set_bike(&mut self, bike: bool) // Motorbike (closer chase view) or car.
 CarCamera::add_shake(&mut self, amount: f32)
 CarCamera::step_drive(&mut self, dt: f32, car_pos: Vec3, car_rot: Quat, speed_kmh: f32, car_tag: u128, physics: &PhysicsWorld,) -> CarCameraOutput // Advances the camera position for this frame.
 

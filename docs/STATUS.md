@@ -17,6 +17,7 @@ Build after a 1-line change: ~2 s (was 4.4 s), test build 28 s (was 56 s): `docs
 Crates since R30.5: `game` is a facade over `game_core`, `game_zombie`, `game_camp`, `game_player`, `game_world`; UI moved to `rotland_ui`.
 
 ## Round rows (last 3)
+- 2026-12-17: **v3.2 Phase 1 graphics speed done**: night camp 26 -> 51 FPS, city 43 -> 60, metro 34 -> 46, camp 58 -> 62; forest and zombies about the same (54, 45). Bald grass squares fixed. LEFT: owner play-test; Phase 2 (physics/logic) waits for owner OK. Details `docs/PERF_3.2.md`.
 - 2026-12-15: **v3 Wave 7 polish = v3 plan done**: Hollow ending, passive camp holds ~100 days, all spawners adapt, smoke saved, door + desk models. 4278 tests, 0 clippy. LEFT: owner play-test of all of v3; tag/release v3.0 only after owner OK; speed pass if owner wants (some stress scenes near 20 FPS).
 - 2026-12-15: **v3 Wave 6 mystery**: 24 strange fragments + journal page, The Quiet faction, the Hollow behind a sealed door in the deepest mine cavern (keycard + 8 fragments), heart -> fade + one line + ending check. 4275 tests, 0 clippy. LEFT: not played; heart has no own ending yet; door/desk models rough.
 - 2026-12-15: **v3 Wave 5 see the war**: far marching horde columns, smoke columns over fallen towns, winter blizzards, F7 war log + flame marks, compass markers. 4249 tests, 0 clippy. LEFT: not played; stress FPS noisy and some single runs under 20 (night_camp, metro) on a warm laptop, not clearly from W5: speed pass when owner asks.

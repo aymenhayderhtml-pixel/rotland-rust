@@ -10,6 +10,7 @@ use super::skinned::{GrowBuffer, SkinInstance, SkinnedBatch};
 use crate::gpu::Gpu;
 use crate::target::FrameTarget;
 
+mod lamp_grid;
 mod record;
 mod types;
 mod uniforms;
@@ -31,6 +32,10 @@ const MAX_DRAWS: usize = 4096;
 /// R76: most small lights the shader reads (campfires, street lamps, burning cars).
 /// The graphics preset chooses how many of them are filled (data/graphics_presets.json lampCount).
 pub const MAX_LAMPS: usize = 32; // new: DECISIONS 2026-12-05 (R76 small lights: 32 slots in the storage buffer)
+
+/// Scenes with at most this many triangles get a depth-first pass: hidden pixels are then never lit.
+/// Measured on the owner laptop: city (0.26 M) -20% GPU time, forest (1 M) and camp (0.7 M) +15%.
+const DEPTH_FIRST_MAX_TRIANGLES: u64 = 400_000; // new: DECISIONS 2026-12-17 (v3.2 measurements)
 
 /// One mesh to draw this frame, placed at `offset` (for chunks: the chunk origin).
 pub struct DrawItem<'a> {
@@ -62,6 +67,7 @@ pub struct LitRenderer {
     pipes: Pipelines,
     scene_buf: wgpu::Buffer,
     lamp_buf: wgpu::Buffer,
+    lamp_grid_buf: wgpu::Buffer,
     scene_bind: wgpu::BindGroup,
     scene_shadow_bind: wgpu::BindGroup,
     draw_buf: wgpu::Buffer,
@@ -95,6 +101,7 @@ impl LitRenderer {
         let buffer = |label, size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage, mapped_at_creation: false });
         let scene_buf = buffer("scene", std::mem::size_of::<SceneUniforms>() as u64, wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST);
         let lamp_buf = buffer("lamps", (MAX_LAMPS * std::mem::size_of::<SpotLightUniform>()) as u64, wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST);
+        let lamp_grid_buf = buffer("lamp grid", std::mem::size_of::<lamp_grid::LampGrid>() as u64, wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST);
         let draw_buf = buffer("draws", DRAW_STRIDE * MAX_DRAWS as u64, wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST);
         let shadow = ShadowMap::new(device, shadows.size);
         let scene_bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -105,6 +112,7 @@ impl LitRenderer {
                 wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&shadow.view) },
                 wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(&shadow.sampler) },
                 wgpu::BindGroupEntry { binding: 3, resource: lamp_buf.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 4, resource: lamp_grid_buf.as_entire_binding() },
             ],
         });
         let scene_shadow_bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -128,6 +136,7 @@ impl LitRenderer {
             pipes,
             scene_buf,
             lamp_buf,
+            lamp_grid_buf,
             scene_bind,
             scene_shadow_bind,
             draw_buf,
@@ -188,8 +197,11 @@ impl LitRenderer {
 
         let mut counts = FrameCounts::default();
         if shadows_on {
+            #[allow(clippy::let_unit_value)] // a unit value unless the gpu-profiler feature is on
+            let mark = crate::gpu_timing::begin(encoder, "sun shadow");
             let (shadow_draws, shadow_triangles) =
                 self.record_shadow_pass(encoder, items, shadow_instanced, main_count, light_vp);
+            crate::gpu_timing::end(encoder, mark);
             counts.shadow_draws = shadow_draws;
             counts.shadow_triangles = shadow_triangles;
         }
@@ -288,6 +300,24 @@ impl LitRenderer {
         (d0 + d1, t0 + t1)
     }
 
+    /// Fills the depth image with everything solid (no colour), so the world pass lights only visible pixels.
+    fn record_depth_pass(&self, encoder: &mut wgpu::CommandEncoder, target: &FrameTarget, items: &[DrawItem], instanced: &[SkinnedBatch]) {
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("world depth"),
+            color_attachments: &[],
+            depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                view: &target.depth,
+                depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0.0), store: wgpu::StoreOp::Store }),
+                stencil_ops: None,
+            }),
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        self.record_skinned_ranges(&mut pass, instanced, &self.normal_ranges, &self.pipes.depth_skinned, &self.scene_bind);
+        self.record_items(&mut pass, items, &self.visible_scratch, &self.pipes.depth_mesh, &self.scene_bind);
+    }
+
     /// Records the main world pass and fills its draw and triangle counts.
     fn record_main_pass(
         &mut self,
@@ -301,6 +331,12 @@ impl LitRenderer {
         let frustum = Frustum::from_view_proj(&view_proj);
         self.visible_scratch.clear();
         self.visible_scratch.extend((0..items.len()).filter(|&i| in_view(&frustum, &items[i])));
+        // Last frame's count decides: it changes slowly, and the picture is the same either way
+        let depth_first = self.last.triangles <= DEPTH_FIRST_MAX_TRIANGLES;
+        if depth_first {
+            self.record_depth_pass(encoder, target, items, instanced);
+        }
+        let depth_load = if depth_first { wgpu::LoadOp::Load } else { wgpu::LoadOp::Clear(0.0) };
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("world"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -313,15 +349,16 @@ impl LitRenderer {
                 view: &target.depth,
                 // Reverse-Z: 0 is infinitely far. Stored: the water pass after this one tests against it
                 // (with Discard the water saw garbage depth and drew over hills and the player).
-                depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0.0), store: wgpu::StoreOp::Store }),
+                depth_ops: Some(wgpu::Operations { load: depth_load, store: wgpu::StoreOp::Store }),
                 stencil_ops: None,
             }),
             timestamp_writes: None,
             occlusion_query_set: None,
             multiview_mask: None,
         });
-        let (d0, t0) = self.record_items(&mut pass, items, &self.visible_scratch, &self.pipes.mesh, &self.scene_bind);
+        // Objects before the ground: they hide a lot of it, and hidden pixels are skipped
         let (d1, t1) = self.record_skinned_ranges(&mut pass, instanced, &self.normal_ranges, &self.pipes.skinned, &self.scene_bind);
+        let (d0, t0) = self.record_items(&mut pass, items, &self.visible_scratch, &self.pipes.mesh, &self.scene_bind);
         let (d2, t2) = self.record_skinned_ranges(&mut pass, instanced, &self.fade_ranges, &self.pipes.skinned_fade, &self.scene_bind);
         // Sky last: it only fills pixels nothing else covered
         pass.set_pipeline(&self.pipes.sky);

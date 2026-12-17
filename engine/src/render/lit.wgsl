@@ -33,12 +33,28 @@ struct Scene {
 // R76: small lights (campfires, street lamps, burning cars), nearest first. Up to 32 (MAX_LAMPS in Rust).
 @group(0) @binding(3) var<storage, read> lamps: array<SpotLightUniform, 32>;
 
+// v3.2: which lamps reach which patch of ground (built in lit/lamp_grid.rs), one bit per lamp.
+const LAMP_GRID_SIDE = 64u;
+struct LampGrid {
+    info: vec4<f32>,       // xy: world x and z of the grid corner, zw: cells per metre
+    cells: array<u32, LAMP_GRID_SIDE * LAMP_GRID_SIDE>,
+};
+@group(0) @binding(4) var<storage, read> lamp_grid: LampGrid;
+
 // R76: a point light per small light: same range window and distance falloff as the spots above, no cone.
 fn small_lights(world: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     var total = vec3(0.0);
-    let count = u32(clamp(scene.lamp_info.x, 0.0, 32.0));
-    for (var i = 0u; i < count; i = i + 1u) {
-        let lp = lamps[i];
+    if (scene.lamp_info.x < 0.5) {
+        return total;
+    }
+    let cell = (world.xz - lamp_grid.info.xy) * lamp_grid.info.zw;
+    if (any(cell < vec2(0.0)) || any(cell >= vec2(f32(LAMP_GRID_SIDE)))) {
+        return total; // outside the grid no lamp reaches
+    }
+    var mask = lamp_grid.cells[u32(cell.y) * LAMP_GRID_SIDE + u32(cell.x)];
+    while (mask != 0u) {
+        let lp = lamps[firstTrailingBit(mask)];
+        mask = mask & (mask - 1u);
         let range = lp.pos.w;
         let to_light = lp.pos.xyz - world;
         let d2 = dot(to_light, to_light);
@@ -154,7 +170,8 @@ struct VsIn {
     @location(2) color: vec4<f32>,
 };
 struct VsOut {
-    @builtin(position) pos: vec4<f32>,
+    // Invariant: the depth-first pass and the colour pass must land on exactly the same depth
+    @invariant @builtin(position) pos: vec4<f32>,
     @location(0) world: vec3<f32>,
     @location(1) normal: vec3<f32>,
     @location(2) albedo: vec3<f32>,

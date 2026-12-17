@@ -96,7 +96,8 @@ pub fn snapshot() -> (Vec<PassTime>, Vec<PassTime>) // (latest frame, averages s
 pub fn snapshot() -> (Vec<PassTime>, Vec<PassTime>)
 
 engine/src/input.rs
-pub struct Input { held: HashSet<KeyCode>, pressed: HashSet<KeyCode>, mouse_held: HashSet<MouseButton>, mouse_pressed: HashSet<MouseButton>, mouse_delta: (f32, f32), wheel: f32, scripted_held: HashSet<KeyCode>, scripted_pressed: HashSet<KeyCode> } // Keyboard and mouse state for one frame. Keys are physical (the same place on any keyboard layout).
+pub enum ScriptedPointer { Move, Button } // One scripted pointer step for the UI (rotctl `click`). `x`, `y` are window pixels (as `shot` pictures).
+pub struct Input { held: HashSet<KeyCode>, pressed: HashSet<KeyCode>, mouse_held: HashSet<MouseButton>, mouse_pressed: HashSet<MouseButton>, mouse_delta: (f32, f32), wheel: f32, scripted_held: HashSet<KeyCode>, scripted_pressed: HashSet<KeyCode>, scripted_mouse: HashSet<MouseButton>, scripted_mouse_pressed: HashSet<MouseButton>, scripted_pointer: Vec<ScriptedPointer> } // Keyboard and mouse state for one frame. Keys are physical (the same place on any keyboard layout).
 Input::held(&self, key: KeyCode) -> bool
 Input::pressed(&self, key: KeyCode) -> bool // True only on the frame the key went down.
 Input::pressed_keys(&self) -> Vec<KeyCode> // The keys that went down this frame (key rebinding waits for one).
@@ -105,6 +106,9 @@ Input::script_press(&mut self, key: KeyCode) // SCRIPTED RUNS ONLY: a single key
 Input::script_release_all(&mut self) // SCRIPTED RUNS ONLY: releases every scripted key (the run's last frame).
 Input::mouse_held(&self, button: MouseButton) -> bool
 Input::mouse_pressed(&self, button: MouseButton) -> bool
+Input::script_mouse(&mut self, button: MouseButton, down: bool) // SCRIPTED RUNS ONLY (rotctl): holds or releases a mouse button, as the player would.
+Input::script_pointer(&mut self, step: ScriptedPointer) // SCRIPTED RUNS ONLY (rotctl): queues a pointer move or button edge for egui this frame.
+Input::take_scripted_pointer(&mut self) -> Vec<ScriptedPointer> // The pointer steps queued since the last call (the UI pass takes them once per frame).
 
 engine/src/lib.rs
 pub mod anim
@@ -181,10 +185,12 @@ pub fn srgb_to_linear(c: Vec3) -> Vec3
 pub const MAX_LAMPS: usize // R76: most small lights the shader reads (campfires, street lamps, burning cars).
 pub struct DrawItem<'a> { mesh: &'a GpuMesh, lod: u8, offset: Vec3, fog_scale: f32, baked: Option<[f32; 3]> } // One mesh to draw this frame, placed at `offset` (for chunks: the chunk origin).
 pub struct FrameCounts { draws: u32, triangles: u64, shadow_draws: u32, shadow_triangles: u64 } // Counts of the last frame, for the stats JSON.
-pub struct LitRenderer { layouts: Layouts, pipes: Pipelines, scene_buf: wgpu::Buffer, lamp_buf: wgpu::Buffer, scene_bind: wgpu::BindGroup, scene_shadow_bind: wgpu::BindGroup, draw_buf: wgpu::Buffer, draw_bind: wgpu::BindGroup, bones: GrowBuffer, bones_bind: wgpu::BindGroup, instances: GrowBuffer, shadow: ShadowMap, offsets_scratch: Vec<u8>, visible_scratch: Vec<usize>, instances_scratch: Vec<SkinInstance>, normal_ranges: Vec<(usize, u32, u32)>, fade_ranges: Vec<(usize, u32, u32)>, shadows: ShadowSettings, last: FrameCounts } // Draws the world into the frame target: sun shadow map, lit meshes, skinned instances, sky.
+pub struct LitRenderer { layouts: Layouts, pipes: Pipelines, scene_buf: wgpu::Buffer, lamp_buf: wgpu::Buffer, lamp_grid_buf: wgpu::Buffer, scene_bind: wgpu::BindGroup, scene_shadow_bind: wgpu::BindGroup, draw_buf: wgpu::Buffer, draw_bind: wgpu::BindGroup, bones: GrowBuffer, bones_bind: wgpu::BindGroup, instances: GrowBuffer, shadow: ShadowMap, offsets_scratch: Vec<u8>, visible_scratch: Vec<usize>, instances_scratch: Vec<SkinInstance>, normal_ranges: Vec<(usize, u32, u32)>, fade_ranges: Vec<(usize, u32, u32)>, shadows: ShadowSettings, last: FrameCounts } // Draws the world into the frame target: sun shadow map, lit meshes, skinned instances, sky.
 LitRenderer::new(gpu: &Gpu) -> Self
 LitRenderer::with_shadows(gpu: &Gpu, shadows: ShadowSettings) -> Self
 LitRenderer::draw(&mut self, gpu: &Gpu, target: &FrameTarget, encoder: &mut wgpu::CommandEncoder, camera: &Camera, light: &Lighting, items: &[DrawItem], instanced: &[SkinnedBatch], shadow_instanced: &[SkinnedBatch], bones: &[Mat4],) // Draws one frame of the world. `items` are static meshes (culled here). `instanced` are the batches
+
+engine/src/render/lit/lamp_grid.rs
 
 engine/src/render/lit/record.rs
 
@@ -203,12 +209,13 @@ GpuMesh::lod_range(&self, lod: u8) -> std::ops::Range<u32> // The index range to
 GpuMesh::new(device: &wgpu::Device, label: &str, vertices: &[ColorVertex]) -> Self // A mesh with only its full level (triangles reordered for the vertex cache). Ground, props and
 GpuMesh::new_quick(device: &wgpu::Device, label: &str, vertices: &[ColorVertex]) -> Self // A mesh built as fast as possible (plain 0..n indices, no merging or reordering), for big meshes
 GpuMesh::new_with_lods(device: &wgpu::Device, label: &str, vertices: &[ColorVertex]) -> Self // A mesh with automatic far levels (`data/mesh_lod.json`), for characters drawn by distance.
+GpuMesh::new_prop(device: &wgpu::Device, label: &str, vertices: &[ColorVertex]) -> Self // Like `new_with_lods` for props: the far levels may also drop tiny loose parts (v3.2).
 
 engine/src/render/mesh_lod.rs
 pub struct MeshLodConfig { lod1_ratio: f32, lod2_ratio: f32, target_error: f32, min_triangles: usize, min_saving: f32 } // The settings of `data/mesh_lod.json` that the mesh builder reads (other keys are for the game).
 pub fn config() -> &'static MeshLodConfig // The settings from `data/mesh_lod.json`, read once.
 pub fn cache_order(vertices: &[ColorVertex], indices: &[u32]) -> Vec<u32> // Level 0 only: the same triangles, reordered for the GPU vertex cache.
-pub fn build_levels(vertices: &[ColorVertex], indices: &[u32], cfg: &MeshLodConfig) -> Vec<Vec<u32>> // Builds the index levels of a mesh. Level 0 is the full mesh with its triangles reordered for the
+pub fn build_levels(vertices: &[ColorVertex], indices: &[u32], cfg: &MeshLodConfig, drop_loose: bool) -> Vec<Vec<u32>> // Builds the index levels of a mesh. Level 0 is the full mesh with its triangles reordered for the
 pub fn pack_levels(levels: &[Vec<u32>]) -> (Vec<u32>, Vec<(u32, u32)>) // Joins the levels into one index list. Returns the list and `(start, count)` of each level in it.
 
 engine/src/render/mod.rs
@@ -241,7 +248,7 @@ ParticleRenderer::draw(&self, pass: &mut wgpu::RenderPass<'_>, queue: &wgpu::Que
 
 engine/src/render/pipelines.rs
 pub struct Layouts { scene: wgpu::BindGroupLayout, scene_uniform: wgpu::BindGroupLayout, draw: wgpu::BindGroupLayout, bones: wgpu::BindGroupLayout }
-pub struct Pipelines { sky: wgpu::RenderPipeline, mesh: wgpu::RenderPipeline, skinned: wgpu::RenderPipeline, skinned_fade: wgpu::RenderPipeline, shadow_mesh: wgpu::RenderPipeline, shadow_skinned: wgpu::RenderPipeline }
+pub struct Pipelines { sky: wgpu::RenderPipeline, mesh: wgpu::RenderPipeline, skinned: wgpu::RenderPipeline, skinned_fade: wgpu::RenderPipeline, depth_mesh: wgpu::RenderPipeline, depth_skinned: wgpu::RenderPipeline, shadow_mesh: wgpu::RenderPipeline, shadow_skinned: wgpu::RenderPipeline }
 Layouts::new(device: &wgpu::Device) -> Self
 pub fn depth_state(format: wgpu::TextureFormat, write: bool, compare: wgpu::CompareFunction, bias: wgpu::DepthBiasState) -> wgpu::DepthStencilState
 Pipelines::new(device: &wgpu::Device, module: &wgpu::ShaderModule, l: &Layouts) -> Self
@@ -384,7 +391,8 @@ pub fn add_phase(phase: &str, ms: f64) // Adds `ms` to a named phase.
 pub fn cumulative_phase_averages_ms() -> BTreeMap<String, f64> // Average milliseconds per frame of every named phase. Nested phases (such as "zombie AI" inside
 
 engine/src/ui.rs
-pub struct UiLayer { ctx: egui::Context, state: egui_winit::State, renderer: egui_wgpu::Renderer, fixed_step: Option<f32>, ui_frames: u64 } // Owns the egui context, winit event state, and wgpu renderer.
+pub struct UiLayer { ctx: egui::Context, state: egui_winit::State, renderer: egui_wgpu::Renderer, fixed_step: Option<f32>, ui_frames: u64, pending_pointer: Vec<ScriptedPointer> } // Owns the egui context, winit event state, and wgpu renderer.
 UiLayer::new(device: &wgpu::Device, output_color_format: wgpu::TextureFormat, window: &Window,) -> Self
+UiLayer::queue_pointer(&mut self, steps: Vec<ScriptedPointer>) // Queues scripted pointer steps (rotctl `click`) for the next UI pass.
 UiLayer::on_window_event(&mut self, window: &Window, event: &winit::event::WindowEvent,) -> egui_winit::EventResponse // Forward a window event from winit into egui.
 UiLayer::draw(&mut self, gpu: &Gpu, target: &FrameTarget, window: &Window, encoder: &mut wgpu::CommandEncoder, cursor_grabbed: bool, mut build_ui: impl FnMut(&egui::Context),) -> Vec<wgpu::CommandBuffer> // Run UI building and render shapes into the window-size image (`target.out_view`) if any UI was drawn.

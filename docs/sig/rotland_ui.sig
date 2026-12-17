@@ -1,3 +1,7 @@
+rotland_ui/src/bug_note.rs
+pub enum NoteAction { None, Save, Cancel } // What the player did with the box this frame.
+pub fn draw(ctx: &egui::Context, text: &mut String) -> NoteAction // Draws the box over the game. `text` is the note being typed.
+
 rotland_ui/src/camp_ui/action.rs
 pub enum CampAction { Buy, Sell, Deposit, DepositDollars, Withdraw, WithdrawDollars, Craft, CancelCraft, Accept, TurnIn, Abandon, AcceptDistress, AbandonDistress, StartUpgrade, CancelUpgrade, DoctorHeal, MechanicRepair, AssignCampJob, Close, Guild } // Action chosen by the player on a camp screen.
 pub enum GuildCampAction { AcceptTask, AbandonTask, ClaimTask, HandIn, HireRecruit, DismissRecruit, SetRecruitOrder, BuyItem } // Guild action variants triggered by interactions on the Guild camp board screen.
@@ -200,8 +204,8 @@ rotland_ui/src/endgame_ui.rs
 pub fn draw_ending(ctx: &egui::Context, title: &str, text: &str, stats: &[String], button: &str) -> bool // Draws the ending screen. Returns true when the player clicks "Keep playing".
 
 rotland_ui/src/graphics_presets.rs
-pub struct GraphicsPreset { shadows: bool, shadow_distance: f32, load_radius: i32, unload_radius: i32, render_scale: f32, ground_density: f32, glow: bool, lamp_count: usize, fog_begin: f32, fog_end: f32, lod_distance_scale: f32 } // The values one preset turns into, read by the game each frame.
-pub struct ViewDistance { fog_begin: f32, fog_end: f32, lod_scale: f32 } // The view distance values one preset gives the renderer each frame (V22-T3).
+pub struct GraphicsPreset { shadows: bool, shadow_distance: f32, load_radius: i32, unload_radius: i32, render_scale: f32, ground_density: f32, glow: bool, lamp_count: usize, fog_begin: f32, fog_end: f32, lod_distance_scale: f32, detail_distance_scale: f32 } // The values one preset turns into, read by the game each frame.
+pub struct ViewDistance { fog_begin: f32, fog_end: f32, lod_scale: f32, detail_scale: f32 } // The view distance values one preset gives the renderer each frame (V22-T3).
 GraphicsPreset::view_distance(&self) -> ViewDistance // The view distance part of this preset. A zero or negative detail scale counts as 1.0 (today).
 pub struct GraphicsPresetsData { low: GraphicsPreset, medium: GraphicsPreset, high: GraphicsPreset } // The three rows of `data/graphics_presets.json`.
 pub enum Preset { Low, Medium, High } // The preset names shown in the Video tab.
@@ -593,7 +597,16 @@ rotland_ui/src/hud/hotbar.rs
 pub fn draw_hotbar(painter: &egui::Painter, ctx: &egui::Context, screen: &Rect, slots: &[HotbarSlot], item_ids: Option<&[Option<String>]>, conditions: Option<&[Option<f32>]>, icons: &mut IconCache, scale: f32,) // Draws the player hotbar at the bottom-centre of the screen.
 
 rotland_ui/src/hud/key_bar.rs
-pub fn draw_key_bar(painter: &egui::Painter, screen: &Rect, key_help: Option<&str>, scale: f32) // Draws the key help strip in the bottom-right corner above the ammo readout.
+pub fn draw_key_bar(painter: &egui::Painter, screen: &Rect, key_help: Option<&str>, lift: f32, scale: f32) // Draws the key help strip in the bottom-right corner; `lift` is px above the bottom edge of its text.
+
+rotland_ui/src/hud/layout.rs
+pub struct PanelRect { name: &'static str, rect: Rect } // One HUD panel: a short name and where it was drawn this frame.
+pub fn begin_frame(screen: Rect) // Clears the list at the start of the HUD draw and stores the screen rectangle.
+pub fn note(name: &'static str, rect: Rect) // Notes one panel drawn this frame.
+pub fn panels() -> Vec<PanelRect> // The panels noted this frame (a copy).
+pub fn screen() -> Option<Rect> // The screen rectangle of the last HUD frame, if any frame ran.
+pub fn overlaps(list: &[PanelRect]) -> Vec<(&'static str, &'static str)> // Pairs of panel names whose rectangles overlap (a touching edge does not count).
+pub fn off_screen(list: &[PanelRect], screen: Rect) -> Vec<&'static str> // Names of panels that stick out of the screen.
 
 rotland_ui/src/hud/manager.rs
 pub struct Hud { damage_indicators: Vec<DamageIndicator>, pickup_popups: Vec<PickupPopup>, notifications: HudNotifications, vitals_trail: VitalsTrailState, config: HudConfig, player_pos: glam::Vec3, camera_yaw: f32, last_time: f64, car_out_of_fuel_notified: bool, motor_notices: super::boat_motor::MotorNoticeFlags, horde_indicators: Vec<HordeIndicator>, cooldowns: EventCooldowns } // The main HUD manager containing persistent UI state, transient effects, and notifications.
@@ -639,6 +652,7 @@ pub mod horse
 pub mod hint
 pub mod hotbar
 pub mod key_bar
+pub mod layout
 pub mod medical
 pub mod notification
 pub mod pickup
@@ -695,7 +709,7 @@ pub fn draw_scope_overlay(painter: &egui::Painter, screen: &Rect) // Draws the r
 rotland_ui/src/hud/state.rs
 pub struct HotbarSlot { label: String, count: u32, selected: bool } // One slot in the player hotbar (1..6).
 pub struct KeyLabels { attack: String, key_help: Option<String> } // Dynamic key binding labels used by the HUD.
-pub struct HudState { health: f32, max_health: f32, stamina: f32, max_stamina: f32, hour: f32, day: u32, season: Option<String>, heading_yaw: f32, hotbar: Vec<HotbarSlot>, ammo: Option<(u32, u32)>, fps: f32, food: Option<(f32, bool)>, water: Option<(f32, bool)>, fatigue: Option<f32>, warmth: Option<super::warmth::WarmthHudInfo>, message: Option<String>, dead: bool, held: HeldKind, dog: Option<DogHudInfo>, horse_trust: Option<super::horse::HorseTrustHudInfo>, tamed_horse: Option<super::horse::TamedHorseHudInfo>, in_safe_zone: bool, region_banner: Option<super::region_banner::RegionBannerInfo>, camp: Option<CampHudInfo>, waypoint: Option<WaypointHudInfo>, pins: Vec<CompassPinHudInfo>, scoped: bool, key_labels: KeyLabels, hotbar_item_ids: Option<Vec<Option<String>>>, hotbar_conditions: Option<Vec<Option<f32>>>, vehicle: Option<VehicleHudInfo>, motor_boat: Option<super::boat_motor::MotorHudInfo>, damage_indicators: Option<Vec<DamageIndicator>>, pickup_popups: Option<Vec<PickupPopup>>, notifications: Option<Vec<HudNotification>>, vitals_trail: Option<VitalsTrailState>, player_pos: Option<glam::Vec3>, horde_indicators: Option<Vec<HordeIndicator>>, downed: Option<DownedHudInfo>, boosts: Option<super::boosts::BoostsHudInfo>, comfort: Option<super::comfort::ComfortHudInfo>, medical: Option<super::medical::MedicalHudInfo>, mega_herd_warning: Option<String>, world_event: Option<super::world_event::WorldEventBannerInfo>, stealth: Option<super::stealth::StealthHudInfo>, weight: Option<WeightHudInfo>, chase_meter: Option<super::chase_meter::ChaseMeterInfo> } // The entire HUD state passed in from the game rules each frame.
+pub struct HudState { health: f32, max_health: f32, stamina: f32, max_stamina: f32, hour: f32, day: u32, season: Option<String>, heading_yaw: f32, hotbar: Vec<HotbarSlot>, ammo: Option<(u32, u32)>, fps: f32, food: Option<(f32, bool)>, water: Option<(f32, bool)>, fatigue: Option<f32>, warmth: Option<super::warmth::WarmthHudInfo>, message: Option<String>, dead: bool, held: HeldKind, dog: Option<DogHudInfo>, horse_trust: Option<super::horse::HorseTrustHudInfo>, tamed_horse: Option<super::horse::TamedHorseHudInfo>, in_safe_zone: bool, region_banner: Option<super::region_banner::RegionBannerInfo>, hub_open: bool, camp: Option<CampHudInfo>, waypoint: Option<WaypointHudInfo>, pins: Vec<CompassPinHudInfo>, scoped: bool, key_labels: KeyLabels, hotbar_item_ids: Option<Vec<Option<String>>>, hotbar_conditions: Option<Vec<Option<f32>>>, vehicle: Option<VehicleHudInfo>, motor_boat: Option<super::boat_motor::MotorHudInfo>, damage_indicators: Option<Vec<DamageIndicator>>, pickup_popups: Option<Vec<PickupPopup>>, notifications: Option<Vec<HudNotification>>, vitals_trail: Option<VitalsTrailState>, player_pos: Option<glam::Vec3>, horde_indicators: Option<Vec<HordeIndicator>>, downed: Option<DownedHudInfo>, boosts: Option<super::boosts::BoostsHudInfo>, comfort: Option<super::comfort::ComfortHudInfo>, medical: Option<super::medical::MedicalHudInfo>, mega_herd_warning: Option<String>, world_event: Option<super::world_event::WorldEventBannerInfo>, stealth: Option<super::stealth::StealthHudInfo>, weight: Option<WeightHudInfo>, chase_meter: Option<super::chase_meter::ChaseMeterInfo> } // The entire HUD state passed in from the game rules each frame.
 
 rotland_ui/src/hud/stealth.rs
 pub struct StealthHudInfo { visibility: f32, noise_radius_m: f32 } // Live stealth snapshot passed from gameplay into the HUD.
@@ -704,6 +718,7 @@ pub fn draw_stealth(painter: &egui::Painter, screen: &Rect, info: Option<&Stealt
 
 rotland_ui/src/hud/text.rs
 pub fn draw_outline_text(painter: &egui::Painter, pos: Pos2, anchor: Align2, text: &str, font_id: FontId, color: Color32,) // Draws text with a 1px dark drop-shadow outline for high contrast against any game background.
+pub fn text_rect(painter: &egui::Painter, pos: Pos2, anchor: Align2, text: &str, font_id: FontId) -> egui::Rect // The rectangle a `draw_outline_text` call with these arguments covers (for `hud::layout`).
 
 rotland_ui/src/hud/train.rs
 pub struct TrainPickerHud { station: String, stops: Vec<String> } // The stop picker after pressing E at a station.
@@ -783,6 +798,7 @@ rotland_ui/src/lib.rs
 pub mod camp_ui
 pub mod endgame_ui
 pub mod story_panel
+pub mod bug_note
 pub mod color
 pub mod display
 pub mod gunsmith_ui
@@ -822,12 +838,17 @@ rotland_ui/src/map_ui/draw_city/streets.rs
 rotland_ui/src/map_ui/draw_icons.rs
 pub fn draw_camp_icon(painter: &egui::Painter, at: Pos2)
 pub fn draw_camp_warning(painter: &egui::Painter, at: Pos2, text: &str)
+pub fn camp_label_rect(painter: &egui::Painter, at: Pos2) -> Rect // Screen rect of the "Camp" word drawn by `draw_camp_icon` at `at`.
+pub fn pen_label_rect(painter: &egui::Painter, at: Pos2, other: Pos2, name: &str) -> Rect // Screen rect of the pen name that `draw_pen_label` draws (same side rule).
 pub fn draw_pen_label(painter: &egui::Painter, at: Pos2, other: Pos2, name: &str) // The name of a camp pen ("Stable" or "Kennel") beside its centre `at`. The label goes on the side
 pub fn draw_building_icon(painter: &egui::Painter, at: Pos2, letter: &str, dim: bool)
 pub fn draw_bounty_icon(painter: &egui::Painter, at: Pos2)
 pub fn draw_mega_herd_icon(painter: &egui::Painter, at: Pos2, label: &str)
 pub fn draw_car_icon(painter: &egui::Painter, at: Pos2)
 pub fn draw_death_icon(painter: &egui::Painter, at: Pos2)
+pub fn death_label_rect(painter: &egui::Painter, at: Pos2) -> Rect // Screen rect of the "Death" word that `draw_death_label` draws beside the skull at `at`.
+pub fn draw_death_label(painter: &egui::Painter, at: Pos2) // The "Death" word beside the skull (v3.1 J3: placed by the greedy label pass, not by the icon).
+pub fn mine_shop_label_rect(painter: &egui::Painter, at: Pos2, label: &str) -> Rect // Screen rect of the mine shop name drawn under its icon at `at` (see `draw_mine_shop_icon`).
 pub fn draw_waypoint_icon(painter: &egui::Painter, at: Pos2)
 pub fn draw_player_icon(painter: &egui::Painter, at: Pos2, yaw_rad: f32)
 pub fn draw_town_icon(painter: &egui::Painter, at: Pos2, name: &str)
@@ -1081,7 +1102,7 @@ pub struct LeaderOption { id: String, label: String } // One camp survivor that 
 pub struct WarLogEntry { day: i32, text: String } // One region event entry shown in the War log tab.
 pub enum RegionTab { Territory, Factions, WarLog } // Active right-hand panel tab on the region map screen.
 pub struct RegionUiOut { close: bool, order: Option<RegionOrder> } // Output returned each frame by `region_ui::draw` for the game layer to apply.
-pub struct RegionUiState { selected: Option<String>, caravan_target: Option<String>, squad_target: Option<String>, squad_size: Option<u32>, tab: RegionTab, order_error: Option<(String, String)> } // Persistent UI state for the full-screen region map while open.
+pub struct RegionUiState { selected: Option<String>, caravan_target: Option<String>, squad_target: Option<String>, squad_size: Option<u32>, tab: RegionTab, order_error: Option<(String, String)>, centres: Vec<(String, [i32; 2])> } // Persistent UI state for the full-screen region map while open.
 RegionUiState::set_error(&mut self, territory: &str, message: String) // Records an order failure message for `territory`.
 RegionUiState::clear_error(&mut self) // Clears any visible order failure message.
 pub fn owner_color(owner: &str, factions: &[FactionColor]) -> Color32 // Circle fill color for a territory owner id.

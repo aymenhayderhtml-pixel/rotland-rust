@@ -1082,9 +1082,10 @@ pub struct SubwayLayout { map_label: String, stations: Vec<SubwayStationDef>, de
 SubwayLayout::from_json(json: &str) -> Result<Self, String> // Parses and checks `subway.json` text.
 pub fn default_subway() -> &'static SubwayLayout // Cached layout loaded from `data/subway.json` (via `paths::repo_path`).
 pub struct SubwayShaft { kiosk: Vec2, yaw: f32, cut_min: Vec2, cut_max: Vec2 } // One street entrance: the kiosk, and its shaft cut in the terrain (world XZ, metres).
-pub struct SubwayStation { id: String, name: String, centre: Vec2, yaw: f32, ground_y: f32, hall_floor_y: f32, platform_floor_y: f32, entrances: [Vec2; 2], shafts: Vec<SubwayShaft>, footprint_min: Vec2, footprint_max: Vec2, hall_centre: Vec2, platform_centre: Vec2, train_car_centres: Vec<Vec2>, layout: SubwayLayout } // One built station. Positions are world XZ; heights are absolute world Y.
+pub struct SubwayStation { id: String, name: String, centre: Vec2, yaw: f32, ground_y: f32, hall_floor_y: f32, platform_floor_y: f32, entrances: [Vec2; 2], shafts: Vec<SubwayShaft>, footprint_min: Vec2, footprint_max: Vec2, room_cuts: Vec<(Vec2, Vec2)>, hall_centre: Vec2, platform_centre: Vec2, train_car_centres: Vec<Vec2>, layout: SubwayLayout } // One built station. Positions are world XZ; heights are absolute world Y.
 SubwayStation::to_world(&self, local: Vec2) -> Vec2 // Station frame point (metres, see the module doc) to world XZ.
 pub fn subway_stations(layout: &MetroLayout) -> Vec<SubwayStation> // Every station of the city, built from the block grid and `data/subway.json`.
+pub fn in_station_rooms(stations: &[SubwayStation], p: Vec2) -> bool // True when `p` (world XZ) is over an underground room of any station (hall, platform or strip).
 pub fn station_contains_underground(st: &SubwayStation, p: glam::Vec3) -> bool // True when a world point is underground in a station: inside the footprint and more than
 pub fn station_at(stations: &[SubwayStation], p: Vec2) -> Option<&SubwayStation> // The station whose footprint holds world XZ `p`, if any.
 

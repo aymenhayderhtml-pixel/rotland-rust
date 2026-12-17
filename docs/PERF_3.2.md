@@ -2,7 +2,7 @@
 
 Build: `cargo build --release -p rotland` (7 min 18 s, rustc 1.100.1). Machine: i5-10310U, Intel UHD (CML GT2), 1920x1080 window, no picture.
 Runs: `tools/hidden.sh` with `--no-picture --warmup=2 --seconds=12`, scratch saves. One run at a time (heavy lock).
-Target: steady 60 FPS average. GPU timers are not in the stats (Intel), so GPU cost is found by switching things off.
+Target: steady 60 FPS average. Correction (Phase 1): GPU timers DO work on this laptop; build with `--features engine/gpu-profiler` and read `gpuPassMs`.
 Caveat: 12 s runs; "1% low" and "p99" include load hitches (many scenes show p99 near 100 ms), so trust avg FPS first.
 
 ## 1. All scenes, default settings (High preset)
@@ -93,3 +93,37 @@ Notes:
 ## Next step
 
 Phase 1 should start with items 1-4 (render scale and shadows are the biggest GPU costs). Isolate glow and clutter with a settings edit in Phase 1 before deciding.
+
+
+## 7. Phase 1 results (2026-12-17)
+
+How to measure here (learned the hard way):
+- **Heat decides more than the code.** The same build gave 52 and 27 FPS in the city, the low one right after a compile.
+  Pause 12-20 s before each run, alternate old/new/new/old, never measure right after a build.
+- Compare `world 3D` ms divided by `post tonemap` ms (post is the same work every frame, so heat cancels out).
+- `--seconds` includes `--warmup`. Charger or battery made no clear difference.
+
+1080p, High preset, old and new code with the same GPU timers (night camp, city, metro: one pair; the others: two runs each):
+
+| Scene | FPS before | FPS after | Drawing cost (world/post) |
+|---|---:|---:|---|
+| night_camp | 26 | 51 | lamps fixed |
+| city | 43 | 60 | 3.5 -> 2.85 |
+| metro | 34 | 46 | 5.5 -> 4.6 |
+| camp | 58 | 62 | 2.95 -> 2.56 |
+| forest | 54 | 54 | 3.68 -> 3.21 |
+| zombies | 44 | 45 | 3.65 -> 3.38 |
+
+Kept:
+- **Lamp grid** (`engine/src/render/lit/lamp_grid.rs`): a pixel checks only the lamps that reach its patch of ground, not all 32. Same picture.
+- **Draw order**: objects before ground (-5 to -8% drawing). Same picture.
+- **Depth-first pass** in scenes of at most 400k triangles (city -20%); it costs +15% in forest/camp, so it stays off there.
+- **`detailDistanceScale` 2.0** (High): the full model is kept 2x instead of 3x the base distance; how far things are seen is unchanged.
+- **Automatic far versions for props** that had only one model (leaf piles, weeds, vines, cars...): metro 3.1M -> 1.6M triangles.
+- Old bug fixed: when the grass limit was reached, random squares near the player stayed bald. Now the farthest grass is dropped.
+
+Tried and dropped: near-to-far sorting (no gain), smaller HDR format Rg11b10 (no gain), render scale 0.85 / 0.75 (slower or equal: the
+upscaler costs more than it saves).
+
+Left for 60 FPS: metro (46), night camp (51), forest (54), zombies (45). The processor and graphics chip share one heat budget, so the
+6-15 ms of physics per frame (Phase 2) also slows the drawing.

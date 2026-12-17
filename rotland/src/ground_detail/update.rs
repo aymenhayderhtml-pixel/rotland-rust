@@ -138,8 +138,13 @@ impl GroundDetailLayer {
         self.active_placed.clear();
         let fade_m = cfg.fade_m;
         let fade_sq = fade_m * fade_m;
-        'outer: for items in self.cells.values() {
-            for item in items {
+        // Nearest cells first: when `max_instances` is reached only the farthest clutter is left out
+        // (in map order it was random squares, often bare ground right beside the player)
+        self.cell_order.clear();
+        self.cell_order.extend(self.cells.keys());
+        self.cell_order.sort_unstable_by_key(|&cell| cell_order_key(cell, cfg.cell_m.max(1.0), player_pos));
+        'outer: for cell in &self.cell_order {
+            for item in &self.cells[cell] {
                 if self.active_placed.len() >= cfg.max_instances {
                     break 'outer;
                 }

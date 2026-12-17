@@ -148,6 +148,8 @@ AnimalMotion::step(&mut self, current_pos: Vec3, current_yaw: f32, target_pos: V
 AnimalMotion::flat(v: Vec3) -> Vec3 // Flat horizontal vector (Y = 0).
 AnimalMotion::move_and_slide(mover: &CharacterMover, physics: &PhysicsWorld, current_pos: Vec3, walk_vel: Vec3, knock: Vec3, current_vel_y: f32, on_floor: bool, dt: f32,) -> MoveResult // Moves the animal with CharacterMover matching zombies.rs mover.move_and_slide.
 
+game_world/src/animals/player_push.rs
+
 game_world/src/animals/pool.rs
 pub struct AnimalPool { parked: HashMap<String, Vec<AnimalInstance>> }
 AnimalPool::new() -> Self
@@ -877,7 +879,7 @@ Raider::is_dead(&self) -> bool // True once killed (the body may still be there)
 
 game_world/src/region/config.rs
 pub struct TerritoryDef { id: String, name: String, center: [f32; 2], radius: f32, kind: String, start_owner: String, population: u32 } // One territory on the region map.
-pub struct RegionConfig { territories: Vec<TerritoryDef>, neighbours: Vec<[String; 2]>, food_per_worker: f32, food_per_person: f32, horde_growth: f32, horde_migrate_min: f32, horde_migrate_chance: f32, horde_migrate_frac: f32, threat_per_horde: f32, defence_per_pop: f32, defence_growth: f32, threat_from_defence: f32, takeover_chance: f32, takeover_spare_food: f32, takeover_spare_defence: f32, takeover_max_horde: f32, overrun_horde_per_pop: f32, focus_food_extra: f32, focus_defence_mult: f32, focus_supplies: f32, focus_balanced_frac: f32, leader_focus_bonus: f32, morale_food_surplus: f32, morale_hunger: f32, morale_leader: f32, morale_no_leader: f32, morale_threat: f32, morale_max: f32, squads: SquadConfig } // data/region.json. W1-LOGIC adds the tick numbers as new fields (with serde defaults).
+pub struct RegionConfig { territories: Vec<TerritoryDef>, neighbours: Vec<[String; 2]>, food_per_worker: f32, food_per_person: f32, horde_growth: f32, horde_migrate_min: f32, horde_migrate_chance: f32, horde_migrate_frac: f32, threat_per_horde: f32, defence_per_pop: f32, defence_growth: f32, threat_from_defence: f32, takeover_chance: f32, takeover_spare_food: f32, takeover_spare_defence: f32, takeover_max_horde: f32, overrun_horde_per_pop: f32, focus_food_extra: f32, focus_defence_mult: f32, focus_supplies: f32, focus_balanced_frac: f32, leader_focus_bonus: f32, morale_food_surplus: f32, morale_hunger: f32, morale_leader: f32, morale_no_leader: f32, morale_threat: f32, morale_max: f32, home_territory: String, home_defence_floor: f32, squads: SquadConfig } // data/region.json. W1-LOGIC adds the tick numbers as new fields (with serde defaults).
 pub struct SquadConfig { travel_days_per_step: u32, max_target_steps: u32, attack_power_per_unit: f32, roll_spread: f32, win_loss_factor: f32, lose_base_loss: f32, lose_extra_loss_per_ratio: f32, horde_cut_per_unit: f32, defend_power_per_unit: f32, defend_days: u32, scout_reveal_days: i32 } // data/region_squads.json: tuning for player squads (v3 W3).
 RegionConfig::from_json(text: &str) -> Result<Self, String>
 RegionConfig::from_repo() -> Result<Self, String>
@@ -910,7 +912,7 @@ RegionState::apply_order(&mut self, _cfg: &RegionConfig, order: &RegionOrder) ->
 
 game_world/src/region/rivals.rs
 pub struct RivalFactionDef { goal: String, raid_chance: f32, raid_food_frac: f32, trade_food_per_day: f32, attack_chance: f32, attack_per_pop: f32, attack_defence_loss: f32, expand_max_horde: f32, expand_min_pop: u32, tribute_chance: f32, tribute_food: f32, tribute_days: u32, truce_cost_food: f32, allows_trade: bool, spread_chance: f32, spread_horde: f32, spread_threat_drop: f32 }
-pub struct RivalsConfig { truce_break_chance: f32, factions: BTreeMap<String, RivalFactionDef> }
+pub struct RivalsConfig { truce_break_chance: f32, tribute_from_day: i32, factions: BTreeMap<String, RivalFactionDef> }
 RivalsConfig::from_json(text: &str) -> Result<Self, String>
 RivalsConfig::from_repo() -> Result<Self, String>
 RivalsConfig::faction(&self, id: &str) -> Option<&RivalFactionDef>

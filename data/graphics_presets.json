@@ -11,7 +11,8 @@
   "lampCount": 16,
   "fogBegin": 120.0,
   "fogEnd": 190.0,
-  "lodDistanceScale": 1.0
+  "lodDistanceScale": 1.0,
+  "detailDistanceScale": 1.0
  },
  "medium": {
   "shadows": true,
@@ -24,7 +25,8 @@
   "lampCount": 24,
   "fogBegin": 120.0,
   "fogEnd": 190.0,
-  "lodDistanceScale": 1.0
+  "lodDistanceScale": 1.0,
+  "detailDistanceScale": 1.0
  },
  "high": {
   "shadows": true,
@@ -37,6 +39,7 @@
   "lampCount": 32,
   "fogBegin": 260,
   "fogEnd": 400,
-  "lodDistanceScale": 3.0
+  "lodDistanceScale": 3.0,
+  "detailDistanceScale": 2.0
  }
 }

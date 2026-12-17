@@ -44,7 +44,8 @@ pub fn cache_order(vertices: &[ColorVertex], indices: &[u32]) -> Vec<u32> {
 /// Builds the index levels of a mesh. Level 0 is the full mesh with its triangles reordered for the
 /// GPU vertex cache (same triangles). Levels 1 and 2 are simplified copies, added only when they
 /// save enough. Meshes below `min_triangles` return just level 0. Always returns at least one level.
-pub fn build_levels(vertices: &[ColorVertex], indices: &[u32], cfg: &MeshLodConfig) -> Vec<Vec<u32>> {
+/// `drop_loose` may also remove tiny loose parts (single leaves of a pile), which never happens to characters.
+pub fn build_levels(vertices: &[ColorVertex], indices: &[u32], cfg: &MeshLodConfig, drop_loose: bool) -> Vec<Vec<u32>> {
     let level0 = cache_order(vertices, indices);
     let tris = level0.len() / 3;
     let mut levels = vec![level0];
@@ -64,11 +65,13 @@ pub fn build_levels(vertices: &[ColorVertex], indices: &[u32], cfg: &MeshLodConf
             &adapter,
             target_tris * 3,
             cfg.target_error,
-            SimplifyOptions::None,
+            if drop_loose { SimplifyOptions::Prune } else { SimplifyOptions::None },
             None,
         );
         let previous = levels.last().map_or(0, Vec::len) as f32;
-        if (simplified.len() as f32) <= previous * (1.0 - cfg.min_saving) {
+        // Dropping loose parts can overshoot and leave (almost) nothing: the object would vanish
+        let enough_left = simplified.len() * 2 >= target_tris * 3;
+        if enough_left && (simplified.len() as f32) <= previous * (1.0 - cfg.min_saving) {
             levels.push(simplified);
         }
     }
@@ -136,14 +139,14 @@ mod tests {
     #[test]
     fn level_zero_keeps_the_same_triangles() {
         let (verts, indices) = grid(20);
-        let levels = build_levels(&verts, &indices, &test_cfg(300));
+        let levels = build_levels(&verts, &indices, &test_cfg(300), false);
         assert_eq!(triangle_set(&levels[0]), triangle_set(&indices));
     }
 
     #[test]
     fn far_levels_have_fewer_triangles_and_valid_indices() {
         let (verts, indices) = grid(20);
-        let levels = build_levels(&verts, &indices, &test_cfg(300));
+        let levels = build_levels(&verts, &indices, &test_cfg(300), false);
         assert!(levels.len() >= 2, "a 800-triangle grid gets at least one far level");
         for pair in levels.windows(2) {
             assert!(pair[1].len() < pair[0].len(), "each level is smaller than the one before");
@@ -157,7 +160,7 @@ mod tests {
     #[test]
     fn tiny_meshes_get_no_far_levels() {
         let (verts, indices) = grid(2);
-        let levels = build_levels(&verts, &indices, &test_cfg(300));
+        let levels = build_levels(&verts, &indices, &test_cfg(300), false);
         assert_eq!(levels.len(), 1);
         assert_eq!(triangle_set(&levels[0]), triangle_set(&indices));
     }
@@ -167,7 +170,23 @@ mod tests {
         // Ratio 1.0 cannot reduce the mesh, so no far level is kept.
         let (verts, indices) = grid(20);
         let cfg = MeshLodConfig { lod1_ratio: 1.0, lod2_ratio: 1.0, ..test_cfg(300) };
-        assert_eq!(build_levels(&verts, &indices, &cfg).len(), 1);
+        assert_eq!(build_levels(&verts, &indices, &cfg, false).len(), 1);
+    }
+
+    #[test]
+    fn far_levels_never_make_a_pile_of_loose_parts_vanish() {
+        // Separate triangles, all the same size or of mixed sizes, with nothing to merge
+        for grow in [0.0, 0.01] {
+            let verts: Vec<_> = (0..400)
+                .flat_map(|i| {
+                    let (x, z, size) = ((i % 20) as f32 * 2.0, (i / 20) as f32 * 2.0, 0.1 + i as f32 * grow);
+                    [vert(x, 0.0, z), vert(x, 0.0, z + size), vert(x + size, 0.0, z)]
+                })
+                .collect();
+            let indices: Vec<u32> = (0..1200).collect();
+            let levels = build_levels(&verts, &indices, &test_cfg(300), true);
+            assert!(levels.iter().all(|l| l.len() >= 3 * 400 * 12 / 100 / 2), "grow {grow}");
+        }
     }
 
     #[test]

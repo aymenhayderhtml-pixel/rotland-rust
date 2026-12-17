@@ -315,7 +315,8 @@ pub fn render_frame(
     .chain(mystery_props.iter().map(crate::props::PropGroup::One));
     let (mut main, mut shadow) = world_props::build_batches(
         &render.library, groups, &occluders, occlusion_on, &mut render.occlusion, &render.camera,
-        target.aspect(), &renderer.shadows, &lighting, render.view.lod_scale,
+        target.aspect(), &renderer.shadows, &lighting,
+        crate::props::lod::LodScale { range: render.view.lod_scale, detail: render.view.detail_scale },
     );
     // Hands go to the bike or saddle goals only while riding those (F1-HANDS); the riders set them below
     if let Some(pv) = actors.player_visual.as_mut() {

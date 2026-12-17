@@ -714,6 +714,7 @@ ZombieBrain::set_goal_for_test(&mut self, goal: Vec3) // Test hook: sets where t
 ZombieBrain::force_state_for_test(&mut self, state: ZombieState) // Test hook: forces the zombie straight into a state.
 ZombieBrain::walk_to_spot(&mut self, spot: Vec3) // Sends the zombie walking to `spot` (state Wander). Used by the stadium horde at night.
 ZombieBrain::bang_at(&mut self, spot: Vec3) // R58: walk to spot (ignoring the player on the way), then bang there (camp wall attacks).
+ZombieBrain::is_chasing(&self) -> bool // True while the zombie chases or attacks the player (V3.1: the sweep checks these for stuck ones).
 
 game_zombie/src/zombie/brain_helpers.rs
 

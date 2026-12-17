@@ -30,6 +30,10 @@ pub struct GraphicsPreset {
     /// detail twice as far) (V22-T3).
     #[serde(default = "default_lod_distance_scale")]
     pub lod_distance_scale: f32,
+    /// Props keep their full model this much longer (1.0 = the base distance) before the simpler one
+    /// takes over (v3.2). Missing or 0 = the same as `lod_distance_scale`.
+    #[serde(default)]
+    pub detail_distance_scale: f32,
 }
 
 /// Fog start used when the preset has no `fogBegin` (today's value). // moved: rotland/src/light.rs
@@ -53,12 +57,13 @@ pub struct ViewDistance {
     pub fog_begin: f32,
     pub fog_end: f32,
     pub lod_scale: f32,
+    pub detail_scale: f32,
 }
 
 impl Default for ViewDistance {
     /// Today's view: fog 120 m to 190 m, no detail scaling.
     fn default() -> Self {
-        Self { fog_begin: default_fog_begin(), fog_end: default_fog_end(), lod_scale: default_lod_distance_scale() }
+        Self { fog_begin: default_fog_begin(), fog_end: default_fog_end(), lod_scale: default_lod_distance_scale(), detail_scale: default_lod_distance_scale() }
     }
 }
 
@@ -66,7 +71,9 @@ impl GraphicsPreset {
     /// The view distance part of this preset. A zero or negative detail scale counts as 1.0 (today).
     pub fn view_distance(&self) -> ViewDistance {
         let lod_scale = if self.lod_distance_scale > 0.0 { self.lod_distance_scale } else { 1.0 };
-        ViewDistance { fog_begin: self.fog_begin, fog_end: self.fog_end, lod_scale }
+        // Never longer than the sight itself
+        let detail_scale = if self.detail_distance_scale > 0.0 { self.detail_distance_scale.min(lod_scale) } else { lod_scale };
+        ViewDistance { fog_begin: self.fog_begin, fog_end: self.fog_end, lod_scale, detail_scale }
     }
 }
 
@@ -123,6 +130,7 @@ impl Default for GraphicsPresetsData {
                 fog_begin: 120.0, // data: graphics_presets.json low.fogBegin
                 fog_end: 190.0, // data: graphics_presets.json low.fogEnd
                 lod_distance_scale: 1.0, // data: graphics_presets.json low.lodDistanceScale
+                detail_distance_scale: 1.0, // data: graphics_presets.json low.detailDistanceScale
             },
             medium: GraphicsPreset {
                 shadows: true,
@@ -136,6 +144,7 @@ impl Default for GraphicsPresetsData {
                 fog_begin: 120.0, // data: graphics_presets.json medium.fogBegin
                 fog_end: 190.0, // data: graphics_presets.json medium.fogEnd
                 lod_distance_scale: 1.0, // data: graphics_presets.json medium.lodDistanceScale
+                detail_distance_scale: 1.0, // data: graphics_presets.json medium.detailDistanceScale
             },
             high: GraphicsPreset {
                 shadows: true,
@@ -149,6 +158,7 @@ impl Default for GraphicsPresetsData {
                 fog_begin: 120.0, // data: graphics_presets.json high.fogBegin
                 fog_end: 190.0, // data: graphics_presets.json high.fogEnd
                 lod_distance_scale: 1.0, // data: graphics_presets.json high.lodDistanceScale
+                detail_distance_scale: 1.0, // data: graphics_presets.json high.detailDistanceScale
             },
         }
     }
@@ -240,7 +250,7 @@ mod tests {
         }"#;
         let preset: GraphicsPreset = serde_json::from_str(text).expect("preset row must parse");
         let view = preset.view_distance();
-        assert_eq!(view, ViewDistance { fog_begin: 200.0, fog_end: 400.0, lod_scale: 2.0 });
+        assert_eq!(view, ViewDistance { fog_begin: 200.0, fog_end: 400.0, lod_scale: 2.0, detail_scale: 2.0 });
     }
 
     #[test]

@@ -13,12 +13,12 @@ One phase at a time; owner OK between phases; no push without OK.
 - Half-resolution check (`--scale 0.5`) on 3 scenes: GPU-bound or CPU-bound?
 - Output: `docs/PERF_3.2.md` with a top-10 cost list. Spare budget spots (ocean, lake, plains) go to `docs/PLAN_4.0.md`.
 
-## Phase 1: graphics (picked from the Phase 0 list)
+## Phase 1: graphics: DONE 2026-12-17 (results: PERF_3.2.md section 7)
 Cheaper far models (LOD, flat impostors), skip unseen things (culling), cheaper shadows (fewer cascades, far shadows
 updated less often), render scale + sharpen, grass/clutter distance per preset, fewer draw calls.
 
 ## Phase 2: logic
-Far zombies/animals think less often, region sim spread over frames, more CPU cores, no per-frame allocations.
+First: why physics takes 6-15 ms per frame (it also steals heat budget from the graphics chip). Far zombies/animals think less often, region sim spread over frames, more CPU cores, no per-frame allocations.
 
 ## Phase 3: leftover stutters
 Log frames over 50 ms, fix the biggest causes.

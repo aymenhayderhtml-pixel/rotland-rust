@@ -39,6 +39,8 @@ pub struct GroundDetailLayer {
     config: Option<GroundDetailConfigData>,
     cells: HashMap<IVec2, Vec<DetailItem>>,
     active_placed: Vec<Placed>,
+    /// The cells nearest first, remade each frame.
+    cell_order: Vec<IVec2>,
     /// Floor outlines of the loaded POI buildings, rebuilt when the loaded chunks change (R50-12).
     buildings: Vec<BuildingFootprint>,
     buildings_generation: Option<u64>,
@@ -94,6 +96,13 @@ impl GroundDetailLayer {
     pub fn placed(&self) -> &[Placed] {
         &self.active_placed
     }
+}
+
+/// Sort key of a cell: squared distance from the player to its middle in cm2 (then the cell itself, so the order is fixed).
+fn cell_order_key(cell: IVec2, cell_m: f32, player_pos: Vec3) -> (i64, i32, i32) {
+    let middle = (cell.as_vec2() + 0.5) * cell_m;
+    let d2 = middle.distance_squared(Vec2::new(player_pos.x, player_pos.z));
+    ((d2 * 10_000.0) as i64, cell.x, cell.y)
 }
 
 fn cell_in_radius(cell: IVec2, cell_m: f32, player_pos: Vec3, radius_m: f32) -> bool {
@@ -186,4 +195,18 @@ fn is_blocked(world_gen: &WorldGenerator, p: Vec2) -> bool {
         }
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_cell_under_the_player_comes_first_and_the_farthest_last() {
+        let mut cells: Vec<IVec2> = (-3..=3).flat_map(|x| (-3..=3).map(move |y| IVec2::new(x, y))).collect();
+        let player = Vec3::new(4.0, 0.0, 4.5);
+        cells.sort_unstable_by_key(|&c| cell_order_key(c, 8.0, player));
+        assert_eq!(cells[0], IVec2::ZERO);
+        assert_eq!(*cells.last().unwrap(), IVec2::new(3, -3));
+    }
 }

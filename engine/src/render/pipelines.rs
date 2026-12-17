@@ -20,6 +20,9 @@ pub struct Pipelines {
     pub mesh: wgpu::RenderPipeline,
     pub skinned: wgpu::RenderPipeline,
     pub skinned_fade: wgpu::RenderPipeline,
+    /// Depth only, same vertex shaders as `mesh` and `skinned` (v3.2).
+    pub depth_mesh: wgpu::RenderPipeline,
+    pub depth_skinned: wgpu::RenderPipeline,
     pub shadow_mesh: wgpu::RenderPipeline,
     pub shadow_skinned: wgpu::RenderPipeline,
 }
@@ -63,6 +66,8 @@ impl Layouts {
                     },
                     // R76: the small lights (campfires, street lamps, burning cars), read-only storage
                     buffer_entry(3, wgpu::ShaderStages::FRAGMENT, wgpu::BufferBindingType::Storage { read_only: true }, false),
+                    // v3.2: which of those lights reach which patch of ground
+                    buffer_entry(4, wgpu::ShaderStages::FRAGMENT, wgpu::BufferBindingType::Storage { read_only: true }, false),
                 ],
             ),
             scene_uniform: layout("scene (shadow pass)", &[uniform]),
@@ -128,6 +133,8 @@ impl Pipelines {
             mesh: make("mesh", &mesh_layout, vertex("mesh_vs", &mesh_buffers), culled_cw, main_depth(true), fragment("mesh_fs")),
             skinned: make("skinned", &skinned_layout, vertex("skinned_vs", &skin_buffers), culled_ccw, main_depth(true), fragment("mesh_fs")),
             skinned_fade: make("skinned fade", &skinned_layout, vertex("skinned_vs", &skin_buffers), culled_ccw, main_depth(true), fragment("mesh_fs_fade")),
+            depth_mesh: make("depth mesh", &mesh_layout, vertex("mesh_vs", &mesh_buffers), culled_cw, main_depth(true), None),
+            depth_skinned: make("depth skinned", &skinned_layout, vertex("skinned_vs", &skin_buffers), culled_ccw, main_depth(true), None),
             // Shadows drawn double-sided: thin parts (leaves, cloth) must cast from both sides
             shadow_mesh: make("shadow mesh", &shadow_mesh_layout, vertex("shadow_mesh_vs", &mesh_buffers), Default::default(), shadow_depth.clone(), None),
             shadow_skinned: make("shadow skinned", &shadow_skinned_layout, vertex("shadow_skinned_vs", &skin_buffers), Default::default(), shadow_depth, None),

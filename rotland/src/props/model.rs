@@ -13,10 +13,13 @@ const TREE_PERF_LOD2: f32 = 75.0; // new: PERF R34
 const BUILDING: f32 = 220.0; // godot: ScatterConfig.cs
 /// Buildings switch to their simple model here (was the bush distance, 28 m, which popped up close).
 const BUILDING_LOD1: f32 = 70.0; // new: PERF R30.5
+/// Automatic far levels start at this many model radii from the camera (simplify error there: about 2 pixels).
+const AUTO_LOD_RADII: [f32; 2] = [8.0, 20.0]; // new: DECISIONS 2026-12-17 (v3.2)
 const BUSH_LOD1: f32 = 28.0; // data: scatter.json visibility.bushLod1
 
 pub struct PropModel {
-    /// Full detail, then the simpler versions (if the model has them).
+    /// Full detail, then the hand-made simpler versions. A model without any has one mesh that holds
+    /// automatic far levels inside it (v3.2, see `level`).
     pub(super) lods: Vec<GpuMesh>,
     /// Where each LOD stops being used (the last one is the visibility range).
     pub(super) ends: Vec<f32>,
@@ -37,6 +40,23 @@ pub struct PropModel {
     pub(super) center_y: f32,
     /// Sways in the wind (R75): grass, bushes, leaves. Trunks, buildings and rocks stay still.
     pub(super) sways: bool,
+}
+
+impl PropModel {
+    /// The mesh and the level inside it that draw LOD `lod`.
+    pub(super) fn level(&self, lod: usize) -> (&GpuMesh, u8) {
+        match self.lods.as_slice() {
+            [only] => (only, lod as u8),
+            many => (&many[lod], 0),
+        }
+    }
+}
+
+/// Switch distances of a model with `levels` automatic levels: the bigger the model, the farther it
+/// stays detailed. The last entry is the visibility range.
+fn auto_ends(levels: usize, radius: f32, range: f32) -> Vec<f32> {
+    let switches = AUTO_LOD_RADII.iter().take(levels.saturating_sub(1)).map(|k| (radius * k).min(range));
+    switches.chain([range]).collect()
 }
 
 /// What kind of solid mass a model is, for building its inner occluder box.
@@ -86,18 +106,21 @@ pub(super) fn load_model(device: &wgpu::Device, pack: &pack::ModelPack, id: &str
             lods.push(GpuMesh::new(device, id, &m.vertices));
         }
     }
+    if lods.len() == 1 {
+        lods = vec![GpuMesh::new_prop(device, id, &full.vertices)];
+    }
+    let radius = (Vec3::from(full.bounds_max) - Vec3::from(full.bounds_min)).length() * 0.5 * 1.4;
     let range = if building { BUILDING } else { range_for(id) };
     let ends = match lods.len() {
         3 => vec![TREE_PERF_LOD1, TREE_PERF_LOD2, range],
         2 if building => vec![BUILDING_LOD1, range],
         2 => vec![BUSH_LOD1, range],
-        _ => vec![range],
+        _ => auto_ends(lods[0].lods.len(), radius, range),
     };
     let (ends, range) = cap_range(id, ends, range);
     let max_range_sq = range * range;
     let is_small_prop = !building && lods.len() < 3;
-    let fade_band = if !building && is_ground(id) { 0.0 } else { FADE }; // new: PERF R30.5
-    let radius = (Vec3::from(full.bounds_max) - Vec3::from(full.bounds_min)).length() * 0.5 * 1.4;
+    let fade_band = if !building && is_ground(id) { 0.0 } else { FADE.min(ends[0]) }; // new: PERF R30.5
     let center_y = (full.bounds_min[1] + full.bounds_max[1]) * 0.5;
     Some(PropModel {
         lods,
@@ -156,6 +179,13 @@ pub(super) fn load_tower_model(
 #[cfg(test)]
 mod cap_tests {
     use super::*;
+
+    #[test]
+    fn automatic_levels_switch_by_size_and_never_past_the_range() {
+        assert_eq!(auto_ends(1, 2.0, 120.0), vec![120.0]);
+        assert_eq!(auto_ends(3, 2.0, 120.0), vec![16.0, 40.0, 120.0]);
+        assert_eq!(auto_ends(3, 10.0, 120.0), vec![80.0, 120.0, 120.0]);
+    }
 
     #[test]
     fn lobby_and_subway_models_get_a_short_range_others_do_not() {

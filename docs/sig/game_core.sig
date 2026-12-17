@@ -54,6 +54,11 @@ DifficultyConfigData::death_rule_name(&self, rule: DeathRule) -> &str // Name of
 DifficultyConfigData::loot_multiplier(&self, preset_id: &str) -> f32 // Returns the loot multiplier for a preset, or 1.0 if not found.
 DifficultyConfigData::default_loot_multiplier(&self) -> f32 // Returns the loot multiplier for the default preset ("normal").
 
+game_core/src/difficulty/death_bag.rs
+pub struct DeathBag { pos: Vec3, items: Vec<ItemStack> } // The newest bag of lost items. Dying again replaces it.
+pub fn lost_stacks(before: &[Option<ItemStack>], after: &[Option<ItemStack>]) -> Vec<ItemStack> // What was lost by a death rule: per slot, the count that is gone from `before` to `after`.
+pub fn take_back(items: &mut Vec<ItemStack>, inv: &mut Inventory) -> u32 // Puts as many bag items back into `inv` as fit. What does not fit stays in `items`.
+
 game_core/src/difficulty/death_rule.rs
 pub enum DeathRule { LoseAll, KeepHalf, KeepAll } // What happens to carried items and equipment on player death.
 DeathRule::id(&self) -> &'static str // Saved string id ("lose_all", "keep_half", "keep_all").

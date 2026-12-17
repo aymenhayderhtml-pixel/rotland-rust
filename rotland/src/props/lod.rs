@@ -6,6 +6,27 @@ pub const FADE: f32 = 10.0; // new: PERF R30.5
 
 const TREE_SHADOW_LOD1_DIST: f32 = 15.0; // new: PERF R34
 
+/// How the graphics preset stretches distances. `range`: how far things are seen at all.
+/// `detail`: how far they keep their full model before the simpler one takes over (v3.2).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LodScale {
+    pub range: f32,
+    pub detail: f32,
+}
+
+impl LodScale {
+    /// The LODs at a real distance, like `lod_fade`, with the switches stretched by `detail` and
+    /// the end of sight by `range`.
+    pub fn fades(self, dist: f32, ends: &[f32], band: f32) -> LodFades {
+        match ends.last() {
+            Some(last) if dist >= last * self.range => LodFades::empty(),
+            // Past the last switch `lod_fade` would end the sight too early: stay on the last LOD
+            Some(last) if dist >= last * self.detail => LodFades::one(ends.len() - 1, 1.0, false),
+            _ => lod_fade(dist / self.detail, ends, band),
+        }
+    }
+}
+
 /// Return type of `lod_fade`: up to 2 active LOD levels with their dither fade factors.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LodFades {
@@ -113,6 +134,18 @@ pub(crate) fn shadow_lod_for_rule(
 mod tests {
     use super::*;
     use crate::props::rules::TREE;
+
+    #[test]
+    fn smaller_detail_scale_switches_sooner_but_sees_as_far() {
+        let ends = [35.0, 75.0, 170.0];
+        let (old, new) = (LodScale { range: 3.0, detail: 3.0 }, LodScale { range: 3.0, detail: 1.5 });
+        assert_eq!(old.fades(80.0, &ends, FADE)[0].0, 0);
+        assert_eq!(new.fades(80.0, &ends, FADE)[0].0, 1, "simpler model from about 52 m");
+        assert_eq!(&new.fades(300.0, &ends, FADE)[..], &[(2, 1.0, false)]);
+        assert_eq!(&new.fades(505.0, &ends, FADE)[..], &[(2, 1.0, false)], "still seen");
+        assert!(new.fades(510.0, &ends, FADE).is_empty() && old.fades(510.0, &ends, FADE).is_empty());
+        assert_eq!(&new.fades(400.0, &[170.0], FADE)[..], &[(0, 1.0, false)], "one-model props too");
+    }
 
     #[test]
     fn test_lod_fade_outside_bands() {

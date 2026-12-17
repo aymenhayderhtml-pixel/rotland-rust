@@ -9,7 +9,7 @@ use engine::render::frustum::{aabb_distance_sq, Frustum};
 use glam::Vec3;
 
 use super::Placed;
-use super::lod::{lod_fade, shadow_lod_for_rule};
+use super::lod::{shadow_lod_for_rule, LodScale};
 
 /// Small props stop casting shadows beyond this distance (moved from library.rs).
 const SMALL_PROP_SHADOW_DIST: f32 = 35.0; // new: PERF R34
@@ -150,7 +150,7 @@ pub struct ObjectDraw {
 
 /// The old per-object draw decision for one placed model, unchanged. `want_main` / `want_shadow`
 /// only say the containing cell was not skipped for that pass; every per-object test still runs.
-/// `lod_scale` (V22-T3) divides the camera distance for the LOD switches and the visibility range.
+/// `lod_scale` (V22-T3) stretches the LOD switches and the visibility range.
 /// The shadow reach uses the real distance, so `shadowDistance` stays separate.
 #[allow(clippy::too_many_arguments)]
 pub fn decide_object(
@@ -162,16 +162,14 @@ pub fn decide_object(
     shadow_distance: f32,
     want_main: bool,
     want_shadow: bool,
-    lod_scale: f32,
+    lod_scale: LodScale,
 ) -> Option<ObjectDraw> {
     let dist_sq = p.centre.distance_squared(camera_pos);
-    let lod_dist_sq = dist_sq / (lod_scale * lod_scale);
-    if lod_dist_sq >= metrics.max_range_sq(p.model) {
+    if dist_sq / (lod_scale.range * lod_scale.range) >= metrics.max_range_sq(p.model) {
         return None;
     }
     let dist = dist_sq.sqrt();
-    let lod_dist = lod_dist_sq.sqrt();
-    let fades = lod_fade(lod_dist, metrics.ends(p.model), metrics.fade_band(p.model));
+    let fades = lod_scale.fades(dist, metrics.ends(p.model), metrics.fade_band(p.model));
     if fades.is_empty() {
         return None;
     }
@@ -200,7 +198,7 @@ pub fn decide_object(
             && let Some(shadow_lod) = shadow_lod_for_rule(
                 fades[0].0,
                 metrics.lod_count(p.model),
-                lod_dist,
+                dist / lod_scale.detail,
                 metrics.shadow_lod0_only(p.model),
             )
         {

@@ -9,6 +9,7 @@ use glam::{Mat4, Vec3};
 
 use super::batch_scratch::{BATCH_SCRATCH, BatchScratch};
 use super::cells::{CullMetrics, PropGroup, cell_flags, decide_object};
+use super::lod::LodScale;
 use super::model::{load_model, load_tower_model, OccluderKind, Placed, PropModel};
 use crate::view_cull::{
     LocalBox, OccluderSource, OcclusionBuffer, OcclusionStats, world_bounds,
@@ -44,7 +45,7 @@ impl CullMetrics for PropLibrary {
         &self.models[model].ends
     }
     fn lod_count(&self, model: usize) -> usize {
-        self.models[model].lods.len()
+        self.models[model].ends.len()
     }
     fn casts_shadow(&self, model: usize) -> bool {
         self.models[model].casts_shadow
@@ -136,7 +137,7 @@ impl PropLibrary {
             let model_idx = self.models.len();
             let start = self.lod_map.len();
             self.first_slot.push(start);
-            for lod_idx in 0..m.lods.len() {
+            for lod_idx in 0..m.ends.len() {
                 self.lod_map.push((model_idx, lod_idx));
             }
             self.models.push(m);
@@ -169,7 +170,7 @@ impl PropLibrary {
         sun_frustum: Option<&Frustum>,
         occlusion: Option<&OcclusionBuffer>,
         occluded: &mut OcclusionStats,
-        lod_scale: f32,
+        lod_scale: LodScale,
     ) -> (Vec<SkinnedBatch<'a>>, Vec<SkinnedBatch<'a>>) {
         let frustum = Frustum::from_view_proj(&camera.view_proj(aspect));
         *occluded = OcclusionStats::default(); // per frame (the stats show this frame only)
@@ -201,7 +202,7 @@ impl PropLibrary {
                             &frustum,
                             sun_frustum,
                             shadow_distance,
-                            lod_scale,
+                            lod_scale.range,
                         );
                         if want_main
                             && let Some(occ) = occlusion
@@ -239,11 +240,11 @@ impl PropLibrary {
             let mut shadow_batches = Vec::with_capacity(shadow_count);
 
             for (i, &(model_idx, lod_idx)) in self.lod_map.iter().enumerate() {
-                let mesh = &self.models[model_idx].lods[lod_idx];
+                let (mesh, lod) = self.models[model_idx].level(lod_idx);
                 if !scratch.main[i].is_empty() {
                     let instances = std::mem::take(&mut scratch.main[i]);
                     scratch.last_main_len[i] = instances.len();
-                    main_batches.push(SkinnedBatch { lod: 0, mesh, instances });
+                    main_batches.push(SkinnedBatch { lod, mesh, instances });
                 } else {
                     scratch.last_main_len[i] = 0;
                     if scratch.main[i].capacity() > 0 {
@@ -254,7 +255,7 @@ impl PropLibrary {
                 if !scratch.shadow[i].is_empty() {
                     let instances = std::mem::take(&mut scratch.shadow[i]);
                     scratch.last_shadow_len[i] = instances.len();
-                    shadow_batches.push(SkinnedBatch { lod: 0, mesh, instances });
+                    shadow_batches.push(SkinnedBatch { lod, mesh, instances });
                 } else {
                     scratch.last_shadow_len[i] = 0;
                     if scratch.shadow[i].capacity() > 0 {
@@ -282,7 +283,7 @@ impl PropLibrary {
         want_shadow: bool,
         occlusion: Option<&OcclusionBuffer>,
         occluded: &mut OcclusionStats,
-        lod_scale: f32,
+        lod_scale: LodScale,
     ) {
         let Some(mut d) = decide_object(
             p, self, camera_pos, frustum, sun_frustum, shadow_distance, want_main, want_shadow, lod_scale,

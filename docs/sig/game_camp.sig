@@ -1073,7 +1073,7 @@ pub mod start_boon
 pub mod state
 
 game_camp/src/endgame/progress.rs
-pub struct EndgameProgress { story_choice: Option<String>, towns_reclaimed: u32, camp_tier: u8, camp_max_tier: u8, nests_destroyed: u32, nests_total: u32, bosses_killed: u32 } // The numbers the endings look at, gathered by the game each frame or day.
+pub struct EndgameProgress { story_choice: Option<String>, towns_reclaimed: u32, camp_tier: u8, camp_max_tier: u8, nests_destroyed: u32, nests_total: u32, bosses_killed: u32, reached_heart: bool } // The numbers the endings look at, gathered by the game each frame or day.
 pub fn ending_met(id: &str, cfg: &EndgameConfig, p: &EndgameProgress) -> bool // True when the ending `id` is met. Unknown ids are never met.
 pub fn reached_endings(cfg: &EndgameConfig, p: &EndgameProgress) -> Vec<String> // Ids of every ending met right now, in config order.
 
