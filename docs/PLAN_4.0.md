@@ -20,5 +20,11 @@ Add one line per idea: what, why, rough size. Small fixes go straight into the c
   streamed in (v3.1 W13: patched with a lift). Better: stream the physics ground first, or hold actors still until the
   chunk under them has a collider. Size: medium.
 
+## Spare triangle budget (owner asked 2026-12-17)
+Places that are cheap to draw and look empty: add detail there (more triangles) once v3.2 frees FPS.
+- **Ocean / open sea:** few objects; room for waves with real shape, wrecks, buoys, rocks, birds, far islands. Size: medium.
+- **Lake / river / desert / plains (v3.2 Phase 0, 2026-12-17):** avg 52.5 / 56.4 / 58.3 / 44.7 FPS, so no real headroom at 60 yet; add open-ground detail only after Phase 1 frees FPS. Size: small.
+- **Forest on the Low preset:** 83.4 FPS avg (High: 36.9). Spare only if Low is the chosen preset; see docs/PERF_3.2.md. Size: small.
+
 ## Gameplay / content
 - (add here)
