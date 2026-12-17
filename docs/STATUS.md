@@ -3,6 +3,7 @@
 Updated: 2026-12-11 by Claude (v10 marathon: all 8 waves + polish 1-2 done; TODO list in PLAN_V10 Results, plan in docs/PLAN_V10.md).
 
 ## Where we are
+- **PAUSED 2026-12-17** by the owner. To continue: `docs/CONTINUE.md`. Next job: v3.2 Phase 2 (`docs/PLAN_3.2.md`).
 - **v1.1 tagged (New Halden, R38-R47). v1.2 tagged = boats + horse**, R49-R54.
 - **v1.3** (R55-R61) ends at R61; R62-R69 removed. **Next: v2.0 big update**, `docs/PLAN_2.0.md`.
 - **New speed rule (2026-11-26): detail first, minimum 20 FPS** (average of the changed scene), not 30. No speed passes unless the owner asks.
